@@ -234,7 +234,24 @@ fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attrib
     let mut annotation_values = AnnotationValues::new();
     let annotations = annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut annotation_values);
     let (param_annotations, compatible_with) = parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations"));
-    Some(JvmMethod { name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values })
+    let param_names = parameter_names(pool, attribute(attrs, "MethodParameters"), params.len());
+    Some(JvmMethod { name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names })
+}
+
+/// The parameter names a class compiled with `-parameters` carries; empty when it has none, or when
+/// the entries do not match the signature (a synthetic parameter, or a name left out).
+fn parameter_names(pool: &Pool, data: Option<&[u8]>, count: usize) -> Vec<String> {
+    let Some(data) = data else { return Vec::new() };
+    let mut reader = Reader { bytes: data, at: 0 };
+    let written = usize::from(reader.u1().unwrap_or(0));
+    let names: Option<Vec<String>> = (0..written)
+        .map(|_| {
+            let index = reader.u2()?;
+            reader.u2()?;
+            pool.utf8(index).map(str::to_owned)
+        })
+        .collect();
+    names.filter(|names| names.len() == count).unwrap_or_default()
 }
 
 fn thrown_of(pool: &Pool, data: Option<&[u8]>) -> Vec<JType> {
@@ -337,4 +354,26 @@ fn parameter_annotations(pool: &Pool, data: Option<&[u8]>) -> (Vec<Vec<String>>,
             (names, compatible.unwrap_or_default())
         })
         .unzip()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pool() -> Pool {
+        Pool(vec![Entry::Other, Entry::Utf8("low".to_owned()), Entry::Utf8("high".to_owned())])
+    }
+
+    #[test]
+    fn the_method_parameters_attribute_gives_the_names_in_order() {
+        let data = [2, 0, 1, 0, 0, 0, 2, 0, 0];
+        assert_eq!(parameter_names(&pool(), Some(&data), 2), ["low", "high"]);
+    }
+
+    #[test]
+    fn a_class_without_names_or_with_a_different_count_gives_none() {
+        assert!(parameter_names(&pool(), None, 2).is_empty());
+        assert!(parameter_names(&pool(), Some(&[1, 0, 1, 0, 0]), 2).is_empty());
+        assert!(parameter_names(&pool(), Some(&[1, 0, 0, 0, 0]), 1).is_empty(), "a parameter without a name");
+    }
 }

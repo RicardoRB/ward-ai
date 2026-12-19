@@ -10,9 +10,11 @@ B1 [exit]
 graph name(1)
 B0 [entry] -> B1
   p:x
+  s:param x @#parameter(0)
 B1 [exit]
 == generic(1)
 graph generic(1)
 B0 [entry] -> B1
   p:x
+  s:param x @#parameter(0)
 B1 [exit]

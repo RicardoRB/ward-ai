@@ -77,25 +77,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')'))",
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument closure_expression) ')'))",
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument label_identifier ':' closure_expression)) ')'))",
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')'))",
-]
-certainty = "low"
-high-shape = [
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')'))",
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument closure_expression) ')'))",
-  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')'))",
-]
-not-parent-shape = [
-  "(postfix_expression .. trailing_closure ..)",
-]
-every-ancestor-kinds = ["condition_list"]
-every-ancestor-not-shape = ["_"]
+check = "swift-trailing-closure"
 message = "pass the last closure argument as a trailing closure"
 '''
 
@@ -322,4 +304,16 @@ presets = ["strict"]
 body = '''
 check = "swift-incompatible-concurrency-annotation"
 message = "a public declaration with a main-actor or sendable annotation needs @preconcurrency to stay usable from code that does not check concurrency"
+'''
+
+[[rules]]
+id = "ward:swift/redundant-self"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-redundant-self"
+message = "the explicit self is not needed here; write the member without it"
 '''

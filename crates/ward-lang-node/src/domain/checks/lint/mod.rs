@@ -7,17 +7,25 @@ mod constituents;
 mod decimal;
 mod declarations;
 mod text;
+mod type_syntax;
 mod typed;
 
 pub use assertions::{ExtraNonNullAssertionCheck, NonNullOptionalChainCheck, PreferAsConstCheck};
-pub use comments::{BanTsCommentCheck, TripleSlashReferenceCheck};
+pub use comments::{BanTsCommentCheck, EmptySourceCheck, TripleSlashReferenceCheck};
 pub use constituents::{DuplicateConstituentsCheck, RedundantConstituentsCheck};
 pub use declarations::{
     DeclarationMergingCheck, DuplicateEnumValuesCheck, MisusedNewCheck, NoExplicitAnyCheck,
     NoNamespaceCheck, ThisAliasCheck,
 };
+pub use type_syntax::{
+    MisleadingReturnTypeCheck, PromiseFunctionAsyncCheck, ReadonlyParameterTypesCheck,
+    UnnecessaryTypeArgumentsCheck, UnnecessaryTypeParametersCheck,
+};
 pub use typed::{
-    AwaitThenableCheck, BaseToStringCheck, EnumComparisonCheck, FloatingPromiseCheck,
+    ConfusingVoidCheck, EnumAssignmentCheck, NonNullableAssertionStyleCheck, ReturnAwaitCheck,
+    StrictBooleanCheck, StrictVoidReturnCheck, SwitchExhaustivenessCheck, UnnecessaryConditionCheck,
+    UnsafeTypeAssertionCheck, UseDisposablesCheck,
+    AwaitThenableCheck, BaseToStringCheck, BooleanLiteralCompareCheck, EnumComparisonCheck, FloatingPromiseCheck,
     MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
     RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, Typed, TypedFind,
     UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck, UnsafeAnyCheck, UnsafeSite,

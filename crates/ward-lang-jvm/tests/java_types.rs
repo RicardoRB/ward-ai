@@ -43,6 +43,14 @@ fn resolves_a_library_call_target() {
     assert_eq!(probe.type_of("Objects.equals(name, any)"), "boolean");
 }
 
+#[test]
+fn a_call_target_declared_in_source_carries_its_parameter_names_and_a_library_one_does_not() {
+    let probe = Probe::of(&body("    run(items, counts, any);\n    Objects.equals(name, any);"));
+
+    assert_eq!(probe.call("run(items, counts, any)").expect("a target").parameter_names, ["items", "counts", "any"]);
+    assert!(probe.call("Objects.equals(name, any)").expect("a target").parameter_names.is_empty(), "the JDK image keeps no names");
+}
+
 fn parameters(probe: &Probe, call: &str) -> Vec<String> {
     probe.call(call).expect("a target").parameters.iter().map(|p| p.name.clone()).collect()
 }
@@ -169,6 +177,25 @@ fn answers_shapes_overrides_throws_and_constants() {
     let span = probe.span("\"user\"");
     assert!(matches!(probe.at(&span).constant(&span), Some(ConstantValue::Text(text)) if text == "user"));
     assert_eq!(shape.kind, TypeKind::Class);
+}
+
+#[test]
+fn tells_a_lambda_result_a_method_reference_result_and_a_complete_throws_list() {
+    let text = "package app;\nimport java.io.IOException;\nimport java.util.function.Function;\npublic class App {\n  void read() throws IOException {}\n  void gone() throws Missing {}\n  void run(Function<String, Integer> f) {\n    run((String s) -> s.length());\n    run(String::length);\n    run(String::trim);\n  }\n}\n";
+    let probe = Probe::of(text);
+    let result = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).function_result(&span).map(|t| t.name.clone())
+    };
+    assert_eq!(result("(String s) -> s.length()").as_deref(), Some("int"));
+    assert_eq!(result("String::length").as_deref(), Some("int"));
+    assert_eq!(result("String::trim").as_deref(), Some("java.lang.String"));
+    let complete = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).thrown_complete(&span)
+    };
+    assert!(complete("void read() throws IOException {}"));
+    assert!(!complete("void gone() throws Missing {}"));
 }
 
 const HELPERS: &str = "package app;\npublic interface Shape { double area(); default String label() { return \"s\"; } }\n";

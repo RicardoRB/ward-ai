@@ -256,3 +256,53 @@ fn pattern_name(ty: &SyntaxNode) -> Option<String> {
     };
     (is_name(leaf_text(last)) && leaf_text(before) != ".").then(|| leaf_text(last).to_owned())
 }
+
+/// Types whose zero-argument `read()` gives the next unit as an `int`, with -1 at the end.
+const SINGLE_READ_TYPES: [&str; 9] = [
+    "java.io.InputStream",
+    "java.io.FileInputStream",
+    "java.io.BufferedInputStream",
+    "java.io.DataInputStream",
+    "java.io.Reader",
+    "java.io.BufferedReader",
+    "java.io.InputStreamReader",
+    "java.io.FileReader",
+    "java.io.PushbackReader",
+];
+
+/// A `(byte)` or `(char)` cast applied straight to a single-unit `read()` call, which hides -1.
+pub fn narrowed_read() -> TypedFind {
+    Box::new(|root, types| {
+        expressions(root)
+            .into_iter()
+            .filter(|cast| narrows_read(cast, types))
+            .map(|cast| cast.span)
+            .collect()
+    })
+}
+
+fn narrows_read(cast: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let [open, ty, _, operand] = cast.children.as_slice() else {
+        return false;
+    };
+    open.kind == "'('"
+        && ty.kind == "typeType"
+        && matches!(text(ty).as_str(), "byte" | "char")
+        && types.call_target(&unparenthesized(operand).span).is_some_and(|target| {
+            target.name == "read"
+                && target.parameters.is_empty()
+                && target
+                    .declaring_type
+                    .as_ref()
+                    .is_some_and(|owner| SINGLE_READ_TYPES.contains(&owner.name.as_str()))
+        })
+}
+
+/// The expression inside any number of redundant parentheses.
+fn unparenthesized(node: &SyntaxNode) -> &SyntaxNode {
+    match node.children.as_slice() {
+        [only] => unparenthesized(only),
+        [open, inner, close] if open.kind == "'('" && close.kind == "')'" => unparenthesized(inner),
+        _ => node,
+    }
+}

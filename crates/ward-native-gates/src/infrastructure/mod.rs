@@ -10,3 +10,4 @@ pub mod vulnerability;
 pub mod xml;
 pub mod secrets;
 pub mod coverage;
+pub mod target_version;

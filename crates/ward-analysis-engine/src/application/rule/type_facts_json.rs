@@ -103,12 +103,15 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         shape: optional(fact, "shape", shape)?,
         call: optional(fact, "call", call)?,
         annotations: strings(fact.get("annotations"))?,
+        resolved: Vec::new(),
         scopes: strings(fact.get("scopes"))?,
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
         constant: fact.get("constant").map(constant).transpose()?,
         members: optional(fact, "members", members)?.map(std::sync::Arc::new),
         reach: None,
+        function_result: optional(fact, "functionResult", type_ref)?,
+        thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
         hidden_cast: false,
     })
 }
@@ -230,6 +233,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         is_sealed: call.get("sealed").map(|item| flag(Some(item))),
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
+        overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
     })
 }
 

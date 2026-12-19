@@ -1,14 +1,16 @@
 //! Reads `ward-rules.toml` and chooses the rules a run executes.
 mod config_file;
+mod global_exclude;
 mod problems;
 mod resolver;
 mod selector;
 
 pub use config_file::{DEFAULT_NAME, RuleConfigFile, RuleTable, Select};
-pub use resolver::JAVA_RELEASE_OPTION;
+pub use global_exclude::GlobalExcludes;
 
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleDefinition;
+use ward_analysis_api::domain::ir::AnalysisLanguage;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
@@ -101,11 +103,13 @@ pub fn select(
 pub struct RuleSet {
     rules: Vec<RuleDefinition>,
     exclude_paths: Vec<(String, Vec<JavaRegex>)>,
+    global_excludes: GlobalExcludes,
+    target_versions: Vec<(AnalysisLanguage, u32)>,
     problems: Vec<String>,
 }
 
 impl RuleSet {
-    pub(crate) const fn new(
+    pub(crate) fn new(
         rules: Vec<RuleDefinition>,
         exclude_paths: Vec<(String, Vec<JavaRegex>)>,
         problems: Vec<String>,
@@ -113,26 +117,49 @@ impl RuleSet {
         Self {
             rules,
             exclude_paths,
+            global_excludes: GlobalExcludes::none(),
+            target_versions: Vec::new(),
             problems,
         }
     }
 
+    pub(crate) fn with_global_excludes(mut self, excludes: GlobalExcludes) -> Self {
+        self.global_excludes = excludes;
+        self
+    }
+
+    pub(crate) fn with_target_versions(mut self, versions: &[(AnalysisLanguage, u32)]) -> Self {
+        self.target_versions = versions.to_vec();
+        self
+    }
+
+    /// The target version `ward-rules.toml` sets for `language`, which replaces the detected one.
+    #[must_use]
+    pub fn target_version(&self, language: AnalysisLanguage) -> Option<u32> {
+        self.target_versions.iter().find(|(set, _)| *set == language).map(|(_, version)| *version)
+    }
+
+    /// The files of the top-level `[exclude] paths` list, which no rule analyses.
+    #[must_use]
+    pub const fn global_excludes(&self) -> &GlobalExcludes {
+        &self.global_excludes
+    }
+
     /// A set that runs `rules` unchanged.
     #[must_use]
-    pub const fn of(rules: Vec<RuleDefinition>) -> Self {
+    pub fn of(rules: Vec<RuleDefinition>) -> Self {
         Self::new(rules, Vec::new(), Vec::new())
     }
 
-    /// Resolves `file` against `catalog` for a project on `java_release` (0 when unknown). The result
+    /// Resolves `file` against `catalog`. The result
     /// has problems or rules, not both.
     #[must_use]
     pub fn resolve(
         file: &RuleConfigFile,
         catalog: &[RuleDefinition],
-        java_release: u32,
         conflicts: &[RuleConflict],
     ) -> Self {
-        resolver::resolve(file, catalog, java_release, conflicts)
+        resolver::resolve(file, catalog, conflicts)
     }
 
     /// The rules with options and severity applied.

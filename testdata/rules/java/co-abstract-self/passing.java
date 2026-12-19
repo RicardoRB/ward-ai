@@ -11,9 +11,3 @@ abstract class Sized implements Comparable<Sized> {
     return 0;
   }
 }
-
-class Concrete {
-  public int compareTo(Concrete other) {
-    return 0;
-  }
-}

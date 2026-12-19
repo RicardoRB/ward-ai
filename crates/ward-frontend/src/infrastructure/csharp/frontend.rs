@@ -4,12 +4,12 @@
 use super::builder::{B, is_comment, is_leaf_kind};
 use super::node::{Comment, J, convert, place, r};
 use super::preprocess::prepare;
-use crate::infrastructure::source::Src;
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// The rule id of every syntax finding.
 pub const SYNTAX_RULE_ID: &str = "syntax";
@@ -30,6 +30,13 @@ impl CSharpFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
+    /// stops there and drops what it built.
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let prepared = prepare(text);
         let mut parser = Parser::new();
         if parser
@@ -53,7 +60,7 @@ impl CSharpFrontend {
         if let Some(error) = first_error(root) {
             return Err(position(error, text));
         }
-        let src = Src::new(text);
+        let src = Src::within(text, Budget::of(max_nodes, counting));
         let mut leaves = Vec::new();
         let mut comments = Vec::new();
         collect(root, &mut leaves, &mut comments);
@@ -71,9 +78,14 @@ impl CSharpFrontend {
             .collect();
         hidden.sort_by_key(|c| c.start);
         let unit = b.compilation_unit(root);
-        let program = r("prog", vec![unit, J::T(b.eof())]);
-        let tree = place(program, &mut hidden.into_iter(), &mut None);
-        Ok(convert(&tree, &src))
+        let program = r(&src, "prog", vec![unit, J::T(b.eof())]);
+        src.budget.spend(hidden.len() as u64);
+        let placed = place(program, &mut hidden.into_iter(), &mut None);
+        drop(tree);
+        if counting || src.budget.exceeded() {
+            return Ok((None, src.budget.made()));
+        }
+        Ok((Some(convert(&placed, &src)), src.budget.made()))
     }
 }
 
@@ -155,6 +167,10 @@ fn position(node: Node, text: &str) -> (usize, usize) {
 }
 
 impl LanguageFrontend for CSharpFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         match Self::shape_text(unit.text()) {
             Ok(tree) => ParseResult {
@@ -178,4 +194,38 @@ fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFind
         message: SYNTAX_MESSAGE.to_string(),
     };
     AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        format!("class A {{ void M() {{ {} }} }}", "F(new[] {{1, 2}}); /* c */ // d\n".repeat(300))
+    }
+
+    fn unit(text: &str) -> SourceUnit {
+        SourceUnit::new("Dense.cs", AnalysisLanguage::CSharp, text).expect("unit")
+    }
+
+    #[test]
+    fn the_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = CSharpFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, built) = CSharpFrontend::shape_within(&text, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let all = CSharpFrontend::shape_text(&text).expect("shapes").node_count();
+        assert_eq!(CSharpFrontend.count_nodes(&unit(&text), all), NodeCount::Within(all));
+        assert_eq!(CSharpFrontend.count_nodes(&unit(&text), all - 1), NodeCount::Over);
+    }
 }

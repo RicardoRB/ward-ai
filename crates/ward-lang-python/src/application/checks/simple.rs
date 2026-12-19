@@ -7,6 +7,7 @@ use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
     ("unsorted-dunder-all", c::unsorted_dunder_all),
+    ("outdated-version-block", c::outdated_version_block),
     ("python-redundant-backslash", c::redundant_backslash),
     ("python-no-code-in-file", c::no_code_in_file),
     ("python-enumerate-for-loop", c::enumerate_for_loop),
@@ -190,6 +191,7 @@ const CHECKS: &[(&str, Find)] = &[
     ("hack-comment", c::hack_comment),
     ("xxx-comment", c::xxx_comment),
     ("empty-comment", c::empty_comment),
+    ("commented-out-code", c::commented_out_code),
     ("utf8-encoding-declaration", c::utf8_encoding_declaration),
     ("shebang-leading-whitespace", c::shebang_leading_whitespace),
     ("shebang-missing-python", c::shebang_missing_python),
@@ -223,6 +225,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("pytest-erroneous-use-fixtures-on-fixture", c::pytest_erroneous_use_fixtures_on_fixture),
     ("pytest-unnecessary-asyncio-mark-on-fixture", c::pytest_unnecessary_asyncio_mark_on_fixture),
     ("pytest-useless-yield-fixture", c::pytest_useless_yield_fixture),
+    ("fallible-context-manager", c::fallible_context_manager),
+    ("incorrect-decorator-order", c::incorrect_decorator_order),
     ("pytest-parameter-with-default-argument", c::pytest_parameter_with_default_argument),
     ("blank-line-before-function", c::blank_line_before_function),
     ("blank-line-before-class", c::blank_line_before_class),

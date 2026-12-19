@@ -68,6 +68,7 @@ class Checks {
 
 class FooTests: XCTestCase {
   let bar = array[42]
+
   class Bar {
     let inner = array[42]
   }

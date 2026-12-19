@@ -20,6 +20,7 @@ use ward_analysis_engine::domain::rule::{
     OptionValue, ProjectFiles, RuleCapability, RuleDefinition, apply_options, is_wanted,
 };
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend::infrastructure::vue::script_view;
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::application::checks::taint::node_spec_source;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
@@ -28,8 +29,8 @@ use ward_lang_node::application::NODE_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
-/// The extensions a TypeScript or JavaScript fixture may have.
-const EXTENSIONS: [&str; 6] = ["ts", "tsx", "js", "jsx", "mjs", "cjs"];
+/// The extensions a TypeScript or JavaScript fixture may have; a `vue` fixture is read as the gate reads a component.
+const EXTENSIONS: [&str; 7] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "vue"];
 
 fn repository() -> PathBuf {
     Path::new(ROOT).join("../..")
@@ -124,6 +125,7 @@ fn option_value(value: &Value) -> OptionValue {
         Value::Float(f) => OptionValue::Float(*f),
         Value::Boolean(b) => OptionValue::Boolean(*b),
         Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
+        Value::Table(table) => OptionValue::Table(table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()),
         other => OptionValue::Text(other.as_str().unwrap_or_default().to_owned()),
     }
 }
@@ -182,6 +184,11 @@ fn positions(
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
+    let text = if name.ends_with(".vue") {
+        script_view(&text).expect("a component fixture has a script").text
+    } else {
+        text
+    };
     let language = *rule.languages().iter().next().expect("a language");
     let unit = SourceUnit::new(&name, language, &text).expect("unit");
     let files = manifests(file);

@@ -27,7 +27,7 @@ fn escape(c: char) -> String {
 /// Compiles an `exclude-paths` glob into a regex over a project-relative path with `/`.
 ///
 /// The regex must match the whole path, so a caller only asks `is_match`.
-/// `*` matches within a directory, `**` across directories, `?` one character and `{a,b}` either
+/// `*` matches within a directory, `**` across directories (`**/` also matches none), `?` one character and `{a,b}` either
 /// text; character classes are not supported.
 ///
 /// # Errors
@@ -125,7 +125,10 @@ fn compile(glob: &str, names: &mut Option<Vec<String>>) -> Result<JavaRegex, Inv
         if c == '*' {
             let double = chars.get(at + 1) == Some(&'*');
             at += 1 + usize::from(double);
-            regex.push_str(if double { ".*" } else { "[^/]*" });
+            // `**/` at the start of a segment also matches no directory: `a/**/b` selects `a/b`.
+            let zero_dirs = double && chars.get(at) == Some(&'/') && (at == 2 || chars[at - 3] == '/');
+            at += usize::from(zero_dirs);
+            regex.push_str(if zero_dirs { "(?:.*/)?" } else if double { ".*" } else { "[^/]*" });
             continue;
         }
         if let (Some(known), Some((name, length))) = (names.as_mut(), capture_at(&chars[at..])) {
@@ -157,6 +160,25 @@ mod tests {
         assert_eq!(regex.whole_captures("app/a/x/aApi.java").map(|found| found.text(1).to_owned()).as_deref(), Some("a"));
         assert!(regex.whole_captures("app/a/x/bApi.java").is_none());
         assert!(exclude_glob("app/{feature}/x").unwrap().is_match("app/feature/x"));
+    }
+
+    #[test]
+    fn a_double_star_segment_matches_zero_one_or_several_directories() {
+        let at = |glob: &str, path: &str| exclude_glob(glob).unwrap().is_match(path);
+        for path in ["a/b.java", "a/x/b.java", "a/x/y/b.java"] {
+            assert!(at("a/**/b.java", path), "{path}");
+        }
+        for path in ["b.java", "x/b.java", "x/y/b.java"] {
+            assert!(at("**/b.java", path), "{path}");
+        }
+        assert!(at("**/s/**/m/**/A.java", "s/m/A.java"));
+        assert!(at("**/s/**/m/**/A.java", "p/s/q/m/r/t/A.java"));
+        assert!(at("a/**", "a/x/y"));
+        assert!(at("**", "a/b"));
+        assert!(!at("a/**/b.java", "ab.java"));
+        assert!(!at("a/**/b.java", "a/xb.java"));
+        assert!(!at("**/b.java", "xb.java"));
+        assert!(!at("a/**/b.java", "c/a/b.java"));
     }
 
     #[test]

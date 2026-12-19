@@ -1,3 +1,10 @@
+// <copyright file="Price.cs" company="Shop">
+//   Copyright Shop.
+// </copyright>
+// <summary>
+//   Prices of the shop.
+// </summary>
+
 namespace Shop;
 
 /// <summary>Prices of the shop.</summary>

@@ -50,11 +50,11 @@ impl B<'_, '_> {
         let mut out = self.macro_head(n);
         if let Some(tt) = self.token_tree_of(n) {
             out.push(match self.arguments_of(n, tt) {
-                Some(args) => r("delimTokenTree", args),
+                Some(args) => r(self.src, "delimTokenTree", args),
                 None => self.delim_token_tree(tt),
             });
         }
-        r("macroInvocation", out)
+        r(self.src, "macroInvocation", out)
     }
 
     /// `macroInvocationSemi`: the delimiters and token trees are its own children.
@@ -67,7 +67,7 @@ impl B<'_, '_> {
                     let close = args.pop();
                     let open = args.remove(0);
                     out.push(open);
-                    out.push(r(UNPLACED, args));
+                    out.push(r(self.src, UNPLACED, args));
                     out.extend(close);
                 }
                 Some(args) => out.extend(args),
@@ -77,7 +77,7 @@ impl B<'_, '_> {
         if end > n.end_byte() {
             out.extend(self.toks(n.end_byte(), end));
         }
-        r("macroInvocationSemi", out)
+        r(self.src, "macroInvocationSemi", out)
     }
 
     fn token_tree_of<'t>(&self, n: Node<'t>) -> Option<Node<'t>> {
@@ -94,7 +94,7 @@ impl B<'_, '_> {
 
     /// `delimTokenTree` of a `token_tree` node.
     pub(super) fn delim_token_tree(&self, tt: Node) -> J {
-        r("delimTokenTree", self.delimited(tt.start_byte(), tt.end_byte()))
+        r(self.src, "delimTokenTree", self.delimited(tt.start_byte(), tt.end_byte()))
     }
 
     /// The opening delimiter, the token trees and the closing delimiter of bytes `s..e`.
@@ -131,21 +131,21 @@ impl B<'_, '_> {
         while i < end {
             if OPEN.contains(&self.kind(i)) {
                 if !run.is_empty() {
-                    out.push(r("tokenTree", std::mem::take(&mut run)));
+                    out.push(r(self.src, "tokenTree", std::mem::take(&mut run)));
                 }
                 let close = self.matching(i);
                 let mut delim = vec![self.tok(i)];
                 delim.extend(self.token_trees(i + 1, close));
                 delim.push(self.tok(close));
-                out.push(r("tokenTree", vec![r("delimTokenTree", delim)]));
+                out.push(r(self.src, "tokenTree", vec![r(self.src, "delimTokenTree", delim)]));
                 i = close + 1;
             } else {
-                run.push(r("tokenTreeToken", vec![self.tree_token(i, false)]));
+                run.push(r(self.src, "tokenTreeToken", vec![self.tree_token(i, false)]));
                 i += 1;
             }
         }
         if !run.is_empty() {
-            out.push(r("tokenTree", run));
+            out.push(r(self.src, "tokenTree", run));
         }
         out
     }
@@ -156,18 +156,18 @@ impl B<'_, '_> {
         let tok = self.tok(i);
         match k {
             "'$'" if !matcher => tok,
-            "'*'" | "'+'" | "'?'" => r("macroRepOp", vec![tok]),
+            "'*'" | "'+'" | "'?'" => r(self.src, "macroRepOp", vec![tok]),
             _ if KEYWORDS.contains(&k) => {
-                r("macroIdentifierLikeToken", vec![r("keyword", vec![tok])])
+                r(self.src, "macroIdentifierLikeToken", vec![r(self.src, "keyword", vec![tok])])
             }
             _ if self.is_ident(i) => {
-                r("macroIdentifierLikeToken", vec![r("identifier", vec![tok])])
+                r(self.src, "macroIdentifierLikeToken", vec![r(self.src, "identifier", vec![tok])])
             }
-            "''_'" | "'$crate'" | "LIFETIME_OR_LABEL" => r("macroIdentifierLikeToken", vec![tok]),
+            "''_'" | "'$crate'" | "LIFETIME_OR_LABEL" => r(self.src, "macroIdentifierLikeToken", vec![tok]),
             _ if k.ends_with("LITERAL") => {
-                r("macroLiteralToken", vec![r("literalExpression", vec![tok])])
+                r(self.src, "macroLiteralToken", vec![r(self.src, "literalExpression", vec![tok])])
             }
-            _ => r("macroPunctuationToken", vec![tok]),
+            _ => r(self.src, "macroPunctuationToken", vec![tok]),
         }
     }
 
@@ -226,7 +226,7 @@ impl B<'_, '_> {
                         arg.extend(self.toks(l.end_byte(), v.start_byte()));
                         arg.push(self.expr(v));
                     }
-                    out.push(r("macroNamedArgument", arg));
+                    out.push(r(self.src, "macroNamedArgument", arg));
                 }
                 _ => out.push(self.attributed(std::mem::take(&mut attrs), c)),
             }
@@ -250,8 +250,8 @@ impl B<'_, '_> {
         if self.kind(close + 1) == "';'" && self.toks[close + 1].start < n.end_byte() {
             def.push(self.tok(close + 1));
         }
-        out.push(r("macroRulesDef", def));
-        r("macroRulesDefinition", out)
+        out.push(r(self.src, "macroRulesDef", def));
+        r(self.src, "macroRulesDefinition", out)
     }
 
     fn macro_rule_list(&self, mut i: usize, end: usize) -> J {
@@ -270,24 +270,24 @@ impl B<'_, '_> {
             let mut transcriber = vec![self.tok(body)];
             transcriber.extend(self.token_trees(body + 1, body_end));
             transcriber.push(self.tok(body_end));
-            out.push(r(
+            out.push(r(self.src,
                 "macroRule",
                 vec![
                     matcher,
                     self.tok(arrow),
-                    r("macroTranscriber", vec![r("delimTokenTree", transcriber)]),
+                    r(self.src, "macroTranscriber", vec![r(self.src, "delimTokenTree", transcriber)]),
                 ],
             ));
             i = body_end + 1;
         }
-        r("macroRules", out)
+        r(self.src, "macroRules", out)
     }
 
     fn macro_matcher(&self, open: usize, close: usize) -> J {
         let mut out = vec![self.tok(open)];
         out.extend(self.macro_matches(open + 1, close));
         out.push(self.tok(close));
-        r("macroMatcher", out)
+        r(self.src, "macroMatcher", out)
     }
 
     fn macro_matches(&self, mut i: usize, end: usize) -> Vec<J> {
@@ -297,23 +297,23 @@ impl B<'_, '_> {
             let k = self.kind(i);
             if OPEN.contains(&k) || k == "'$'" {
                 if !run.is_empty() {
-                    out.push(r("macroMatch", std::mem::take(&mut run)));
+                    out.push(r(self.src, "macroMatch", std::mem::take(&mut run)));
                 }
                 let (node, next) = if k == "'$'" {
                     self.dollar_match(i, end)
                 } else {
                     let close = self.matching(i);
-                    (r("macroMatch", vec![self.macro_matcher(i, close)]), close + 1)
+                    (r(self.src, "macroMatch", vec![self.macro_matcher(i, close)]), close + 1)
                 };
                 out.push(node);
                 i = next;
             } else {
-                run.push(r("macroMatchToken", vec![self.tree_token(i, true)]));
+                run.push(r(self.src, "macroMatchToken", vec![self.tree_token(i, true)]));
                 i += 1;
             }
         }
         if !run.is_empty() {
-            out.push(r("macroMatch", run));
+            out.push(r(self.src, "macroMatch", run));
         }
         out
     }
@@ -327,27 +327,27 @@ impl B<'_, '_> {
             out.push(self.tok(close));
             let mut next = close + 1;
             if next < end && !matches!(self.kind(next), "'*'" | "'+'" | "'?'") {
-                out.push(r("macroRepSep", vec![self.rep_sep(next)]));
+                out.push(r(self.src, "macroRepSep", vec![self.rep_sep(next)]));
                 next += 1;
             }
             if next < end {
-                out.push(r("macroRepOp", vec![self.tok(next)]));
+                out.push(r(self.src, "macroRepOp", vec![self.tok(next)]));
                 next += 1;
             }
-            return (r("macroMatch", out), next);
+            return (r(self.src, "macroMatch", out), next);
         }
         let name = if self.is_ident(i + 1) {
-            r("identifier", vec![self.tok(i + 1)])
+            r(self.src, "identifier", vec![self.tok(i + 1)])
         } else {
-            r("keyword", vec![self.tok(i + 1)])
+            r(self.src, "keyword", vec![self.tok(i + 1)])
         };
         let out = vec![
             self.tok(i),
             name,
             self.tok(i + 2),
-            r("macroFragSpec", vec![self.ident(i + 3)]),
+            r(self.src, "macroFragSpec", vec![self.ident(i + 3)]),
         ];
-        (r("macroMatch", out), i + 4)
+        (r(self.src, "macroMatch", out), i + 4)
     }
 
     fn rep_sep(&self, i: usize) -> J {

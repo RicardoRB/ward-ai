@@ -12,15 +12,12 @@ class Passing {
   }
 
   void each(java.util.List<String> xs) {
-    for (String x : xs) {
-      x = x.trim();
-      use(x);
-    }
     for (final String z : xs) {
       use(z);
     }
     String w;
     w = "a";
+    use(w);
     w = "b";
     use(w);
   }

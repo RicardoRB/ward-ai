@@ -3,6 +3,7 @@ def helper():
 
 class A:
     def __init__(self):
+        """Create A."""
         pass
 
     def __repr__(self):

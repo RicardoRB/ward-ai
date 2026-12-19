@@ -189,3 +189,25 @@ fn every_syntax_and_rule_fixture_gives_the_java_graphs() {
     assert_eq!(checked, 470);
     assert!(graphs > 0);
 }
+
+fn parameter_findings(source: &str) -> usize {
+    let spec = TaintSpec::new(
+        vec![entry(FlowSiteKind::Parameter, "#parameter", None, vec![])],
+        vec![entry(FlowSiteKind::Call, "sink", None, vec![0])],
+        Vec::new(),
+        Vec::new(),
+    );
+    run(&[graph(source, "C#f(1)")], &[], &spec).len()
+}
+
+#[test]
+fn a_parameter_that_is_not_a_request_is_a_source_for_a_specification_that_names_it() {
+    assert_eq!(parameter_findings("struct C {\nfunc f(a: String) {\nsink(a)\n}\n}\n"), 1);
+    assert_eq!(parameter_findings("struct C {\nfunc f(_ a: String) {\nsink(a)\n}\n}\n"), 1);
+}
+
+#[test]
+fn a_request_object_and_an_unused_parameter_are_not_sources() {
+    assert_eq!(parameter_findings("struct C {\nfunc f(req: Request) {\nsink(req)\n}\n}\n"), 0);
+    assert_eq!(parameter_findings("struct C {\nfunc f(a: String) {\nsink(\"fixed\")\n}\n}\n"), 0);
+}

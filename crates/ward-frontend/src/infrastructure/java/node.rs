@@ -51,8 +51,17 @@ pub(crate) fn comment(src: &Src, s: usize, e: usize) -> Comment {
     }
 }
 
-pub(crate) fn r(kind: &'static str, children: Vec<J>) -> J {
-    J::R(kind, children)
+/// A rule node. It counts itself and the tokens it holds against the budget of `src`; once that
+/// is spent the node is empty and drops its children, so a measuring parse frees what it built.
+pub(crate) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
+    let held = children.iter().filter(|c| matches!(c, J::T(_) | J::E(..))).count() as u64;
+    // An `UNPLACED` group is not a node of the tree: its children join its parent.
+    let own = u64::from(kind != UNPLACED);
+    if src.budget.hold(own + held) {
+        J::R(kind, children)
+    } else {
+        J::R(kind, Vec::new())
+    }
 }
 
 fn first_index(node: &J) -> Option<i64> {

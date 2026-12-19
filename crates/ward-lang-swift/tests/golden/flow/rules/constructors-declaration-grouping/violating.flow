@@ -2,6 +2,7 @@
 graph Point#init(1)
 B0 [entry] -> B1
   p:x
+  s:param x @#parameter(0)
 B1 [exit]
 == Point#scale(0)
 graph Point#scale(0)

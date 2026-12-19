@@ -1,6 +1,6 @@
 //! Gates and their results: what a check run reports.
 
-use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, SuppressedFinding, Visible};
+use crate::domain::finding::{GateFindings, GateSection, RuleCount, SeverityThreshold, SuppressedFinding, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -69,6 +69,8 @@ pub struct GateResult {
     pub warnings: Option<u32>,
     pub findings: GateFindings,
     pub sections: Vec<GateSection>,
+    /// The findings of high certainty per rule, most first; empty for a gate that has no rules.
+    pub rules: Vec<RuleCount>,
     /// The files the gate left out without analysing them, such as minified scripts.
     pub skipped_files: Vec<SkippedFile>,
     /// The files the gate analysed and read from its cache, for a gate that counts them.
@@ -102,7 +104,9 @@ fn why_skipped(skipped: &[SkippedFile]) -> String {
     let reasons = [
         (count(crate::domain::minified::MINIFIED), "minified"),
         (count(crate::domain::minified::VENDORED), "vendored"),
+        (count(crate::domain::minified::EXCLUDED), "excluded"),
         (count(crate::domain::oversize::TOO_LARGE), "over the size limit"),
+        (count(crate::domain::oversize::TOO_COMPLEX), "over the work limit"),
     ];
     reasons.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
 }
@@ -114,22 +118,31 @@ pub struct SkippedFile {
     pub reason: &'static str,
     /// The size of a file left out for its size, in bytes.
     pub bytes: Option<u64>,
+    /// The limit of syntax nodes a file went over when it was left out for its work (`too-complex`).
+    pub nodes_limit: Option<u64>,
 }
 
 impl SkippedFile {
     /// A file left out for a reason other than its size.
     pub fn new(path: &str, reason: &'static str) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason, bytes: None }
+        SkippedFile { path: path.to_owned(), reason, bytes: None, nodes_limit: None }
     }
 
     /// A minified script.
     pub fn minified(path: &str) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None }
+        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None, nodes_limit: None }
     }
 
     /// A file of `bytes` bytes, over the size limit.
     pub fn too_large(path: &str, bytes: u64) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes) }
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes), nodes_limit: None }
+    }
+}
+
+impl SkippedFile {
+    /// A file whose syntax tree has more than `limit` nodes.
+    pub fn too_complex(path: &str, limit: u64) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_COMPLEX, bytes: None, nodes_limit: Some(limit) }
     }
 }
 
@@ -152,6 +165,7 @@ impl GateResult {
             warnings: None,
             findings: GateFindings::default(),
             sections: Vec::new(),
+            rules: Vec::new(),
             skipped_files: Vec::new(),
             files: None,
             suppressed: Vec::new(),

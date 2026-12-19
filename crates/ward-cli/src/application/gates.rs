@@ -2,6 +2,8 @@
 
 use crate::application::command_gate::CommandQualityGate;
 use crate::domain::config::{GateConfiguration, WardConfiguration, WardError};
+use crate::application::member_checks;
+use crate::domain::finding::GateFindings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::Project;
@@ -95,6 +97,26 @@ impl QualityGate for TypedQualityGate {
     }
 }
 
+/// Runs a gate in a package below the project root, so its command and its reports are found there.
+struct InDirectory {
+    directory: String,
+    inner: Box<dyn QualityGate>,
+}
+
+impl QualityGate for InDirectory {
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+
+    fn execute(&self, project: &Project) -> GateResult {
+        log::debug!("event=gate-directory gate={} directory={}", self.inner.name(), self.directory);
+        let result = self.inner.execute(&project.within(Some(&self.directory)));
+        // Findings name files from the repository root, as users and agents open them.
+        let items = result.findings.items().iter().map(|finding| member_checks::rebased(finding, &self.directory)).collect();
+        GateResult { findings: GateFindings::of(items).with_limit(result.findings.limit()), ..result }
+    }
+}
+
 pub struct GateFactory {
     executor: Rc<dyn CommandExecutor>,
     native: Box<dyn NativeGates>,
@@ -114,7 +136,11 @@ impl GateFactory {
     fn typed(&self, check: &GateConfiguration, focus: &[(String, Vec<String>)]) -> Box<dyn QualityGate> {
         let inner: Box<dyn QualityGate> = if check.enabled {
             let paths = focus.iter().find(|(name, _)| *name == check.name).map(|(_, paths)| paths.as_slice());
-            self.gate(check, paths.unwrap_or(&[]))
+            let gate = self.gate(check, paths.unwrap_or(&[]));
+            match &check.directory {
+                Some(directory) => Box::new(InDirectory { directory: directory.clone(), inner: gate }),
+                None => gate,
+            }
         } else {
             Box::new(SkippedQualityGate::new(&check.name, "Disabled by configuration"))
         };
@@ -125,7 +151,7 @@ impl GateFactory {
         if is_native(check) {
             return self.native.create(check, focus);
         }
-        Box::new(CommandQualityGate::new(&check.name, Rc::clone(&self.executor), check.command.clone()))
+        Box::new(CommandQualityGate::new(&check.name, Rc::clone(&self.executor), check.command.clone()).defaulting_to(&check.gate_type))
     }
 }
 
@@ -139,6 +165,15 @@ mod tests {
     use std::time::Duration;
 
     struct Recording(RefCell<Vec<Vec<String>>>);
+
+    struct Located(RefCell<Vec<(Vec<String>, PathBuf)>>);
+
+    impl CommandExecutor for Located {
+        fn execute(&self, command: &[String], directory: &Path) -> CommandResult {
+            self.0.borrow_mut().push((command.to_vec(), directory.to_path_buf()));
+            CommandResult::finished(0, "", "", Duration::ZERO)
+        }
+    }
 
     impl CommandExecutor for Recording {
         fn execute(&self, command: &[String], _: &Path) -> CommandResult {
@@ -176,12 +211,85 @@ mod tests {
     }
 
     #[test]
+    fn a_check_with_a_type_and_no_command_runs_its_default_in_its_directory() {
+        let located = Rc::new(Located(RefCell::new(Vec::new())));
+        let factory = GateFactory::new(located.clone(), Box::new(Native));
+        let bare = |name: &str, gate_type: &str, directory: Option<&str>| GateConfiguration {
+            gate_type: gate_type.to_owned(),
+            command: Vec::new(),
+            directory: directory.map(str::to_owned),
+            ..GateConfiguration::simple(name, true, &[])
+        };
+        let explicit = GateConfiguration { command: vec!["tsc".to_owned(), "-b".to_owned()], ..bare("explicit", "tsc", Some("apps/web")) };
+        let configuration = WardConfiguration {
+            checks: vec![bare("types", "tsc", None), bare("unit", "vitest", Some("apps/web")), bare("mutation", "stryker", Some("packages/ui")), explicit],
+            max_findings: 50,
+            cache: Default::default(),
+        };
+        let node = Project::new(PathBuf::from("/p"), Language::TypeScript, BuildTool::Pnpm, Framework::None);
+        for gate in factory.create(&configuration, &[]) {
+            assert_eq!(gate.execute(&node).status, GateStatus::Passed);
+        }
+        let runs: Vec<(String, PathBuf)> = located.0.borrow().iter().map(|(command, directory)| (command.join(" "), directory.clone())).collect();
+        let expected = [
+            ("pnpm exec tsc --noEmit --pretty false", PathBuf::from("/p")),
+            ("pnpm exec vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov", PathBuf::from("/p").join("apps").join("web")),
+            ("pnpm exec stryker run", PathBuf::from("/p").join("packages").join("ui")),
+            ("tsc -b", PathBuf::from("/p").join("apps").join("web")),
+        ];
+        assert_eq!(runs, expected.map(|(command, directory)| (command.to_owned(), directory)));
+    }
+
+    struct Reporting;
+
+    impl NativeGates for Reporting {
+        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+            struct Gate(String);
+            impl QualityGate for Gate {
+                fn name(&self) -> &str {
+                    &self.0
+                }
+                fn execute(&self, _: &Project) -> GateResult {
+                    let finding = |file: Option<&str>| crate::domain::finding::Finding {
+                        tool: "t".to_owned(),
+                        rule_id: "r".to_owned(),
+                        severity: crate::domain::finding::FindingSeverity::Error,
+                        message: "m".to_owned(),
+                        file: file.map(str::to_owned),
+                        line: Some(3),
+                        column: Some(1),
+                        help_uri: None,
+                        path: Vec::new(),
+                        flow_confidence: None,
+                        assumptions: Vec::new(),
+                        certainty: crate::domain::finding::Certainty::High,
+                    };
+                    GateResult { findings: GateFindings::of(vec![finding(Some("src/a.ts")), finding(None)]), ..GateResult::new(&self.0, GateStatus::Failed) }
+                }
+            }
+            Box::new(Gate(check.name.clone()))
+        }
+    }
+
+    #[test]
+    fn findings_of_a_check_with_a_directory_name_files_from_the_repository_root() {
+        let factory = GateFactory::new(Rc::new(Recording(RefCell::new(Vec::new()))), Box::new(Reporting));
+        let at = |directory: Option<&str>| GateConfiguration { directory: directory.map(str::to_owned), ..check("ward", "ward", true) };
+        let configuration = WardConfiguration { checks: vec![at(Some("apps/web")), at(None)], max_findings: 50, cache: Default::default() };
+        let results: Vec<GateResult> = factory.create(&configuration, &[]).iter().map(|gate| gate.execute(&project())).collect();
+        let files = |result: &GateResult| result.findings.items().iter().map(|finding| finding.file.clone()).collect::<Vec<_>>();
+        assert_eq!(files(&results[0]), [Some("apps/web/src/a.ts".to_owned()), None]);
+        assert_eq!(files(&results[1]), [Some("src/a.ts".to_owned()), None]);
+    }
+
+    #[test]
     fn each_check_becomes_a_typed_gate_in_declaration_order() {
         let recording = Rc::new(Recording(RefCell::new(Vec::new())));
         let factory = GateFactory::new(recording.clone(), Box::new(Native));
         let configuration = WardConfiguration {
             checks: vec![check("run", "pytest", true), check("off", "pytest", false), check("fmt", "ward-format", true)],
             max_findings: 50,
+            cache: Default::default(),
         };
         let focus = vec![("fmt".to_owned(), vec!["a.py".to_owned()])];
         let results: Vec<GateResult> = factory.create(&configuration, &focus).iter().map(|g| g.execute(&project())).collect();

@@ -1,6 +1,6 @@
 public class A
 {
-    /// <summary>Has text.</summary>
+    /// <summary>Has some text.</summary>
     public int Fine;
 
     /// <summary><see cref="A"/></summary>

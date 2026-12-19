@@ -8,6 +8,10 @@ class T {
         Object local = InetAddress.getLoopbackAddress();
         Object target = new InetSocketAddress(port);
         Socket socket = new Socket();
+        Object loopback = new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
+        Object named = new InetSocketAddress("localhost", port);
+        Object numeric = new Socket("127.0.0.1", port);
+        InetAddress self = InetAddress.getByName("localhost");
         // InetAddress.getByName(host)
         String s = "InetAddress.getByName(host)";
     }

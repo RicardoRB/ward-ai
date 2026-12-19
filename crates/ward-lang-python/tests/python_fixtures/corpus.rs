@@ -6,6 +6,8 @@
 
 #[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
+#[path = "../../../ward-analysis-engine/tests/support/target_gate.rs"]
+mod target_gate;
 use precision::{found_places, label_problems, limit, read_corpus, rule_line};
 use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
@@ -206,7 +208,8 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
             eprintln!("  message {}: {}", finding.rule_id(), finding.message());
         }
     }
-    let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
+    let gated = target_gate::gated(result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates).cloned().collect(), &rules, roots.clone());
+    let all = || gated.iter();
     let found = finding_lines(all());
     let text = fs::read_to_string(
         repository()

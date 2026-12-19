@@ -117,7 +117,7 @@ fn parse(lexemes: &[Lexeme], start: fn(&mut P) -> Option<J>) -> Result<J, usize>
         .filter(|l| !l.hidden)
         .map(|l| (l.t, tok(l)))
         .unzip();
-    let mut parser = P::new(types, tokens);
+    let mut parser = P::new(types, tokens, u64::MAX, false);
     start(&mut parser).ok_or_else(|| parser.error_position().0)
 }
 

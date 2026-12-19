@@ -104,7 +104,7 @@ struct Project<'t> {
 }
 
 /// The `entries` and every file that a chain of star re-exports from them reaches.
-fn public_files(
+pub(super) fn public_files(
     trees: &BTreeMap<String, SyntaxNode>,
     resolver: &ModuleResolver,
     entries: BTreeSet<String>,

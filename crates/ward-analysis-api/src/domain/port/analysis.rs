@@ -16,6 +16,14 @@ pub trait AnalysisCache: Send + Sync {
 
     /// Stores `value` under `key`.
     fn write(&self, key: &str, value: &str);
+
+    /// Whether a value is stored under `key`, without reading it when the cache can tell.
+    fn contains(&self, key: &str) -> bool {
+        self.read(key).is_some()
+    }
+
+    /// Called once when a run is done with the cache; a cache that grows keeps itself within its limit here.
+    fn finish(&self) {}
 }
 
 /// The builtin names of a language for each environment.
@@ -39,10 +47,27 @@ pub struct ParseResult {
     pub diagnostics: Vec<AnalysisFinding>,
 }
 
+/// The syntax nodes of a file, counted up to a limit (#1250).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeCount {
+    /// The file has this many nodes, no more than the limit.
+    Within(u64),
+    /// The file has more nodes than the limit.
+    Over,
+}
+
 /// Parses the files of one language.
 pub trait LanguageFrontend: Send + Sync {
     /// The tree and diagnostics of `unit`.
     fn parse(&self, unit: &SourceUnit) -> ParseResult;
+
+    /// The syntax nodes of `unit` when it has at most `max_nodes`, else [`NodeCount::Over`]. A
+    /// frontend whose builder counts nodes stops building at the limit and frees what it built;
+    /// this default parses the whole file.
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        let nodes = self.parse(unit).tree.node_count();
+        if nodes > max_nodes { NodeCount::Over } else { NodeCount::Within(nodes) }
+    }
 }
 
 /// The files of a project and the frontend that parses them.
@@ -56,6 +81,32 @@ pub struct ProjectContext {
     pub frontend: Arc<dyn LanguageFrontend>,
     /// The threads that per-file work of the project, such as parsing every file, may use.
     pub limit: Arc<super::WorkLimit>,
+    /// Where the project work that no file owns is timed, such as loading the compiler's facts.
+    pub work: Arc<dyn super::FileWork>,
+    /// The cache of the run, where facts that cost work to compute may be kept between runs.
+    pub cache: Option<Arc<dyn AnalysisCache>>,
+}
+
+impl ProjectContext {
+    /// A project whose shared work is not timed.
+    #[must_use]
+    pub fn new(units: Vec<SourceUnit>, files: BTreeMap<String, String>, frontend: Arc<dyn LanguageFrontend>, limit: Arc<super::WorkLimit>) -> Self {
+        Self { units, files, frontend, limit, work: Arc::new(super::UntimedFileWork), cache: None }
+    }
+
+    /// The same project, timing its shared work in `work`.
+    #[must_use]
+    pub fn with_work(mut self, work: Arc<dyn super::FileWork>) -> Self {
+        self.work = work;
+        self
+    }
+
+    /// The same project, keeping what costs work to compute in `cache`.
+    #[must_use]
+    pub fn with_cache(mut self, cache: Arc<dyn AnalysisCache>) -> Self {
+        self.cache = Some(cache);
+        self
+    }
 }
 
 /// Builds the scopes of a file.
@@ -78,6 +129,12 @@ pub trait ScopeAnalysis: Send + Sync {
 
     /// The base classes of the classes of the project, by class name.
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+        BTreeMap::new()
+    }
+
+    /// The module names each directory of the project offers, by directory; empty when the
+    /// analysis does not know the project.
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
         BTreeMap::new()
     }
 }
@@ -197,8 +254,26 @@ pub trait TypeFacts: Send + Sync {
         None
     }
 
+    /// Starts, in the background and without waiting, the work the facts of a file need that
+    /// every file shares, for a run that knows some file is analysed. Nothing by default; the
+    /// facts must give the same answers whether or not this was called.
+    fn prefetch(&self) {}
+
+    /// [`Self::prefetch`] for a run whose units `missed` are analysed again: the facts that can
+    /// serve those units from the cache start nothing. Starts the shared work by default.
+    fn prefetch_missed(&self, _missed: &[&SourceUnit]) {
+        self.prefetch();
+    }
+
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
+        String::new()
+    }
+
+    /// A digest of what the facts of `unit` read of the other files, which is part of the key of
+    /// its cached result when a rule reads those facts. Empty when they read nothing of other
+    /// files, so an edit to another file leaves the key as it was.
+    fn unit_digest(&self, _unit: &SourceUnit) -> String {
         String::new()
     }
 

@@ -9,6 +9,7 @@ mod hook_command;
 mod integrate_command;
 mod detect_command;
 mod doctor_command;
+mod hotspots_command;
 mod init_command;
 mod init_wizard;
 mod multi_select_menu;
@@ -22,7 +23,7 @@ mod text;
 mod update_notice;
 mod vulnerabilities_command;
 
-pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, Parsed, Topic};
+pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, HotspotsArgs, Parsed, Topic};
 pub use check_command::{run, Environment, Services};
 pub use doctor_command::DoctorServices;
 pub use integrate_command::AgentServices;

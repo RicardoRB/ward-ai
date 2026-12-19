@@ -5,7 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::related::{ReadKeys, Related};
 use super::unit_run::analyze_unit;
-use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
+use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -68,6 +68,12 @@ impl RuleEngine {
     /// Runs `work` as the phase `name` of the run, timed like the files when the caller wants it.
     pub fn phase<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
         phase(self.file_work.as_ref(), name, work)
+    }
+
+    /// Where the time of the run is recorded.
+    #[must_use]
+    pub fn file_work(&self) -> Arc<dyn FileWork> {
+        Arc::clone(&self.file_work)
     }
 
     /// The limit of the threads that analyse units.
@@ -152,6 +158,15 @@ impl RuleEngine {
         let related = self.related(units, frontends, rules);
         self.prepare_project(&prepared, &related);
         let reads = self.read_keys(&prepared, &related);
+        let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
+        let keys: BTreeMap<&str, String> = units
+            .iter()
+            .map(|unit| {
+                let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
+                (unit.path(), cache::unit_key(version, &rules_key, unit, &read))
+            })
+            .collect();
+        prefetch_facts(&keys, cache, &support, rules, units);
         self.file_work.begin(units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
             let started = Instant::now();
@@ -164,8 +179,8 @@ impl RuleEngine {
                     &related,
                 )
             };
-            let key = cache::unit_key(version, &rules_key, unit, &related.read_key(&reads, unit.path()));
-            let outcome = cache::through(cache, &key, analyse);
+            let key = &keys[unit.path()];
+            let outcome = cache::through(cache, key, analyse);
             self.file_work.done(unit.path(), started, outcome.1);
             outcome
         }));
@@ -322,6 +337,31 @@ impl RuleEngine {
         rules: &[RuleDefinition],
     ) -> Vec<AnalysisFinding> {
         super::duplicates::run(rules, units, frontends, &self.limit)
+    }
+}
+
+/// What the type facts of `unit` read of other files, when a rule of the run reads type facts of
+/// its language: a run of rules that read none keeps its key when another file changes.
+fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) -> String {
+    let typed = rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&unit.language()));
+    let facts = support.get(&unit.language()).and_then(FrontendSupport::type_facts);
+    if typed { facts.map(|facts| facts.unit_digest(unit)).unwrap_or_default() } else { String::new() }
+}
+
+/// When some unit's key is not in the cache, tells the type facts of the languages whose rules read
+/// them to start the work every file shares, so it runs beside the rest of the run and not in the
+/// worker of the first file that needs it. A run that is all cache hits starts nothing.
+fn prefetch_facts(keys: &BTreeMap<&str, String>, cache: &dyn AnalysisCache, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
+    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| !cache.contains(&keys[unit.path()])).collect();
+    let Some(first) = missed.first() else { return };
+    let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
+    let languages: std::collections::BTreeSet<_> = units.iter().map(SourceUnit::language).filter(|language| typed(*language)).collect();
+    log::debug!("event=facts_prefetch first_miss_language={:?} missed={} languages={}", first.language(), missed.len(), languages.len());
+    for (language, facts) in languages.iter().filter_map(|language| support.get(language).and_then(FrontendSupport::type_facts).map(|facts| (*language, facts))) {
+        let own: Vec<&SourceUnit> = missed.iter().copied().filter(|unit| unit.language() == language).collect();
+        if !own.is_empty() {
+            facts.prefetch_missed(&own);
+        }
     }
 }
 

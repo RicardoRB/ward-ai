@@ -26,7 +26,7 @@ pub fn select(file: Option<&RuleConfigFile>, catalog: &[RuleDefinition], to_rule
         return convert(catalog, Vec::new(), &to_rule);
     };
     let cut = file.restricted(|id| id.starts_with(ID_PREFIX), |name| name.starts_with(NAME_PREFIX));
-    let set = RuleSet::resolve(&cut, catalog, 0, bundled_conflicts());
+    let set = RuleSet::resolve(&cut, catalog, bundled_conflicts());
     if !set.problems().is_empty() {
         return Err(set.problems().to_vec());
     }

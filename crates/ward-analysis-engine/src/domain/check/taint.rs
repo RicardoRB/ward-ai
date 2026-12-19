@@ -135,9 +135,12 @@ impl RuleCheck for TaintCheck {
                 assumptions: finding.assumptions,
                 path: finding.path,
                 certainty: self.certainty,
+                target_needed: 0,
             })
             .collect();
-        found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));
+        // A sink that guards several arguments (a write of a value under a key) is one finding, the most certain one.
+        found.sort_by_key(|found| (found.span.map(|span| (span.start_offset(), span.end_offset())), found.confidence));
+        found.dedup_by_key(|found| found.span.map(|span| (span.start_offset(), span.end_offset())));
         found
     }
 }

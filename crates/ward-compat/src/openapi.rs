@@ -52,7 +52,7 @@ impl Scratch {
 
     fn copy_spec(&self, from: &Path) -> io::Result<()> {
         let to = self.0.join(SPEC);
-        fs::copy(from, &to).map(drop).map_err(|e| at(from, &e))
+        fs::copy(from, to).map(drop).map_err(|e| at(from, &e))
     }
 }
 

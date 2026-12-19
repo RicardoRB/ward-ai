@@ -482,7 +482,7 @@ impl ToolchainSetup for JvmSetup {
         })?;
         // A JDK warning is a detail too, but it writes nothing into the pom.
         let changed = if project.build_tool == BuildTool::Maven { edit.content != edit.original } else { !edit.tools.is_empty() };
-        let mut details = if project.build_tool == BuildTool::Maven { Vec::new() } else { edit.warnings.clone() };
+        let mut details = if project.build_tool == BuildTool::Maven { Vec::new() } else { edit.warnings };
         details.extend(edit.details);
         details.extend(pending.iter().map(|found| format!("~ {} {} -> {} (requires approval)", found.tool, found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default())));
         let changed = changed || !pending.is_empty();

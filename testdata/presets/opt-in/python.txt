@@ -1,0 +1,49 @@
+# The python rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+# #1218: libraries report these where the shape is fixed by an interface, a protocol or a project convention, below the minimum of their preset
+ward:python/variable-declaration-usage-distance
+ward:python/first-word-uncapitalized
+ward:python/while-used
+ward:python/type-check-without-type-error
+ward:python/misplaced-bare-raise
+ward:python/private-member-access
+ward:python/zip-without-explicit-strict
+ward:python/unused-async
+ward:python/math-constant
+ward:python/try-except-in-loop
+ward:python/unused-method
+ward:python/float-equality-comparison
+ward:python/unused-argument
+# incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
+ward:python/incorrect-blank-line-before-class
+# the import and API rules of a project list its own modules and calls, so none is on until a ward-rules.toml gives the list
+ward:python/banned-api
+ward:python/banned-import-alias
+ward:python/banned-import-from
+ward:python/banned-module-level-imports
+ward:python/illegal-import
+ward:python/missing-required-import
+# unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
+ward:python/unused-function-argument
+ward:python/unused-method-argument
+ward:python/unused-class-method-argument
+ward:python/unused-static-method-argument
+ward:python/unused-lambda-argument
+# the opposite of multi-line-summary-first-line, which the strict preset enables (rule-conflicts.txt)
+ward:python/multi-line-summary-second-line
+# Airflow 3 upgrade rules: they apply only to a project that uses Airflow, so no preset enables them
+ward:python/airflow3-removal
+ward:python/airflow3-suggested-to-move-to-provider
+ward:python/airflow3-suggested-update
+# taste: restricts a pattern that pytest allows, a mock target style, and a compile used once (#1222)
+ward:python/pytest-fixture-autouse
+# the taint cannot see that a query string method percent-encodes its text, so a preset would report an encoded value (#1235)
+ward:python/html-injection
+ward:python/shared-clock-mock
+ward:python/unnecessary-regular-expression-compile
+# #1233: these need the project's own module index and report where a project's import style or its annotation handling is a convention, so a project turns them on by naming them
+ward:python/custom-import-order
+ward:python/typing-only-first-party-import
+ward:python/typing-only-third-party-import
+# consider-ternary-expression asks for the conditional expression this rule forbids
+ward:python/avoid-inline-conditionals

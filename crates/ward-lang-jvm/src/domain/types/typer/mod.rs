@@ -41,6 +41,8 @@ pub(super) struct Typed {
     pub package: Option<String>,
     /// What the Kotlin typer knows of the nullness of the expression; none for Java.
     pub nullness: Option<Nullness>,
+    /// The type a lambda or a method reference returns, when it could be told.
+    pub result: Option<JType>,
 }
 
 impl Typed {

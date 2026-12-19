@@ -5,8 +5,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    ControlFlowLowering, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
-    ScopeAnalysis, SuppressionDeclared, TypeFacts, WorkLimit,
+    AnalysisCache, ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, NodeCount, ParseResult, ProjectContext,
+    ScopeAnalysis, SuppressionDeclared, TypeFacts, UntimedFileWork, WorkLimit,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -21,6 +21,8 @@ pub struct FrontendSupport {
     flow: Option<Arc<dyn ControlFlowLowering>>,
     manifests: BTreeSet<String>,
     project_languages: BTreeSet<AnalysisLanguage>,
+    work: Arc<dyn FileWork>,
+    cache: Option<Arc<dyn AnalysisCache>>,
 }
 
 /// A suppression that hides nothing.
@@ -54,7 +56,24 @@ impl FrontendSupport {
             flow: None,
             manifests: BTreeSet::new(),
             project_languages: BTreeSet::new(),
+            work: Arc::new(UntimedFileWork),
+            cache: None,
         }
+    }
+
+    /// The same frontend whose project work that no file owns (such as loading the compiler's
+    /// facts) is timed in `work`.
+    #[must_use]
+    pub fn with_work(mut self, work: Arc<dyn FileWork>) -> Self {
+        self.work = work;
+        self
+    }
+
+    /// The same frontend whose project facts may be kept in `cache` between runs.
+    #[must_use]
+    pub fn with_cache(mut self, cache: Arc<dyn AnalysisCache>) -> Self {
+        self.cache = Some(cache);
+        self
     }
 
     /// The same frontend with more capabilities.
@@ -136,11 +155,10 @@ impl FrontendSupport {
     /// per-file project work runs on the threads of `limit`.
     #[must_use]
     pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
-        self.for_project(&ProjectContext {
-            units: units.to_vec(),
-            files: files.clone(),
-            frontend: Arc::clone(&self.frontend),
-            limit: Arc::clone(limit),
+        let project = ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work));
+        self.for_project(&match &self.cache {
+            Some(cache) => project.with_cache(Arc::clone(cache)),
+            None => project,
         })
     }
 
@@ -173,6 +191,17 @@ impl FrontendSupport {
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
+    }
+
+    /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on
+    /// it: the frontend stops building at the limit, so a file over it is never held whole.
+    #[must_use]
+    pub fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> Option<NodeCount> {
+        let counted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.count_nodes(unit, max_nodes)));
+        if counted.is_err() {
+            log::warn!("event=frontend-panic language={:?}", self.language);
+        }
+        counted.ok()
     }
 
     /// The control-flow lowering of the language, when the frontend has one.

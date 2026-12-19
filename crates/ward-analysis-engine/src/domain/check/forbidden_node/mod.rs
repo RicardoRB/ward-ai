@@ -1,0 +1,84 @@
+//! `forbidden-node`: reports each node of the filter's kinds that meets a condition.
+//!
+//! - `mod.rs`: [`ForbiddenNodeCheck`], which selects the nodes and builds each match.
+//! - `condition.rs`: [`Condition`], the conditions a node must meet, and the dispatch over them.
+//! - `structure.rs`: the conditions on the node's shape, children, parent, ancestors and path.
+//! - `text.rs`: the conditions on the text of the node, its parent, the file and an ancestor.
+//! - `scope.rs`: the conditions on the nearest enclosing function, or the file.
+//! - `position.rs`: [`Position`], the conditions on where a node stands among its siblings and ancestors.
+mod condition;
+mod position;
+mod scope;
+mod structure;
+mod text;
+
+pub use condition::Condition;
+pub use position::{Implicit, Position};
+
+use super::node_filter::NodeFilter;
+use super::rule_check::RuleCheck;
+use super::walk::text;
+use crate::domain::rule::RuleMatch;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
+
+/// Reports each node of the filter's kinds, limited by the [`Condition`] when it has any part.
+#[derive(Debug, Clone)]
+pub struct ForbiddenNodeCheck {
+    filter: NodeFilter,
+    condition: Condition,
+    message: String,
+    certainty: Certainty,
+}
+
+impl ForbiddenNodeCheck {
+    /// A check over `filter`; `{value}` in `message` is the node's text.
+    #[must_use]
+    pub const fn new(filter: NodeFilter, condition: Condition, message: String) -> Self {
+        Self {
+            filter,
+            condition,
+            message,
+            certainty: Certainty::High,
+        }
+    }
+
+    /// The same check, reporting each match with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
+    }
+}
+
+impl ForbiddenNodeCheck {
+    fn certainty_of(&self, node: &SyntaxNode) -> Certainty {
+        if self.condition.high_shapes.iter().any(|shape| shape.matches(node)) {
+            Certainty::High
+        } else {
+            self.certainty
+        }
+    }
+}
+
+impl RuleCheck for ForbiddenNodeCheck {
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.filter.plain_kinds()
+    }
+
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.filter
+            .select(root, unit.path())
+            .into_iter()
+            .filter(|visit| self.condition.holds(visit) && self.condition.source_ok(visit.node, unit.text()))
+            .map(|visit| {
+                RuleMatch::at(
+                    visit.node.span,
+                    self.message
+                        .replace("{value}", &text(visit.node))
+                        .replace("{max}", ""),
+                )
+                .with_certainty(self.certainty_of(visit.node))
+            })
+            .collect()
+    }
+}

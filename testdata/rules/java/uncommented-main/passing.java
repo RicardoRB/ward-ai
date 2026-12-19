@@ -5,11 +5,11 @@ class Passing {
   void main(String[] args) {
   }
 
-  public static int main(String[] args, int more) {
+  public static int main(int more, String... args) {
     return 0;
   }
 
-  public static void run(String[] args) {
+  static void run(String... args) {
   }
 }
 
@@ -19,7 +19,7 @@ class Application {
     start(args);
   }
 
-  static void start(String[] args) {}
+  static void start(String... args) {}
 }
 
 class Launcher {

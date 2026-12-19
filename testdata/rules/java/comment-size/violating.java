@@ -8,6 +8,6 @@ class Violating {
    * six
    */
   void run() {
-    // this comment has only one line but that line is far too long to fit within the limit of eighty chars
+    // this comment has only one line but that line is far too long to fit within the limit of one hundred chars, because it keeps going on
   }
 }

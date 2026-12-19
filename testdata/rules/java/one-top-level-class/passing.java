@@ -1,4 +1,6 @@
 final class Only {
-  static class Nested {
+  private Only() {}
+
+  /* default */ static class Nested {
   }
 }

@@ -135,7 +135,7 @@ impl Span {
             Some(at) if range.end > range.start => position(text, at),
             _ => start,
         };
-        let end_offset = start.offset + text[range.clone()].chars().count();
+        let end_offset = start.offset + text[range].chars().count();
         Self::new(
             start.line,
             start.column,

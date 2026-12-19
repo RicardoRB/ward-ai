@@ -1,6 +1,6 @@
 pub fn run() -> i32 {
   let count = 1;
-  count
+  count + 1
 }
 
 pub fn named(mode: &str) -> Result<u32, String> {

@@ -12,6 +12,7 @@ B1 [exit]
 graph countLines(1)
 B0 [declaration@11, declaration@12, declaration@13, declaration@14, expression@15, expression@16, expression@17] -> B1
   p:url r:url w:components r:components w:raw r:raw w:count w:process r:process r:process r:count r:process
+  s:param url @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member queryItems@components:URLComponents(1)
   s:member first@components.queryItems(1)
@@ -27,6 +28,7 @@ B1 [exit]
 graph notAProcess(1)
 B0 [declaration@21, expression@22, declaration@23, expression@24] -> B1
   p:url r:url w:query r:query w:task r:task r:query
+  s:param url @#parameter(0)
   s:member query@url:URL(1)
   s:call print(1)
   s:call Task(0)

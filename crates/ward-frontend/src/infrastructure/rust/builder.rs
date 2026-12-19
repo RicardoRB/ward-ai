@@ -110,7 +110,7 @@ impl B<'_, '_> {
     /// `identifier` for an identifier token, the bare token otherwise (`_`, keywords).
     pub(super) fn ident(&self, i: usize) -> J {
         if self.is_ident(i) {
-            r("identifier", vec![self.tok(i)])
+            r(self.src, "identifier", vec![self.tok(i)])
         } else {
             self.tok(i)
         }
@@ -123,7 +123,7 @@ impl B<'_, '_> {
     /// A path segment of `kind` (`simplePathSegment`, `pathIdentSegment`): an identifier or a
     /// path keyword.
     pub(super) fn segment(&self, kind: &'static str, i: usize) -> J {
-        r(kind, vec![self.ident(i)])
+        r(self.src, kind, vec![self.ident(i)])
     }
 
     /// `simplePath` from the tokens of bytes `s..e`.
@@ -137,12 +137,12 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("simplePath", children)
+        r(self.src, "simplePath", children)
     }
 
     /// `lifetime` for the lifetime token at `byte`.
     pub(super) fn lifetime(&self, byte: usize) -> J {
-        r("lifetime", vec![self.tok_at(byte)])
+        r(self.src, "lifetime", vec![self.tok_at(byte)])
     }
 
     /// The outermost descendant of `n` of `kind` that starts at `byte`.

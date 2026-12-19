@@ -1,0 +1,340 @@
+# Java rules from the Error Prone bug patterns that a single file decides: protobuf enum setters, builder methods,
+# Truth subjects, deprecated Date constructors, varargs arrays, floating-point tolerances, async Guava futures, enum
+# getClass, if chains, split declarations and Javadoc tags. A rule that needs a library is limited to files that
+# import it, and a rule that decides from a name alone reports with low certainty.
+
+[[rules]]
+id = "ward:java/avoid-value-setter"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+certainty = "low"
+shape = [
+  "(methodCall IDENTIFIER/^set[A-Z]\\w*Value$/ (arguments '(' (expressionList (expression _ '.' (methodCall #getNumber (arguments '(' ')')))) ')'))",
+]
+message = "this passes the number of an enum constant to a setter that takes the raw int; call the setter that takes the enum, so an unknown number cannot be stored by mistake"
+'''
+
+[[rules]]
+id = "ward:java/builder-return-this"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'public') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'public') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'protected') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'protected') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'private') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier 'private') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'public') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'public') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'protected') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'protected') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'private') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+  "(classDeclaration 'class' $b:IDENTIFIER/Builder$/ .. (classBody .. (classBodyDeclaration (modifier (annotation '@' (qualifiedName (identifier #Nullable|NonNull|Nonnull|CheckForNull)) ..)) (modifier 'private') (modifier 'final') (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType $b ..)))) _ (formalParameters '(' _ .. ')') .. (^ (statement 'return' (expression 'new' (creator (createdName $b ..) ..)) ';'))))) ..))",
+]
+message = "a method of this builder with parameters returns a new builder instead of this, so chained calls start over; return this, or mark the method with CheckReturnValue"
+'''
+
+[[rules]]
+id = "ward:java/chained-assertion-loses-context"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+certainty = "low"
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = [
+  "(classDeclaration .. 'extends' (typeType (classOrInterfaceType (classType IDENTIFIER/Subject$/ ..))) ..)",
+]
+shape = [
+  "(methodCall #assertThat (arguments ..))",
+]
+message = "this assertion is made inside a Truth subject with assertThat, which drops the message and failure settings of the caller; use check(...) instead"
+'''
+
+[[rules]]
+id = "ward:java/date-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (createdName #Date ..) (classCreatorRest (arguments '(' (expressionList (expression DECIMAL_LITERAL/^(19|2[0-9])\\d\\d$/) ',' _ ',' _ ..) ')'))))",
+  "(expression 'new' (creator (createdName #Date ..) (classCreatorRest (arguments '(' (expressionList (expression _) ',' (expression DECIMAL_LITERAL/^(1[2-9]|[2-9]\\d)$/) ',' _ ..) ')'))))",
+  "(expression 'new' (creator (createdName #Date ..) (classCreatorRest (arguments '(' (expressionList (expression _) ',' _ ',' (expression DECIMAL_LITERAL/^(0|3[2-9]|[4-9]\\d)$/) ..) ')'))))",
+]
+message = "the year of this Date constructor counts from 1900 (99 means 1999), the month from 0 to 11 and the day from 1 to 31; this value is outside that range, so the date is not the one written"
+'''
+
+[[rules]]
+id = "ward:java/explicit-array-for-varargs"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression #Arrays '.' (methodCall #asList (arguments '(' (expressionList (expression 'new' (creator (createdName IDENTIFIER/^[A-Z]/ ..) (arrayCreatorRest '[' ']' (arrayInitializer ..))))) ')')))",
+  "(expression #List|Set|Stream|EnumSet '.' (methodCall #of (arguments '(' (expressionList (expression 'new' (creator (createdName IDENTIFIER/^[A-Z]/ ..) (arrayCreatorRest '[' ']' (arrayInitializer ..))))) ')')))",
+  "(expression #String '.' (methodCall #format (arguments '(' (expressionList (expression _) ',' (expression 'new' (creator (createdName #Object) (arrayCreatorRest '[' ']' (arrayInitializer ..))))) ')')))",
+]
+message = "this builds an array only to pass it as the variable arguments; list the elements as arguments"
+'''
+
+[[rules]]
+id = "ward:java/floating-point-assertion-within-epsilon"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall", "expression"]
+shape = [
+  "(methodCall #assertEquals|assertNotEquals (arguments '(' (expressionList (expression #Math '.' IDENTIFIER/^(PI|E)$/) ',' (expression _) ',' (expression FLOAT_LITERAL/^[0-9.]+[eE]-(1[7-9]|[2-9][0-9]|[0-9]{3,})[dD]?$/)) ')'))",
+  "(methodCall #assertEquals|assertNotEquals (arguments '(' (expressionList (expression FLOAT_LITERAL/^[1-9][0-9]*\\.[0-9]*[dD]?$/) ',' (expression _) ',' (expression FLOAT_LITERAL/^[0-9.]+[eE]-(1[7-9]|[2-9][0-9]|[0-9]{3,})[dD]?$/)) ')'))",
+  "(expression (expression _ '.' (methodCall #isWithin (arguments '(' (expressionList (expression FLOAT_LITERAL/^[0-9.]+[eE]-(1[7-9]|[2-9][0-9]|[0-9]{3,})[dD]?$/)) ')'))) '.' (methodCall #of (arguments '(' (expressionList (| (expression #Math '.' IDENTIFIER/^(PI|E)$/) (expression FLOAT_LITERAL/^[1-9][0-9]*\\.[0-9]*[dD]?$/))) ')')))",
+]
+message = "this tolerance is smaller than the gap between two neighbouring doubles at this value, so the assertion checks exact equality; use a larger tolerance or assert equality"
+'''
+
+[[rules]]
+id = "ward:java/future-transform-async"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #util '.' #concurrent ..) ..) ..)",
+]
+shape = [
+  "(methodCall #transformAsync|callAsync|submitAsync (arguments '(' (expressionList .. (expression (lambdaExpression .. '->' (lambdaBody (| (expression (methodCall #immediateFuture|immediateVoidFuture|immediateCancelledFuture (arguments ..))) (expression #Futures '.' (methodCall #immediateFuture|immediateVoidFuture|immediateCancelledFuture (arguments ..))))))) ..) ')'))",
+]
+message = "the function always returns an already completed future, so the asynchronous variant adds nothing; use transform, call or submit"
+'''
+
+[[rules]]
+id = "ward:java/get-class-on-enum"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "methodCall"]
+inside = ["enumDeclaration"]
+shape = [
+  "(expression 'this' '.' (methodCall #getClass (arguments '(' ')')))",
+  "(methodCall #getClass (arguments '(' ')'))",
+]
+not-parent-shape = [
+  "(expression _ '.' (methodCall ..))",
+]
+message = "an enum constant with a body is an instance of a hidden subclass, so getClass() does not return the enum type; call getDeclaringClass()"
+'''
+
+[[rules]]
+id = "ward:java/if-chain-to-switch"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if' '(' (| (expression $v '==' DECIMAL_LITERAL|CHAR_LITERAL|HEX_LITERAL) (expression $v '.' (methodCall #equals (arguments '(' (expressionList (expression STRING_LITERAL)) ')'))) (expression STRING_LITERAL '.' (methodCall #equals (arguments '(' (expressionList (expression $v)) ')')))) ')' _ 'else' (statement 'if' '(' (| (expression $v '==' DECIMAL_LITERAL|CHAR_LITERAL|HEX_LITERAL) (expression $v '.' (methodCall #equals (arguments '(' (expressionList (expression STRING_LITERAL)) ')'))) (expression STRING_LITERAL '.' (methodCall #equals (arguments '(' (expressionList (expression $v)) ')')))) ')' _ 'else' (statement 'if' '(' (| (expression $v '==' DECIMAL_LITERAL|CHAR_LITERAL|HEX_LITERAL) (expression $v '.' (methodCall #equals (arguments '(' (expressionList (expression STRING_LITERAL)) ')'))) (expression STRING_LITERAL '.' (methodCall #equals (arguments '(' (expressionList (expression $v)) ')')))) ')' ..)))",
+]
+not-parent-shape = [
+  "(statement 'if' '(' _ ')' _ 'else' _)",
+]
+message = "this chain of if statements compares one variable with constants three times or more; a switch states the cases once and tests the variable once"
+'''
+
+[[rules]]
+id = "ward:java/class-initialization-deadlock"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' $f .. (classBody .. (classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName $b ..) ..))))) ..))) .. (classBodyDeclaration .. (memberDeclaration (classDeclaration 'class' $b 'extends' (typeType (classOrInterfaceType (classType $f ..))) ..))) .. ))",
+  "(classDeclaration 'class' $f .. (classBody .. (classBodyDeclaration .. (memberDeclaration (classDeclaration 'class' $b 'extends' (typeType (classOrInterfaceType (classType $f ..))) ..))) .. (classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName $b ..) ..))))) ..))) .. ))",
+]
+message = "a static field of this class is initialized with an instance of a nested subclass, so initializing the class needs the subclass and initializing the subclass needs the class; two threads that start from each side deadlock. Move the constant to another class"
+'''
+
+[[rules]]
+id = "ward:java/effectively-private"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["classBodyDeclaration"]
+ancestor-shape = [
+  "(classBodyDeclaration .. (modifier 'private') .. (memberDeclaration (| (classDeclaration ..) (interfaceDeclaration ..) (enumDeclaration ..) (recordDeclaration ..))))",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier 'public'|'protected') .. (memberDeclaration (| (fieldDeclaration ..) (constructorDeclaration ..))))",
+]
+not-shape = [
+  "(^ (annotation ..))",
+]
+message = "this member is public or protected but sits in a private class, so no code outside the file can reach it; drop the modifier"
+'''
+
+[[rules]]
+id = "ward:java/annotate-format-method"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #errorprone '.' #annotations ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ _ (formalParameters '(' (formalParameter .. (typeType (classOrInterfaceType (classType #String))) (variableDeclaratorId $f)) ',' (formalParameterList (formalParameter .. '...' (variableDeclaratorId $a))) ')') .. (^ (expression #String '.' (methodCall #format (arguments '(' (expressionList (expression $f) ',' (expression $a)) ')')))))))",
+]
+not-shape = [
+  "(^ (annotation '@' (qualifiedName (identifier #FormatMethod)) ..))",
+]
+message = "this method passes a format string and its arguments on to String.format but is not marked as a format method, so callers get no compile-time check of their format strings; annotate it with FormatMethod and the string with FormatString"
+'''
+
+[[rules]]
+id = "ward:java/do-not-call-suggester"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #errorprone '.' #annotations ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ _ _ .. (methodBody (block '{' (blockStatement (statement 'throw' _ ';')) '}')))))",
+]
+not-shape = [
+  "(^ (annotation ..))",
+]
+not-modifiers = ["private", "abstract"]
+message = "this method only throws, so any call to it fails; mark it with DoNotCall so the compiler rejects the call"
+'''
+
+[[rules]]
+id = "ward:java/fragment-not-instantiable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+not-modifiers = ["public", "abstract"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #android '.' #app ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #androidx '.' #fragment ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #android '.' #support '.' #v4 ..) ..) ..)",
+]
+shape = [
+  "(classDeclaration 'class' _ .. 'extends' (typeType (classOrInterfaceType (classType #Fragment|DialogFragment|ListFragment|PreferenceFragment|PreferenceFragmentCompat ..))) ..)",
+]
+message = "the framework re-creates a fragment from its class after a configuration change, which fails for a class that is not public; make the class public"
+'''
+
+[[rules]]
+id = "ward:java/default-locale"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.String", "java.io.PrintStream", "java.text.SimpleDateFormat", "java.text.DecimalFormat", "java.text.NumberFormat", "java.text.DateFormat"]
+names = ["format", "formatted", "printf", "<init>", "getInstance", "getNumberInstance", "getCurrencyInstance", "getPercentInstance", "getIntegerInstance", "getDateInstance", "getTimeInstance", "getDateTimeInstance"]
+parameter-lists = ["java.lang.String#java.lang.String,java.lang.Object[]", "java.lang.String#java.lang.Object[]", "java.io.PrintStream#java.lang.String,java.lang.Object[]", "java.text.SimpleDateFormat#", "java.text.SimpleDateFormat#java.lang.String", "java.text.DecimalFormat#", "java.text.DecimalFormat#java.lang.String", "java.text.NumberFormat#", "java.text.DateFormat#", "java.text.DateFormat#int", "java.text.DateFormat#int,int"]
+message = "this formats with the default locale of the JVM, so the output differs between machines; pass a Locale"
+'''
+
+[[rules]]
+id = "ward:java/invalid-throws-link"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = "@throws\\s+\\{@(link|linkplain|code)\\b"
+message = "the exception of a @throws tag is written as a plain name; remove the link or code markup"
+'''
+
+[[rules]]
+id = "ward:java/invalid-link"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = "\\{@link(plain)?\\s+[^}\\s]*\\([^)}]*<"
+message = "a link to a method names the erased parameter types; write List instead of List<T>"
+'''

@@ -472,6 +472,19 @@ message = "import comes after an import of a later group; order them __future__,
 '''
 
 [[rules]]
+id = "ward:python/custom-import-order"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "python-import-sections"
+separator-message = "separate the sections of imports with a blank line"
+message = "import is out of order within its section; put plain imports before from-imports, each sorted by module name"
+'''
+
+[[rules]]
 id = "ward:python/consider-using-dict-items"
 language = "python"
 capability = "SYNTAX"

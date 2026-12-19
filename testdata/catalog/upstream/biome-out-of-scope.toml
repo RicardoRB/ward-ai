@@ -117,7 +117,6 @@ rules = [
 [[group]]
 reason = "the rule reports only the names, patterns or syntax that the project lists in its own configuration and has no default list, so it has nothing to report without that list"
 rules = [
-  "noRestrictedGlobals",
   "noRestrictedTypes",
 ]
 
@@ -131,4 +130,16 @@ rules = [
 reason = "the naming rules type-name, method-name, member-name, parameter-name, local-variable-name, constant-name and class-type-parameter-name report each kind of name in the naming category; this check is style, and Ward does not report one finding under two categories"
 rules = [
   "useNamingConvention",
+]
+
+[[group]]
+reason = "The order of the classes is the one the project's Tailwind configuration gives, which the engine does not read"
+rules = [
+  "useSortedClasses",
+]
+
+[[group]]
+reason = "The row runs the React Compiler over the component, which is a transform of its own and not a check of the syntax tree"
+rules = [
+  "useReactCompiler",
 ]

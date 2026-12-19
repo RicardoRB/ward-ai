@@ -1,8 +1,8 @@
-pub enum Mode {
+enum Mode {
 	ModeFast,
 	ModeSlow,
 }
-pub enum Kind {
+enum Kind {
 	ReadOnly,
 	WriteOnly,
 	ExecuteOnly,

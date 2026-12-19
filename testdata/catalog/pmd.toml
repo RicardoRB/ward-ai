@@ -56,6 +56,7 @@ name = "at-least-one-constructor"
 presets = ["strict"]
 category = "style"
 pmd = ["AtLeastOneConstructor"]
+checkstyle = ["MissingCtor"]
 
 [[rule]]
 name = "avoid-accessibility-alteration"
@@ -307,6 +308,7 @@ pmd = ["CommentSize"]
 [[rule]]
 name = "compare-objects-with-equals"
 pmd = ["CompareObjectsWithEquals"]
+errorprone = ["ReferenceEquality"]
 
 [[rule]]
 name = "comparison-with-na-n"

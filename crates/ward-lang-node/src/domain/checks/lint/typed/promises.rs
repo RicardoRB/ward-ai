@@ -242,7 +242,7 @@ fn is_always_promise(ty: &TypeRef) -> bool {
 }
 
 /// Splits a printed type at the `|` outside brackets, braces and parentheses.
-fn union_parts(name: &str) -> Vec<&str> {
+pub(super) fn union_parts(name: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut depth = 0_i32;
     let mut start = 0;

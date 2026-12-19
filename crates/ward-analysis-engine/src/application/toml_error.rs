@@ -424,7 +424,7 @@ fn definition(lines: &[(usize, &str)], index: usize) -> Option<(String, String)>
     }
     let key = &unquoted_key(key);
     let table = lines[..index].iter().rev().find_map(|(_, earlier)| header(earlier.trim()));
-    Some((key.to_owned(), table.map_or_else(|| key.to_owned(), |table| format!("{table}.{key}"))))
+    Some((key.clone(), table.map_or_else(|| key.clone(), |table| format!("{table}.{key}"))))
 }
 
 fn header(line: &str) -> Option<String> {

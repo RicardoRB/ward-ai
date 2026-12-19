@@ -129,7 +129,7 @@ impl RulesService {
         if listed {
             return Some(Err(vec![super::analysis::listed_with_file(check, file.name())]));
         }
-        let set = RuleSet::resolve(&file, &self.catalog, 0, bundled_conflicts());
+        let set = RuleSet::resolve(&file, &self.catalog, bundled_conflicts());
         Some(if set.problems().is_empty() { Ok(set.rules().len()) } else { Err(set.problems().to_vec()) })
     }
 

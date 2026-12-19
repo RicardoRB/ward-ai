@@ -3,12 +3,14 @@ val limit: Int = 3
 
 private val secret: Int = 1
 
+private fun hidden(): Int = secret
+
 /** A user. */
-class User {
+open class User {
   /** The name. */
   val name: String = ""
 
-  private var age: Int = 0
+  private val age: Int = 0
 
   internal val tag: String = ""
 
@@ -16,7 +18,7 @@ class User {
 
   fun greet(): String {
     val message = "hi"
-    return message
+    return message + age
   }
 }
 

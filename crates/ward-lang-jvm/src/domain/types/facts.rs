@@ -2,13 +2,13 @@
 use super::classes::Classes;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
-use super::refs::{class_ref, display_all, field_ref, reference, shape, target, visible};
+use super::refs::{class_ref, display_all, field_ref, kind_of, reference, shape, target, visible};
 use super::typer::{DeclInfo, Key, Typed, Typer, key};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -47,6 +47,7 @@ impl FactTable<'_> {
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
         if wants(FactKind::Type) {
+            facts.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
             facts.ty = typed
                 .ty
                 .as_ref()
@@ -69,6 +70,7 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Throws) {
             facts.thrown = self.thrown(&typed, declaration);
+            facts.thrown_complete = self.thrown_complete(&typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
@@ -165,6 +167,8 @@ impl FactTable<'_> {
             unresolved_methods: class.unresolved_methods,
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
+            // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
+            ancestor_kinds: names.iter().map(|name| self.classes().find(name).map_or(TypeKind::Class, |found| kind_of(&found))).collect(),
             annotations: display_all(&class.annotations),
             annotation_values: class.annotation_values.clone(),
             inherited_methods,
@@ -219,11 +223,19 @@ impl FactTable<'_> {
         thrown.unwrap_or_default().iter().filter_map(|ty| self.checked(ty)).collect()
     }
 
+    /// Whether every exception the method declares is a class the typer knows.
+    fn thrown_complete(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> bool {
+        let declared = declaration.and_then(|info| info.method.as_ref());
+        let thrown = declared.map(|method| &method.thrown).or_else(|| typed.call.as_ref().map(|found| &found.member.thrown));
+        thrown.is_some_and(|all| all.iter().all(|ty| matches!(ty, JType::Class { name, .. } if self.classes().find(name).is_some())))
+    }
+
     fn checked(&self, ty: &JType) -> Option<TypeRef> {
         let JType::Class { name, .. } = ty else { return None };
-        let known = self.classes().find(name).is_some();
+        // A class Ward cannot find is not proven unchecked, so it stays in the list: a rule that
+        // needs "throws nothing checked" must not read a missing class as nothing.
         let unchecked = self.classes().is_subclass(name, "java.lang.RuntimeException") || self.classes().is_subclass(name, "java.lang.Error");
-        (known && !unchecked).then(|| class_ref(name))
+        (!unchecked).then(|| class_ref(name))
     }
 }
 

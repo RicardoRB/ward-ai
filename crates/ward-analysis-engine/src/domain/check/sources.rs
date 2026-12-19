@@ -14,6 +14,8 @@ pub enum Sources {
     /// Files that are neither test sources nor files a tool or framework reads by a fixed name
     /// and shape: `vitest.config.ts`, a Next app route file, a `pages/` or `routes/` file, a story.
     App,
+    /// Vue single-file components only (`*.vue`).
+    Vue,
 }
 
 const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
@@ -30,14 +32,15 @@ impl Sources {
     /// The value of a rule's `sources` parameter.
     ///
     /// # Errors
-    /// Fails when the value is not `all`, `main`, `test` or `app`.
+    /// Fails when the value is not `all`, `main`, `test`, `app` or `vue`.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value.to_ascii_lowercase().as_str() {
             "all" => Ok(Self::All),
             "main" => Ok(Self::Main),
             "test" => Ok(Self::Test),
             "app" => Ok(Self::App),
-            _ => Err("sources must be all, main, test or app".to_owned()),
+            "vue" => Ok(Self::Vue),
+            _ => Err("sources must be all, main, test, app or vue".to_owned()),
         }
     }
 
@@ -49,6 +52,7 @@ impl Sources {
             Self::Main => !found(&TEST, path),
             Self::Test => found(&TEST, path),
             Self::App => !found(&TEST, path) && !found(&CONFIG, path),
+            Self::Vue => path.to_ascii_lowercase().ends_with(".vue"),
         }
     }
 }
@@ -100,7 +104,14 @@ pub fn has_generated_header(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_generated_header, is_generated_source};
+    use super::{Sources, has_generated_header, is_generated_source};
+
+    #[test]
+    fn the_vue_sources_are_the_single_file_components() {
+        assert_eq!(Sources::parse("vue"), Ok(Sources::Vue));
+        assert!(Sources::Vue.admits("src/App.vue") && Sources::Vue.admits("src/App.VUE"));
+        assert!(!Sources::Vue.admits("src/app.ts") && !Sources::Vue.admits("src/vue.js"));
+    }
 
     #[test]
     fn a_generated_header_is_read_only_in_the_leading_comments() {

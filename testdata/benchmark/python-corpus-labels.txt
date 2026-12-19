@@ -130,28 +130,6 @@ ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_no
 ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_notify.py:32 | tp | self.flip first set in _setup_data helper
 ward:python/attribute-defined-outside-init | hc/integrations/slack/tests/test_notify.py:39 | tp | self.flip is first set in a helper method, not in __init__ or setUp, and the class declares no such attribute
 ward:python/attribute-defined-outside-init | hc/integrations/webhook/tests/test_notify.py:26 | tp | self.ping first set in a helper, not __init__ or setUp
-ward:python/avoid-inline-conditionals | docker/gunicorn.conf.py:14 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/forms.py:73 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/models.py:148 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/views.py:140 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/api/admin.py:255 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:19 | tp | url_up assigned with a conditional expression on len(parts)
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:20 | tp | post_data assigned with a ternary guarding the third split part
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:28 | tp | dict value method_up uses a ternary on post_data
-ward:python/avoid-inline-conditionals | hc/api/models.py:1176 | tp | disabled reassigned via ternary on e.permanent
-ward:python/avoid-inline-conditionals | hc/api/models.py:1388 | tp | dict value built with 1-if-up-else-0 ternary
-ward:python/avoid-inline-conditionals | hc/api/models.py:337 | tp | return of result-or-None ternary against NEVER
-ward:python/avoid-inline-conditionals | hc/api/transports.py:179 | tp | tries_left assigned from retry flag via ternary
-ward:python/avoid-inline-conditionals | hc/api/views.py:459 | tp | status keyword argument is a ternary on created
-ward:python/avoid-inline-conditionals | hc/front/views.py:708 | tp | iterations chosen by ternary on tz
-ward:python/avoid-inline-conditionals | hc/front/views.py:768 | tp | dict value decodes body or None through ternary
-ward:python/avoid-inline-conditionals | hc/integrations/pd/transport.py:44 | tp | event_type chosen by ternary on flip status
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:120 | tp | value assigned by ternary on tag membership
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:79 | tp | started flag set by ternary on last_start
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:85 | tp | value assigned by ternary on status
-ward:python/avoid-inline-conditionals | hc/integrations/slack/transport.py:48 | tp | color picked by ternary inside attachment dict
-ward:python/avoid-inline-conditionals | hc/integrations/webhook/transport.py:42 | tp | ternary passed as argument to json.dumps
-ward:python/avoid-inline-conditionals | hc/integrations/webhook/transport.py:43 | tp | ctx BODY value assigned via ternary
 ward:python/avoid-star-import | hc/settings.py:452 | tp | star import of an optional local settings module
 ward:python/bad-builtin | hc/api/management/commands/pruneobjects.py:21 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-classmethod-argument | hc/integrations/telegram/views.py:42 | tp | a class method names its first parameter self
@@ -1321,3 +1299,4 @@ ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the
 ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()
 ward:python/trailing-comment | hc/front/tests/test_update_timeout.py:123 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | hc/integrations/prometheus/views.py:58 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/html-injection | hc/front/templatetags/hc_extras.py:322 | fp | the text is the percent-encoded query string of the request, which holds no markup

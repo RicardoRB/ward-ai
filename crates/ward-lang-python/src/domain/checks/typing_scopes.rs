@@ -119,9 +119,106 @@ fn module_of(binding: &Binding) -> Option<&str> {
     binding.origin.as_ref().map(|origin| origin.specifier.split('.').next().unwrap_or_default())
 }
 
-/// A standard library import that the file reads only in annotations Python does not evaluate.
-pub fn typing_only_standard_library_import(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
-    if !future_annotations(root) || text(root).contains("__all__") {
+/// Which kind of module a typing-only import names.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Standard,
+    FirstParty,
+    ThirdParty,
+}
+
+/// Libraries that read the annotations of certain code while it runs (validation, serialization,
+/// dependency injection), with the construct whose annotations they evaluate, from their public
+/// documentation. An import that only such an annotation names is still used; the annotations of
+/// any other function or class in the file are not read by them.
+const ANNOTATION_READERS: &[(&str, &str)] = &[
+    ("pydantic", "fields and validator signatures of a BaseModel subclass, validate_call and dataclass decorators"),
+    ("pydantic_settings", "fields of a BaseSettings subclass"),
+    ("sqlmodel", "fields of a SQLModel subclass"),
+    ("fastapi", "parameters of a function registered by a route decorator of an app or router"),
+    ("typer", "parameters of a function registered by a command or callback decorator of an app"),
+    ("msgspec", "fields of a Struct subclass"),
+    ("attr", "fields of a class under an attr.s or attr.define decorator"),
+    ("attrs", "fields of a class under a define, frozen or mutable decorator"),
+    ("cattrs", "classes it structures, which are attrs classes"),
+    ("sqlalchemy", "Mapped annotations of a DeclarativeBase subclass"),
+    ("beartype", "parameters and return of a function under the beartype decorator"),
+    ("typeguard", "parameters and return of a function under the typechecked decorator"),
+    ("litestar", "parameters of a route handler under a get, post or route decorator"),
+    ("strawberry", "fields of a class under a type or input decorator and resolver signatures"),
+    ("injector", "parameters of a function or constructor under the inject decorator"),
+];
+
+/// The names the file binds to something of a library of `ANNOTATION_READERS`: its imports, the
+/// variables assigned from them (`app = FastAPI()`) and the classes derived from them.
+fn reader_names(root: &SyntaxNode, imports: &[&Binding]) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = imports
+        .iter()
+        .filter(|b| module_of(b).is_some_and(|top| ANNOTATION_READERS.iter().any(|(lib, _)| *lib == top)))
+        .map(|b| b.name.clone())
+        .collect();
+    loop {
+        let before = names.len();
+        for visit in of_kinds(root, &["classdef"]) {
+            let words = leaves(visit.node);
+            let header: Vec<&&SyntaxNode> = words.iter().take_while(|w| text(w) != ":").collect();
+            if header.iter().any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+                names.extend(header.get(1).map(|name| text(name)));
+            }
+        }
+        for visit in of_kinds(root, &["expr_stmt"]) {
+            let words = leaves(visit.node);
+            let assigned = words.get(1).is_some_and(|w| text(w) == "=");
+            if assigned && words[2..].iter().any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+                names.insert(text(words[0]));
+            }
+        }
+        if names.len() == before {
+            return names;
+        }
+    }
+}
+
+/// The classes derived from, and the functions or classes decorated by, a reader name: the code
+/// whose annotations a library of `ANNOTATION_READERS` evaluates.
+fn evaluated_by_readers(root: &SyntaxNode, names: &BTreeSet<String>) -> Vec<Extent> {
+    let mut regions: Vec<Extent> = Vec::new();
+    for visit in of_kinds(root, &["classdef"]) {
+        let words = leaves(visit.node);
+        let mut header = words.iter().take_while(|w| text(w) != ":");
+        if header.any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+            regions.extend(extent(visit.node));
+        }
+    }
+    for visit in of_kinds(root, &["decorated"]) {
+        let Some((target, decorators)) = visit.node.children.split_last() else { continue };
+        let words: Vec<&SyntaxNode> = decorators.iter().flat_map(leaves).collect();
+        let named = words.windows(2).any(|pair| text(pair[0]) == "@" && names.contains(&text(pair[1])));
+        if named {
+            regions.extend(extent(target));
+        }
+    }
+    regions
+}
+
+fn origin_of(top: &str, path: &str, modules: &std::collections::BTreeMap<String, BTreeSet<String>>) -> Option<Origin> {
+    if top.is_empty() || matches!(top, "typing" | "typing_extensions" | "__future__") {
+        None
+    } else if is_standard(top) {
+        Some(Origin::Standard)
+    } else if super::project_modules(path, modules).contains(top) {
+        Some(Origin::FirstParty)
+    } else {
+        Some(Origin::ThirdParty)
+    }
+}
+
+/// The imports of `wanted` origin that the file reads only in annotations Python does not
+/// evaluate. The file must defer its annotations; an annotation that a library of `ANNOTATION_READERS`
+/// evaluates counts as a read. For a project module the file must be part of a project whose modules are known.
+fn typing_only(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView, wanted: Origin) -> Vec<Hit> {
+    let modules = view.project_modules();
+    if !future_annotations(root) || text(root).contains("__all__") || (wanted != Origin::Standard && modules.is_empty()) {
         return Vec::new();
     }
     let scopes = no_builtins(view);
@@ -133,17 +230,34 @@ pub fn typing_only_standard_library_import(root: &SyntaxNode, _unit: &SourceUnit
         .into_iter()
         .filter(|b| b.kind == BindingKind::Import && !within(&b.declaration, &blocks))
         .collect();
-    let runs = |binding: &Binding| reads(&scopes, binding).iter().any(|span| !within(span, &quiet));
+    let evaluated = evaluated_by_readers(root, &reader_names(root, &imports));
+    let runs = |binding: &Binding| reads(&scopes, binding).iter().any(|span| !within(span, &quiet) || within(span, &evaluated));
+    let origin = |binding: &Binding| origin_of(module_of(binding)?, unit.path(), &modules);
     let mut found: Vec<Hit> = imports
         .iter()
         .filter(|b| b.scope == scopes.module().id)
-        .filter(|b| module_of(b).is_some_and(|m| is_standard(m) && !matches!(m, "typing" | "typing_extensions" | "__future__")))
+        .filter(|b| origin(b) == Some(wanted))
         .filter(|b| !reads(&scopes, b).is_empty() && !runs(b))
         .filter(|b| !imports.iter().any(|other| module_of(other) == module_of(b) && runs(other)))
         .map(|b| Hit::with(b.declaration, b.name.clone()))
         .collect();
     found.sort_by_key(|hit| hit.span.start_offset());
     found
+}
+
+/// A standard library import that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_standard_library_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::Standard)
+}
+
+/// An import of a module of the project that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_first_party_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::FirstParty)
+}
+
+/// An import of a library that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_third_party_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::ThirdParty)
 }
 
 // ---- type aliases ----

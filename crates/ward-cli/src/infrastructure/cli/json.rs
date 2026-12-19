@@ -85,6 +85,10 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if !result.rules.is_empty() {
+        let rules: Vec<Value> = result.rules.iter().map(|rule| json!({ "rule": rule.rule, "category": rule.category, "count": rule.count })).collect();
+        map.insert("ruleSummary".to_owned(), Value::Array(rules));
+    }
     if let Some(files) = result.files {
         map.insert("files".to_owned(), files_json(files, &result.skipped_files));
     }
@@ -120,12 +124,13 @@ fn files_json(files: FileCounts, skipped: &[SkippedFile]) -> Value {
     json!({ "analysed": files.analysed, "fromCache": files.from_cache, "skipped": skipped.len(), "skippedByReason": by_reason })
 }
 
-/// A file the gate did not analyse: its path and reason, and for a file over the size limit its
-/// size and the limit.
+/// A file the gate did not analyse: its path and reason, and for a file over the size or work limit
+/// its size (for the size limit) and the limit.
 fn skipped_json(file: &SkippedFile) -> Value {
-    match file.bytes {
-        Some(bytes) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
-        None => json!({ "file": file.path, "reason": file.reason }),
+    match (file.bytes, file.nodes_limit) {
+        (Some(bytes), _) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
+        (None, Some(limit)) => json!({ "file": file.path, "reason": file.reason, "limit": limit }),
+        (None, None) => json!({ "file": file.path, "reason": file.reason }),
     }
 }
 
@@ -211,6 +216,14 @@ mod tests {
              \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
              \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
         );
+    }
+
+    #[test]
+    fn a_file_over_the_work_limit_is_listed_with_the_limit() {
+        let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 1_000_000)];
+        let passed = GateResult { skipped_files: skipped, files: Some(FileCounts { analysed: 1, from_cache: 0 }), ..GateResult::new("ward", GateStatus::Passed) };
+        let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"limit\":1000000}]"), "{json}");
     }
 
     #[test]

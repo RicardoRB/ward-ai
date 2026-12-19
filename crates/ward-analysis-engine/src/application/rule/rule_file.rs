@@ -55,12 +55,22 @@ fn rule(resource: &str, row: &Value) -> Result<RuleDefinition, RuleConfiguration
         text(resource, table, "body")?,
     )
     .map_err(|error| problem(resource, &error.to_string()))?;
-    Ok(definition.with_metadata(
-        &metadata::category(table).map_err(metadata_problem)?,
-        metadata::presets(table).map_err(metadata_problem)?,
-        metadata::options(table).map_err(metadata_problem)?,
-        metadata::min_java_release(table).map_err(metadata_problem)?,
-    ))
+    let (min_target, max_target) = match definition.languages().iter().next() {
+        Some(language) => (
+            metadata::min_target_version(table, *language).map_err(metadata_problem)?,
+            metadata::max_target_version(table, *language).map_err(metadata_problem)?,
+        ),
+        None => (0, 0),
+    };
+    Ok(definition
+        .with_min_target_version(min_target)
+        .with_max_target_version(max_target)
+        .with_preset_since(metadata::preset_since(table).map_err(metadata_problem)?)
+        .with_metadata(
+            &metadata::category(table).map_err(metadata_problem)?,
+            metadata::presets(table).map_err(metadata_problem)?,
+            metadata::options(table).map_err(metadata_problem)?,
+        ))
 }
 
 fn severity(key: &str) -> Option<AnalysisSeverity> {

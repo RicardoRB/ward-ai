@@ -1,0 +1,31 @@
+# Expression text of Python code, written for Ward from the SymPy and NumExpr documentation: sympify() and parse_expr() build
+# their result with eval, and numexpr.evaluate() compiles the expression string it is given, so a value from a request that
+# is part of the text runs as code of the expression language.
+
+[[sinks]]
+kind = "call"
+name = "sympify"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse_expr"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+receiver = "numexpr"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

@@ -2,7 +2,7 @@ name: Verify
 
 # Shared by pull requests, main and releases. The Ward ci profile of this repository runs with the
 # `ward` built from these sources, and every runner builds the release binary and smoke-runs it; on
-# main and pull requests into main the agent-harness suites run against it too. Clippy, the tests,
+# main and pull requests into main the agent-harness suites run against it too. The compile check, the tests,
 # coverage and mutation testing on every OS live in rust.yml.
 on:
   workflow_call:

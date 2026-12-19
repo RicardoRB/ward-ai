@@ -5,14 +5,14 @@ use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
 use super::node::{Comment, convert, place};
-use crate::infrastructure::source::Src;
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::{Language, Node, Parser};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// The rule id of every syntax finding.
 const SYNTAX_RULE_ID: &str = "syntax";
@@ -39,12 +39,19 @@ impl TypeScriptFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str, jsx: bool) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, jsx, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("program", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
+    /// stops there and drops what it built.
+    fn shape_within(text: &str, jsx: bool, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let language: Language = if jsx {
             tree_sitter_typescript::LANGUAGE_TSX.into()
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        let plain = shape_with(text, text, &language, Dialect::TypeScript);
+        let plain = shape_with(text, text, &language, Dialect::TypeScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
@@ -56,7 +63,7 @@ impl TypeScriptFrontend {
         for candidate in [repaired.clone(), separate_call_from_block(&repaired)] {
             let masked = if jsx { flow::repair_jsx_ampersands(&candidate) } else { candidate };
             if masked != text
-                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript)
+                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript, max_nodes, counting)
             {
                 return Ok(shaped);
             }
@@ -266,23 +273,29 @@ impl JavaScriptFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("program", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes.
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         if flow::marked(text) {
-            return Self::shape_plain(&flow::strip_always(text));
+            return Self::shape_plain(&flow::strip_always(text), max_nodes, counting);
         }
-        let plain = Self::shape_plain(text);
+        let plain = Self::shape_plain(text, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
-        let stripped = Self::shape_plain(&flow::strip_always(text));
+        let stripped = Self::shape_plain(&flow::strip_always(text), max_nodes, counting);
         if stripped.is_ok() { stripped } else { plain }
     }
 
     /// The shaped tree of `text`; when it fails, `text` is parsed again with the repairs of
     /// `flow::repair_for_tree_sitter` (JSX names that are keywords, TypeScript modifiers before a
     /// class field), and that tree is kept, shaped over `text`, only if it has no syntax error.
-    fn shape_plain(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+    fn shape_plain(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let language: Language = tree_sitter_javascript::LANGUAGE.into();
-        let plain = shape_with(text, text, &language, Dialect::JavaScript);
+        let plain = shape_with(text, text, &language, Dialect::JavaScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
@@ -290,7 +303,7 @@ impl JavaScriptFrontend {
         if masked == text {
             return plain;
         }
-        shape_with(text, &masked, &language, Dialect::JavaScript).or(plain)
+        shape_with(text, &masked, &language, Dialect::JavaScript, max_nodes, counting).or(plain)
     }
 }
 
@@ -299,7 +312,9 @@ fn shape_with(
     parse_text: &str,
     language: &Language,
     dialect: Dialect,
-) -> Result<SyntaxNode, (usize, usize)> {
+    max_nodes: u64,
+    counting: bool,
+) -> Result<Shaped, (usize, usize)> {
     let mut parser = Parser::new();
     if parser.set_language(language).is_err() {
         return Err((1, 1));
@@ -313,7 +328,7 @@ fn shape_with(
     if let Some(error) = first_error(root, text) {
         return Err(position(error, text));
     }
-    let src = Src::new(text);
+    let src = Src::within(text, Budget::of(max_nodes, counting));
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
@@ -334,8 +349,13 @@ fn shape_with(
     };
     let shaped = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
+    src.budget.spend(comments.len() as u64);
     let placed = place(shaped, &mut comments.into_iter(), &mut None);
-    Ok(convert(&placed, &src))
+    drop(tree);
+    if counting || src.budget.exceeded() {
+        return Ok((None, src.budget.made()));
+    }
+    Ok((Some(convert(&placed, &src)), src.budget.made()))
 }
 
 /// The runs of the original text that the parse text overwrote with spaces: words a repair hid from
@@ -496,6 +516,10 @@ fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> Pars
 }
 
 impl LanguageFrontend for TypeScriptFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), unit.path().ends_with(".tsx"), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         let jsx = unit.path().ends_with(".tsx");
         result(unit, Self::shape_text(unit.text(), jsx))
@@ -503,6 +527,10 @@ impl LanguageFrontend for TypeScriptFrontend {
 }
 
 impl LanguageFrontend for JavaScriptFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         result(unit, Self::shape_text(unit.text()))
     }
@@ -515,4 +543,53 @@ fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFind
         message: SYNTAX_MESSAGE.to_string(),
     };
     AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        "const x = [1, 2]; /* c */ // d\n".repeat(300)
+    }
+
+    fn unit(path: &str, language: AnalysisLanguage, text: &str) -> SourceUnit {
+        SourceUnit::new(path, language, text).expect("unit")
+    }
+
+    #[test]
+    fn the_typescript_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = TypeScriptFrontend::shape_text(&text, false).expect("shapes").node_count();
+        let (tree, built) = TypeScriptFrontend::shape_within(&text, false, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn the_javascript_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = JavaScriptFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, built) = JavaScriptFrontend::shape_within(&text, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let ts = TypeScriptFrontend::shape_text(&text, false).expect("shapes").node_count();
+        let typescript = unit("dense.ts", AnalysisLanguage::TypeScript, &text);
+        assert_eq!(TypeScriptFrontend.count_nodes(&typescript, ts), NodeCount::Within(ts));
+        assert_eq!(TypeScriptFrontend.count_nodes(&typescript, ts - 1), NodeCount::Over);
+        let js = JavaScriptFrontend::shape_text(&text).expect("shapes").node_count();
+        let javascript = unit("dense.js", AnalysisLanguage::JavaScript, &text);
+        assert_eq!(JavaScriptFrontend.count_nodes(&javascript, js), NodeCount::Within(js));
+        assert_eq!(JavaScriptFrontend.count_nodes(&javascript, js - 1), NodeCount::Over);
+    }
 }

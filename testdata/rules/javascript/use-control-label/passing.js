@@ -1,0 +1,10 @@
+const a = <button>Submit</button>;
+const b = <button aria-label="Close"></button>;
+const c = <button><span>Delete</span></button>;
+const d = <button title="Close" />;
+const e = <button aria-labelledby="name" />;
+const f = <Button />;
+const g = <button aria-hidden="true" />;
+const h = <button {...props} />;
+const i = <button>{label}</button>;
+const j = <div />;

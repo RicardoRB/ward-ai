@@ -1,0 +1,68 @@
+# Session state of Node code, written for Ward from the express-session and @fastify/session documentation: the
+# session object of a request is trusted as set by the server, so a request value that is stored in it, under a name
+# of its own or under a name that the sender picks, crosses a trust boundary. The session is found by the name of the
+# property, req.session, request.session or ctx.session.
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=req.session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "member-write"
+name = "*"
+qualifier = "=req.session"
+arguments = [0]
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=request.session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "member-write"
+name = "*"
+qualifier = "=request.session"
+arguments = [0]
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=ctx.session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "member-write"
+name = "*"
+qualifier = "=ctx.session"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "set"
+qualifier = "=req.session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "set"
+qualifier = "=request.session"
+arguments = [0, 1]
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"
+
+[[sanitizers]]
+kind = "call"
+name = "Boolean"

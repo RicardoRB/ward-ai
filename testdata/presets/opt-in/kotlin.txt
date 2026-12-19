@@ -1,0 +1,22 @@
+# The kotlin rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+# a null check written as ?.let and an indentation that matches no convention are taste, with no defect behind them (#1236)
+ward:kotlin/use-let
+ward:kotlin/multiline-raw-string-indentation
+ward:kotlin/no-array-trailing-comma
+# Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
+ward:kotlin/class-data-abstraction-coupling
+ward:kotlin/double-mutability-for-collection
+ward:kotlin/illegal-block-tag
+ward:kotlin/k-doc-references-non-public-property
+ward:kotlin/kdoc
+ward:kotlin/method-overloading
+ward:kotlin/type-name
+ward:kotlin/function-name
+ward:kotlin/google-method-name
+ward:kotlin/annotation-on-same-line
+ward:kotlin/array-trailing-comma
+# asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
+ward:kotlin/import-order
+# comment-over-private-property forbids the KDoc this rule asks for on a private property; undocumented-public-property covers the public ones
+ward:kotlin/javadoc-variable

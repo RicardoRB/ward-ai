@@ -15,6 +15,7 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
+use ward_frontend::infrastructure::vue::script_view;
 
 pub struct FileSystemSourceUnits {
     executor: Rc<dyn CommandExecutor>,
@@ -86,6 +87,8 @@ fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: 
             }
         } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !jvm_resource(*language, &relative)) {
             add(&path, &relative, language, ignored, found);
+        } else if name.to_lowercase().ends_with(".vue") && languages.iter().any(|language| is_script(*language)) {
+            add_component(&path, &relative, languages, ignored, found);
         }
     }
     Ok(())
@@ -114,6 +117,32 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
             Err(_) => log::debug!("event=source-skipped reason=invalid"),
         },
         Err(_) => log::debug!("event=source-skipped reason=unreadable"),
+    }
+}
+
+/// A Vue single-file component is read as the TypeScript or JavaScript of its `<script>` blocks,
+/// at their own lines and columns; the template and the styles are blanked. A component without a
+/// script, or whose language is not asked for, is left out.
+fn add_component(path: &Path, relative: &str, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) {
+    if ignored.contains(relative) || !path.is_file() {
+        return;
+    }
+    let Ok(text) = fs::read_to_string(path) else {
+        log::debug!("event=source-skipped reason=unreadable");
+        return;
+    };
+    let Some(view) = script_view(&text) else {
+        log::debug!("event=source-skipped reason=no-script");
+        return;
+    };
+    let language = if view.typescript { AnalysisLanguage::TypeScript } else { AnalysisLanguage::JavaScript };
+    if !languages.contains(&language) || is_generated_source(relative, &view.text) {
+        return;
+    }
+    log::debug!("event=component-read language={language:?}");
+    match SourceUnit::new(relative, language, &view.text) {
+        Ok(unit) => found.units.push(unit),
+        Err(_) => log::debug!("event=source-skipped reason=invalid"),
     }
 }
 
@@ -182,6 +211,27 @@ mod tests {
         assert!(jvm_resource(AnalysisLanguage::Kotlin, "m/src/main/resources/A.kt"));
         assert!(!jvm_resource(AnalysisLanguage::Java, "src/test/java/A.java"));
         assert!(!jvm_resource(AnalysisLanguage::Python, "src/test/resources/a.py"));
+    }
+
+    #[test]
+    fn a_component_is_read_as_the_script_of_its_language_at_its_own_lines() {
+        let root = std::env::temp_dir().join(format!("ward-components-{}", std::process::id()));
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("src/Typed.vue"), "<template>\n  <p>hi</p>\n</template>\n<script setup lang=\"ts\">\nconst a: number = 1;\n</script>\n").unwrap();
+        fs::write(root.join("src/Plain.vue"), "<script>\nexport default {};\n</script>\n").unwrap();
+        fs::write(root.join("src/Static.vue"), "<template><p>hi</p></template>\n").unwrap();
+        let reader = FileSystemSourceUnits::new(Rc::new(NoGit));
+        let both = reader.read_files(&root, &[AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]).unwrap();
+        let by_path: Vec<(&str, AnalysisLanguage)> = both.units.iter().map(|unit| (unit.path(), unit.language())).collect();
+        assert_eq!(by_path, [("src/Plain.vue", AnalysisLanguage::JavaScript), ("src/Typed.vue", AnalysisLanguage::TypeScript)]);
+        let typed = both.units.iter().find(|unit| unit.path() == "src/Typed.vue").unwrap();
+        assert_eq!(typed.text().lines().nth(4), Some("const a: number = 1;"));
+        assert!(!typed.text().contains("<p>"));
+        let only_python = reader.read_files(&root, &[AnalysisLanguage::Python]).unwrap();
+        assert!(only_python.units.is_empty());
+        let only_js = reader.read_files(&root, &[AnalysisLanguage::JavaScript]).unwrap();
+        assert_eq!(only_js.units.len(), 1);
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

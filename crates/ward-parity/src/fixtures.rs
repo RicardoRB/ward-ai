@@ -225,7 +225,7 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
             let mut files = tree_and_companions(dir, kind);
             // knip rules report on the project's package.json, not on the unit file.
             let only_file = (!files.is_empty() && !name.starts_with("knip-")).then(|| unit.clone());
-            files.push((unit.clone(), file));
+            files.push((unit, file));
             let expected = if kind == "violating" {
                 read_lines(&dir.join(format!("expected{suffix}.txt")))
             } else {

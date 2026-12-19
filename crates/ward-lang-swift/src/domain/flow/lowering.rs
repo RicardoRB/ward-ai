@@ -4,11 +4,16 @@
 
 use super::syntax::{OTHER_BODIES, child, children, statements, step, text};
 use ward_analysis_api::domain::ir::{
-    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode, VariableAccess, VariableAccesses,
+    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, VariableAccess, VariableAccesses,
 };
 
 const CODE_BLOCK: &str = "code_block";
 const CONDITION_LIST: &str = "condition_list";
+/// The annotation of every parameter that is not a request (the entry `name = "#parameter"` of a
+/// taint specification reads it).
+const ANY: &str = "#parameter";
+/// The names of the request and response objects of a handler, which are not values of the caller.
+const NOT_INPUT: [&str; 4] = ["req", "request", "res", "response"];
 
 /// The lowering of one body.
 pub struct BodyLowering {
@@ -23,7 +28,8 @@ impl BodyLowering {
 
     /// Lowers `block` into the graph named `name`; `entry` holds the parameter accesses.
     pub fn lower(mut self, name: &str, entry: Vec<VariableAccess>, block: &SyntaxNode, span: Span) -> Option<ControlFlowGraph> {
-        self.flow.record(entry, Vec::new());
+        let sites = entry.iter().filter(|access| !NOT_INPUT.contains(&access.name.as_str())).map(parameter_site).collect();
+        self.flow.record(entry, sites);
         self.statements(Some(block));
         self.flow.build(name, span).ok()
     }
@@ -134,5 +140,17 @@ impl BodyLowering {
             }
             _ => self.flow.add(node.clone(), false),
         }
+    }
+}
+
+fn parameter_site(access: &VariableAccess) -> FlowSite {
+    FlowSite {
+        kind: FlowSiteKind::Parameter,
+        name: access.name.clone(),
+        qualifier: String::new(),
+        receiver_type: None,
+        annotations: vec![ANY.to_owned()],
+        arguments: Vec::new(),
+        span: access.span,
     }
 }

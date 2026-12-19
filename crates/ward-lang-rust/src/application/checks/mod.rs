@@ -24,16 +24,17 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).collect()
     }
 }
 
 /// The checks of code that is dead, unused or written in a way that has a shorter form.
 fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("rust-dead-code".to_owned(), message_only(lints::dead_code)),
+        ("rust-dead-code".to_owned(), message_only(facts::dead_code)),
+        ("rust-clone-on-copy".to_owned(), message_only(facts::clone_on_copy)),
         ("rust-named-arguments-used-positionally".to_owned(), message_only(lints::named_arguments_used_positionally)),
-        ("rust-unused-imports".to_owned(), message_only(lints::unused_imports)),
+        ("rust-unused-imports".to_owned(), message_only(facts::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
@@ -129,16 +130,32 @@ fn style_checks() -> Vec<(String, CheckFactory)> {
         ("rust-cast-enum-constructor".to_owned(), message_only(facts::cast_enum_constructor)),
         ("rust-rest-pat-in-fully-bound-structs".to_owned(), message_only(facts::rest_pat_in_fully_bound_structs)),
         ("rust-rest-pattern-accessible-field".to_owned(), message_only(facts::rest_pattern_accessible_field)),
+        ("rust-multiple-unsafe-ops-per-block".to_owned(), message_only(facts::multiple_unsafe_ops_per_block)),
+        ("rust-non-zero-suggestions".to_owned(), message_only(facts::non_zero_suggestions)),
+        ("rust-index-refutable-slice".to_owned(), message_only(facts::index_refutable_slice)),
+        ("rust-pointers-in-nomem-asm-block".to_owned(), message_only(facts::pointers_in_nomem_asm_block)),
+        ("rust-uninhabited-references".to_owned(), message_only(facts::uninhabited_references)),
         ("rust-invalid-regex".to_owned(), message_only(facts::invalid_regex)),
         ("rust-serde-api-misuse".to_owned(), message_only(facts::serde_api_misuse)),
         ("rust-unused-async-trait-impl".to_owned(), message_only(facts::unused_async_trait_impl)),
         ("rust-iter-out-of-bounds".to_owned(), message_only(facts::iter_out_of_bounds)),
+        ("rust-redundant-slicing".to_owned(), message_only(facts::redundant_slicing)),
+        ("rust-chunks-exact-to-as-chunks".to_owned(), message_only(facts::chunks_exact_to_as_chunks)),
+        ("rust-inherent-to-string-shadow-display".to_owned(), message_only(facts::inherent_to_string_shadow_display)),
+        ("rust-boxed-local".to_owned(), message_only(facts::boxed_local)),
+        ("rust-needless-borrows-for-generic-args".to_owned(), message_only(facts::needless_borrows_for_generic_args)),
         ("rust-by-ref-peekable-peek".to_owned(), message_only(facts::by_ref_peekable_peek)),
         ("rust-unnecessary-mut-passed".to_owned(), message_only(facts::unnecessary_mut_passed)),
         ("rust-let-underscore-future".to_owned(), message_only(facts::let_underscore_future)),
         ("rust-let-underscore-must-use".to_owned(), message_only(facts::let_underscore_must_use)),
         ("rust-mismatched-bit-width-type".to_owned(), message_only(facts::mismatched_bit_width_type)),
         ("rust-invalid-upcast-comparisons".to_owned(), message_only(facts::invalid_upcast_comparisons)),
+        ("rust-redundant-clone".to_owned(), message_only(facts::redundant_clone)),
+        ("rust-collection-is-never-read".to_owned(), message_only(facts::collection_is_never_read)),
+        ("rust-needless-type-cast".to_owned(), message_only(facts::needless_type_cast)),
+        ("rust-readonly-write-lock".to_owned(), message_only(facts::readonly_write_lock)),
+        ("rust-redundant-iter-cloned".to_owned(), message_only(facts::redundant_iter_cloned)),
+        ("rust-unused-trait-names".to_owned(), message_only(facts::unused_trait_names)),
         ("rust-volatile-composites".to_owned(), message_only(facts::volatile_composites)),
         ("rust-coerce-container-to-any".to_owned(), message_only(facts::coerce_container_to_any)),
         ("rust-unit-arg".to_owned(), message_only(facts::unit_arg)),
@@ -148,6 +165,59 @@ fn style_checks() -> Vec<(String, CheckFactory)> {
             "rust-redundant-closure".to_owned(),
             message_only(RedundantClosureCheck::boxed),
         ),
+    ]
+}
+
+/// The checks of the lints that the type of an expression decides (#1280).
+fn expression_type_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-cast-enum-truncation".to_owned(), message_only(facts::cast_enum_truncation)),
+        ("rust-cast-lossless".to_owned(), message_only(facts::cast_lossless)),
+        ("rust-cast-ptr-alignment".to_owned(), message_only(facts::cast_ptr_alignment)),
+        ("rust-cast-slice-different-sizes".to_owned(), message_only(facts::cast_slice_different_sizes)),
+        ("rust-cloned-instead-of-copied".to_owned(), message_only(facts::cloned_instead_of_copied)),
+        ("rust-drop-non-drop".to_owned(), message_only(facts::drop_non_drop)),
+        ("rust-explicit-auto-deref".to_owned(), message_only(facts::explicit_auto_deref)),
+        ("rust-flat-map-option".to_owned(), message_only(facts::flat_map_option)),
+        ("rust-forget-non-drop".to_owned(), message_only(facts::forget_non_drop)),
+        ("rust-ignored-unit-patterns".to_owned(), message_only(facts::ignored_unit_patterns)),
+        ("rust-implicit-clone".to_owned(), message_only(facts::implicit_clone)),
+        ("rust-inefficient-to-string".to_owned(), message_only(facts::inefficient_to_string)),
+        ("rust-large-enum-variant".to_owned(), message_only(facts::large_enum_variant)),
+        ("rust-large-types-passed-by-value".to_owned(), message_only(facts::large_types_passed_by_value)),
+        ("rust-match-wildcard-for-single-variants".to_owned(), message_only(facts::match_wildcard_for_single_variants)),
+        ("rust-missing-trait-methods".to_owned(), message_only(facts::missing_trait_methods)),
+    ]
+}
+
+/// The checks of the expression lints that the types of the compiler decide (#1281).
+/// The checks of the parameters a function takes more of than it needs, and of transmutes (#1281).
+fn parameter_and_transmute_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-needless-pass-by-ref-mut".to_owned(), message_only(facts::needless_pass_by_ref_mut)),
+        ("rust-needless-pass-by-value".to_owned(), message_only(facts::needless_pass_by_value)),
+        ("rust-transmute-undefined-repr".to_owned(), message_only(facts::transmute_undefined_repr)),
+    ]
+}
+
+fn expression_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-mut-mutex-lock".to_owned(), message_only(facts::mut_mutex_lock)),
+        ("rust-needless-borrow".to_owned(), message_only(facts::needless_borrow)),
+        ("rust-needless-nonzero-get".to_owned(), message_only(facts::needless_nonzero_get)),
+        ("rust-needless-option-as-deref".to_owned(), message_only(facts::needless_option_as_deref)),
+        ("rust-pattern-type-mismatch".to_owned(), message_only(facts::pattern_type_mismatch)),
+        ("rust-ref-binding-to-reference".to_owned(), message_only(facts::ref_binding_to_reference)),
+        ("rust-renamed-function-params".to_owned(), message_only(facts::renamed_function_params)),
+        ("rust-result-large-err".to_owned(), message_only(facts::result_large_err)),
+        ("rust-stable-sort-primitive".to_owned(), message_only(facts::stable_sort_primitive)),
+        ("rust-suspicious-to-owned".to_owned(), message_only(facts::suspicious_to_owned)),
+        ("rust-type-id-on-box".to_owned(), message_only(facts::type_id_on_box)),
+        ("rust-unnecessary-debug-formatting".to_owned(), message_only(facts::unnecessary_debug_formatting)),
+        ("rust-unnecessary-fallible-conversions".to_owned(), message_only(facts::unnecessary_fallible_conversions)),
+        ("rust-unnecessary-to-owned".to_owned(), message_only(facts::unnecessary_to_owned)),
+        ("rust-useless-asref".to_owned(), message_only(facts::useless_asref)),
+        ("rust-zst-offset".to_owned(), message_only(facts::zst_offset)),
     ]
 }
 

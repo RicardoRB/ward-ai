@@ -1,0 +1,28 @@
+# The keys of the committed schema of ward-rules.toml and of the parser of ward.toml when the format froze (0.14.0, #1257).
+# A key gone from the format needs a row of DEPRECATED_KEYS from an earlier minor release. Rule tables and options are not listed here.
+ward-rules.toml version
+ward-rules.toml select
+ward-rules.toml select.preset
+ward-rules.toml select.preset-version
+ward-rules.toml select.languages
+ward-rules.toml select.categories
+ward-rules.toml select.include
+ward-rules.toml select.exclude
+ward-rules.toml exclude
+ward-rules.toml exclude.paths
+ward-rules.toml target-version
+ward-rules.toml target-version.java
+ward-rules.toml target-version.kotlin
+ward-rules.toml target-version.typescript
+ward-rules.toml target-version.javascript
+ward-rules.toml target-version.python
+ward-rules.toml target-version.swift
+ward-rules.toml target-version.rust
+ward-rules.toml target-version.csharp
+ward-rules.toml rules
+ward.toml version
+ward.toml checks
+ward.toml max-findings
+ward.toml cache
+ward.toml cache.directory
+ward.toml cache.max-size-mib

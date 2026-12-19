@@ -3,7 +3,7 @@
 avoid-module-import = "not-applicable"
 avoid-star-import = "implemented"
 avoid-static-import = "not-applicable"
-custom-import-order = { status = "planned", issue = "#297" }
+custom-import-order = "implemented"
 illegal-import = "implemented"
 import-control = "not-applicable"
 import-order = "not-applicable"

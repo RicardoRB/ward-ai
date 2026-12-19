@@ -2,6 +2,8 @@
 graph Sizes#total(2)
 B0 [declaration@7] -> B2
   p:items p:bound r:bound w:sum
+  s:param items @#parameter(0)
+  s:param bound @#parameter(0)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [for_header@8, expression@9] -> B2

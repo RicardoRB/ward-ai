@@ -38,7 +38,8 @@ pub enum FlowSiteKind {
     Call,
     /// A read of a member.
     MemberRead,
-    /// A write of a member.
+    /// A write of a member: argument 0 is the value. A write under a key that is an expression
+    /// (`a[key] = value`) also has the key as argument 1, and only a sink reads it.
     MemberWrite,
     /// A parameter.
     Parameter,

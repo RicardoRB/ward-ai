@@ -14,7 +14,6 @@ def bare():
 
 def generator():
     yield 1
-    return None
 
 
 # return None inside a comment

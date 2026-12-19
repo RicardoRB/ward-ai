@@ -6,6 +6,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
+/// The name of the source entry that marks every parameter of a function.
+const ANY_PARAMETER: &str = "#parameter";
+
 /// The entries of a taint specification.
 #[derive(Debug, Default)]
 pub struct TaintSpec {
@@ -71,6 +74,18 @@ impl TaintSpec {
             None => widened.sources.extend(sources),
         }
         widened
+    }
+
+    /// The specification without the sources that mark every parameter of a function, or `None` when it has none.
+    /// A parameter holds what the caller passes, so a method whose return derives from its own parameters
+    /// does not give back a source of its own: the argument of each call is followed instead.
+    pub(super) fn without_parameter_sources(&self) -> Option<Self> {
+        let marks = |entry: &TaintEntry| entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER;
+        self.sources.iter().any(marks).then(|| {
+            let mut own = self.clone();
+            own.sources.retain(|entry| !marks(entry));
+            own
+        })
     }
 
     #[cfg(test)]
@@ -287,5 +302,19 @@ mod tests {
         let untyped = site(FlowSiteKind::Call, "run", 1);
         assert_eq!(read(&untyped), 51, "a site of no known receiver reads every entry of the name");
         assert_eq!(spec.matching(Entries::Sinks, &untyped).count(), 1, "only the entry without a receiver matches");
+    }
+
+    #[test]
+    fn a_name_that_ends_in_a_star_matches_any_member_written_but_only_a_member_read_without_arguments() {
+        let wild = |kind| TaintEntry::new(kind, "*", None, Some("=process.env".to_owned()), vec![0]);
+        let spec = TaintSpec::new(Vec::new(), vec![wild(FlowSiteKind::MemberWrite)], Vec::new(), vec![wild(FlowSiteKind::MemberRead)]);
+        let written = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberWrite, "HOME", 1) };
+        assert!(spec.first(Entries::Sinks, &written).is_some());
+        let elsewhere = FlowSite { qualifier: "other".to_owned(), ..written.clone() };
+        assert!(spec.first(Entries::Sinks, &elsewhere).is_none());
+        let read_with_arguments = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 1) };
+        assert!(spec.first(Entries::Propagators, &read_with_arguments).is_none());
+        let read = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 0) };
+        assert!(spec.first(Entries::Propagators, &read).is_some());
     }
 }

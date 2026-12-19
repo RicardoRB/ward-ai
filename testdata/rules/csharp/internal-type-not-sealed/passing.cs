@@ -47,10 +47,3 @@ internal class Tagged
     {
     }
 }
-
-public class Outer
-{
-    protected class Inner
-    {
-    }
-}

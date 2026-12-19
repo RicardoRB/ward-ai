@@ -13,7 +13,7 @@ use ward_analysis_engine::domain::check::{RuleCheck, UnreferencedNameCheck};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::domain::checks::anonymous_methods::uncallable_anonymous_method;
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
+use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
 use ward_lang_jvm::domain::checks::functional_interface::functional_interface_method_changed;
 use ward_lang_jvm::domain::checks::junit_checks::unit_test_missing_annotation;
 use ward_lang_jvm::domain::checks::misc_checks as misc;
@@ -87,6 +87,8 @@ fn ignored_list_calls() -> TypedFind {
             argument_types: BTreeSet::new(),
             any_argument_types: BTreeSet::new(),
             argument_primitive_array: false,
+            not_on_library_result: BTreeSet::new(),
+            exempt: Exempt::Nothing,
         },
         CallContext::default(),
     )

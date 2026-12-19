@@ -15,3 +15,23 @@ impl std::task::Wake for Qualified {
         // nothing to wake
     }
 }
+
+struct Made;
+
+impl std::task::Wake for Made {
+    fn wake(self: Arc<Self>) {}
+}
+
+fn made() -> std::task::Waker {
+    std::task::Waker::from(Arc::new(Made))
+}
+
+struct Chained;
+
+impl std::task::Wake for Chained {
+    fn wake(self: Arc<Self>) {}
+}
+
+fn chained() -> std::task::Waker {
+    Arc::new(Chained).into()
+}

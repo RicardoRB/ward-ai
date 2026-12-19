@@ -17,6 +17,7 @@ use crate::domain::checks::import_order::{self, Order};
 use crate::domain::checks::inconsistent_sync;
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
+use crate::domain::checks::private_outer_access;
 use crate::domain::checks::int_limit_comparison;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
@@ -39,6 +40,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "inner-class-use".to_owned(),
             CheckFactory::new(inner_class_use),
+        ),
+        (
+            "private-outer-access".to_owned(),
+            CheckFactory::new(private_outer_access),
         ),
         (
             "inherited-signature".to_owned(),
@@ -224,6 +229,10 @@ fn inner_class_use(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.boolean_or("constructor-only", false)?,
     );
     built(body, find)
+}
+
+fn private_outer_access(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(body, private_outer_access::private_outer_access())
 }
 
 fn inherited_signature(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

@@ -63,6 +63,10 @@ impl ScopeAnalysis for CachedScopes {
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         self.delegate.project_class_bases()
     }
+
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        self.delegate.project_modules()
+    }
 }
 
 /// A [`ScopeAnalysis`] that remembers the scopes it built last on each thread, so two analyses of
@@ -116,6 +120,10 @@ impl ScopeAnalysis for LastScopes {
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         self.delegate.project_class_bases()
     }
+
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        self.delegate.project_modules()
+    }
 }
 
 /// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds.
@@ -160,6 +168,18 @@ impl TypeFacts for CachedTypeFacts {
 
     fn project_digest(&self) -> String {
         self.delegate.project_digest()
+    }
+
+    fn prefetch(&self) {
+        self.delegate.prefetch();
+    }
+
+    fn prefetch_missed(&self, missed: &[&SourceUnit]) {
+        self.delegate.prefetch_missed(missed);
+    }
+
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        self.delegate.unit_digest(unit)
     }
 
     fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {

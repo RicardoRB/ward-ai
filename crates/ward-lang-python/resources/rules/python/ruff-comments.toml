@@ -168,3 +168,15 @@ body = '''
 check = "missing-copyright-notice"
 message = "the file has no copyright notice with a year in a comment near its top"
 '''
+
+[[rules]]
+id = "ward:python/commented-out-code"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "commented-out-code"
+message = "comment holds code that was switched off; delete it, version control keeps the history"
+'''

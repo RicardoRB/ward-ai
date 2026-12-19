@@ -14,5 +14,8 @@ class Counter {
     if ((count == 7)) {
       count = 1;
     }
+    if (count == 2) {
+      count = 2;
+    }
   }
 }

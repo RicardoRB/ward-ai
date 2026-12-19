@@ -327,21 +327,21 @@ impl<'a> Reader<'a> {
             self.visit(&parts[2]);
             self.out.extend(self.operands.dereference(&parts[0], ""));
         } else if parts.len() == 1 && parts[0].kind == METHOD_CALL {
-            self.called(node, &parts[0], method_name(&parts[0]));
+            self.called(node, &parts[0], &method_name(&parts[0]));
         } else if is_creation(node) {
-            self.called(node, &parts[1], "<init>".to_owned());
+            self.called(node, &parts[1], "<init>");
         } else {
             parts.iter().for_each(|part| self.visit(part));
         }
     }
 
     /// Visits the arguments of `holder` and adds the call `node` of `method`.
-    fn called(&mut self, node: &'a SyntaxNode, holder: &'a SyntaxNode, method: String) {
+    fn called(&mut self, node: &'a SyntaxNode, holder: &'a SyntaxNode, method: &str) {
         let args = arguments(holder);
         args.iter().for_each(|arg| self.visit(arg));
         let values = self.operands.arguments(&args);
-        self.out.push(NullEvent::call(node, values, method.clone()));
-        self.checked_not_null(&method, "", &args);
+        self.out.push(NullEvent::call(node, values, method.to_owned()));
+        self.checked_not_null(method, "", &args);
     }
 
     /// `Objects.requireNonNull(x...)` throws for null, so `x` is not null after it returns.

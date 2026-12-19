@@ -59,3 +59,9 @@ rules = [
   "file_header",
   "required_enum_case",
 ]
+
+[[group]]
+reason = "the finding depends on the date the analysis runs, so the same source would pass today and fail tomorrow and a cached result would be stale"
+rules = [
+  "expiring_todo",
+]

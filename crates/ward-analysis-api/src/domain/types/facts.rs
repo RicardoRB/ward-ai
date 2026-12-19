@@ -22,6 +22,21 @@ pub enum FactKind {
     Constant,
     /// The members of a type.
     Members,
+    /// What the compiler's name resolution and types say about a span: [`Resolved`].
+    Resolution,
+}
+
+/// What a compiler's resolution of names and types says about a place, for the languages whose
+/// facts come from one (#1248). A place the compiler could not resolve has none of these, and a
+/// rule that reads them reports nothing there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Resolved {
+    /// An import that nothing in its module or the modules below uses.
+    UnusedImport,
+    /// An item private to its crate that nothing but itself names.
+    UnusedItem,
+    /// A `clone` call whose receiver is a `Copy` type.
+    CloneOnCopy,
 }
 
 /// The value of a constant expression.
@@ -151,6 +166,10 @@ pub struct CallTarget {
     pub parameter_modifiers: Vec<Option<ParameterModifier>>,
     /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
     pub parameter_names: Vec<String>,
+    /// The parameter lists of the other methods that the declaring type itself declares with this
+    /// name and this number of parameters, so a rule can see which overloads the call could have
+    /// chosen; empty when there is none or the language does not give them.
+    pub overloads: Vec<Vec<TypeRef>>,
 }
 
 /// The members of a type and what it inherits.
@@ -238,6 +257,8 @@ pub struct SpanFacts {
     pub call: Option<CallTarget>,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// What the compiler's resolution says about the span.
+    pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
     pub scopes: Vec<String>,
     /// The overridden methods.
@@ -250,6 +271,11 @@ pub struct SpanFacts {
     pub members: Option<std::sync::Arc<TypeMembers>>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
+    /// For a lambda or a method reference: the type its function returns, when the typer found it.
+    pub function_result: Option<TypeRef>,
+    /// Whether `thrown` lists every exception the method declares: false when a declared type is
+    /// not resolved, so a rule cannot tell "declares nothing" from "declares something unknown".
+    pub thrown_complete: bool,
     /// For a cast: whether it converts through a user-defined explicit conversion to a base of
     /// the target type and then casts down, a second cast that the source does not write.
     pub hidden_cast: bool,

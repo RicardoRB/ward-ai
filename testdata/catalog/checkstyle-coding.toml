@@ -196,13 +196,6 @@ ruff = ["PLR2004"]
 pylint = ["magic-value-comparison"]
 
 [[rule]]
-name = "missing-ctor"
-category = "style"
-presets = ["strict"]
-not-applicable = { kotlin = "Kotlin classes have a default primary constructor by design", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
-checkstyle = ["MissingCtor"]
-
-[[rule]]
 name = "missing-null-case-in-switch"
 category = "style"
 presets = ["strict"]

@@ -2,16 +2,21 @@
 graph Sales#<(2)
 B0 [expression@3] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == Sales#total(1)
 graph Sales#total(1)
 B0 [expression@4] -> B1
   p:amount r:amount
+  s:param amount @#parameter(0)
 B1 [exit]
 == label(2)
 graph label(2)
 B0 [expression@10] -> B2:true B3:true B4:true
   p:language p:money r:language
+  s:param language @#parameter(0)
+  s:param money @#parameter(0)
 B1 [exit]
 B2 [case_label@11, return_statement@11] -> B1
 B3 [case_label@12, return_statement@12] -> B1
@@ -20,6 +25,7 @@ B4 [default_label@13, return_statement@13] -> B1
 graph unwrap(1)
 B0 [expression@17] -> B3:true B4:true B2:false
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 B2 [empty] -> B1
 B3 [case_label@18, return_statement@18] -> B1
@@ -30,6 +36,8 @@ B4 [case_label@19, return_statement@19] -> B1
 graph handle(2)
 B0 [condition@23] -> B4:true B3:false
   p:value p:items r:value w:count
+  s:param value @#parameter(0)
+  s:param items @#parameter(0)
 B1 [exit]
 B2 [expression@24] -> B5
   r:items r:item
@@ -46,4 +54,5 @@ B7 [empty] -> B1
 graph Fine#init(1)
 B0 [entry] -> B1
   p:data
+  s:param data @#parameter(0)
 B1 [exit]

@@ -37,6 +37,12 @@ impl ScopeView {
     pub fn project_class_bases(&self) -> std::collections::BTreeMap<String, Vec<String>> {
         self.analysis.project_class_bases()
     }
+
+    /// The module names each directory of the project offers, by directory.
+    #[must_use]
+    pub fn project_modules(&self) -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
+        self.analysis.project_modules()
+    }
 }
 
 /// The control-flow graphs of the bodies of a unit.

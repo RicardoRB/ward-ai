@@ -1,18 +1,18 @@
 # Status of the errorprone rows in java: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-add-null-marked-to-class = { status = "planned", issue = "#319" }
-add-null-marked-to-package-info = { status = "planned", issue = "#319" }
+add-null-marked-to-class = "implemented"
+add-null-marked-to-package-info = "implemented"
 address-selection = "implemented"
-almost-exhaustive-test-parameter = { status = "planned", issue = "#319" }
+almost-exhaustive-test-parameter = "implemented"
 almost-javadoc = "implemented"
 always-throws = "implemented"
-ambiguous-method-reference = { status = "planned", issue = "#319" }
+ambiguous-method-reference = "implemented"
 android-injection-before-super = "implemented"
-annotate-format-method = { status = "planned", issue = "#319" }
+annotate-format-method = "implemented"
 annotation-mirror-to-string = "implemented"
 annotation-position = "implemented"
 annotation-value-to-string = "implemented"
-argument-selection-defect-checker = { status = "planned", issue = "#319" }
+argument-selection-defect-checker = "implemented"
 array-equals = "implemented"
 array-fill-incompatible-type = "implemented"
 array-hash-code = "implemented"
@@ -20,7 +20,7 @@ array-record-component = "implemented"
 array-to-string = "implemented"
 arrays-as-list-primitive-array = "implemented"
 assert-false = "implemented"
-assert-same-incompatible = { status = "planned", issue = "#319" }
+assert-same-incompatible = "implemented"
 assert-throws-block-to-expression = "implemented"
 assert-throws-multiple-statements = "implemented"
 assertion-failure-ignored = "implemented"
@@ -38,11 +38,11 @@ auto-value-immutable-fields = "implemented"
 auto-value-subclass-leaked = "implemented"
 avoid-common-type-names = "implemented"
 avoid-object-arrays = "implemented"
-avoid-value-setter = { status = "planned", issue = "#319" }
+avoid-value-setter = "implemented"
 bad-annotation-implementation = "implemented"
 bad-comparable = "implemented"
 bad-import = "implemented"
-bad-instanceof = { status = "planned", issue = "#319" }
+bad-instanceof = "implemented"
 bad-shift-amount = "implemented"
 ban-class-loader = "implemented"
 ban-jndi = "implemented"
@@ -53,29 +53,28 @@ big-decimal-literal-double = "implemented"
 binder-identity-restored-dangerously = "implemented"
 binding-to-unqualified-common-type = "implemented"
 boolean-literal = "implemented"
-boolean-parameter = { status = "planned", issue = "#319" }
-bootclasspath-shadowing = { status = "planned", issue = "#1233" }
+boolean-parameter = "implemented"
 boxed-primitive-constructor = "implemented"
 boxed-primitive-equality = "implemented"
-boxing-comparator = { status = "planned", issue = "#319" }
-builder-return-this = { status = "planned", issue = "#319" }
+boxing-comparator = "implemented"
+builder-return-this = "implemented"
 bundle-deserialization-cast = "implemented"
 byte-buffer-backing-array = "implemented"
 cache-loader-null = "implemented"
-can-ignore-return-value-suggester = { status = "planned", issue = "#319" }
-cannot-mock-final-class = { status = "planned", issue = "#319" }
-cannot-mock-method = { status = "planned", issue = "#319" }
+can-ignore-return-value-suggester = "implemented"
+cannot-mock-final-class = "implemented"
+cannot-mock-method = "implemented"
 canonical-duration = "implemented"
 catch-and-print-stack-trace = "implemented"
 catch-fail = "implemented"
-catching-unchecked = { status = "planned", issue = "#319" }
-chained-assertion-loses-context = { status = "planned", issue = "#319" }
+catching-unchecked = "implemented"
+chained-assertion-loses-context = "implemented"
 chaining-constructor-ignores-parameter = "implemented"
 character-get-numeric-value = "implemented"
 check-not-null-multiple-times = "implemented"
 check-return-value = "implemented"
-checked-exception-not-thrown = { status = "planned", issue = "#319" }
-class-initialization-deadlock = { status = "planned", issue = "#319" }
+checked-exception-not-thrown = "implemented"
+class-initialization-deadlock = "implemented"
 class-name = "implemented"
 class-named-like-type-parameter = "implemented"
 class-new-instance = "implemented"
@@ -83,7 +82,6 @@ closeable-provides = "implemented"
 closing-standard-output-streams = "implemented"
 collection-incompatible-type = "implemented"
 collection-to-array-safe-parameter = "implemented"
-collector-should-not-use-state = { status = "planned", issue = "#319" }
 comparable-and-comparator = "implemented"
 comparable-type = "implemented"
 compare-to-zero = "implemented"
@@ -100,36 +98,34 @@ constant-overflow = "implemented"
 constant-pattern-compile = "implemented"
 dagger-provides-null = "implemented"
 dangerous-literal-null = "implemented"
-date-checker = { status = "planned", issue = "#319" }
+date-checker = "implemented"
 date-format-constant = "implemented"
 dead-exception = "implemented"
 dead-thread = "implemented"
 deduplicate-constants = "implemented"
-deeply-nested = { status = "planned", issue = "#319" }
 default-charset = "implemented"
-default-locale = { status = "planned", issue = "#319" }
+default-locale = "implemented"
 default-package = "implemented"
 dep-ann = "implemented"
 deprecated-variable = "implemented"
 dereference-with-null-branch = "implemented"
-different-name-but-same = { status = "planned", issue = "#319" }
-direct-invocation-on-mock = { status = "planned", issue = "#319" }
+different-name-but-same = { status = "planned", issue = "#1297" }
+direct-invocation-on-mock = "implemented"
 discarded-postfix-expression = "implemented"
-discouraged-hash-key = { status = "planned", issue = "#1230" }
+discouraged-hash-key = "implemented"
 distinct-varargs-checker = "implemented"
 do-not-call = "implemented"
-do-not-call-suggester = { status = "planned", issue = "#319" }
+do-not-call-suggester = "implemented"
 do-not-mock = "implemented"
-do-not-mock-auto-value = { status = "planned", issue = "#319" }
+do-not-mock-auto-value = "implemented"
 double-brace-initialization = "implemented"
-duplicate-assertion = { status = "planned", issue = "#319" }
 duplicate-date-format-field = "implemented"
 duplicate-map-keys = "implemented"
 duration-from = "implemented"
 duration-get-temporal-unit = "implemented"
 duration-temporal-unit = "implemented"
 duration-to-long-time-unit = "implemented"
-effectively-private = { status = "planned", issue = "#319" }
+effectively-private = "implemented"
 empty-catch = "implemented"
 empty-if = "implemented"
 empty-set-multibinding-contributions = "implemented"
@@ -137,28 +133,27 @@ empty-top-level-declaration = "implemented"
 enum-ordinal = "implemented"
 equals-broken-for-null = "implemented"
 equals-get-class = "implemented"
-equals-incompatible-type = { status = "planned", issue = "#319" }
 equals-missing-nullable = "implemented"
 equals-na-n = "implemented"
 equals-reference = "implemented"
 equals-unsafe-cast = "implemented"
 equals-using-hash-code = "implemented"
 equals-wrong-thing = "implemented"
-erroneous-bitwise-expression = { status = "planned", issue = "#319" }
+erroneous-bitwise-expression = "implemented"
 erroneous-thread-pool-constructor-checker = "implemented"
 escaped-entity = "implemented"
 expected-exception-checker = "implemented"
 expensive-lenient-format-string = "implemented"
-explicit-array-for-varargs = { status = "planned", issue = "#319" }
-exposed-private-type = { status = "planned", issue = "#319" }
+explicit-array-for-varargs = "implemented"
+exposed-private-type = "implemented"
 extending-j-unit-assert = "implemented"
 extends-auto-value = "implemented"
-field-can-be-local = { status = "planned", issue = "#319" }
+field-can-be-local = "implemented"
 field-missing-nullable = "implemented"
 finalize = "implemented"
 finally = "implemented"
 float-cast = "implemented"
-floating-point-assertion-within-epsilon = { status = "planned", issue = "#319" }
+floating-point-assertion-within-epsilon = "implemented"
 floating-point-literal-precision = "implemented"
 flogger-argument-to-string = "implemented"
 flogger-format-string = "implemented"
@@ -179,17 +174,17 @@ format-string = "implemented"
 format-string-annotation = "implemented"
 format-string-should-use-placeholders = "implemented"
 fragment-injection = "implemented"
-fragment-not-instantiable = { status = "planned", issue = "#319" }
+fragment-not-instantiable = "implemented"
 from-temporal-accessor = "implemented"
-functional-interface-clash = { status = "planned", issue = "#319" }
+functional-interface-clash = "implemented"
 functional-interface-method-changed = "implemented"
 future-return-value-ignored = "implemented"
-future-transform-async = { status = "planned", issue = "#319" }
+future-transform-async = "implemented"
 futures-get-checked-illegal-exception-type = "implemented"
 fuzzy-equals-should-not-be-used-in-equals-method = "implemented"
 get-class-on-annotation = "implemented"
 get-class-on-class = "implemented"
-get-class-on-enum = { status = "planned", issue = "#319" }
+get-class-on-enum = "implemented"
 guarded-by = "implemented"
 guice-assisted-inject-scoping = "implemented"
 guice-assisted-parameters = "implemented"
@@ -198,33 +193,29 @@ guice-nested-combine = "implemented"
 hard-coded-sd-card-path = "implemented"
 hash-code-in-objects-hash = "implemented"
 hashtable-contains = "implemented"
-hiding-field = { status = "planned", issue = "#319" }
 icc-profile-get-instance = "implemented"
 identifier-name = "implemented"
 identity-binary-expression = "implemented"
 identity-hash-map-boxing = "implemented"
 identity-hash-map-usage = "implemented"
-if-chain-to-switch = { status = "planned", issue = "#319" }
-ignored-pure-getter = { status = "planned", issue = "#319" }
+if-chain-to-switch = "implemented"
+ignored-pure-getter = "implemented"
 immutable = "implemented"
-immutable-annotation-checker = { status = "planned", issue = "#319" }
-immutable-member-collection = { status = "planned", issue = "#319" }
-immutable-set-for-contains = { status = "planned", issue = "#319" }
-implement-assertion-with-chaining = { status = "planned", issue = "#319" }
+immutable-set-for-contains = "implemented"
 impossible-null-comparison = "implemented"
 incomparable = "implemented"
 incompatible-argument-type = "implemented"
 incompatible-modifiers = "implemented"
 inconsistent-capitalization = "implemented"
-inconsistent-hash-code = { status = "planned", issue = "#319" }
-inconsistent-overloads = { status = "planned", issue = "#319" }
+inconsistent-hash-code = "implemented"
+inconsistent-overloads = "implemented"
 incorrect-main-method = "implemented"
 increment-in-for-loop-and-header = "implemented"
 index-of-char = "implemented"
 inexact-varargs-conditional = "implemented"
 infinite-recursion = "implemented"
 inherit-doc = "implemented"
-initialize-inline = { status = "planned", issue = "#319" }
+initialize-inline = "implemented"
 inject-invalid-targeting-on-scoping-annotation = "implemented"
 inject-more-than-one-scope-annotation-on-class = "implemented"
 inject-on-constructor-of-abstract-class = "implemented"
@@ -236,23 +227,21 @@ inline-me-validator = "implemented"
 inline-trivial-constant = "implemented"
 input-stream-slow-multibyte-read = "implemented"
 insecure-crypto-usage = "implemented"
-instance-of-and-cast-match-wrong-type = { status = "planned", issue = "#319" }
+instance-of-and-cast-match-wrong-type = "implemented"
 instant-temporal-unit = "implemented"
-int-float-conversion = { status = "planned", issue = "#319" }
+int-float-conversion = "implemented"
 int-literal-cast = "implemented"
-int-long-math = { status = "planned", issue = "#319" }
 interface-with-only-statics = "implemented"
 interrupted-exception-swallowed = "implemented"
 interrupted-in-catch-block = "implemented"
 interruption = "implemented"
 invalid-inline-tag = "implemented"
 invalid-java-time-constant = "implemented"
-invalid-link = { status = "planned", issue = "#319" }
+invalid-link = "implemented"
 invalid-param = "implemented"
 invalid-pattern-syntax = "implemented"
-invalid-snippet = { status = "planned", issue = "#319" }
 invalid-throws = "implemented"
-invalid-throws-link = { status = "planned", issue = "#319" }
+invalid-throws-link = "implemented"
 invalid-time-zone-id = "implemented"
 invalid-zone-id = "implemented"
 is-instance-incompatible-type = "implemented"
@@ -262,8 +251,8 @@ iterable-and-iterator = "implemented"
 iterable-path-parameter = "implemented"
 j-unit-ambiguous-test-class = "implemented"
 j-unit-assert-same-check = "implemented"
-j-unit-incompatible-type = { status = "planned", issue = "#319" }
-j-unit-method-invoked = { status = "planned", issue = "#319" }
+j-unit-incompatible-type = "implemented"
+j-unit-method-invoked = "implemented"
 j-unit-parameter-method-not-found = "implemented"
 j-unit3-floating-point-comparison-without-delta = "implemented"
 j-unit3-test-not-run = "implemented"
@@ -288,11 +277,9 @@ java8-api-checker = "implemented"
 javax-inject-on-abstract-method = "implemented"
 javax-inject-on-final-field = "implemented"
 jdk-obsolete = "implemented"
-joda-constructors = { status = "planned", issue = "#319" }
 joda-date-time-constants = "implemented"
 joda-duration-with-millis = "implemented"
 joda-instant-with-millis = "implemented"
-joda-new-period = { status = "planned", issue = "#319" }
 joda-plus-minus-long = "implemented"
 joda-time-converter-manager = "implemented"
 joda-to-self = "implemented"
@@ -300,32 +287,31 @@ joda-with-duration-added-long = "implemented"
 labelled-break-target = "implemented"
 lambda-functional-interface = "implemented"
 lenient-format-string-validation = "implemented"
-list-remove-ambiguous = { status = "planned", issue = "#319" }
+list-remove-ambiguous = "implemented"
 lite-byte-string-utf8 = "implemented"
-lite-enum-value-of = { status = "planned", issue = "#319" }
-lite-proto-to-string = { status = "planned", issue = "#319" }
+lite-enum-value-of = "implemented"
+lite-proto-to-string = "implemented"
 local-date-temporal-amount = "implemented"
 lock-not-before-try = "implemented"
 lock-on-boxed-primitive = "implemented"
 lock-on-non-enclosing-class-literal = "implemented"
 logical-assignment = "implemented"
-long-double-conversion = { status = "planned", issue = "#319" }
-long-float-conversion = { status = "planned", issue = "#319" }
+long-double-conversion = "implemented"
+long-float-conversion = "implemented"
 long-literal-lower-case-suffix = "implemented"
 loop-condition-checker = "implemented"
 loop-over-char-array = "implemented"
-loop-to-test-parameter = { status = "planned", issue = "#319" }
 lossy-primitive-compare = "implemented"
 malformed-inline-tag = "implemented"
 math-absolute-negative = "implemented"
 math-round-int-long = "implemented"
 memory-segment-reference-equality = "implemented"
-method-can-be-static = { status = "planned", issue = "#319" }
+method-can-be-static = "implemented"
 mislabeled-android-string = "implemented"
 misleading-empty-varargs = "implemented"
 misleading-escaped-space = "implemented"
 misplaced-scope-annotations = "implemented"
-missing-cases-in-enum-switch = { status = "planned", issue = "#319" }
+missing-cases-in-enum-switch = "implemented"
 missing-default = "implemented"
 missing-fail = "implemented"
 missing-implements-comparable = "implemented"
@@ -337,8 +323,7 @@ misused-week-year = "implemented"
 mixed-array-dimensions = "implemented"
 mixed-descriptors = "implemented"
 mixed-mutability-return-type = "implemented"
-mock-illegal-throws = { status = "planned", issue = "#319" }
-mock-not-used-in-production = { status = "planned", issue = "#319" }
+mock-illegal-throws = "implemented"
 mockito-do-setup = "implemented"
 mockito-usage = "implemented"
 modify-collection-in-enhanced-for-loop = "implemented"
@@ -361,13 +346,12 @@ narrow-calculation = "implemented"
 narrowing-compound-assignment = "implemented"
 negative-boolean = "implemented"
 negative-char-literal = "implemented"
-nested-instance-of-conditions = { status = "planned", issue = "#319" }
+nested-instance-of-conditions = "implemented"
 new-file-system = "implemented"
 no-allocation = "implemented"
 no-can-ignore-return-value-on-classes = "implemented"
-non-api-type = { status = "planned", issue = "#319" }
 non-canonical-static-import = "implemented"
-non-canonical-type = { status = "planned", issue = "#319" }
+non-canonical-type = { status = "planned", issue = "#1297" }
 non-final-compile-time-constant = "implemented"
 non-final-static-field = "implemented"
 non-runtime-annotation = "implemented"
@@ -384,7 +368,7 @@ nullable-type-parameter = "implemented"
 nullable-void = "implemented"
 nullable-wildcard = "implemented"
 object-equals-for-primitives = "implemented"
-object-to-string = { status = "planned", issue = "#319" }
+object-to-string = "implemented"
 objects-hash-code-primitive = "implemented"
 operator-precedence = "implemented"
 optional-equality = "implemented"
@@ -393,16 +377,15 @@ optional-map-unused-value = "implemented"
 optional-not-present = "implemented"
 optional-of-redundant-method = "implemented"
 orphaned-format-string = "implemented"
-outline-none = { status = "planned", issue = "#319" }
 overlapping-qualifier-and-scope-annotation = "implemented"
 override-throwable-to-string = "implemented"
-overrides = { status = "planned", issue = "#319" }
-overrides-guice-injectable-method = { status = "planned", issue = "#319" }
+overrides = "implemented"
+overrides-guice-injectable-method = "implemented"
 overrides-javax-injectable-method = "implemented"
-overriding-method-inconsistent-argument-names-checker = { status = "planned", issue = "#319" }
+overriding-method-inconsistent-argument-names-checker = "implemented"
 package-info = "implemented"
 package-location = "implemented"
-parameter-comment = { status = "planned", issue = "#319" }
+parameter-comment = "implemented"
 parameter-missing-nullable = "implemented"
 parameters-but-not-parameterized = "implemented"
 parcelable-creator = "implemented"
@@ -412,12 +395,11 @@ period-get-temporal-unit = "implemented"
 period-time-math = "implemented"
 preconditions-check-not-null-repeated = "implemented"
 preconditions-invalid-placeholder = "implemented"
-prefer-charset-overload = { status = "planned", issue = "#319" }
+prefer-charset-overload = "implemented"
 prefer-instanceof-over-get-kind = "implemented"
-prefer-java-time-overload = { status = "planned", issue = "#319" }
+prefer-java-time-overload = "implemented"
 prefer-preconditions = "implemented"
 prefer-throws-tag = "implemented"
-preferred-interface-type = { status = "planned", issue = "#319" }
 primitive-array-passed-to-varargs-method = "implemented"
 primitive-atomic-reference = "implemented"
 private-constructor-for-noninstantiable-module = "implemented"
@@ -437,16 +419,14 @@ random-cast = "implemented"
 random-mod-integer = "implemented"
 reachability-fence-usage = "implemented"
 record-accessor-in-compact-constructor = "implemented"
-record-component-accessor-annotation-conflict = { status = "planned", issue = "#319" }
+record-component-accessor-annotation-conflict = { status = "planned", issue = "#1297" }
 record-component-override = "implemented"
 rect-intersect-return-value-ignored = "implemented"
 redundant-control-flow = "implemented"
-redundant-null-check = { status = "planned", issue = "#319" }
 redundant-override = "implemented"
 redundant-setter-call = "implemented"
-redundant-throws = { status = "planned", issue = "#319" }
-refactor-switch = { status = "planned", issue = "#319" }
-reference-equality = { status = "planned", issue = "#319" }
+redundant-throws = "implemented"
+refactor-switch = "implemented"
 refers-to-dagger-codegen = "implemented"
 required-modifiers = "implemented"
 restricted-api = "implemented"
@@ -457,8 +437,7 @@ return-missing-nullable = "implemented"
 return-value-ignored = "implemented"
 returns-null-collection = "implemented"
 robolectric-shadow-directly-on = "implemented"
-rx-return-value-ignored = { status = "planned", issue = "#319" }
-same-name-but-different = { status = "planned", issue = "#319" }
+rx-return-value-ignored = "implemented"
 scanner-use-delimiter = "implemented"
 scope-on-module = "implemented"
 self-always-returns-this = "implemented"
@@ -474,7 +453,7 @@ simplify-test-parameter = "implemented"
 single-test-parameter = "implemented"
 single-value-test-parameter = "implemented"
 size-greater-than-or-equals-zero = "implemented"
-statement-switch-to-expression-switch = { status = "planned", issue = "#319" }
+statement-switch-to-expression-switch = "implemented"
 static-assignment-in-constructor = "implemented"
 static-assignment-of-throwable = "implemented"
 static-guarded-by-instance = "implemented"
@@ -491,13 +470,11 @@ string-concat-to-text-block = "implemented"
 string-format-with-literal = "implemented"
 string-join = "implemented"
 string-splitter = "implemented"
-strongly-type-byte-string = { status = "planned", issue = "#319" }
-strongly-type-time = { status = "planned", issue = "#319" }
+strongly-type-time = "implemented"
 substring-of-zero = "implemented"
 super-call-to-object-method = "implemented"
 suppress-warnings-deprecated = "implemented"
 suppress-warnings-without-explanation = "implemented"
-swig-memory-leak = { status = "planned", issue = "#319" }
 switch-default = "implemented"
 synchronize-on-non-final-field = "implemented"
 system-console-null = "implemented"
@@ -520,8 +497,7 @@ throw-specific-exceptions = "implemented"
 throwable-equals-hash-code = "implemented"
 time-in-static-initializer = "implemented"
 time-unit-conversion-checker = "implemented"
-time-unit-mismatch = { status = "planned", issue = "#319" }
-traditional-javadoc-to-markdown = { status = "planned", issue = "#319" }
+traditional-javadoc-to-markdown = "implemented"
 traditional-switch-expression = "implemented"
 transient-misuse = "implemented"
 tree-to-string = "implemented"
@@ -529,10 +505,10 @@ truth-assert-expected = "implemented"
 truth-constant-asserts = "implemented"
 truth-contains-exactly-elements-in-usage = "implemented"
 truth-get-or-default = "implemented"
-truth-incompatible-type = { status = "planned", issue = "#319" }
+truth-incompatible-type = "implemented"
 try-fail-throwable = "implemented"
 try-with-resources-variable = "implemented"
-type-equals = { status = "planned", issue = "#319" }
+type-equals = "implemented"
 type-name-shadowing = "implemented"
 type-parameter-naming = "implemented"
 type-parameter-qualifier = "implemented"
@@ -543,36 +519,29 @@ unescaped-entity = "implemented"
 unicode-directionality-characters = "implemented"
 unicode-escape = "implemented"
 unicode-in-code = "implemented"
-unnamed-variable = { status = "planned", issue = "#319" }
-unnecessarily-used-value = { status = "planned", issue = "#319" }
-unnecessarily-visible = { status = "planned", issue = "#319" }
+unnamed-variable = "implemented"
 unnecessary-anonymous-class = "implemented"
 unnecessary-assignment = "implemented"
-unnecessary-async = { status = "planned", issue = "#319" }
-unnecessary-boxed-assignment = { status = "planned", issue = "#319" }
-unnecessary-boxed-variable = { status = "planned", issue = "#319" }
+unnecessary-boxed-assignment = "implemented"
 unnecessary-break-in-switch = "implemented"
 unnecessary-check-not-null = "implemented"
-unnecessary-copy = { status = "planned", issue = "#319" }
-unnecessary-default-in-enum-switch = { status = "planned", issue = "#319" }
+unnecessary-default-in-enum-switch = "implemented"
 unnecessary-final = "implemented"
 unnecessary-lambda = "implemented"
-unnecessary-long-to-int-conversion = { status = "planned", issue = "#319" }
-unnecessary-method-reference = { status = "planned", issue = "#319" }
+unnecessary-method-reference = "implemented"
 unnecessary-optional-get = "implemented"
-unnecessary-qualifier = { status = "planned", issue = "#319" }
+unnecessary-qualifier = { status = "planned", issue = "#1297" }
 unnecessary-semicolon = "implemented"
-unnecessary-set-default = { status = "planned", issue = "#319" }
 unnecessary-static-import = "implemented"
 unnecessary-string-builder = "implemented"
 unnecessary-test-method-prefix = "implemented"
 unnecessary-type-argument = "implemented"
 unrecognised-javadoc-tag = "implemented"
-unsafe-finalization = { status = "planned", issue = "#319" }
+unsafe-finalization = "implemented"
 unsafe-locale-usage = "implemented"
 unsafe-reflective-construction-cast = "implemented"
 unsafe-wildcard = "implemented"
-unsynchronized-overrides-synchronized = { status = "planned", issue = "#319" }
+unsynchronized-overrides-synchronized = "implemented"
 unused-anonymous-class = "implemented"
 unused-collection-modified-in-place = "implemented"
 unused-nested-class = "implemented"
@@ -581,19 +550,16 @@ url-equals-hash-code = "implemented"
 url-in-see = "implemented"
 use-binds = "implemented"
 use-correct-assert-in-tests = "implemented"
-use-enum-switch = { status = "planned", issue = "#319" }
+use-enum-switch = "implemented"
 using-jsr305-check-return-value = "implemented"
-value-class-equals = { status = "planned", issue = "#319" }
 value-class-identity = "implemented"
-var = { status = "planned", issue = "#319" }
 var-type-name = "implemented"
 var-with-primitive = "implemented"
 variable-name-same-as-type = "implemented"
-varifier = { status = "planned", issue = "#319" }
 void-missing-nullable = "implemented"
 void-used = "implemented"
 wait-not-in-loop = "implemented"
-wakelock-released-dangerously = { status = "planned", issue = "#319" }
+wakelock-released-dangerously = "implemented"
 wrong-oneof = "implemented"
 xor-power = "implemented"
 yoda-condition = "implemented"

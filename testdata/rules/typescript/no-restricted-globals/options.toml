@@ -1,0 +1,4 @@
+globals = [
+  { name = "fetch", message = "Use apiClient instead of fetch" },
+  { name = "event" },
+]

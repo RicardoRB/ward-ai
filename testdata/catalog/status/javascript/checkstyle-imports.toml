@@ -4,7 +4,7 @@ avoid-module-import = "not-applicable"
 avoid-star-import = "implemented"
 avoid-static-import = "not-applicable"
 custom-import-order = "implemented"
-illegal-import = { status = "planned", issue = "#296" }
+illegal-import = "implemented"
 import-control = "not-applicable"
 import-order = "implemented"
 module-directive-order = "not-applicable"

@@ -449,12 +449,6 @@ name = "collection-to-array-safe-parameter"
 errorprone = ["CollectionToArraySafeParameter"]
 
 [[rule]]
-name = "collector-should-not-use-state"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["CollectorShouldNotUseState"]
-
-[[rule]]
 name = "comparable-and-comparator"
 presets = ["strict"]
 category = "correctness"
@@ -551,12 +545,6 @@ name = "deduplicate-constants"
 errorprone = ["DeduplicateConstants"]
 
 [[rule]]
-name = "deeply-nested"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DeeplyNested"]
-
-[[rule]]
 name = "default-charset"
 presets = ["strict"]
 category = "correctness"
@@ -638,12 +626,6 @@ errorprone = ["DoubleBraceInitialization"]
 checkstyle = ["AvoidDoubleBraceInitialization"]
 
 [[rule]]
-name = "duplicate-assertion"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DuplicateAssertion"]
-
-[[rule]]
 name = "duplicate-date-format-field"
 presets = ["strict"]
 category = "correctness"
@@ -713,12 +695,6 @@ name = "equals-get-class"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["EqualsGetClass"]
-
-[[rule]]
-name = "equals-incompatible-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["EqualsIncompatibleType"]
 
 [[rule]]
 name = "equals-missing-nullable"
@@ -1034,12 +1010,6 @@ name = "hashtable-contains"
 errorprone = ["HashtableContains"]
 
 [[rule]]
-name = "hiding-field"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["HidingField"]
-
-[[rule]]
 name = "icc-profile-get-instance"
 presets = ["strict"]
 category = "correctness"
@@ -1081,28 +1051,10 @@ name = "immutable"
 errorprone = ["Immutable"]
 
 [[rule]]
-name = "immutable-annotation-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ImmutableAnnotationChecker"]
-
-[[rule]]
-name = "immutable-member-collection"
-presets = ["strict"]
-category = "style"
-errorprone = ["ImmutableMemberCollection"]
-
-[[rule]]
 name = "immutable-set-for-contains"
 presets = ["strict"]
 category = "style"
 errorprone = ["ImmutableSetForContains"]
-
-[[rule]]
-name = "implement-assertion-with-chaining"
-presets = ["strict"]
-category = "style"
-errorprone = ["ImplementAssertionWithChaining"]
 
 [[rule]]
 name = "impossible-null-comparison"
@@ -1253,12 +1205,6 @@ category = "correctness"
 errorprone = ["IntLiteralCast"]
 
 [[rule]]
-name = "int-long-math"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["IntLongMath"]
-
-[[rule]]
 name = "interface-with-only-statics"
 presets = ["strict"]
 category = "correctness"
@@ -1303,12 +1249,6 @@ errorprone = ["InvalidParam"]
 [[rule]]
 name = "invalid-pattern-syntax"
 errorprone = ["InvalidPatternSyntax"]
-
-[[rule]]
-name = "invalid-snippet"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InvalidSnippet"]
 
 [[rule]]
 name = "invalid-throws"
@@ -1501,12 +1441,6 @@ category = "correctness"
 errorprone = ["JdkObsolete"]
 
 [[rule]]
-name = "joda-constructors"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["JodaConstructors"]
-
-[[rule]]
 name = "joda-date-time-constants"
 presets = ["strict"]
 category = "correctness"
@@ -1523,12 +1457,6 @@ name = "joda-instant-with-millis"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["JodaInstantWithMillis"]
-
-[[rule]]
-name = "joda-new-period"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["JodaNewPeriod"]
 
 [[rule]]
 name = "joda-plus-minus-long"
@@ -1641,12 +1569,6 @@ category = "correctness"
 errorprone = ["LoopOverCharArray"]
 
 [[rule]]
-name = "loop-to-test-parameter"
-presets = ["strict"]
-category = "style"
-errorprone = ["LoopToTestParameter"]
-
-[[rule]]
 name = "lossy-primitive-compare"
 errorprone = ["LossyPrimitiveCompare"]
 
@@ -1757,12 +1679,6 @@ name = "mock-illegal-throws"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["MockIllegalThrows"]
-
-[[rule]]
-name = "mock-not-used-in-production"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MockNotUsedInProduction"]
 
 [[rule]]
 name = "mockito-do-setup"
@@ -1903,12 +1819,6 @@ errorprone = ["NoAllocation"]
 [[rule]]
 name = "no-can-ignore-return-value-on-classes"
 errorprone = ["NoCanIgnoreReturnValueOnClasses"]
-
-[[rule]]
-name = "non-api-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonApiType"]
 
 [[rule]]
 name = "non-canonical-static-import"
@@ -2053,12 +1963,6 @@ category = "correctness"
 errorprone = ["OrphanedFormatString"]
 
 [[rule]]
-name = "outline-none"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["OutlineNone"]
-
-[[rule]]
 name = "overlapping-qualifier-and-scope-annotation"
 errorprone = ["OverlappingQualifierAndScopeAnnotation"]
 
@@ -2179,12 +2083,6 @@ category = "correctness"
 errorprone = ["PreferThrowsTag"]
 
 [[rule]]
-name = "preferred-interface-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["PreferredInterfaceType"]
-
-[[rule]]
 name = "primitive-array-passed-to-varargs-method"
 presets = ["strict"]
 category = "correctness"
@@ -2303,12 +2201,6 @@ category = "correctness"
 errorprone = ["RedundantControlFlow"]
 
 [[rule]]
-name = "redundant-null-check"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["RedundantNullCheck"]
-
-[[rule]]
 name = "redundant-override"
 presets = ["strict"]
 category = "correctness"
@@ -2329,12 +2221,6 @@ name = "refactor-switch"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["RefactorSwitch"]
-
-[[rule]]
-name = "reference-equality"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ReferenceEquality"]
 
 [[rule]]
 name = "refers-to-dagger-codegen"
@@ -2394,12 +2280,6 @@ name = "rx-return-value-ignored"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["RxReturnValueIgnored"]
-
-[[rule]]
-name = "same-name-but-different"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SameNameButDifferent"]
 
 [[rule]]
 name = "scanner-use-delimiter"
@@ -2562,12 +2442,6 @@ name = "string-splitter"
 errorprone = ["StringSplitter"]
 
 [[rule]]
-name = "strongly-type-byte-string"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["StronglyTypeByteString"]
-
-[[rule]]
 name = "strongly-type-time"
 presets = ["strict"]
 category = "correctness"
@@ -2592,12 +2466,6 @@ name = "suppress-warnings-without-explanation"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["SuppressWarningsWithoutExplanation"]
-
-[[rule]]
-name = "swig-memory-leak"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SwigMemoryLeak"]
 
 [[rule]]
 name = "switch-default"
@@ -2711,12 +2579,6 @@ name = "time-unit-conversion-checker"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["TimeUnitConversionChecker"]
-
-[[rule]]
-name = "time-unit-mismatch"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["TimeUnitMismatch"]
 
 [[rule]]
 name = "traditional-javadoc-to-markdown"
@@ -2853,18 +2715,6 @@ category = "correctness"
 errorprone = ["UnnamedVariable"]
 
 [[rule]]
-name = "unnecessarily-used-value"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyUsedValue"]
-
-[[rule]]
-name = "unnecessarily-visible"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyVisible"]
-
-[[rule]]
 name = "unnecessary-anonymous-class"
 presets = ["strict"]
 category = "correctness"
@@ -2877,22 +2727,10 @@ category = "correctness"
 errorprone = ["UnnecessaryAssignment"]
 
 [[rule]]
-name = "unnecessary-async"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryAsync"]
-
-[[rule]]
 name = "unnecessary-boxed-assignment"
 presets = ["strict"]
 category = "style"
 errorprone = ["UnnecessaryBoxedAssignment"]
-
-[[rule]]
-name = "unnecessary-boxed-variable"
-presets = ["strict"]
-category = "style"
-errorprone = ["UnnecessaryBoxedVariable"]
 
 [[rule]]
 name = "unnecessary-break-in-switch"
@@ -2903,12 +2741,6 @@ errorprone = ["UnnecessaryBreakInSwitch"]
 [[rule]]
 name = "unnecessary-check-not-null"
 errorprone = ["UnnecessaryCheckNotNull"]
-
-[[rule]]
-name = "unnecessary-copy"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryCopy"]
 
 [[rule]]
 name = "unnecessary-default-in-enum-switch"
@@ -2927,12 +2759,6 @@ name = "unnecessary-lambda"
 errorprone = ["UnnecessaryLambda"]
 ruff = ["PLW0108"]
 pylint = ["unnecessary-lambda"]
-
-[[rule]]
-name = "unnecessary-long-to-int-conversion"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryLongToIntConversion"]
 
 [[rule]]
 name = "unnecessary-method-reference"
@@ -2957,12 +2783,6 @@ name = "unnecessary-semicolon"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnnecessarySemicolon"]
-
-[[rule]]
-name = "unnecessary-set-default"
-presets = ["strict"]
-category = "style"
-errorprone = ["UnnecessarySetDefault"]
 
 [[rule]]
 name = "unnecessary-static-import"
@@ -3069,20 +2889,8 @@ category = "correctness"
 errorprone = ["UsingJsr305CheckReturnValue"]
 
 [[rule]]
-name = "value-class-equals"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ValueClassEquals"]
-
-[[rule]]
 name = "value-class-identity"
 errorprone = ["ValueClassIdentity"]
-
-[[rule]]
-name = "var"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["Var"]
 
 [[rule]]
 name = "var-type-name"
@@ -3099,12 +2907,6 @@ name = "variable-name-same-as-type"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["VariableNameSameAsType"]
-
-[[rule]]
-name = "varifier"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["Varifier"]
 
 [[rule]]
 name = "void-missing-nullable"
@@ -3148,12 +2950,6 @@ errorprone = ["YodaCondition"]
 [[rule]]
 name = "zone-id-of-z"
 errorprone = ["ZoneIdOfZ"]
-
-[[rule]]
-name = "bootclasspath-shadowing"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["BootclasspathShadowing"]
 
 [[rule]]
 name = "discouraged-hash-key"

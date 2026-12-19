@@ -1,5 +1,6 @@
 //! The flow sites at the entry of a function, as `NodeParameterSites` finds them: its decorated
-//! parameters, and the request members that a parameter typed `Request` destructures. Every
+//! parameters, the request members that a parameter typed `Request` destructures, and every other
+//! parameter that carries `#parameter`, for a rule that has no request to start from. Every
 //! parameter's type is recorded for the receiver types of later calls.
 
 use super::shapes::plain_site;
@@ -10,6 +11,11 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SyntaxNode};
 
 /// The annotation of a destructured Express request member.
 const EXPRESS_REQUEST: &str = "express-request";
+/// The annotation of every parameter that is not a request or a response (the entry
+/// `name = "#parameter"` of a taint specification reads it).
+pub const ANY: &str = "#parameter";
+/// The names of the framework objects of a handler, which are not values of the caller.
+const NOT_INPUT: [&str; 5] = ["req", "res", "request", "response", "next"];
 const NOT_BINDINGS: [&str; 4] = [
     "decoratorList",
     "decorator",
@@ -62,6 +68,14 @@ fn parameter(formal: &SyntaxNode, types: &mut NodeTypes, found: &mut Vec<FlowSit
         let mut site = plain_site(FlowSiteKind::Parameter, name, "", Vec::new(), formal.span);
         site.annotations = decorators;
         found.push(site);
+    }
+    for binding in names.iter().map(|name| text(name)) {
+        if !NOT_INPUT.contains(&binding.as_str()) && !is_request(formal) {
+            let mut site =
+                plain_site(FlowSiteKind::Parameter, binding, "", Vec::new(), formal.span);
+            site.annotations = vec![ANY.to_owned()];
+            found.push(site);
+        }
     }
 }
 

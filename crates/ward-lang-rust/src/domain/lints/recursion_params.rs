@@ -2,9 +2,11 @@
 //!
 //! shortcut: only a free function, an inherent method or an associated function, called by `name(..)`,
 //! `self.name(..)` or `Self::name(..)`; a parameter passed in another position, or wrapped, counts as used; upgrade
-//! with the call graph when mutual recursion is worth finding.
+//! with the call graph when mutual recursion is worth finding. In a trait impl the type may have an inherent method
+//! of the same name, so only the call by the trait's path counts there; upgrade by resolving the call with the facts.
+//! A `use`, nested function or `let` of the function's name in the body hides it from the call.
 use super::Found;
-use crate::domain::trees::{child, children, name, text};
+use crate::domain::trees::{child, children, count_tokens, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Attributes that leave the body of a function as it is written; another attribute may expand it into uses of the
@@ -14,13 +16,13 @@ const PLAIN_ATTRIBUTES: [&str; 10] =
 
 pub(super) fn only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Impls::Everywhere, false, &mut |function, in_impl| found.extend(unused_parameters(function, in_impl)));
+    visit(root, Impls::Everywhere, &Holder::Nothing, &mut |function, holder| found.extend(unused_parameters(function, holder)));
     found
 }
 
 pub(super) fn self_only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Impls::Inherent, false, &mut |function, in_impl| found.extend(unused_self(function, in_impl)));
+    visit(root, Impls::Inherent, &Holder::Nothing, &mut |function, holder| found.extend(unused_self(function, holder)));
     found
 }
 
@@ -31,17 +33,32 @@ enum Impls {
     Inherent,
 }
 
-/// Calls `check` for each function, with whether an impl or a trait holds it.
-fn visit(node: &SyntaxNode, impls: Impls, in_impl: bool, check: &mut impl FnMut(&SyntaxNode, bool)) {
+/// What holds a function.
+#[derive(Clone, PartialEq, Eq)]
+enum Holder {
+    Nothing,
+    /// An inherent impl or a trait, whose own methods a call by `Self::name` reaches.
+    Own,
+    /// An impl of the trait written here.
+    TraitImpl(String),
+}
+
+/// Calls `check` for each function, with what holds it.
+fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, check: &mut impl FnMut(&SyntaxNode, &Holder)) {
     let in_trait = matches!(node.kind.as_str(), "trait_" | "traitImpl");
     if in_trait && impls == Impls::Inherent {
         return;
     }
     if node.kind == "function_" {
-        check(node, in_impl);
+        check(node, holder);
     }
-    let inside = node.kind != "function_" && (in_impl || in_trait || node.kind == "inherentImpl");
-    node.children.iter().for_each(|c| visit(c, impls, inside, check));
+    let inside = match node.kind.as_str() {
+        "function_" => Holder::Nothing,
+        "traitImpl" => Holder::TraitImpl(child(node, "typePath").map(text).unwrap_or_default()),
+        "trait_" | "inherentImpl" => Holder::Own,
+        _ => holder.clone(),
+    };
+    node.children.iter().for_each(|c| visit(c, impls, &inside, check));
 }
 
 fn is_plain(function: &SyntaxNode) -> bool {
@@ -56,7 +73,21 @@ fn is_plain(function: &SyntaxNode) -> bool {
 fn recursive_parts(function: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     let own = name(child(function, "identifier")?);
     is_plain(function).then_some(())?;
-    Some((own, child(function, "blockExpression")?))
+    let body = child(function, "blockExpression")?;
+    (!hides(body, &own)).then_some(())?;
+    Some((own, body))
+}
+
+/// Whether the body brings another thing named `own` into scope: a `use` of it, a nested function or a `let`, so a
+/// call by that name may not reach the function.
+fn hides(node: &SyntaxNode, own: &str) -> bool {
+    let hidden = match node.kind.as_str() {
+        "useDeclaration" => count_tokens(node, "NON_KEYWORD_IDENTIFIER", own) > 0,
+        "function_" => child(node, "identifier").is_some_and(|n| name(n) == own),
+        "letStatement" => child(node, "patternNoTopAlt").is_some_and(|p| text(p) == own),
+        _ => false,
+    };
+    hidden || node.children.iter().any(|c| hides(c, own))
 }
 
 /// The parameters bound to a plain name, with their position among the parameters after `self`.
@@ -72,10 +103,10 @@ fn parameters(function: &SyntaxNode) -> Vec<(usize, String, &SyntaxNode)> {
         .collect()
 }
 
-fn unused_parameters(function: &SyntaxNode, in_impl: bool) -> Vec<Found> {
+fn unused_parameters(function: &SyntaxNode, holder: &Holder) -> Vec<Found> {
     let Some((own, body)) = recursive_parts(function) else { return Vec::new() };
     let method = child(function, "functionParameters").is_some_and(|p| child(p, "selfParam").is_some());
-    let shape = Shape { own: &own, method, associated: in_impl };
+    let shape = Shape { own: &own, method, holder };
     parameters(function)
         .into_iter()
         .filter(|(_, spelled, _)| !spelled.starts_with('_'))
@@ -88,12 +119,12 @@ fn unused_parameters(function: &SyntaxNode, in_impl: bool) -> Vec<Found> {
         .collect()
 }
 
-fn unused_self(function: &SyntaxNode, in_impl: bool) -> Vec<Found> {
+fn unused_self(function: &SyntaxNode, holder: &Holder) -> Vec<Found> {
     let Some((own, body)) = recursive_parts(function) else { return Vec::new() };
     let selfish = child(function, "functionParameters").and_then(|p| child(p, "selfParam"));
-    let Some(selfish) = selfish.filter(|_| in_impl) else { return Vec::new() };
+    let Some(selfish) = selfish.filter(|_| *holder != Holder::Nothing) else { return Vec::new() };
     let mut tally = Tally::default();
-    tally.walk(body, &Shape { own: &own, method: true, associated: true }, &Wanted::SelfValue);
+    tally.walk(body, &Shape { own: &own, method: true, holder }, &Wanted::SelfValue);
     if tally.recursive > 0 && tally.other == 0 { vec![Found::sure(selfish.span)] } else { Vec::new() }
 }
 
@@ -101,7 +132,7 @@ fn unused_self(function: &SyntaxNode, in_impl: bool) -> Vec<Found> {
 struct Shape<'a> {
     own: &'a str,
     method: bool,
-    associated: bool,
+    holder: &'a Holder,
 }
 
 /// What a tally looks for.
@@ -174,12 +205,15 @@ fn recursive_call<'a>(node: &'a SyntaxNode, shape: &Shape<'_>) -> Option<Call<'a
     }
     match node.children.as_slice() {
         [receiver, dot, segment, open, rest @ ..] if dot.kind == "'.'" && open.kind == "'('" => {
-            let reaches = shape.method && text(segment) == shape.own && text(receiver) == "self";
+            let reaches = shape.method
+                && !matches!(shape.holder, Holder::TraitImpl(_))
+                && text(segment) == shape.own
+                && text(receiver) == "self";
             reaches.then(|| Call { arguments: arguments(rest) })
         }
         [callee, open, rest @ ..] if open.kind == "'('" => {
             let spelled = text(callee);
-            let reaches = if shape.associated { spelled == format!("Self::{}", shape.own) } else { spelled == shape.own };
+            let reaches = reaches_by_path(&spelled, shape);
             let mut arguments = arguments(rest);
             if shape.method {
                 (arguments.first().is_some_and(|first| text(first) == "self")).then_some(())?;
@@ -188,6 +222,18 @@ fn recursive_call<'a>(node: &'a SyntaxNode, shape: &Shape<'_>) -> Option<Call<'a
             reaches.then_some(Call { arguments })
         }
         _ => None,
+    }
+}
+
+/// Whether a callee written as `spelled` surely names the function: by its name for a free function, by `Self::` in an
+/// inherent impl or a trait, and by the trait's path in an impl of it.
+fn reaches_by_path(spelled: &str, shape: &Shape<'_>) -> bool {
+    match shape.holder {
+        Holder::Nothing => spelled == shape.own,
+        Holder::Own => spelled == format!("Self::{}", shape.own),
+        Holder::TraitImpl(interface) => {
+            spelled == format!("{interface}::{}", shape.own) || spelled == format!("<Selfas{interface}>::{}", shape.own)
+        }
     }
 }
 

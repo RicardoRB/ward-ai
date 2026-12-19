@@ -2,4 +2,5 @@
 graph load(1)
 B0 [entry] -> B1
   p:Count
+  s:param Count @#parameter(0)
 B1 [exit]

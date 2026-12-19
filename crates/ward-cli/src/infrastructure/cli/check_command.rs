@@ -3,10 +3,11 @@
 use super::args::{self, Action, CheckArgs, Format, ScopeFilter, Topic};
 use super::integrate_command::AgentServices;
 use super::doctor_command::{self, DoctorServices};
-use super::{init_command, hook_command, integrate_command, detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
+use super::{init_command, hook_command, integrate_command, detect_command, document_command, hotspots_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::documents::Documents;
 use crate::application::format::FormatService;
+use crate::application::hotspots::HotspotsService;
 use crate::application::prompt_guard::PromptGuard;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::rules::RulesService;
@@ -35,6 +36,7 @@ pub struct Services {
     /// The guard of the agent prompt hooks.
     pub prompts: PromptGuard,
     pub rules: RulesService,
+    pub hotspots: HotspotsService,
     pub format: Rc<FormatService>,
     pub sink: Box<dyn ReportSink>,
     pub version: String,
@@ -97,6 +99,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         Action::Rules(args) => rules_command::run(&args, env, services, out, err),
         Action::VulnerabilitiesUpdate(directory) => vulnerabilities_command::run(directory.as_deref(), env, services, out, err),
         Action::Detect(directory) => detect_command::run(directory.as_deref(), env, services, out),
+        Action::Hotspots(args) => hotspots_command::run(&args, env, services, out, err),
         Action::Doctor(directory) => doctor_command::run(directory.as_deref(), env, services, out),
         Action::Sbom(args) => document_command::run(document_command::Kind::Sbom, &args, env, services, out, err),
         Action::Licenses(args) => document_command::run(document_command::Kind::Licenses, &args, env, services, out, err),
@@ -177,9 +180,11 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         fail_fast: check.fail_fast,
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
+        rules: check.rules.iter().map(|rule| rule.trim().to_owned()).collect(),
         offline: check.offline,
         named: Vec::new(),
         production_only: check.scope == ScopeFilter::Production,
+        cache: None,
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

@@ -6,6 +6,8 @@
 //! `bun:`) and a `#` subpath import are never findings. A package that only a sibling workspace
 //! lists is still reported.
 //!
+//! A type-only import is also declared by the package's `@types/` package.
+//!
 //! shortcut: an import through a tsconfig `paths` alias, or one that `baseUrl` resolves to a
 //! file, is not a package and is never reported.
 
@@ -17,6 +19,7 @@ use crate::domain::project::manifests::{
 use crate::domain::project::modules::scan;
 use crate::domain::dependency::ModuleResolver;
 use crate::domain::project::usage::package_name;
+use crate::domain::types::types_name;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
@@ -51,6 +54,7 @@ impl UnlistedImportCheck {
                 let name = package_name(&module.specifier);
                 (!name.is_empty()
                     && !declared.contains(&name)
+                    && !(module.kind == "type" && declared.contains(&format!("@types/{}", types_name(&name))))
                     && !is_alias(resolver, path, &module.specifier))
                     .then(|| reported(path, module.span, &self.message, &name))
             })

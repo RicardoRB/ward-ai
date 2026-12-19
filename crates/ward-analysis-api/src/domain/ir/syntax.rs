@@ -28,6 +28,18 @@ impl SyntaxNode {
             children: Vec::new(),
         }
     }
+
+    /// The number of nodes in the tree, this one included. It walks with its own stack, so a tree
+    /// of any depth is counted.
+    #[must_use]
+    pub fn node_count(&self) -> u64 {
+        let (mut count, mut pending) = (0, vec![self]);
+        while let Some(node) = pending.pop() {
+            count += 1;
+            pending.extend(&node.children);
+        }
+        count
+    }
 }
 
 /// The named facts of a node, ordered by name. A syntax tree holds millions of nodes that carry one
@@ -201,5 +213,16 @@ mod tests {
         let one = Fields::from([("text".to_owned(), "x".to_owned())]);
         assert_eq!(one.0.capacity(), 1, "exactly one slot");
         assert!(std::mem::size_of::<(String, String)>() < 100);
+    }
+
+    #[test]
+    fn the_node_count_includes_every_node_of_a_tree_as_deep_as_it_is_wide() {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        let mut deep = SyntaxNode::leaf("a", span);
+        for _ in 0..5_000 {
+            deep = SyntaxNode { children: vec![deep], ..SyntaxNode::leaf("b", span) };
+        }
+        let wide = SyntaxNode { children: vec![SyntaxNode::leaf("c", span), deep], ..SyntaxNode::leaf("d", span) };
+        assert_eq!(wide.node_count(), 5_003);
     }
 }

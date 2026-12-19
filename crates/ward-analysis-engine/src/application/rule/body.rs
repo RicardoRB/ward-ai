@@ -197,6 +197,34 @@ impl RuleBody {
         }
     }
 
+    /// A list of tables, empty when the key is absent; each table maps a key to its strings (one for
+    /// a text, several for a list of texts).
+    ///
+    /// # Errors
+    /// Fails when the value is not a list of tables of strings or lists of strings.
+    pub fn string_tables(&self, key: &str) -> Result<Vec<BTreeMap<String, Vec<String>>>, BodyError> {
+        let wrong = || BodyError::missing(format!("'{key}' must be a list of tables of strings"));
+        let items = match self.table.get(key) {
+            None => return Ok(Vec::new()),
+            Some(Value::Array(items)) => items,
+            Some(_) => return Err(wrong()),
+        };
+        items
+            .iter()
+            .map(|item| {
+                let Value::Table(entries) = item else { return Err(wrong()) };
+                entries
+                    .iter()
+                    .map(|(name, value)| match value {
+                        Value::String(text) => Ok((name.clone(), vec![text.clone()])),
+                        Value::Array(list) => list.iter().map(|v| strings_item(key, v)).collect::<Result<_, _>>().map(|l| (name.clone(), l)),
+                        _ => Err(wrong()),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
     /// A list of strings as a set, empty when the key is absent.
     ///
     /// # Errors

@@ -123,3 +123,42 @@ fn every_language_is_checked_and_test_data_is_left_alone() {
         assert!(globs.iter().any(|glob| glob.contains(extension)), "the format gate selects no .{extension} file: {globs:?}");
     }
 }
+
+#[test]
+fn ward_honors_no_project_suppressions_in_its_own_repository() {
+    let read = |path: &str| -> toml::Table { fs::read_to_string(repository().join(path)).expect(path).parse().expect("TOML") };
+    for (file, check) in [("ward.toml", "vulnerabilities"), ("crates/ward.toml", "ward")] {
+        let honor = read(file)["checks"][check]["honor-suppressions"].as_bool();
+        assert_eq!(honor, Some(false), "{file} check {check} must set honor-suppressions = false");
+    }
+}
+
+#[test]
+fn the_engine_and_every_language_crate_need_seventy_five_percent_of_their_changed_mutants_caught() {
+    let config = ward_toml();
+    let gate = &config["checks"]["cargo-mutants"];
+    assert_eq!(gate["minimum"].as_integer(), Some(60), "the other packages keep 60%");
+    let minimums = gate["minimums"].as_table().expect("checks.cargo-mutants.minimums");
+    let mut packages = vec!["ward-analysis-engine".to_owned()];
+    for entry in fs::read_dir(repository().join("crates")).expect("crates") {
+        let name = entry.expect("entry").file_name().to_string_lossy().into_owned();
+        if name.starts_with("ward-lang-") {
+            packages.push(name);
+        }
+    }
+    for package in packages {
+        assert_eq!(minimums.get(&package).and_then(toml::Value::as_integer), Some(75), "{package}");
+    }
+}
+
+/// #1257: a pull request that changes the presets, the catalog or the clean fixtures runs the Rust
+/// workflow, which holds the clean-fixture test of the presets.
+#[test]
+fn the_rust_workflow_runs_for_the_files_that_decide_the_presets() {
+    let workflow = fs::read_to_string(repository().join(".github/workflows/rust.yml")).expect("rust.yml");
+    let trigger = workflow.lines().skip_while(|line| *line != "  pull_request:").nth(1).expect("the paths of pull_request");
+    for path in ["crates/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"] {
+        assert!(trigger.contains(&format!("\"{path}\"")), "pull requests changing {path} do not run rust.yml: {trigger}");
+    }
+    assert!(workflow.contains("cargo test --locked -p ward-cli --test preset_clean_fixtures"), "rust.yml has no job for the clean fixtures of the presets");
+}

@@ -2,6 +2,8 @@
 graph read(2)
 B0 [declaration@4, declaration@5, return_statement@6] -> B1
   p:url p:base r:url w:name r:base r:name w:file r:file
+  s:param url @#parameter(0)
+  s:param base @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member queryItems@URLComponents():URLComponents(1)
   s:member first@URLComponents().queryItems(1)
@@ -24,6 +26,7 @@ B1 [exit]
 graph openHandle(1)
 B0 [declaration@15, declaration@16, return_statement@17] -> B1
   p:url r:url w:relative r:relative w:path r:path
+  s:param url @#parameter(0)
   s:member query@url:URL(1)
   s:call FileHandle(forReadingAtPath:)(1)
 B1 [exit]
@@ -31,6 +34,7 @@ B1 [exit]
 graph load(1)
 B0 [declaration@21, return_statement@22] -> B1
   p:url r:url w:name r:name
+  s:param url @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member query@URLComponents():URLComponents(1)
   s:call String(contentsOfFile:)(1)

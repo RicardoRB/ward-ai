@@ -1,4 +1,4 @@
-text = "first" "second" if False else "x"
+text = "firstsecond" if False else "x"
 
 print(mbox.split("+"))
 if "+" in mbox:

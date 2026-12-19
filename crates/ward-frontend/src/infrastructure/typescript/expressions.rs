@@ -3,6 +3,7 @@
 //! language (`a = b = c` is `(a = b) = c`, `a ?? b << c` is `(a ?? b) << c`). The tree-sitter tree
 //! is flattened into operands and operators and parsed again by ANTLR's precedence climbing.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, Dialect, ch, field};
 use super::node::{J, r};
 use std::collections::VecDeque;
@@ -178,8 +179,8 @@ pub(super) enum Item {
     NewBare(Vec<J>, Vec<Item>),
 }
 
-fn single(children: Vec<J>) -> J {
-    r("singleExpression", children)
+fn single(src: &Src, children: Vec<J>) -> J {
+    r(src, "singleExpression", children)
 }
 
 impl B<'_, '_> {
@@ -194,7 +195,7 @@ impl B<'_, '_> {
     pub(super) fn seq(&self, n: Node) -> J {
         let mut parts = Vec::new();
         self.seq_parts(n, &mut parts);
-        r("expressionSequence", parts)
+        r(self.src, "expressionSequence", parts)
     }
 
     fn seq_parts(&self, n: Node, out: &mut Vec<J>) {
@@ -223,11 +224,11 @@ impl B<'_, '_> {
             Some(Item::Prefix(op, mut tokens)) => {
                 if op == Op::GenericTypes {
                     let rest = self.climb(items, 0);
-                    tokens.push(r("expressionSequence", vec![rest]));
-                    single(tokens)
+                    tokens.push(r(self.src, "expressionSequence", vec![rest]));
+                    single(self.src, tokens)
                 } else {
                     tokens.push(self.climb(items, op.prec(d)));
-                    single(tokens)
+                    single(self.src, tokens)
                 }
             }
             Some(Item::New(head, inner)) => self.new_chain(head, inner, items),
@@ -235,9 +236,9 @@ impl B<'_, '_> {
                 let mut all: VecDeque<Item> = inner.into_iter().collect();
                 all.extend(items.drain(..));
                 head.push(self.climb(&mut all, 0));
-                single(head)
+                single(self.src, head)
             }
-            _ => return r("singleExpression", Vec::new()),
+            _ => return r(self.src, "singleExpression", Vec::new()),
         };
         loop {
             let (op, binary) = match items.front() {
@@ -263,7 +264,7 @@ impl B<'_, '_> {
                 _ => {}
             }
             let _ = binary;
-            left = single(children);
+            left = single(self.src, children);
         }
         left
     }
@@ -294,7 +295,7 @@ impl B<'_, '_> {
         head.extend(type_args);
         head.extend(args);
         *items = tail;
-        single(head)
+        single(self.src, head)
     }
 
     pub(super) fn flat(&self, n: Node, out: &mut VecDeque<Item>) {
@@ -384,7 +385,7 @@ impl B<'_, '_> {
         };
         out.push_back(Item::Post(
             Op::CastAs,
-            vec![self.lit(parts[1]), r("asExpression", vec![inner])],
+            vec![self.lit(parts[1]), r(self.src, "asExpression", vec![inner])],
         ));
     }
 
@@ -393,7 +394,7 @@ impl B<'_, '_> {
         self.flat(parts[0], out);
         out.push_back(Item::Post(
             Op::Satisfies,
-            vec![r(
+            vec![r(self.src,
                 "satisfiesClause",
                 vec![self.lit(parts[1]), self.type_(parts[2])],
             )],
@@ -465,7 +466,7 @@ impl B<'_, '_> {
             } else {
                 out.push_back(Item::Bin(
                     Op::AssignmentOperator,
-                    vec![r("assignmentOperator", vec![self.lit(o)])],
+                    vec![r(self.src, "assignmentOperator", vec![self.lit(o)])],
                 ));
             }
         }
@@ -475,8 +476,8 @@ impl B<'_, '_> {
     /// The left side of an assignment: a pattern reads as the literal it looks like.
     fn flat_target(&self, n: Node, out: &mut VecDeque<Item>) {
         match n.kind() {
-            "array_pattern" => out.push_back(Item::Atom(single(vec![self.array_literal(n)]))),
-            "object_pattern" => out.push_back(Item::Atom(single(vec![self.object_literal(n)]))),
+            "array_pattern" => out.push_back(Item::Atom(single(self.src, vec![self.array_literal(n)]))),
+            "object_pattern" => out.push_back(Item::Atom(single(self.src, vec![self.object_literal(n)]))),
             _ => self.flat(n, out),
         }
     }
@@ -557,7 +558,7 @@ impl B<'_, '_> {
     /// `privateIdentifier`: `'#' identifierName`.
     pub(super) fn private_identifier(&self, n: Node) -> J {
         let s = n.start_byte();
-        r(
+        r(self.src,
             "privateIdentifier",
             vec![
                 self.tk("'#'", s, s + 1),
@@ -604,7 +605,7 @@ impl B<'_, '_> {
                     }
                 }
             }
-            out.push_back(Item::Atom(single(children)));
+            out.push_back(Item::Atom(single(self.src, children)));
             return;
         }
         self.flat(function, out);
@@ -648,7 +649,7 @@ impl B<'_, '_> {
                     let comma = if trailing { list.pop() } else { None };
                     if items > 0 {
                         if self.ts() {
-                            children.push(r("argumentList", std::mem::take(&mut list)));
+                            children.push(r(self.src, "argumentList", std::mem::take(&mut list)));
                         } else {
                             children.extend(std::mem::take(&mut list));
                         }
@@ -663,7 +664,7 @@ impl B<'_, '_> {
                 }
             }
         }
-        r("arguments", children)
+        r(self.src, "arguments", children)
     }
 
     fn argument(&self, n: Node) -> J {
@@ -673,9 +674,9 @@ impl B<'_, '_> {
             if let Some(e) = parts.get(1) {
                 children.push(self.expr(*e));
             }
-            r("argument", children)
+            r(self.src, "argument", children)
         } else {
-            r("argument", vec![self.expr(n)])
+            r(self.src, "argument", vec![self.expr(n)])
         }
     }
 
@@ -686,7 +687,7 @@ impl B<'_, '_> {
         let targs = field(n, "type_arguments");
         let args = field(n, "arguments");
         let Some(constructor) = constructor else {
-            out.push_back(Item::Atom(single(vec![new])));
+            out.push_back(Item::Atom(single(self.src, vec![new])));
             return;
         };
         let plain = matches!(constructor.kind(), "identifier");
@@ -696,7 +697,7 @@ impl B<'_, '_> {
                 children.push(self.type_arguments(t));
             }
             children.push(self.arguments(args, None));
-            out.push_back(Item::Atom(single(children)));
+            out.push_back(Item::Atom(single(self.src, children)));
             return;
         }
         let mut inner = VecDeque::new();
@@ -723,12 +724,12 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        single(children)
+        single(self.src, children)
     }
 
     /// A primary expression as a `singleExpression`.
     pub(super) fn atom(&self, n: Node) -> J {
-        single(self.primary(n))
+        single(self.src, self.primary(n))
     }
 
     fn primary(&self, n: Node) -> Vec<J> {
@@ -757,9 +758,9 @@ impl B<'_, '_> {
     fn js_name(&self, n: Node) -> J {
         let (s, e) = (n.start_byte(), n.end_byte());
         match self.src.text(n) {
-            "null" | "true" | "false" => r("literal", vec![self.word(s, e)]),
+            "null" | "true" | "false" => r(self.src, "literal", vec![self.word(s, e)]),
             "super" => self.lit(n),
-            _ => r("identifier", vec![self.word(s, e)]),
+            _ => r(self.src, "identifier", vec![self.word(s, e)]),
         }
     }
 
@@ -767,7 +768,7 @@ impl B<'_, '_> {
     fn meta_property(&self, n: Node) -> J {
         let parts = ch(n);
         if self.src.text(parts[0]) == "new" {
-            return r(
+            return r(self.src,
                 "singleExpression",
                 vec![
                     self.lit(parts[0]),
@@ -776,7 +777,7 @@ impl B<'_, '_> {
                 ],
             );
         }
-        r(
+        r(self.src,
             "importMetaExpression",
             vec![
                 self.lit(parts[0]),
@@ -792,7 +793,7 @@ impl B<'_, '_> {
             "number" => {
                 let tok = self.t(n);
                 let big = matches!(&tok, J::T(t) if t.kind.starts_with("Big"));
-                r(
+                r(self.src,
                     if big {
                         "bigintLiteral"
                     } else {
@@ -804,12 +805,12 @@ impl B<'_, '_> {
             "template_string" => self.template(n),
             _ => self.t(n),
         };
-        r("literal", vec![inner])
+        r(self.src, "literal", vec![inner])
     }
 
     /// `numericLiteral`.
     pub(super) fn numeric(&self, n: Node) -> J {
-        r("numericLiteral", vec![self.t(n)])
+        r(self.src, "numericLiteral", vec![self.t(n)])
     }
 
     /// `templateStringLiteral`: every character outside a substitution is a token of its own.
@@ -830,12 +831,12 @@ impl B<'_, '_> {
                     atom.push(self.expr(*e));
                 }
                 atom.push(self.tk("TemplateCloseBrace", c.end_byte() - 1, c.end_byte()));
-                children.push(r("templateStringAtom", atom));
+                children.push(r(self.src, "templateStringAtom", atom));
                 pos = c.end_byte();
             }
         }
         self.template_text(pos, n.end_byte(), &mut children);
-        r("templateStringLiteral", children)
+        r(self.src, "templateStringLiteral", children)
     }
 
     /// The characters of template text between `s` and `e`, with the backticks at either end.
@@ -848,12 +849,12 @@ impl B<'_, '_> {
                 out.push(self.tk("BackTick", at, at + 1));
             } else if c == '\\' {
                 let next = chars.next().map_or(at + 1, |(j, d)| s + j + d.len_utf8());
-                out.push(r(
+                out.push(r(self.src,
                     "templateStringAtom",
                     vec![self.tk("TemplateStringEscapeAtom", at, next)],
                 ));
             } else {
-                out.push(r(
+                out.push(r(self.src,
                     "templateStringAtom",
                     vec![self.tk("TemplateStringAtom", at, at + c.len_utf8())],
                 ));
@@ -892,12 +893,12 @@ impl B<'_, '_> {
         if list.is_empty() {
             children.push(self.empty("elementList", parts[parts.len() - 1].start_byte()));
         } else {
-            children.push(r("elementList", list));
+            children.push(r(self.src, "elementList", list));
         }
         if parts.len() > 1 {
             children.push(self.lit(parts[parts.len() - 1]));
         }
-        r("arrayLiteral", children)
+        r(self.src, "arrayLiteral", children)
     }
 
     fn array_element(&self, n: Node) -> J {
@@ -908,9 +909,9 @@ impl B<'_, '_> {
                 if let Some(e) = parts.get(1) {
                     children.push(self.pattern_expr(*e));
                 }
-                r("arrayElement", children)
+                r(self.src, "arrayElement", children)
             }
-            _ => r("arrayElement", vec![self.pattern_expr(n)]),
+            _ => r(self.src, "arrayElement", vec![self.pattern_expr(n)]),
         }
     }
 
@@ -944,7 +945,7 @@ impl B<'_, '_> {
                 _ => children.push(self.property_assignment(c)),
             }
         }
-        r("objectLiteral", children)
+        r(self.src, "objectLiteral", children)
     }
 
     /// `yieldStatement` inside an expression.
@@ -955,7 +956,7 @@ impl B<'_, '_> {
             children.push(self.seq(*e));
         }
         children.push(self.expression_eos(n));
-        r("yieldStatement", children)
+        r(self.src, "yieldStatement", children)
     }
 
     /// The `yield` or `yield*` of a `yield_expression`, and the index of its operand.
@@ -979,7 +980,7 @@ impl B<'_, '_> {
         match self.leaves.get(i) {
             Some(&(s, e)) if &self.src.text[s..e] == ";" => {
                 self.consumed.borrow_mut().insert(s);
-                r("eos", vec![self.tk("';'", s, e)])
+                r(self.src, "eos", vec![self.tk("';'", s, e)])
             }
             _ => self.eos_at(n.end_byte()),
         }

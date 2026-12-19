@@ -1,10 +1,10 @@
 //! The checks of the Android rules, named `android-` followed by what they look for.
 use crate::domain::rule::{
-    AllowBackupCheck, ApplicationFlagCheck, ContentDescriptionCheck, ExportedComponentCheck, HardcodedTextCheck,
+    CleartextUrlCheck, HardcodedValueCheck, AllowBackupCheck, ApplicationFlagCheck, ContentDescriptionCheck, ExportedComponentCheck, HardcodedTextCheck,
     NetworkConfigCleartextCheck, UnusedResourcesCheck,
 };
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, CheckProvider, RuleBody};
 use ward_analysis_engine::domain::check::RuleCheck;
 
 /// Contributes the Android checks to the check registry.
@@ -34,6 +34,15 @@ impl CheckProvider for AndroidCheckProvider {
                 }),
             ),
             ("android-cleartext-traffic".to_owned(), unit(|_| Box::new(NetworkConfigCleartextCheck))),
+            ("android-cleartext-url".to_owned(), unit(|_| Box::new(CleartextUrlCheck))),
+            (
+                "android-hardcoded-value".to_owned(),
+                CheckFactory::new(|body| {
+                    let check = HardcodedValueCheck::new(&body.required("names")?, body.required("message")?)
+                        .map_err(|_| BodyError::Invalid("names is not a regular expression".to_owned()))?;
+                    Ok(BuiltCheck::Unit(Box::new(check)))
+                }),
+            ),
             ("android-allow-backup".to_owned(), unit(|_| Box::new(AllowBackupCheck))),
             ("android-hardcoded-text".to_owned(), unit(|_| Box::new(HardcodedTextCheck))),
             ("android-content-description".to_owned(), unit(|_| Box::new(ContentDescriptionCheck))),

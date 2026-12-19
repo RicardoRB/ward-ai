@@ -6,11 +6,11 @@ use super::lexer::{Channel, Token, lex};
 use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::Grammar;
-use crate::infrastructure::source::{Tok, span_between, token_span};
+use crate::infrastructure::source::{Shaped, Tok, counted, span_between, token_span};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// The rule id of every syntax finding.
 const SYNTAX_RULE_ID: &str = "syntax";
@@ -31,11 +31,18 @@ impl SwiftFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first lexer or syntax error, and its message.
     pub fn tree(text: &str) -> Result<SyntaxNode, Rejected> {
+        let shaped = Self::tree_within(text, u64::MAX)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("top_level", Span::NOWHERE)))
+    }
+
+    /// The tree of `text`, or none when it has more than `max_nodes` nodes: a file with more
+    /// tokens than that is not parsed, and a parse with more rule nodes and tokens is not mapped.
+    fn tree_within(text: &str, max_nodes: u64) -> Result<Shaped, Rejected> {
         std::thread::scope(|scope| {
             std::thread::Builder::new()
                 .name("swift-parser".into())
                 .stack_size(PARSER_STACK)
-                .spawn_scoped(scope, || parse_text(text))
+                .spawn_scoped(scope, || parse_text(text, max_nodes))
                 .map_or(Err((1, 1, "the parser thread did not start")), |thread| {
                     thread.join().unwrap_or(Err((1, 1, "the parser failed")))
                 })
@@ -106,20 +113,51 @@ fn rule_lines(grammar: &Grammar, node: &RuleNode, stream: &Stream, out: &mut Vec
     }
 }
 
-fn parse_text(text: &str) -> Result<SyntaxNode, Rejected> {
+fn parse_text(text: &str, max_nodes: u64) -> Result<Shaped, Rejected> {
     let (tokens, errors) = lex(text);
     if let Some(error) = errors.first() {
         return Err((error.line, error.column, "syntax error"));
     }
     let stream = Stream::new(tokens, text);
+    // Every token of the file is a node of its tree, so a file with more is over before it parses.
+    if stream.on.len() as u64 > max_nodes {
+        return Ok((None, stream.on.len() as u64));
+    }
     let parser = Parser::new(&stream).map_err(|_| (1, 1, "the Swift grammar cannot be read"))?;
     let grammar = parser.grammar();
     match parser.parse() {
-        Ok(root) => Ok(Mapper { grammar, stream: &stream, next: 0 }.rule(&root)),
+        Ok(root) if over(&root, max_nodes) => Ok((None, max_nodes.saturating_add(1))),
+        Ok(root) => {
+            let tree = Mapper { grammar, stream: &stream, next: 0 }.rule(&root);
+            let nodes = tree.node_count();
+            Ok((Some(tree), nodes))
+        }
         Err(Failure::Syntax(p)) => Err(place(&stream, p, "syntax error")),
         Err(Failure::TooDeep(p)) => Err(place(&stream, p, "syntax nests too deeply to parse")),
         Err(Failure::Grammar) => Err((1, 1, "the Swift grammar cannot be read")),
     }
+}
+
+/// Whether the parse has more than `max_nodes` rule nodes and tokens, counted without building the
+/// tree the rules see.
+fn over(root: &RuleNode, max_nodes: u64) -> bool {
+    if max_nodes == u64::MAX {
+        return false;
+    }
+    let (mut count, mut pending) = (0_u64, vec![root]);
+    while let Some(rule) = pending.pop() {
+        count += 1;
+        for child in &rule.children {
+            match child {
+                Node::Tok(_) => count += 1,
+                Node::Rule(inner) => pending.push(inner),
+            }
+        }
+        if count > max_nodes {
+            return true;
+        }
+    }
+    false
 }
 
 fn place(stream: &Stream, p: usize, message: &'static str) -> Rejected {
@@ -222,6 +260,10 @@ fn comment(token: &Token) -> SyntaxNode {
 }
 
 impl LanguageFrontend for SwiftFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::tree_within(unit.text(), max_nodes).map_err(|(line, column, _)| (line, column)), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         match Self::tree(unit.text()) {
             Ok(tree) => ParseResult { tree, diagnostics: Vec::new() },
@@ -244,5 +286,45 @@ impl LanguageFrontend for SwiftFrontend {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    fn dense() -> String {
+        "let x = [1, 2]\n".repeat(300)
+    }
+
+    fn unit(text: &str) -> SourceUnit {
+        SourceUnit::new("Dense.swift", AnalysisLanguage::Swift, text).expect("unit")
+    }
+
+    #[test]
+    fn a_file_with_more_tokens_than_the_limit_is_not_parsed() {
+        let (tree, tokens) = SwiftFrontend::tree_within(&dense(), 100).expect("shapes");
+        assert!(tree.is_none());
+        assert!(tokens > 100, "the token count {tokens} is the evidence");
+    }
+
+    #[test]
+    fn a_parse_with_more_nodes_than_the_limit_is_not_mapped() {
+        let text = dense();
+        let all = SwiftFrontend::tree(&text).expect("shapes").node_count();
+        let limit = 2_500;
+        assert!(all > limit, "the file has {all} nodes, more than it has tokens");
+        let (tree, built) = SwiftFrontend::tree_within(&text, limit).expect("shapes");
+        assert!(tree.is_none());
+        assert_eq!(built, limit + 1, "the parse was read, not mapped");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let all = SwiftFrontend::tree(&text).expect("shapes").node_count();
+        assert_eq!(SwiftFrontend.count_nodes(&unit(&text), all), NodeCount::Within(all));
+        assert_eq!(SwiftFrontend.count_nodes(&unit(&text), all - 1), NodeCount::Over);
     }
 }

@@ -2,7 +2,6 @@
 use super::shapes::{binary, call, cast, every, method_call, unwrapped};
 use super::{EXPRESSIONS, FactCheck};
 use crate::domain::trees::{child, children, find, name, text};
-use crate::domain::types::is_iterator;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -12,12 +11,12 @@ const INTEGERS: [(&str, bool, u32); 10] = [
     ("i8", true, 8), ("i16", true, 16), ("i32", true, 32), ("i64", true, 64), ("i128", true, 128),
 ];
 
-fn width(name: &str) -> Option<(bool, u32)> {
+pub(super) fn width(name: &str) -> Option<(bool, u32)> {
     INTEGERS.iter().find(|(known, _, _)| *known == name).map(|(_, signed, bits)| (*signed, *bits))
 }
 
 /// The value of an integer literal such as `4`, `1_000` or `4usize`.
-fn integer_value(literal: &str) -> Option<u128> {
+pub(super) fn integer_value(literal: &str) -> Option<u128> {
     let digits: String = literal.chars().filter(|c| *c != '_').collect();
     let end = digits.find(|c: char| !c.is_ascii_digit()).unwrap_or(digits.len());
     let suffix = &digits[end..];
@@ -62,7 +61,7 @@ pub fn by_ref_peekable_peek(message: String) -> Box<dyn RuleCheck> {
                 let Some(peek) = method_call(node).filter(|m| m.name == "peek" && m.arguments.is_empty()) else { return false };
                 let Some(peekable) = method_call(peek.receiver).filter(|m| m.name == "peekable" && m.arguments.is_empty()) else { return false };
                 let Some(by_ref) = method_call(peekable.receiver).filter(|m| m.name == "by_ref" && m.arguments.is_empty()) else { return false };
-                looked_through(types, by_ref.receiver).is_some_and(|ty| is_iterator(&ty.name))
+                types.at(&by_ref.receiver.span).annotations.iter().any(|note| note == "trait:Iterator")
             })
             .map(|node| node.span)
             .collect()
@@ -269,15 +268,7 @@ pub fn coerce_container_to_any(message: String) -> Box<dyn RuleCheck> {
     })
 }
 
-/// An argument that is a unit value: a block that ends in a statement or a call that returns `()`.
-fn is_unit_argument(types: &UnitTypeFacts, argument: &SyntaxNode) -> bool {
-    if let Some(block) = find(argument, "blockExpression").filter(|_| argument.children.iter().all(|c| matches!(c.kind.as_str(), "expressionWithBlock"))) {
-        return child(block, "statements").is_none_or(|statements| child(statements, "expression").is_none());
-    }
-    call(argument).is_some() && types.type_of(&argument.span).is_some_and(|ty| ty.name == "()")
-}
-
-/// A unit value passed to a function of the project that takes a value there.
+/// A unit value (a block that ends in a statement, a call that returns `()`) passed to a function that takes a value there.
 #[must_use]
 pub fn unit_arg(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
@@ -286,7 +277,7 @@ pub fn unit_arg(message: String) -> Box<dyn RuleCheck> {
             let Some(target) = types.call_target(&node.span) else { continue };
             for (position, argument) in arguments_of(node).into_iter().enumerate() {
                 let expects_unit = target.parameters.get(position).is_some_and(|p| p.name == "()");
-                if !expects_unit && is_unit_argument(types, argument) {
+                if !expects_unit && text(argument) != "()" && types.type_of(&argument.span).is_some_and(|ty| ty.name == "()") {
                     found.push(argument.span);
                 }
             }

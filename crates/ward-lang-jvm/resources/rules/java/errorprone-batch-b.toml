@@ -1,0 +1,94 @@
+# Java rules on dropped reactive results, enum switches that miss constants, overrides that lose the injection
+# marker or change the variable arity of the method above them, and type mirrors compared with equals. Each one
+# reports nothing when the facts it reads are missing.
+
+[[rules]]
+id = "ward:java/rx-return-value-ignored"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "ignored-result"
+return-types = ["io.reactivex.Observable", "io.reactivex.Single", "io.reactivex.Flowable", "io.reactivex.Maybe", "io.reactivex.rxjava3.core.Observable", "io.reactivex.rxjava3.core.Single", "io.reactivex.rxjava3.core.Flowable", "io.reactivex.rxjava3.core.Maybe", "rx.Observable", "rx.Single"]
+message = "the reactive source returned here is dropped, so nothing subscribes to it and its work never runs; subscribe to it, return it or assign it"
+'''
+
+[[rules]]
+id = "ward:java/missing-cases-in-enum-switch"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "non-exhaustive-switch"
+message = "this switch over an enum has no default and leaves a constant unhandled; handle every constant or say with a default what happens to the rest"
+'''
+
+[[rules]]
+id = "ward:java/overrides-guice-injectable-method"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "method-override"
+overridden-annotations = ["com.google.inject.Inject"]
+required-annotations = ["com.google.inject.Inject", "javax.inject.Inject", "jakarta.inject.Inject"]
+message = "this method overrides one annotated with Guice's @Inject, and Guice injects it too although it carries no annotation; annotate it so the injection is visible"
+'''
+
+[[rules]]
+id = "ward:java/overrides"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "varargs-override-mismatch"
+message = "this method and the method it overrides disagree on a variable arity last parameter, so the way to call it depends on the static type of the receiver; declare both the same way"
+'''
+
+[[rules]]
+id = "ward:java/type-equals"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-facts"
+names = ["equals"]
+receiver-ancestors = ["javax.lang.model.type.TypeMirror"]
+message = "type mirrors are not interned and do not override equals, so this compares identity; compare them with Types.isSameType"
+'''
+
+[[rules]]
+id = "ward:java/long-double-conversion"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "long-argument-conversion"
+to = "double"
+message = "this long value is widened to double when the method is called, which can round it; cast it to double if that is intended"
+'''
+
+[[rules]]
+id = "ward:java/long-float-conversion"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "long-argument-conversion"
+to = "float"
+message = "this long value is widened to float when the method is called, which can round it; cast it to float if that is intended"
+'''

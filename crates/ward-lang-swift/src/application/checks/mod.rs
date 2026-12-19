@@ -9,6 +9,7 @@ use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, V
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
@@ -23,6 +24,7 @@ use ward_analysis_engine::application::rule::{
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-redundant-self", crate::domain::checks::redundant_self::redundant_self),
     ("swift-discouraged-default-parameter", default_parameters::discouraged_default_parameter),
     ("swift-unneeded-escaping", escaping::unneeded_escaping),
     ("swift-variable-shadowing", shadowing::variable_shadowing),
@@ -214,6 +216,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let message = body.required("message")?;
             Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+        }),
+    );
+    checks.insert(
+        "swift-trailing-closure".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(TrailingClosure { message })))
         }),
     );
     checks.insert(

@@ -1,5 +1,5 @@
 final class Box {
-  private String label;
+  private final String label;
 
   Box(String label) {
     this.label = label;

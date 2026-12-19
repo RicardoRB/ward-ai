@@ -948,24 +948,6 @@ ward:kotlin/new-line-at-end-of-file | ktor-samples/mongodb/src/main/kotlin/com/e
 ward:kotlin/new-line-at-end-of-file | ktor-samples/mvc-web/src/main/kotlin/com/example/exceptions/DbElementInsertException.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
 ward:kotlin/new-line-at-end-of-file | ktor-samples/opentelemetry/shared/src/main/kotlin/opentelemetry/ktor/example/utils.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
 ward:kotlin/new-line-at-end-of-file | ktor-samples/postgres/src/main/kotlin/com/example/service/ArticleService.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:488 | tp | the longArrayOf table of digit-count limits ends its last element with a comma before the closing paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:100 | tp | byteArrayOf(...) in the readInt test closes its element list with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:119 | tp | byteArrayOf(...) for the readIntLe input ends with a trailing comma before the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:165 | tp | byteArrayOf(...) for the readLong test data has a trailing comma after the last element
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:192 | tp | byteArrayOf(...) for the readLongLe input ends in a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:220 | tp | byteArrayOf(...) of the readShort test data closes with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:338 | tp | byteArrayOf(...) holding the test bytes ends with a trailing comma after the last 0
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:569 | tp | intArrayOf(...) of boundary points ends with `size - 1,` and a closing paren on the next line
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:188 | tp | the Md5 shift table intArrayOf(...) has a trailing comma after its last row of numbers
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:194 | tp | the Md5 constant table intArrayOf(...) ends with `485551,` and then the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:241 | tp | the Sha256 round-constant intArrayOf(...) ends with `641998,` before the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha512.kt:268 | tp | the Sha512 round-constant longArrayOf(...) ends with a trailing comma after the last 64-bit constant
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:697 | tp | the JVM copy of the points table, intArrayOf(...) ends with `size - 1,` before the closing paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:141 | tp | arrayOf(...) of URLs passed to URLClassLoader ends with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:188 | tp | arrayOf(...) of URLs for the second class loader closes with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:235 | tp | arrayOf(...) of URLs in this resource-file-system test ends with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:430 | tp | arrayOf(...) of URLs in this test has a trailing comma after the last URL
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:489 | tp | arrayOf(...) of URLs in this test has a trailing comma after the last URL
 ward:kotlin/no-clone | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:659 | tp | Buffer overrides clone() to expose copy() through Cloneable; the class does declare clone, which is what the rule reports
 ward:kotlin/no-consecutive-comments | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/PrimitiveArraysSerializers.kt:68 | tp | an EOL comment sits directly above a KDoc with no blank line between them
 ward:kotlin/no-consecutive-comments | ktor-samples/chat/src/backendMain/kotlin/ChatApplication.kt:58 | tp | an EOL comment starts right after the closing line of a KDoc without a blank line
@@ -1867,21 +1849,6 @@ ward:kotlin/javadoc-type | kotlinx-serialization/formats/json/commonMain/src/kot
 ward:kotlin/javadoc-type | ktor-samples/graalvm/src/main/kotlin/io/ktorgraal/Application.kt:14 | tp | class KDoc in Application.kt (line 14) has no @param tag for the class's type parameter(s), which the rule requires
 ward:kotlin/javadoc-type | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:53 | tp | class KDoc in KotlinJsonAdapter.kt (line 53) has no @param tag for the class's type parameter(s), which the rule requires
 ward:kotlin/javadoc-type | okio/okio/src/commonMain/kotlin/okio/TypedOptions.kt:20 | tp | class KDoc in TypedOptions.kt (line 20) has no @param tag for the class's type parameter(s), which the rule requires
-ward:kotlin/javadoc-variable | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/ImplicitNullsBenchmark.kt:68 | tp | property declared at ImplicitNullsBenchmark.kt:68 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/JacksonComparisonBenchmark.kt:28 | tp | property declared at JacksonComparisonBenchmark.kt:28 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Decoder.kt:18 | tp | property declared at Decoder.kt:18 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | ktor-samples/chat/src/frontendMain/kotlin/main.kt:69 | tp | property declared at main.kt:69 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | ktor-samples/client-mpp/shared/src/commonMain/kotlin/io/ktor/samples/mpp/client/Api.kt:17 | tp | property declared at Api.kt:17 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | ktor-samples/fullstack-mpp/src/frontendMain/kotlin/FrontendCode.kt:11 | tp | property declared at FrontendCode.kt:11 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | ktor-samples/mvc-web/src/main/kotlin/com/example/controller/WishController.kt:10 | tp | property declared at WishController.kt:10 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/build-support/src/main/kotlin/jvm.kt:17 | tp | property declared at jvm.kt:17 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/build-support/src/main/kotlin/platforms.kt:72 | tp | property declared at platforms.kt:72 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/okio/src/commonMain/kotlin/okio/PeekSource.kt:33 | tp | property declared at PeekSource.kt:33 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/okio/src/commonMain/kotlin/okio/internal/Path.kt:35 | tp | property declared at Path.kt:35 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:27 | tp | property declared at Sha256.kt:27 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:31 | tp | property declared at Sha256.kt:31 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/okio/src/jvmMain/kotlin/okio/HashingSource.kt:44 | tp | property declared at HashingSource.kt:44 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
-ward:kotlin/javadoc-variable | okio/samples/src/jvmMain/kotlin/okio/samples/SocksProxyServer.kt:41 | tp | property declared at SocksProxyServer.kt:41 has no KDoc (a plain `//` comment, if any, does not count) and sits in non-test code
 ward:kotlin/line-ending | ktor-samples/di-kodein-advanced/src/test/kotlin/io/ktor/samples/kodein/KodeinAdvancedApplicationTest.kt:1 | tp | file uses CRLF endings (checked: 95 carriage returns for 95 lines)
 ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/TwitterFeedStreamBenchmark.kt:95 | tp | multi-line use { } lambda reads the implicit it (the stream) instead of naming it
 ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:34 | tp | check(...) { } lambda takes the merged collection as it and spans three lines
@@ -2109,11 +2076,6 @@ ward:kotlin/invalid-package-declaration | ktor-samples/openapi/src/main/kotlin/O
 ward:kotlin/invalid-package-declaration | ktor-samples/openapi/src/main/kotlin/Routing.kt:1 | tp | the package name does not follow the directory of the file
 ward:kotlin/invalid-package-declaration | ktor-samples/openapi/src/main/kotlin/Security.kt:1 | tp | the package name does not follow the directory of the file
 ward:kotlin/invalid-package-declaration | ktor-samples/openapi/src/main/kotlin/Serialization.kt:1 | tp | the package name does not follow the directory of the file
-ward:kotlin/javadoc-variable | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/TreeJsonDecoder.kt:220 | tp | a field without a KDoc comment
-ward:kotlin/javadoc-variable | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Responses.kt:158 | tp | a field without a KDoc comment
-ward:kotlin/javadoc-variable | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/dao/Users.kt:9 | tp | a field without a KDoc comment
-ward:kotlin/javadoc-variable | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:727 | tp | a field without a KDoc comment
-ward:kotlin/javadoc-variable | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha512.kt:21 | tp | a field without a KDoc comment
 ward:kotlin/line-length | okio/okio/src/jvmTest/kotlin/okio/TestUtil.kt:297 | tp | the line is longer than the limit
 ward:kotlin/matching-declaration-name | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SealedSerializer.kt:73 | tp | the file holds one public type whose name differs from the file name
 ward:kotlin/matching-declaration-name | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborWriterTest.kt:11 | tp | the file holds one public type whose name differs from the file name
@@ -2240,3 +2202,9 @@ ward:kotlin/no-consecutive-comments | kotlinx-serialization/formats/cbor/commonT
 ward:kotlin/no-consecutive-comments | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:94 | tp | a comment that directly follows a comment of another type
 ward:kotlin/no-consecutive-comments | okio/okio/src/commonMain/kotlin/okio/Utf8.kt:310 | tp | a comment that directly follows a comment of another type
 ward:kotlin/no-consecutive-comments | okio/okio/src/jvmTest/kotlin/okio/TestUtil.kt:174 | tp | a comment that directly follows a comment of another type
+ward:kotlin/null-check-on-mutable-property | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicEncoders.kt:217 | tp | the mutable property is checked for null and then read with !! inside the branch, where another thread or call could have reset it
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/SerializableOnPropertyTypeAndTypealiasTest.kt:76 | tp | Kotlin test class constructed with four positional values of one type; names would tell them apart
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/polymorphic/JsonTreeDecoderPolymorphicTest.kt:24 | tp | Kotlin test class constructed with four positional values including null
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:552 | tp | Kotlin class TypeDefinition constructed with five positional values including a bare true
+ward:kotlin/named-arguments | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/BasicTypesSerializationTest.kt:77 | tp | Kotlin test class constructed with many positional values of mixed types
+ward:kotlin/named-arguments | okio/okio/src/jvmMain/kotlin/okio/RealBufferedSource.kt:137 | tp | Kotlin overload of rangeEquals called with four positional arguments including a bare 0

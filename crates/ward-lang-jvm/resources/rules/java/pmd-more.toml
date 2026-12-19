@@ -79,8 +79,8 @@ options.pattern = { type = "regex" }
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = "\\A(?:[^\\n]*\\n){6,}|[^\\n]{81,}"
-message = "comment is longer than six lines or has a line over eighty characters"
+pattern = "\\A(?:[^\\n]*\\n){6,}|(?:\\A|\\n)(?![^\\n]*(?:http://|https://|ftp://))[^\\n]{101,}"
+message = "comment is longer than six lines or has a line over one hundred characters"
 '''
 
 [[rules]]

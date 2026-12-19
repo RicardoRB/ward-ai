@@ -18,7 +18,7 @@ pub struct CachedRun {
 }
 
 /// Joins `parts` so that no two lists of parts give the same text: each is preceded by its length.
-fn digest(parts: &[&str]) -> String {
+pub(super) fn digest(parts: &[&str]) -> String {
     let joined: String = parts
         .iter()
         .map(|part| format!("{}:{part};", part.chars().count()))
@@ -109,6 +109,7 @@ fn encode_finding(finding: &AnalysisFinding) -> Value {
         "confidence": finding.confidence().map(Confidence::key),
         "assumptions": finding.assumptions(),
         "certainty": finding.certainty().key(),
+        "target-needed": finding.target_needed(),
     })
 }
 
@@ -162,7 +163,8 @@ fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
     };
     let assumptions = item.get("assumptions")?.as_array()?.iter().map(|text| text.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
     let certainty = Certainty::by_key(&text_of(item, "certainty")?)?;
-    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty))
+    let target_needed = item.get("target-needed").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty).with_target_needed(target_needed))
 }
 
 fn decode_step(item: &Value) -> Option<FlowStep> {
@@ -226,7 +228,8 @@ mod tests {
         let finding = AnalysisFinding::new(detail, Some("A.java".to_owned()), Some((3, 5)))
             .expect("finding")
             .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()])
-            .with_certainty(Certainty::Low);
+            .with_certainty(Certainty::Low)
+            .with_target_needed(310);
         let mut run = RuleRunCollector::default();
         run.findings.push(finding.clone());
         let cache = Memory::default();

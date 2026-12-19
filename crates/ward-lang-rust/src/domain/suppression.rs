@@ -18,6 +18,8 @@ static STRING: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r#""(?:\\.|[^"\\])*""#));
 static LEVEL: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$"));
+static CFG_ATTR: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r"^#!?\[cfg_attr\((.*)\)\]$"));
 static TEST_ATTRIBUTE: LazyLock<StdBuiltin> = LazyLock::new(|| {
     StdBuiltin::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
 });
@@ -29,7 +31,7 @@ const TESTS_FILE: &str = "tests.rs";
 const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
 const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
 const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
-const TEST_EXEMPT: [&str; 14] = [
+const TEST_EXEMPT: [&str; 15] = [
     "unsafe_code",
     "missing_safety_doc",
     "new_without_default",
@@ -40,6 +42,7 @@ const TEST_EXEMPT: [&str; 14] = [
     "dbg_macro",
     "print_stdout",
     "print_stderr",
+    "unnecessary_debug_formatting",
     "indexing_slicing",
     "wildcard_imports",
     "command_injection",
@@ -149,7 +152,11 @@ fn test_only_all(attribute: &str) -> bool {
     let Some(all) = CFG_ALL.captures(attribute) else {
         return false;
     };
-    let list = &all[1];
+    top_level_terms(&all[1]).contains(&"test")
+}
+
+/// The comma-separated terms of `list` that are not inside parentheses, trimmed.
+fn top_level_terms(list: &str) -> Vec<&str> {
     let mut terms = Vec::new();
     let mut depth = 0_i32;
     let mut start = 0;
@@ -165,17 +172,26 @@ fn test_only_all(attribute: &str) -> bool {
         }
     }
     terms.push(list[start..].trim());
-    terms.contains(&"test")
+    terms
+}
+
+/// The attributes `attribute` stands for: the ones a `cfg_attr` applies when its condition holds, written as outer
+/// attributes, or the attribute itself. shortcut: the condition is not evaluated, so a conditional `allow` hides in
+/// every configuration; upgrade with the cfg the facts were loaded under.
+fn applied(attribute: &str) -> Vec<String> {
+    let Some(conditional) = CFG_ATTR.captures(attribute) else {
+        return vec![attribute.to_owned()];
+    };
+    top_level_terms(&conditional[1]).into_iter().skip(1).map(|each| format!("#[{each}]")).collect()
 }
 
 /// The last path segments of the lints that `attribute` allows or expects, if it does.
 fn lints_of(attribute: &str) -> BTreeSet<String> {
     let blanked = STRING.replace_all(attribute, "\"\"");
-    let Some(level) = LEVEL.captures(&blanked) else {
-        return BTreeSet::new();
-    };
-    level[1]
-        .split(',')
+    applied(&blanked)
+        .iter()
+        .filter_map(|each| LEVEL.captures(each).map(|level| level[1].to_owned()))
+        .flat_map(|list| list.split(',').map(str::to_owned).collect::<Vec<_>>())
         .filter(|entry| !entry.contains('='))
         .map(|entry| entry[entry.rfind(':').map_or(0, |colon| colon + 1)..].trim().to_lowercase())
         .filter(|name| !name.is_empty())
@@ -225,6 +241,10 @@ mod tests {
         let lints: Vec<String> =
             lints_of("#[allow(clippy::unwrap_used,dead_code,reason=\"a,b\")]").into_iter().collect();
         assert_eq!(lints, ["dead_code", "unwrap_used"]);
+        let conditional: Vec<String> =
+            lints_of("#![cfg_attr(any(not(feature=\"full\"),loom),allow(unused_imports,dead_code))]").into_iter().collect();
+        assert_eq!(conditional, ["dead_code", "unused_imports"]);
+        assert!(lints_of("#[cfg_attr(docsrs,doc(cfg(unix)))]").is_empty());
         assert!(test_only_all("#[cfg(all(unix,test))]"));
         assert!(!test_only_all("#[cfg(all(unix,not(test)))]"));
         assert!(!test_only_all("#[cfg(all(any(x,test,y)))]"));

@@ -1,0 +1,98 @@
+# Security rules for Rust written for Ward from the documentation of the cookie, roxmltree, quick-xml, axum, askama,
+# html-escape, ammonia, mongodb, log and tracing crates on docs.rs, the std::str documentation, and the MITRE CWE
+# entries named in the catalog rows. The shape rules read method and path names, so each reports low certainty.
+
+[[rules]]
+id = "ward:rust/cookie-broad-scope"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(& (expression _ '.' #domain '(' (callParams (expression STRING_LITERAL/^\"\\./)) ')') (^ (expression (pathInExpression .. #Cookie '::' #build) '(' ..)))",
+  "(expression _ '.' #set_domain '(' (callParams (expression STRING_LITERAL/^\"\\./)) ')')",
+]
+certainty = "low"
+message = "a domain with a leading dot sends the cookie to every subdomain; leave the domain out, or name the one host that needs the cookie"
+'''
+
+[[rules]]
+id = "ward:rust/xml-external-entities"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structExprStruct"]
+shape = [
+  "(structExprStruct (pathInExpression .. #ParsingOptions) '{' (structExprFields .. (structExprField #entity_resolver ':' (expression #Some '(' ..)) ..) '}')",
+]
+certainty = "low"
+message = "the parser is given a resolver for external entities, so a document can make it read a file or a URL that the sender names; leave the resolver out, or answer only from a fixed list of known identifiers"
+'''
+
+[[rules]]
+id = "ward:rust/html-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-html-injection.toml"]
+message = "untrusted data from {source} is part of the HTML that {sink} sends or leaves unescaped, so it can add markup and script; escape it for HTML first"
+'''
+
+[[rules]]
+id = "ward:rust/log-forging"
+language = "rust"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = []
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-log-forging.toml"]
+message = "untrusted data from {source} is written to the log by {sink}; escape or remove its line breaks first"
+'''
+
+[[rules]]
+id = "ward:rust/nosql-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-nosql-injection.toml"]
+message = "untrusted data from {source} is the query that {sink} sends, so the sender adds operators of their own; build the document from fixed keys and put the value in a field"
+'''
+
+[[rules]]
+id = "ward:rust/xml-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-xml-injection.toml"]
+message = "untrusted data from {source} is part of the XML text that {sink} writes or parses, so it can add elements and attributes of its own; escape it, or add it with BytesText::new"
+'''

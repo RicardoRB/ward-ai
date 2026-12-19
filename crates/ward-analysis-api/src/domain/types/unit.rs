@@ -12,12 +12,15 @@ static UNKNOWN: SpanFacts = SpanFacts {
     shape: None,
     call: None,
     annotations: Vec::new(),
+    resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),
     thrown: Vec::new(),
     constant: None,
     members: None,
     reach: None,
+    function_result: None,
+    thrown_complete: false,
     hidden_cast: false,
 };
 
@@ -142,6 +145,18 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn hidden_cast(&self, span: &Span) -> bool {
         self.at(span).hidden_cast
+    }
+
+    /// The type the lambda or method reference at `span` returns.
+    #[must_use]
+    pub fn function_result(&self, span: &Span) -> Option<&TypeRef> {
+        self.at(span).function_result.as_ref()
+    }
+
+    /// Whether `thrown` at `span` lists every exception the method declares.
+    #[must_use]
+    pub fn thrown_complete(&self, span: &Span) -> bool {
+        self.at(span).thrown_complete
     }
 
     /// The constant value at `span`.

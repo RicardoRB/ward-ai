@@ -2,6 +2,7 @@
 graph Plain#run(1)
 B0 [entry] -> B1
   p:names
+  s:param names @#parameter(0)
 B1 [exit]
 == Delegate#run(0)
 graph Delegate#run(0)
@@ -11,9 +12,11 @@ B1 [exit]
 graph free(1)
 B0 [entry] -> B1
   p:items
+  s:param items @#parameter(0)
 B1 [exit]
 == Loader#init(1)
 graph Loader#init(1)
 B0 [entry] -> B1
   p:tags
+  s:param tags @#parameter(0)
 B1 [exit]

@@ -178,46 +178,6 @@ ward:swift/executable-statement-count | alamofire/Tests/DownloadTests.swift:473 
 ward:swift/executable-statement-count | alamofire/Tests/UploadTests.swift:864 | tp | upload test with around 38 statements; modestly over the limit
 ward:swift/executable-statement-count | alamofire/Tests/WebSocketTests.swift:565 | tp | websocket multi-handler test, roughly 60 statements
 ward:swift/executable-statement-count | sample-food-truck/Widgets/SegmentedGauge.swift:106 | tp | Shape.path draws the gauge segment as a flat run of about 35 move/arc/line statements; over the limit though repetitive
-ward:swift/explicit-acl | alamofire/Source/Features/Validation.swift:36 | tp | `type` property of the internal MIMEType struct has no access modifier
-ward:swift/explicit-acl | alamofire/Tests/CacheTests.swift:237 | tp | XCTest method without an access modifier; the rule does not exempt test code
-ward:swift/explicit-acl | alamofire/Tests/CombineTests.swift:510 | tp | XCTest method without an access modifier
-ward:swift/explicit-acl | alamofire/Tests/DownloadTests.swift:563 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/FileManager+AlamofireTests.swift:56 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/NetworkReachabilityManagerTests.swift:156 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ParameterEncodingTests.swift:395 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/RequestTests.swift:475 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:588 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:750 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:78 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/RetryPolicyTests.swift:429 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:407 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:493 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:528 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/SessionTests.swift:496 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | alamofire/Tests/URLProtocolTests.swift:33 | tp | nested enum constant has no modifier
-ward:swift/explicit-acl | sample-food-truck/App/City/CityView.swift:43 | tp | SwiftUI `body` requirement witness without an access level; flagged by the rule, which wants explicit even here
-ward:swift/explicit-acl | sample-food-truck/App/Truck/SalesHistoryView.swift:129 | tp | PreviewProvider struct declared without an access level
-ward:swift/explicit-acl | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:150 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-type-interface | alamofire/Source/Core/SessionDelegate.swift:381 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/AuthenticationInterceptorTests.swift:268 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/AuthenticationInterceptorTests.swift:977 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ConcurrencyTests.swift:115 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ConcurrencyTests.swift:323 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/DownloadTests.swift:487 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/DownloadTests.swift:506 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ParameterEncoderTests.swift:1192 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ParameterEncoderTests.swift:656 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/RequestTests.swift:1498 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ResponseSerializationTests.swift:275 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ResponseSerializationTests.swift:419 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ServerTrustEvaluatorTests.swift:1286 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ServerTrustEvaluatorTests.swift:1368 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:1207 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:1628 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:299 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:641 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | alamofire/Tests/ValidationTests.swift:750 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:33 | tp | local/property declared by inference; the rule asks for the type to be written out
 ward:swift/fallthrough | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:60 | tp | `fallthrough` after a print so the unverified case shares the none branch; works but the rule discourages fallthrough, and it could be written with a combined pattern
 ward:swift/fatal-error-message | sample-food-truck/App/Truck/SalesHistoryView.swift:97 | tp | `.today` case traps with a bare fatalError() and no message
 ward:swift/fatal-error-message | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:93 | tp | bare fatalError() in a missing-order guard; no text says which lookup failed
@@ -808,26 +768,6 @@ ward:swift/prefer-condition-list | sample-food-truck/App/Truck/Cards/TruckWeathe
 ward:swift/prefer-condition-list | sample-food-truck/FoodTruckKit/Sources/Donut/DonutStackView.swift:27 | tp | `&&` joins plain conditions in `if extra > 0 && includeOverflowCount {`; they can be a comma-separated condition list
 ward:swift/prefer-key-path | alamofire/Source/Features/Concurrency.swift:794 | tp | closure `transform: { $0.message }) { onEvent in` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | alamofire/Source/Features/Concurrency.swift:823 | tp | closure `transform: { $0.message }) { onEvent in` only reads one property of its argument, so a key path would do
-ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:1006 | tp | `XCTAssertEqual(responses[index]?.result.failure?.asAFError?....` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:170 | tp | `XCTAssertEqual(authenticator.applyCount, 1)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:690 | tp | `XCTAssertEqual(originalError.asAFError?.responseCode, 401)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/AuthenticationTests.swift:82 | tp | `XCTAssertNil(response?.error)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ConcurrencyTests.swift:598 | tp | `XCTAssertEqual(responses.count, 2)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/DownloadTests.swift:763 | tp | `XCTAssertNotNil(response?.error)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/DownloadTests.swift:888 | tp | `XCTAssertNotNil(response?.request)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/NetworkReachabilityManagerTests.swift:74 | tp | `XCTAssertEqual(manager?.isReachableOnCellular, false)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ParameterEncodingTests.swift:458 | tp | `XCTAssertEqual(urlRequest.url?.query, "hd=%5B1%5D&%2Bfoo%2B=...` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/RequestTests.swift:1122 | tp | `XCTAssertEqual(components?.sorted(), syncComponents?.sorted(...` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/RequestTests.swift:1280 | tp | `XCTAssertEqual(components?.last, "\"\(url)\"")` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:1053 | tp | `XCTAssertNil(result.failure)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:1054 | tp | `XCTAssertEqual(result.success, "")` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:656 | tp | `XCTAssertTrue(result.isFailure)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/ResponseTests.swift:73 | tp | `XCTAssertNil(response?.response)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/SessionTests.swift:630 | tp | `XCTAssertNil(response?.response)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/SessionTests.swift:803 | tp | `XCTAssertEqual(request2.task?.originalRequest?.allHTTPHeader...` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/TLSEvaluationTests.swift:188 | tp | `XCTAssertNil(error)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/UploadTests.swift:48 | tp | `XCTAssertEqual(request.request?.url, requestURL, "request UR...` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | alamofire/Tests/WebSocketTests.swift:443 | tp | `XCTAssertNil(closeReason)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
 ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1821 | tp | `#expect(result.failure?.underlyingError as? DeflateRequestCo...` compares a conditional cast with nil, an `is` check says the same
 ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1844 | tp | `#expect(result.failure?.underlyingError as? DeflateRequestCo...` compares a conditional cast with nil, an `is` check says the same
 ward:swift/private-action | alamofire/Example/Source/DetailViewController.swift:74 | tp | `@IBAction func refresh()` has no private modifier
@@ -859,26 +799,6 @@ ward:swift/regexp-singleline | sample-food-truck/Widgets/OrdersWidget.swift:65 |
 ward:swift/regexp-singleline | sample-food-truck/Widgets/ParkingSpotAccessory.swift:50 | tp | line 50 of ParkingSpotAccessory.swift holds only spaces, i.e. trailing whitespace
 ward:swift/regexp-singleline | sample-food-truck/Widgets/TruckActivityWidget.swift:106 | tp | line 106 of TruckActivityWidget.swift holds only spaces, i.e. trailing whitespace
 ward:swift/regexp-singleline | sample-food-truck/Widgets/TruckActivityWidget.swift:55 | tp | line 55 of TruckActivityWidget.swift holds only spaces, i.e. trailing whitespace
-ward:swift/required-deinit | alamofire/Source/Features/MultipartUpload.swift:28 | tp | class in MultipartUpload.swift declares no deinit (`final class MultipartUpload: @unchecked Senda`)
-ward:swift/required-deinit | alamofire/Source/Features/RequestInterceptor.swift:221 | tp | class in RequestInterceptor.swift declares no deinit (`open class Interceptor: @unchecked Sendable, `)
-ward:swift/required-deinit | alamofire/Source/Features/RetryPolicy.swift:380 | tp | class in RetryPolicy.swift declares no deinit (`open class ConnectionLostRetryPolicy: RetryPo`)
-ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:262 | tp | location: reported on the attribute line above the class declaration; the class declares no deinit
-ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:703 | tp | location: reported on the attribute line above the class declaration; the class declares no deinit
-ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:796 | tp | location: reported on the attribute line above the class declaration; the class declares no deinit
-ward:swift/required-deinit | alamofire/Tests/DataStreamTests.swift:693 | tp | class in DataStreamTests.swift declares no deinit (`final class DataStreamSerializationTests: Bas`)
-ward:swift/required-deinit | alamofire/Tests/MultipartFormDataTests.swift:57 | tp | class in MultipartFormDataTests.swift declares no deinit (`class MultipartFormDataPropertiesTestCase: Ba`)
-ward:swift/required-deinit | alamofire/Tests/ProtectedTests.swift:85 | tp | class in ProtectedTests.swift declares no deinit (`final class ProtectedHighContentionTests: Bas`)
-ward:swift/required-deinit | alamofire/Tests/RequestTests.swift:1368 | tp | class in RequestTests.swift declares no deinit (`final class RequestLifetimeTests: BaseTestCas`)
-ward:swift/required-deinit | alamofire/Tests/ResponseSerializationTests.swift:1188 | tp | class in ResponseSerializationTests.swift declares no deinit (`final class UselessResponseSerializer: Respon`)
-ward:swift/required-deinit | alamofire/Tests/ResponseSerializationTests.swift:519 | tp | class in ResponseSerializationTests.swift declares no deinit (`final class URLResponseSerializerTests: BaseT`)
-ward:swift/required-deinit | alamofire/Tests/RetryPolicyTests.swift:429 | tp | class in RetryPolicyTests.swift declares no deinit (`final class ConnectionLostRetryPolicyTestCase`)
-ward:swift/required-deinit | alamofire/Tests/ServerTrustEvaluatorTests.swift:139 | tp | class in ServerTrustEvaluatorTests.swift declares no deinit (`class ServerTrustPolicyTestCase: BaseTestCase`)
-ward:swift/required-deinit | alamofire/Tests/ServerTrustEvaluatorTests.swift:673 | tp | class in ServerTrustEvaluatorTests.swift declares no deinit (`class ServerTrustPolicyPinCertificatesTestCas`)
-ward:swift/required-deinit | alamofire/Tests/SessionTests.swift:29 | tp | class in SessionTests.swift declares no deinit (`final class SessionTestCase: BaseTestCase {`)
-ward:swift/required-deinit | alamofire/Tests/TLSEvaluationTests.swift:47 | tp | class in TLSEvaluationTests.swift declares no deinit (`final class TLSEvaluationExpiredLeafCertifica`)
-ward:swift/required-deinit | alamofire/Tests/URLProtocolTests.swift:29 | tp | class in URLProtocolTests.swift declares no deinit (`class ProxyURLProtocol: URLProtocol {`)
-ward:swift/required-deinit | alamofire/Tests/ValidationTests.swift:413 | tp | class in ValidationTests.swift declares no deinit (`final class MultipleValidationTestCase: BaseT`)
-ward:swift/required-deinit | alamofire/watchOS Example/watchOS Example WatchKit Extension/HostingController.swift:29 | tp | class in HostingController.swift declares no deinit (`class HostingController: WKHostingController<`)
 ward:swift/return-count | alamofire/Example/Source/DetailViewController.swift:185 | tp | titleForHeaderInSection has three return statements (empty string, "Headers", "Body") against a limit of two
 ward:swift/return-count | alamofire/Source/Core/RequestTaskMap.swift:115 | tp | four return sites across the guard and the switch cases, over the limit of two
 ward:swift/return-count | alamofire/Source/Core/RequestTaskMap.swift:131 | tp | four returns spread over the switch cases and the branches, over the limit of two
@@ -989,9 +909,6 @@ ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:223 | tp | 
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:248 | tp | group.first(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:422 | tp | group.first(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:447 | tp | group.first(where:) takes only a closure, which can be trailing
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:333 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:363 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:395 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
 ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:143 | tp | startListening(onUpdatePerforming:) takes a single closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:163 | tp | startListening(onUpdatePerforming:) takes a single closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/RequestModifierTests.swift:128 | tp | requestModifier: is the first closure parameter, so a trailing closure binds to it and compiles
@@ -1000,7 +917,6 @@ ward:swift/trailing-closure | alamofire/Tests/RequestTests.swift:1335 | tp | cou
 ward:swift/trailing-closure | sample-food-truck/App/City/CityView.swift:131 | tp | contains(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersTable.swift:20 | tp | contains(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersView.swift:34 | tp | contains(where:) takes only a closure, which can be trailing
-ward:swift/trailing-closure | sample-food-truck/App/Store/SubscriptionStoreView.swift:19 | tp | location: the finding sits on the start of the view chain (Group {) while the claim concerns the .alert call at its end, whose last argument actions: {} can be a trailing closure
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | first(where:) takes only a multi-line closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:206 | tp | first(where:) takes only a multi-line closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:213 | tp | first(where:) takes only a closure, which can be trailing
@@ -1443,22 +1359,6 @@ ward:swift/executable-statement-count | swift-argument-parser/Sources/ArgumentPa
 ward:swift/executable-statement-count | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:624 | tp | ArgumentSet parse with about 53 statements in one routine
 ward:swift/executable-statement-count | swift-argument-parser/Sources/ArgumentParser/Utilities/StringExtensions.swift:145 | tp | edit-distance implementation with about 54 statements in one function
 ward:swift/executable-statement-count | swift-argument-parser/Sources/ArgumentParserTestHelpers/TestHelpers.swift:358 | tp | test helper function with about 46 statements
-ward:swift/explicit-acl | nuke/Demo/Helpers/Probe/DemoPipelineDiagnostics.swift:193 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | nuke/Tests/Mocks/MockProgressiveDataLoader.swift:14 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | nuke/Tests/NukeTests/DataLoaderURLSessionTests.swift:903 | tp | Swift Testing method without an access modifier
-ward:swift/explicit-acl | nuke/Tests/NukeTests/ImageDecodersEmptyTests.swift:32 | tp | @Test method without an access modifier
-ward:swift/explicit-acl | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineCacheTests.swift:134 | tp | @Test method without an access modifier
-ward:swift/explicit-acl | nuke/Tests/NukeTests/ImageProcessorsTests/ResizeTests.swift:471 | tp | @Test method without an access modifier
-ward:swift/explicit-acl | nuke/Tests/NukeUITests/AnimatedImageFrameSharingTests.swift:413 | tp | @Test method without an access modifier
-ward:swift/explicit-acl | nuke/Tests/NukeVideoTests/VideoPlayerViewBehaviorTests.swift:530 | tp | @Test method without an access modifier
-ward:swift/explicit-acl | swift-argument-parser/Examples/roll/main.swift:40 | tp | top-level constant in main.swift has no access modifier; access control can be written there
-ward:swift/explicit-acl | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDefinition.swift:385 | tp | typealias in an extension with no explicit level
-ward:swift/explicit-acl | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDefinition.swift:57 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | swift-argument-parser/Tests/ArgumentParserUnitTests/HelpGenerationTests.swift:908 | tp | `@Argument var file` in a test command struct without access level
-ward:swift/explicit-acl | swift-argument-parser/Tests/ArgumentParserUnitTests/UsageGenerationTests.swift:180 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | swift-argument-parser/Tests/ArgumentParserUnitTests/UsageGenerationTests.swift:71 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | swift-argument-parser/Tools/generate-manual/DSL/Author.swift:16 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
-ward:swift/explicit-acl | swift-argument-parser/Tools/generate-manual/Extensions/ArgumentParser+MDoc.swift:25 | tp | member/type with no access modifier, so the rule's explicit-ACL demand holds
 ward:swift/explicit-enum-raw-value | nuke/Sources/Nuke/ImageRequest.swift:309 | tp | `case veryLow = 0, low, normal, ...` gives only the first case a value; the rest rely on auto-increment
 ward:swift/explicit-enum-raw-value | nuke/Sources/Nuke/Tasks/AsyncTask.swift:299 | tp | `case veryLow = 0, low, normal, ...` gives only the first case a value; the rest rely on auto-increment
 ward:swift/explicit-enum-raw-value | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataCacheTests.swift:410 | tp | String-backed enum case left to default to its own name while sibling cases carry explicit strings; mix of implicit and explicit
@@ -1481,22 +1381,6 @@ ward:swift/explicit-init | swift-argument-parser/Sources/ArgumentParser/Parsing/
 ward:swift/explicit-initialization | swift-argument-parser/Sources/ArgumentParser/Usage/MessageInfo.swift:19 | tp | Optional var initialized with `= nil`, which Swift does by default
 ward:swift/explicit-initialization | swift-argument-parser/Sources/ArgumentParser/Utilities/Platform.swift:247 | tp | Optional var initialized with `= nil`, which Swift does by default
 ward:swift/explicit-initialization | swift-argument-parser/Sources/ArgumentParser/Utilities/Platform.swift:248 | tp | Optional var initialized with `= nil`, which Swift does by default
-ward:swift/explicit-type-interface | nuke/Demo/Integration/CustomDecoderDemo.swift:470 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Sources/Nuke/Processing/ImageProcessors+Crop.swift:46 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageFramePool.swift:346 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/GraphicsTests.swift:42 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/ImageCacheTests.swift:344 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/ImageDecoderPreviewTests.swift:35 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDecodingTests.swift:220 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/ImageProcessorsTests/GaussianBlurTests.swift:92 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/ImageProcessorsTests/RotateTests.swift:60 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeTests/TaskTests.swift:288 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeThreadSafetyTests/PipelineContentionTests.swift:353 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeUITests/ImageLoaderTests.swift:388 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | nuke/Tests/NukeUITests/LazyImageViewTests.swift:575 | tp | local/property declared by inference; the rule asks for the type to be written out
-ward:swift/explicit-type-interface | swift-argument-parser/Tests/ArgumentParserEndToEndTests/UnparsedValuesEndToEndTest.swift:338 | tp | stored property `a = "hello"` with inferred String
-ward:swift/explicit-type-interface | swift-argument-parser/Tests/ArgumentParserEndToEndTests/ValidationEndToEndTests.swift:166 | tp | `var bar = false` with @Flag; type is inferred, rule wants Bool written
-ward:swift/explicit-type-interface | swift-argument-parser/Tests/ArgumentParserPackageManagerTests/PackageManager/Options.swift:117 | tp | static `configuration` inferred as CommandConfiguration; type not written
 ward:swift/expression-over-block-lambda | nuke/Tests/NukeTests/ImageDecoderRegistryTests.swift:25 | tp | closure body is a single expression written with an explicit return that can be dropped
 ward:swift/expression-over-block-lambda | nuke/Tests/NukeTests/ImageDecoderRegistryTests.swift:34 | tp | closure body is a single expression written with an explicit return that can be dropped
 ward:swift/expression-over-block-lambda | nuke/Tests/NukeTests/ImageDecoderRegistryTests.swift:48 | tp | closure body is a single expression written with an explicit return that can be dropped
@@ -1965,26 +1849,6 @@ ward:swift/nesting | swift-argument-parser/Tests/ArgumentParserUnitTests/Parsabl
 ward:swift/nesting | swift-argument-parser/Tests/ArgumentParserUnitTests/ParsableArgumentsValidationTests.swift:560 | tp | ExampleEnum nested in a fileprivate test struct nested in the test class
 ward:swift/nesting | swift-argument-parser/Tests/ArgumentParserUnitTests/ParsableArgumentsValidationTests.swift:79 | tp | enum declared inside a private struct that is itself nested in the test class, two levels deep against a limit of one
 ward:swift/nesting | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:1044 | tp | FontStyle enum nested in BeginFont nested in MDocMacro namespace; could be a sibling type
-ward:swift/no-array-trailing-comma | nuke/Tests/NukeTests/ImagePrefetcherLifecycleTests.swift:325 | tp | last element of a multi-line array of requests ends with a comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Package.swift:123 | tp | the last .testTarget element of the targets array in Package.swift is followed by a comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Plugins/GenerateManual/GenerateCommon/GeneratePlugin.swift:102 | tp | the last argument string of a multi-line array literal has a trailing comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Sources/ArgumentParser/Validators/ParsableArgumentsValidation.swift:19 | tp | the last element of the validators array, an immediately-called closure, is followed by a comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Sources/ArgumentParserTestHelpers/TestHelpers.swift:517 | tp | multi-line argument array ends with a trailing comma after the last pair
-ward:swift/no-array-trailing-comma | swift-argument-parser/Sources/ArgumentParserTestHelpers/TestHelpers.swift:559 | tp | multi-line argument array in the docc branch ends with a trailing comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultAsFlagEndToEndTests.swift:307 | tp | trailing comma after the last string of an argument array
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultSubcommandEndToEndTests.swift:80 | tp | subcommands array ends with a trailing comma
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:126 | tp | trailing comma after the last string of an argument array
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:141 | tp | trailing comma after the last string of an argument array
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/OptionGroupEndToEndTests.swift:90 | tp | trailing comma after the last string of an argument array
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserEndToEndTests/RepeatingEndToEndTests.swift:362 | tp | trailing comma after the last row of an argument array
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserExampleTests/MathExampleTests.swift:253 | tp | trailing comma after the last expected completion
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserExampleTests/MathExampleTests.swift:276 | tp | trailing comma after the last expected completion
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserPackageManagerTests/HelpTests.swift:293 | tp | trailing comma after the last type in an array that is immediately used
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserPackageManagerTests/Tests.swift:54 | tp | trailing comma after the last argument string
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserPackageManagerTests/Tests.swift:74 | tp | trailing comma after the last argument row
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserPackageManagerTests/Tests.swift:95 | tp | trailing comma after the last argument row
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserUnitTests/InputOriginTests.swift:36 | tp | trailing comma after the last element row
-ward:swift/no-array-trailing-comma | swift-argument-parser/Tests/ArgumentParserUnitTests/SplitArgumentTests.swift:246 | tp | trailing comma after the last argument row
 ward:swift/no-empty-block | nuke/Sources/Nuke/Pipeline/ImagePipeline+Delegate.swift:178 | tp | empty body `{}` or `{ _ in }` in `public func imageTaskCreated(_ task: ImageTask, pipeline: Im`; a statement or comment would still be possible, so the claim holds
 ward:swift/no-empty-block | nuke/Sources/NukeUI/AnimatedImages/AnimatedImagePlayer.swift:652 | tp | empty body `{}` or `{ _ in }` in `public init() {}`; a statement or comment would still be possible, so the claim holds
 ward:swift/no-empty-block | nuke/Tests/DocumentationSnippets/Snippets/SkillMigrateSnippets.swift:161 | tp | empty body `{}` or `{ _ in }` in `func show(_ error: PosterError) {}`; a statement or comment would still be possible, so the claim holds
@@ -2194,13 +2058,6 @@ ward:swift/prefer-key-path | swift-argument-parser/Tests/ArgumentParserUnitTests
 ward:swift/prefer-key-path | swift-argument-parser/Tests/ArgumentParserUnitTests/TreeTests.swift:40 | tp | the inner `{ $0.element }` passed to `children.map` only reads a property of its argument, a key path fits
 ward:swift/prefer-key-path | swift-argument-parser/Tools/generate-manual/DSL/Core/Container.swift:16 | tp | closure `var ast: [MDocASTNode] { children.flatMap { $0.ast } }` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:21 | tp | closure `let empty = components.filter { $0.isEmpty }` only reads one property of its argument, so a key path would do
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:554 | tp | `XCTAssertEqual(arguments.data, "test2")` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:576 | tp | `XCTAssertEqual(arguments.transformedData, "test")` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/EqualsEndToEndTests.swift:40 | tp | `XCTAssertEqual(foo.name, nil)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:340 | tp | `XCTAssertEqual(options.color, [.pink, .purple])` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/RepeatingEndToEndTests+ParsingStrategy.swift:150 | tp | `XCTAssertTrue(cmd.useFiles)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserEndToEndTests/ShortNameEndToEndTests.swift:52 | tp | `XCTAssertNil(options.file)` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
-ward:swift/prefer-nimble | swift-argument-parser/Tests/ArgumentParserUnitTests/StringWrappingTests.swift:193 | tp | `XCTAssertEqual("".indentingEachLine(by: 10), "")` is an XCTAssert call, which this rule wants replaced by a Nimble matcher
 ward:swift/prefer-self-in-static-references | alamofire/Source/Core/DownloadRequest.swift:35 | tp | `public static let removePreviousFile = Options(rawValue: 1 <...` names the enclosing type inside its own body, `Self` works there
 ward:swift/prefer-self-in-static-references | alamofire/Source/Core/HTTPMethod.swift:35 | tp | `public static let get = HTTPMethod(rawValue: "GET")` names the enclosing type inside its own body, `Self` works there
 ward:swift/prefer-self-in-static-references | alamofire/Source/Core/HTTPMethod.swift:43 | tp | `public static let post = HTTPMethod(rawValue: "POST")` names the enclosing type inside its own body, `Self` works there
@@ -2247,18 +2104,6 @@ ward:swift/redundant-type-annotation | swift-argument-parser/Tests/ArgumentParse
 ward:swift/redundant-type-annotation | swift-argument-parser/Tests/ArgumentParserUnitTests/HelpGenerationTests.swift:311 | tp | `static let configuration: CommandConfiguration = CommandConf...` repeats the type on the left and in the initializer
 ward:swift/redundant-type-annotation | swift-argument-parser/Tests/ArgumentParserUnitTests/HelpGenerationTests.swift:315 | tp | `static let configuration: CommandConfiguration = CommandConf...` repeats the type on the left and in the initializer
 ward:swift/redundant-type-annotation | swift-argument-parser/Tools/generate-manual/GenerateManual.swift:54 | tp | `var date: Date = Date()` repeats the type on the left and in the initializer
-ward:swift/required-deinit | nuke/Demo/Helpers/DemoAutoScroll.swift:24 | tp | location: reported on the attribute line above the class declaration; the class declares no deinit
-ward:swift/required-deinit | nuke/Demo/Helpers/PacedDataLoader.swift:30 | tp | class in PacedDataLoader.swift declares no deinit (`final class PacedDataLoader: DataLoading, Sen`)
-ward:swift/required-deinit | nuke/Tests/Helpers/TestExpectation.swift:129 | tp | class in TestExpectation.swift declares no deinit (`private final class NotificationObserver: @un`)
-ward:swift/required-deinit | nuke/Tests/Helpers/TestExpectation.swift:243 | tp | class in TestExpectation.swift declares no deinit (`final class AsyncGate: @unchecked Sendable {`)
-ward:swift/required-deinit | nuke/Tests/Mocks/MockCachingDelegate.swift:11 | tp | class in MockCachingDelegate.swift declares no deinit (`final class MockCachingDelegate: ImagePipelin`)
-ward:swift/required-deinit | nuke/Tests/NukeTests/DataLoaderURLSessionTests.swift:1325 | tp | class in DataLoaderURLSessionTests.swift declares no deinit (`private final class EmptyDelegate: NSObject, `)
-ward:swift/required-deinit | nuke/Tests/NukeTests/ImageEncodingTests.swift:404 | tp | class in ImageEncodingTests.swift declares no deinit (`private final class RecordingEncoder: ImageEn`)
-ward:swift/required-deinit | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataTaskTests.swift:696 | tp | class in ImagePipelineDataTaskTests.swift declares no deinit (`private final class _DataLoadingDelegate: Ima`)
-ward:swift/required-deinit | nuke/Tests/NukeTests/TaskTests.swift:846 | tp | location: reported on the attribute line above the class declaration; the class declares no deinit
-ward:swift/required-deinit | swift-argument-parser/Tests/ArgumentParserEndToEndTests/LongNameWithShortDashEndToEndTests.swift:16 | tp | class in LongNameWithShortDashEndToEndTests.swift declares no deinit (`final class LongNameWithSingleDashEndToEndTes`)
-ward:swift/required-deinit | swift-argument-parser/Tests/ArgumentParserUnitTests/DumpHelpGenerationTests.swift:17 | tp | class in DumpHelpGenerationTests.swift declares no deinit (`final class DumpHelpGenerationTests: XCTestCa`)
-ward:swift/required-deinit | swift-argument-parser/Tests/ArgumentParserUnitTests/ErrorMessageTests.swift:17 | tp | class in ErrorMessageTests.swift declares no deinit (`final class ErrorMessageTests: XCTestCase {}`)
 ward:swift/return-count | nuke/Demo/Helpers/Probe/DemoPipelineProbe.swift:257 | tp | nil, decoder and the counting wrapper make three returns in the delegate method
 ward:swift/return-count | nuke/Sources/Nuke/Decoding/AnimatedImageFrameDecoding.swift:126 | tp | nil guard, thumbnail frame and the draw fallback make three returns
 ward:swift/return-count | nuke/Sources/Nuke/Decoding/AssetType.swift:193 | tp | four returns (nil twice, type twice) in the ISO base media sniffing helper
@@ -2405,7 +2250,6 @@ ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/MDocM
 ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:955 | tp | a TODO: comment for an unimplemented macro is left in the source
 ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/String+Escaping.swift:19 | tp | a TODO: comment about the ASCII clause is left in the source
 ward:swift/trailing-closure | nuke/Tests/Helpers/FlipbookFixtures.swift:180 | tp | the AnimatedImageSource initializer ends with the makeFrameDecoder: closure inside the parentheses
-ward:swift/trailing-closure | nuke/Tests/NukeExtensionsTests/NukeExtensionsTestsHelpers.swift:63 | tp | loadImage ends with the completion: closure inside the parentheses
 ward:swift/trailing-closure | nuke/Tests/NukeTests/DataCacheTests.swift:873 | tp | the DataCache initializer's filenameGenerator: is its last parameter, so the closure can be trailing
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDelegateDataLoaderTests.swift:55 | tp | ImageRequest(id:data:) takes the closure as its first closure parameter, so it can be trailing; the return type picks the overload
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDiagnosticsTests.swift:343 | tp | ImageRequest(id:image:) takes the closure as its first closure parameter, so it can be trailing
@@ -2578,7 +2422,6 @@ ward:swift/discouraged-optional-boolean | swift-argument-parser/Sources/Argument
 ward:swift/discouraged-optional-collection | swift-argument-parser/Sources/ArgumentParser/Parsable Types/AsyncParsableCommand.swift:35 | tp | an optional collection is declared where an empty one could stand for no value; claim holds
 ward:swift/discouraged-optional-collection | swift-argument-parser/Sources/ArgumentParser/Parsable Types/ParsableArguments.swift:90 | tp | an optional collection is declared where an empty one could stand for no value; claim holds
 ward:swift/explicit-initialization | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/Flag.swift:446 | tp | Optional var initialized with `= nil`, which Swift does by default
-ward:swift/explicit-type-interface | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/NameSpecification.swift:173 | tp | local/property declared by inference; the rule asks for the type to be written out
 ward:swift/file-length | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/Argument.swift:44 | tp | Argument.swift runs 789 lines, past the 500-line limit
 ward:swift/function-default-parameter-at-end | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/ArgumentHelp.swift:53 | tp | a parameter with a default sits before one without a default; claim holds
 ward:swift/function-default-parameter-at-end | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/Flag.swift:242 | tp | name has a default and the required inversion parameter follows it in a public init
@@ -2716,10 +2559,28 @@ ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsi
 ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:92 | tp | the closure is the only argument of the enum case, written inside the parentheses
 ward:swift/trailing-closure | swift-argument-parser/Tests/ArgumentParserUnitTests/NameSpecificationTests.swift:137 | tp | `contains(where:)` takes a closure as its only argument; a trailing closure fits
 ward:swift/trailing-closure | swift-argument-parser/Tools/changelog-authors/ChangelogAuthors.swift:83 | tp | `map({ ... })` passes its only argument inside the parentheses
-ward:swift/trailing-closure | nuke/Tests/NukeExtensionsTests/ImageViewExtensionsTests.swift:131 | un | the labelled closure follows other arguments, and the library has an overload whose earlier closure parameter is defaulted, so whether a trailing closure binds to completion depends on overload resolution
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataFetchSchedulingTests.swift:172 | un | the initializer has a sibling overload that takes a closure under another label, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineLoadImageTaskTests.swift:437 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImageRequestContractTests.swift:305 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeThreadSafetyTests/CacheContentionTests.swift:153 | tp | the closure is the last parameter of the initializer, so a trailing closure fits
 ward:swift/trailing-closure | nuke/Tests/NukeUITests/LazyImageTests.swift:440 | tp | the labelled closure is the last parameter, so a trailing closure fits
-ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Utilities/Tree.swift:59 | tp | `sequence(first:next:)` takes the closure last; a trailing closure fits
+ward:swift/redundant-self | nuke/Sources/NukeExtensions/ImageViewExtensions.swift:102 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageView.swift:603 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:110 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:82 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:84 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Plugins/GenerateCommon/PackagePlugin+Helpers.swift:17 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Plugins/GenerateDoccReference/GenerateCommon/PackagePlugin+Helpers.swift:21 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Plugins/GenerateManual/GenerateCommon/PackagePlugin+Helpers.swift:17 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Completions/CompletionsGenerator.swift:142 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Completions/CompletionsGenerator.swift:215 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Usage/DumpHelpGenerator.swift:26 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Usage/HelpGenerator.swift:534 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Utilities/Platform.swift:316 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Utilities/SequenceExtensions.swift:17 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Utilities/StringExtensions.swift:156 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Sources/ArgumentParser/Utilities/StringExtensions.swift:180 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:106 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:68 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:80 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/GenerateDoccReference.swift:125 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it

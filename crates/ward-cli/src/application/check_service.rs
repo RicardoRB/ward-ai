@@ -5,7 +5,8 @@ use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, 
 use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
-use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::config::{CacheSettings, ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::finding::RuleCount;
 use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
 use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
@@ -21,6 +22,8 @@ pub struct CheckRunOptions {
     pub gates: Vec<String>,
     /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
     pub max_findings: Option<usize>,
+    /// `--rule`: list only the findings of these rule ids (and their counts); none lists all.
+    pub rules: Vec<String>,
     /// `--offline`: no network request.
     pub offline: bool,
     /// The files an agent edited: analysed even when they look minified, as `--path` names them.
@@ -28,6 +31,20 @@ pub struct CheckRunOptions {
     /// `--scope production`: the `ward` gate leaves the findings in test files out, and fails
     /// only on the rest.
     pub production_only: bool,
+    /// The `[cache]` table of the repository's `ward.toml`, which its members use too; none reads it
+    /// from the project the run is in.
+    pub cache: Option<CacheSettings>,
+}
+
+/// `selected` with the cache settings of the run in every check: the repository's own when a member
+/// is checked, else those of the file `selected` was read from.
+fn cached(mut selected: WardConfiguration, options: &CheckRunOptions) -> WardConfiguration {
+    if let Some(cache) = &options.cache {
+        selected.cache = cache.clone();
+    }
+    let cache = selected.cache.clone();
+    selected.checks.iter_mut().for_each(|check| check.analysis.cache = cache.clone());
+    selected
 }
 
 /// `selected` with `files` named in every check, relative to `root`.
@@ -45,8 +62,17 @@ fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf], productio
 }
 
 /// Caps the findings each gate lists; 0 lists all.
-fn limited(results: Vec<GateResult>, limit: usize) -> Vec<GateResult> {
-    results.into_iter().map(|result| GateResult { findings: result.findings.clone().with_limit(limit), ..result }).collect()
+fn limited(results: Vec<GateResult>, limit: usize, rules: &[String]) -> Vec<GateResult> {
+    log::debug!("event=report-limit limit={limit} rules={}", rules.len());
+    let keep = |count: &RuleCount| rules.is_empty() || rules.contains(&count.rule);
+    results
+        .into_iter()
+        .map(|result| GateResult {
+            findings: result.findings.clone().only_rules(rules).with_limit(limit),
+            rules: result.rules.iter().filter(|count| keep(count)).cloned().collect(),
+            ..result
+        })
+        .collect()
 }
 
 const NOT_AFFECTED: &str = "Not affected by the edited files";
@@ -128,6 +154,7 @@ impl CheckService {
             return self.check_partial(start, &[], options, progress);
         }
         let project = self.detect(start)?;
+        let options = &self.with_repository_cache(&project, options);
         let own = self.check_own(&project, options, progress)?;
         let mut nested = Vec::new();
         for directory in self.member_directories(&project) {
@@ -143,15 +170,22 @@ impl CheckService {
         Ok(member_checks::merge(own, nested))
     }
 
+    /// `options` with the `[cache]` table of the repository the run started in, so that its
+    /// members, which read their own `ward.toml`, use the same cache folder.
+    fn with_repository_cache(&self, project: &Project, options: &CheckRunOptions) -> CheckRunOptions {
+        let cache = options.cache.clone().or_else(|| self.reader.read(&project.root.join(FILE_NAME)).ok().map(|read| read.cache));
+        CheckRunOptions { cache, ..options.clone() }
+    }
+
     fn check_own(&self, project: &Project, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project.clone(), Vec::new()));
         };
-        let selected = naming(selected, &project.root, &options.named, options.production_only);
+        let selected = cached(naming(selected, &project.root, &options.named, options.production_only), options);
         self.verify(project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(project, &gates, options.fail_fast, progress);
-        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings))))
+        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules)))
     }
 
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
@@ -165,6 +199,7 @@ impl CheckService {
     ) -> Result<CheckReport, WardError> {
         self.mode.use_offline(options.offline);
         let project = self.detect(start)?;
+        let options = &self.with_repository_cache(&project, options);
         let directories = self.member_directories(&project);
         if directories.is_empty() {
             return self.partial_of(&project, paths, options, progress);
@@ -202,11 +237,11 @@ impl CheckService {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
         let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
-        let selected = naming(selected, &project.root, &named, options.production_only);
+        let selected = cached(naming(selected, &project.root, &named, options.production_only), options);
         self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
-        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
+        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules);
         Ok(scoped(CheckReport::new(project, results), &plan, paths))
     }
 
@@ -222,6 +257,7 @@ impl CheckService {
         let executed = WardConfiguration {
             checks: selected.checks.iter().filter(|check| !skipped(check, plan)).map(|check| narrowed(check, plan)).collect(),
             max_findings: selected.max_findings,
+            cache: selected.cache.clone(),
         };
         let focus: Vec<(String, Vec<String>)> =
             plan.gates.iter().filter(|gate| !gate.focus.is_empty()).map(|gate| (gate.gate.clone(), gate.focus.clone())).collect();
@@ -255,6 +291,9 @@ fn narrowed(check: &GateConfiguration, plan: &PartialCheckPlan) -> GateConfigura
         return check.clone();
     }
     let base = check.partial.as_ref().filter(|partial| !partial.command.is_empty()).map_or(&check.command, |partial| &partial.command);
+    if base.is_empty() && crate::domain::node_tools::TYPES.contains(&check.gate_type.as_str()) {
+        return check.clone();
+    }
     GateConfiguration { command: base.iter().chain(&gate.args).cloned().collect(), ..check.clone() }
 }
 
@@ -306,7 +345,7 @@ mod tests {
             assumptions: Vec::new(),
         };
         let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };
-        let listed = |limit: usize| limited(vec![gate.clone()], limit)[0].findings.visible(SeverityThreshold::Info).items.len();
+        let listed = |limit: usize| limited(vec![gate.clone()], limit, &[])[0].findings.visible(SeverityThreshold::Info).items.len();
         assert_eq!((listed(2), listed(0)), (2, 3));
     }
 
@@ -410,7 +449,7 @@ mod tests {
         let commands = Rc::new(RefCell::new(Vec::new()));
         let focus = Rc::new(RefCell::new(Vec::new()));
         let factory = GateFactory::new(Rc::new(Commands(Rc::clone(&commands))), Box::new(Focused(Rc::clone(&focus))));
-        let configuration = WardConfiguration { checks, max_findings: 50 };
+        let configuration = WardConfiguration { checks, max_findings: 50, cache: Default::default() };
         let service = CheckService::new(Box::new(Inspect(found)), Box::new(Fixed(configuration)), factory, Box::new(Everything));
         Setup { service, commands, focus }
     }

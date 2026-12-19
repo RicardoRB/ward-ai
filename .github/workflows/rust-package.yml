@@ -102,6 +102,8 @@ jobs:
         env:
           # A static CRT keeps ward.exe free of the Visual C++ redistributable.
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+          # Names the build in the analysis cache key, so a runner that installs this binary reads a shared cache (#1285).
+          WARD_BUILD_ID: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [ "${{ matrix.zig }}" = true ]; then

@@ -7,7 +7,7 @@ final class Branchy {
       return 2;
     }
     for (int i = 0; i < n; i++) {
-      if (i > 3 && i < 9 || i == 12) {
+      if ((i > 3 && i < 9) || i == 12) {
         n++;
       }
     }

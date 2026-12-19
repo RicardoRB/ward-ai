@@ -18,3 +18,4 @@ regex = "1"
 ward-analysis-engine = { path = "../ward-analysis-engine", features = ["verify-shared"] }
 toml = "1"
 ward-frontend = { path = "../ward-frontend" }
+ward-native-gates = { path = "../ward-native-gates" }

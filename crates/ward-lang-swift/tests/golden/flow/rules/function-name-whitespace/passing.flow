@@ -10,19 +10,26 @@ B1 [exit]
 graph ==(2)
 B0 [expression@3] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == S#==(2)
 graph S#==(2)
 B0 [expression@4] -> B1
   p:l p:r
+  s:param l @#parameter(0)
+  s:param r @#parameter(0)
 B1 [exit]
 == !(1)
 graph !(1)
 B0 [expression@5] -> B1
   p:x r:x
+  s:param x @#parameter(0)
 B1 [exit]
 == <=>(2)
 graph <=>(2)
 B0 [expression@6] -> B1
   p:l p:r
+  s:param l @#parameter(0)
+  s:param r @#parameter(0)
 B1 [exit]

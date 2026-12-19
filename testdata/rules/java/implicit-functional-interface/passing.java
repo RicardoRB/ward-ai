@@ -7,8 +7,10 @@ interface Named extends Runnable {
   void name();
 }
 
-interface Factories {
-  @Deprecated
+final class Factories {
+  private Factories() {}
+
+  /* default */ @Deprecated
   static Greeter greeter() {
     return () -> {};
   }

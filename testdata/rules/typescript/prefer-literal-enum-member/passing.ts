@@ -1,7 +1,7 @@
 export enum Mode {
   Read = 'read',
-  Edit = -1,
-  Count = 2,
+  Edit = 'edit',
+  Count = 'count',
 }
 // Write = 1 + 1,
 const quoted1032 = "Write = 1 + 1,";

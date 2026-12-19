@@ -4,6 +4,7 @@ class Cache(private val used: Int, other: Int) {
     private val limit = 10
     private val shown = 1
     @Inject private val injected = 2
+    /** Visible. */
     val visible = 3
     private val serialVersionUID = 1L
 
@@ -12,5 +13,6 @@ class Cache(private val used: Int, other: Int) {
     fun show() = "value $shown"
 }
 
+/** The text. */
 val text = "private val unused = 1"
 // private val unused = 1

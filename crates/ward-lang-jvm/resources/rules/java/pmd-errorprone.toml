@@ -965,7 +965,7 @@ presets = ["standard", "strict"]
 options.ignore-magic-numbers = { type = "string-list" }
 body = '''
 check = "if-literal"
-ignore-magic-numbers = ["-1", "0"]
+ignore-magic-numbers = ["-1", "0", "1"]
 message = "literal '{value}' in an if condition; name it as a constant"
 '''
 

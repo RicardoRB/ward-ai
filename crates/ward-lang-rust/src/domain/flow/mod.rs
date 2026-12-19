@@ -4,18 +4,20 @@
 mod accesses;
 mod body;
 mod build_scripts;
+mod params;
 mod sites;
 
 use super::scopes::scopes_of;
 use crate::domain::trees::{all, child, children, find, name, text};
 use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
 use body::BodyLowering;
+use params::{Handler, is_routed, parameter_sites};
 use sites::{RustFlowSites, locals};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, SourceUnit, Span,
+    AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, FlowSite, SourceUnit, Span,
     SyntaxNode,
 };
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
@@ -59,6 +61,8 @@ impl ControlFlowLowering for RustControlFlow {
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
             build_script: build_scripts::is_build_script(unit.path()),
+            web_file: uses_web_framework(tree),
+            routed: false,
             result: ControlFlowResult {
                 graphs: Vec::new(),
                 failures: Vec::new(),
@@ -67,6 +71,12 @@ impl ControlFlowLowering for RustControlFlow {
         collector.visit(tree, "");
         collector.result
     }
+}
+
+/// Whether the file names axum or actix-web, so a text or byte parameter of an async function is a body.
+fn uses_web_framework(tree: &SyntaxNode) -> bool {
+    let written = text(tree);
+    written.contains("axum::") || written.contains("actix_web::")
 }
 
 /// The functions of the file declared to return `!`.
@@ -84,11 +94,16 @@ struct Collector<'a> {
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,
     build_script: bool,
+    web_file: bool,
+    routed: bool,
     result: ControlFlowResult,
 }
 
 impl Collector<'_> {
     fn visit(&mut self, node: &SyntaxNode, owner: &str) {
+        if node.kind == "item" {
+            self.routed = is_routed(node);
+        }
         if node.kind == "function_" {
             self.function(node, owner);
         } else if DEFERRED.contains(&node.kind.as_str()) {
@@ -106,7 +121,9 @@ impl Collector<'_> {
         let params = child(node, "functionParameters");
         let arity = params.map_or(0, |p| children(p, "functionParam").count());
         let graph = format!("{}{}({arity})", prefix(owner), name(identifier));
-        self.lower(&graph, params, body, node.span);
+        let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
+        let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
+        self.lower(&graph, params, body, node.span, parameter_sites(params, handler));
     }
 
     fn deferred(&mut self, node: &SyntaxNode, owner: &str) {
@@ -119,10 +136,10 @@ impl Collector<'_> {
             return;
         };
         let graph = format!("{}closure@{}(0)", prefix(owner), node.span.start_offset());
-        self.lower(&graph, child(node, "closureParameters"), body, node.span);
+        self.lower(&graph, child(node, "closureParameters"), body, node.span, Vec::new());
     }
 
-    fn lower(&mut self, graph: &str, params: Option<&SyntaxNode>, body: &SyntaxNode, span: Span) {
+    fn lower(&mut self, graph: &str, params: Option<&SyntaxNode>, body: &SyntaxNode, span: Span, marks: Vec<FlowSite>) {
         let lowered: Lowered = Lowered::default();
         let accesses = RustAccesses {
             references: Rc::clone(&self.references),
@@ -142,7 +159,7 @@ impl Collector<'_> {
             never: &self.never,
         };
         let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
-        match lowering.lower(graph, entry, body, span) {
+        match lowering.lower(graph, entry, marks, body, span) {
             Ok(found) => self.result.graphs.push(found),
             Err(error) => self.result.failures.extend(AnalysisFinding::new(
                 FindingDetail {

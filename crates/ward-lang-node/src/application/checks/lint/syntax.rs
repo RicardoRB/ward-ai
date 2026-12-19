@@ -2,10 +2,11 @@
 
 use super::message_only;
 use crate::domain::checks::lint::{
-    BanTsCommentCheck, DeclarationMergingCheck, DuplicateConstituentsCheck,
+    BanTsCommentCheck, DeclarationMergingCheck, EmptySourceCheck, DuplicateConstituentsCheck,
     DuplicateEnumValuesCheck, ExtraNonNullAssertionCheck, MisusedNewCheck, NoExplicitAnyCheck,
     NoNamespaceCheck, NonNullOptionalChainCheck, PreferAsConstCheck, RedundantConstituentsCheck,
-    ThisAliasCheck, TripleSlashReferenceCheck,
+    ThisAliasCheck, TripleSlashReferenceCheck, MisleadingReturnTypeCheck, PromiseFunctionAsyncCheck,
+    ReadonlyParameterTypesCheck, UnnecessaryTypeArgumentsCheck, UnnecessaryTypeParametersCheck,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -98,6 +99,26 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             message_only(NonNullOptionalChainCheck::new),
         ),
         (
+            "node-no-unnecessary-type-parameters".to_owned(),
+            message_only(UnnecessaryTypeParametersCheck::new),
+        ),
+        (
+            "node-no-unnecessary-type-arguments".to_owned(),
+            message_only(UnnecessaryTypeArgumentsCheck::new),
+        ),
+        (
+            "node-promise-function-async".to_owned(),
+            message_only(PromiseFunctionAsyncCheck::new),
+        ),
+        (
+            "node-no-misleading-return-type".to_owned(),
+            message_only(MisleadingReturnTypeCheck::new),
+        ),
+        (
+            "node-prefer-readonly-parameter-types".to_owned(),
+            message_only(ReadonlyParameterTypesCheck::new),
+        ),
+        (
             "node-prefer-as-const".to_owned(),
             message_only(PreferAsConstCheck::new),
         ),
@@ -133,6 +154,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-ban-ts-comment".to_owned(),
             CheckFactory::new(ban_ts_comment),
+        ),
+        (
+            "node-empty-source".to_owned(),
+            message_only(EmptySourceCheck::new),
         ),
         (
             "node-triple-slash-reference".to_owned(),

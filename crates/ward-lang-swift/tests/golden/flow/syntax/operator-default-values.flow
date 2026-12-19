@@ -2,11 +2,14 @@
 graph combine(1)
 B0 [expression@2] -> B1
   p:c r:c
+  s:param c @#parameter(0)
   s:call c(2)
 B1 [exit]
 == reduce(2)
 graph reduce(2)
 B0 [expression@6] -> B1
   p:step p:start r:step r:start
+  s:param step @#parameter(0)
+  s:param start @#parameter(0)
   s:call step(2)
 B1 [exit]

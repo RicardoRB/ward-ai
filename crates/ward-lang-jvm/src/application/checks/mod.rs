@@ -4,6 +4,8 @@ mod bugs;
 mod bugs_declared;
 mod companions;
 mod compat;
+mod configured;
+mod configured_text;
 mod contracts;
 mod declaration_rules;
 mod declared_state;
@@ -14,6 +16,7 @@ mod member_rules;
 pub mod kotlin_taint;
 mod leftovers;
 mod misc;
+mod modern_java;
 mod modifiers;
 mod modules;
 mod nullness;
@@ -23,6 +26,7 @@ mod singles;
 mod source_style;
 mod statements;
 mod style;
+mod symbols;
 mod targets;
 pub mod taint;
 mod typed;
@@ -60,14 +64,18 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(member_rules::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());
+        all.extend(configured::checks());
+        all.extend(configured_text::checks());
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());
         all.extend(style::checks());
+        all.extend(symbols::checks());
         all.extend(bugs::checks());
         all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
         all.extend(source_style::checks());
+        all.extend(modern_java::checks());
         all
     }
 }

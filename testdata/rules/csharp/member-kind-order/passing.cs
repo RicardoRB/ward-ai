@@ -1,13 +1,17 @@
 public class A
 {
+    private const string Text = "public void Late() { }";
     private const int K = 1;
     private int field;
-    private string text = "public void Late() { }";
     public A() { }
-    ~A() { }
+    ~A() { field = 0; }
     public delegate void D();
     public event System.EventHandler E;
-    public enum En { One }
+    public enum En
+    {
+        /// <summary>The first value.</summary>
+        One
+    }
     public interface I { }
     public int P { get; set; }
     public int this[int i] => i;

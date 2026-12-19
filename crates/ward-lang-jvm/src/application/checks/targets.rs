@@ -1,6 +1,15 @@
 //! The factories of the checks that judge calls by their resolved targets and argument types.
 use super::typed::plain;
+use crate::domain::checks::call_match;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
+use crate::domain::checks::assert_types;
+use crate::domain::checks::function_checks as functions;
+use crate::domain::checks::generated_types as generated;
+use crate::domain::checks::instance_checks as instances;
+use crate::domain::checks::long_conversion;
+use crate::domain::checks::overload_clash;
+use crate::domain::checks::value_type_checks as values;
+use crate::domain::checks::method_override;
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
 use crate::domain::checks::equals_checks as equals;
 use crate::domain::checks::expression_checks as expr;
@@ -31,6 +40,12 @@ pub(super) fn hits(need: fn() -> FactNeed, build: fn() -> TypedHitFind) -> Check
 }
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    let mut all = typed_value_checks();
+    all.extend(base_checks());
+    all
+}
+
+fn base_checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
             "format-string-annotation".to_owned(),
@@ -58,6 +73,95 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "parameter-string-comparison".to_owned(),
             spans(facts::string_comparison_need, facts::parameter_string_comparison),
+        ),
+        (
+            "varargs-override-mismatch".to_owned(),
+            spans(method_override::need, method_override::varargs_mismatch),
+        ),
+        (
+            "incompatible-assert-arguments".to_owned(),
+            CheckFactory::new(incompatible_assert_arguments),
+        ),
+        (
+            "truth-incompatible-type".to_owned(),
+            CheckFactory::new(truth_incompatible),
+        ),
+        (
+            "ignored-pure-getter".to_owned(),
+            spans(generated::need, generated::ignored_pure_getter),
+        ),
+        (
+            "lite-proto-to-string".to_owned(),
+            spans(generated::need, generated::lite_proto_to_string),
+        ),
+        (
+            "lite-enum-value-of".to_owned(),
+            spans(generated::need, generated::lite_enum_value_of),
+        ),
+        (
+            "functional-interface-clash".to_owned(),
+            spans(overload_clash::need, overload_clash::functional_interface_clash),
+        ),
+        (
+            "unsuitable-hash-key".to_owned(),
+            CheckFactory::new(unsuitable_hash_key),
+        ),
+    ])
+}
+
+fn typed_value_checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        (
+            "boxing-comparator".to_owned(),
+            spans(functions::need, functions::boxing_comparator),
+        ),
+        (
+            "mock-illegal-throws".to_owned(),
+            spans(functions::need, functions::mock_illegal_throws),
+        ),
+        (
+            "bad-instanceof".to_owned(),
+            spans(instances::need, instances::bad_instanceof),
+        ),
+        (
+            "nested-instance-of".to_owned(),
+            spans(instances::need, instances::nested_instance_of),
+        ),
+        (
+            "instance-of-cast-wrong-type".to_owned(),
+            spans(instances::need, instances::cast_wrong_type),
+        ),
+        (
+            "zero-bit-mask".to_owned(),
+            spans(values::constant_need, values::zero_mask),
+        ),
+        (
+            "int-argument-to-float".to_owned(),
+            spans(long_conversion::int_need, long_conversion::int_widened_to_float),
+        ),
+        (
+            "list-remove-ambiguous".to_owned(),
+            spans(values::call_need, values::list_remove_ambiguous),
+        ),
+        (
+            "explicit-boxing".to_owned(),
+            spans(values::boxing_need, values::explicit_boxing),
+        ),
+        (
+            "enum-if-chain".to_owned(),
+            spans(values::enum_need, values::enum_if_chain),
+        ),
+        (
+            "redundant-method-reference".to_owned(),
+            spans(values::call_need, values::redundant_method_reference),
+        ),
+        (
+            "default-to-string".to_owned(),
+            spans(values::call_need, values::default_to_string),
+        ),
+        (
+            "long-argument-conversion".to_owned(),
+            CheckFactory::new(long_argument_conversion),
         ),
         (
             "ignored-result".to_owned(),
@@ -93,6 +197,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         ("casted-argument".to_owned(), CheckFactory::new(casted_argument)),
         (
+            "narrowed-read".to_owned(),
+            spans(call_match::need, expr::narrowed_read),
+        ),
+        (
             "pattern-variable-assignment".to_owned(),
             plain(expr::pattern_variable_assignment),
         ),
@@ -126,5 +234,41 @@ fn casted_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.required("message")?,
         expr::type_need(),
         expr::casted_argument(rule),
+    ))))
+}
+
+fn long_argument_conversion(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        long_conversion::long_need(),
+        long_conversion::long_widened_to(body.required("to")?),
+    ))))
+}
+
+fn incompatible_assert_arguments(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        assert_types::need(),
+        assert_types::incompatible_arguments(body.strings("declaring-types")?, body.strings("names")?),
+    ))))
+}
+
+fn truth_incompatible(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        assert_types::need(),
+        assert_types::truth_incompatible(
+            body.strings("declaring-types")?,
+            body.strings("equality-names")?,
+            body.strings("element-names")?,
+        ),
+    ))))
+}
+
+fn unsuitable_hash_key(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        values::hash_key_need(),
+        values::unsuitable_hash_key(body.optional_strings("types")?),
     ))))
 }

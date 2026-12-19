@@ -8,10 +8,13 @@ mod layout;
 mod lint;
 mod literals;
 mod project;
+mod restricted;
 mod scoped;
 mod statements;
 mod style;
+mod symbols;
 mod typescript_members;
+mod vue;
 pub mod taint;
 
 use std::collections::BTreeMap;
@@ -35,11 +38,14 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(eslint::checks());
         all.extend(flow::checks());
         all.extend(project::checks());
+        all.extend(restricted::checks());
         all.extend(literals::checks());
         all.extend(scoped::checks());
         all.extend(style::checks());
+        all.extend(symbols::checks());
         all.extend(layout::checks());
         all.extend(typescript_members::checks());
+        all.extend(vue::checks());
         all
     }
 }

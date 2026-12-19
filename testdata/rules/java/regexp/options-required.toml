@@ -1,0 +1,2 @@
+format = "Copyright \\d{4}"
+illegal-pattern = false

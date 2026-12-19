@@ -1,0 +1,302 @@
+# Java rules that read the methods, fields and exception facts of one class: members that disagree with each other,
+# names a class uses, and checked exceptions a block can or cannot throw.
+
+[[rules]]
+id = "ward:java/inconsistent-hash-code"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "inconsistent-hash-code"
+message = "hashCode uses the field {value}, which equals does not compare; objects that are equal can then return different hash codes"
+'''
+
+[[rules]]
+id = "ward:java/inconsistent-overloads"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "inconsistent-overloads"
+message = "this overload takes parameters it shares with an earlier overload in another position or order; keep shared parameters in the same order and place"
+'''
+
+[[rules]]
+id = "ward:java/unsynchronized-overrides-synchronized"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsynchronized-overrides-synchronized"
+message = "this method overrides a synchronized method of a class in this file without being synchronized, so callers lose the locking the parent promised"
+'''
+
+[[rules]]
+id = "ward:java/overriding-method-inconsistent-argument-names-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "overriding-method-inconsistent-argument-names"
+message = "this override gives its parameters the names of the overridden method in another order, which makes calls through either type read wrongly; keep the names in the same positions"
+'''
+
+[[rules]]
+id = "ward:java/redundant-throws"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "redundant-throws"
+message = "this exception is already covered by another type of the same throws clause, either listed twice or a subtype of it; remove it"
+'''
+
+[[rules]]
+id = "ward:java/exposed-private-type"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "exposed-private-type"
+message = "a private nested type appears in the signature of a member that is not private, so code outside the file cannot use the member; widen the type or make the member private"
+'''
+
+[[rules]]
+id = "ward:java/ambiguous-method-reference"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "ambiguous-method-reference"
+message = "this static method takes the class as its first parameter and an instance method of the class has the other parameters, so a method reference to the name is ambiguous; rename one of them"
+'''
+
+[[rules]]
+id = "ward:java/method-can-be-static"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "method-can-be-static"
+message = "this private method never uses the instance of its class; make it static"
+'''
+
+[[rules]]
+id = "ward:java/field-can-be-local"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "field-can-be-local"
+message = "every method that uses this field assigns it first, so it holds no state between calls; use a local variable"
+'''
+
+[[rules]]
+id = "ward:java/initialize-inline"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "initialize-inline"
+message = "this variable is declared without a value and assigned in the next statement; give it the value in the declaration"
+'''
+
+[[rules]]
+id = "ward:java/immutable-set-for-contains"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "immutable-set-for-contains"
+message = "this list is only asked whether it contains values; keep it as an ImmutableSet"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-method-invoked"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "j-unit-method-invoked"
+message = "this calls a test method as a plain method; only the test runner should run it, so move the shared code into a helper"
+'''
+
+[[rules]]
+id = "ward:java/argument-selection-defect-checker"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "argument-selection-defect-checker"
+message = "these two arguments are named after each other's parameters, so they are probably in the wrong order"
+'''
+
+[[rules]]
+id = "ward:java/cannot-mock-method"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "cannot-mock-method"
+message = "Mockito cannot intercept a final or static method, so this stubbing or verification does not reach it; mock a non-final method or use a static mock"
+'''
+
+[[rules]]
+id = "ward:java/catching-unchecked"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "catching-unchecked"
+message = "this catches Exception, but the try block throws no checked exception; catch RuntimeException or a more specific type"
+'''
+
+[[rules]]
+id = "ward:java/checked-exception-not-thrown"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "checked-exception-not-thrown"
+message = "this method cannot be overridden and its body throws no such checked exception, yet callers must handle it; remove it from the throws clause"
+'''
+
+[[rules]]
+id = "ward:java/almost-exhaustive-test-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "almost-exhaustive-test-parameter"
+message = "this @TestParameter list names every value of the enum but one; a bare @TestParameter with an assumption that skips the value keeps new values tested"
+'''
+
+[[rules]]
+id = "ward:java/boolean-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "boolean-parameter"
+message = "this boolean literal has no parameter comment; write /* name= */ before it or pass a named constant"
+'''
+
+[[rules]]
+id = "ward:java/can-ignore-return-value-suggester"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "can-ignore-return-value-suggester"
+message = "this method returns this or one of its parameters on every path; mark it @CanIgnoreReturnValue so callers may ignore the result"
+'''
+
+[[rules]]
+id = "ward:java/do-not-mock-auto-value"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "do-not-mock-auto-value"
+message = "this mocks a class marked @AutoValue; build a real instance with its factory or builder"
+'''
+
+[[rules]]
+id = "ward:java/cannot-mock-final-class"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "cannot-mock-final-class"
+message = "this mocks a final class, which Mockito cannot do without an inline mock maker; mock an interface or drop final"
+'''
+
+[[rules]]
+id = "ward:java/direct-invocation-on-mock"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "direct-invocation-on-mock"
+message = "this calls a method on a mock as a statement of its own; verify the call with verify(...) or remove it"
+'''
+
+[[rules]]
+id = "ward:java/wakelock-released-dangerously"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "wakelock-released-dangerously"
+message = "release() on a wake lock acquired with a timeout can throw when the timeout already released it; catch RuntimeException around it or disable reference counting"
+'''
+
+[[rules]]
+id = "ward:java/strongly-type-time"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "strongly-type-time"
+message = "this constant is only passed to a Duration factory; declare it as a Duration so the unit is part of the type"
+'''
+
+[[rules]]
+id = "ward:java/unsafe-finalization"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsafe-finalization"
+message = "this passes a field of the object to a static native method while finalize can already run; make the method non-static, pass the object, or call Reference.reachabilityFence(this) in a finally block"
+'''

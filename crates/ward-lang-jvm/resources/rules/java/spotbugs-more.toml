@@ -1,0 +1,62 @@
+# Java rules for the SpotBugs patterns on array stores, abstract redeclarations, widened overrides
+# and patterns compiled by a method that a loop calls, and the Checkstyle rule on bare field names.
+
+[[rules]]
+id = "ward:java/caa-covariant-array-element-store"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "covariant-array-store"
+message = "this stores a value into an Object[] that holds an array of {value}; a value of another class fails at run time with ArrayStoreException"
+'''
+
+[[rules]]
+id = "ward:java/iil-pattern-compile-in-loop-indirect"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "pattern-compile-in-loop-indirect"
+message = "the loop calls {value}, which compiles the same regular expression on every call; compile it once into a constant"
+'''
+
+[[rules]]
+id = "ward:java/usm-useless-abstract-method"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "useless-abstract-method"
+message = "this abstract method repeats a method that an interface of the class already declares; remove it"
+'''
+
+[[rules]]
+id = "ward:java/iaom-do-not-increase-method-accessibility"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = []
+body = '''
+check = "widened-override"
+message = "this method is more accessible than the method it overrides, so a subclass can offer wider access than the superclass meant"
+'''
+
+[[rules]]
+id = "ward:java/require-this"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "require-this"
+message = "{value} is a parameter and a field; this assignment changes the parameter, so write this.{value} to assign the field"
+'''

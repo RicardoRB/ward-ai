@@ -8,4 +8,4 @@ _quoted = 'import subprocess'
 
 import subprocess
 
-subprocess.Popen(["tar", "-xf", archive], stdout=None)
+subprocess.Popen(["/usr/bin/tar", "-xf", archive], stdout=None)

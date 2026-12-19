@@ -2,6 +2,8 @@
 graph work(2)
 B0 [declaration@2, declaration@3] -> B2
   p:path p:items w:total r:items r:items w:first w:second
+  s:param path @#parameter(0)
+  s:param items @#parameter(0)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [for_header@4, expression@5] -> B2

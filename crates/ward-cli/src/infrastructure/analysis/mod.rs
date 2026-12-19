@@ -46,7 +46,7 @@ mod xcode_test_gate;
 
 pub use api_compat_gates::ApiCompatNativeGates;
 pub use core_gates::{into_result, CoreNativeGates};
-pub use coverage_gates::CoverageNativeGates;
+pub use coverage_gates::{CoverageNativeGates, ProjectSources};
 pub use csharp_dependencies::CSharpDependencyAdapters;
 pub use dependency_gates::{DependencyNativeGates, Locations};
 pub use documents::NativeDocuments;
@@ -64,7 +64,7 @@ pub use rust_dependencies::RustDependencyAdapters;
 pub use prompt_scans::NativePromptScans;
 pub use bundled_languages::bundled_toolkit;
 pub use rule_catalog::bundled_catalog;
-pub use rule_files::FileSystemRuleConfigurations;
+pub use rule_files::{FileSystemRuleConfigurations, RuleFileFormatExclusions};
 pub use rule_selection_file::FileRuleSelection;
 pub use sources::FileSystemSourceUnits;
 pub use unavailable::UnavailableNativeGates;

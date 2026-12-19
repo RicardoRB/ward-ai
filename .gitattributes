@@ -15,3 +15,5 @@ testdata/rules/kotlin/line-ending/violating.kt -text
 testdata/rules/typescript/line-ending/violating.ts -text
 testdata/rules/javascript/line-ending/violating.js -text
 testdata/rules/python/line-ending/violating.py -text
+# The line-ending fixtures hold CR and CRLF line ends on purpose.
+testdata/rules/java/line-ending/*.java -text

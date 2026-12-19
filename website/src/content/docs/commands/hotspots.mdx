@@ -1,0 +1,71 @@
+---
+title: hotspots
+description: Rank the files by how often they change times how complex they are.
+---
+
+`ward hotspots` names the files that are both complex and changed most often. No per-file rule can
+show this, because change frequency lives in the Git history, not in the code. A file scores the
+number of commits that changed it in the period times its total complexity, the sum of the
+cyclomatic complexity that Ward computes for each function (the same measure as the `crap` gate).
+
+```sh
+ward hotspots [--since <period>] [--top <n>] [--format text|json] [-C <dir>]
+```
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--since <period>` | Count only the commits of the period: `1y`, `6m`, `2w`, `90d` or a date as `YYYY-MM-DD`. Default `1y`. |
+| `--top <n>` | List at most `n` files. Default `10`. |
+| `--format text\|json` | `json` writes only the JSON document to stdout. Default `text`. |
+| `-C`, `--directory <dir>` | Run as if Ward were started in `<dir>`. Commits and files are those of that folder. |
+
+## What is listed
+
+For each file: the commits of the period that changed it, its total complexity, the score, and its
+most complex functions (up to three) with their line.
+
+```text
+Hotspots since 1y (212 commits in the period)
+
+ 1. src/billing/invoice.rs
+    commits 31  complexity 96  score 2976
+      line 140  complexity 22
+      line 301  complexity 17
+```
+
+A file is left out when Ward does not analyse its language, when it is generated or vendored, or
+when it no longer exists at `HEAD`. A file that was renamed is counted under its current path, with
+the commits it had under its old names. A merge commit adds nothing, as Git shows no changes for it.
+
+## JSON
+
+```json
+{
+  "since": "1y",
+  "commits": 212,
+  "hotspots": [
+    { "path": "src/billing/invoice.rs", "commits": 31, "complexity": 96, "score": 2976,
+      "functions": [{ "line": 140, "complexity": 22 }] }
+  ]
+}
+```
+
+When the command cannot run, the document is `{ "status": "ERROR", "error": "<reason>" }`.
+
+## No history
+
+Ward lists nothing when it cannot read the history, instead of listing complexity alone. It says
+why and exits with `2`:
+
+- the folder is not inside a Git repository;
+- the repository is a shallow clone, whose history stops early (run `git fetch --unshallow`);
+- `git` cannot run, or the repository has no commit.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | The ranking was written, even when it is empty. |
+| `2` | Ward could not run: no usable Git history, or a bad `--since`, `--top` or `--format`. |

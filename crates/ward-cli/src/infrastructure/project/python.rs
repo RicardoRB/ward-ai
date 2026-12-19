@@ -93,7 +93,18 @@ fn roots_of(root: &Path, dir: &Path, table: &Table) -> Vec<String> {
         return packages.iter().map(|from| relative_root(root, &dir.join(from))).collect();
     }
     let src = dir.join("src");
-    vec![relative_root(root, if src.is_dir() { &src } else { dir })]
+    vec![relative_root(root, if holds_python(&src, 0) { &src } else { dir })]
+}
+
+/// Whether `dir` holds a Python file: a `src/` of Java or Kotlin sources is not a Python source root.
+fn holds_python(dir: &Path, depth: usize) -> bool {
+    if depth >= MEMBER_DEPTH {
+        return false;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    entries.flatten().map(|entry| entry.path()).any(|path| if path.is_dir() { holds_python(&path, depth + 1) } else { path.extension().is_some_and(|extension| extension == "py") })
 }
 
 fn relative_root(root: &Path, dir: &Path) -> String {
@@ -358,6 +369,8 @@ mod tests {
     fn the_source_roots_are_poetry_packages_then_src_then_the_project_directory() {
         assert_eq!(roots("roots-plain", &[("pyproject.toml", "")]), [""]);
         assert_eq!(roots("roots-src", &[("pyproject.toml", ""), ("src/app/__init__.py", "")]), ["src/"]);
+        // A src/ of Java sources is not a Python root: the modules at the project directory resolve.
+        assert_eq!(roots("roots-java-src", &[("pyproject.toml", ""), ("src/app/A.java", "")]), [""]);
         let poetry = "[tool.poetry]\npackages = [{ include = \"app\", from = \"lib\" }, { include = \"b\" }]\n";
         assert_eq!(roots("roots-poetry", &[("pyproject.toml", poetry)]), ["", "lib/"]);
     }

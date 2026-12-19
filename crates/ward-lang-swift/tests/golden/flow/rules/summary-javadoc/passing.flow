@@ -6,4 +6,5 @@ B1 [exit]
 graph map(1)
 B0 [expression@15] -> B1
   p:range r:range
+  s:param range @#parameter(0)
 B1 [exit]

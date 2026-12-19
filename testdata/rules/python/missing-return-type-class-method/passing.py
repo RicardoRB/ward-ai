@@ -7,7 +7,8 @@ class Shape:
     def helper():
         return 1
 
-    def method(self):
+    def method(self) -> int:
+        """Method."""
         return 1
 
 

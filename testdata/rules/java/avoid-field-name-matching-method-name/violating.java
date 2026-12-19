@@ -3,7 +3,7 @@ class Counter {
   private int size;
 
   int count() {
-    return count;
+    return count + 1;
   }
 
   int Size() {

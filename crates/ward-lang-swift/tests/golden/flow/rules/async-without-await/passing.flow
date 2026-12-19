@@ -15,11 +15,15 @@ B1 [exit]
 graph Store#save(2)
 B0 [entry] -> B1
   p:value p:target
+  s:param value @#parameter(0)
+  s:param target @#parameter(0)
 B1 [exit]
 == Session#urlSession(3)
 graph Session#urlSession(3)
 B0 [expression@19] -> B1
   p:session p:dataTask p:response
+  s:param session @#parameter(0)
+  s:param dataTask @#parameter(0)
 B1 [exit]
 == OpenThing#perform(0)
 graph OpenThing#perform(0)

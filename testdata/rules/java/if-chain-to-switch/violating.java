@@ -1,0 +1,24 @@
+class Chains {
+  String code(int n) {
+    if (n == 1) {
+      return "one";
+    } else if (n == 2) {
+      return "two";
+    } else if (n == 3) {
+      return "three";
+    }
+    return "many";
+  }
+
+  String name(String s) {
+    if (s.equals("a")) {
+      return "A";
+    } else if ("b".equals(s)) {
+      return "B";
+    } else if (s.equals("c")) {
+      return "C";
+    } else {
+      return "?";
+    }
+  }
+}

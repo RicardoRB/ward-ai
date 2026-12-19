@@ -10,7 +10,7 @@ static LOG: StderrLog = StderrLog;
 
 impl log::Log for StderrLog {
     fn enabled(&self, metadata: &log::Metadata) -> bool {
-        metadata.level() <= log::max_level()
+        shown(metadata.level(), metadata.target())
     }
 
     fn log(&self, record: &log::Record) {
@@ -34,6 +34,12 @@ pub fn install() {
 /// Debug and above with `--verbose`, else warnings and above.
 pub fn set_verbose(verbose: bool) {
     log::set_max_level(if verbose { log::LevelFilter::Debug } else { log::LevelFilter::Warn });
+}
+
+/// Debug and trace lines only from Ward's own crates: the analysis crates under Ward (ra_ap and its solver) log
+/// hundreds of thousands of debug lines per run, which would bury Ward's own events (#1248).
+fn shown(level: log::Level, target: &str) -> bool {
+    level <= log::max_level() && (level <= log::Level::Info || target.starts_with("ward"))
 }
 
 /// One record as 0.12.x writes it, with the JUL level names and control characters escaped.
@@ -62,6 +68,17 @@ fn escape(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_lines_come_only_from_ward_while_warnings_come_from_every_crate() {
+        set_verbose(true);
+        assert!(shown(log::Level::Debug, "ward_lang_rust::infrastructure::facts"));
+        assert!(!shown(log::Level::Debug, "ena::unify"));
+        assert!(shown(log::Level::Warn, "ena::unify"));
+        set_verbose(false);
+        assert!(!shown(log::Level::Debug, "ward_cli::x"));
+        assert!(shown(log::Level::Warn, "ward_cli::x"));
+    }
 
     #[test]
     fn records_read_as_0_12_x_writes_them() {

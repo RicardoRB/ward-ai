@@ -101,3 +101,142 @@ reason = "suggests the inlining annotation of the reference tool's own annotatio
 rules = [
   "InlineMeSuggester",
 ]
+
+[[group]]
+reason = "it matches the shape of code a binding generator writes; the fix belongs in the generator input"
+rules = [
+  "SwigMemoryLeak",
+]
+
+[[group]]
+reason = "the defect is a CSS outline removed on a web page and the public description names no Java API to match; stylesheet rules cover it"
+rules = [
+  "OutlineNone",
+]
+
+[[group]]
+reason = "it demands a library annotation on every modifiable local, the inverse of Ward's final-locals rules"
+rules = [
+  "Var",
+]
+
+[[group]]
+reason = "its cure is one third-party test framework, a framework choice and not a defect"
+rules = [
+  "LoopToTestParameter",
+]
+
+[[group]]
+reason = "it bundles a dozen unrelated API guidelines that no single sound rule can state; the concrete-collection part is the loose-coupling rule"
+rules = [
+  "NonApiType",
+]
+
+[[group]]
+reason = "the public description names no constructor, so no sound rule can be written from it"
+rules = [
+  "JodaConstructors",
+]
+
+[[group]]
+reason = "it concerns a legacy date library and the public description gives only one example, not the flagged shapes"
+rules = [
+  "JodaNewPeriod",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "UnnecessaryLongToIntConversion",
+]
+
+[[group]]
+reason = "the public description gives no definition, and it asks for var where Ward's style rules do not"
+rules = [
+  "Varifier",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "SameNameButDifferent",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "StronglyTypeByteString",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "TimeUnitMismatch",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "UnnecessarilyUsedValue",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "UnnecessaryAsync",
+]
+
+[[group]]
+reason = "the public description gives no definition"
+rules = [
+  "UnnecessarilyVisible",
+]
+
+[[group]]
+reason = "the public description does not list the types with built-in defaults, so no sound rule can be written"
+rules = [
+  "UnnecessarySetDefault",
+]
+
+[[group]]
+reason = "the public description of each gives no rule that can be checked: no condition, threshold or example of a finding to write a rule or its fixtures from"
+rules = [
+  "CollectorShouldNotUseState",
+  "DeeplyNested",
+  "ImplementAssertionWithChaining",
+  "InvalidSnippet",
+]
+
+[[group]]
+reason = "the public description of each gives no condition that can be checked: it says only that a collection should be immutable, that an assertion is duplicated, or that a primitive type would do, with no threshold or example of a finding to write a rule or its fixtures from"
+rules = [
+  "DuplicateAssertion",
+  "ImmutableMemberCollection",
+  "UnnecessaryBoxedVariable",
+]
+
+[[group]]
+reason = "reports a top-level class whose name already exists in the platform classes of the compilation (the bootclasspath or the system modules); build files do not list those classes and Ward does not resolve the platform image of a project's compiler, so the condition cannot be decided from what Ward reads"
+rules = [
+  "BootclasspathShadowing",
+]
+
+[[group]]
+reason = "a taste rule with no sound subset from the facts Ward has: whether a copy is unnecessary, or a declared collection type should be an immutable one, depends on how callers use the value, which a file does not show"
+rules = [
+  "UnnecessaryCopy",
+  "PreferredInterfaceType",
+]
+
+[[group]]
+reason = "ImmutableAnnotationChecker depends on Error Prone's own @Immutable annotation and its immutable-type model (Guava immutable collections), and MockNotUsedInProduction on telling production code from a test helper; the public page of neither gives a condition Ward can check on a source file"
+rules = [
+  "ImmutableAnnotationChecker",
+  "MockNotUsedInProduction",
+]
+
+[[group]]
+reason = "JEP 401 value classes are a preview feature that no released JDK enables, and Ward's Java grammar does not accept the value modifier, so the class the check is about is not in any tree Ward reads (#1233)"
+rules = [
+  "ValueClassEquals",
+]

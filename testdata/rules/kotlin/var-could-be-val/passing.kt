@@ -9,6 +9,7 @@ fun total(values: List<Int>): Int {
 open class Shape
 
 class Circle : Shape() {
+    /** The radius. */
     var radius: Int = 0
     private var label: String = ""
     private var visible = false

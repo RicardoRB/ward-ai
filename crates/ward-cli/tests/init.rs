@@ -111,7 +111,13 @@ impl Drop for Repository {
 }
 
 fn golden(name: &str) -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name)).expect("golden")
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name)).expect("golden");
+    // 0.14.0 also writes `preset-version`, the release that wrote the file, after the preset.
+    if name.ends_with("ward-rules.toml.txt") {
+        let version = format!("preset-version = \"{}\"\n", ward_analysis_engine::domain::rule::PresetVersion::current());
+        return text.replacen("languages = ", &format!("{version}languages = "), 1);
+    }
+    text
 }
 
 const SUCCEEDS: &str = "#!/bin/sh\nexit 0\n";

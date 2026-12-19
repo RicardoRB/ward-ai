@@ -111,7 +111,7 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         .any(|name| c.receiver_ancestors.contains(*name))
 }
 
-fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {
+pub(super) fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {
     let Some(parent) = visit.parent() else {
         return false;
     };

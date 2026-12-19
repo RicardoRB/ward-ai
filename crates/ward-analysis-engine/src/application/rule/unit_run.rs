@@ -157,6 +157,7 @@ fn finding_of(
                 found.assumptions.clone(),
             )
             .with_certainty(found.certainty)
+            .with_target_needed(found.target_needed)
         })
 }
 

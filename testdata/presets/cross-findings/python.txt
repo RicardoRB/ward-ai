@@ -1,0 +1,4 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+argument-injection | command-injection | compatible: one sink, disjoint shapes (a tainted command string, a tainted argument vector); each passing fixture pins the boundary by holding the other rule's shape
+subprocess-popen-with-shell-equals-true | subprocess-without-shell-equals-true | compatible: any subprocess call is a notice, with the shell or without it; one reports the shell form, the other the argument-list form

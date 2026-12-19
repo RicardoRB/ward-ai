@@ -1,5 +1,5 @@
 fn log() {}
-fn take(_: u8) {}
+fn take<T>(_: T) {}
 pub fn run() {
 	take(log());
 	take({ log(); });

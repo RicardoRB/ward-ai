@@ -16,13 +16,6 @@ pub fn computed(value: Option<u32>) -> u32 {
   }
 }
 
-pub fn zero(value: Option<u32>) -> u32 {
-  match value {
-    Some(v) => v,
-    None => 0,
-  }
-}
-
 fn compute() -> u32 {
   3
 }

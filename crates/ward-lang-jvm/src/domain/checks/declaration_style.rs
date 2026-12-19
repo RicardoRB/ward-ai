@@ -41,22 +41,50 @@ pub fn at_least_one_constructor() -> FindBoxed {
     })
 }
 
-fn method_names(members: &[Member<'_>]) -> BTreeSet<String> {
-    members.iter().filter(|m| m.node.kind == "methodDeclaration").map(|m| name(m.node).to_lowercase()).collect()
+/// The methods of a class by lower-cased name.
+fn methods_by_name<'a>(members: &[Member<'a>]) -> Vec<(String, &'a SyntaxNode)> {
+    members
+        .iter()
+        .filter(|m| m.node.kind == "methodDeclaration")
+        .map(|m| (name(m.node).to_lowercase(), m.node))
+        .collect()
 }
 
-/// A field named like a method of its class, ignoring case.
+fn without_blanks(node: &SyntaxNode) -> String {
+    text(node).chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// A method of the field's own name that reads the field with no parameter (`return field;`, maybe
+/// after a check) or writes it with one (`this.field = value;`, a setter or a fluent one): the
+/// accessor pair of a value class or a builder, which reads better than any other name.
+fn is_accessor_of(method: &SyntaxNode, field: &str) -> bool {
+    let parameters = kid(method, "formalParameters").map(without_blanks).unwrap_or_default();
+    let body = kid(method, "methodBody").map(without_blanks).unwrap_or_default();
+    let reads = [format!("return{field};}}"), format!("returnthis.{field};}}")];
+    let writes = [format!("this.{field}="), format!(";{field}="), format!("{{{field}=")];
+    name(method) == field
+        && match parameters.as_str() {
+            "()" => reads.iter().any(|read| body.ends_with(read.as_str())),
+            _ => !parameters.contains(',') && writes.iter().any(|write| body.contains(write.as_str())),
+        }
+}
+
+/// A field named like a method of its class, ignoring case, unless every such method is the
+/// field's plain accessor.
 pub fn avoid_field_name_matching_method_name() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for declaration in type_declarations(root).iter().filter(|v| v.node.kind == "classDeclaration") {
             let members = members_of(declaration.node);
-            let methods = method_names(&members);
+            let methods = methods_by_name(&members);
             for field in members.iter().filter(|m| m.node.kind == "fieldDeclaration") {
                 let declared = all_descendants(field.node).into_iter().filter(|n| n.kind == "variableDeclaratorId");
                 for id in declared.filter_map(|d| kid(d, "identifier")) {
-                    if methods.contains(&text(id).to_lowercase()) {
-                        hits.push(Hit::with(id.span, text(id)));
+                    let written = text(id);
+                    let lower = written.to_lowercase();
+                    let mut same = methods.iter().filter(|(n, _)| *n == lower).peekable();
+                    if same.peek().is_some() && !same.all(|(_, m)| is_accessor_of(m, &written)) {
+                        hits.push(Hit::with(id.span, written));
                     }
                 }
             }

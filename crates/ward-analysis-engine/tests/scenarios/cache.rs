@@ -95,3 +95,41 @@ fn a_corrupt_entry_is_analysed_again() {
     assert_eq!((again.analyzed, again.cached), (1, 0));
     assert_eq!(again.result.findings().len(), 1);
 }
+
+/// Type facts that count the prefetches asked of them.
+#[derive(Default)]
+struct Prefetched(std::sync::atomic::AtomicUsize);
+
+impl ward_analysis_api::domain::port::TypeFacts for Prefetched {
+    fn facts_of(
+        &self,
+        _: &ward_analysis_api::domain::ir::SourceUnit,
+        _: &[ward_analysis_api::domain::ir::Span],
+        _: &std::collections::BTreeSet<ward_analysis_api::domain::types::FactKind>,
+    ) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+        Arc::default()
+    }
+
+    fn prefetch(&self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn the_shared_fact_work_starts_on_a_cache_miss_and_never_on_a_fully_cached_run() {
+    use ward_analysis_engine::domain::rule::RuleCapability;
+    let frontend = frontend();
+    let facts = Arc::new(Prefetched::default());
+    let cache = MemoryCache::default();
+    let supports = [support(Python, &frontend).with_type_facts(facts.clone())];
+    let body = "check = \"forbidden-node\"\nkinds = [\"NAME\"]\nmessage = \"m\"\n";
+    let rules = [ward_analysis_engine::domain::rule::RuleDefinition::new("ward:python/names", [Python], RuleCapability::Types, ward_analysis_api::domain::ir::AnalysisSeverity::Error, body).expect("rule")];
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let count = || facts.0.load(std::sync::atomic::Ordering::SeqCst);
+    drop(engine().run_cached(&units, &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 1, "the first run misses, so the facts prefetch before the rules ask");
+    drop(engine().run_cached(&units, &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 1, "a fully cached run loads nothing");
+    drop(engine().run_cached(&[unit("a.py", Python, "x "), unit("b.py", Python, "x")], &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 2, "one edited file misses and starts the facts");
+}

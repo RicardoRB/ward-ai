@@ -1,7 +1,8 @@
 //! Tokens and positions: what `SyntaxSpans` reads from an ANTLR token.
 
 use tree_sitter::Node;
-use ward_analysis_api::domain::ir::Span;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::port::NodeCount;
 
 /// A token with the fields `SyntaxSpans` reads: start line, 0-based code-point column, and code-point
 /// start and stop indexes (stop inclusive, so an empty token has stop = start - 1).
@@ -20,8 +21,93 @@ pub(crate) enum N {
     Tok(Tok),
 }
 
+/// The most syntax nodes a parse may build, counted where a builder makes its nodes (#1250). A
+/// parse that only measures a file stops building at the limit, so it never holds a tree that is
+/// already known to be over it. It is a value of the parse, not shared state.
+#[derive(Debug)]
+pub(crate) struct Budget {
+    made: std::cell::Cell<u64>,
+    max: u64,
+    keep: bool,
+}
+
+impl Budget {
+    /// A budget no tree can pass: the parse that analyses.
+    pub(crate) const fn unlimited() -> Self {
+        Self::up_to(u64::MAX)
+    }
+
+    /// A budget of `max` nodes.
+    pub(crate) const fn up_to(max: u64) -> Self {
+        Self {
+            made: std::cell::Cell::new(0),
+            max,
+            keep: true,
+        }
+    }
+
+    /// A budget of `max` nodes that keeps the nodes, or only counts them.
+    pub(crate) const fn of(max: u64, counting: bool) -> Self {
+        if counting { Self::counting(max) } else { Self::up_to(max) }
+    }
+
+    /// A budget of `max` nodes for a parse that only counts: the builders count each node but keep
+    /// none of them, so the memory of a measure does not grow with the tree (#1294).
+    pub(crate) const fn counting(max: u64) -> Self {
+        Self {
+            made: std::cell::Cell::new(0),
+            max,
+            keep: false,
+        }
+    }
+
+    /// Counts `nodes` more and says whether the builder keeps the node: it does while the count is
+    /// within the limit, unless the parse only counts.
+    pub(crate) fn hold(&self, nodes: u64) -> bool {
+        self.spend(nodes) && self.keep
+    }
+
+    /// Counts `nodes` more; false once the count is over the limit, when the builder must stop
+    /// making nodes and drop what it holds.
+    pub(crate) fn spend(&self, nodes: u64) -> bool {
+        if self.exceeded() {
+            return false;
+        }
+        let made = self.made.get().saturating_add(nodes);
+        self.made.set(made);
+        made <= self.max
+    }
+
+    /// Whether the count went over the limit.
+    pub(crate) fn exceeded(&self) -> bool {
+        self.made.get() > self.max
+    }
+
+    /// The nodes counted so far.
+    pub(crate) fn made(&self) -> u64 {
+        self.made.get()
+    }
+}
+
+/// The count a measuring parse reports: the nodes of the tree, or the nodes the builder counted
+/// when it kept none, or over `max` when it stopped. A file that does not parse has the one node of
+/// its empty tree.
+pub(crate) fn counted(shaped: Result<Shaped, (usize, usize)>, max: u64) -> NodeCount {
+    match shaped {
+        Ok((Some(tree), _)) => NodeCount::Within(tree.node_count()),
+        Ok((None, made)) if made <= max => NodeCount::Within(made),
+        Ok((None, _)) => NodeCount::Over,
+        Err(_) => NodeCount::Within(1),
+    }
+}
+
+/// What a shaping pass made of a file: its tree, or none when the builder stopped at the limit or
+/// only counted, and how many nodes it had counted when it ended.
+pub(crate) type Shaped = (Option<SyntaxNode>, u64);
+
 pub(crate) struct Src<'a> {
     pub(crate) text: &'a str,
+    pub(crate) budget: Budget,
     pub(crate) u16: Vec<i64>,
     line_starts: Vec<usize>,
     /// Byte offset of each code point, plus the length of the text at the end.
@@ -30,6 +116,11 @@ pub(crate) struct Src<'a> {
 
 impl<'a> Src<'a> {
     pub(crate) fn new(text: &'a str) -> Self {
+        Self::within(text, Budget::unlimited())
+    }
+
+    /// The source of a parse that may build at most `budget` nodes.
+    pub(crate) fn within(text: &'a str, budget: Budget) -> Self {
         let mut u16 = vec![0_i64; text.len() + 1];
         let mut index = 0_i64;
         for (byte, ch) in text.char_indices() {
@@ -54,6 +145,7 @@ impl<'a> Src<'a> {
         cp_bytes.push(text.len());
         Src {
             text,
+            budget,
             u16,
             line_starts,
             cp_bytes,
@@ -180,4 +272,31 @@ pub(crate) fn span_between(start: &Tok, stop: &Tok) -> Span {
         from,
         offset(stop.stop + 1).max(from),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_counting_budget_counts_every_node_and_keeps_none() {
+        let budget = Budget::counting(10);
+        assert!(!budget.hold(4) && !budget.hold(4));
+        assert_eq!(budget.made(), 8);
+        assert!(!budget.exceeded());
+        assert!(!budget.hold(4) && budget.exceeded());
+    }
+
+    #[test]
+    fn a_keeping_budget_keeps_nodes_until_the_limit() {
+        let budget = Budget::up_to(10);
+        assert!(budget.hold(4) && budget.hold(6));
+        assert!(!budget.hold(1) && budget.exceeded());
+    }
+
+    #[test]
+    fn a_counted_tree_less_parse_is_within_or_over_the_limit() {
+        assert_eq!(counted(Ok((None, 10)), 10), NodeCount::Within(10));
+        assert_eq!(counted(Ok((None, 11)), 10), NodeCount::Over);
+    }
 }

@@ -24,7 +24,7 @@ impl B<'_, '_> {
         let text = self.text(n);
         let prefix: String = text.chars().take_while(|c| *c == '$' || *c == '@').collect();
         if text[prefix.len()..].starts_with("\"\"\"") {
-            return r(
+            return r(self.src,
                 "literal",
                 vec![self.tk("Interpolated_Raw_String", n.start_byte(), n.end_byte())],
             );
@@ -67,7 +67,7 @@ impl B<'_, '_> {
             out.push(self.part(mid, cursor, body_end));
         }
         out.push(self.part(end, body_end, n.end_byte()));
-        r("interpolated_string_expression", vec![r(kind, out)])
+        r(self.src, "interpolated_string_expression", vec![r(self.src, kind, out)])
     }
 
     fn interpolation(&self, parts: &[Node], kind: &'static str, format: &str) -> J {
@@ -77,7 +77,7 @@ impl B<'_, '_> {
                 "interpolation_alignment_clause" => {
                     let inner = ch(p);
                     out.push(self.t(inner[0]));
-                    out.push(r(
+                    out.push(r(self.src,
                         "interpolation_minimum_width",
                         vec![self.constant_expression(inner[1])],
                     ));
@@ -90,6 +90,6 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r(kind, out)
+        r(self.src, kind, out)
     }
 }

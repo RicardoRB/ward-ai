@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>|all] [--rule <id>[,...]] [--show-low-confidence] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -23,7 +23,8 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--path <path>` | Run a [partial check](#partial-checks) for an edited file. Repeat for several. | no partial check |
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
 | `--jobs <n>\|auto` | Analyze the files of the `ward` check on up to `n` threads at once; `auto` is one per processor. See [Parallel analysis](#parallel-analysis). | `WARD_JOBS`, or `auto` |
-| `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
+| `--rule <id>[,...]` | List only the findings of these rule ids, and count only those in the per-rule summary and `findingsTotal`; may be repeated or comma-separated. Gate status and exit code are unchanged. | all rules |
+| `--max-findings <n>\|all` | List at most `n` findings per gate, in every format; `0` or `all` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
 | `--show-low-confidence` | List the findings of [low confidence](#confidence) in the text report. Without it, one line counts them. | off |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
 | `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected, and Maven and Gradle still run their build scripts, with `--offline` passed to them (see [resolving Maven and Gradle projects](/configuration/vulnerabilities/#resolving-maven-and-gradle-projects)). The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
@@ -140,6 +141,29 @@ A file over the limit is reported, never dropped quietly:
   cannot get a huge file past the gate by editing it. Split the file, or keep generated code out of
   the project's sources (for example in an ignored folder), to clear the error.
 
+### Files over the work limit
+
+A file can be under the size limit and still be dense: a generated file of nested expressions or
+long literal lists, under 1 MiB, can cost about 3 GB of memory and minutes. The `ward` gate also
+counts the syntax nodes of a file while it parses it, stops building the tree as soon as the count
+passes 1,000,000 and frees what it built, and does not analyse a file whose tree has more nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
+the limit, so most files cost nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
+
+The limit comes from measuring the corpora Ward is tested on (37 open-source projects of every
+language, no file skipped). The most nodes of one file were C# 176,501, Java 197,043, JavaScript
+466,859, Kotlin 97,844, Python 48,516, Rust 108,167, Swift 40,777 and TypeScript 170,418, so the
+limit is over twice the largest and no file of the corpora goes over it. No setting changes it.
+
+A file over the limit is reported like one over the size limit, never dropped quietly:
+
+- When nobody named it, it is listed with the other files that were left out: the gate summary
+  counts it (`1 skipped (1 over the work limit)`), the text report lists it under `not analysed` as
+  `too-complex` with the limit it went over, and the JSON report lists it in
+  `checks[].skippedFiles` with the `limit`.
+- When `--path` names it, or an agent edited it, the gate **fails** with the status
+  `EXECUTION_ERROR` and a line `<file>: not analysed: over the limit of
+  <limit> syntax nodes`.
+
 ### Skipped files in the summary
 
 Every run of the `ward` gate counts its files, so a skip never goes unnoticed in CI. The gate
@@ -151,7 +175,7 @@ ward: 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over
 ```
 
 `analysed` are the files Ward analysed in this run, `read from the cache` the ones whose earlier
-result was still valid, and `skipped` the files left out as minified, vendored or over the size limit; the
+result was still valid, and `skipped` the files left out as minified, vendored, excluded or over the size or work limit; the
 reasons are listed only when something was skipped. The JSON report holds the same numbers in
 `checks[].files`.
 
@@ -223,9 +247,13 @@ ward: timings
       0.00  type facts
       0.08  discovery
       0.86  project index
+      0.31    Java
+      0.55    Rust
       1.39  taint preparation
      26.09  rules
       0.48    parse (summed over threads)
+      0.40    rust declarations
+      2.10    rust compiler facts
       0.10  project rules
       0.00  report
   files: 1156 analysed, 0 from the cache, on 4 threads
@@ -238,9 +266,9 @@ ward: timings
 ```
 
 A phase is wall time: `discovery` lists and reads the source files, `type facts` reads the
-project's classes, `project index` builds what each language knows of the other files,
+project's classes, `project index` builds what each language knows of the other files, with the time of each language listed under it,
 `taint preparation` reads the graphs of the files that taint rules follow calls into, `rules` runs
-the rules on every file over `--jobs` threads, `project rules` runs the rules over the whole project
+the rules on every file over `--jobs` threads (for Rust, `rust declarations` reads the declarations of the files, from the `.ward` cache for the files that did not change, and `rust compiler facts` loads the compiler's view of the project once a file needs it; both run inside `rules`), `project rules` runs the rules over the whole project
 (unused code, cycles, duplicates) and `report` writes the report. `parse` is the parse time of the
 files summed over the threads, and a rule's time is summed over the files it ran on. A file read
 from the `.ward` cache counts as `from the cache` and is marked `(cached)`, so a cold run and a

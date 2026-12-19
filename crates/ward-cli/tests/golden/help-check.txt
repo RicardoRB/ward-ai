@@ -6,6 +6,7 @@ Usage: ward check [-hV] [--fail-fast] [--offline] [--show-low-confidence]
                   [--trace-file=<path>]
                   [--gate=<name>[,<name>...]]...
                   [--path=<path>]... [--profile=<profiles>[,<profiles>...]]...
+                  [--rule=<id>[,<id>...]]...
 Run all enabled quality gates from ward.toml.
   -C, --directory=<dir>    Run as if started in <dir> (default: current
                              directory).
@@ -21,8 +22,8 @@ Run all enabled quality gates from ward.toml.
                              threads at once, or 'auto' for one per processor
                              (default: $WARD_JOBS, or auto).
       --learn-after=<n>    Learn recurring failures after n occurrences.
-      --max-findings=<n>   List at most n findings per gate; 0 lists all
-                             (default: max-findings of ward.toml, or 50).
+      --max-findings=<n>   List at most n findings per gate; 0 or 'all' lists
+                             all (default: max-findings of ward.toml, or 50).
       --offline            Make no network request; the vulnerabilities check
                              reads its stored databases.
       --output=<path>      Write the json or sarif report to this file and
@@ -31,6 +32,10 @@ Run all enabled quality gates from ward.toml.
       --profile=<profiles>[,<profiles>...]
                            Gate profile(s), comma-separated or repeated
                              (default: default).
+      --rule=<id>[,<id>...]
+                           List only the findings of this rule id (and
+                             count only those); may be repeated or
+                             comma-separated.
       --scope=<scope>      Which findings of the ward check to keep: all, or
                              production (leaves out the findings in test
                              files; default: all).

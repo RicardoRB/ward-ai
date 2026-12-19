@@ -20,48 +20,36 @@ rules = [
 ]
 
 [[group]]
-reason = "decided by the type of an expression (its size, whether it is Copy or Send, its signature or who owns it), which the syntax tree of one file does not give"
+reason = "the manifest rows are checked by the build policy rule of the same name (ward:build/<name>), which reads Cargo.toml"
 rules = [
-  "clippy::boxed-local",
-  "clippy::cast-enum-truncation",
-  "clippy::cast-lossless",
-  "clippy::cast-ptr-alignment",
-  "clippy::cast-slice-different-sizes",
-  "clippy::clone-on-copy",
-  "clippy::cloned-instead-of-copied",
-  "clippy::drop-non-drop",
-  "clippy::explicit-auto-deref",
-  "clippy::flat-map-option",
-  "clippy::forget-non-drop",
+  "clippy::cargo-common-metadata",
+  "clippy::multiple-crate-versions",
+  "clippy::negative-feature-names",
+  "clippy::redundant-feature-names",
+  "clippy::wildcard-dependencies",
+]
+
+[[group]]
+reason = "decided by the size of the included file, which is not in the source text that a rule reads"
+rules = [
+  "clippy::large-include-file",
+]
+
+[[group]]
+reason = "decided by the types a future holds across an `.await`, and the compiler's facts do not model them: the analyzer finds an async function's future not `Send` only through a parameter, so a check on them would miss the usual cause and report a part of the lint"
+rules = [
   "clippy::future-not-send",
-  "clippy::ignored-unit-patterns",
-  "clippy::implicit-clone",
-  "clippy::inefficient-to-string",
-  "clippy::large-enum-variant",
+]
+
+[[group]]
+reason = "decided by a size the compiler's facts do not give: the analyzer lays out no stack frame for a function, and the future of an async function has a layout of size 0"
+rules = [
   "clippy::large-futures",
   "clippy::large-stack-frames",
-  "clippy::large-types-passed-by-value",
-  "clippy::match-wildcard-for-single-variants",
+]
+
+[[group]]
+reason = "decided by whether every operation of the body is allowed in a `const fn` of the project's Rust version, which needs the const stability of each standard library function it calls and the minimum supported version, and the facts give neither"
+rules = [
   "clippy::missing-const-for-fn",
-  "clippy::missing-trait-methods",
-  "clippy::mut-mutex-lock",
-  "clippy::needless-borrow",
-  "clippy::needless-borrows-for-generic-args",
-  "clippy::needless-nonzero-get",
-  "clippy::needless-option-as-deref",
-  "clippy::needless-pass-by-ref-mut",
-  "clippy::needless-pass-by-value",
-  "clippy::pattern-type-mismatch",
-  "clippy::ref-binding-to-reference",
-  "clippy::renamed-function-params",
-  "clippy::result-large-err",
-  "clippy::stable-sort-primitive",
-  "clippy::suspicious-to-owned",
-  "clippy::transmute-undefined-repr",
-  "clippy::type-id-on-box",
-  "clippy::unnecessary-debug-formatting",
-  "clippy::unnecessary-fallible-conversions",
-  "clippy::unnecessary-to-owned",
-  "clippy::useless-asref",
-  "clippy::zst-offset",
 ]

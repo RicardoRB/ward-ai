@@ -311,3 +311,15 @@ names = ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly"
 ignored = true
 message = "the result of this call is ignored; it reports failure by returning false"
 '''
+
+[[rules]]
+id = "ward:java/ncr-not-properly-checked-read"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "narrowed-read"
+message = "the single read is narrowed to byte or char before the end-of-stream value -1 is checked; read into an int first"
+'''

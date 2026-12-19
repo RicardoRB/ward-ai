@@ -1,5 +1,5 @@
 //! Typed options, exclude globs, the Java release and the loading of rule files.
-use ward_analysis_api::domain::ir::AnalysisLanguage::Java;
+use ward_analysis_api::domain::ir::AnalysisLanguage::{self, Java};
 use ward_analysis_api::domain::ir::AnalysisSeverity;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, ModifierTables, NoModifierTables, RuleFile, RuleSource,
@@ -27,6 +27,7 @@ options.label = { type = "string", parameter = "name" }
 options.pattern = { type = "regex" }
 options.names = { type = "string-list" }
 options.mode = { type = "enum", values = ["a", "b"] }
+options.entries = { type = "table-list" }
 options.java-release = { type = "integer", min = 1 }
 body = '''
 check = "forbidden-node"
@@ -40,17 +41,16 @@ fn typed() -> Vec<RuleDefinition> {
     RuleFile::read("rules/java.toml", TYPED).expect("typed rule")
 }
 
-fn resolve(config: &str, release: u32) -> RuleSet {
+fn resolve(config: &str) -> RuleSet {
     RuleSet::resolve(
         &RuleConfigFile::parse("ward-rules.toml", config),
         &typed(),
-        release,
         &[],
     )
 }
 
 fn problems_of(table: &str) -> Vec<String> {
-    let set = resolve(&format!("version = 1\n[rules.java.typed]\n{table}\n"), 21);
+    let set = resolve(&format!("version = 1\n[rules.java.typed]\n{table}\n"));
     set.problems().to_vec()
 }
 
@@ -88,7 +88,6 @@ fn valid_values_are_written_into_the_body_and_a_missing_key_is_added() {
     let set = resolve(
         "version = 1\n[rules.java.typed]\nmax = 7\nratio = 0.5\nflag = true\nlabel = \"hi\"\n\
          names = [\"a\", \"b\"]\nmode = \"b\"\npattern = \"^a\"\nseverity = \"warning\"\n",
-        21,
     );
     assert_eq!(set.problems(), Vec::<String>::new());
     let rule = &set.rules()[0];
@@ -101,29 +100,22 @@ fn valid_values_are_written_into_the_body_and_a_missing_key_is_added() {
         "names = [\"a\", \"b\"]",
         "mode = \"b\"",
         "pattern = \"^a\"",
-        "java-release = 21",
     ] {
         assert!(rule.body().contains(line), "{line} in {}", rule.body());
     }
-    let integer_for_number = resolve("version = 1\n[rules.java.typed]\nratio = 1\n", 21);
+    let integer_for_number = resolve("version = 1\n[rules.java.typed]\nratio = 1\n");
     assert_eq!(integer_for_number.problems(), Vec::<String>::new());
 }
 
 #[test]
-fn a_rule_that_needs_a_newer_java_is_left_out_and_the_release_is_its_default() {
-    assert!(resolve("version = 1\n", 11).rules().is_empty());
-    assert_eq!(resolve("version = 1\n", 0).rules().len(), 1);
-    let at_21 = resolve("version = 1\n", 21);
-    assert!(at_21.rules()[0].body().contains("java-release = 21"));
-    let tuned_on_11 = resolve("version = 1\n[rules.java.typed]\nmax = 3\n", 11);
-    assert!(tuned_on_11.rules().is_empty());
+fn the_java_alias_of_the_lowest_version_is_the_same_key() {
+    assert_eq!(typed()[0].min_target_version(), 17);
 }
 
 #[test]
 fn exclude_paths_compile_globs_and_report_the_ones_that_cannot() {
     let set = resolve(
         "version = 1\n[rules.java.typed]\nexclude-paths = [\"src/**/gen/*.java\", \"{a,b}/?.java\"]\n",
-        21,
     );
     assert_eq!(set.problems(), Vec::<String>::new());
     let (id, globs) = &set.exclude_paths()[0];
@@ -132,7 +124,6 @@ fn exclude_paths_compile_globs_and_report_the_ones_that_cannot() {
     assert!(globs[1].is_match("b/c.java") && !globs[1].is_match("c/c.java"));
     let again = resolve(
         "version = 1\n[rules.java.typed]\nexclude-paths = [\"a\"]\nexclude-paths = [\"b\"]\n",
-        21,
     );
     assert!(again.exclude_paths().len() <= 1);
     for (value, problem) in [
@@ -172,7 +163,7 @@ fn one_line(body: &str) -> RuleDefinition {
         body,
     )
     .expect("rule")
-    .with_metadata("", [], options, 0)
+    .with_metadata("", [], options)
 }
 
 fn text(value: &str) -> OptionValue {
@@ -285,7 +276,7 @@ fn files_that_cannot_be_used_are_skipped_whole_and_named() {
     assert!(has("unknown check 'nope'"));
     assert!(has("does not accept bogus"));
     assert!(has("'message' must be a string"));
-    assert!(has("sources must be all, main, test or app"));
+    assert!(has("sources must be all, main, test, app or vue"));
     assert!(has("not valid TOML"));
 }
 
@@ -309,4 +300,63 @@ fn a_modifier_table_lists_kinds_and_the_texts_of_each_modifier() {
         assert!(parse_modifier_table("m.toml", bad).is_err(), "{bad}");
     }
     assert!(NoModifierTables.for_language(Java).kinds().is_empty());
+}
+
+#[test]
+fn a_table_list_option_keeps_its_tables_and_rejects_other_shapes() {
+    let set = resolve(
+        "version = 1\n[rules.java.typed]\nentries = [{ name = \"a\", message = \"m\", paths = [\"x/**\"] }, { name = \"b\" }]\n",
+    );
+    assert!(set.problems().is_empty(), "{:?}", set.problems());
+    let body = set.rules()[0].body().to_owned();
+    assert!(
+        body.contains("entries = [{ name = \"a\", message = \"m\", paths = [\"x/**\"] }, { name = \"b\" }]"),
+        "{body}"
+    );
+    assert_eq!(
+        problems_of("entries = [\"a\"]"),
+        ["ward-rules.toml: [rules.java.typed] entries: expected a list of tables of strings or lists of strings, got [a]"]
+    );
+    assert_eq!(problems_of("entries = [{ name = 1 }]").len(), 1);
+}
+
+const GATED: &str = r#"
+[[rules]]
+id = "ward:python/gated"
+language = "python"
+capability = "syntax"
+severity = "error"
+min-target-version = "3.9"
+body = '''
+check = "forbidden-node"
+kinds = ["x"]
+message = "m"
+'''
+"#;
+
+#[test]
+fn a_rule_row_keeps_its_lowest_target_version_by_language() {
+    let rules = RuleFile::read("rules/python.toml", GATED).expect("gated rule");
+    assert_eq!(rules[0].min_target_version(), 309);
+    let by_integer = GATED.replace("\"3.9\"", "11").replace("python", "java");
+    assert_eq!(RuleFile::read("rules/java.toml", &by_integer).expect("java rule")[0].min_target_version(), 11);
+    let wrong = GATED.replace("\"3.9\"", "\"soon\"");
+    let error = RuleFile::read("rules/python.toml", &wrong).expect_err("not a version");
+    assert!(error.to_string().contains("'min-target-version' must be a version"), "{error}");
+}
+
+#[test]
+fn the_target_version_table_sets_a_version_per_language_and_names_its_problems() {
+    let set = |text: &str| RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{text}")), &[], &[]);
+    let ok = set("[target-version]\npython = \"3.9\"\njava = 17\ncsharp = \"9\"\nswift = \"5.9\"\n");
+    assert!(ok.problems().is_empty(), "{:?}", ok.problems());
+    assert_eq!(ok.target_version(AnalysisLanguage::Python), Some(309));
+    assert_eq!(ok.target_version(Java), Some(17));
+    assert_eq!(ok.target_version(AnalysisLanguage::CSharp), Some(9));
+    assert_eq!(ok.target_version(AnalysisLanguage::Swift), Some(509));
+    assert_eq!(ok.target_version(AnalysisLanguage::Rust), None);
+    let bad = set("[target-version]\ncobol = 85\npython = \"newest\"\n");
+    assert_eq!(bad.problems().len(), 2, "{:?}", bad.problems());
+    assert!(bad.problems()[0].contains("[target-version] cobol: unknown language"), "{:?}", bad.problems());
+    assert!(bad.problems()[1].contains("[target-version] python: expected a version"), "{:?}", bad.problems());
 }

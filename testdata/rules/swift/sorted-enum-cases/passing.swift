@@ -32,6 +32,6 @@ enum Lifecycle: Int, Comparable {
 }
 
 enum Byte: UInt8 {
-  case low
   case high = 5
+  case low = 6
 }

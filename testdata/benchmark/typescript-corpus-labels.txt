@@ -1085,26 +1085,6 @@ ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:764 | tp | Node is a test-local factory called without new
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:950 | tp | Node is a test-local factory called inside z.lazy
 ward:typescript/no-array-index-key | zod/packages/docs/components/inline-code-title.tsx:8 | tp | the map index i is used as key of <code> and <Fragment>; the parts alternate by position, but the rule claim holds
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:155 | tp | nested header array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:359 | tp | nested via array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/compose.test.ts:277 | tp | middleware array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/dom/render.ts:914 | tp | updateMap tuple ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/streaming.test.tsx:405 | tp | expected chunks array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/router/common.case.test.ts:1315 | tp | routes tuple array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/cookie.test.ts:186 | tp | secret byte array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/url.test.ts:129 | tp | it.each case array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/helpers/parseUtil.ts:78 | tp | errorMaps array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:18 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:9 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/string.test.ts:42 | tp | validEmails array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:83 | tp | tuple case entry array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:478 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:918 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:624 | tp | nested errors array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:1414 | tp | nested array in safeParse ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/lazy.test.ts:114 | tp | union options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:256 | tp | the toEqual([...]) array on this line ends with a trailing comma; the other two arrays on the line have none
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/core/tests/locales/tg.test.ts:67 | tp | locale test array ends with a trailing comma (confirmed on the syntax tree)
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:224 | tp | Promise executor is async; a throw before the first await would not reject the promise, and the eslint-disable comment shows it is known
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:254 | tp | Promise executor is async, same shape with an eslint-disable comment above it
 ward:typescript/no-banned-types | hono/src/compose.test.ts:574 | tp | the cast annotates the then property as Function just to test it is present; the bare Function type accepts any callable, so a call signature states more.
@@ -1193,6 +1173,26 @@ ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/classic/tests/re
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/he.test.ts:144 | tp | the expect sits inside an if (!result.success) inside a loop; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/hr.test.ts:65 | tp | the expect sits inside the if (!arrayResult.success) block; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/hr.test.ts:85 | tp | the expect sits inside the if (!numberResult.success) block; if the guard is false the assertion silently never runs.
+ward:typescript/no-confusing-void-expression | hono/adapters/bun/src/websocket.test.ts:219 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/context-isolation.test.ts:568 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/dom/render.ts:354 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/dom/render.ts:869 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/hooks/index.ts:289 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/hooks/index.ts:297 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/signal/index.ts:101 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/signal/index.ts:79 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/utils/stream.test.ts:183 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/checks.ts:1039 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/errors.ts:429 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:101 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:73 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:84 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:85 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:86 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:1916 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:3611 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:5133 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
 ward:typescript/no-confusing-void-type | hono/adapters/aws-lambda/src/types.ts:56 | tp | void is unioned with Promise<TResult> in a handler return type; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
 ward:typescript/no-confusing-void-type | hono/src/helper/factory/index.ts:356 | tp | void appears in the union of a type parameter constraint; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
 ward:typescript/no-confusing-void-type | hono/src/helper/handler/define-handler.ts:104 | tp | void is part of a null | undefined | void union in a conditional's extends operand; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
@@ -1288,6 +1288,31 @@ ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sk.ts:119 | 
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sv.ts:120 | tp | the locale module sv.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/ta.ts:119 | tp | the locale module ta.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/uk.ts:118 | tp | the locale module uk.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
+ward:typescript/no-deprecated-imports | hono/adapters/bun/src/websocket.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static-module.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/helper/factory/index.test.ts:10 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/types.test.ts:5 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated | hono/adapters/cloudflare-workers/src/serve-static.test.ts:41 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1333 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1363 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2629 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2630 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2653 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2655 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2718 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2865 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2965 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3073 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3075 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3078 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3120 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3121 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3165 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3222 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3276 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3719 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3724 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:303 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:303), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:328 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:328), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwt/index.test.ts:823 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:823), the literal the rule reads as possibly /=.
@@ -2202,6 +2227,40 @@ ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:4
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/to-json-schema.ts:288 | tp | local const _result with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/locales/ro.ts:109 | tp | location: reported at a use of the local const _issue rather than its declaration; the name does start with an underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/locales/uk.ts:100 | tp | location: reported at a use of the local const _issue rather than its declaration; the name does start with an underscore
+ward:typescript/no-unnecessary-condition | hono/src/jsx/base.ts:248 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/jsx/base.ts:291 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1052 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1057 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1102 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1110 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1162 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1167 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1212 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1220 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/utils/html.ts:86 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:111 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:113 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:45 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:101 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:115 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:131 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:132 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:89 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:90 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:2418 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:3103 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:3468 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:1600 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:1734 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:2753 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:2763 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/checks.ts:162 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:1680 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:3196 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:3857 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:2021 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:2031 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:925 | tp | the argument is written as the default the generic type declares in the same file for that parameter
 ward:typescript/no-unnecessary-type-assertion | hono/src/helper/css/index.ts:212 | tp | viewTransition is declared as ViewTransitionType two lines above, the assertion changes nothing
 ward:typescript/no-unnecessary-type-assertion | hono/src/hono-base.ts:237 | tp | app.errorHandler is already declared ErrorHandler, so the assertion adds nothing
 ward:typescript/no-unnecessary-type-assertion | hono/src/jsx/base.ts:377 | tp | tag was already narrowed to string by `this.tag as string` in the same method
@@ -2212,8 +2271,29 @@ ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/classic/
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/classic/tests/object.test.ts:765 | tp | parsed is a parameter typed any, so `parsed as any` is redundant
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/mini/schemas.ts:901 | fp | _enum(...) returns a ZodMiniEnum; casting it to any widens the type, so the assertion is not redundant
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/mini/schemas.ts:997 | tp | util.merge is declared to return any, so `as any` is redundant
+ward:typescript/no-unnecessary-type-parameters | hono/src/hono-base.ts:221 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/request.ts:101 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/request.ts:266 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/router/reg-exp-router/matcher.ts:10 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1127 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1184 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1222 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1264 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1310 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:173 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:284 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:361 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:454 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:926 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/utils/body.ts:160 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/bench/metabench.ts:14 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/classic/coerce.ts:25 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/core/api.ts:1669 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/core/util.ts:269 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/mini/schemas.ts:889 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
 ward:typescript/no-unneeded-ternary | hono/adapters/aws-lambda/src/handler.ts:356 | tp | `cond ? true : false` where the condition is `contentType && fn(contentType)`; the rule's claim holds (a Boolean() or !! would do)
 ward:typescript/no-unreachable-loop | hono/src/router/trie-router/node.ts:180 | tp | for-in over the children whose body ends with an unconditional break; deliberate existence check, but the loop can only run once
+ward:typescript/no-unresolved-imports | hono/benchmarks/query-param/src/bench.mts:2 | tp | the relative path leaves the benchmark folder and names a file that does not exist there
 ward:typescript/no-unsafe-argument | hono/src/helper/accepts/accepts.test.ts:102 | tp | c is an object literal cast to any and passed to accepts(c: Context, ...)
 ward:typescript/no-unsafe-argument | hono/src/helper/css/index.ts:175 | tp | args as any passed to cxCommon, whose parameter is a typed array
 ward:typescript/no-unsafe-argument | zod/packages/zod/src/v3/types.ts:3243 | fp | getParsedType takes `data: any`, so passing an any value into it is not unsafe
@@ -3211,6 +3291,8 @@ ward:typescript/use-error-message | zod/packages/zod/src/v4/classic/tests/error.
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/en.test.ts:15 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tk.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tr.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:16 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:18 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
 ward:typescript/use-explicit-length-check | hono/src/jsx/dom/render.ts:570 | tp | if (useEffectCbs.length) uses an array length as the condition (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/compile-matrix.ts:299 | tp | if (speedups.length) uses an array length as the condition in a bench script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/moltar-libs.ts:335 | tp | !group.length used as a condition with continue in a bench script (an array, so a comparison with 0 is possible)
@@ -3572,3 +3654,15 @@ ward:typescript/no-shadow | hono/src/middleware/compress/index.test.ts:461 | tp 
 ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:375 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | hono/src/jsx/components.ts:233 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | zod/packages/docs/loaders/stars.ts:54 | tp | a template literal that spans several lines
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/api.ts:1838 | tp | a parameter typed boolean compared with true
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:538 | tp | the result of a type guard compared with false
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:548 | tp | the result of a type guard compared with false
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:90 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:101 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/src/router/common.case.test.ts:149 | tp | a test callback in a loop reads a router the suite reassigns
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:364 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:400 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:411 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/moltar-libs.ts:291 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:258 | tp | a callback in a loop assigns the outer isAborted and asyncResult
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | a callback in a loop reads the counter i, which the loop increments

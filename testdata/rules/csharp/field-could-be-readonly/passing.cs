@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 public class Cache
 {
+    private static readonly int Shared = 1;
+    private readonly int fixedSize;
     private int size;
     private int total;
     private int viaMethod;
@@ -10,9 +12,6 @@ public class Cache
     private int lazy;
     private int reference;
     private string label;
-    private readonly int fixedSize;
-    public int open;
-    private static int shared;
     private Point point;
     private int viaOther;
     private int nothing;
@@ -36,16 +35,16 @@ public class Cache
         label = "y";
     }
 
-    private void Take(ref int value) { }
-
     public void Show(string text)
     {
         var size = text.Length;
         size = 3;
     }
+
+    private void Take(ref int value) { }
 }
 
-public struct Point
+internal struct Point
 {
     private int x;
 

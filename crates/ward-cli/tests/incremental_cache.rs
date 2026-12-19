@@ -66,6 +66,12 @@ impl Project {
     /// The findings of `ward check`, with the project directory replaced, and how many files it
     /// analysed.
     fn check(&self) -> (Vec<String>, usize) {
+        let (findings, analysed, _) = self.run();
+        (findings, analysed)
+    }
+
+    /// [`Self::check`], and what the run logged (`--verbose`).
+    fn run(&self) -> (Vec<String>, usize, String) {
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
             .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
             .current_dir(&self.0)
@@ -82,7 +88,7 @@ impl Project {
             .and_then(|rest| rest.split_whitespace().next())
             .and_then(|count| count.parse().ok())
             .unwrap_or_else(|| panic!("no cache-run event: {stderr}"));
-        (findings, analysed)
+        (findings, analysed, stderr)
     }
 }
 
@@ -499,6 +505,187 @@ fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(found.len(), count, "{name}: {found:?}");
     }
+}
+
+const RUST_POINTER_UTIL: &str = "pub(crate) struct Meter;\n\nimpl Meter {\n    pub(crate) fn size(names: Vec<String>) -> usize {\n        names.len()\n    }\n}\n\npub(crate) fn count(names: Vec<String>) -> usize {\n    names.len()\n}\n";
+const RUST_POINTER_CALLS: &str = "mod util;\n\nfn main() {\n    util::count(vec![]);\n    util::Meter::size(vec![]);\n}\n";
+
+/// A function pointer taken to a function of another file fixes its signature, so the parameter
+/// is no finding any more: taking it, and dropping it again, changes the key of the file that
+/// declares the function, for a function and for a method alike.
+#[test]
+fn rust_function_pointer_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_POINTER_CALLS),
+        ("src/util.rs", RUST_POINTER_UTIL),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.needless-pass-by-value") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 2, "both parameters are only read: {base:?}");
+    let function = RUST_POINTER_CALLS.replace("util::count(vec![]);", "let _: fn(Vec<String>) -> usize = util::count;");
+    let method = RUST_POINTER_CALLS.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    let both = function.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    for (name, text, count) in [("function pointer", function.as_str(), 1), ("method pointer", method.as_str(), 1), ("both", both.as_str(), 0), ("calls again", RUST_POINTER_CALLS, 2)] {
+        warm.write("src/main.rs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
+const RUST_NAMES_MAIN: &str = "use std::rc::Rc;\n\nmod user;\nmod util;\n\nfn main() {\n    user::go();\n}\n\nfn forgotten() {}\n";
+const RUST_NAMES_UTIL: &str = "pub(crate) fn helper() -> u8 {\n    1\n}\n";
+const RUST_NAMES_USER: &str = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+
+/// The compiler's facts of a file read the names that other files spell: an item or import of one
+/// file that another file stops using, or starts using, is a finding of the first, so it changes
+/// the first file's key and only a body edit that spells no such name leaves every key as it was.
+#[test]
+fn rust_name_used_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_NAMES_MAIN),
+        ("src/util.rs", RUST_NAMES_UTIL),
+        ("src/user.rs", RUST_NAMES_USER),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "only the item nothing calls is reported: {base:?}");
+    let body = RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0");
+    let without_helper = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(1u8);\n    usize::from(*shared)\n}\n";
+    let without_rc = "pub(crate) fn go() -> usize {\n    let shared = Box::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let sequence: [(&str, &str, &str, Option<usize>, usize); 5] = [
+        ("body", "src/user.rs", body.as_str(), Some(1), 1),
+        ("without the helper", "src/user.rs", without_helper, Some(3), 2),
+        ("with the helper again", "src/user.rs", RUST_NAMES_USER, Some(3), 1),
+        ("without the import", "src/user.rs", without_rc, Some(3), 2),
+        ("signature", "src/util.rs", signature.as_str(), None, 2),
+    ];
+    for (name, path, text, most, count) in sequence {
+        warm.write(path, text);
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        assert!(most.is_none_or(|most| analysed <= most), "{name}: {analysed} files analysed, at most {most:?} expected");
+    }
+}
+
+const RUST_MANIFEST: &str = "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
+
+/// Runs `edits` over a project warm and cold and returns the number of findings after each.
+fn rust_edits(files: &[(&str, &str)], edits: &[(&str, &str, &str)]) -> Vec<usize> {
+    let warm = Project::new(files);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    warm.check();
+    edits
+        .iter()
+        .map(|(name, path, text)| {
+            warm.write(path, text);
+            let (found, _) = warm.check();
+            let (cold, _) = warm.cold().check();
+            assert_eq!(found, cold, "{name}: warm and cold differ");
+            found.len()
+        })
+        .collect()
+}
+
+/// The minimum Rust version of a package decides whether a lint may suggest `as_chunks` (1.88), so the
+/// `rust-version` of the manifest is part of the key of every file of the package.
+#[test]
+fn rust_minimum_version_in_the_manifest_is_part_of_the_cache_key() {
+    let manifest = |version: &str| format!("[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n{version}");
+    let lib = "pub fn words(bytes: &[u8]) -> usize {\n    bytes.chunks_exact(4).count()\n}\n";
+    let old = manifest("rust-version = \"1.80\"\n");
+    let warm = Project::new(&[("Cargo.toml", old.as_str()), ("src/lib.rs", lib)]);
+    for (path, text) in &configuration("**/*.rs", "rust.chunks-exact-to-as-chunks") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "as_chunks is newer than the package supports: {base:?}");
+    for (name, version, count) in [("new enough", "rust-version = \"1.88\"\n", 1), ("old again", "rust-version = \"1.80\"\n", 0), ("no version", "", 1)] {
+        warm.write("Cargo.toml", &manifest(version));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
+/// #1286: the compiler's facts of a file are kept apart from the rule results. A change of the
+/// rules reads them and does not load the analyzer; an edit of a file, of a declaration it reads
+/// or of the manifest computes the facts of the files it changes again.
+#[test]
+fn rust_rule_change_reuses_the_facts_and_a_fact_input_change_computes_them_again() {
+    let files = [("Cargo.toml", RUST_MANIFEST), ("src/main.rs", RUST_NAMES_MAIN), ("src/util.rs", RUST_NAMES_UTIL), ("src/user.rs", RUST_NAMES_USER)];
+    let warm = Project::new(&files);
+    let select = |rules: &str| configuration("**/*.rs", rules).iter().for_each(|(path, text)| warm.write(path, text));
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed");
+    let (_, _, first) = warm.run();
+    if first.contains("event=rust_facts_unavailable") {
+        return;
+    }
+    assert!(first.contains("event=rust_facts_loaded"), "a first run loads the analyzer: {first}");
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed\", \"rust.dead-code");
+    let (found, analysed, log) = warm.run();
+    assert!(analysed > 0, "the rules changed, so the results are computed again");
+    assert!(log.contains("event=rust_facts_cache outcome=hit"), "{log}");
+    for event in ["event=rust_facts_cache outcome=miss", "event=rust_facts_loaded", "event=rust_facts_prefetch_started"] {
+        assert!(!log.contains(event), "a rule change must not compute the facts again ({event}): {log}");
+    }
+    assert_eq!(found, warm.cold().check().0, "the rules on cached facts give the findings of a cold run");
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let edits = [("src/user.rs", RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0")), ("src/util.rs", signature)];
+    for (path, text) in edits {
+        warm.write(path, &text);
+        let (found, _, log) = warm.run();
+        assert!(log.contains("event=rust_facts_cache outcome=miss") && log.contains("event=rust_facts_loaded"), "{path}: the facts of a changed file are computed again: {log}");
+        assert_eq!(found, warm.cold().check().0, "{path}: cached and fresh facts give the same findings");
+    }
+    warm.write("Cargo.toml", &format!("{RUST_MANIFEST}rust-version = \"1.70\"\n"));
+    let (found, _, log) = warm.run();
+    assert!(log.contains("event=rust_facts_cache outcome=miss"), "a manifest edit computes the facts again: {log}");
+    assert_eq!(found, warm.cold().check().0);
+}
+
+/// A file that another file includes with `include!` is part of the including file: what the
+/// included file spells changes the including file's findings, so it changes its key.
+#[test]
+fn rust_file_included_by_another_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\ninclude!(\"made.rs\");\n\nfn main() {\n    let _ = made();\n}\n";
+    let uses_rc = "fn made() -> Rc<u8> {\n    Rc::new(1)\n}\n";
+    let no_rc = "fn made() -> u8 {\n    1\n}\n";
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/made.rs", uses_rc)],
+        &[("without the name", "src/made.rs", no_rc), ("with the name again", "src/made.rs", uses_rc), ("without it, once more", "src/made.rs", no_rc)],
+    );
+    assert_eq!(counts, [1, 0, 1], "the import is used only while the included file spells its name");
+}
+
+/// A `#[macro_export]` macro written inside a function body is visible to the other files, so its
+/// text is part of every key, whether or not the analyzer expands it (`surface.rs` has the key
+/// tests).
+#[test]
+fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\nmod user;\nmod setup;\n\nfn main() {\n    user::go();\n}\n";
+    let setup = |body: &str| format!("pub(crate) fn install() {{\n    #[macro_export]\n    macro_rules! shared {{\n        () => {{ {body} }};\n    }}\n}}\n");
+    let user = "pub(crate) fn go() -> u8 {\n    crate::shared!()\n}\n";
+    let uses_rc = setup("*Rc::new(1u8)");
+    let no_rc = setup("1u8");
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/setup.rs", uses_rc.as_str()), ("src/user.rs", user)],
+        &[("macro without the name", "src/setup.rs", no_rc.as_str()), ("macro with the name again", "src/setup.rs", uses_rc.as_str())],
+    );
+    assert_eq!(counts, [2, 2], "the analyzer does not expand the macro, so only the key reflects the edit");
 }
 
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";

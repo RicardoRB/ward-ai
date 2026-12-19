@@ -57,6 +57,28 @@ pub enum FailOn {
     Warning,
 }
 
+/// The size the analysis cache is pruned to at the end of a run, in MiB.
+pub const DEFAULT_CACHE_MAX_SIZE_MIB: u64 = 2048;
+
+/// The `[cache]` table of `ward.toml`, read once for the whole run: every check, member projects
+/// included, uses the folder of the file the run started with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CacheSettings {
+    /// The folder of the `ward.toml` that was read; relative cache folders start here.
+    /// Empty when no file was read: they then start at the root of the analysed project.
+    pub base: std::path::PathBuf,
+    /// `directory`: the cache folder, absolute or relative to `base`; none keeps `.ward/cache`.
+    pub directory: Option<String>,
+    /// `max-size-mib`: the size the analysis cache is pruned to; 0 keeps every entry.
+    pub max_size_mib: u64,
+}
+
+impl Default for CacheSettings {
+    fn default() -> Self {
+        Self { base: std::path::PathBuf::new(), directory: None, max_size_mib: DEFAULT_CACHE_MAX_SIZE_MIB }
+    }
+}
+
 /// The keys of a `ward` check that choose its rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnalysisSettings {
@@ -88,6 +110,8 @@ pub struct AnalysisSettings {
     pub honor_suppressions: bool,
     /// `fail-on`: the lowest severity of a confident finding that fails the gate.
     pub fail_on: FailOn,
+    /// Not a key of the check: the top-level `[cache]` table.
+    pub cache: CacheSettings,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.
@@ -194,6 +218,8 @@ pub struct GateConfiguration {
     pub partial: Option<PartialGateConfiguration>,
     /// The `minimum` of a mutation or coverage check, when set.
     pub minimum: Option<i64>,
+    /// The `minimums` table of a `cargo-mutants` check: the score each named package must reach on its own.
+    pub package_minimums: std::collections::BTreeMap<String, i64>,
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
@@ -206,6 +232,8 @@ pub struct GateConfiguration {
     pub api_compat: ApiCompatOptions,
     /// The `platform` of an `xcodebuild-test` check: `iOS Simulator` or `macOS`.
     pub platform: Option<String>,
+    /// The `directory` of a `tsc`, `vitest`, `stryker` or `coverage` check: a project-relative `/` path of the package it runs in.
+    pub directory: Option<String>,
 }
 
 impl GateConfiguration {
@@ -219,6 +247,7 @@ impl GateConfiguration {
             profiles: vec![DEFAULT_PROFILE.to_owned()],
             partial: None,
             minimum: None,
+            package_minimums: std::collections::BTreeMap::new(),
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
             secrets: SecretsSettings::default(),
@@ -227,6 +256,7 @@ impl GateConfiguration {
             openapi: None,
             api_compat: ApiCompatOptions::default(),
             platform: None,
+            directory: None,
         }
     }
 
@@ -239,6 +269,8 @@ impl GateConfiguration {
 pub struct WardConfiguration {
     pub checks: Vec<GateConfiguration>,
     pub max_findings: usize,
+    /// The top-level `[cache]` table.
+    pub cache: CacheSettings,
 }
 
 impl WardConfiguration {
@@ -273,7 +305,7 @@ impl WardConfiguration {
         }
         self.require_known(&names)?;
         let checks = self.checks.iter().filter(|check| check.belongs_to(&names)).cloned().collect();
-        Ok(WardConfiguration { checks, max_findings: self.max_findings })
+        Ok(WardConfiguration { checks, max_findings: self.max_findings, cache: self.cache.clone() })
     }
 
     /// Only the named checks, enabled, in declaration order.
@@ -284,7 +316,7 @@ impl WardConfiguration {
             .filter(|check| names.contains(&check.name))
             .map(|check| GateConfiguration { enabled: true, ..check.clone() })
             .collect();
-        WardConfiguration { checks, max_findings: DEFAULT_MAX_FINDINGS }
+        WardConfiguration { checks, max_findings: DEFAULT_MAX_FINDINGS, cache: self.cache.clone() }
     }
 
     fn require_known(&self, names: &[String]) -> Result<(), WardError> {
@@ -335,6 +367,7 @@ mod tests {
                 gate("c", true, &["edit"]),
             ],
             max_findings: DEFAULT_MAX_FINDINGS,
+            cache: CacheSettings::default(),
         }
     }
 
@@ -381,6 +414,7 @@ mod tests {
         let only_edit = WardConfiguration {
             checks: vec![gate("c", true, &["edit"])],
             max_findings: DEFAULT_MAX_FINDINGS,
+            cache: CacheSettings::default(),
         };
         let error = only_edit.for_profiles(&[]).unwrap_err();
         assert!(error.to_string().starts_with("Nothing belongs to the default profile;"));

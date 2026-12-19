@@ -2,6 +2,7 @@
 graph hand(1)
 B0 [entry] -> B1
   p:value
+  s:param value @#parameter(0)
 B1 [exit]
 == make(0)
 graph make(0)

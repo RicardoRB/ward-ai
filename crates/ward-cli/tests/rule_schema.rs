@@ -37,6 +37,7 @@ fn option(option: &RuleOption) -> Value {
         }
         RuleOptionType::Boolean => json!({"type": "boolean"}),
         RuleOptionType::StringList => string_array(json!({"type": "string"})),
+        RuleOptionType::TableList => json!({"type": "array", "items": {"type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}),
         RuleOptionType::Enum => enumeration(option.values().to_vec()),
         RuleOptionType::Regex => json!({"type": "string", "description": "A regular expression."}),
         // 0.12.x wrote a number option as a string too.
@@ -65,6 +66,7 @@ fn select(definitions: &[RuleDefinition]) -> Value {
         "additionalProperties": false,
         "properties": {
             "preset": {"type": "string", "enum": presets},
+            "preset-version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "The Ward release whose preset rules are kept, from 0.14.0 to the running release; rules that entered the preset later are not selected."},
             "languages": string_array(json!({"type": "string", "enum": languages})),
             "categories": string_array(json!({"type": "string", "enum": categories})),
             "include": string_array(enumeration(ids.clone())),
@@ -98,10 +100,20 @@ fn render(definitions: &[RuleDefinition]) -> String {
         "properties": {
             "version": {"const": 1},
             "select": select(definitions),
+            "exclude": {"type": "object", "additionalProperties": false, "properties": {"paths": string_array(json!({"type": "string"}))}},
+            "target-version": target_versions(),
             "rules": {"type": "object", "additionalProperties": false, "properties": rules},
         }
     });
     serde_json::to_string_pretty(&root).expect("json") + "\n"
+}
+
+/// `[target-version]`: the language version the project targets, per language.
+fn target_versions() -> Value {
+    let version = json!({"type": ["string", "integer"], "description": "A version such as \"3.9\" or 17."});
+    let languages = ["java", "kotlin", "typescript", "javascript", "python", "swift", "rust", "csharp"];
+    let properties: Map<String, Value> = languages.iter().map(|language| ((*language).to_owned(), version.clone())).collect();
+    json!({"type": "object", "additionalProperties": false, "description": "The language version the project targets, which replaces the one read from the build files.", "properties": properties})
 }
 
 fn shipped() -> Vec<RuleDefinition> {
@@ -140,13 +152,13 @@ fn sizes() -> RuleDefinition {
     ];
     RuleDefinition::new("ward:java/method-length", [AnalysisLanguage::Java], RuleCapability::Syntax, AnalysisSeverity::Warning, "")
         .expect("rule")
-        .with_metadata("sizes", [RulePreset::Standard], options, 0)
+        .with_metadata("sizes", [RulePreset::Standard], options)
 }
 
 fn naming() -> RuleDefinition {
     RuleDefinition::new("ward:typescript/function-name", [AnalysisLanguage::TypeScript], RuleCapability::Symbols, AnalysisSeverity::Error, "")
         .expect("rule")
-        .with_metadata("naming", [], [], 0)
+        .with_metadata("naming", [], [])
 }
 
 #[test]
@@ -168,6 +180,8 @@ fn a_rule_lists_its_options_with_their_declared_types_bounds_and_escaped_enum_va
         "\"exclude-paths\": {",
         "\"additionalProperties\": false",
         "\"version\": {\n",
+        "\"exclude\": {",
+        "\"target-version\": {",
         "\"const\": 1",
         "\"$ref\": \"#/$defs/ward:java~1method-length\"",
     ] {

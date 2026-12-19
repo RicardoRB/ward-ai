@@ -2,4 +2,10 @@
 graph Client#process(6)
 B0 [return_statement@3] -> B1
   p:first p:second p:third p:fourth p:fifth p:sixth r:first
+  s:param first @#parameter(0)
+  s:param second @#parameter(0)
+  s:param third @#parameter(0)
+  s:param fourth @#parameter(0)
+  s:param fifth @#parameter(0)
+  s:param sixth @#parameter(0)
 B1 [exit]
