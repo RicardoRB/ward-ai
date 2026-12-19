@@ -127,12 +127,79 @@ enum Origin {
     ThirdParty,
 }
 
-/// Libraries that read the annotations of the code that uses them while it runs (validation,
-/// serialization, dependency injection), so an import that only an annotation names is still used.
-const ANNOTATION_READERS: &[&str] = &[
-    "pydantic", "pydantic_settings", "sqlmodel", "fastapi", "typer", "msgspec", "attr", "attrs", "cattrs", "sqlalchemy",
-    "marshmallow", "beartype", "typeguard", "litestar", "strawberry", "injector", "click", "django", "flask_smorest", "apiflask",
+/// Libraries that read the annotations of certain code while it runs (validation, serialization,
+/// dependency injection), with the construct whose annotations they evaluate, from their public
+/// documentation. An import that only such an annotation names is still used; the annotations of
+/// any other function or class in the file are not read by them.
+const ANNOTATION_READERS: &[(&str, &str)] = &[
+    ("pydantic", "fields and validator signatures of a BaseModel subclass, validate_call and dataclass decorators"),
+    ("pydantic_settings", "fields of a BaseSettings subclass"),
+    ("sqlmodel", "fields of a SQLModel subclass"),
+    ("fastapi", "parameters of a function registered by a route decorator of an app or router"),
+    ("typer", "parameters of a function registered by a command or callback decorator of an app"),
+    ("msgspec", "fields of a Struct subclass"),
+    ("attr", "fields of a class under an attr.s or attr.define decorator"),
+    ("attrs", "fields of a class under a define, frozen or mutable decorator"),
+    ("cattrs", "classes it structures, which are attrs classes"),
+    ("sqlalchemy", "Mapped annotations of a DeclarativeBase subclass"),
+    ("beartype", "parameters and return of a function under the beartype decorator"),
+    ("typeguard", "parameters and return of a function under the typechecked decorator"),
+    ("litestar", "parameters of a route handler under a get, post or route decorator"),
+    ("strawberry", "fields of a class under a type or input decorator and resolver signatures"),
+    ("injector", "parameters of a function or constructor under the inject decorator"),
 ];
+
+/// The names the file binds to something of a library of `ANNOTATION_READERS`: its imports, the
+/// variables assigned from them (`app = FastAPI()`) and the classes derived from them.
+fn reader_names(root: &SyntaxNode, imports: &[&Binding]) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = imports
+        .iter()
+        .filter(|b| module_of(b).is_some_and(|top| ANNOTATION_READERS.iter().any(|(lib, _)| *lib == top)))
+        .map(|b| b.name.clone())
+        .collect();
+    loop {
+        let before = names.len();
+        for visit in of_kinds(root, &["classdef"]) {
+            let words = leaves(visit.node);
+            let header: Vec<&&SyntaxNode> = words.iter().take_while(|w| text(w) != ":").collect();
+            if header.iter().any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+                names.extend(header.get(1).map(|name| text(name)));
+            }
+        }
+        for visit in of_kinds(root, &["expr_stmt"]) {
+            let words = leaves(visit.node);
+            let assigned = words.get(1).is_some_and(|w| text(w) == "=");
+            if assigned && words[2..].iter().any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+                names.insert(text(words[0]));
+            }
+        }
+        if names.len() == before {
+            return names;
+        }
+    }
+}
+
+/// The classes derived from, and the functions or classes decorated by, a reader name: the code
+/// whose annotations a library of `ANNOTATION_READERS` evaluates.
+fn evaluated_by_readers(root: &SyntaxNode, names: &BTreeSet<String>) -> Vec<Extent> {
+    let mut regions: Vec<Extent> = Vec::new();
+    for visit in of_kinds(root, &["classdef"]) {
+        let words = leaves(visit.node);
+        let mut header = words.iter().take_while(|w| text(w) != ":");
+        if header.any(|w| w.kind == "NAME" && names.contains(&text(w))) {
+            regions.extend(extent(visit.node));
+        }
+    }
+    for visit in of_kinds(root, &["decorated"]) {
+        let Some((target, decorators)) = visit.node.children.split_last() else { continue };
+        let words: Vec<&SyntaxNode> = decorators.iter().flat_map(leaves).collect();
+        let named = words.windows(2).any(|pair| text(pair[0]) == "@" && names.contains(&text(pair[1])));
+        if named {
+            regions.extend(extent(target));
+        }
+    }
+    regions
+}
 
 fn origin_of(top: &str, path: &str, modules: &std::collections::BTreeMap<String, BTreeSet<String>>) -> Option<Origin> {
     if top.is_empty() || matches!(top, "typing" | "typing_extensions" | "__future__") {
@@ -147,8 +214,8 @@ fn origin_of(top: &str, path: &str, modules: &std::collections::BTreeMap<String,
 }
 
 /// The imports of `wanted` origin that the file reads only in annotations Python does not
-/// evaluate. The file must defer its annotations, read none of the libraries that evaluate them,
-/// and, for a project module, be part of a project whose modules are known.
+/// evaluate. The file must defer its annotations; an annotation that a library of `ANNOTATION_READERS`
+/// evaluates counts as a read. For a project module the file must be part of a project whose modules are known.
 fn typing_only(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView, wanted: Origin) -> Vec<Hit> {
     let modules = view.project_modules();
     if !future_annotations(root) || text(root).contains("__all__") || (wanted != Origin::Standard && modules.is_empty()) {
@@ -163,10 +230,8 @@ fn typing_only(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView, wanted: O
         .into_iter()
         .filter(|b| b.kind == BindingKind::Import && !within(&b.declaration, &blocks))
         .collect();
-    if imports.iter().any(|b| module_of(b).is_some_and(|top| ANNOTATION_READERS.contains(&top))) {
-        return Vec::new();
-    }
-    let runs = |binding: &Binding| reads(&scopes, binding).iter().any(|span| !within(span, &quiet));
+    let evaluated = evaluated_by_readers(root, &reader_names(root, &imports));
+    let runs = |binding: &Binding| reads(&scopes, binding).iter().any(|span| !within(span, &quiet) || within(span, &evaluated));
     let origin = |binding: &Binding| origin_of(module_of(binding)?, unit.path(), &modules);
     let mut found: Vec<Hit> = imports
         .iter()
