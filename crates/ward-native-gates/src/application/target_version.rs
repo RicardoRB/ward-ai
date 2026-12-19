@@ -20,12 +20,12 @@ pub fn for_target(findings: Vec<AnalysisFinding>, set: &RuleSet, root: &Path, ta
 /// The same for the `rules` that ran, with `set_by_config` giving the version the configuration
 /// sets for a language.
 pub fn for_rules(findings: Vec<AnalysisFinding>, rules: &[RuleDefinition], set_by_config: &dyn Fn(AnalysisLanguage) -> Option<u32>, root: &Path, targets: &dyn TargetVersions) -> Vec<AnalysisFinding> {
-    let gated: HashMap<&str, (u32, u32, AnalysisLanguage)> = rules
+    // A rule's own bounds, and a finding's `target_needed` (a version the check found in the code), both apply.
+    let by_rule: HashMap<&str, (u32, u32, AnalysisLanguage)> = rules
         .iter()
-        .filter(|rule| rule.min_target_version() > 0 || rule.max_target_version() > 0)
         .filter_map(|rule| Some((rule.id(), (rule.min_target_version(), rule.max_target_version(), *rule.languages().iter().next()?))))
         .collect();
-    if gated.is_empty() {
+    if findings.iter().all(|finding| finding.target_needed() == 0 && by_rule.get(finding.rule_id()).is_none_or(|&(min, max, _)| min == 0 && max == 0)) {
         return findings;
     }
     let mut known: HashMap<(AnalysisLanguage, String), Option<u32>> = HashMap::new();
@@ -33,7 +33,11 @@ pub fn for_rules(findings: Vec<AnalysisFinding>, rules: &[RuleDefinition], set_b
     findings
         .into_iter()
         .filter(|finding| {
-            let Some(&(minimum, maximum, lang)) = gated.get(finding.rule_id()) else { return true };
+            let Some(&(minimum, maximum, lang)) = by_rule.get(finding.rule_id()) else { return true };
+            let minimum = minimum.max(finding.target_needed());
+            if minimum == 0 && maximum == 0 {
+                return true;
+            }
             let Some(file) = finding.file() else { return true };
             let folder = file.rsplit_once('/').map_or("", |(folder, _)| folder).to_owned();
             let version = *known.entry((lang, folder)).or_insert_with(|| set_by_config(lang).or_else(|| targets.detect(root, lang, file)));
@@ -118,5 +122,16 @@ mod tests {
         let all = vec![plain_finding("ward:python/old-only", "new/a.py"), plain_finding("ward:python/old-only", "old/a.py"), plain_finding("ward:python/old-only", "none/a.py")];
         let kept: Vec<String> = for_target(all, &set, Path::new("/p"), &Declared(vec![("new/", 309), ("old/", 308)])).iter().filter_map(|f| f.file().map(str::to_owned)).collect();
         assert_eq!(kept, ["old/a.py"], "newer and undeclared targets report nothing");
+    }
+
+    #[test]
+    fn a_finding_that_needs_a_version_reports_only_where_the_project_reaches_it() {
+        let plain = RuleDefinition::new("ward:python/plain", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+        let file = RuleConfigFile::parse("ward-rules.toml", "version = 1\n[select]\npreset = \"none\"\ninclude = [\"python.plain\"]\n");
+        let set = RuleSet::resolve(&file, &[plain], &[]);
+        let needs = |path: &str| plain_finding("ward:python/plain", path).with_target_needed(310);
+        let all = vec![needs("new/a.py"), needs("old/a.py"), needs("none/a.py"), plain_finding("ward:python/plain", "old/b.py")];
+        let kept: Vec<String> = for_target(all, &set, Path::new("/p"), &Declared(vec![("new/", 311), ("old/", 309)])).iter().filter_map(|f| f.file().map(str::to_owned)).collect();
+        assert_eq!(kept, ["new/a.py", "old/b.py"], "a finding without a need is kept, one whose need the project misses or hides is not");
     }
 }

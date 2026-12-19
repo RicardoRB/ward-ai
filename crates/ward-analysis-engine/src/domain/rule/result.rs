@@ -17,6 +17,8 @@ pub struct RuleMatch {
     pub assumptions: Vec<String>,
     /// How sure the rule is; `Low` when it cannot decide, such as an unknown type.
     pub certainty: Certainty,
+    /// The lowest target version of the project at which the match holds, or 0 (see `AnalysisFinding::with_target_needed`).
+    pub target_needed: u32,
 }
 
 impl RuleMatch {
@@ -30,6 +32,7 @@ impl RuleMatch {
             confidence: None,
             assumptions: Vec::new(),
             certainty: Certainty::High,
+            target_needed: 0,
         }
     }
 
@@ -37,6 +40,12 @@ impl RuleMatch {
     #[must_use]
     pub fn with_certainty(self, certainty: Certainty) -> Self {
         Self { certainty, ..self }
+    }
+
+    /// The same match, holding only from the target `version` of the project on.
+    #[must_use]
+    pub fn with_target_needed(self, target_needed: u32) -> Self {
+        Self { target_needed, ..self }
     }
 }
 

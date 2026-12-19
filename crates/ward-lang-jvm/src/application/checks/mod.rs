@@ -16,6 +16,7 @@ mod member_rules;
 pub mod kotlin_taint;
 mod leftovers;
 mod misc;
+mod modern_java;
 mod modifiers;
 mod modules;
 mod nullness;
@@ -74,6 +75,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
         all.extend(source_style::checks());
+        all.extend(modern_java::checks());
         all
     }
 }

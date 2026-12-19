@@ -135,6 +135,7 @@ impl RuleCheck for TaintCheck {
                 assumptions: finding.assumptions,
                 path: finding.path,
                 certainty: self.certainty,
+                target_needed: 0,
             })
             .collect();
         // A sink that guards several arguments (a write of a value under a key) is one finding, the most certain one.

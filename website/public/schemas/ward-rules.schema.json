@@ -9765,6 +9765,44 @@
         }
       }
     },
+    "ward:java/add-null-marked-to-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/add-null-marked-to-package-info": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/address-selection": {
       "type": "object",
       "additionalProperties": false,
@@ -30873,6 +30911,25 @@
         }
       }
     },
+    "ward:java/prefer-charset-overload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/prefer-code-or-snippet-javadoc-inline-tag": {
       "type": "object",
       "additionalProperties": false,
@@ -30893,6 +30950,25 @@
       }
     },
     "ward:java/prefer-instanceof-over-get-kind": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/prefer-java-time-overload": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -32108,6 +32184,25 @@
       }
     },
     "ward:java/redundant-throws": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/refactor-switch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -35035,6 +35130,25 @@
         }
       }
     },
+    "ward:java/statement-switch-to-expression-switch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/static-assignment-in-constructor": {
       "type": "object",
       "additionalProperties": false,
@@ -36812,6 +36926,25 @@
         }
       }
     },
+    "ward:java/traditional-javadoc-to-markdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/traditional-switch-expression": {
       "type": "object",
       "additionalProperties": false,
@@ -37816,6 +37949,25 @@
         }
       }
     },
+    "ward:java/unnamed-variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/unnecessary-annotation-value-element": {
       "type": "object",
       "additionalProperties": false,
@@ -38045,6 +38197,25 @@
       }
     },
     "ward:java/unnecessary-conversion-temporary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/unnecessary-default-in-enum-switch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -73384,6 +73555,25 @@
       }
     },
     "ward:python/os-unlink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/outdated-version-block": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -126737,6 +126927,8 @@
               "java.accessor-class-generation",
               "java.accessor-method-generation",
               "java.add-empty-string",
+              "java.add-null-marked-to-class",
+              "java.add-null-marked-to-package-info",
               "java.address-selection",
               "java.almost-exhaustive-test-parameter",
               "java.almost-javadoc",
@@ -127804,8 +127996,10 @@
               "java.precondition-not-satisfied",
               "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
+              "java.prefer-charset-overload",
               "java.prefer-code-or-snippet-javadoc-inline-tag",
               "java.prefer-instanceof-over-get-kind",
+              "java.prefer-java-time-overload",
               "java.prefer-literal-javadoc-inline-tag",
               "java.prefer-preconditions",
               "java.prefer-throws-tag",
@@ -127869,6 +128063,7 @@
               "java.redundant-setter-call",
               "java.redundant-this",
               "java.redundant-throws",
+              "java.refactor-switch",
               "java.refers-to-dagger-codegen",
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
@@ -128015,6 +128210,7 @@
               "java.ssd-do-not-use-instance-lock-on-shared-static-data",
               "java.st-write-to-static-from-instance-method",
               "java.star-import",
+              "java.statement-switch-to-expression-switch",
               "java.static-assignment-in-constructor",
               "java.static-assignment-of-throwable",
               "java.static-ejb-field-should-be-final",
@@ -128106,6 +128302,7 @@
               "java.tq-maybe-source-value-reaches-never-sink",
               "java.tq-never-value-used-where-always-required",
               "java.tq-unknown-value-used-where-always-strictly-required",
+              "java.traditional-javadoc-to-markdown",
               "java.traditional-switch-expression",
               "java.trailing-comment",
               "java.transient-misuse",
@@ -128158,6 +128355,7 @@
               "java.unit-test-should-use-after-annotation",
               "java.unit-test-should-use-before-annotation",
               "java.unit-test-should-use-test-annotation",
+              "java.unnamed-variable",
               "java.unnecessary-annotation-value-element",
               "java.unnecessary-anonymous-class",
               "java.unnecessary-assignment",
@@ -128171,6 +128369,7 @@
               "java.unnecessary-check-not-null",
               "java.unnecessary-constructor",
               "java.unnecessary-conversion-temporary",
+              "java.unnecessary-default-in-enum-switch",
               "java.unnecessary-final",
               "java.unnecessary-fully-qualified-name",
               "java.unnecessary-fully-qualified-type",
@@ -129962,6 +130161,7 @@
               "python.os-stat",
               "python.os-symlink",
               "python.os-unlink",
+              "python.outdated-version-block",
               "python.over-indentation",
               "python.overindented-section",
               "python.overindented-section-underline",
@@ -133145,6 +133345,8 @@
               "java.accessor-class-generation",
               "java.accessor-method-generation",
               "java.add-empty-string",
+              "java.add-null-marked-to-class",
+              "java.add-null-marked-to-package-info",
               "java.address-selection",
               "java.almost-exhaustive-test-parameter",
               "java.almost-javadoc",
@@ -134212,8 +134414,10 @@
               "java.precondition-not-satisfied",
               "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
+              "java.prefer-charset-overload",
               "java.prefer-code-or-snippet-javadoc-inline-tag",
               "java.prefer-instanceof-over-get-kind",
+              "java.prefer-java-time-overload",
               "java.prefer-literal-javadoc-inline-tag",
               "java.prefer-preconditions",
               "java.prefer-throws-tag",
@@ -134277,6 +134481,7 @@
               "java.redundant-setter-call",
               "java.redundant-this",
               "java.redundant-throws",
+              "java.refactor-switch",
               "java.refers-to-dagger-codegen",
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
@@ -134423,6 +134628,7 @@
               "java.ssd-do-not-use-instance-lock-on-shared-static-data",
               "java.st-write-to-static-from-instance-method",
               "java.star-import",
+              "java.statement-switch-to-expression-switch",
               "java.static-assignment-in-constructor",
               "java.static-assignment-of-throwable",
               "java.static-ejb-field-should-be-final",
@@ -134514,6 +134720,7 @@
               "java.tq-maybe-source-value-reaches-never-sink",
               "java.tq-never-value-used-where-always-required",
               "java.tq-unknown-value-used-where-always-strictly-required",
+              "java.traditional-javadoc-to-markdown",
               "java.traditional-switch-expression",
               "java.trailing-comment",
               "java.transient-misuse",
@@ -134566,6 +134773,7 @@
               "java.unit-test-should-use-after-annotation",
               "java.unit-test-should-use-before-annotation",
               "java.unit-test-should-use-test-annotation",
+              "java.unnamed-variable",
               "java.unnecessary-annotation-value-element",
               "java.unnecessary-anonymous-class",
               "java.unnecessary-assignment",
@@ -134579,6 +134787,7 @@
               "java.unnecessary-check-not-null",
               "java.unnecessary-constructor",
               "java.unnecessary-conversion-temporary",
+              "java.unnecessary-default-in-enum-switch",
               "java.unnecessary-final",
               "java.unnecessary-fully-qualified-name",
               "java.unnecessary-fully-qualified-type",
@@ -136370,6 +136579,7 @@
               "python.os-stat",
               "python.os-symlink",
               "python.os-unlink",
+              "python.outdated-version-block",
               "python.over-indentation",
               "python.overindented-section",
               "python.overindented-section-underline",
@@ -140643,6 +140853,12 @@
             "add-empty-string": {
               "$ref": "#/$defs/ward:java~1add-empty-string"
             },
+            "add-null-marked-to-class": {
+              "$ref": "#/$defs/ward:java~1add-null-marked-to-class"
+            },
+            "add-null-marked-to-package-info": {
+              "$ref": "#/$defs/ward:java~1add-null-marked-to-package-info"
+            },
             "address-selection": {
               "$ref": "#/$defs/ward:java~1address-selection"
             },
@@ -143844,11 +144060,17 @@
             "preconditions-invalid-placeholder": {
               "$ref": "#/$defs/ward:java~1preconditions-invalid-placeholder"
             },
+            "prefer-charset-overload": {
+              "$ref": "#/$defs/ward:java~1prefer-charset-overload"
+            },
             "prefer-code-or-snippet-javadoc-inline-tag": {
               "$ref": "#/$defs/ward:java~1prefer-code-or-snippet-javadoc-inline-tag"
             },
             "prefer-instanceof-over-get-kind": {
               "$ref": "#/$defs/ward:java~1prefer-instanceof-over-get-kind"
+            },
+            "prefer-java-time-overload": {
+              "$ref": "#/$defs/ward:java~1prefer-java-time-overload"
             },
             "prefer-literal-javadoc-inline-tag": {
               "$ref": "#/$defs/ward:java~1prefer-literal-javadoc-inline-tag"
@@ -144038,6 +144260,9 @@
             },
             "redundant-throws": {
               "$ref": "#/$defs/ward:java~1redundant-throws"
+            },
+            "refactor-switch": {
+              "$ref": "#/$defs/ward:java~1refactor-switch"
             },
             "refers-to-dagger-codegen": {
               "$ref": "#/$defs/ward:java~1refers-to-dagger-codegen"
@@ -144477,6 +144702,9 @@
             "star-import": {
               "$ref": "#/$defs/ward:java~1star-import"
             },
+            "statement-switch-to-expression-switch": {
+              "$ref": "#/$defs/ward:java~1statement-switch-to-expression-switch"
+            },
             "static-assignment-in-constructor": {
               "$ref": "#/$defs/ward:java~1static-assignment-in-constructor"
             },
@@ -144750,6 +144978,9 @@
             "tq-unknown-value-used-where-always-strictly-required": {
               "$ref": "#/$defs/ward:java~1tq-unknown-value-used-where-always-strictly-required"
             },
+            "traditional-javadoc-to-markdown": {
+              "$ref": "#/$defs/ward:java~1traditional-javadoc-to-markdown"
+            },
             "traditional-switch-expression": {
               "$ref": "#/$defs/ward:java~1traditional-switch-expression"
             },
@@ -144906,6 +145137,9 @@
             "unit-test-should-use-test-annotation": {
               "$ref": "#/$defs/ward:java~1unit-test-should-use-test-annotation"
             },
+            "unnamed-variable": {
+              "$ref": "#/$defs/ward:java~1unnamed-variable"
+            },
             "unnecessary-annotation-value-element": {
               "$ref": "#/$defs/ward:java~1unnecessary-annotation-value-element"
             },
@@ -144944,6 +145178,9 @@
             },
             "unnecessary-conversion-temporary": {
               "$ref": "#/$defs/ward:java~1unnecessary-conversion-temporary"
+            },
+            "unnecessary-default-in-enum-switch": {
+              "$ref": "#/$defs/ward:java~1unnecessary-default-in-enum-switch"
             },
             "unnecessary-final": {
               "$ref": "#/$defs/ward:java~1unnecessary-final"
@@ -150341,6 +150578,9 @@
             },
             "os-unlink": {
               "$ref": "#/$defs/ward:python~1os-unlink"
+            },
+            "outdated-version-block": {
+              "$ref": "#/$defs/ward:python~1outdated-version-block"
             },
             "over-indentation": {
               "$ref": "#/$defs/ward:python~1over-indentation"

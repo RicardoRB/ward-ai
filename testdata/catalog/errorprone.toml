@@ -2889,12 +2889,6 @@ category = "correctness"
 errorprone = ["UsingJsr305CheckReturnValue"]
 
 [[rule]]
-name = "value-class-equals"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ValueClassEquals"]
-
-[[rule]]
 name = "value-class-identity"
 errorprone = ["ValueClassIdentity"]
 

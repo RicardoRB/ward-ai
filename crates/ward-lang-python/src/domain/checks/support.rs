@@ -12,6 +12,8 @@ pub struct Hit {
     pub span: Span,
     /// What `{value}` stands for, empty when the message has none.
     pub value: String,
+    /// The lowest target version of the project at which the place is a finding, 0 for any.
+    pub target_needed: u32,
 }
 
 impl Hit {
@@ -21,6 +23,7 @@ impl Hit {
         Self {
             span,
             value: String::new(),
+            target_needed: 0,
         }
     }
 
@@ -30,6 +33,16 @@ impl Hit {
         Self {
             span,
             value: value.into(),
+            target_needed: 0,
+        }
+    }
+
+    /// The same place, a finding only from the target `version` of the project on.
+    #[must_use]
+    pub fn needing_target(self, version: u32) -> Self {
+        Self {
+            target_needed: version,
+            ..self
         }
     }
 }
@@ -77,6 +90,7 @@ impl RuleCheck for FindCheck {
                         .replace("{method}", &hit.value),
                 )
                 .with_certainty(self.certainty)
+                .with_target_needed(hit.target_needed)
             })
             .collect()
     }

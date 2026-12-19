@@ -75,6 +75,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/javadoc-tags.toml", include_str!("../../resources/rules/java/javadoc-tags.toml")),
     ("rules/java/javadoc.toml", include_str!("../../resources/rules/java/javadoc.toml")),
     ("rules/java/member-rules.toml", include_str!("../../resources/rules/java/member-rules.toml")),
+    ("rules/java/modern-java.toml", include_str!("../../resources/rules/java/modern-java.toml")),
     ("rules/java/modifiers.toml", include_str!("../../resources/rules/java/modifiers.toml")),
     ("rules/java/naming.toml", include_str!("../../resources/rules/java/naming.toml")),
     ("rules/java/nullaway.toml", include_str!("../../resources/rules/java/nullaway.toml")),

@@ -412,7 +412,7 @@ os-sep-split = "implemented"
 os-stat = "implemented"
 os-symlink = "implemented"
 os-unlink = "implemented"
-outdated-version-block = { status = "planned", issue = "#1233" }
+outdated-version-block = "implemented"
 over-indentation = "implemented"
 overindented-section = "implemented"
 overindented-section-underline = "implemented"

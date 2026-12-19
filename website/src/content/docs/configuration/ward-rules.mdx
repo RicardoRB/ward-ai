@@ -164,6 +164,8 @@ csharp = 9
 
 A rule file entry names the lowest version with `min-target-version`, such as `min-target-version = "3.9"`; `min-java-release` is the same key for a Java rule. The same gate runs for every language, so a Java rule with a lowest release reports nothing in a project that declares no release. `max-target-version` is the highest version, inclusive, a rule reports for, such as `max-target-version = 10` for a Java rule about code that Java 11 makes unnecessary; it is encoded as `min-target-version` is, and a project whose version is unknown gets no report from it either.
 
+A check can also read the version from the code it finds and ask for it per finding. `ward:python/outdated-version-block` reports an `if sys.version_info >= (3, 8)` test only when the project's Python version is 3.8 or later, because only then every supported interpreter gives the same answer; a project with a lower or unknown version gets no report for that test.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which
