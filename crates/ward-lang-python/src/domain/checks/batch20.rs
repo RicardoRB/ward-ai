@@ -2,7 +2,7 @@
 //! `with` blocks of async generators, chains of comparisons that return constants, `__exit__`
 //! annotations, the order of a Django model body, FastAPI route declarations and assignments that
 //! only feed a `yield`.
-use super::batch15::body;
+use super::statements::body;
 use super::batch16::{assigned_name, declared_outside};
 use super::bodies::{child, own};
 use super::helpers::{bare_name, is_token, of_kinds, unwrap_any};
