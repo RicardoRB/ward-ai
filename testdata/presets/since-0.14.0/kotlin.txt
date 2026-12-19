@@ -15,6 +15,7 @@ ward:kotlin/backing-property-naming
 ward:kotlin/boolean-expression-complexity
 ward:kotlin/boolean-property-naming
 ward:kotlin/braces-on-when-statements
+ward:kotlin/can-be-non-nullable
 ward:kotlin/cascading-call-wrapping
 ward:kotlin/cast-nullable-to-non-nullable-type
 ward:kotlin/cast-to-nullable-type
@@ -52,6 +53,7 @@ ward:kotlin/cyclomatic-complexity
 ward:kotlin/data-class-contains-functions
 ward:kotlin/data-class-should-be-immutable
 ward:kotlin/deprecated-block-tag
+ward:kotlin/deprecation
 ward:kotlin/destructuring-declaration-with-too-many-entries
 ward:kotlin/dont-downcast-collection-types
 ward:kotlin/double-negative-lambda
@@ -117,6 +119,7 @@ ward:kotlin/illegal-import
 ward:kotlin/illegal-throws
 ward:kotlin/illegal-token-text
 ward:kotlin/implicit-default-locale
+ward:kotlin/implicit-unit-return-type
 ward:kotlin/inappropriate-javadoc-block-tags-on-field
 ward:kotlin/inappropriate-javadoc-block-tags-on-type
 ward:kotlin/inject-dispatcher

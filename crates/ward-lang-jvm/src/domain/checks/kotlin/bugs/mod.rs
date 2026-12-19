@@ -3,6 +3,7 @@
 pub mod nullable_uses;
 pub mod nullness;
 pub mod platform;
+pub mod declared;
 pub mod statements;
 pub mod suspend;
 pub mod syntax_extra;

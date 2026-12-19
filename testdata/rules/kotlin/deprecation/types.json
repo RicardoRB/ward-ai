@@ -1,0 +1,53 @@
+{
+ "3:21": {
+  "call": {
+   "declaring": {
+    "name": "java.util.Date"
+   },
+   "name": "getYear",
+   "params": [],
+   "returns": {
+    "name": "int",
+    "primitive": true
+   },
+   "static": false,
+   "annotations": [
+    "java.lang.Deprecated"
+   ]
+  }
+ },
+ "4:21": {
+  "call": {
+   "declaring": {
+    "name": "java.util.Date"
+   },
+   "name": "getYear",
+   "params": [],
+   "returns": {
+    "name": "int",
+    "primitive": true
+   },
+   "static": false,
+   "annotations": [
+    "java.lang.Deprecated"
+   ]
+  }
+ },
+ "9:21": {
+  "call": {
+   "declaring": {
+    "name": "java.util.Date"
+   },
+   "name": "getYear",
+   "params": [],
+   "returns": {
+    "name": "int",
+    "primitive": true
+   },
+   "static": false,
+   "annotations": [
+    "java.lang.Deprecated"
+   ]
+  }
+ }
+}

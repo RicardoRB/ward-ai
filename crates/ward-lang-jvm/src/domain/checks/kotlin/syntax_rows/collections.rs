@@ -145,7 +145,8 @@ fn unnamed(arguments: &SyntaxNode) -> usize {
 
 /// A call that passes more than `max` values without their names. A callee the file declares as a
 /// function or class takes named arguments for certain; any other, as a Java method, may not, so
-/// the finding is low.
+/// the finding is low. A call with a receiver (`log.trace(..)`) is low too: its name may only
+/// equal that of a declaration of the file while the receiver's type declares another method.
 #[must_use]
 pub fn named_arguments(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let local: BTreeSet<String> = declared(root, &["functionDeclaration", "classDeclaration"]);
@@ -160,7 +161,8 @@ pub fn named_arguments(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
             if count <= options.max {
                 return None;
             }
-            let certainty = if local.contains(&callee) { Certainty::High } else { Certainty::Low };
+            let unqualified = visit.parent().is_none_or(|parent| parent.kind != OPERATION);
+            let certainty = if unqualified && local.contains(&callee) { Certainty::High } else { Certainty::Low };
             Some(RuleMatch::at(arguments.span, options.say(&count.to_string())).with_certainty(certainty))
         })
         .collect()

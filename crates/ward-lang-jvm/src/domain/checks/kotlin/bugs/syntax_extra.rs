@@ -6,7 +6,7 @@ use crate::domain::checks::kotlin::support::expression;
 use crate::domain::checks::support::Hit;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{text, visits};
 
 const BODY: &str = "controlStructureBody";
 const NULL: &str = "null";
@@ -167,4 +167,78 @@ fn inconsistent(raw: &SyntaxNode) -> bool {
     let indents: Vec<&str> = lines[1..].iter().filter(|line| !line.trim().is_empty()).map(|line| &line[..line.len() - line.trim_start().len()]).collect();
     let mixed = indents.iter().any(|indent| indent.contains('\t') && indent.contains(' ')) || (indents.iter().any(|i| i.contains('\t')) && indents.iter().any(|i| i.contains(' ')));
     mixed || indents.iter().any(|indent| indent.len() < closing.len())
+}
+
+/// The name `p` that a leading statement of a function fails on when it is null: `requireNotNull(p)`,
+/// `checkNotNull(p)`, `p!!` (alone, in a chain, or as the value of a `val`), or `if (p == null) throw`.
+fn asserted_name(statement: &SyntaxNode) -> Option<String> {
+    if let Some(branch) = nodes(statement, "ifExpression").first().filter(|_| expression(statement, "ifExpression").is_some()) {
+        let [_, _, condition, _, then] = branch.children.as_slice() else { return None };
+        return (then.kind == BODY && text(then).starts_with("throw")).then(|| null_test(condition, true)).flatten();
+    }
+    let value = expression(statement, POSTFIX).or_else(|| nodes(statement, "propertyDeclaration").first().and_then(|declaration| child(declaration, "expression")).and_then(|value| expression(value, POSTFIX)))?;
+    asserted_by_postfix(value)
+}
+
+fn asserted_by_postfix(post: &SyntaxNode) -> Option<String> {
+    let [head, operation, ..] = post.children.as_slice() else { return None };
+    if head.kind != ATOMIC || head.children.len() != 1 || head.children[0].kind != IDENTIFIER {
+        return None;
+    }
+    let name = text(head);
+    if text(operation) == "!!" {
+        return Some(name);
+    }
+    let guard = matches!(name.as_str(), "requireNotNull" | "checkNotNull") && operation.kind == OPERATION;
+    let argument = nodes(operation, "valueArgument").into_iter().next()?;
+    let target = expression(argument, ATOMIC).filter(|atomic| atomic.children.len() == 1 && atomic.children[0].kind == IDENTIFIER)?;
+    guard.then(|| text(target))
+}
+
+/// The nullable parameters of a function, by name, with the span of each.
+fn nullable_parameters(function: &SyntaxNode) -> Vec<(String, ward_analysis_api::domain::ir::Span)> {
+    let Some(list) = child(function, "functionValueParameters") else { return Vec::new() };
+    list.children
+        .iter()
+        .filter(|part| part.kind == "functionValueParameter" && !part.children.iter().any(|c| c.kind == "'='"))
+        .filter_map(|part| {
+            let parameter = child(part, "parameter")?;
+            let nullable = child(parameter, "type").is_some_and(|ty| child(ty, "nullableType").is_some());
+            nullable.then(|| Some((text(child(parameter, IDENTIFIER)?), parameter.span))).flatten()
+        })
+        .collect()
+}
+
+/// Whether a function may be overridden, or is one that a supertype or platform fixes.
+fn is_fixed_signature(function: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let modifiers = child(function, "functionModifierList").map(text).unwrap_or_default();
+    let word = |name: &str| modifiers.contains(name);
+    let in_interface = ancestors.iter().rev().find(|a| a.kind == "classDeclaration").is_some_and(|class| class.children.iter().any(|part| part.kind == "'interface'"));
+    word("override") || word("open") || word("abstract") || word("external") || word("actual") || word("expect") || in_interface
+}
+
+/// The names asserted non-null by the leading statements of the body, or by an expression body
+/// that starts with `p!!`. The scan stops at the first statement that is not such an assertion, so
+/// an assertion below a branch or an early return is not read.
+fn leading_assertions(function: &SyntaxNode) -> Vec<String> {
+    let Some(body) = child(function, "functionBody") else { return Vec::new() };
+    if let Some(value) = child(body, "expression") {
+        return expression(value, POSTFIX).and_then(asserted_by_postfix).into_iter().collect();
+    }
+    let Some(statements) = child(body, "block").and_then(|block| child(block, "statements")) else { return Vec::new() };
+    statements.children.iter().filter(|part| part.kind == "statement").map_while(asserted_name).collect()
+}
+
+/// A nullable parameter that the function's leading statements fail on when it is null: the type
+/// promises more than the function accepts, so a caller learns at run time what a non-null type
+/// would tell at compile time. Overridable functions and parameters with a default are skipped.
+pub fn can_be_non_nullable(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    visits(root, &|kind| kind == "functionDeclaration")
+        .into_iter()
+        .filter(|visit| !is_fixed_signature(visit.node, &visit.ancestors))
+        .flat_map(|visit| {
+            let asserted = leading_assertions(visit.node);
+            nullable_parameters(visit.node).into_iter().filter(move |(name, _)| asserted.contains(name)).map(|(name, span)| Hit::with(span, name))
+        })
+        .collect()
 }
