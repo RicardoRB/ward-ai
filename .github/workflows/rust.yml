@@ -170,8 +170,10 @@ jobs:
         run: |
           test "$(ls -d mutants-shard-* | wc -l)" -eq "$SHARDS"
           total=$(jq -s '[.[].outcomes[]] | length' mutants-shard-*/outcomes.json)
-          echo "mutants run: $total"
-          test "$total" -eq 0 && exit 0
+          # A mutant that does not build tests nothing, so a change whose mutants are all unviable has no score.
+          viable=$(jq -s '[.[].outcomes[] | select(.scenario.Mutant and .summary != "Unviable")] | length' mutants-shard-*/outcomes.json)
+          echo "mutants run: $total, viable: $viable"
+          test "$viable" -eq 0 && exit 0
           sed -i 's|^command = \["cargo", "mutants", "--workspace"\]|command = ["sh", ".github/scripts/merge-mutants.sh"]|' ward.toml
           grep -q 'merge-mutants.sh' ward.toml
           cargo run --locked -q -p ward-cli -- check --gate cargo-mutants
