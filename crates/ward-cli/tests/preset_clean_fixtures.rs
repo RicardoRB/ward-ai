@@ -1,7 +1,10 @@
 //! #1259: the `standard` and `strict` presets report nothing of high or medium confidence on the
 //! clean fixture of every matrix row, so a rule that fires on a clean project, or two preset rules
 //! no code can satisfy, fails the pull request that adds them instead of the release matrix.
-//! Ward's analysis needs no build toolchain, so this runs in plain `cargo test`.
+//! Ward's analysis needs no build toolchain, so this runs in plain `cargo test`. Where `ward init`
+//! runs without one (Rust, C#, Swift, Python with a `.venv`) the config comes from `ward init --preset
+//! <preset> --yes` and every check of its `ward.toml` must pass; the Java, Kotlin and Node projects
+//! write the preset selection directly, because their init starts Maven, Gradle or `npm install`.
 //!
 //! A fixture is the project before `ward init` and the package install. The Node fixtures are
 //! therefore completed the way those two steps complete them: init adds the test and mutation
@@ -58,19 +61,41 @@ impl Project {
         fs::write(target, text).expect("write");
     }
 
-    /// The findings of the preset that are not of low confidence, as `rule file:line message`.
-    fn findings(&self, preset: &str) -> Vec<String> {
+    /// Writes the configuration the way a user gets it: `ward init --preset <preset> --yes`, which
+    /// writes `ward.toml` (the `ward` and `ward-format` gates among others) and `ward-rules.toml`.
+    fn init(&self, preset: &str) {
+        let _ = fs::remove_file(self.0.join("ward.toml"));
+        let _ = fs::remove_file(self.0.join("ward-rules.toml"));
+        let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["init", "--preset", preset, "--yes"]).current_dir(&self.0).output().expect("run ward init");
+        assert!(out.status.success(), "ward init --preset {preset} failed:\n{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    }
+
+    /// Writes the bare selection of the preset, for the projects whose `ward init` starts a
+    /// build tool or a package install (Maven, Gradle, npm), which no unit test does.
+    fn select_directly(&self, preset: &str) {
         self.write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
         let hidden_field = if preset == "strict" { "\n[rules.java.hidden-field]\nignore-constructor-parameter = true\nignore-setter = true\n" } else { "" };
         self.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"{preset}\"\n{hidden_field}"));
+    }
+
+    /// The findings of the preset that are not of low confidence, as `rule file:line message`.
+    fn findings(&self, preset: &str, init: bool) -> Vec<String> {
+        if init {
+            self.init(preset);
+        } else {
+            self.select_directly(preset);
+        }
         let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json", "--max-findings", "0"]).current_dir(&self.0).output().expect("run ward");
         let stdout = String::from_utf8(out.stdout).expect("utf-8");
         let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
-        let check = &report["checks"][0];
-        assert_ne!(check["status"].as_str(), Some("EXECUTION_ERROR"), "{preset}: the run did not analyse the project: {}", check["output"]);
-        let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}"));
-        findings
+        let checks = report["checks"].as_array().unwrap_or_else(|| panic!("checks: {report}"));
+        assert!(!checks.is_empty(), "{preset}: no check ran");
+        for check in checks {
+            assert_ne!(check["status"].as_str(), Some("EXECUTION_ERROR"), "{preset}: the run did not analyse the project: {}", check["output"]);
+        }
+        checks
             .iter()
+            .flat_map(|check| check["findings"].as_array().into_iter().flatten())
             .filter(|finding| finding["confidence"].as_str() != Some("low"))
             .map(|finding| format!("{} {}:{} {}", finding["rule"].as_str().unwrap_or("?"), finding["file"].as_str().unwrap_or("?"), finding["line"], finding["message"].as_str().unwrap_or("")))
             .collect()
@@ -140,8 +165,8 @@ fn fixture_names(matrix: &str) -> Vec<String> {
 }
 
 /// Runs both presets over the project and returns what they report, naming preset and fixture.
-fn problems(fixture: &str, project: &Project) -> Vec<String> {
-    PRESETS.iter().flat_map(|preset| project.findings(preset).into_iter().map(move |finding| format!("{preset} on {fixture}: {finding}"))).collect()
+fn problems(fixture: &str, project: &Project, init: bool) -> Vec<String> {
+    PRESETS.iter().flat_map(|preset| project.findings(preset, init).into_iter().map(move |finding| format!("{preset} on {fixture}: {finding}"))).collect()
 }
 
 fn assert_clean(problems: Vec<String>) {
@@ -156,7 +181,8 @@ fn single_fixture_matrix(matrix: &str, install: bool) -> Vec<String> {
             if install {
                 project.install_node();
             }
-            problems(&name, &project)
+            // `ward init` runs `npm install` on a Node project and needs the `.venv` of a pip project.
+            problems(&name, &project, !install && name != "basic-pip")
         })
         .collect()
 }
@@ -169,7 +195,7 @@ fn the_presets_report_nothing_on_the_clean_java_and_kotlin_sources() {
         .iter()
         .flat_map(|(name, folders)| {
             let project = Project::from_layers(&folders.iter().map(|folder| java.join(folder)).collect::<Vec<_>>());
-            problems(name, &project)
+            problems(name, &project, false)
         })
         .collect();
     assert_clean(found);

@@ -150,3 +150,15 @@ fn the_engine_and_every_language_crate_need_seventy_five_percent_of_their_change
         assert_eq!(minimums.get(&package).and_then(toml::Value::as_integer), Some(75), "{package}");
     }
 }
+
+/// #1257: a pull request that changes the presets, the catalog or the clean fixtures runs the Rust
+/// workflow, which holds the clean-fixture test of the presets.
+#[test]
+fn the_rust_workflow_runs_for_the_files_that_decide_the_presets() {
+    let workflow = fs::read_to_string(repository().join(".github/workflows/rust.yml")).expect("rust.yml");
+    let trigger = workflow.lines().skip_while(|line| *line != "  pull_request:").nth(1).expect("the paths of pull_request");
+    for path in ["crates/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"] {
+        assert!(trigger.contains(&format!("\"{path}\"")), "pull requests changing {path} do not run rust.yml: {trigger}");
+    }
+    assert!(workflow.contains("cargo test --locked -p ward-cli --test preset_clean_fixtures"), "rust.yml has no job for the clean fixtures of the presets");
+}
