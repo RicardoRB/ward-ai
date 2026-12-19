@@ -149,7 +149,7 @@ impl Project {
     fn session(&self) -> Option<&Session> {
         self.session
             .get_or_init(|| {
-                phase(self.work.as_ref(), "rust compiler facts", || {
+                phase(self.work.as_ref(), "rules: rust compiler facts", || {
                     let started = std::time::Instant::now();
                     let units: Vec<(&str, &str)> = self.units.iter().map(|unit| (unit.path(), unit.text())).collect();
                     match workspace::load(&units, &self.manifests, self.toolchain()) {
@@ -260,11 +260,13 @@ impl Project {
 
     fn surfaces(&self) -> &Surfaces {
         self.surfaces.get_or_init(|| {
-            let started = std::time::Instant::now();
-            let reads = self.limit.map(&self.units, |unit| (unit.path().to_owned(), self.read_surface(unit)));
-            let toolchain = self.toolchain_key();
-            log::debug!("event=rust_facts_surfaces files={} elapsed_ms={}", reads.len(), started.elapsed().as_millis());
-            Surfaces::new(reads, &self.manifests, &toolchain)
+            phase(self.work.as_ref(), "rules: rust declarations", || {
+                let started = std::time::Instant::now();
+                let reads = self.limit.map(&self.units, |unit| (unit.path().to_owned(), self.read_surface(unit)));
+                let toolchain = self.toolchain_key();
+                log::debug!("event=rust_facts_surfaces files={} elapsed_ms={}", reads.len(), started.elapsed().as_millis());
+                Surfaces::new(reads, &self.manifests, &toolchain)
+            })
         })
     }
 }
@@ -474,7 +476,7 @@ mod tests {
         let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
         let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
         assert_eq!(resolved(facts.as_ref(), &lib) + resolved(facts.as_ref(), &lib), 0);
-        assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rust compiler facts"]);
+        assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rules: rust compiler facts"]);
     }
 
     #[test]
@@ -486,12 +488,12 @@ mod tests {
         assert!(work.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty(), "nothing loads before the run knows a file is analysed");
         facts.prefetch();
         let started = std::time::Instant::now();
-        while !work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|name| name == "rust compiler facts") {
+        while !work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|name| name == "rules: rust compiler facts") {
             assert!(started.elapsed().as_secs() < 30, "the load never ran");
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         assert_eq!(resolved(facts.as_ref(), &lib), 0);
-        assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rust compiler facts").count(), 1);
+        assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count(), 1);
     }
 
     #[derive(Default)]
