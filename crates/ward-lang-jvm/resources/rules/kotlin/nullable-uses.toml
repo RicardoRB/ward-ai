@@ -111,6 +111,18 @@ message = "the function fails when {value} is null, so declare it non-nullable a
 '''
 
 [[rules]]
+id = "ward:kotlin/implicit-unit-return-type"
+language = "kotlin"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "kotlin-implicit-unit-return-type"
+message = "the return type is only implied by the call, and it is Unit; write `: Unit` or use a block body"
+'''
+
+[[rules]]
 id = "ward:kotlin/deprecation"
 language = "kotlin"
 capability = "TYPES"

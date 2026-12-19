@@ -83,7 +83,7 @@ fn is_platform(declaration: &SyntaxNode, types: &UnitTypeFacts) -> bool {
             .is_some_and(is_java_reference)
 }
 
-fn modifier_list(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn modifier_list(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     declaration
         .children
         .iter()
@@ -98,7 +98,7 @@ fn is_exposed(declaration: &SyntaxNode) -> bool {
 }
 
 /// Whether the declaration overrides a member, whose type its supertype fixes.
-fn is_override(declaration: &SyntaxNode) -> bool {
+pub(super) fn is_override(declaration: &SyntaxNode) -> bool {
     modifier_list(declaration).is_some_and(|list| {
         nodes(list, "memberModifier")
             .into_iter()
@@ -107,7 +107,7 @@ fn is_override(declaration: &SyntaxNode) -> bool {
 }
 
 /// Whether a property names its type in its variable, or a function in its header.
-fn has_written_type(declaration: &SyntaxNode) -> bool {
+pub(super) fn has_written_type(declaration: &SyntaxNode) -> bool {
     if declaration.kind == PROPERTY {
         return declaration
             .children
@@ -122,7 +122,7 @@ fn has_written_type(declaration: &SyntaxNode) -> bool {
 }
 
 /// The expression that gives a property or an expression-bodied function its value.
-fn initializer(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn initializer(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     if declaration.kind == PROPERTY {
         return child(declaration, EXPRESSION);
     }

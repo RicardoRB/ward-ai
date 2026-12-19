@@ -55332,6 +55332,25 @@
         }
       }
     },
+    "ward:kotlin/implicit-unit-return-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/import-order": {
       "type": "object",
       "additionalProperties": false,
@@ -129013,6 +129032,7 @@
               "kotlin.illegal-throws",
               "kotlin.illegal-token-text",
               "kotlin.implicit-default-locale",
+              "kotlin.implicit-unit-return-type",
               "kotlin.import-order",
               "kotlin.inappropriate-javadoc-block-tags-on-field",
               "kotlin.inappropriate-javadoc-block-tags-on-type",
@@ -135420,6 +135440,7 @@
               "kotlin.illegal-throws",
               "kotlin.illegal-token-text",
               "kotlin.implicit-default-locale",
+              "kotlin.implicit-unit-return-type",
               "kotlin.import-order",
               "kotlin.inappropriate-javadoc-block-tags-on-field",
               "kotlin.inappropriate-javadoc-block-tags-on-type",
@@ -147532,6 +147553,9 @@
             },
             "implicit-default-locale": {
               "$ref": "#/$defs/ward:kotlin~1implicit-default-locale"
+            },
+            "implicit-unit-return-type": {
+              "$ref": "#/$defs/ward:kotlin~1implicit-unit-return-type"
             },
             "import-order": {
               "$ref": "#/$defs/ward:kotlin~1import-order"

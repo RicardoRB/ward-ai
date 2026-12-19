@@ -119,6 +119,7 @@ ward:kotlin/illegal-import
 ward:kotlin/illegal-throws
 ward:kotlin/illegal-token-text
 ward:kotlin/implicit-default-locale
+ward:kotlin/implicit-unit-return-type
 ward:kotlin/inappropriate-javadoc-block-tags-on-field
 ward:kotlin/inappropriate-javadoc-block-tags-on-type
 ward:kotlin/inject-dispatcher

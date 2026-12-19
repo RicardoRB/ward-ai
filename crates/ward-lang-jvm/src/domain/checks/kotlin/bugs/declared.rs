@@ -1,5 +1,7 @@
-//! The check of a call of a deprecated declaration. It reads type facts, and a fact the resolver
-//! could not give is no finding.
+//! The checks of what a declaration says and what its body does: an expression-bodied function
+//! that returns `Unit` without saying so, and a call of a deprecated declaration. Both read type
+//! facts, and a fact the resolver could not give is no finding.
+use super::platform::{has_written_type, initializer, is_override};
 use super::{POSTFIX, nodes};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use ward_analysis_api::domain::types::{CallTarget, FactKind};
@@ -8,6 +10,29 @@ use ward_analysis_engine::domain::rule::FactNeed;
 
 const FUNCTION: &str = "functionDeclaration";
 const DEPRECATED: [&str; 3] = ["Deprecated", "kotlin.Deprecated", "java.lang.Deprecated"];
+
+/// An expression-bodied function with no written return type whose body is a call that returns
+/// `Unit` (`void` in the facts): the type is implied by the callee, so a change of the callee
+/// changes the function's type. An override is no finding, since its supertype fixes the type.
+#[must_use]
+pub fn implicit_unit_return_type(message: String) -> TypedCheck {
+    let need = FactNeed::of(&["expression"], &[FactKind::Call]);
+    let find: TypedFind = Box::new(|root, types| {
+        nodes(root, FUNCTION)
+            .into_iter()
+            .filter(|function| !is_override(function) && !has_written_type(function))
+            .filter(|function| {
+                initializer(function)
+                    .filter(|value| text(value).ends_with(')'))
+                    .and_then(|value| types.call_target(&value.span))
+                    .and_then(|target| target.return_type.as_ref())
+                    .is_some_and(|returned| returned.name == "void" && returned.array_depth == 0)
+            })
+            .map(|function| function.span)
+            .collect()
+    });
+    TypedCheck::new(message, need, find)
+}
 
 fn is_deprecated(target: &CallTarget) -> bool {
     target.annotations.iter().any(|name| DEPRECATED.contains(&name.as_str()))

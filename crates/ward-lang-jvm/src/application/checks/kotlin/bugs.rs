@@ -4,7 +4,7 @@ use crate::domain::checks::kotlin::bugs::nullness::{Operation, nullable_operatio
 use crate::domain::checks::kotlin::bugs::nullable_uses::{
     cast_nullable_to_non_nullable, nullable_to_string, unnecessary_not_null_check,
 };
-use crate::domain::checks::kotlin::bugs::declared::deprecation;
+use crate::domain::checks::kotlin::bugs::declared::{deprecation, implicit_unit_return_type};
 use crate::domain::checks::kotlin::bugs::platform::PlatformTypeCheck;
 use crate::domain::checks::kotlin::bugs::syntax_extra;
 use crate::domain::checks::support::{FindCheck, FindBoxed};
@@ -131,6 +131,7 @@ fn tree_checks() -> BTreeMap<String, CheckFactory> {
         entry("kotlin-cast-nullable-to-non-null", |body| unit(cast_nullable_to_non_nullable(body.required(MESSAGE)?))),
         entry("kotlin-nullable-to-string", |body| unit(nullable_to_string(body.required(MESSAGE)?))),
         entry("kotlin-unnecessary-not-null-check", |body| unit(unnecessary_not_null_check(body.required(MESSAGE)?))),
+        entry("kotlin-implicit-unit-return-type", |body| unit(implicit_unit_return_type(body.required(MESSAGE)?))),
         entry("kotlin-deprecation", |body| unit(deprecation(body.required(MESSAGE)?))),
         entry("kotlin-can-be-non-nullable", |body| found(body, syntax_extra::can_be_non_nullable)),
         entry("kotlin-use-let", |body| found(body, syntax_extra::use_let)),

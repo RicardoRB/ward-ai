@@ -1,0 +1,3 @@
+{
+  "4:34": {"call": {"declaring": {"name": "Logger"}, "name": "log", "params": [{"name": "java.lang.String"}], "returns": {"name": "void", "primitive": true}, "static": false, "annotations": []}}
+}
