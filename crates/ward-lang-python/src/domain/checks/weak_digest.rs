@@ -83,6 +83,7 @@ impl RuleCheck for WeakDigestCheck {
                 confidence: Some(verdict.confidence),
                 assumptions: verdict.assumptions,
                 certainty: ward_analysis_api::domain::ir::Certainty::High,
+                target_needed: 0,
             })
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));

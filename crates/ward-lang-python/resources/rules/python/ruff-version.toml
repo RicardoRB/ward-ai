@@ -113,3 +113,15 @@ not-root-shape = [
 ]
 message = "the function is generic through a TypeVar of this file; declare it with the type parameter syntax, def name[T](...), which Python 3.12 reads"
 '''
+
+[[rules]]
+id = "ward:python/outdated-version-block"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "outdated-version-block"
+message = "this test of sys.version_info has the same answer on every Python the project supports, so one branch can never run; keep the branch that runs and drop the test"
+'''

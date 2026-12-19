@@ -990,6 +990,7 @@ ward:java/postcondition-not-satisfied
 ward:java/precondition-not-satisfied
 ward:java/preconditions-check-not-null-repeated
 ward:java/preconditions-invalid-placeholder
+ward:java/prefer-charset-overload
 ward:java/prefer-instanceof-over-get-kind
 ward:java/prefer-preconditions
 ward:java/prefer-throws-tag

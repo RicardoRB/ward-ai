@@ -591,6 +591,7 @@ ward:python/os-sep-split
 ward:python/os-stat
 ward:python/os-symlink
 ward:python/os-unlink
+ward:python/outdated-version-block
 ward:python/over-indentation
 ward:python/overindented-section
 ward:python/overindented-section-underline

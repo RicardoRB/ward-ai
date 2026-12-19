@@ -99,3 +99,18 @@ fn a_wrong_target_version_table_is_a_configuration_problem() {
     project.write("mod.py", OLD_IMPORT);
     assert!(project.report().contains("[target-version] python: expected a version"));
 }
+
+#[test]
+fn a_version_test_is_reported_only_when_the_project_reaches_the_version_the_test_names() {
+    let project = Project::new("version = 1\n[select]\npreset = \"none\"\ninclude = [\"python.outdated-version-block\"]\n");
+    project.write("new/pyproject.toml", "[project]\nname = \"n\"\nrequires-python = \">=3.9\"\n");
+    project.write("old/pyproject.toml", "[project]\nname = \"o\"\nrequires-python = \">=3.7\"\n");
+    for member in ["new", "old", "undeclared"] {
+        project.write(&format!("{member}/pkg/mod.py"), "import sys\nif sys.version_info >= (3, 8):\n    pass\nif sys.version_info < (3, 10):\n    pass\n");
+    }
+    let report = project.report();
+    assert!(report.contains("\"file\":\"new/pkg/mod.py\",\"line\":2"), "3.8 is reached by 3.9: {report}");
+    assert!(!report.contains("\"file\":\"new/pkg/mod.py\",\"line\":4"), "3.10 is not reached by 3.9: {report}");
+    assert!(!report.contains("\"file\":\"old/pkg/mod.py\""), "{report}");
+    assert!(!report.contains("\"file\":\"undeclared/pkg/mod.py\""), "{report}");
+}

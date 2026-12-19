@@ -58,6 +58,7 @@ mod scoped4;
 pub mod shapes;
 mod slots;
 mod stdlib;
+mod version_block;
 pub mod support;
 pub mod weak_digest;
 
@@ -113,3 +114,4 @@ pub use scoped3::*;
 pub use scoped4::*;
 pub use slots::*;
 pub use support::{Find, Hit};
+pub use version_block::outdated_version_block;

@@ -234,3 +234,9 @@ rules = [
   "ImmutableAnnotationChecker",
   "MockNotUsedInProduction",
 ]
+
+[[group]]
+reason = "JEP 401 value classes are a preview feature that no released JDK enables, and Ward's Java grammar does not accept the value modifier, so the class the check is about is not in any tree Ward reads (#1233)"
+rules = [
+  "ValueClassEquals",
+]
