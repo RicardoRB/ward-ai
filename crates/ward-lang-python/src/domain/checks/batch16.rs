@@ -1,7 +1,7 @@
 //! Statements that follow each other in one block: a value assigned and returned right away, and
 //! the same list appended to in a row.
 use super::batch14::parse_call;
-use super::batch15::body;
+use super::statements::body;
 use super::helpers::{bare_name, is_token, of_kinds, unwrap_any};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

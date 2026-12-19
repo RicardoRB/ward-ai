@@ -1,7 +1,7 @@
 //! Rules read from the text of a file, its comments and its path: line endings, form feeds, the
 //! lookalike characters of strings, docstrings and comments, over-long documentation lines, and
 //! the names a module file may carry.
-use super::batch15::body;
+use super::statements::body;
 use super::docstring::docstrings;
 use super::file_comments::comments;
 use super::helpers::unwrap_any;
