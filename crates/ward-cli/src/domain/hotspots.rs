@@ -85,10 +85,11 @@ pub fn rank(counts: &BTreeMap<String, u32>, complexities: &BTreeMap<String, Vec<
     found
 }
 
-/// The value of Git's `--since` for `1y`, `6m`, `2w`, `90d` or a `YYYY-MM-DD` date. Anything else
-/// is refused, because Git reads an unknown word as "now" and would count no commit. A date gets
-/// the time `00:00:00`, because Git gives a bare date the current time of day and would leave out
-/// the commits of that day made before it.
+/// The value of Git's `--since` for `1y`, `6m`, `2w`, `90d` or a `YYYY-MM-DD` date.
+///
+/// Anything else is refused, because Git reads an unknown word as "now" and would count no commit.
+/// A date gets the time `00:00:00`, because Git gives a bare date the current time of day and would
+/// leave out the commits of that day made before it.
 ///
 /// # Errors
 /// Fails with the reason when `input` is neither a duration nor a date.
