@@ -1,0 +1,11 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+class-type-parameter-name | method-type-parameter-name | unreviewed
+cognitive-complexity | n-path-complexity | unreviewed
+comment-over-private-property | javadoc-variable | unreviewed
+javadoc-variable | unused-local-variable | unreviewed
+local-final-variable-name | local-variable-name | unreviewed
+loop-with-too-many-jump-statements | unconditional-jump-statement-in-loop | unreviewed
+protected-member-in-final-class | undocumented-public-property | unreviewed
+undocumented-public-property | unused-private-field | unreviewed
+undocumented-public-property | var-could-be-val | unreviewed

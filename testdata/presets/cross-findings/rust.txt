@@ -1,0 +1,10 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+inline-modules | items-after-test-module | unreviewed
+let-and-return | unused-variables | unreviewed
+manual-map | needless-match | unreviewed
+manual-unwrap-or | manual-unwrap-or-default | unreviewed
+needless-return | unreachable-code | unreviewed
+rc-buffer | redundant-allocation | unreviewed
+ref-option | ref-option-ref | unreviewed
+text-direction-codepoint-in-comment | text-direction-codepoint-in-literal | unreviewed

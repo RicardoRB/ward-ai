@@ -1,0 +1,9 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+cookie-missing-http-only | insecure-cookie | unreviewed
+cookie-missing-secure | insecure-cookie | unreviewed
+direct-return | unused-local-variable | unreviewed
+explicit-enum-raw-value | sorted-enum-cases | unreviewed
+file-name | prefixed-toplevel-constant | unreviewed
+let-var-whitespace | no-magic-numbers | unreviewed
+overridden-super-call | type-contents-order | unreviewed
