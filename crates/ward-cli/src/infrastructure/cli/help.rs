@@ -9,6 +9,7 @@ const CHECK: &str = include_str!("help/check.txt");
 const FORMAT: &str = include_str!("help/format.txt");
 const DETECT: &str = include_str!("help/detect.txt");
 const DOCTOR: &str = include_str!("help/doctor.txt");
+const HOTSPOTS: &str = include_str!("help/hotspots.txt");
 const SBOM: &str = include_str!("help/sbom.txt");
 const LICENSES: &str = include_str!("help/licenses.txt");
 const LOOP: &str = include_str!("help/loop.txt");
@@ -32,6 +33,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Format => FORMAT,
         Topic::Detect => DETECT,
         Topic::Doctor => DOCTOR,
+        Topic::Hotspots => HOTSPOTS,
         Topic::Sbom => SBOM,
         Topic::Licenses => LICENSES,
         Topic::Loop => LOOP,

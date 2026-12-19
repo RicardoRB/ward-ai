@@ -8,13 +8,14 @@ use crate::domain::init::AgentFiles;
 use std::path::PathBuf;
 
 /// The commands of the 0.12.x CLI, in the order of its help.
-pub const COMMANDS: [&str; 12] = [
+pub const COMMANDS: [&str; 13] = [
     "detect",
     "init",
     "check",
     "integrate",
     "hook",
     "doctor",
+    "hotspots",
     "format",
     "loop",
     "rules",
@@ -32,6 +33,7 @@ pub enum Topic {
     Format,
     Detect,
     Doctor,
+    Hotspots,
     Sbom,
     Licenses,
     Loop,
@@ -46,6 +48,15 @@ pub enum Topic {
     Hook,
     HookClaudeCode,
     HookNative,
+}
+
+/// The arguments of `ward hotspots`; the period and the format are checked when it runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HotspotsArgs {
+    pub directory: Option<PathBuf>,
+    pub since: Option<String>,
+    pub top: Option<i32>,
+    pub format: String,
 }
 
 /// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
@@ -134,6 +145,7 @@ pub enum Action {
     Format(FormatArgs),
     Detect(Option<PathBuf>),
     Doctor(Option<PathBuf>),
+    Hotspots(HotspotsArgs),
     Init(InitArgs),
     Sbom(DocumentArgs),
     Licenses(DocumentArgs),
@@ -317,6 +329,17 @@ static DETECT_OPTIONS: [Opt; 4] = [
     flag(VERBOSE, None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
 ];
+
+static HOTSPOTS_OPTIONS: [Opt; 6] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--since", None, "<period>", Convert::Text),
+    one("--top", None, "<n>", Convert::Int),
+];
+
+static HOTSPOTS_FORMAT: Opt = one("--format", None, "<format>", Convert::Text);
 
 static SBOM_OPTIONS: [Opt; 7] = [
     flag(HELP, Some('h')),
@@ -660,6 +683,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
         "doctor" => doctor_action(rest, base),
+        "hotspots" => hotspots_action(rest, base),
         "init" => init_action(rest, base),
         "sbom" => document_action(rest, base, Topic::Sbom),
         "licenses" => document_action(rest, base, Topic::Licenses),
@@ -725,6 +749,21 @@ fn detect_action(rest: &[String], base: usize) -> Action {
         Ok(found) if found.has(HELP) => Action::Help(Topic::Detect),
         Ok(found) if found.has(VERSION) => Action::Version,
         Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn hotspots_action(rest: &[String], base: usize) -> Action {
+    let options: Vec<&Opt> = HOTSPOTS_OPTIONS.iter().chain(std::iter::once(&HOTSPOTS_FORMAT)).collect();
+    match Scanner::new(options, rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Hotspots },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Hotspots),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::Hotspots(HotspotsArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            since: found.last("--since").map(str::to_owned),
+            top: found.last("--top").and_then(|value| value.parse().ok()),
+            format: found.last("--format").unwrap_or("text").to_owned(),
+        }),
     }
 }
 
@@ -1025,6 +1064,13 @@ mod tests {
         assert_eq!(action("init -V"), Action::Silent(0));
         assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
         assert_eq!(action("doctor -V"), Action::Silent(0));
+        assert_eq!(action("hotspots"), Action::Hotspots(HotspotsArgs { directory: None, since: None, top: None, format: "text".to_owned() }));
+        assert_eq!(
+            action("hotspots -C d --since 6m --top 3 --format json"),
+            Action::Hotspots(HotspotsArgs { directory: Some(PathBuf::from("d")), since: Some("6m".to_owned()), top: Some(3), format: "json".to_owned() })
+        );
+        assert_eq!(action("hotspots --help"), Action::Help(Topic::Hotspots));
+        assert!(matches!(action("hotspots --top x"), Action::Error { topic: Topic::Hotspots, .. }));
         assert_eq!(action("detect"), Action::Detect(None));
         assert_eq!(action("vulnerabilities"), Action::Usage(Topic::Vulnerabilities));
         assert_eq!(action("vulnerabilities --verbose"), Action::Usage(Topic::Vulnerabilities));

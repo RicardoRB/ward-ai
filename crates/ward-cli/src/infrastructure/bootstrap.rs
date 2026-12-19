@@ -6,6 +6,7 @@ use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
 use crate::application::openapi::OpenApiPreflight;
+use super::hotspots::{GitChangeHistory, SourceComplexity};
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
@@ -13,6 +14,7 @@ use super::report::FileReportSink;
 use crate::application::analysis::{ProjectManifests, ProjectReads, RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
+use crate::application::hotspots::HotspotsService;
 use crate::application::run_mode::RunMode;
 use crate::application::gates::GateFactory;
 use crate::application::quality_loop::QualityLoop;
@@ -77,6 +79,7 @@ pub fn run_process() -> i32 {
     let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
+    let hotspots = HotspotsService::new(Box::new(GitChangeHistory::new(executor.clone())), Box::new(SourceComplexity::new(Rc::clone(&sources))));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let watched: Arc<dyn FileWork> = Arc::new(WatchedFiles::new(std::io::stderr().is_terminal()));
     let timings = run_timings(&args, &environment, &watched);
@@ -108,7 +111,7 @@ pub fn run_process() -> i32 {
     let agents = agent_services(&executor);
     let doctor = doctor_services(&executor);
     let init = init_service(&executor);
-    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned(), timing };
+    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, hotspots, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned(), timing };
     cli::logging::install();
     // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
     let code = cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr());

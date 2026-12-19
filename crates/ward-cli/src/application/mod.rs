@@ -10,6 +10,7 @@ pub mod documents;
 pub mod format;
 pub mod learning;
 pub mod gates;
+pub mod hotspots;
 pub mod init;
 pub mod openapi;
 pub mod prerequisites;
