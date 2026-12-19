@@ -1,0 +1,77 @@
+# XML text of Java code that is parsed into a document, written for Ward from the dom4j DocumentHelper, the JAXP
+# DocumentBuilder and the StAX XMLInputFactory documentation: a value from a request that is part of the text reaches the
+# parser as markup, so the sender adds elements and attributes of their own. Escaping the value for XML makes it
+# character data.
+
+[[sinks]]
+kind = "call"
+name = "parseText"
+receiver = "org.dom4j.DocumentHelper"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "javax.xml.parsers.DocumentBuilder"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "createXMLStreamReader"
+receiver = "javax.xml.stream.XMLInputFactory"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "createXMLEventReader"
+receiver = "javax.xml.stream.XMLInputFactory"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml10"
+receiver = "org.apache.commons.text.StringEscapeUtils"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml11"
+receiver = "org.apache.commons.text.StringEscapeUtils"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml10"
+receiver = "org.apache.commons.lang3.StringEscapeUtils"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml11"
+receiver = "org.apache.commons.lang3.StringEscapeUtils"
+
+[[sanitizers]]
+kind = "call"
+name = "forXml"
+receiver = "org.owasp.encoder.Encode"
+
+[[sanitizers]]
+kind = "call"
+name = "forXmlContent"
+receiver = "org.owasp.encoder.Encode"
+
+[[sanitizers]]
+kind = "call"
+name = "forXmlAttribute"
+receiver = "org.owasp.encoder.Encode"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "parseLong"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "<primitive-value>"
