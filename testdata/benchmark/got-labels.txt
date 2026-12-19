@@ -1899,3 +1899,74 @@ ward:typescript/xss | test/unix-socket.ts:273 | un | a test server writes JSON b
 ward:typescript/no-unsafe-argument | test/early-307-redirects.ts:556 | tp | chunk, encoding and callback are declared any and passed straight to the typed write function
 ward:typescript/no-unsafe-argument | test/normalize-arguments.ts:934 | tp | an object literal cast to any is handed to the Options constructor, whose parameter is a typed options object
 ward:typescript/sort-keys | test/abort.ts:688 | tp | the key code comes after name in the object literal, so the keys are not in alphabetical order
+ward:typescript/no-loop-func | source/create.ts:296 | tp | an async callback created inside the pagination loop reads variables the loop reassigns
+ward:typescript/require-atomic-updates | source/as-promise/index.ts:139 | tp | response is read into responseSnapshot before the await and assigned after it, in a loop
+ward:typescript/no-unnecessary-type-parameters | source/as-promise/index.ts:58 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/as-promise/types.ts:13 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/core/index.ts:963 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/core/options.ts:1147 | tp | Target and Source each appear once, in one parameter
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:175 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:179 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:183 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:191 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:195 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:199 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:86 | tp | the type parameter R appears only once, in the options parameter
+ward:typescript/no-unnecessary-type-parameters | source/types.ts:91 | tp | the type parameter R appears only once, in the options parameter
+ward:typescript/no-unnecessary-type-parameters | test/helpers/once-value.ts:10 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | test/helpers/rejects.ts:12 | tp | the type parameter appears once, so it relates no two positions of the signature
+ward:typescript/no-unnecessary-type-parameters | test/helpers/test.ts:102 | tp | the type parameter Arguments appears only once, in the body parameter
+ward:typescript/no-unnecessary-type-parameters | test/helpers/test.ts:103 | tp | the type parameter Arguments appears only once, in the body parameter
+ward:typescript/no-unnecessary-type-parameters | test/helpers/test.ts:114 | tp | the type parameter Arguments appears only once, in the body parameter
+ward:typescript/no-unnecessary-type-parameters | test/helpers/test.ts:91 | tp | the type parameter Arguments appears only once, in the body parameter
+ward:typescript/promise-function-async | test/helpers/closed.ts:7 | tp | the function returns a promise and is not async
+ward:typescript/prefer-readonly-parameter-types | source/as-promise/index.ts:283 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/index.ts:2174 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/index.ts:2560 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/index.ts:412 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/index.ts:955 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:1101 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:1486 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:2771 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:2907 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:3710 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:60 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/options.ts:997 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/utils/dns-cache.ts:142 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/utils/dns-cache.ts:93 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | source/core/utils/http2-client.ts:111 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | test/hooks.ts:3041 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | test/https.ts:1292 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | test/https.ts:5520 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | test/pagination.ts:331 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/prefer-readonly-parameter-types | test/pagination.ts:855 | tp | a parameter has a mutable object, array or collection type
+ward:typescript/no-unsafe-type-assertion | source/as-promise/index.ts:307 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | source/core/errors.ts:18 | fp | the value is an object narrowed by a guard and the target is a type of optional members only, to which object is assignable, so the assertion widens
+ward:typescript/no-unsafe-type-assertion | source/core/index.ts:2242 | tp | a node stream is asserted to a subtype with an added member
+ward:typescript/no-unsafe-type-assertion | source/core/utils/is-non-replayable-body.ts:9 | fp | the value is an object narrowed by a guard and the target is a type of optional members only, to which object is assignable, so the assertion widens
+ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:21 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:623 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:814 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | test/dns-cache.ts:1993 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | test/https.ts:387 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/no-unsafe-type-assertion | test/https.ts:43 | tp | a value of type unknown or any is asserted to a specific type with no check
+ward:typescript/strict-boolean-expressions | source/core/errors.ts:105 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/errors.ts:71 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:1330 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:1343 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:1654 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:2167 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:2966 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:307 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:397 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:608 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/index.ts:766 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/options.ts:2818 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/utils/dns-cache.ts:172 | fp | the condition is narrowed to boolean by the enclosing !== undefined check
+ward:typescript/strict-boolean-expressions | source/core/utils/get-body-size.ts:10 | tp | the condition is a value of type unknown
+ward:typescript/strict-boolean-expressions | source/core/utils/http2-client.ts:1022 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | source/core/utils/http2-client.ts:1121 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | test/diagnostics-channel.ts:291 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | test/redirects.ts:111 | tp | the condition is a nullable boolean, string or number tested by truthiness
+ward:typescript/strict-boolean-expressions | test/retry.ts:1745 | tp | the condition is a value of type any
+ward:typescript/strict-boolean-expressions | test/retry.ts:1789 | tp | the condition is a value of type any
