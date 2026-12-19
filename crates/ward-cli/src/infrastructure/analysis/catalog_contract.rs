@@ -32,8 +32,8 @@ const UPSTREAM_UPGRADE_ISSUE: u32 = 932;
 /// rules, and the Rust rules that story R4 left planned (#681 types, #682 syntax, #683 Cargo.toml).
 /// The issues of the security rows per language, #1084 to #1091 (epic #1092), and the rows that need
 /// facts the per-file analysis does not have yet, #1230 to #1236 and #1247 (#1222).
-const ENGINE_ISSUES: [u32; 27] = [
-    462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1230, 1231, 1232, 1233, 1234, 1235, 1236, 1247, 1276, 1281,
+const ENGINE_ISSUES: [u32; 28] = [
+    462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1230, 1231, 1232, 1233, 1234, 1235, 1296, 1236, 1247, 1276, 1281,
 ];
 
 const SECURITY_PAGE: &str = "security";
@@ -121,8 +121,9 @@ fn extension(language: AnalysisLanguage) -> &'static str {
     }
 }
 
-/// Whether `directory` holds the `<base>` source: any extension for a text rule, `.tsx` or `.d.ts`
-/// as well as `.ts` for TypeScript, the language's extension otherwise.
+/// Whether `directory` holds the `<base>` source: any extension for a text rule, `.tsx`, `.d.ts` or
+/// a Vue component as well as `.ts` for TypeScript, a Vue component as well as `.js` for
+/// JavaScript, the language's extension otherwise.
 fn has_source(directory: &Path, base: &str, language: Option<AnalysisLanguage>) -> bool {
     match language {
         None => fs::read_dir(directory).is_ok_and(|entries| {
@@ -130,7 +131,10 @@ fn has_source(directory: &Path, base: &str, language: Option<AnalysisLanguage>) 
                 .flatten()
                 .any(|entry| entry.file_name().to_string_lossy().starts_with(&format!("{base}.")))
         }),
-        Some(AnalysisLanguage::TypeScript) => ["ts", "tsx", "d.ts"]
+        Some(AnalysisLanguage::TypeScript) => ["ts", "tsx", "d.ts", "vue"]
+            .iter()
+            .any(|ext| directory.join(format!("{base}.{ext}")).is_file()),
+        Some(AnalysisLanguage::JavaScript) => ["js", "vue"]
             .iter()
             .any(|ext| directory.join(format!("{base}.{ext}")).is_file()),
         Some(language) => directory.join(format!("{base}.{}", extension(language))).is_file(),

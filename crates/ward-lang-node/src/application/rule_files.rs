@@ -80,5 +80,6 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/typescript-eslint-declarations.toml", include_str!("../../resources/rules/node/typescript-eslint-declarations.toml")),
     ("rules/node/typescript-eslint-syntax.toml", include_str!("../../resources/rules/node/typescript-eslint-syntax.toml")),
     ("rules/node/typescript-eslint-types.toml", include_str!("../../resources/rules/node/typescript-eslint-types.toml")),
+    ("rules/node/vue-sfc.toml", include_str!("../../resources/rules/node/vue-sfc.toml")),
     ("rules/node/vue-shapes.toml", include_str!("../../resources/rules/node/vue-shapes.toml")),
 ];

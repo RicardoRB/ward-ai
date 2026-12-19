@@ -23,7 +23,7 @@ use walk::Walk;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{
-    BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
+    BUILTIN_ID, Binding, BindingFlag, BindingKind, ClassScopes, ImportOrigin, NameReference, ScopeBuilder, ScopeKind, UnitScopes,
 };
 
 /// The imported names of `tree` as `(local, member, module)`, as 0.12.x `NodeImportBindings` gives
@@ -94,7 +94,11 @@ impl ScopeAnalysis for NodeScopes {
         }
         let mut walk = Walk::new(builder, imports.sites);
         walk.visit(tree);
-        Arc::new(walk.finish())
+        let scopes = walk.finish();
+        if unit.path().to_ascii_lowercase().ends_with(".vue") {
+            return Arc::new(read_by_template(&scopes));
+        }
+        Arc::new(scopes)
     }
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
@@ -111,4 +115,27 @@ impl ScopeAnalysis for NodeScopes {
     fn project_digest(&self) -> String {
         self.runtimes.digest()
     }
+}
+
+/// The scopes of a component with every module-level name marked as exported: the template of a
+/// Vue component, which the script view blanks, reads the names its `<script setup>` declares, so
+/// no rule may call one of them unused.
+fn read_by_template(scopes: &UnitScopes) -> UnitScopes {
+    let marked = |binding: &Binding| {
+        let mut binding = binding.clone();
+        if binding.kind != BindingKind::Builtin && scopes.scopes().get(binding.scope).is_some_and(|scope| scope.kind == ScopeKind::Module) {
+            binding.flags.insert(BindingFlag::Exported);
+        }
+        binding
+    };
+    let mut all = scopes.scopes().to_vec();
+    for scope in &mut all {
+        scope.bindings = scope.bindings.iter().map(marked).collect();
+    }
+    let references = scopes
+        .references()
+        .iter()
+        .map(|reference| NameReference { resolved: reference.resolved.as_ref().map(marked), ..reference.clone() })
+        .collect();
+    UnitScopes::new(all, references)
 }

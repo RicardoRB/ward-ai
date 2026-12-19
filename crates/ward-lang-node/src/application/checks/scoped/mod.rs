@@ -14,6 +14,7 @@ use crate::domain::checks::scoped::prefer_const::PreferConstCheck;
 use crate::domain::checks::scoped::redeclare::{RedeclareCheck, RedeclareOptions};
 use crate::domain::checks::scoped::restricted_globals::{RestrictedGlobal, RestrictedGlobalsCheck};
 use crate::domain::checks::scoped::support::{Scoped, ViewedCheck};
+use crate::domain::checks::scoped::vue_ref::VueRefOperandCheck;
 use crate::domain::checks::scoped::test_names::ConsistentTestNameCheck;
 use crate::domain::checks::scoped::type_only::{TypeOnlyExportCheck, TypeOnlyImportCheck};
 use crate::domain::checks::scoped::use_before_define::{
@@ -131,6 +132,10 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        (
+            "vue-ref-as-operand".to_owned(),
+            message_only(VueRefOperandCheck::new),
+        ),
         (
             "node-unused-imports".to_owned(),
             message_only(UnusedImportsCheck::new),

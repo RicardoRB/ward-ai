@@ -13,6 +13,7 @@ mod scoped;
 mod statements;
 mod style;
 mod typescript_members;
+mod vue;
 pub mod taint;
 
 use std::collections::BTreeMap;
@@ -42,6 +43,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(style::checks());
         all.extend(layout::checks());
         all.extend(typescript_members::checks());
+        all.extend(vue::checks());
         all
     }
 }
