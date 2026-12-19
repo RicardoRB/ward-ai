@@ -2,4 +2,3 @@
 ward:kotlin/insecure-random | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/RoundtripStringEncodingBenchmark.kt:31 | a seeded Random that only fills benchmark input; nothing depends on it being unpredictable | #1238
 ward:kotlin/insecure-random | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:297 | a Random that makes test data for an echo endpoint; it protects nothing | #1238
 ward:kotlin/insecure-random | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:81 | a Random that makes test data for an echo endpoint; it protects nothing | #1238
-ward:kotlin/named-arguments | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:145 | the call forwards the arguments of an overridden logger method in order | #1238
