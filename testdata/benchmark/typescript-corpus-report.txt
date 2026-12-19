@@ -1,6 +1,6 @@
 hono | files 415 | not analysed 0
 zod | files 515 | not analysed 0
-rules 698 | findings 66814
+rules 706 | findings 66983
 ward:typescript/abbreviation-as-word-in-name | findings 105 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/abstract-class-name | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/accessor-pairs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -121,6 +121,8 @@ ward:typescript/knip-dependencies | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:typescript/knip-duplicates | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/knip-exports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/knip-namespace-members | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/knip-ns-exports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/knip-ns-types | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/knip-optional-peer-dependencies | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/knip-types | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/knip-unlisted | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -207,6 +209,8 @@ security | ward:typescript/no-dangerously-set-inner-html-with-children | finding
 ward:typescript/no-debugger | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-default-export | findings 83 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-delete-var | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-deprecated | findings 158 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-deprecated-imports | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-distracting-elements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-div-regex | findings 32 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-document-cookie | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -355,6 +359,7 @@ ward:typescript/no-playwright-wait-for-selector | findings 0 | labelled 0 | tp 0
 ward:typescript/no-playwright-wait-for-timeout | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-plusplus | findings 527 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-positive-tabindex | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-private-imports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-process-env | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-process-global | findings 127 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-promise-executor-return | findings 234 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -419,6 +424,7 @@ ward:typescript/no-unmodified-loop-condition | findings 0 | labelled 0 | tp 0 | 
 ward:typescript/no-unnecessary-boolean-literal-compare | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unnecessary-condition | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unnecessary-parameter-property-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-unnecessary-qualifier | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unnecessary-template-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unnecessary-type-arguments | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unnecessary-type-assertion | findings 10 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 3 | low labelled 3 | low tp 1 | fp 2 | un 0 | precision 33 %
@@ -429,6 +435,7 @@ ward:typescript/no-unneeded-ternary | findings 1 | labelled 1 | tp 1 | fp 0 | un
 ward:typescript/no-unreachable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unreachable-loop | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unreachable-super | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-unresolved-imports | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unsafe-argument | findings 529 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 529 | low labelled 20 | low tp 12 | fp 8 | un 0 | precision 60 %
 ward:typescript/no-unsafe-assignment | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unsafe-call | findings 19 | labelled 19 | tp 19 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -616,6 +623,7 @@ ward:typescript/use-default-switch-clause-last | findings 0 | labelled 0 | tp 0 
 ward:typescript/use-dom-node-text-content | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/use-dom-query-selector | findings 16 | labelled 16 | tp 16 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/use-error-message | findings 27 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/use-exhaustive-dependencies | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/use-explicit-length-check | findings 77 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/use-exports-last | findings 2155 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/use-filenaming-convention | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

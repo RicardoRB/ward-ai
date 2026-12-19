@@ -2260,6 +2260,7 @@ dependencies = [
 name = "ward-lang-node"
 version = "0.13.1"
 dependencies = [
+ "log",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",

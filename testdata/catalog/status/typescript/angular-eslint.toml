@@ -10,10 +10,10 @@ directive-class-suffix = "implemented"
 inject-at-top = "implemented"
 no-async-lifecycle-method = "implemented"
 no-attribute-decorator = "implemented"
-no-developer-preview = { status = "planned", issue = "#1231" }
+no-developer-preview = "implemented"
 no-duplicates-in-metadata-arrays = "implemented"
 no-empty-lifecycle-method = "implemented"
-no-experimental = { status = "planned", issue = "#1231" }
+no-experimental = "implemented"
 no-forward-ref = "implemented"
 no-implicit-take-until-destroyed = "implemented"
 no-input-rename = "implemented"

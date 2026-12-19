@@ -92,6 +92,7 @@ ward:javascript/knip-catalog-references
 ward:javascript/knip-cycles
 ward:javascript/knip-duplicates
 ward:javascript/knip-exports
+ward:javascript/knip-ns-exports
 ward:javascript/knip-optional-peer-dependencies
 ward:javascript/knip-unlisted
 ward:javascript/knip-unresolved
@@ -168,6 +169,7 @@ ward:javascript/no-dangerously-set-inner-html-with-children
 ward:javascript/no-debugger
 ward:javascript/no-default-export
 ward:javascript/no-delete-var
+ward:javascript/no-deprecated-imports
 ward:javascript/no-distracting-elements
 ward:javascript/no-div-regex
 ward:javascript/no-document-cookie
@@ -281,6 +283,7 @@ ward:javascript/no-playwright-wait-for-selector
 ward:javascript/no-playwright-wait-for-timeout
 ward:javascript/no-plusplus
 ward:javascript/no-positive-tabindex
+ward:javascript/no-private-imports
 ward:javascript/no-process-env
 ward:javascript/no-process-global
 ward:javascript/no-promise-executor-return
@@ -345,6 +348,7 @@ ward:javascript/no-unneeded-ternary
 ward:javascript/no-unreachable
 ward:javascript/no-unreachable-loop
 ward:javascript/no-unreachable-super
+ward:javascript/no-unresolved-imports
 ward:javascript/no-unsafe-finally
 ward:javascript/no-unsafe-iframe-sandbox
 ward:javascript/no-unsafe-negation
@@ -481,6 +485,7 @@ ward:javascript/use-default-switch-clause-last
 ward:javascript/use-dom-node-text-content
 ward:javascript/use-dom-query-selector
 ward:javascript/use-error-message
+ward:javascript/use-exhaustive-dependencies
 ward:javascript/use-explicit-length-check
 ward:javascript/use-exports-last
 ward:javascript/use-filenaming-convention

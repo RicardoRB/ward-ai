@@ -35,3 +35,9 @@ ward:javascript/use-svelte-kit-rune-imports
 ward:javascript/use-vue-base-import
 ward:javascript/illegal-import
 ward:javascript/use-component-export-only-modules
+# the Qwik rules apply to one framework: a project that uses Qwik turns them on by naming them
+ward:javascript/use-qwik-loader-location
+ward:javascript/use-qwik-method-usage
+ward:javascript/use-qwik-valid-lexical-scope
+# a write after an await through an object or variable read before it is reported whatever the object is; the corpus shows most such writes go through a per-request object or restore a saved value, so the rule cannot tell a race from a sequential flow with the syntax alone
+ward:javascript/require-atomic-updates

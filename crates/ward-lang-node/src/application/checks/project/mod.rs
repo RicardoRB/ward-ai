@@ -8,7 +8,11 @@ use crate::domain::checks::project::dependencies::UnusedDependencyCheck;
 use crate::domain::checks::project::duplicates::DuplicateExportCheck;
 use crate::domain::checks::project::env_vars::UndeclaredEnvVarCheck;
 use crate::domain::checks::project::members::UnusedMemberCheck;
+use crate::domain::checks::project::ns_exports::NamespaceExportCheck;
 use crate::domain::checks::project::peers::OptionalPeerCheck;
+use crate::domain::checks::project::tagged_imports::{ImportTag, TaggedImportCheck};
+use crate::domain::checks::project::tagged_uses::TaggedUseCheck;
+use crate::domain::checks::project::unresolved_names::UnresolvedNameCheck;
 use crate::domain::checks::project::unlisted::UnlistedImportCheck;
 use crate::domain::checks::project::unresolved::UnresolvedImportCheck;
 use crate::domain::checks::project::unused_exports::UnusedExportCheck;
@@ -21,6 +25,7 @@ use ward_analysis_engine::domain::check::ProjectCheck;
 const MESSAGE: &str = "message";
 const SECTION: &str = "section";
 const FRAMEWORK: &str = "framework";
+const TAG: &str = "tag";
 const SKIP_ROOT_LAYOUT: &str = "skip-root-layout";
 
 /// A factory of a project check built from its message alone.
@@ -108,6 +113,32 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-unused-type".to_owned(),
             from_message(|message| UnusedExportCheck::new(message, true)),
+        ),
+        (
+            "node-unused-namespace-export".to_owned(),
+            from_message(|message| NamespaceExportCheck::new(message, false)),
+        ),
+        (
+            "node-unused-namespace-type".to_owned(),
+            from_message(|message| NamespaceExportCheck::new(message, true)),
+        ),
+        (
+            "node-unresolved-import-name".to_owned(),
+            from_message(UnresolvedNameCheck::new),
+        ),
+        (
+            "node-deprecated-import".to_owned(),
+            from_message(|message| TaggedImportCheck::new(message, ImportTag::Deprecated)),
+        ),
+        (
+            "node-private-import".to_owned(),
+            from_message(|message| TaggedImportCheck::new(message, ImportTag::Visibility)),
+        ),
+        (
+            "node-tagged-use".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                Ok(BuiltCheck::Project(Box::new(TaggedUseCheck::new(body.required(MESSAGE)?, body.required(TAG)?))))
+            }),
         ),
         (
             "node-duplicate-export".to_owned(),

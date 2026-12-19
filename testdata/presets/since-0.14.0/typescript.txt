@@ -120,6 +120,8 @@ ward:typescript/knip-dependencies
 ward:typescript/knip-duplicates
 ward:typescript/knip-exports
 ward:typescript/knip-namespace-members
+ward:typescript/knip-ns-exports
+ward:typescript/knip-ns-types
 ward:typescript/knip-optional-peer-dependencies
 ward:typescript/knip-types
 ward:typescript/knip-unlisted
@@ -206,6 +208,8 @@ ward:typescript/no-dangerously-set-inner-html-with-children
 ward:typescript/no-debugger
 ward:typescript/no-default-export
 ward:typescript/no-delete-var
+ward:typescript/no-deprecated
+ward:typescript/no-deprecated-imports
 ward:typescript/no-distracting-elements
 ward:typescript/no-div-regex
 ward:typescript/no-document-cookie
@@ -354,6 +358,7 @@ ward:typescript/no-playwright-wait-for-selector
 ward:typescript/no-playwright-wait-for-timeout
 ward:typescript/no-plusplus
 ward:typescript/no-positive-tabindex
+ward:typescript/no-private-imports
 ward:typescript/no-process-env
 ward:typescript/no-process-global
 ward:typescript/no-promise-executor-return
@@ -418,6 +423,7 @@ ward:typescript/no-unmodified-loop-condition
 ward:typescript/no-unnecessary-boolean-literal-compare
 ward:typescript/no-unnecessary-condition
 ward:typescript/no-unnecessary-parameter-property-assignment
+ward:typescript/no-unnecessary-qualifier
 ward:typescript/no-unnecessary-template-expression
 ward:typescript/no-unnecessary-type-arguments
 ward:typescript/no-unnecessary-type-assertion
@@ -428,6 +434,7 @@ ward:typescript/no-unneeded-ternary
 ward:typescript/no-unreachable
 ward:typescript/no-unreachable-loop
 ward:typescript/no-unreachable-super
+ward:typescript/no-unresolved-imports
 ward:typescript/no-unsafe-argument
 ward:typescript/no-unsafe-assignment
 ward:typescript/no-unsafe-call
@@ -615,6 +622,7 @@ ward:typescript/use-default-switch-clause-last
 ward:typescript/use-dom-node-text-content
 ward:typescript/use-dom-query-selector
 ward:typescript/use-error-message
+ward:typescript/use-exhaustive-dependencies
 ward:typescript/use-explicit-length-check
 ward:typescript/use-exports-last
 ward:typescript/use-filenaming-convention

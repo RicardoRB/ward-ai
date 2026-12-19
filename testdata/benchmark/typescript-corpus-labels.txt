@@ -1288,6 +1288,31 @@ ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sk.ts:119 | 
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sv.ts:120 | tp | the locale module sv.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/ta.ts:119 | tp | the locale module ta.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/uk.ts:118 | tp | the locale module uk.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
+ward:typescript/no-deprecated-imports | hono/adapters/bun/src/websocket.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static-module.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/helper/factory/index.test.ts:10 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/types.test.ts:5 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated | hono/adapters/cloudflare-workers/src/serve-static.test.ts:41 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1333 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1363 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2629 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2630 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2653 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2655 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2718 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2865 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2965 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3073 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3075 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3078 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3120 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3121 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3165 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3222 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3276 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3719 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3724 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:303 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:303), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:328 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:328), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwt/index.test.ts:823 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:823), the literal the rule reads as possibly /=.
@@ -2213,6 +2238,9 @@ ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1167 | tp | th
 ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1212 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
 ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1220 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
 ward:typescript/no-unnecessary-condition | hono/src/utils/html.ts:86 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:111 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:113 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:45 | tp | the name is qualified with the namespace that already encloses the reference
 ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:101 | tp | the argument is written as the default the generic type declares in the same file for that parameter
 ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:115 | tp | the argument is written as the default the generic type declares in the same file for that parameter
 ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:131 | tp | the argument is written as the default the generic type declares in the same file for that parameter
@@ -2265,6 +2293,7 @@ ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/core/ut
 ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/mini/schemas.ts:889 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
 ward:typescript/no-unneeded-ternary | hono/adapters/aws-lambda/src/handler.ts:356 | tp | `cond ? true : false` where the condition is `contentType && fn(contentType)`; the rule's claim holds (a Boolean() or !! would do)
 ward:typescript/no-unreachable-loop | hono/src/router/trie-router/node.ts:180 | tp | for-in over the children whose body ends with an unconditional break; deliberate existence check, but the loop can only run once
+ward:typescript/no-unresolved-imports | hono/benchmarks/query-param/src/bench.mts:2 | tp | the relative path leaves the benchmark folder and names a file that does not exist there
 ward:typescript/no-unsafe-argument | hono/src/helper/accepts/accepts.test.ts:102 | tp | c is an object literal cast to any and passed to accepts(c: Context, ...)
 ward:typescript/no-unsafe-argument | hono/src/helper/css/index.ts:175 | tp | args as any passed to cxCommon, whose parameter is a typed array
 ward:typescript/no-unsafe-argument | zod/packages/zod/src/v3/types.ts:3243 | fp | getParsedType takes `data: any`, so passing an any value into it is not unsafe
@@ -3262,6 +3291,8 @@ ward:typescript/use-error-message | zod/packages/zod/src/v4/classic/tests/error.
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/en.test.ts:15 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tk.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tr.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:16 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:18 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
 ward:typescript/use-explicit-length-check | hono/src/jsx/dom/render.ts:570 | tp | if (useEffectCbs.length) uses an array length as the condition (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/compile-matrix.ts:299 | tp | if (speedups.length) uses an array length as the condition in a bench script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/moltar-libs.ts:335 | tp | !group.length used as a condition with continue in a bench script (an array, so a comparison with 0 is possible)

@@ -1262,19 +1262,16 @@ biome = ["useQwikClasslist"]
 
 [[rule]]
 name = "use-qwik-loader-location"
-presets = ["strict"]
 category = "experimental"
 biome = ["useQwikLoaderLocation"]
 
 [[rule]]
 name = "use-qwik-method-usage"
-presets = ["strict"]
 category = "correctness"
 biome = ["useQwikMethodUsage"]
 
 [[rule]]
 name = "use-qwik-valid-lexical-scope"
-presets = ["strict"]
 category = "correctness"
 biome = ["useQwikValidLexicalScope"]
 
