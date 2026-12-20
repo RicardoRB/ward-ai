@@ -8,6 +8,7 @@ use ward_analysis_engine::application::rule::CheckFactory;
 const CHECKS: &[(&str, Find)] = &[
     ("unsorted-dunder-all", c::unsorted_dunder_all),
     ("outdated-version-block", c::outdated_version_block),
+    ("python-magic-number", c::magic_number),
     ("python-redundant-backslash", c::redundant_backslash),
     ("python-no-code-in-file", c::no_code_in_file),
     ("python-enumerate-for-loop", c::enumerate_for_loop),
@@ -247,6 +248,9 @@ const CHECKS: &[(&str, Find)] = &[
     ("python-unnecessary-parentheses", c::unnecessary_parentheses),
     ("python-method-receiver-default", c::method_receiver_default),
     ("python-non-imperative-mood", c::non_imperative_mood),
+    ("python-swallowed-exception", c::swallowed_exception),
+    ("python-empty-if-block", c::empty_if_block),
+    ("python-empty-else-block", c::empty_else_block),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
