@@ -20,6 +20,7 @@
 //! part of the declarations: an `impl` block (a trait is implemented for the whole crate wherever
 //! the block is written), a `macro_rules!` definition (`#[macro_export]` publishes it at the crate
 //! root from any depth) and a macro 2.0 definition.
+use super::attribute_names;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -127,6 +128,7 @@ pub(super) fn read(text: &str) -> Read {
                     in_leaking += 1;
                 }
                 declared_name(&node, &mut own);
+                spell_attribute_names(&node, &mut spelled, &mut named);
             }
             WalkEvent::Leave(NodeOrToken::Node(node)) => {
                 if is_function_body(&node) {
@@ -149,6 +151,17 @@ pub(super) fn read(text: &str) -> Read {
         }
     }
     Read { declarations: hash.value, own, spelled, named }
+}
+
+/// A function that a `serde` attribute names in a string is mentioned, not called.
+fn spell_attribute_names(node: &ra_ap_syntax::SyntaxNode, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
+    if node.kind() != SyntaxKind::ATTR {
+        return;
+    }
+    for name in attribute_names::of(node) {
+        spelled.insert(name.clone());
+        named.insert(name);
+    }
 }
 
 /// Records a name a token spells, and whether the mention is not a call.

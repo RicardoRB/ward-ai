@@ -79,6 +79,7 @@ options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
 kinds = ["function_", "identifierPattern"]
+not-inside = ["externBlock"]
 name = "identifier"
 exempt-attribute = '^#!?\[(allow|expect)\(.*non_snake_case'
 pattern = '(r#)?_*[a-z0-9][a-z0-9_]*|_+|[A-Z][A-Za-z0-9]*|[A-Z][A-Z0-9_]*'
@@ -96,6 +97,7 @@ options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
 kinds = ["constantItem", "staticItem"]
+not-inside = ["externBlock"]
 name = "identifier"
 skip = ["type_", "expression"]
 exempt-attribute = '^#!?\[(allow|expect)\(.*non_upper_case_globals'

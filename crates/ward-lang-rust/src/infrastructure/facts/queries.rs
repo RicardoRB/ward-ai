@@ -1,6 +1,7 @@
 //! The facts read from rust-analyzer's semantic model: an import nothing uses, a crate-private
 //! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
 //! span that Ward's own syntax tree gives the same place.
+use super::attribute_names;
 use super::surface::Surfaces;
 use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
@@ -256,6 +257,11 @@ fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId
             false
         };
         if hides {
+            names.extend(idents(&node));
+            names.extend(attribute_names::of(&node));
+        } else if ast::MacroRules::can_cast(node.kind()) || ast::MacroDef::can_cast(node.kind()) {
+            // A definition's body is expanded where the macro is called, which the analyzer may
+            // not follow into a function pointer or a path: the names it spells are used.
             names.extend(idents(&node));
         }
         if let Some(included) = call.as_ref().and_then(|call| included_path(call, path)) {

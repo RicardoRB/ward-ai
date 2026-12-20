@@ -33,3 +33,38 @@ mod other_builds {
 	#![cfg_attr(all(unix, not(loom)), expect(dead_code, reason = "used by other builds"))]
 	fn helper() {}
 }
+#[derive(serde::Deserialize)]
+#[serde(default = "crate::default_config")]
+struct Config {
+	#[serde(default = "default_port", skip_serializing_if = "is_zero")]
+	port: u16,
+	#[serde(deserialize_with = "self::parse_name", serialize_with = "format_name")]
+	name: String,
+	#[serde(with = "wire")]
+	wire: u8,
+}
+fn default_port() -> u16 {
+	8080
+}
+fn is_zero(value: &u16) -> bool {
+	*value == 0
+}
+fn parse_name() {}
+fn format_name() {}
+fn default_config() -> Config {
+	todo!()
+}
+mod wire {
+	pub fn serialize() {}
+}
+extern "C" {
+	fn objc_msgSend();
+}
+macro_rules! send {
+	($obj:expr) => {
+		objc_msgSend as unsafe extern "C" fn()
+	};
+}
+pub fn dispatch() {
+	let _ = send!(1);
+}
