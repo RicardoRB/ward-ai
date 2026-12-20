@@ -19,3 +19,9 @@ export function shadow(total) {
 }
 
 export const read = () => total;
+
+var legacy = 0;
+
+export function bump() {
+  legacy += 1;
+}

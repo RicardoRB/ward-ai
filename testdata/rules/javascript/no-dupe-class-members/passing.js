@@ -12,3 +12,10 @@ class Factory {
   static async build() {}
   build() {}
 }
+class Nested {
+  static make() { return 1; }
+  make() {
+    class Inner { static seed = 1; }
+    return Inner.seed;
+  }
+}

@@ -38,3 +38,15 @@ export function thrown(): void {
     }
   }
 }
+
+export function otherLabel(queue: number[]): void {
+  outer: for (const item of queue) {
+    try {
+      queue.push(item);
+    } finally {
+      inner: for (const other of queue) {
+        if (other === item) break outer;
+      }
+    }
+  }
+}

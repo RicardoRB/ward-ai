@@ -25,3 +25,9 @@ export function forever(always: boolean, left: number): number {
   }
   return left;
 }
+
+export function stuck(enabled: boolean, ready: boolean): void {
+  while (enabled && ready) {
+    console.log('stuck');
+  }
+}

@@ -23,3 +23,9 @@ if (total > 0) {
 }
 
 export const read = (): number => total;
+
+var legacy = 0;
+
+export function bump(): void {
+  legacy += 1;
+}

@@ -97,3 +97,10 @@ export function countDown(enabled: boolean, left: number): number {
   }
   return left;
 }
+
+export function wrapped(enabled: boolean, left: number): number {
+  while ((enabled && left > 0)) {
+    left -= 1;
+  }
+  return left;
+}

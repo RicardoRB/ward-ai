@@ -1,9 +1,8 @@
 //! Every implemented TypeScript and JavaScript rule runs on its `violating` and `passing` fixtures
 //! (the files under `testdata/rules/{typescript,javascript}/<rule>/`) and
-//! reports exactly the positions of `expected.txt`. A rule whose check is not registered yet is
-//! counted as pending, not failed; the summary names the families, so a check that lands moves its
-//! rules from pending to passing. `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those
-//! checks.
+//! reports exactly the positions of `expected.txt`. A rule whose check no provider registers fails,
+//! so a family of checks that goes missing from the registry fails its rules.
+//! `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those checks.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -442,8 +441,6 @@ fn every_implemented_node_rule_matches_its_fixtures() {
     let engine = engine(registry);
     let mut tally: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
-    let mut pending = 0;
-    let mut pending_by: BTreeMap<String, usize> = BTreeMap::new();
     let mut other = 0;
     let mut awaiting = 0;
     for rule in rules() {
@@ -459,8 +456,7 @@ fn every_implemented_node_rule_matches_its_fixtures() {
             check
         };
         if check != "forbidden-node" && check != "structural" && !known.contains(&check) {
-            pending += 1;
-            *pending_by.entry(check).or_default() += 1;
+            failures.push(format!("{}: no provider registers the check {check}", rule.id()));
             continue;
         }
         let entry = tally.entry(check).or_default();
@@ -478,12 +474,7 @@ fn every_implemented_node_rule_matches_its_fixtures() {
     for (check, (passed, total)) in &tally {
         eprintln!("fixtures {check}: {passed}/{total}");
     }
-    for (check, count) in &pending_by {
-        eprintln!("pending {check}: {count}");
-    }
-    eprintln!(
-        "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; structural: {other}"
-    );
+    eprintln!("fixtures awaiting a view: {awaiting}; structural: {other}");
     assert!(
         failures.is_empty(),
         "{} failing:\n{}",

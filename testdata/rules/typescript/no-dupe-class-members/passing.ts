@@ -25,3 +25,10 @@ class Factory {
   static readonly kind = "a";
   readonly kind = "b";
 }
+class Nested {
+  static make(): number { return 1; }
+  make(): number {
+    class Inner { static seed = 1; }
+    return Inner.seed;
+  }
+}

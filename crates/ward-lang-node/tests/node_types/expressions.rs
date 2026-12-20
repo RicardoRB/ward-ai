@@ -303,3 +303,16 @@ fn leaves_a_union_or_unknown_unjudged_after_a_test_of_the_name_may_have_narrowed
         assert_eq!(type_of(&project(unit), token), expected, "{unit}");
     }
 }
+
+#[test]
+fn a_name_counts_as_tested_only_under_a_condition_a_ternary_a_logical_or_comparing_operator_not_or_typeof() {
+    for (unit, expected) in [
+        ("function f(pid: number | undefined) { const b = pid ? 1 : 0; return pid; }", "-"),
+        ("function f(pid: number | undefined) { const b = !pid; return pid; }", "-"),
+        ("function f(pid: number | undefined) { const b = -pid; return pid; }", "number | undefined"),
+        ("function f(pid: number | undefined) { return pid === 1; }", "number | undefined"),
+        ("function f(pid: number[] | undefined) { const b = pid?.[0]; return pid; }", "number[] | undefined"),
+    ] {
+        assert_eq!(type_of(&project(unit), "pid"), expected, "{unit}");
+    }
+}
