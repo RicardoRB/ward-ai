@@ -4,6 +4,7 @@ use super::builder::{B, index_of, kids, r, unwrap};
 use crate::infrastructure::source::N;
 use tree_sitter::Node;
 
+// Expression lists and star expressions.
 impl B<'_, '_> {
     pub(super) fn yield_expr(&self, n: Node) -> N {
         let a = kids(n);
@@ -91,7 +92,10 @@ impl B<'_, '_> {
         }
         self.namedexpr_test(n)
     }
+}
 
+// Tests and operators.
+impl B<'_, '_> {
     pub(super) fn test(&self, n: Node) -> N {
         let n = unwrap(n);
         match n.kind() {
@@ -227,7 +231,10 @@ impl B<'_, '_> {
             _ => r(self.src, "expr", vec![self.atom_expr(n)]),
         }
     }
+}
 
+// Atoms with trailers.
+impl B<'_, '_> {
     pub(super) fn atom_expr(&self, n: Node) -> N {
         self.atom_expr_from(n, None)
     }
@@ -361,7 +368,10 @@ impl B<'_, '_> {
             .collect();
         r(self.src, "arglist", c)
     }
+}
 
+// Comprehensions and atoms.
+impl B<'_, '_> {
     pub(super) fn comp_for(&self, clauses: &[Node]) -> N {
         let a = kids(clauses[0]);
         let mut c = Vec::new();

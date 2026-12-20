@@ -1,5 +1,6 @@
 //! The sites of a statement: calls, member reads, query parts and validated values.
 
+use crate::domain::syntax::{ASSIGNMENT_PARTS, BRACKETED_PARTS};
 use super::super::fstring::{is_f_string, literal_choices, represented};
 use super::super::spans::within;
 use super::super::syntax::{is_token, text};
@@ -16,6 +17,9 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+
+/// The most arguments of `FIXED.get(key, default)`.
+const MAX_GET_ARGUMENTS: usize = 2;
 
 const HANDLE: &str = "database-handle";
 /// The name of a write whose key is an expression: `a[key] = value`.
@@ -45,6 +49,7 @@ pub struct Sites {
     handles: RefCell<HashSet<String>>,
 }
 
+/// Walking the tree to find sites.
 impl Sites {
     pub fn new(
         imports: Aliases,
@@ -63,7 +68,7 @@ impl Sites {
 
     fn learn(&self, node: &SyntaxNode) {
         let parts = &node.children;
-        if node.kind != "expr_stmt" || parts.len() != 3 || !is_token(&parts[1], "=") {
+        if node.kind != "expr_stmt" || parts.len() != ASSIGNMENT_PARTS || !is_token(&parts[1], "=") {
             return;
         }
         let target = joined_text(&parts[0]);
@@ -77,47 +82,6 @@ impl Sites {
         } else {
             handles.remove(&target);
         }
-    }
-
-    /// The write `target[key] = value`: a member write named after the key when it is a string
-    /// literal, else `<dynamic>`; argument 0 is the value and argument 1 the key, so the write
-    /// stores nothing into the target and a sink reads both.
-    fn subscript_write(&self, node: &SyntaxNode) -> Option<FlowSite> {
-        let parts = &node.children;
-        if node.kind != "expr_stmt" || parts.len() != 3 || !is_token(&parts[1], "=") {
-            return None;
-        }
-        let mut atom = &parts[0];
-        while atom.kind != "atom_expr" && atom.children.len() == 1 {
-            atom = &atom.children[0];
-        }
-        let (last, head) = atom.children.split_last()?;
-        if atom.kind != "atom_expr" || head.is_empty() || !opens(last, "[") || last.children.len() != 3 {
-            return None;
-        }
-        let key = &last.children[1];
-        let mut chain = Chain::new(&head[0]);
-        for trailer in &head[1..] {
-            if opens(trailer, "(") || opens(trailer, "[") {
-                chain.after_call(trailer);
-            } else {
-                chain.member(trailer);
-            }
-        }
-        let written = joined_text(key);
-        let name = LITERAL_KEY
-            .as_ref()
-            .and_then(|pattern| pattern.captures(&written))
-            .map_or_else(|| DYNAMIC.to_owned(), |found| found[2].to_owned());
-        Some(FlowSite {
-            kind: FlowSiteKind::MemberWrite,
-            name,
-            receiver_type: self.validated.receiver_of(&chain.path),
-            qualifier: chain.path,
-            annotations: Vec::new(),
-            arguments: vec![parts[2].span, key.span],
-            span: node.span,
-        })
     }
 
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
@@ -194,6 +158,50 @@ impl Sites {
         }
     }
 
+    /// The write `target[key] = value`: a member write named after the key when it is a string
+    /// literal, else `<dynamic>`; argument 0 is the value and argument 1 the key, so the write
+    /// stores nothing into the target and a sink reads both.
+    fn subscript_write(&self, node: &SyntaxNode) -> Option<FlowSite> {
+        let parts = &node.children;
+        if node.kind != "expr_stmt" || parts.len() != ASSIGNMENT_PARTS || !is_token(&parts[1], "=") {
+            return None;
+        }
+        let mut atom = &parts[0];
+        while atom.kind != "atom_expr" && atom.children.len() == 1 {
+            atom = &atom.children[0];
+        }
+        let (last, head) = atom.children.split_last()?;
+        if atom.kind != "atom_expr" || head.is_empty() || !opens(last, "[") || last.children.len() != BRACKETED_PARTS {
+            return None;
+        }
+        let key = &last.children[1];
+        let mut chain = Chain::new(&head[0]);
+        for trailer in &head[1..] {
+            if opens(trailer, "(") || opens(trailer, "[") {
+                chain.after_call(trailer);
+            } else {
+                chain.member(trailer);
+            }
+        }
+        let written = joined_text(key);
+        let name = LITERAL_KEY
+            .as_ref()
+            .and_then(|pattern| pattern.captures(&written))
+            .map_or_else(|| DYNAMIC.to_owned(), |found| found[2].to_owned());
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.validated.receiver_of(&chain.path),
+            qualifier: chain.path,
+            annotations: Vec::new(),
+            arguments: vec![parts[2].span, key.span],
+            span: node.span,
+        })
+    }
+}
+
+/// Sites of attribute chains and calls.
+impl Sites {
     fn chain(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         let mut parts: Vec<&SyntaxNode> = node.children.iter().collect();
         if parts.first().is_some_and(|first| text(first) == "await") {
@@ -258,7 +266,7 @@ impl Sites {
     /// The key of `FIXED.get(key)` or `FIXED.get(key, literal)`.
     fn fixed_get(&self, chain: &Chain, arguments: &[&SyntaxNode]) -> Option<FlowSite> {
         let first = arguments.first()?;
-        let literal_default = arguments.len() < 3
+        let literal_default = arguments.len() < MAX_GET_ARGUMENTS + 1
             && arguments
                 .get(1)
                 .is_none_or(|default| is_constant(&joined_text(default)));

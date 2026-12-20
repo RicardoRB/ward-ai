@@ -17,16 +17,16 @@ const NAME_PLACEHOLDER: &str = "%name%";
 
 impl Condition {
     pub(super) fn scope_text_ok(&self, visit: &Visit<'_>) -> bool {
-        (self.not_scope_text.is_empty() || !scope_matches(visit, &self.not_scope_text))
-            && (self.scope_text.is_empty() || scope_matches(visit, &self.scope_text))
+        (self.scope.not_text.is_empty() || !scope_matches(visit, &self.scope.not_text))
+            && (self.scope.text.is_empty() || scope_matches(visit, &self.scope.text))
             && self.scope_shape_ok(visit)
     }
 
     pub(super) fn scope_shape_ok(&self, visit: &Visit<'_>) -> bool {
-        if self.scope_shapes.is_empty() && self.not_scope_shapes.is_empty() {
+        if self.scope.shapes.is_empty() && self.scope.not_shapes.is_empty() {
             return true;
         }
-        if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(visit.node.kind.as_str()) {
+        if !self.scope.shape_for.is_empty() && !self.scope.shape_for.contains(visit.node.kind.as_str()) {
             return true;
         }
         let Some(scope) = scope_of(visit) else { return false };
@@ -36,9 +36,9 @@ impl Condition {
             .iter()
             .find_map(|shape| shape.bindings(visit.node))
             .unwrap_or_default();
-        (self.scope_shapes.is_empty()
-            || self.scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
-            && !self.not_scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound))
+        (self.scope.shapes.is_empty()
+            || self.scope.shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
+            && !self.scope.not_shapes.iter().any(|shape| shape.matches_with(scope, &bound))
     }
 }
 

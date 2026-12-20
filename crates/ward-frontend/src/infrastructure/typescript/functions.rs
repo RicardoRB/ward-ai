@@ -4,6 +4,10 @@ use super::builder::{B, ch, field};
 use super::node::{J, SPLICE, r};
 use tree_sitter::Node;
 
+/// The prefix that makes a function a React hook declaration.
+const HOOK: &str = "hook";
+
+// Function expressions and declarations.
 impl B<'_, '_> {
     /// `anonymousFunction`: a function or arrow function expression.
     pub(super) fn anonymous_function(&self, n: Node) -> J {
@@ -152,15 +156,15 @@ impl B<'_, '_> {
         let mut hook = None;
         for c in ch(n) {
             match c.kind() {
-                "function" if self.src.text(c).starts_with("hook") => {
+                "function" if self.src.text(c).starts_with(HOOK) => {
                     hook = Some(c.start_byte());
-                    children.push(self.tk("Identifier", c.start_byte(), c.start_byte() + 4));
+                    children.push(self.tk("Identifier", c.start_byte(), c.start_byte() + HOOK.len()));
                 }
                 "async" | "function" | "*" => children.push(self.lit(c)),
                 "formal_parameters" => children.extend(self.formal_parameters(c)),
                 "statement_block" => children.push(self.js_function_body(c)),
                 _ if field(n, "name") == Some(c) => children.push(match hook {
-                    Some(at) => self.hook_name(at + 4, c.end_byte()),
+                    Some(at) => self.hook_name(at + HOOK.len(), c.end_byte()),
                     None => self.identifier(c),
                 }),
                 _ => {}
@@ -176,7 +180,10 @@ impl B<'_, '_> {
         let start = after_hook + (gap.len() - gap.trim_start().len());
         r(self.src, "identifier", vec![self.tk("Identifier", start, end)])
     }
+}
 
+// Formal parameters.
+impl B<'_, '_> {
     /// `'(' formalParameterList? ')'`.
     pub(super) fn formal_parameters(&self, n: Node) -> Vec<J> {
         let parts = ch(n);
@@ -374,7 +381,10 @@ impl B<'_, '_> {
             children,
         )
     }
+}
 
+// Property names and assignments.
+impl B<'_, '_> {
     fn identifier_or_pattern(&self, n: Node) -> J {
         match n.kind() {
             "array_pattern" => r(self.src, "bindingPattern", vec![self.array_literal(n)]),
@@ -534,7 +544,10 @@ impl B<'_, '_> {
         }
         r(self.src, "propertyAssignment", vec![r(self.src, "generatorMethod", children)])
     }
+}
 
+// Accessors.
+impl B<'_, '_> {
     /// `getAccessor` or `setAccessor`.
     pub(super) fn accessor(&self, n: Node, kind: Node) -> J {
         let get = kind.kind() == "get";

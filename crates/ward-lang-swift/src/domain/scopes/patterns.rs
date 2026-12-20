@@ -35,6 +35,7 @@ fn pattern_name(pattern: &SyntaxNode) -> Option<&SyntaxNode> {
     child(pattern, IDENTIFIER_PATTERN).and_then(|identifier| child(identifier, IDENTIFIER))
 }
 
+/// The statements that bind patterns.
 impl Walk {
     pub(super) fn pattern_initializer(&mut self, node: &SyntaxNode) {
         node.children.iter().filter(|c| c.kind == INITIALIZER).for_each(|c| self.visit(c));
@@ -103,7 +104,10 @@ impl Walk {
             _ => node.children.iter().for_each(|c| self.pattern_part(c, binding, written)),
         }
     }
+}
 
+/// The parts of a pattern.
+impl Walk {
     fn tuple(&mut self, node: &SyntaxNode, binding: bool, written: bool) {
         if node.kind == IDENTIFIER_PATTERN {
             self.identifier_pattern(node, binding, written, true);
@@ -138,7 +142,10 @@ impl Walk {
             self.read(name);
         }
     }
+}
 
+/// Reads that a pattern shadows or repeats.
+impl Walk {
     /// `let x = x + 1`: the initializer reads the outer `x`, so a read is placed just before the name.
     fn shadow_read(&mut self, node: &SyntaxNode, pattern: &SyntaxNode) {
         if let (Some(name), Some(initializer)) = (pattern_name(pattern), child(node, INITIALIZER))

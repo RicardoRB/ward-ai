@@ -7,6 +7,9 @@ use super::node::{J, r};
 use super::primary::unroll;
 use tree_sitter::Node;
 
+/// The children of a type argument list of two arguments: `<`, argument, `,`, argument and `>`.
+const TWO_ARGUMENT_LIST_CHILDREN: usize = 5;
+
 impl B<'_, '_> {
     /// The call a cast reads as, if it does.
     pub(super) fn cast_as_call(&self, n: Node) -> Option<J> {
@@ -42,7 +45,7 @@ impl B<'_, '_> {
         };
         let args = ch(arguments);
         let simple = args.iter().filter(|a| is_value(**a)).all(|a| a.kind() == "identifier");
-        if !simple || args.len() < 5 {
+        if !simple || args.len() < TWO_ARGUMENT_LIST_CHILDREN {
             return None;
         }
         let inner = ch(*test);

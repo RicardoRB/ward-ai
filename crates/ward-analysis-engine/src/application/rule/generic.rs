@@ -1,7 +1,7 @@
 //! The generic check `forbidden-node`, built from a rule body.
 use super::body::{BodyError, RuleBody};
 use crate::domain::check::{
-    Condition, ContextMessage, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    AncestorFilter, Condition, ContextMessage, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position, ScopeFilter,
     Sources,
 };
 use crate::domain::regex::JavaRegex;
@@ -144,9 +144,6 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         not_shapes: shapes(body, "not-shape")?,
         not_parent_shapes: shapes(body, "not-parent-shape")?,
         not_descendant_shapes: shapes(body, "not-descendant-shape")?,
-        scope_shapes: shapes(body, "scope-shape")?,
-        not_scope_shapes: shapes(body, "not-scope-shape")?,
-        scope_shape_for: body.optional_strings("scope-shape-for")?,
         text: regex(body, "text")?,
         not_line_start_token: regex(body, "not-line-start-token")?,
         not_line_end_token: regex(body, "not-line-end-token")?,
@@ -158,17 +155,32 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         not_path: body.string_or("not-parent-path", "")?,
         not_root_text: regex(body, "not-root-text")?,
         not_parent_text: regex(body, "not-parent-text")?,
-        not_scope_text: scope(body, "not-scope-text")?,
-        scope_text: scope(body, "scope-text")?,
-        ancestor_kinds: body.optional_strings("ancestor-kinds")?,
-        not_ancestor_text: regex(body, "not-ancestor-text")?,
+        scope: scope_filter(body)?,
+        ancestor: ancestor_filter(body)?,
         position: position(body)?,
         parent_shapes: shapes(body, "parent-shape")?,
-        ancestor_shapes: shapes(body, "ancestor-shape")?,
-        not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
         report_shapes: shapes(body, "report-shape")?,
         without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
+    })
+}
+
+fn scope_filter(body: &RuleBody) -> Result<ScopeFilter, BodyError> {
+    Ok(ScopeFilter {
+        shapes: shapes(body, "scope-shape")?,
+        not_shapes: shapes(body, "not-scope-shape")?,
+        shape_for: body.optional_strings("scope-shape-for")?,
+        not_text: scope(body, "not-scope-text")?,
+        text: scope(body, "scope-text")?,
+    })
+}
+
+fn ancestor_filter(body: &RuleBody) -> Result<AncestorFilter, BodyError> {
+    Ok(AncestorFilter {
+        kinds: body.optional_strings("ancestor-kinds")?,
+        not_text: regex(body, "not-ancestor-text")?,
+        shapes: shapes(body, "ancestor-shape")?,
+        not_shapes: shapes(body, "not-ancestor-shape")?,
     })
 }
 

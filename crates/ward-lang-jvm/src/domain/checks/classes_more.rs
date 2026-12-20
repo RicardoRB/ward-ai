@@ -1,4 +1,5 @@
 //! Java checks on test classes, regex literals, boxed locks and static assignments.
+use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
 use super::literal_argument::{compiles, literal_flag};
 use super::members;
@@ -9,6 +10,13 @@ use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
+
+/// The regular expression groups of the call: the delimiter after the literal and the rest of the call.
+const DELIMITER_GROUP: usize = 3;
+const REST_GROUP: usize = 4;
+/// The groups of the `equals` pattern that hold the receiver and the argument of `receiver.equals(argument)`.
+const RECEIVER_GROUP: usize = 3;
+const ARGUMENT_GROUP: usize = 4;
 
 const CLASS: &str = "classDeclaration";
 
@@ -112,7 +120,7 @@ pub fn invalid_regex_literal() -> TypedFind {
                 }) && call
                     .captures(&text(method))
                     .is_some_and(|found| {
-                        !literal_flag(found.text(3), found.text(4))
+                        !literal_flag(found.text(DELIMITER_GROUP), found.text(REST_GROUP))
                             && !compiles(&unescape(found.text(2)))
                     })
             })
@@ -149,7 +157,7 @@ fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
         .into_iter()
         .filter(|m| m.node.kind == members::FIELD)
         .flat_map(|m| all_descendants(m.holder))
-        .filter(|n| n.kind == "variableDeclarator" && n.children.len() == 3)
+        .filter(|n| n.kind == "variableDeclarator" && n.children.len() == ASSIGNMENT_PARTS)
         .filter(|n| boxed.is_match(&text(&n.children[2])))
         .map(|n| text(&n.children[0]))
         .collect()
@@ -278,8 +286,8 @@ pub fn equals_wrong_thing() -> FindBoxed {
                         found.text(first).to_owned()
                     }
                 };
-                let own = pick(1, 3);
-                let other = pick(2, 4);
+                let own = pick(1, RECEIVER_GROUP);
+                let other = pick(2, ARGUMENT_GROUP);
                 let other_name = other.split_once('.').map_or("", |(_, rest)| rest);
                 let mut same = members_named(&own.replace("this.", ""), &returned);
                 same.retain(|field| members_named(other_name, &returned).contains(field));

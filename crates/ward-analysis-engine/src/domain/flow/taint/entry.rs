@@ -38,6 +38,7 @@ pub struct TaintEntry {
     pub assumptions: Vec<String>,
 }
 
+// Building an entry and its exemptions.
 impl TaintEntry {
     /// An entry of `kind` named `name`, with no other conditions.
     #[must_use]
@@ -104,7 +105,10 @@ impl TaintEntry {
         };
         site.kind == FlowSiteKind::Call && self.except_calls.contains(&call)
     }
+}
 
+// Matching an entry against a call.
+impl TaintEntry {
     /// Whether the entry matches `site`.
     #[must_use]
     pub fn matches(&self, site: &FlowSite) -> bool {

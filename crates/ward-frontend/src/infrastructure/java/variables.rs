@@ -4,6 +4,7 @@ use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Formal parameters.
 impl B<'_, '_> {
     pub(super) fn formal_parameters(&self, n: Node) -> J {
         let k = ch(n);
@@ -97,7 +98,10 @@ impl B<'_, '_> {
     fn names_parameter(&self, p: Node, y: Node, after_parts: bool, unnamed: bool) -> bool {
         after_parts || p.kind() == "formal_parameter" && unnamed && self.has_type_before(p, y)
     }
+}
 
+// Variable declarators and initializers.
+impl B<'_, '_> {
     fn declarator_names(&self, y: Node, id: &mut Vec<J>) {
         for v in ch(y) {
             if v.kind() == "dimensions" {

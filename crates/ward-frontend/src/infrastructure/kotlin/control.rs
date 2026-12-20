@@ -16,6 +16,7 @@ const AFTER_IF_SEMICOLON: &[T] = &[
     T::Eof,
 ];
 
+// Conditionals.
 impl P {
     pub(super) fn conditional_expression(&mut self) -> Option<J> {
         self.rule("conditionalExpression", |p, c| {
@@ -66,7 +67,10 @@ impl P {
             p.sub(c, node)
         })
     }
+}
 
+// when expressions.
+impl P {
     fn when_expression(&mut self) -> Option<J> {
         self.rule("whenExpression", |p, c| {
             p.need(c, T::When)?;
@@ -155,7 +159,10 @@ impl P {
             p.then(c, Self::type_)
         })
     }
+}
 
+// try, loops and jumps.
+impl P {
     pub(super) fn try_expression(&mut self) -> Option<J> {
         self.rule("tryExpression", |p, c| {
             p.need(c, T::Try)?;

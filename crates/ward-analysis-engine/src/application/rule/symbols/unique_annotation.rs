@@ -11,6 +11,16 @@ use ward_analysis_api::domain::ir::SourceUnit;
 
 type Finding = (String, (usize, usize), String);
 const MAX_DEPTH: usize = 8;
+/// The quotes that open a raw string.
+const RAW_STRING_QUOTES: usize = 3;
+/// The hexadecimal digits of a `\u` escape, and their radix.
+const UNICODE_ESCAPE_DIGITS: usize = 4;
+const HEX_RADIX: u32 = 16;
+/// How many tokens before a declaration are read for its modifiers.
+const MODIFIER_WINDOW: usize = 5;
+/// Tokens a `val NAME: String` declaration spans before the `=`, and where its name sits among them.
+const TYPED_VAL_TOKENS: usize = 4;
+const TYPED_VAL_NAME_BACK: usize = 3;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Tok {
@@ -122,7 +132,7 @@ impl Lexer {
 
     fn string(&mut self) -> Option<String> {
         let raw = self.peek(1) == Some('"') && self.peek(2) == Some('"');
-        for _ in 0..if raw { 3 } else { 1 } {
+        for _ in 0..if raw { RAW_STRING_QUOTES } else { 1 } {
             self.bump();
         }
         let mut value = String::new();
@@ -154,8 +164,8 @@ impl Lexer {
             Some('t') => '\t',
             Some('r') => '\r',
             Some('u') => {
-                let digits: String = (0..4).filter_map(|_| self.bump()).collect();
-                u32::from_str_radix(&digits, 16).ok().and_then(char::from_u32).unwrap_or('?')
+                let digits: String = (0..UNICODE_ESCAPE_DIGITS).filter_map(|_| self.bump()).collect();
+                u32::from_str_radix(&digits, HEX_RADIX).ok().and_then(char::from_u32).unwrap_or('?')
             }
             Some(other) => other,
             None => '\\',
@@ -227,6 +237,7 @@ fn scan(toks: &[Token]) -> FileFacts {
     scanner.facts
 }
 
+// Reading tokens.
 impl Scanner<'_> {
     fn tok(&self, at: usize) -> Option<&Tok> {
         self.toks.get(at).map(|token| &token.tok)
@@ -294,7 +305,10 @@ impl Scanner<'_> {
             _ => self.at += 1,
         }
     }
+}
 
+// Reading declarations, annotations and constants.
+impl Scanner<'_> {
     fn type_declaration(&mut self, keyword: &str) {
         let after_dot = self.at > 0 && (self.punct(self.at - 1, '.') || self.punct(self.at - 1, ':'));
         let Some(name) = self.ident(self.at + 1).map(str::to_owned) else {
@@ -372,7 +386,7 @@ impl Scanner<'_> {
         }
         let Some((name, declaration)) = self.constant_name(at) else { return };
         let interface = self.scopes.last().is_some_and(|scope| scope.interface);
-        let modifiers = self.toks[declaration.saturating_sub(5)..declaration]
+        let modifiers = self.toks[declaration.saturating_sub(MODIFIER_WINDOW)..declaration]
             .iter()
             .rev()
             .take_while(|token| !matches!(token.tok, Tok::Punct(';' | '{' | '}')))
@@ -395,8 +409,8 @@ impl Scanner<'_> {
         if before(2) == Some("val") {
             return before(1).map(|name| (name.to_owned(), equals - 2));
         }
-        if before(1) == Some("String") && equals >= 4 && self.punct(equals - 2, ':') && before(4) == Some("val") {
-            return before(3).map(|name| (name.to_owned(), equals - 4));
+        if before(1) == Some("String") && equals >= TYPED_VAL_TOKENS && self.punct(equals - 2, ':') && before(TYPED_VAL_TOKENS) == Some("val") {
+            return before(TYPED_VAL_NAME_BACK).map(|name| (name.to_owned(), equals - TYPED_VAL_TOKENS));
         }
         None
     }

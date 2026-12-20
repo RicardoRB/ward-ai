@@ -4,10 +4,16 @@
 //! Without the `0` flag the width pads with spaces, so a value below 0x10 gives `\x 9` or `% 9`,
 //! which is not the escape the code builds.
 
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::helpers::{is_token, of_kinds};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text};
+
+/// The hexadecimal digits that follow each kind of escape: `\x`, `\u` and `\U`.
+const HEX_ESCAPE_DIGITS: usize = 2;
+const UNICODE_SHORT_DIGITS: usize = 4;
+const UNICODE_LONG_DIGITS: usize = 8;
 
 /// A character that stands for an escape sequence whose value does not matter.
 const ESCAPED: char = '\u{1}';
@@ -72,7 +78,7 @@ impl Literal {
 }
 
 fn strip_quotes(quoted: &str) -> Option<&str> {
-    let length = if quoted.len() >= 6 && (quoted.starts_with("\"\"\"") || quoted.starts_with("'''")) { 3 } else { 1 };
+    let length = if quoted.len() >= 2 * TRIPLE_QUOTE_LEN && (quoted.starts_with("\"\"\"") || quoted.starts_with("'''")) { TRIPLE_QUOTE_LEN } else { 1 };
     quoted.get(length..quoted.len().checked_sub(length)?)
 }
 
@@ -103,9 +109,9 @@ fn unescape(body: &str) -> String {
 /// How many characters follow the escape letter.
 const fn escape_digits(escape: char) -> usize {
     match escape {
-        'x' => 2,
-        'u' => 4,
-        'U' => 8,
+        'x' => HEX_ESCAPE_DIGITS,
+        'u' => UNICODE_SHORT_DIGITS,
+        'U' => UNICODE_LONG_DIGITS,
         _ => 0,
     }
 }

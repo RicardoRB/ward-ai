@@ -111,6 +111,7 @@ struct Declarations<'a> {
     aliases: HashMap<String, &'a SyntaxNode>,
 }
 
+/// Collecting the declarations of the project.
 impl<'a> Declarations<'a> {
     fn of(trees: &'a BTreeMap<String, SyntaxNode>) -> Self {
         let mut declarations = Self::default();
@@ -157,7 +158,10 @@ impl<'a> Declarations<'a> {
             self.aliases.insert(name, target);
         }
     }
+}
 
+/// Deciding whether a call may use a trailing closure.
+impl<'a> Declarations<'a> {
     /// The parameter lists a callee may name.
     fn candidates(&self, callee: &Callee) -> Vec<&Vec<Parameter<'a>>> {
         match callee {

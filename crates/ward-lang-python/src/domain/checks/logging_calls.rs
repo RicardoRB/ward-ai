@@ -1,10 +1,16 @@
 //! Logging calls inside and outside `except` bodies, their conversions and their `extra` keys.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::{of_kinds, unwrap_any};
 use super::support::Hit;
 use super::statement_readers::{imports, is_token, call_arguments, MethodCall, method_call};
 use crate::domain::fstring;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
+
+/// The children of the head of `except Error as name`: the keyword, the type, `as` and the name.
+const EXCEPT_AS_PARTS: usize = 4;
+/// The children of one entry of a dictionary display: the key, the colon and the value.
+const DICT_ENTRY_PARTS: usize = 3;
 
 const LEVELS: [&str; 9] = ["debug", "info", "warning", "warn", "error", "critical", "fatal", "exception", "log"];
 const LOGGERS: [&str; 7] = ["logging", "log", "logger", "_logger", "LOGGER", "LOG", "_log"];
@@ -124,7 +130,7 @@ pub fn verbose_log_message(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     handlers(root)
         .into_iter()
         .filter_map(|(clause, body)| {
-            let [_, _, as_word, name] = clause.children.as_slice().get(..4)? else { return None };
+            let [_, _, as_word, name] = clause.children.as_slice().get(..EXCEPT_AS_PARTS)? else { return None };
             is_token(as_word, "as").then(|| (text(name), body))
         })
         .flat_map(|(name, body)| {
@@ -164,7 +170,7 @@ fn clashing_keys(extra: &SyntaxNode) -> Vec<Hit> {
     let Some(entries) = dictionary.children.get(1).filter(|_| dictionary.kind == "atom") else { return Vec::new() };
     let parts: Vec<&SyntaxNode> = entries.children.iter().filter(|c| !is_token(c, ",")).collect();
     parts
-        .chunks(3)
+        .chunks(DICT_ENTRY_PARTS)
         .filter_map(|entry| entry.first())
         .filter(|key| {
             let word = text(key);
@@ -185,7 +191,7 @@ pub fn logging_extra_attr_clash(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hi
             l.call
                 .arguments
                 .iter()
-                .filter(|a| a.kind == "argument" && a.children.len() == 3 && text(&a.children[0]) == "extra")
+                .filter(|a| a.kind == "argument" && a.children.len() == ASSIGNMENT_PARTS && text(&a.children[0]) == "extra")
                 .flat_map(|a| clashing_keys(&a.children[2]))
                 .collect::<Vec<_>>()
         })

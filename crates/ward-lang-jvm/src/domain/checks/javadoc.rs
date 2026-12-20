@@ -7,6 +7,9 @@ use ward_analysis_engine::domain::check::{
     Visit, first_descendant, leaf_text, leaves, text, visits,
 };
 
+/// The text that opens a documentation comment.
+pub(super) const COMMENT_OPENING: &str = "/**";
+
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
 const COMMENT: &str = "comment";

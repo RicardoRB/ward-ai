@@ -6,6 +6,35 @@ use crate::domain::regex::JavaRegex;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The conditions on the nearest enclosing function of the node, or on the file.
+#[derive(Debug, Clone, Default)]
+pub struct ScopeFilter {
+    /// Shapes of which the nearest enclosing function, or the file, must have one (`scope-shape`).
+    pub shapes: Vec<Shape>,
+    /// Shapes of which that scope must have none (`not-scope-shape`).
+    pub not_shapes: Vec<Shape>,
+    /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
+    pub shape_for: BTreeSet<String>,
+    /// A pattern that the text of the nearest enclosing function, or of the file, must not match;
+    /// `%name%` stands for the dotted name that starts the node's text.
+    pub not_text: String,
+    /// A pattern that text must match, with the same placeholder.
+    pub text: String,
+}
+
+/// The conditions on the nearest ancestor of one of some kinds.
+#[derive(Debug, Clone, Default)]
+pub struct AncestorFilter {
+    /// The kinds of which the nearest ancestor is the one the other conditions read.
+    pub kinds: BTreeSet<String>,
+    /// A pattern that the text of the nearest ancestor of one of `kinds` must not match.
+    pub not_text: Option<JavaRegex>,
+    /// Shapes of which the nearest ancestor of `kinds` must have one (`ancestor-shape`).
+    pub shapes: Vec<Shape>,
+    /// Shapes of which that ancestor must have none (`not-ancestor-shape`).
+    pub not_shapes: Vec<Shape>,
+}
+
 /// What else a node must have to be reported; an empty part does not limit.
 #[derive(Debug, Clone, Default)]
 pub struct Condition {
@@ -19,12 +48,6 @@ pub struct Condition {
     pub not_parent_shapes: Vec<Shape>,
     /// Shapes of which no node below this one may have one (`not-descendant-shape`).
     pub not_descendant_shapes: Vec<Shape>,
-    /// Shapes of which the nearest enclosing function, or the file, must have one (`scope-shape`).
-    pub scope_shapes: Vec<Shape>,
-    /// Shapes of which that scope must have none (`not-scope-shape`).
-    pub not_scope_shapes: Vec<Shape>,
-    /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
-    pub scope_shape_for: BTreeSet<String>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
     /// A pattern that no token of the node may match when it starts a line (`not-line-start-token`).
@@ -47,23 +70,14 @@ pub struct Condition {
     pub not_root_text: Option<JavaRegex>,
     /// A pattern that the text of the parent must not match.
     pub not_parent_text: Option<JavaRegex>,
-    /// A pattern that the text of the nearest enclosing function, or of the file, must not match;
-    /// `%name%` stands for the dotted name that starts the node's text.
-    pub not_scope_text: String,
-    /// A pattern that text must match, with the same placeholder.
-    pub scope_text: String,
-    /// The kinds of which the nearest ancestor is the one `not_ancestor_text` reads.
-    pub ancestor_kinds: BTreeSet<String>,
-    /// A pattern that the text of the nearest ancestor of one of `ancestor_kinds` must not match.
-    pub not_ancestor_text: Option<JavaRegex>,
+    /// The conditions on the nearest enclosing function, or the file.
+    pub scope: ScopeFilter,
+    /// The conditions on the nearest ancestor of chosen kinds.
+    pub ancestor: AncestorFilter,
     /// The conditions on the node's place among its siblings and ancestors.
     pub position: Position,
     /// Shapes of which the parent must have one (`parent-shape`).
     pub parent_shapes: Vec<Shape>,
-    /// Shapes of which the nearest ancestor of `ancestor_kinds` must have one (`ancestor-shape`).
-    pub ancestor_shapes: Vec<Shape>,
-    /// Shapes of which that ancestor must have none (`not-ancestor-shape`).
-    pub not_ancestor_shapes: Vec<Shape>,
     /// Shapes of which the whole file must have none (`not-root-shape`).
     pub not_root_shapes: Vec<Shape>,
     /// Shapes that place the finding: it is reported at the first node below the matched one that

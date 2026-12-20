@@ -4,6 +4,9 @@ use super::builder::{B, ch};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The modifier that a misread record component keeps.
+const FINAL: &str = "final";
+
 /// True for the `ERROR` that tree-sitter-java 0.23.5 makes of `case A _, B _ ->` (Java 22): it
 /// allows one pattern per label, so it wraps every pattern but the last, each with its comma, in
 /// an `ERROR` that the last pattern follows.
@@ -67,12 +70,12 @@ pub(super) fn blank_component_finals(text: &str, root: Node) -> (String, Vec<(us
     let bytes = text.as_bytes();
     let mut blanked = text.to_owned();
     let mut finals = Vec::new();
-    for at in text.match_indices("final").map(|(at, _)| at).filter(|&at| word_at(bytes, at, "final")) {
+    for at in text.match_indices(FINAL).map(|(at, _)| at).filter(|&at| word_at(bytes, at, FINAL)) {
         let before = bytes[..at].iter().rposition(|b| !b.is_ascii_whitespace());
         let after_open = before.is_some_and(|i| matches!(bytes[i], b'(' | b','));
-        if after_open && root.descendant_for_byte_range(at, at + 5).is_some_and(misread_component) {
-            blanked.replace_range(at..at + 5, "     ");
-            finals.push((at, at + 5));
+        if after_open && root.descendant_for_byte_range(at, at + FINAL.len()).is_some_and(misread_component) {
+            blanked.replace_range(at..at + FINAL.len(), &" ".repeat(FINAL.len()));
+            finals.push((at, at + FINAL.len()));
         }
     }
     (blanked, finals)

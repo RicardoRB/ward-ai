@@ -4,6 +4,7 @@ use super::builder::{B, ch, field, named};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
+// The crate and its items.
 impl B<'_, '_> {
     /// `crate`: inner attributes, items, EOF.
     pub(super) fn crate_(&self, root: Node) -> J {
@@ -142,7 +143,10 @@ impl B<'_, '_> {
         }
         r(self.src, "visibility", out)
     }
+}
 
+// Attributes.
+impl B<'_, '_> {
     /// `outerAttribute`.
     pub(super) fn outer_attr(&self, n: Node) -> J {
         self.attribute("outerAttribute", n)
@@ -205,7 +209,10 @@ impl B<'_, '_> {
         out.push(self.tok(close));
         out
     }
+}
 
+// Modules and imports.
+impl B<'_, '_> {
     fn module(&self, k: Node) -> J {
         let mut out = Vec::new();
         let body = field(k, "body");
@@ -314,7 +321,10 @@ impl B<'_, '_> {
             }
         }
     }
+}
 
+// Functions and their parameters.
+impl B<'_, '_> {
     /// `functionQualifiers` of the qualifier tokens, empty at `byte` when there are none.
     pub(super) fn qualifiers(&self, toks: Vec<J>, byte: usize) -> J {
         if toks.is_empty() {
@@ -447,7 +457,10 @@ impl B<'_, '_> {
             _ => self.type_(c),
         }
     }
+}
 
+// Type aliases and structs.
+impl B<'_, '_> {
     fn type_alias(&self, k: Node) -> J {
         let mut out = Vec::new();
         for c in ch(k) {

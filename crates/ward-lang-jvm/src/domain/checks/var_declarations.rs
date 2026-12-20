@@ -1,4 +1,5 @@
 //! Java checks on local variables declared with `var`.
+use crate::domain::tree_shapes::CAST_PARTS;
 use super::jnodes::kid;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -13,7 +14,7 @@ fn is_primitive_value(expression: &SyntaxNode) -> bool {
     if parts.len() == 2 && matches!(parts[0].kind.as_str(), "'-'" | "'+'" | "'~'" | "'!'") {
         return is_primitive_value(&parts[1]);
     }
-    if parts.len() == 4 && parts[0].kind == "'('" {
+    if parts.len() == CAST_PARTS && parts[0].kind == "'('" {
         return parts[1].children.len() == 1 && kid(&parts[1], "primitiveType").is_some();
     }
     kid(expression, "primary")

@@ -10,15 +10,18 @@ pub(crate) struct Import {
     pub(crate) name: String,
 }
 
+/// The keyword that opens an import, with the space after it.
+const USE_KEYWORD: [char; 4] = ['u', 's', 'e', ' '];
+
 /// The imports of `code`, which is source text without comments and string contents.
 pub(crate) fn imports(code: &str) -> Vec<Import> {
     let chars: Vec<char> = code.chars().collect();
     let mut found = Vec::new();
     let mut at = 0;
-    while at + 4 <= chars.len() {
-        let starts = chars[at..at + 4] == ['u', 's', 'e', ' '] && !at.checked_sub(1).is_some_and(|p| is_ident(chars[p]));
+    while at + USE_KEYWORD.len() <= chars.len() {
+        let starts = chars[at..at + USE_KEYWORD.len()] == USE_KEYWORD && !at.checked_sub(1).is_some_and(|p| is_ident(chars[p]));
         if starts {
-            at += 4;
+            at += USE_KEYWORD.len();
             tree(&chars, &mut at, &[], &mut found);
         } else {
             at += 1;

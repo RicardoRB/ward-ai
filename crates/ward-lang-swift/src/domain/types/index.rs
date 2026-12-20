@@ -54,6 +54,7 @@ fn key(module: &str, qualified: &str) -> String {
     format!("{module}|{qualified}")
 }
 
+/// Building the index.
 impl Index {
     /// The index of `trees` by path.
     pub(super) fn build(layout: SwiftProjectLayout, trees: &BTreeMap<String, SyntaxNode>) -> Self {
@@ -118,7 +119,10 @@ impl Index {
     pub(super) fn decl(&self, position: usize) -> &Decl {
         &self.decls[position]
     }
+}
 
+/// Resolving type names to declarations.
+impl Index {
     /// The type that the dotted `path` names in `scope` of `file`, when exactly one does.
     pub(super) fn resolve(&self, file: &str, scope: &str, path: &[String]) -> Option<usize> {
         let info = self.files.get(file)?;
@@ -142,21 +146,6 @@ impl Index {
         self.unique(&info.module, qualified).filter(|decl| self.decls[*decl].file == file)
     }
 
-    pub(super) fn shape_of(&self, position: usize) -> TypeShape {
-        let decl = &self.decls[position];
-        TypeShape { kind: decl.kind, is_abstract: decl.is_abstract, is_final: decl.is_final, is_sealed: false, supertypes: self.supertypes[position].clone() }
-    }
-
-    /// The name a type reference gives the type: qualified by its module unless implicit.
-    pub(super) fn ref_name(&self, position: usize) -> String {
-        let decl = &self.decls[position];
-        if decl.module == IMPLICIT_MODULE { decl.qualified.clone() } else { format!("{}.{}", decl.module, decl.qualified) }
-    }
-
-    pub(super) fn plain_ref(&self, position: usize) -> TypeRef {
-        TypeRef { name: self.ref_name(position), arguments: Vec::new(), array_depth: 0, primitive: false }
-    }
-
     fn resolve_head(&self, info: &FileTypes, scope: &str, first: &str) -> Option<usize> {
         if let Some(found) = enclosing_names(scope, first).iter().find_map(|candidate| self.unique(&info.module, candidate)) {
             return Some(found);
@@ -178,6 +167,24 @@ impl Index {
             Some([only]) => Some(*only),
             _ => None,
         }
+    }
+}
+
+/// The shape and reference of an indexed type.
+impl Index {
+    pub(super) fn shape_of(&self, position: usize) -> TypeShape {
+        let decl = &self.decls[position];
+        TypeShape { kind: decl.kind, is_abstract: decl.is_abstract, is_final: decl.is_final, is_sealed: false, supertypes: self.supertypes[position].clone() }
+    }
+
+    /// The name a type reference gives the type: qualified by its module unless implicit.
+    pub(super) fn ref_name(&self, position: usize) -> String {
+        let decl = &self.decls[position];
+        if decl.module == IMPLICIT_MODULE { decl.qualified.clone() } else { format!("{}.{}", decl.module, decl.qualified) }
+    }
+
+    pub(super) fn plain_ref(&self, position: usize) -> TypeRef {
+        TypeRef { name: self.ref_name(position), arguments: Vec::new(), array_depth: 0, primitive: false }
     }
 }
 

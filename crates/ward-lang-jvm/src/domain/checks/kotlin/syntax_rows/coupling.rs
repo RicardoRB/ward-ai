@@ -6,6 +6,9 @@ use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The largest path count kept; a product above it is cut so it cannot overflow.
+const PATH_COUNT_CAP: u64 = 1_000_000_000;
+
 const POSTFIX: &str = "postfixUnaryExpression";
 const OPERATION: &str = "postfixUnaryOperation";
 const TYPES: [&str; 3] = ["classDeclaration", "objectDeclaration", "typeAlias"];
@@ -153,7 +156,7 @@ pub fn coupling_between_objects(root: &SyntaxNode, options: &Options) -> Vec<Rul
 
 /// The product of two path counts, kept from overflowing.
 fn product(left: u64, right: u64) -> u64 {
-    left.saturating_mul(right).min(1_000_000_000)
+    left.saturating_mul(right).min(PATH_COUNT_CAP)
 }
 
 /// The `&&` and `||` of a condition, outside the code that runs later.

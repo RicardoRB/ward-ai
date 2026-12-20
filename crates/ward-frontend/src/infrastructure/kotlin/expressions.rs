@@ -18,6 +18,7 @@ const ASSIGNMENTS: &[T] = &[
     T::ModAssignment,
 ];
 
+// Expression levels and comparisons.
 impl P {
     /// `operand (operator operand)*`, or `?` instead of `*` when `once`.
     fn level(
@@ -134,7 +135,10 @@ impl P {
             Some(())
         })
     }
+}
 
+// Binary operators.
+impl P {
     fn elvis_expression(&mut self) -> Option<J> {
         self.level(
             "elvisExpression",
@@ -202,7 +206,10 @@ impl P {
             Some(())
         })
     }
+}
 
+// Unary operators, calls and arguments.
+impl P {
     fn prefix_unary_expression(&mut self) -> Option<J> {
         self.rule("prefixUnaryExpression", |p, c| {
             p.star(c, |p, c| {

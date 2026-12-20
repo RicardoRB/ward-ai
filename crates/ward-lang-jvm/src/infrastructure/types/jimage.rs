@@ -10,6 +10,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Mutex, PoisonError};
 
+/// The offsets in the header of the table length, the size of the locations and the size of the strings.
+const TABLE_LENGTH_OFFSET: usize = 16;
+const LOCATIONS_SIZE_OFFSET: usize = 20;
+const STRINGS_SIZE_OFFSET: usize = 24;
+/// The bytes of one number of the image.
+const WORD: usize = 4;
+
 const MAGIC: u32 = 0xCAFE_DADA;
 const HEADER: usize = 28;
 const HASH_MULTIPLIER: u32 = 0x0100_0193;
@@ -57,14 +64,14 @@ impl JdkImage {
         if swap && word(&header, 0, true) != MAGIC {
             return None;
         }
-        let table_length = word(&header, 16, swap) as usize;
-        let locations_size = word(&header, 20, swap) as usize;
-        let strings_size = word(&header, 24, swap) as usize;
+        let table_length = word(&header, TABLE_LENGTH_OFFSET, swap) as usize;
+        let locations_size = word(&header, LOCATIONS_SIZE_OFFSET, swap) as usize;
+        let strings_size = word(&header, STRINGS_SIZE_OFFSET, swap) as usize;
         let size = table_length * 8 + locations_size + strings_size;
         let mut body = vec![0_u8; size];
         file.read_exact(&mut body).ok()?;
-        let (redirect, rest) = body.split_at(table_length * 4);
-        let (offsets, rest) = rest.split_at(table_length * 4);
+        let (redirect, rest) = body.split_at(table_length * WORD);
+        let (offsets, rest) = rest.split_at(table_length * WORD);
         let (locations, strings) = rest.split_at(locations_size);
         let index = Index {
             swap,
@@ -97,13 +104,13 @@ impl JdkImage {
             return None;
         }
         let hashed = hash(resource, HASH_MULTIPLIER) as usize % index.table_length;
-        let value = word(&index.redirect, hashed * 4, index.swap) as i32;
+        let value = word(&index.redirect, hashed * WORD, index.swap) as i32;
         let slot = match value {
             0 => return None,
             negative if negative < 0 => (-1 - negative) as usize,
             seed => hash(resource, seed as u32) as usize % index.table_length,
         };
-        let start = word(&index.offsets, slot * 4, index.swap) as usize;
+        let start = word(&index.offsets, slot * WORD, index.swap) as usize;
         let location = parse_location(index, start)?;
         (location.0 == resource).then_some(location.1)
     }
@@ -145,7 +152,7 @@ impl JvmLibrary for JdkImage {
 }
 
 fn word(bytes: &[u8], at: usize, swap: bool) -> u32 {
-    let raw: [u8; 4] = bytes.get(at..at + 4).and_then(|slice| slice.try_into().ok()).unwrap_or([0; 4]);
+    let raw: [u8; WORD] = bytes.get(at..at + WORD).and_then(|slice| slice.try_into().ok()).unwrap_or([0; WORD]);
     if swap { u32::from_be_bytes(raw) } else { u32::from_le_bytes(raw) }
 }
 

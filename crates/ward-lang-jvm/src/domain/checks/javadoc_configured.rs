@@ -1,5 +1,6 @@
 //! Javadoc checks that read a value a project configures (a tag, a pattern, a list of names) and
 //! the checks on the order of the tags of one comment.
+use super::javadoc::COMMENT_OPENING;
 use super::implied_modifiers::component_names;
 use super::javadoc::{
     MODIFIER_KINDS, Row, documented_by, first_word, is_javadoc, kinds_of, methods, rows_of, tags_of,
@@ -293,7 +294,7 @@ pub fn end_comment_delimiter() -> FindBoxed {
             }
             let stars = chars.iter().rev().skip(1).take_while(|c| **c == '*').count();
             let first = chars.len() - 1 - stars;
-            let opening = if row.index == 0 { 3 } else { 0 };
+            let opening = if row.index == 0 { COMMENT_OPENING.len() } else { 0 };
             if stars > 1 && first >= opening {
                 hits.push(Hit::at(row.at(first, comment.span)));
             }

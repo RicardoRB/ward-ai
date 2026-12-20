@@ -1,6 +1,7 @@
 //! Java checks on the syntax of single statements and expressions: exceptions thrown without
 //! context, redundant semicolons, patterns, assignments inside expressions, main methods and
 //! names that are never read.
+use crate::domain::tree_shapes::BINARY_PARTS;
 use super::jnodes::{kid, kids, modifiers};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -194,7 +195,7 @@ pub fn redundant_null_check() -> FindBoxed {
         visits(root, &|k| k == EXPRESSION)
             .into_iter()
             .map(|v| v.node)
-            .filter(|e| e.children.len() == 3 && e.children[1].kind == "'&&'")
+            .filter(|e| e.children.len() == BINARY_PARTS && e.children[1].kind == "'&&'")
             .filter(|e| {
                 let right = &e.children[2];
                 null_checked(&e.children[0]).is_some_and(|name| {

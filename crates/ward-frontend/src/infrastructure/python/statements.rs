@@ -4,6 +4,18 @@ use super::builder::{B, SIMPLE, index_of, kids, r, statements, unwrap};
 use crate::infrastructure::source::N;
 use tree_sitter::Node;
 
+/// Where the assigned value sits after the colon of an annotated assignment: `: type = value`.
+const ANNASSIGN_VALUE_AT: usize = 3;
+/// The parts of `from module import` before the imported names.
+const IMPORT_FROM_HEAD: usize = 3;
+/// The parts of `if test : block` and `while test : block` before their further clauses.
+const CONDITIONAL_HEAD_PARTS: usize = 4;
+/// The parts of `try : block` before its clauses.
+const TRY_HEAD_PARTS: usize = 3;
+/// The parts of `pattern as name`.
+const AS_PATTERN_PARTS: usize = 3;
+
+// Files and simple statements.
 impl B<'_, '_> {
     pub(super) fn file_input(&mut self, module: Node) -> N {
         let mut children = Vec::new();
@@ -182,9 +194,9 @@ impl B<'_, '_> {
             children.push(self.tse(&a[..1]));
             if let Some(colon) = a.iter().position(|x| x.kind() == ":") {
                 let mut ann = vec![self.t(a[colon]), self.test(a[colon + 1])];
-                if a.len() > colon + 3 {
+                if a.len() > colon + ANNASSIGN_VALUE_AT {
                     ann.push(self.t(a[colon + 2]));
-                    ann.push(self.test(a[colon + 3]));
+                    ann.push(self.test(a[colon + ANNASSIGN_VALUE_AT]));
                 }
                 children.push(r(self.src, "annassign", ann));
                 break;
@@ -204,7 +216,10 @@ impl B<'_, '_> {
         }
         r(self.src, "expr_stmt", children)
     }
+}
 
+// Imports and type statements.
+impl B<'_, '_> {
     pub(super) fn import_name(&self, k: &[Node]) -> N {
         let items = k[1..]
             .iter()
@@ -257,7 +272,7 @@ impl B<'_, '_> {
             c.push(self.dotted_name(module));
         }
         c.push(self.t(k[2]));
-        let rest = &k[3..];
+        let rest = &k[IMPORT_FROM_HEAD..];
         if rest.len() == 1 && rest[0].kind() == "wildcard_import" {
             c.push(self.t(kids(rest[0])[0]));
             return r(self.src, "import_from", c);
@@ -301,9 +316,9 @@ impl B<'_, '_> {
                 out.push(N::Tok(self.src.tok(
                     "'...'",
                     start + i,
-                    start + i + 3,
+                    start + i + "...".len(),
                 )));
-                i += 3;
+                i += "...".len();
             } else if text[i..].starts_with('.') {
                 out.push(N::Tok(self.src.tok("'.'", start + i, start + i + 1)));
                 i += 1;
@@ -328,7 +343,10 @@ impl B<'_, '_> {
         c.push(self.test(k[3]));
         r(self.src, "type_stmt", c)
     }
+}
 
+// Compound statements.
+impl B<'_, '_> {
     pub(super) fn compound(&mut self, n: Node) -> N {
         let k = kids(n);
         match n.kind() {
@@ -340,7 +358,7 @@ impl B<'_, '_> {
                     self.t(k[2]),
                     self.block(k[3], k[2]),
                 ];
-                c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
+                c.extend(k[CONDITIONAL_HEAD_PARTS..].iter().flat_map(|e| self.clause(*e)));
                 r(self.src, "while_stmt", c)
             }
             "for_statement" if k[0].kind() == "async" => {
@@ -418,7 +436,7 @@ impl B<'_, '_> {
             self.t(k[2]),
             self.block(k[3], k[2]),
         ];
-        c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
+        c.extend(k[CONDITIONAL_HEAD_PARTS..].iter().flat_map(|e| self.clause(*e)));
         r(self.src, "if_stmt", c)
     }
 
@@ -438,10 +456,13 @@ impl B<'_, '_> {
 
     pub(super) fn try_stmt(&mut self, k: &[Node]) -> N {
         let mut c = vec![self.t(k[0]), self.t(k[1]), self.block(k[2], k[1])];
-        c.extend(k[3..].iter().flat_map(|e| self.clause(*e)));
+        c.extend(k[TRY_HEAD_PARTS..].iter().flat_map(|e| self.clause(*e)));
         r(self.src, "try_stmt", c)
     }
+}
 
+// with statements and definitions.
+impl B<'_, '_> {
     pub(super) fn with_stmt(&mut self, k: &[Node]) -> N {
         let mut c = vec![self.t(k[0])];
         for x in kids(k[1]) {
@@ -584,6 +605,6 @@ fn parenthesized_item(item: Node) -> Option<Vec<Node>> {
     let others = parts
         .iter()
         .filter(|part| !matches!(part.kind(), "as_pattern" | "(" | ")" | ","));
-    let shaped = patterns.clone().all(|pattern| kids(*pattern).len() == 3);
+    let shaped = patterns.clone().all(|pattern| kids(*pattern).len() == AS_PATTERN_PARTS);
     (patterns.count() > 0 && others.count() == 0 && shaped).then_some(parts)
 }

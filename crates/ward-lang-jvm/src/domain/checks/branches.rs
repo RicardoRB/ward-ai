@@ -1,4 +1,5 @@
 //! Java checks on `switch` groups and boolean expressions.
+use crate::domain::tree_shapes::{BINARY_PARTS, TERNARY_PARTS};
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -125,11 +126,11 @@ fn is_literal(operand: &SyntaxNode) -> bool {
 }
 
 fn redundant(parts: &[SyntaxNode]) -> bool {
-    let binary = parts.len() == 3
+    let binary = parts.len() == BINARY_PARTS
         && matches!(parts[1].kind.as_str(), "'=='" | "'!='" | "'&&'" | "'||'")
         && (is_literal(&parts[0]) || is_literal(&parts[2]));
     let negation = parts.len() == 2 && parts[0].kind == "'!'" && is_literal(&parts[1]);
-    let ternary = parts.len() == 5
+    let ternary = parts.len() == TERNARY_PARTS
         && parts[1].kind == "'?'"
         && is_literal(&parts[2])
         && is_literal(&parts[4]);

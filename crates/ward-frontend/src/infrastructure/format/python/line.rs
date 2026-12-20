@@ -51,6 +51,7 @@ pub(super) struct Line<'a> {
     need_break: bool,
 }
 
+// Adding to a line.
 impl<'a> Line<'a> {
     /// Starts a logical line: `units` is the whole source, for the characters between tokens.
     pub(super) fn new(units: &'a [u16], depth: usize, indent_unit: &'a str) -> Self {
@@ -129,7 +130,10 @@ impl<'a> Line<'a> {
         let last = self.frames.len() - 1;
         &mut self.frames[last]
     }
+}
 
+// Brackets, separators and continuation.
+impl<'a> Line<'a> {
     fn open_frame(&mut self, token: &Entry, backslash: bool) {
         let separator = self.separator(token, backslash).doc();
         let subscript = spacing::is_subscript(&token.text, self.tokens.last());

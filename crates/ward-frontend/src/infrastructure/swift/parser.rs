@@ -105,6 +105,7 @@ pub(crate) struct Parser<'s> {
     special: Special,
 }
 
+// Building the parser.
 impl<'s> Parser<'s> {
     pub(crate) fn new(stream: &'s Stream) -> Result<Self, Failure> {
         let grammar = grammar().ok_or(Failure::Grammar)?;
@@ -242,7 +243,10 @@ impl<'s> Parser<'s> {
             self.grammar.follow[rule].get(kind as usize).copied().unwrap_or(false)
         })
     }
+}
 
+// Grammar elements.
+impl<'s> Parser<'s> {
     /// The alternative of a rule that `SwiftQuickPrediction` picks without lookahead.
     fn rule_choice(&self, rule: usize, p: usize) -> Option<usize> {
         let alts = &self.grammar.rules[rule].alts;

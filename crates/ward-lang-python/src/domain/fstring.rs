@@ -1,8 +1,12 @@
 //! The names an f-string reads: the identifiers inside its `{...}` fields.
 
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use regex::Regex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
+
+/// The keyword that separates the value from the alternative of a conditional expression.
+const ELSE_WORD: [char; 4] = ['e', 'l', 's', 'e'];
 
 const OPEN: char = '{';
 const CLOSE: char = '}';
@@ -190,10 +194,10 @@ fn choice(token: &[char], from: usize, to: usize) -> Option<(usize, usize)> {
         before -= 1;
     }
     let ends_there = skip_blanks(skip_string(token, literal)) == to;
-    let else_word = before >= condition_start + 5
-        && token[before - 4..before] == ['e', 'l', 's', 'e']
-        && token[before - 5].is_whitespace();
-    (ends_there && else_word).then_some((condition_start, before - 4))
+    let else_word = before >= condition_start + ELSE_WORD.len() + 1
+        && token[before - ELSE_WORD.len()..before] == ELSE_WORD
+        && token[before - (ELSE_WORD.len() + 1)].is_whitespace();
+    (ends_there && else_word).then_some((condition_start, before - ELSE_WORD.len()))
 }
 
 fn is_representation(token: &[char], extent: &Extent) -> bool {
@@ -254,13 +258,13 @@ fn bracket_depth(token: &[char], start: usize, end: usize) -> i32 {
 pub fn skip_string(token: &[char], open: usize) -> usize {
     let quote = token[open];
     let triple = token.get(open + 1) == Some(&quote) && token.get(open + 2) == Some(&quote);
-    let mut index = open + if triple { 3 } else { 1 };
+    let mut index = open + if triple { TRIPLE_QUOTE_LEN } else { 1 };
     while index < token.len() {
         index += match token[index] {
             '\\' => 2,
             current if current != quote => 1,
             _ if !triple => return index + 1,
-            _ if closes_triple(token, index) => return index + 3,
+            _ if closes_triple(token, index) => return index + TRIPLE_QUOTE_LEN,
             _ => 1,
         };
     }

@@ -4,6 +4,11 @@ use super::kind::{Kind, word_kind};
 use super::lexer::{Action, Lexer, Mode, Scan};
 use super::lexer_literals::{identifier_len, number, regex_len, string_len};
 
+/// What opens an HTML-like comment, a CDATA section and a `<<=` operator.
+const HTML_COMMENT_OPEN: &str = "<!--";
+const CDATA_OPEN: &str = "<![CDATA[";
+const LEFT_SHIFT_ASSIGN: &str = "<<=";
+
 /// The punctuators of the default mode, longest first, so the first match is the longest one.
 /// `/`, `<`, `{`, `}`, `#` and `` ` `` have rules of their own.
 const PUNCTUATORS: &[(&str, Kind)] = &[
@@ -85,6 +90,7 @@ pub(super) fn is_line_terminator(c: char) -> bool {
     matches!(c, '\r' | '\n' | '\u{2028}' | '\u{2029}')
 }
 
+// Scanning tokens.
 impl Lexer<'_> {
     pub(super) fn scan_default(&self) -> Scan {
         let Some(c) = self.ch(0) else {
@@ -151,18 +157,18 @@ impl Lexer<'_> {
     }
 
     fn less_than(&self) -> Scan {
-        if self.starts("<!--")
-            && let Some(len) = self.until(4, "-->")
+        if self.starts(HTML_COMMENT_OPEN)
+            && let Some(len) = self.until(HTML_COMMENT_OPEN.len(), "-->")
         {
             return Scan::new(Kind::HtmlComment, len);
         }
-        if self.starts("<![CDATA[")
-            && let Some(len) = self.until(9, "]]>")
+        if self.starts(CDATA_OPEN)
+            && let Some(len) = self.until(CDATA_OPEN.len(), "]]>")
         {
             return Scan::new(Kind::CDataComment, len);
         }
-        if self.starts("<<=") {
-            return Scan::new(Kind::LeftShiftArithmeticAssign, 3);
+        if self.starts(LEFT_SHIFT_ASSIGN) {
+            return Scan::new(Kind::LeftShiftArithmeticAssign, LEFT_SHIFT_ASSIGN.len());
         }
         if self.starts("<<") {
             return Scan::new(Kind::LeftShiftArithmetic, 2);
@@ -175,7 +181,10 @@ impl Lexer<'_> {
         }
         Scan::new(Kind::LessThan, 1)
     }
+}
 
+// Words, numbers and punctuation.
+impl Lexer<'_> {
     fn hash(&self) -> Scan {
         if self.last.is_none() && self.ch(1) == Some('!') {
             Scan::new(Kind::HashBangLine, self.line_len())

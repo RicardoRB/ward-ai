@@ -46,6 +46,7 @@ pub(super) struct P {
     counting: bool,
 }
 
+// Reading tokens.
 impl P {
     pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>, max_nodes: u64, counting: bool) -> Self {
         P {
@@ -111,7 +112,10 @@ impl P {
     pub(super) fn nls(&mut self, c: &mut C) {
         while self.eat(c, T::Nl) {}
     }
+}
 
+// Combinators and memoization.
+impl P {
     /// A rule node: its children, or an empty rule on the next token when it matched nothing.
     pub(super) fn rule(
         &mut self,
@@ -221,7 +225,10 @@ impl P {
             .iter()
             .find_map(|alternative| alternative(self))
     }
+}
 
+// Reading nodes and reporting errors.
+impl P {
     /// The 1-based line and column of the furthest token a term failed on.
     pub(super) fn error_position(&self) -> (usize, usize) {
         let token = &self.toks[self.furthest.min(self.toks.len() - 1)];
@@ -264,7 +271,10 @@ impl P {
         }
         self.sub(c, next)
     }
+}
 
+// Files and their headers.
+impl P {
     /// `kotlinFile`.
     pub(super) fn kotlin_file(&mut self) -> Option<J> {
         self.rule("kotlinFile", |p, c| {

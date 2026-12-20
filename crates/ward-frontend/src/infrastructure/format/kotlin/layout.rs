@@ -30,6 +30,7 @@ pub(super) struct Layout<'a> {
     before: Option<&'a Item>,
 }
 
+// Building the layout.
 impl<'a> Layout<'a> {
     /// A layout for `parse` that keeps at most `max_blank_lines` blank lines in a row and indents a
     /// continuation by `continuation_levels`.
@@ -97,7 +98,10 @@ impl<'a> Layout<'a> {
             self.open_bracket(token);
         }
     }
+}
 
+// Continuations and brackets.
+impl<'a> Layout<'a> {
     /// Ends the continuations whose expression ended before this token.
     fn expire_continuations(&mut self, start: usize) {
         while self.openers.last().is_some_and(|o| o.until < start) {
@@ -154,7 +158,10 @@ impl<'a> Layout<'a> {
             self.lists.push(Vec::new());
         }
     }
+}
 
+// Separating tokens.
+impl<'a> Layout<'a> {
     fn separate(&mut self, prev: Option<&Item>, next: &Item, depth: usize, group: bool) {
         let Some(prev) = prev else {
             return;

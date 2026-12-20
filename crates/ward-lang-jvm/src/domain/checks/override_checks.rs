@@ -8,6 +8,11 @@ use ward_analysis_api::domain::types::{Accessibility, FactKind, TypeKind};
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
 
+/// How visible each level of accessibility is, from the narrowest to the widest.
+const INTERNAL_RANK: u8 = 1;
+const PROTECTED_RANK: u8 = 2;
+const PUBLIC_RANK: u8 = 3;
+
 const METHOD: &str = "methodDeclaration";
 const CLASS: &str = "classDeclaration";
 const ROOT_METHODS: [&str; 3] = ["toString", "hashCode", "equals"];
@@ -26,9 +31,9 @@ pub fn useless_need() -> FactNeed {
 
 fn rank(access: Accessibility) -> u8 {
     match access {
-        Accessibility::Public => 3,
-        Accessibility::Protected | Accessibility::ProtectedInternal => 2,
-        Accessibility::Internal | Accessibility::PrivateProtected => 1,
+        Accessibility::Public => PUBLIC_RANK,
+        Accessibility::Protected | Accessibility::ProtectedInternal => PROTECTED_RANK,
+        Accessibility::Internal | Accessibility::PrivateProtected => INTERNAL_RANK,
         Accessibility::Private => 0,
     }
 }
@@ -38,9 +43,9 @@ fn written_rank(written: &[String]) -> Option<u8> {
     if has("private") || has("static") {
         None
     } else if has("public") {
-        Some(3)
+        Some(PUBLIC_RANK)
     } else {
-        Some(if has("protected") { 2 } else { 1 })
+        Some(if has("protected") { PROTECTED_RANK } else { INTERNAL_RANK })
     }
 }
 

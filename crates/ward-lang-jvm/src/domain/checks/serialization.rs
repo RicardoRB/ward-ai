@@ -8,6 +8,10 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
+/// How many ancestors from the end the class and its body stand for an instance member.
+const CLASS_BODY_FROM_END: usize = 3;
+const CLASS_FROM_END: usize = 4;
+
 const CLASS: &str = "classDeclaration";
 const SERIALIZABLE: [&str; 2] = ["Serializable", "Externalizable"];
 const RESTORERS: [&str; 2] = ["readObject", "readResolve"];
@@ -301,13 +305,13 @@ pub fn servlet_field(struts: bool, mutable: bool) -> FindBoxed {
 
 fn outer_of<'a>(up: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
     let size = up.len();
-    let instance_member = size >= 4
+    let instance_member = size >= CLASS_FROM_END
         && up[size - 1].kind == "memberDeclaration"
         && up[size - 2].kind == "classBodyDeclaration"
-        && up[size - 3].kind == "classBody"
-        && up[size - 4].kind == CLASS
+        && up[size - CLASS_BODY_FROM_END].kind == "classBody"
+        && up[size - CLASS_FROM_END].kind == CLASS
         && !holder_modifiers(up[size - 2]).iter().any(|m| m == "static");
-    instance_member.then(|| up[size - 4])
+    instance_member.then(|| up[size - CLASS_FROM_END])
 }
 
 /// A serializable inner (non-static member) class.

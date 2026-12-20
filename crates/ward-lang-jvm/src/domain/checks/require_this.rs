@@ -1,5 +1,6 @@
 //! An assignment to a bare name that is both a parameter of the method and an instance field of
 //! the class: the parameter is assigned and the field is not, unless the name is written `this.name`.
+use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit};
 use std::collections::BTreeSet;
@@ -28,7 +29,7 @@ fn assigned<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>)
         if child.kind == "classBody" {
             continue;
         }
-        if child.kind == "expression" && child.children.len() == 3 && child.children[1].kind == "'='" {
+        if child.kind == "expression" && child.children.len() == ASSIGNMENT_PARTS && child.children[1].kind == "'='" {
             let target = &child.children[0];
             if target.children.len() == 1 && let Some(identifier) = kid(&target.children[0], "identifier") {
                 found.push((target, text(identifier)));

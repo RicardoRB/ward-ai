@@ -116,6 +116,7 @@ pub(super) fn lex(chars: &[char], flow: bool) -> Vec<Raw> {
     out
 }
 
+// Reading and scanning characters.
 impl Lexer<'_> {
     /// The character `k` places after the current one.
     pub(super) fn ch(&self, k: usize) -> Option<char> {
@@ -202,7 +203,10 @@ impl Lexer<'_> {
             }
         }
     }
+}
 
+// Braces, strings and templates.
+impl Lexer<'_> {
     fn push(&mut self, mode: Mode) {
         self.modes.push(self.mode);
         self.mode = mode;

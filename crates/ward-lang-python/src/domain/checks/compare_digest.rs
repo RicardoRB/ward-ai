@@ -6,6 +6,7 @@
 //! known to be `bytes` when it is a bytes literal, the result of `encode`, `digest` or `bytes(...)`,
 //! a parameter annotated `bytes`, or a name that the enclosing function only assigns such values.
 
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::{of_kinds, unwrap_any};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -170,7 +171,7 @@ fn assigned_values<'t>(scope: &'t SyntaxNode, name: &str) -> Vec<&'t SyntaxNode>
         .into_iter()
         .filter_map(|visit| {
             let parts = visit.node.children.as_slice();
-            let simple = parts.len() == 3 && text(&parts[1]) == "=" && text(&parts[0]) == name;
+            let simple = parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" && text(&parts[0]) == name;
             simple.then(|| &parts[2])
         })
         .collect()

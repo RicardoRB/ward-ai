@@ -10,6 +10,11 @@ use ward_analysis_engine::domain::check::{RuleCheck, spaced_text, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The groups of `LITERALS`: the low bound, the operator and the high bound.
+const LOW_GROUP: usize = 1;
+const OPERATOR_GROUP: usize = 2;
+const HIGH_GROUP: usize = 3;
+
 const RANGE: &str = "rangeExpression";
 const INFIX: &str = "infixFunctionCall";
 const JUMP: &str = "jumpExpression";
@@ -82,7 +87,7 @@ impl RuleCheck for InvalidRangeCheck {
             .map(|visit| visit.node)
             .filter(|node| {
                 literals.whole_captures(&text(node)).is_some_and(|groups| {
-                    is_empty(&node.kind, groups.text(1), groups.text(2), groups.text(3))
+                    is_empty(&node.kind, groups.text(LOW_GROUP), groups.text(OPERATOR_GROUP), groups.text(HIGH_GROUP))
                 })
             })
             .map(|node| RuleMatch::at(node.span, self.message.clone()))

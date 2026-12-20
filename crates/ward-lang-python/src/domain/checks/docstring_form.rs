@@ -1,10 +1,14 @@
 //! The form of a docstring: its first word, its quotes, its layout and its indentation.
+use crate::domain::syntax::DUNDER_MARKERS_LEN;
 use super::shapes::class_name_of;
 use super::docstring::{body, docstring, docstrings, nested_in_function};
 use super::helpers::of_kinds;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaves, text};
+
+/// The shortest line that counts as an underline of a title.
+const MIN_UNDERLINE_LENGTH: usize = 3;
 
 type Judge = fn(&str, &SyntaxNode) -> bool;
 
@@ -80,7 +84,7 @@ fn no_blank_after_summary(source: &str, _: &SyntaxNode) -> bool {
 fn is_title_underline(line: &str) -> bool {
     let mut chars = line.chars();
     chars.next().is_some_and(|first| {
-        line.len() >= 3 && "=-~^\"'`#*+:.".contains(first) && chars.all(|c| c == first)
+        line.len() >= MIN_UNDERLINE_LENGTH && "=-~^\"'`#*+:.".contains(first) && chars.all(|c| c == first)
     })
 }
 
@@ -155,7 +159,7 @@ fn signature_in_summary(root: &SyntaxNode) -> Vec<Hit> {
 }
 
 fn is_dunder(name: &str) -> bool {
-    name.len() > 4 && name.starts_with("__") && name.ends_with("__")
+    name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__")
 }
 
 fn is_overload(decorated: &SyntaxNode) -> bool {

@@ -5,6 +5,9 @@ use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text, visits};
 
+/// The regular expression group that holds the written index.
+const INDEX_GROUP: usize = 4;
+
 fn of_kinds<'t>(
     root: &'t SyntaxNode,
     kinds: &[&str],
@@ -240,7 +243,7 @@ fn out_of_range(source: &str) -> bool {
     }
     let length = i64::try_from(super::shapes::elements(inside).len()).unwrap_or(i64::MAX);
     found
-        .text(4)
+        .text(INDEX_GROUP)
         .parse::<i64>()
         .is_ok_and(|index| index >= length || index < -length)
 }

@@ -1,11 +1,19 @@
 //! Regular expressions that match only text with no path separator and no dot, and the names a
 //! file compiles them to: a value that passes `fullmatch` of one cannot name another folder.
 
+use crate::domain::syntax::{ASSIGNMENT_PARTS, TRIPLE_QUOTE_LEN};
 use super::super::syntax::{leaves, words};
 use super::imports::Aliases;
 use super::literals::bindings;
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// The length of the `(?:` that opens a non-capturing group.
+const NON_CAPTURING_PREFIX_LEN: usize = 3;
+/// The members of a range written in a class: the first character, the dash and the last.
+const RANGE_PARTS: usize = 3;
+/// The tokens of `re.compile(`: the module, a dot, the function and the parenthesis.
+const RE_COMPILE_TOKENS: usize = 4;
 
 /// The code points that a character set must not admit: `.`, `/` and `\`.
 const SEPARATORS: [char; 3] = ['.', '/', '\\'];
@@ -23,7 +31,7 @@ pub fn is_plain_pattern(token: &str) -> bool {
     }
     let raw = prefix.contains(['r', 'R']);
     let literal = &token[quote..];
-    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { 3 } else { 1 };
+    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { TRIPLE_QUOTE_LEN } else { 1 };
     let Some(body) = literal.get(width..literal.len().saturating_sub(width)) else {
         return false;
     };
@@ -51,10 +59,10 @@ fn plain(chars: &[char], raw: bool) -> bool {
             }
             '(' => {
                 let group = chars.get(at + 1) == Some(&'?');
-                if group && chars.get(at + 2..at + 3) != Some(&[':']) {
+                if group && chars.get(at + 2..at + NON_CAPTURING_PREFIX_LEN) != Some(&[':']) {
                     return false;
                 }
-                at += if group { 3 } else { 1 };
+                at += if group { TRIPLE_QUOTE_LEN } else { 1 };
             }
             _ => at += 1,
         }
@@ -106,7 +114,7 @@ fn class(chars: &[char], from: usize, raw: bool) -> Option<usize> {
 
 /// Whether no `a-b` range of the set holds a separator.
 fn ranges_ok(members: &[Member]) -> bool {
-    members.windows(3).all(|window| match window {
+    members.windows(RANGE_PARTS).all(|window| match window {
         [Member::Char(low), Member::Dash, Member::Char(high)] => {
             !SEPARATORS.iter().any(|sep| low <= sep && sep <= high)
         }
@@ -122,11 +130,11 @@ pub fn compiled(tree: &SyntaxNode, imports: &Aliases) -> HashSet<String> {
     let re_module = imports.get("re").is_some_and(|module| module == "re");
     leaves(tree)
         .into_iter()
-        .filter(|statement| statement.kind == "expr_stmt" && statement.children.len() == 3)
+        .filter(|statement| statement.kind == "expr_stmt" && statement.children.len() == ASSIGNMENT_PARTS)
         .filter_map(|statement| {
             let target = words(&statement.children[0]);
             let value = words(&statement.children[2]);
-            let call = re_module && value.len() > 5 && value[..4] == ["re", ".", "compile", "("];
+            let call = re_module && value.len() > RE_COMPILE_TOKENS + 1 && value[..RE_COMPILE_TOKENS] == ["re", ".", "compile", "("];
             let named = target.len() == 1 && counts.get(&target[0]) == Some(&1);
             (call && named && is_plain_pattern(&value[4]) && matches!(value[5].as_str(), ")" | ","))
                 .then(|| target[0].clone())

@@ -1,5 +1,6 @@
 //! A text pattern over the tokens of a node after the names it calls are replaced by what they
 //! stand for: aliases of callees, imports and locals that hold a quoted identifier.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::flow::{
     Aliases, Parameters, Range, close_of, f_string_calls, import_aliases, literal_bindings,
@@ -10,6 +11,15 @@ use crate::domain::syntax::{text, tokens, words};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::JavaRegex;
+
+/// The tokens of `dict.items()`, `dict.keys()` or `dict.values()`: the dictionary, a dot, the method and the empty parentheses.
+const VIEW_TOKENS: usize = 5;
+/// The index of the `(` in `"sep".join(...)`: the string, a dot, `join` and then the parenthesis.
+const JOIN_OPEN_INDEX: usize = 3;
+/// The index of the first token of the argument of `"sep".join(...)`, after the parenthesis.
+const JOIN_ARGUMENT_START: usize = 4;
+/// The tokens of `target["key"]`: the name, the bracket, the key and the closing bracket.
+const SUBSCRIPT_TARGET_TOKENS: usize = 4;
 
 const QUOTE: &str =
     "(?:[\\w.]*\\.ops|schema_editor|[\\w.]*\\.schema_editor)\\.quote_name\\([\\w.]+\\)";
@@ -65,7 +75,7 @@ fn bind(target: &[String], value: &SyntaxNode, aliases: &mut Names) {
 }
 
 fn collect_aliases(node: &SyntaxNode, aliases: &mut Names) {
-    if node.kind == "expr_stmt" && node.children.len() == 3 && text(&node.children[1]) == "=" {
+    if node.kind == "expr_stmt" && node.children.len() == ASSIGNMENT_PARTS && text(&node.children[1]) == "=" {
         bind(&words(&node.children[0]), &node.children[2], aliases);
     }
     for child in &node.children {
@@ -238,7 +248,7 @@ fn is_loop(inside: &[String], dicts: &HashSet<&str>) -> bool {
 
 fn is_view(view: &[String], variables: &[&String], dicts: &HashSet<&str>) -> bool {
     let named = variables.iter().all(|v| IDENTIFIER.is_match(v));
-    let shaped = view.len() == 5
+    let shaped = view.len() == VIEW_TOKENS
         && dicts.contains(view[0].as_str())
         && view[1] == "."
         && ["items", "keys", "values"].contains(&view[2].as_str())
@@ -273,16 +283,16 @@ fn is_quoted_join(items: &[String], dicts: &HashSet<&str>) -> bool {
     let Some(last) = items.len().checked_sub(1) else {
         return false;
     };
-    if items.len() <= 4
+    if items.len() <= JOIN_ARGUMENT_START
         || !STRING_TOKEN.is_match(&items[0])
         || items[1] != "."
         || items[2] != "join"
         || items[3] != "("
-        || close_of(items, 3) != Some(last)
+        || close_of(items, JOIN_OPEN_INDEX) != Some(last)
     {
         return false;
     }
-    is_loop(&items[4..last], dicts)
+    is_loop(&items[JOIN_ARGUMENT_START..last], dicts)
 }
 
 fn collect_joins<'t>(node: &'t SyntaxNode, dicts: &HashSet<&str>, found: &mut Vec<&'t SyntaxNode>) {
@@ -322,7 +332,7 @@ fn quoted_joins(node: &SyntaxNode, locals: &Names) -> HashMap<usize, String> {
 // ---- quoted dicts ----
 
 fn is_literal_key(target: &[String]) -> bool {
-    target.len() == 4 && target[1] == "[" && target[3] == "]" && STRING_TOKEN.is_match(&target[2])
+    target.len() == SUBSCRIPT_TARGET_TOKENS && target[1] == "[" && target[3] == "]" && STRING_TOKEN.is_match(&target[2])
 }
 
 fn collect_safe(
@@ -330,7 +340,7 @@ fn collect_safe(
     resolve: &dyn Fn(&SyntaxNode) -> String,
     counts: &mut HashMap<String, usize>,
 ) {
-    if node.kind == "expr_stmt" && node.children.len() == 3 && text(&node.children[1]) == "=" {
+    if node.kind == "expr_stmt" && node.children.len() == ASSIGNMENT_PARTS && text(&node.children[1]) == "=" {
         let target = words(&node.children[0]);
         if is_literal_key(&target) && VALUE.is_whole_match(&resolve(&node.children[2])) {
             *counts.entry(target[0].clone()).or_insert(0) += 1;
@@ -416,7 +426,7 @@ struct Pass<'a> {
 
 fn collect_locals(node: &SyntaxNode, state: &mut Pass<'_>) {
     let parts = &node.children;
-    if node.kind == "expr_stmt" && parts.len() == 3 && text(&parts[1]) == "=" {
+    if node.kind == "expr_stmt" && parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" {
         let target = words(&parts[0]);
         if target.len() == 1 && !state.facts.parameters.contains(&target[0]) {
             classify(&target[0], &parts[2], state);

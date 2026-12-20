@@ -5,6 +5,7 @@
 //! shortcut: the reading is per file and ignores scopes, so a name bound to an imported call in
 //! one function counts in the whole file; upgrade by reading the scope of each binding.
 
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use crate::domain::flow::{Aliases, import_aliases, resolve_import};
 use crate::domain::syntax::{is_identifier, text, tokens};
 use std::collections::BTreeMap;
@@ -71,7 +72,7 @@ fn collect_built(node: &SyntaxNode, imports: &Aliases, built: &mut BTreeMap<Stri
 
 /// The name and the dotted callee of `name = callee(...)`.
 fn call_binding(node: &SyntaxNode) -> Option<(String, String)> {
-    if node.kind != "expr_stmt" || node.children.len() < 3 || text(&node.children[1]) != "=" {
+    if node.kind != "expr_stmt" || node.children.len() < ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
         return None;
     }
     let target = tokens(&node.children[0]);

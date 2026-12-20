@@ -12,7 +12,7 @@ mod scope;
 mod structure;
 mod text;
 
-pub use condition::Condition;
+pub use condition::{AncestorFilter, Condition, ScopeFilter};
 pub use position::{Implicit, Position};
 
 use super::node_filter::NodeFilter;

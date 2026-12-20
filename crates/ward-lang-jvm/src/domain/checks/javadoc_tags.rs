@@ -1,5 +1,6 @@
 //! Checks on the block tags and inline tags of Javadoc: where a tag may stand, which tags exist,
 //! and the forms of a tag that Javadoc cannot read.
+use super::javadoc::COMMENT_OPENING;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{
     MODIFIER_KINDS, Row, Tag, documented_by, first_word, is_javadoc, kinds_of, methods,
@@ -188,8 +189,8 @@ const LINE_TAGS: [&str; 12] = [
 
 /// Where the text of a row starts: after the opening `/**`, the leading asterisk and the spaces.
 fn content_start(row: &Row, chars: &[char]) -> usize {
-    let mut at = if row.index == 0 && row.text.starts_with("/**") {
-        3
+    let mut at = if row.index == 0 && row.text.starts_with(COMMENT_OPENING) {
+        COMMENT_OPENING.len()
     } else {
         0
     };

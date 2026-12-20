@@ -1,4 +1,5 @@
 //! Types an expression by its shape and hands each form to the code that knows it.
+use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, INDEX_PARTS, MEMBER_ACCESS_PARTS, PARENTHESIZED_PARTS, TERNARY_PARTS};
 use super::{Typed, Typer};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::literals;
@@ -58,7 +59,7 @@ impl Typer {
         if operator == "." {
             return self.member(parts);
         }
-        if operator == "[" && parts.len() == 4 {
+        if operator == "[" && parts.len() == INDEX_PARTS {
             return self.index(parts);
         }
         if operator == "::" {
@@ -78,10 +79,10 @@ impl Typer {
             self.instance_of(&parts[2]);
             return Typed::of(JType::primitive("boolean"));
         }
-        if operator == "?" && parts.len() == 5 {
+        if operator == "?" && parts.len() == TERNARY_PARTS {
             return self.ternary(parts, target);
         }
-        if ASSIGNMENTS.contains(&operator) && parts.len() == 3 {
+        if ASSIGNMENTS.contains(&operator) && parts.len() == ASSIGNMENT_PARTS {
             let left = self.expression(&parts[0], None);
             self.expression(&parts[2], left.ty.as_ref());
             return Typed::maybe(left.ty);
@@ -95,10 +96,10 @@ impl Typer {
         if parts.len() == 1 {
             return self.simple_primary(first);
         }
-        if parts.len() == 3 && token(first) == "(" {
+        if parts.len() == PARENTHESIZED_PARTS && token(first) == "(" {
             return self.expression(&parts[1], None);
         }
-        if parts.len() == 3 && token(&parts[2]) == "class" {
+        if parts.len() == MEMBER_ACCESS_PARTS && token(&parts[2]) == "class" {
             return self.class_literal(&parts[0]);
         }
         self.walk_children(node);

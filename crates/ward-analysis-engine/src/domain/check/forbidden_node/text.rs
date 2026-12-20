@@ -79,13 +79,13 @@ impl Condition {
     }
 
     pub(super) fn not_ancestor_text_ok(&self, visit: &Visit<'_>) -> bool {
-        self.not_ancestor_text.is_none()
+        self.ancestor.not_text.is_none()
             || visit
                 .ancestors
                 .iter()
                 .rev()
-                .find(|a| self.ancestor_kinds.contains(a.kind.as_str()))
-                .is_none_or(|a| !found(self.not_ancestor_text.as_ref(), &text(a)))
+                .find(|a| self.ancestor.kinds.contains(a.kind.as_str()))
+                .is_none_or(|a| !found(self.ancestor.not_text.as_ref(), &text(a)))
     }
 }
 

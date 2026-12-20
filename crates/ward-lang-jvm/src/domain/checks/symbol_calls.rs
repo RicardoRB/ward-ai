@@ -7,6 +7,13 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
+/// How many ancestors of a class are searched for its modifiers.
+const MODIFIER_DEPTH: usize = 3;
+/// How many ancestors from the end the argument, its list and the call stand for a duration argument.
+const ARGUMENT_FROM_END: usize = 3;
+const ARGUMENTS_FROM_END: usize = 4;
+const CALL_FROM_END: usize = 5;
+
 const TEST_PARAMETER_IMPORT: &str = "com.google.testing.junit.testparameterinjector";
 const MIN_LISTED: usize = 4;
 const BOOLEANS: [&str; 2] = ["true", "false"];
@@ -123,7 +130,7 @@ fn mocked_types(root: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
 
 fn marked(class: &SyntaxNode, root: &SyntaxNode, annotation: &str) -> bool {
     visits(root, &|k| k == "classDeclaration").into_iter().any(|v| {
-        std::ptr::eq(v.node, class) && v.ancestors.iter().rev().take(3).any(|a| a.children.iter().any(|m| matches!(m.kind.as_str(), "modifier" | "classOrInterfaceModifier") && text(m) == annotation))
+        std::ptr::eq(v.node, class) && v.ancestors.iter().rev().take(MODIFIER_DEPTH).any(|a| a.children.iter().any(|m| matches!(m.kind.as_str(), "modifier" | "classOrInterfaceModifier") && text(m) == annotation))
     })
 }
 
@@ -147,7 +154,7 @@ pub fn cannot_mock_final_class() -> FindBoxed {
         let all = types(root);
         let finals: BTreeSet<String> = visits(root, &|k| k == "classDeclaration")
             .into_iter()
-            .filter(|v| v.ancestors.iter().rev().take(3).any(|a| a.children.iter().any(|m| matches!(m.kind.as_str(), "modifier" | "classOrInterfaceModifier") && text(m) == "final")))
+            .filter(|v| v.ancestors.iter().rev().take(MODIFIER_DEPTH).any(|a| a.children.iter().any(|m| matches!(m.kind.as_str(), "modifier" | "classOrInterfaceModifier") && text(m) == "final")))
             .map(|v| name(v.node))
             .collect();
         mocked_types(root).into_iter().filter(|(kind, _)| finals.contains(kind) && declared(&all, kind).is_some()).map(|(_, at)| Hit::at(at.span)).collect()
@@ -214,12 +221,12 @@ const DURATION_FACTORIES: [&str; 6] = ["ofMillis", "ofSeconds", "ofMinutes", "of
 fn is_duration_argument(visit: &Visit<'_>) -> bool {
     let up = &visit.ancestors;
     let n = up.len();
-    n >= 5
+    n >= CALL_FROM_END
         && up[n - 1].kind == "primary"
-        && up[n - 4].kind == "arguments"
-        && up[n - 5].kind == "methodCall"
-        && DURATION_FACTORIES.contains(&name(up[n - 5]).as_str())
-        && kid(up[n - 3], "expression").is_some_and(|_| up[n - 3].children.len() == 1)
+        && up[n - ARGUMENTS_FROM_END].kind == "arguments"
+        && up[n - CALL_FROM_END].kind == "methodCall"
+        && DURATION_FACTORIES.contains(&name(up[n - CALL_FROM_END]).as_str())
+        && kid(up[n - ARGUMENT_FROM_END], "expression").is_some_and(|_| up[n - ARGUMENT_FROM_END].children.len() == 1)
 }
 
 /// A private integral constant of a class that every use passes alone to a `Duration` factory.

@@ -1,4 +1,5 @@
 //! Java checks on loops, parameters, conditions and throws clauses.
+use crate::domain::tree_shapes::PARENTHESIZED_PARTS;
 use super::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid, kids};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
@@ -154,7 +155,7 @@ fn single(node: &SyntaxNode) -> Option<&SyntaxNode> {
 
 fn parenthesized(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     let primary = single(expression).filter(|_| expression.kind == EXPRESSION)?;
-    (primary.kind == "primary" && primary.children.len() == 3).then(|| &primary.children[1])
+    (primary.kind == "primary" && primary.children.len() == PARENTHESIZED_PARTS).then(|| &primary.children[1])
 }
 
 fn unwrap(expression: &SyntaxNode) -> &SyntaxNode {

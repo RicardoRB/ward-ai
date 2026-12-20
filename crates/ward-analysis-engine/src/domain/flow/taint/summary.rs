@@ -57,6 +57,7 @@ pub struct ProjectSummaries {
     flows: bool,
 }
 
+// The flows of a summary.
 impl ProjectSummaries {
     /// The summaries of the methods of `graphs` for `spec`.
     #[must_use]
@@ -111,7 +112,10 @@ impl ProjectSummaries {
     pub(super) fn follows_flows(&self) -> bool {
         self.flows
     }
+}
 
+// Callers and lookups.
+impl ProjectSummaries {
     /// Whether callers in the project pass a tainted value to some method.
     pub(super) fn has_callers(&self) -> bool {
         !self.callers.is_empty()

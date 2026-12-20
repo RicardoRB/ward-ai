@@ -4,6 +4,11 @@ use ward_analysis_engine::domain::regex::Builtin;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The groups of `TRAILING`: the method, the target and the replacement.
+const NAME_GROUP: usize = 1;
+const TARGET_GROUP: usize = 2;
+const REPLACEMENT_GROUP: usize = 3;
+
 pub(super) const NAME: &str = "<line-breaks-removed>";
 const STRING_TYPE: &str = "java.lang.String";
 const LITERAL: &str = r#"("(?:[^"\\]|\\.)*+"|'(?:[^'\\]|\\.)++')"#;
@@ -140,7 +145,7 @@ pub(super) fn removes_all(
     let mut removed = removed_by(name, &arguments[0], &arguments[1]);
     let mut base = qualifier.to_owned();
     while let Some(found) = TRAILING.captures(&base) {
-        removed.extend(removed_by(found.text(1), found.text(2), found.text(3)));
+        removed.extend(removed_by(found.text(NAME_GROUP), found.text(TARGET_GROUP), found.text(REPLACEMENT_GROUP)));
         let start = found.range(0).map_or(0, |(start, _)| start);
         base = base.chars().take(start).collect();
     }

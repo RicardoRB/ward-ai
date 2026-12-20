@@ -70,6 +70,7 @@ fn is_closer(text: &str) -> bool {
     matches!(text, ")" | "]" | "}")
 }
 
+// Building and stepping.
 impl<'s> Builder<'s> {
     pub(super) fn new(src: &'s Source, max_blank_lines: usize) -> Self {
         let mut closes = vec![None; src.tokens.len()];
@@ -160,7 +161,10 @@ impl<'s> Builder<'s> {
         }
         false
     }
+}
 
+// Frames and spacing.
+impl<'s> Builder<'s> {
     fn emit_opening(&mut self, index: usize) {
         let opened = self.open_kind(index);
         let close = self.closes[index];

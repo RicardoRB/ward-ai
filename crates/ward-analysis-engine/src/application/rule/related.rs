@@ -88,6 +88,7 @@ struct Component {
     vouches: bool,
 }
 
+// Building the related graphs and their digests.
 impl Related {
     /// Reads the dependencies of `units`; empty when `dependencies` is.
     pub(super) fn build(
@@ -199,7 +200,10 @@ impl Related {
     pub(super) fn len(&self) -> usize {
         self.names.len()
     }
+}
 
+// The surface of the graphs a rule reads, and its cache keys.
+impl Related {
     /// What the file numbered `file` gives the units that read it, for each language of those
     /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
     /// language may read more of it, such as whole bodies its project summaries do not cover.
@@ -317,7 +321,10 @@ impl Related {
         }
         hasher.hex()
     }
+}
 
+// Closures, components and dependents.
+impl Related {
     /// The files that the unit at `path` depends on, in path order.
     fn closure_at(&self, path: &str) -> Vec<u32> {
         self.ids.get(path).map_or_else(Vec::new, |id| self.closure[*id as usize].ids())

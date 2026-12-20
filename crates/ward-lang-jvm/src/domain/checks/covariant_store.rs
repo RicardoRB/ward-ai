@@ -2,6 +2,7 @@
 //! another type: the store fails with `ArrayStoreException`. The array is read only when the local
 //! is given its value once and the value stored is a literal or a `new` of a class that is not the
 //! element type.
+use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, INDEX_PARTS};
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -54,7 +55,7 @@ fn bare_name(expression: &SyntaxNode) -> Option<String> {
 }
 
 fn is_assignment(node: &SyntaxNode) -> bool {
-    node.kind == "expression" && node.children.len() == 3 && node.children[1].kind == "'='"
+    node.kind == "expression" && node.children.len() == ASSIGNMENT_PARTS && node.children[1].kind == "'='"
 }
 
 fn stores_into(body: &SyntaxNode, variable: &str, element: &str) -> Vec<Hit> {
@@ -63,7 +64,7 @@ fn stores_into(body: &SyntaxNode, variable: &str, element: &str) -> Vec<Hit> {
         .filter(|n| is_assignment(n))
         .filter(|n| {
             let target = &n.children[0];
-            target.children.len() == 4
+            target.children.len() == INDEX_PARTS
                 && target.children[1].kind == "'['"
                 && bare_name(&target.children[0]).as_deref() == Some(variable)
         })

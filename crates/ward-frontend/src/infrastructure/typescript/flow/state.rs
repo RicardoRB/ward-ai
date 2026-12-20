@@ -60,6 +60,7 @@ pub(super) struct State {
     pub(super) annotation_at: isize,
 }
 
+// The stack of states.
 impl State {
     pub(super) fn new() -> Self {
         Self {
@@ -94,7 +95,10 @@ impl State {
     pub(super) fn pop(&mut self) -> Option<Frame> {
         self.frames.pop()
     }
+}
 
+// Declarations and bindings.
+impl State {
     /// Tells whether a class header was seen and its body has not opened yet at this depth.
     pub(super) fn at_class_header(&self) -> bool {
         self.class_pending && self.depth() == self.class_depth

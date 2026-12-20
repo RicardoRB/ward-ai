@@ -27,6 +27,7 @@ pub(super) struct KotlinTyper {
     pub nullness: State,
 }
 
+/// Running the typer and tracking variables.
 impl KotlinTyper {
     pub(super) fn new(typer: Typer, scopes: &UnitScopes) -> Self {
         let mut references = HashMap::new();
@@ -91,7 +92,10 @@ impl KotlinTyper {
             self.variable(name, Some(ty));
         }
     }
+}
 
+/// Walking the declarations.
+impl KotlinTyper {
     pub(super) fn walk(&mut self, node: &SyntaxNode) {
         match node.kind.as_str() {
             EXPRESSION => {

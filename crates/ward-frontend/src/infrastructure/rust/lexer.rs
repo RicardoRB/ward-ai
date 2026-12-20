@@ -1,6 +1,13 @@
 //! The token stream of `RustLexer.g4`: the shape pass takes every leaf from here, so the tokens
 //! are those of 0.12.x even where tree-sitter-rust splits or joins them differently.
 
+/// The path root `$crate` of a macro.
+const DOLLAR_CRATE: &str = "$crate";
+/// `\xNN`: the backslash, the letter and the two digits of a byte escape.
+const HEX_ESCAPE_LEN: usize = 4;
+/// The `f32` or `f64` that ends a float literal.
+const FLOAT_SUFFIX_LEN: usize = 3;
+
 /// One token on the default channel: its ANTLR kind and its byte range.
 #[derive(Clone, Debug)]
 pub(super) struct Lexeme {
@@ -104,6 +111,7 @@ pub(super) fn lex(text: &str) -> Lexed {
     lexer.out
 }
 
+// Reading text.
 impl Lexer<'_> {
     fn rest(&self) -> &str {
         &self.text[self.pos..]
@@ -155,7 +163,10 @@ impl Lexer<'_> {
         self.pos += len;
         true
     }
+}
 
+// Literals, words and punctuation.
+impl Lexer<'_> {
     fn literal(&mut self) -> bool {
         let rest = self.rest();
         let prefixed = [
@@ -203,7 +214,7 @@ impl Lexer<'_> {
         }
         let name = ident_len(&rest[1..]);
         match &rest[1..1 + name] {
-            "static" => self.push("''static'", 7),
+            "static" => self.push("''static'", "'static".len()),
             "" if rest[1..].starts_with('_') => self.push("''_'", 2),
             "" => return false,
             _ => self.push("LIFETIME_OR_LABEL", 1 + name),
@@ -237,8 +248,8 @@ impl Lexer<'_> {
 
     fn word(&mut self) -> bool {
         let rest = self.rest();
-        if rest.starts_with("$crate") && !rest[6..].starts_with(ident_continue) {
-            self.push("'$crate'", 6);
+        if rest.starts_with(DOLLAR_CRATE) && !rest[DOLLAR_CRATE.len()..].starts_with(ident_continue) {
+            self.push("'$crate'", DOLLAR_CRATE.len());
             return true;
         }
         if let Some(raw) = rest.strip_prefix("r#") {
@@ -360,7 +371,7 @@ fn escape_len(text: &str) -> Option<usize> {
     if rest.starts_with("u{") {
         rest.find('}').map(|end| end + 2)
     } else if rest.starts_with('x') {
-        Some(4.min(text.len()))
+        Some(HEX_ESCAPE_LEN.min(text.len()))
     } else {
         rest.chars().next().map(|c| 1 + c.len_utf8())
     }
@@ -411,7 +422,7 @@ fn float_len(text: &str) -> usize {
     }
     len += exponent(&text[len..]);
     if text[len..].starts_with("f32") || text[len..].starts_with("f64") {
-        len += 3;
+        len += FLOAT_SUFFIX_LEN;
     }
     len
 }

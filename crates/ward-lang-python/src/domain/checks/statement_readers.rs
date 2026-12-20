@@ -1,4 +1,5 @@
 //! Readers shared by the checks of statements, calls and function bodies: statement lists, method calls and their arguments.
+use crate::domain::syntax::METHOD_CALL_PARTS;
 use super::bodies::own_scope;
 use super::helpers::{of_kinds, unwrap_any};
 use super::shapes::statements;
@@ -50,7 +51,7 @@ pub(super) struct MethodCall<'t> {
 }
 
 pub(super) fn method_call(node: &SyntaxNode) -> Option<MethodCall<'_>> {
-    if node.kind != "atom_expr" || node.children.len() < 3 {
+    if node.kind != "atom_expr" || node.children.len() < METHOD_CALL_PARTS {
         return None;
     }
     let (receiver, tail) = node.children.split_at(node.children.len() - 2);

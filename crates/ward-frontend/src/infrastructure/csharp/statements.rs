@@ -5,6 +5,10 @@ use super::expressions::{Lv, wrap};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The parts of a parenthesized `switch` selector: `(`, the expression and `)`.
+const PARENTHESIZED_SELECTOR_PARTS: usize = 3;
+
+// Statements and embedded statements.
 impl B<'_, '_> {
     /// The `statement` rule.
     pub(super) fn statement(&self, n: Node) -> J {
@@ -199,7 +203,10 @@ impl B<'_, '_> {
         out.push(self.t(parts[parts.len() - 1]));
         r(self.src, "block", out)
     }
+}
 
+// Local declarations.
+impl B<'_, '_> {
     /// `declaration_statement` children of a local declaration: variables, constants or a using
     /// declaration.
     fn local_declaration(&self, n: Node) -> Vec<J> {
@@ -324,7 +331,10 @@ impl B<'_, '_> {
         out.push(self.method_body(n));
         r(self.src, "local_function_declaration", out)
     }
+}
 
+// Conditions and switch statements.
+impl B<'_, '_> {
     fn boolean(&self, n: Node) -> J {
         r(self.src, "boolean_expression", vec![self.expr_at(n, Lv::Expr)])
     }
@@ -351,7 +361,7 @@ impl B<'_, '_> {
                 "selector_expression",
                 vec![self.t(parts[i]), self.expr_at(parts[i + 1], Lv::Expr), self.t(parts[i + 2])],
             ));
-            i += 3;
+            i += PARENTHESIZED_SELECTOR_PARTS;
         } else {
             out.push(r(self.src, "selector_expression", vec![self.tuple_expression(parts[i])]));
             i += 1;
@@ -407,7 +417,10 @@ impl B<'_, '_> {
             vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Operator)],
         )
     }
+}
 
+// Loops.
+impl B<'_, '_> {
     fn iteration(&self, n: Node) -> J {
         match n.kind() {
             "while_statement" | "do_statement" => {
@@ -546,7 +559,10 @@ impl B<'_, '_> {
             .collect();
         r(self.src, "deconstruction_tuple", out)
     }
+}
 
+// Jumps, try and resource statements.
+impl B<'_, '_> {
     fn jump(&self, n: Node) -> J {
         let mut out = Vec::new();
         let goto = n.kind() == "goto_statement";

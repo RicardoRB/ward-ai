@@ -350,6 +350,7 @@ impl PartialEq<Vec<SyntaxNode>> for Children {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fields(Option<Box<[(Kind, String)]>>);
 
+// Reading the facts of a node.
 impl Fields {
     fn entries(&self) -> &[(Kind, String)] {
         self.0.as_deref().unwrap_or_default()
@@ -357,14 +358,6 @@ impl Fields {
 
     fn position(&self, key: &str) -> Result<usize, usize> {
         self.entries().binary_search_by(|(name, _)| name.as_str().cmp(key))
-    }
-
-    /// Changes the facts as a list, kept exact-size and absent when empty.
-    fn change<T>(&mut self, change: impl FnOnce(&mut Vec<(Kind, String)>) -> T) -> T {
-        let mut entries = self.0.take().map(Vec::from).unwrap_or_default();
-        let result = change(&mut entries);
-        self.0 = (!entries.is_empty()).then(|| entries.into_boxed_slice());
-        result
     }
 
     /// The value of `key`.
@@ -377,6 +370,44 @@ impl Fields {
     #[must_use]
     pub fn contains_key<Q: ?Sized + Borrow<str>>(&self, key: &Q) -> bool {
         self.position(key.borrow()).is_ok()
+    }
+
+    /// The facts, ordered by name.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &String)> + Clone {
+        self.entries().iter().map(|(key, value)| (key.as_str(), value))
+    }
+
+    /// The names, in order.
+    pub fn keys(&self) -> impl Iterator<Item = &str> + Clone {
+        self.entries().iter().map(|(key, _)| key.as_str())
+    }
+
+    /// The values, in the order of their names.
+    pub fn values(&self) -> impl Iterator<Item = &String> + Clone {
+        self.entries().iter().map(|(_, value)| value)
+    }
+
+    /// How many facts there are.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.entries().len()
+    }
+
+    /// Whether there are no facts.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_none()
+    }
+}
+
+// Changing the facts of a node.
+impl Fields {
+    /// Changes the facts as a list, kept exact-size and absent when empty.
+    fn change<T>(&mut self, change: impl FnOnce(&mut Vec<(Kind, String)>) -> T) -> T {
+        let mut entries = self.0.take().map(Vec::from).unwrap_or_default();
+        let result = change(&mut entries);
+        self.0 = (!entries.is_empty()).then(|| entries.into_boxed_slice());
+        result
     }
 
     /// Sets `key`, returning the value it had.
@@ -397,36 +428,9 @@ impl Fields {
         Some(self.change(|entries| entries.remove(at).1))
     }
 
-    /// The facts, ordered by name.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &String)> + Clone {
-        self.entries().iter().map(|(key, value)| (key.as_str(), value))
-    }
-
-    /// The names, in order.
-    pub fn keys(&self) -> impl Iterator<Item = &str> + Clone {
-        self.entries().iter().map(|(key, _)| key.as_str())
-    }
-
-    /// The values, in the order of their names.
-    pub fn values(&self) -> impl Iterator<Item = &String> + Clone {
-        self.entries().iter().map(|(_, value)| value)
-    }
-
     /// Drops every fact.
     pub fn clear(&mut self) {
         self.0 = None;
-    }
-
-    /// How many facts there are.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.entries().len()
-    }
-
-    /// Whether there are no facts.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.0.is_none()
     }
 }
 

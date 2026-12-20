@@ -4,6 +4,7 @@ use super::builder::{B, absent, ch, is_decl};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Blocks and statements.
 impl B<'_, '_> {
     pub(super) fn block(&self, n: Node) -> J {
         let k = ch(n);
@@ -170,7 +171,10 @@ impl B<'_, '_> {
         }
         r(self.src, "statement", c)
     }
+}
 
+// Control flow.
+impl B<'_, '_> {
     fn conditional_statement(&self, s: Node, k: Vec<Node>, c: &mut Vec<J>) {
         let last = k.len().saturating_sub(1);
         for (index, x) in k.into_iter().enumerate() {
@@ -302,7 +306,10 @@ impl B<'_, '_> {
         c.push(self.t(close));
         c.push(self.statement(body));
     }
+}
 
+// Catch clauses and resources.
+impl B<'_, '_> {
     pub(super) fn catch_clause(&self, x: Node) -> J {
         let mut c = Vec::new();
         for y in ch(x) {

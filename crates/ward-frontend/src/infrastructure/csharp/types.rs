@@ -4,6 +4,10 @@ use super::builder::{B, ch, named};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The parts of a member access: the receiver, the `.` and the name.
+const MEMBER_ACCESS_PARTS: usize = 3;
+
+// Type syntax.
 impl B<'_, '_> {
     /// The `type_` rule.
     pub(super) fn ty(&self, n: Node) -> J {
@@ -103,14 +107,17 @@ impl B<'_, '_> {
         out.extend(stars);
         r(self.src, "pointer_type", out)
     }
+}
 
+// Type names and type arguments.
+impl B<'_, '_> {
     /// Whether an expression node also reads as a type name.
     pub(super) fn is_type_like(n: Node) -> bool {
         match n.kind() {
             "identifier" | "generic_name" | "qualified_name" | "alias_qualified_name" => true,
             "member_access_expression" => {
                 let parts = ch(n);
-                parts.len() == 3
+                parts.len() == MEMBER_ACCESS_PARTS
                     && Self::is_type_like(parts[0])
                     && matches!(parts[2].kind(), "identifier" | "generic_name")
             }

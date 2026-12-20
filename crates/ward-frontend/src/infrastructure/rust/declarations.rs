@@ -4,6 +4,7 @@ use super::builder::{B, ch, field};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
+// Enums and constants.
 impl B<'_, '_> {
     pub(super) fn enumeration(&self, k: Node) -> J {
         let mut out = Vec::new();
@@ -89,7 +90,10 @@ impl B<'_, '_> {
     pub(super) fn static_item(&self, k: Node) -> J {
         r(self.src, "staticItem", self.value_item(k))
     }
+}
 
+// Traits, impls and extern blocks.
+impl B<'_, '_> {
     /// The children of a constant or static: keywords, name, type, value.
     fn value_item(&self, k: Node) -> Vec<J> {
         let mut out = Vec::new();

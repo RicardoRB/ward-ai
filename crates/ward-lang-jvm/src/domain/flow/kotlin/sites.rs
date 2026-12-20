@@ -116,6 +116,7 @@ impl FlowSites for SharedSites {
     }
 }
 
+/// Walking expressions for sites.
 impl State {
     fn walk(&mut self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if OTHER_BODIES.contains(&node.kind.as_str()) {
@@ -306,7 +307,10 @@ impl State {
             None => self.types.resolve_type_name(qualifier),
         }
     }
+}
 
+/// Declarations, parameters and annotations.
+impl State {
     fn declare(&mut self, node: &SyntaxNode) {
         if let (Some(name), Some(kind)) = (child(node, "simpleIdentifier"), child(node, "type")) {
             self.declared.insert(text(name), erased_nullability(&text(kind)));

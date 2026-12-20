@@ -6,6 +6,11 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;
 
+/// How many bytes each `put` of a primitive writes.
+const SHORT_BYTES: i64 = 2;
+const INT_BYTES: i64 = 4;
+const LONG_BYTES: i64 = 8;
+
 const BUFFER: &str = "java.nio.ByteBuffer";
 const EXPRESSION: &str = "expression";
 const PLUS: &str = "'+'";
@@ -53,9 +58,9 @@ fn read_size(expression: &SyntaxNode, size: &mut Size) -> bool {
 /// How many bytes a sequential `put` of the target writes, by its one parameter.
 fn written(target: &CallTarget, call: &SyntaxNode, size: &mut Size) -> bool {
     let bytes = match target.name.as_str() {
-        "putShort" | "putChar" => 2,
-        "putInt" | "putFloat" => 4,
-        "putLong" | "putDouble" => 8,
+        "putShort" | "putChar" => SHORT_BYTES,
+        "putInt" | "putFloat" => INT_BYTES,
+        "putLong" | "putDouble" => LONG_BYTES,
         "put" => 0,
         _ => return false,
     };
