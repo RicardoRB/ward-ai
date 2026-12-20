@@ -8,6 +8,8 @@ use ward_analysis_engine::application::rule::{SpecSource, TaintCheckProvider};
 pub fn rust_taint_spec(path: &str) -> Option<String> {
     let text = match path {
         "taint/rust/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/sources.toml")),
+        "taint/rust/ward-process-input.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-process-input.toml")),
+        "taint/rust/ward-process-input-assumed.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-process-input-assumed.toml")),
         "taint/rust/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-command-injection.toml")),
         "taint/rust/ward-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-redirect.toml")),
         "taint/rust/ward-regex-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-regex-injection.toml")),

@@ -48,7 +48,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-html-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-html-injection.toml"]
 message = "untrusted data from {source} is part of the HTML that {sink} sends or leaves unescaped, so it can add markup and script; escape it for HTML first"
 '''
 
@@ -63,7 +63,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-log-forging.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-log-forging.toml"]
 message = "untrusted data from {source} is written to the log by {sink}; escape or remove its line breaks first"
 '''
 
@@ -78,7 +78,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-nosql-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-nosql-injection.toml"]
 message = "untrusted data from {source} is the query that {sink} sends, so the sender adds operators of their own; build the document from fixed keys and put the value in a field"
 '''
 
@@ -93,6 +93,6 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-xml-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-xml-injection.toml"]
 message = "untrusted data from {source} is part of the XML text that {sink} writes or parses, so it can add elements and attributes of its own; escape it, or add it with BytesText::new"
 '''

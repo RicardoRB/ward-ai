@@ -1,0 +1,28 @@
+# The command line and the environment of a Rust program as the sources of file paths, written for Ward from the
+# std::env documentation (args, args_os, var, var_os). Whoever starts a program can already open every file their
+# account can, so a path they give is not an attacker's path: the flow is possible, and shown only when the rule
+# runs with min-confidence = "possible". The same four calls without the reason are in ward-process-input.toml.
+
+[[sources]]
+kind = "call"
+name = "args"
+qualifier = "*env"
+assumed = "the command line and the environment belong to the person who starts the program, who can already open any file their account can"
+
+[[sources]]
+kind = "call"
+name = "args_os"
+qualifier = "*env"
+assumed = "the command line and the environment belong to the person who starts the program, who can already open any file their account can"
+
+[[sources]]
+kind = "call"
+name = "var"
+qualifier = "*env"
+assumed = "the command line and the environment belong to the person who starts the program, who can already open any file their account can"
+
+[[sources]]
+kind = "call"
+name = "var_os"
+qualifier = "*env"
+assumed = "the command line and the environment belong to the person who starts the program, who can already open any file their account can"
