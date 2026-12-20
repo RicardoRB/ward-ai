@@ -673,17 +673,14 @@ message = "ToLower and ToUpper without a culture follow the current culture, so 
 [[rules]]
 id = "ward:csharp/string-search-without-comparison"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["primary_expression"]
-shape = [
-  "(primary_expression (primary_expression _ '.' #StartsWith|EndsWith|IndexOf|LastIndexOf) '(' (argument_list (argument String_Literal)) ')')",
-]
+check = "csharp-typed"
+rule = "string-search-without-comparison"
+# A string receiver only. An IndexOf that index-of-contains-comparison reports (`text.IndexOf("a") >= 0`) is that rule's finding, so one call gives one finding.
 message = "this search of a string uses the current culture; pass a StringComparison, usually StringComparison.Ordinal"
 '''
 
@@ -920,18 +917,13 @@ message = "the string argument is a single character; pass a char, which is fast
 [[rules]]
 id = "ward:csharp/dictionary-keys-contains"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["primary_expression"]
-shape = [
-  "(primary_expression (primary_expression (primary_expression _ '.' #Keys) '.' #Contains) '(' (argument_list ..) ')')",
-  "(primary_expression (primary_expression (primary_expression _ '.' #Values) '.' #Contains) '(' (argument_list ..) ')')",
-]
+check = "csharp-typed"
+rule = "dictionary-keys-contains"
 message = "call ContainsKey or ContainsValue on the dictionary instead of Keys.Contains or Values.Contains"
 '''
 
@@ -1249,18 +1241,14 @@ message = "the TaskCompletionSource constructor takes TaskCreationOptions; the T
 [[rules]]
 id = "ward:csharp/index-of-contains-comparison"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["operator_expression"]
-shape = [
-  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '>='|'<' Integer_Literal/^0$/)",
-  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '>'|'=='|'!=' (unary_expression '-' Integer_Literal/^1$/))",
-]
+check = "csharp-typed"
+rule = "index-of-contains-comparison"
+# A string receiver only: a list, an array or a span has no culture-sensitive IndexOf to replace.
 message = "the comparison only asks whether the value occurs; use Contains"
 '''
 

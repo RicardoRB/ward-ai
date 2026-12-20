@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public class Lookup
 {
@@ -9,4 +11,34 @@ public class Lookup
 
     // map.Keys.Contains("a");
     private string text = "map.Keys.Contains(\"a\");";
+}
+
+public record Listing(string Name, IReadOnlyList<string> Keys);
+
+public class Shelf
+{
+    public List<string> Keys { get; } = new();
+    public string[] Values { get; } = Array.Empty<string>();
+}
+
+public interface IIndex
+{
+    IList<int> Keys { get; }
+}
+
+public class Users
+{
+    private readonly Dictionary<string, int> map = new();
+
+    public bool Check(Listing listing, Shelf shelf, IIndex index, string key, Missing.Package.Registry registry)
+    {
+        return listing.Keys.Contains(key, StringComparer.Ordinal)
+            || listing.Keys.Contains(key)
+            || shelf.Keys.Contains(key)
+            || shelf.Values.Contains(key)
+            || index.Keys.Contains(3)
+            || registry.Keys.Contains(key)
+            || map.Keys.Contains(key, StringComparer.Ordinal)
+            || map.Keys.ToList().Contains(key);
+    }
 }

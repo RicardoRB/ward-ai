@@ -531,23 +531,13 @@ message = "the property only returns a value; use an expression body"
 [[rules]]
 id = "ward:csharp/redundant-boolean-comparison"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["operator_expression"]
-shape = [
-  "(operator_expression _ '=='|'!=' 'true'|'false')",
-  "(operator_expression 'true'|'false' '=='|'!=' _)",
-]
-# A null-conditional operand is a bool?, and the comparison turns null into a bool.
-not-shape = [
-  "(operator_expression (primary_expression .. '?' ..) '=='|'!=' 'true'|'false')",
-  "(operator_expression 'true'|'false' '=='|'!=' (primary_expression .. '?' ..))",
-]
+check = "csharp-typed"
+rule = "redundant-boolean-comparison"
 message = "the comparison with a boolean literal is redundant; use the value itself or its negation"
 '''
 
