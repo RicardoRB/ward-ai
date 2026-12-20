@@ -181,16 +181,18 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
     if entry || kept || !restricted || !is_active(sema, node) {
         return None;
     }
-    let own_range = node.text_range();
+    let used = used_elsewhere(sema, &definition, editioned, node.text_range());
+    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definition, spelled)).then(|| name.syntax().text_range())
+}
+
+/// Whether the analyzer finds a use of the item outside its own text.
+fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, definition: &Definition<'db>, editioned: ra_ap_ide_db::base_db::EditionedFileId, own_range: TextRange) -> bool {
     let mut used = false;
     definition.usages(sema).search(&mut |file, reference| {
-        let own = file == editioned && reference.range.start() >= own_range.start() && reference.range.end() <= own_range.end();
-        if !own {
-            used = true;
-        }
+        used = file != editioned || reference.range.start() < own_range.start() || reference.range.end() > own_range.end();
         used
     });
-    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definition, spelled)).then(|| name.syntax().text_range())
+    used
 }
 
 /// Whether a struct literal anywhere names the item as a field shorthand (`Hooks { open }`). The
