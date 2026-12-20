@@ -47,6 +47,16 @@ impl Hit {
     }
 }
 
+/// The start lines of what `find` reports in `source`, for the tests of the checks.
+#[cfg(test)]
+pub(crate) fn hit_lines(find: Find, source: &str) -> Vec<usize> {
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+    use ward_analysis_api::domain::port::LanguageFrontend;
+    let unit = SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit");
+    let tree = ward_frontend::infrastructure::python::PythonFrontend.parse(&unit).tree;
+    find(&tree, &unit).iter().map(|hit| hit.span.start_line()).collect()
+}
+
 /// Finds the places of one check in a tree.
 pub type Find = fn(&SyntaxNode, &SourceUnit) -> Vec<Hit>;
 

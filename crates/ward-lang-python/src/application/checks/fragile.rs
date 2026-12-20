@@ -18,3 +18,21 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         .map(|(name, find)| ((*name).to_owned(), message_only(*find)))
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::checks;
+
+    #[test]
+    fn the_fragile_code_checks_are_registered_by_the_names_of_their_rules() {
+        let names: Vec<String> = checks().into_keys().collect();
+        assert_eq!(
+            names,
+            [
+                "compare-digest-argument-not-bytes",
+                "flag-parameter-only-selects-branch",
+                "hex-format-width-without-zero-flag",
+            ]
+        );
+    }
+}
