@@ -36,7 +36,7 @@ fn without_comments(source: &str) -> String {
         } else if rest.starts_with("//") {
             index += rest.find('\n').unwrap_or(rest.len());
         } else if let Some(comment) = rest.strip_prefix("/*") {
-            index += comment.find("*/").map_or(rest.len(), |end| end + 4);
+            index += comment.find("*/").map_or(rest.len(), |end| end + "/*".len() + "*/".len());
         } else {
             let character = rest.chars().next().unwrap_or('\0');
             code.push(character);

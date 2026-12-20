@@ -14,6 +14,8 @@ const CSHARP_FOR_NET5: u32 = 9;
 const FIRST_NET: u32 = 5;
 /// `netstandard2.1` and `netcoreapp3.x` compile with C# 8; older ones with C# 7.
 const CSHARP_FOR_NETCOREAPP3: u32 = 8;
+/// The first `netcoreapp` major version whose default is C# 8.
+const FIRST_NETCOREAPP_WITH_CSHARP8: u32 = 3;
 const CSHARP_FOR_OLDER: u32 = 7;
 /// What each Rust edition needs at least: Rust 1.0, 1.31, 1.56 and 1.85.
 const EDITIONS: [(&str, u32); 4] = [("2015", 100), ("2018", 131), ("2021", 156), ("2024", 185)];
@@ -162,7 +164,7 @@ fn csharp_for_framework(framework: &str) -> Option<u32> {
         Some((parts.next()?.parse().ok()?, parts.next().and_then(|part| part.parse().ok()).unwrap_or(0)))
     };
     if let Some((major, _)) = numbers("netcoreapp") {
-        return Some(if major >= 3 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
+        return Some(if major >= FIRST_NETCOREAPP_WITH_CSHARP8 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
     }
     if let Some((major, minor)) = numbers("netstandard") {
         return Some(if major == 2 && minor == 1 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
@@ -171,7 +173,7 @@ fn csharp_for_framework(framework: &str) -> Option<u32> {
         return Some(CSHARP_FOR_NET5 + major - FIRST_NET);
     }
     // net48, net472, net35: the .NET Framework, which compiles with C# 7.3 at most.
-    (lower.starts_with("net") && lower[3..].chars().take_while(char::is_ascii_digit).count() >= 2 && !lower.contains('.')).then_some(CSHARP_FOR_OLDER)
+    (lower.starts_with("net") && lower["net".len()..].chars().take_while(char::is_ascii_digit).count() >= 2 && !lower.contains('.')).then_some(CSHARP_FOR_OLDER)
 }
 
 #[cfg(test)]
