@@ -22,6 +22,7 @@ ward:rust/blocks-in-conditions
 ward:rust/bool-assert-comparison
 ward:rust/bool-comparison
 ward:rust/bool-to-int-with-if
+ward:rust/boolean-flag-parameter
 ward:rust/borrow-as-ptr
 ward:rust/borrow-deref-ref
 ward:rust/borrow-interior-mutable-const
@@ -106,6 +107,7 @@ ward:rust/double-parens
 ward:rust/drain-collect
 ward:rust/drop-non-drop
 ward:rust/dsa-signature-algorithm
+ward:rust/duplicate-code
 ward:rust/duplicate-macro-attributes
 ward:rust/duplicate-mod
 ward:rust/duplicate-underscore-argument
@@ -145,6 +147,7 @@ ward:rust/extend-with-drain
 ward:rust/extra-unused-lifetimes
 ward:rust/extra-unused-type-parameters
 ward:rust/field-reassign-with-default
+ward:rust/file-length
 ward:rust/filetype-is-file
 ward:rust/filter-map-bool-then
 ward:rust/filter-map-identity
