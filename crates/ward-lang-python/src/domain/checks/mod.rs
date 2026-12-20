@@ -74,6 +74,7 @@ mod overrides;
 mod returns;
 mod scoped1;
 mod scoped2;
+mod eager_key_lambdas;
 mod scoped3;
 mod scoped4;
 pub mod shapes;

@@ -1,4 +1,5 @@
 //! Loop targets, closures over them, module constants and redefined definitions.
+use super::eager_key_lambdas::eager_key_lambdas;
 use super::helpers::decorator_names;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -185,12 +186,14 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
         .iter()
         .map(|visit| (visit.node.children[1].span, visit.node.span))
         .collect();
+    let eager = eager_key_lambdas(root);
     let closure_in = |id: usize, target: &Span, whole: &Span| {
         scopes.scopes().iter().any(|scope| {
             scope.id == id
                 && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
                 && within(whole, &scope.span)
                 && target.end_offset() <= scope.span.start_offset()
+                && !eager.iter().any(|lambda| lambda.start_offset() == scope.span.start_offset())
         })
     };
     scopes
