@@ -25,7 +25,7 @@ pub(super) fn integer_value(literal: &str) -> Option<u128> {
 }
 
 /// The type of `node` with the references around it taken off.
-fn looked_through<'a>(types: &'a UnitTypeFacts, node: &SyntaxNode) -> Option<&'a TypeRef> {
+pub(super) fn looked_through<'a>(types: &'a UnitTypeFacts, node: &SyntaxNode) -> Option<&'a TypeRef> {
     let mut current = types.type_of(&node.span)?;
     while matches!(current.name.as_str(), "&" | "&mut") {
         current = current.arguments.first()?;
