@@ -5,6 +5,20 @@
 use crate::domain::config::{SecretsSettings, WardError};
 use toml::{Table, Value};
 
+/// Digits of a year in `yyyy-MM-dd`.
+const YEAR_DIGITS: usize = 4;
+/// A leap year comes every four years, except centuries that are not a multiple of 400.
+const LEAP_YEAR_CYCLE: u32 = 4;
+const LEAP_CENTURY_CYCLE: u32 = 400;
+const FEBRUARY: u32 = 2;
+const APRIL: u32 = 4;
+const JUNE: u32 = 6;
+const SEPTEMBER: u32 = 9;
+const NOVEMBER: u32 = 11;
+const FEBRUARY_DAYS: u32 = 28;
+const LEAP_FEBRUARY_DAYS: u32 = 29;
+const SHORT_MONTH_DAYS: u32 = 30;
+const LONG_MONTH_DAYS: u32 = 31;
 const KEYS: [&str; 8] = ["uses", "enabled", "profiles", "paths", "prompts", "scan-history", "history-since", "exclude-paths"];
 
 /// The options of `gate`; the defaults for any other type, which cannot carry a `prompts` table.
@@ -41,16 +55,16 @@ fn is_iso_date(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let [year, month, day] = parts.as_slice() else { return false };
     let digits = |part: &str, width: usize| part.len() == width && part.bytes().all(|b| b.is_ascii_digit());
-    if !(digits(year, 4) && digits(month, 2) && digits(day, 2)) {
+    if !(digits(year, YEAR_DIGITS) && digits(month, 2) && digits(day, 2)) {
         return false;
     }
     let (year, month, day): (u32, u32, u32) = (year.parse().unwrap_or(0), month.parse().unwrap_or(0), day.parse().unwrap_or(0));
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let leap = year % LEAP_YEAR_CYCLE == 0 && (year % 100 != 0 || year % LEAP_CENTURY_CYCLE == 0);
     let longest = match month {
-        2 if leap => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        FEBRUARY if leap => LEAP_FEBRUARY_DAYS,
+        FEBRUARY => FEBRUARY_DAYS,
+        APRIL | JUNE | SEPTEMBER | NOVEMBER => SHORT_MONTH_DAYS,
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => LONG_MONTH_DAYS,
         _ => 0,
     };
     (1..=longest).contains(&day)

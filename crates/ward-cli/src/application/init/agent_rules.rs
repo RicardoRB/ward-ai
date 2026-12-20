@@ -6,6 +6,9 @@ use crate::domain::project::{Framework, Language, Project, TaskRunner, Toolchain
 
 const BEGIN: &str = "<!-- ward-owned: agent-rules v1 begin -->";
 const END: &str = "<!-- ward-owned: agent-rules v1 end -->";
+/// The line coverage percent that the strict and the standard Python presets require.
+const STRICT_LINE_COVERAGE: u32 = 85;
+const STANDARD_LINE_COVERAGE: u32 = 80;
 const NEW_TESTS: &str = "New code needs tests that assert behavior.";
 
 /// The section for `gates`; `owned` holds the rule files the user owns, relative to the root.
@@ -74,7 +77,7 @@ fn jvm_limits(ids: &[&str], preset: Preset) -> Vec<String> {
 fn python(project: &Project, gates: &[GateOption], preset: Option<Preset>) -> Vec<String> {
     let strict = Preset::strict_gates(preset);
     let branches = if strict { " and 75% branch" } else { "" };
-    let minimum = if strict { 85 } else { 80 };
+    let minimum = if strict { STRICT_LINE_COVERAGE } else { STANDARD_LINE_COVERAGE };
     let mut lines = rows(gates, |id| match id {
         "django-check" => Some("- Django: `{command}` must report no issues; fix the settings or model that fails.".to_owned()),
         "mypy" => Some("- mypy: `{command}` must report no errors. Fix the types; do not add `# type: ignore` comments.".to_owned()),

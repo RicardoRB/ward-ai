@@ -33,6 +33,8 @@ use ward_native_gates::application::coverage::{
 use ward_native_gates::domain::coverage::{Function, LineHits};
 use ward_native_gates::infrastructure::coverage as reports;
 
+/// The highest CRAP score a function may have when the gate sets no `crap-max`.
+const DEFAULT_CRAP_MAX: u32 = 30;
 const PYTHON_REPORT: &str = "coverage.lcov";
 const NODE_REPORT: &str = "coverage/lcov.info";
 
@@ -264,7 +266,7 @@ impl QualityGate for ReportGate {
         let files = FileSystemCoverage;
         let settings = &self.check.coverage;
         let outcome = if self.check.gate_type == "crap" {
-            let crap = CrapSettings { max: settings.crap_max.unwrap_or(30), reports: settings.reports.clone(), conventional: conventional(self.manager(project)) };
+            let crap = CrapSettings { max: settings.crap_max.unwrap_or(DEFAULT_CRAP_MAX), reports: settings.reports.clone(), conventional: conventional(self.manager(project)) };
             CrapGate { name: self.check.name.clone(), settings: crap, files: &files, sources: &*self.sources, measures: &*self.sources }.execute(&project.root)
         } else {
             let minimum = u64::try_from(self.check.minimum.unwrap_or(0)).unwrap_or(0);

@@ -35,6 +35,9 @@ pub struct PythonSetup {
     executor: Rc<dyn CommandExecutor>,
 }
 
+/// The oldest pip that init works with, as major and minor.
+const PIP_MINIMUM: (u32, u32) = (25, 1);
+
 impl PythonSetup {
     pub fn new(executor: Rc<dyn CommandExecutor>) -> PythonSetup {
         PythonSetup { executor }
@@ -47,7 +50,7 @@ impl PythonSetup {
         let root = &project.root;
         let manager = match project.build_tool {
             BuildTool::Poetry => Some((vec!["poetry", "--version"], "Poetry", (2, 2), "2.2")),
-            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", (25, 1), "25.1")),
+            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", PIP_MINIMUM, "25.1")),
             _ => None,
         };
         if let Some((command, name, floor, minimum)) = manager {
