@@ -8,7 +8,7 @@
 use super::library::core;
 use super::tree::DEFERRED;
 use crate::domain::scopes::CSharpScopes;
-use crate::domain::syntax::{child, children, contains, has_token, name, text};
+use crate::domain::syntax::{ASSIGNMENT_PARTS, child, children, contains, has_token, name, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -202,7 +202,7 @@ fn role_of(top: &SyntaxNode, parent: &SyntaxNode) -> Role {
         "argument_value" if parent.children.len() == 1 => Role::Argument,
         "argument_value" | "variable_reference" | "addressof_expression" | "tuple_element" => Role::Escape,
         "unary_expression" if has_token(parent, "++") || has_token(parent, "--") => Role::Escape,
-        "expression" if parent.children.len() == 3 && first && parent.children[1].kind == "assignment_operator" => {
+        "expression" if parent.children.len() == ASSIGNMENT_PARTS && first && parent.children[1].kind == "assignment_operator" => {
             if text(&parent.children[1]) == "=" { Role::Assign } else { Role::Escape }
         }
         "foreach_statement" => Role::Foreach,

@@ -31,16 +31,6 @@ impl Parser {
         self.src.chars.get(offset).copied().unwrap_or('\0')
     }
 
-    /// Tells whether the character ends a token: a space, tab, line break or the end of the text.
-    pub(super) fn is_blank_at(&self, offset: usize) -> bool {
-        offset >= self.src.chars.len() || is_space(self.char_at(offset)) || is_break(self.char_at(offset))
-    }
-
-    /// Tells whether the character before `offset` is blank; false at the start of the text.
-    pub(super) fn is_blank_before(&self, offset: usize) -> bool {
-        offset > 0 && self.is_blank_at(offset - 1)
-    }
-
     pub(super) fn fail(&self, message: &str, offset: usize) -> Fail {
         Fail::new(message, offset)
     }
@@ -58,6 +48,19 @@ impl Parser {
     pub(super) fn span(&self, from: usize, to: usize) -> Span {
         self.src.span(from, to)
     }
+}
+
+/// Testing the position in a line.
+impl Parser {
+    /// Tells whether the character ends a token: a space, tab, line break or the end of the text.
+    pub(super) fn is_blank_at(&self, offset: usize) -> bool {
+        offset >= self.src.chars.len() || is_space(self.char_at(offset)) || is_break(self.char_at(offset))
+    }
+
+    /// Tells whether the character before `offset` is blank; false at the start of the text.
+    pub(super) fn is_blank_before(&self, offset: usize) -> bool {
+        offset > 0 && self.is_blank_at(offset - 1)
+    }
 
     /// The number of characters between the start of the line and the cursor.
     pub(super) fn indent(&self) -> isize {
@@ -68,6 +71,16 @@ impl Parser {
         self.eof() || is_break(self.peek())
     }
 
+    /// Tells whether a document marker (`---` or `...`) starts the line at the cursor.
+    pub(super) fn at_document_marker(&self) -> bool {
+        self.indent() == 0
+            && (self.starts_with(DOCUMENT_START, self.pos) || self.starts_with(DOCUMENT_END, self.pos))
+            && self.is_blank_at(self.pos + DOCUMENT_START.len())
+    }
+}
+
+/// Skipping blanks and breaks.
+impl Parser {
     pub(super) fn skip_spaces(&mut self) {
         while is_space(self.peek()) {
             self.pos += 1;
@@ -112,12 +125,5 @@ impl Parser {
             Some(at) => Err(self.fail("tab characters cannot indent a line", at)),
             None => Ok(()),
         }
-    }
-
-    /// Tells whether a document marker (`---` or `...`) starts the line at the cursor.
-    pub(super) fn at_document_marker(&self) -> bool {
-        self.indent() == 0
-            && (self.starts_with(DOCUMENT_START, self.pos) || self.starts_with(DOCUMENT_END, self.pos))
-            && self.is_blank_at(self.pos + DOCUMENT_START.len())
     }
 }

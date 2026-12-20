@@ -6,7 +6,7 @@
 //! an unknown language version gives no finding.
 
 use super::library::{core, type_of};
-use super::project::lang_major;
+use super::project::{CSHARP_12, lang_major};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -27,7 +27,7 @@ const TARGETS: [&str; 8] = [
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) >= Some(12) {
+    if lang_major(types) >= Some(CSHARP_12) {
         declarations(root, types, &mut found);
     }
     found

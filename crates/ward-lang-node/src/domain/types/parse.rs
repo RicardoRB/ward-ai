@@ -73,12 +73,6 @@ impl TyParser {
         }
     }
 
-    fn skip_modifiers(&mut self) {
-        while MODIFIERS.contains(&self.cursor.peek(0)) && !self.cursor.peek(1).is_empty() && !is_punctuation(self.cursor.peek(1)) {
-            self.cursor.skip(1);
-        }
-    }
-
     fn parenthesized(&mut self) -> TsType {
         if self.cursor.is_function_ahead() {
             return self.function();
@@ -87,11 +81,6 @@ impl TyParser {
         let inner = self.ty();
         self.cursor.require(")");
         inner
-    }
-
-    fn function(&mut self) -> TsType {
-        let sig = self.signature("=>");
-        if self.cursor.has_failed() { TsType::Unknown } else { TsType::Fn(Box::new(sig)) }
     }
 
     fn named(&mut self) -> TsType {
@@ -110,8 +99,38 @@ impl TyParser {
         if self.cursor.has_failed() { TsType::Unknown } else { TsType::Named(name, args, None) }
     }
 
-    // SigParser
+    // TupleParser
+    fn tuple(&mut self) -> TsType {
+        self.cursor.skip(1);
+        let mut elements = Vec::new();
+        while !self.cursor.has_failed() && !self.cursor.at("]") {
+            self.cursor.accept("...");
+            self.skip_label();
+            elements.push(self.ty());
+            self.cursor.accept("?");
+            if !self.cursor.at("]") {
+                self.cursor.require(",");
+            }
+        }
+        self.cursor.require("]");
+        if self.cursor.has_failed() { TsType::Unknown } else { TsType::Tuple(elements) }
+    }
+}
 
+/// Function types and signatures.
+impl TyParser {
+    fn skip_modifiers(&mut self) {
+        while MODIFIERS.contains(&self.cursor.peek(0)) && !self.cursor.peek(1).is_empty() && !is_punctuation(self.cursor.peek(1)) {
+            self.cursor.skip(1);
+        }
+    }
+
+    fn function(&mut self) -> TsType {
+        let sig = self.signature("=>");
+        if self.cursor.has_failed() { TsType::Unknown } else { TsType::Fn(Box::new(sig)) }
+    }
+
+    // SigParser
     fn signature(&mut self, arrow: &str) -> Sig {
         let type_params = self.type_params();
         self.cursor.require("(");
@@ -190,8 +209,15 @@ impl TyParser {
         (name != "this").then_some(Param { name, ty: declared, optional, rest })
     }
 
-    // ObjectTypeParser
+    fn callable(&mut self, name: String, flags: u32) -> Member {
+        let sig = self.signature(":");
+        Member::new(name, TsType::Fn(Box::new(sig.clone())), vec![sig], flags, Vec::new())
+    }
+}
 
+/// Object types.
+impl TyParser {
+    // ObjectTypeParser
     fn object_type(&mut self) -> TsType {
         self.cursor.skip(1);
         let mut members = Vec::new();
@@ -237,11 +263,6 @@ impl TyParser {
         0
     }
 
-    fn callable(&mut self, name: String, flags: u32) -> Member {
-        let sig = self.signature(":");
-        Member::new(name, TsType::Fn(Box::new(sig.clone())), vec![sig], flags, Vec::new())
-    }
-
     fn index_member(&mut self, flags: u32) -> Member {
         self.cursor.skip(1);
         while !self.cursor.has_failed() && !self.cursor.at("]") {
@@ -254,24 +275,6 @@ impl TyParser {
         self.cursor.require(":");
         let ty = self.ty();
         Member::new("[]", ty, Vec::new(), flags, Vec::new())
-    }
-
-    // TupleParser
-
-    fn tuple(&mut self) -> TsType {
-        self.cursor.skip(1);
-        let mut elements = Vec::new();
-        while !self.cursor.has_failed() && !self.cursor.at("]") {
-            self.cursor.accept("...");
-            self.skip_label();
-            elements.push(self.ty());
-            self.cursor.accept("?");
-            if !self.cursor.at("]") {
-                self.cursor.require(",");
-            }
-        }
-        self.cursor.require("]");
-        if self.cursor.has_failed() { TsType::Unknown } else { TsType::Tuple(elements) }
     }
 
     fn skip_label(&mut self) {

@@ -10,6 +10,9 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::{Captures, JavaRegex};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The length of the delimiters of a block comment: `/*` and `*/`.
+const BLOCK_DELIMITERS_LENGTH: usize = 4;
+
 static PRAGMA: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new("^//\\/?\\s*@ts-(check|nocheck)(.*)$")
 });
@@ -61,7 +64,7 @@ impl BanTsCommentCheck {
             }
             return LINE.whole_captures(rest);
         }
-        let body = if java_length(text) >= 4 {
+        let body = if java_length(text) >= BLOCK_DELIMITERS_LENGTH {
             text.get(2..text.len() - 2).unwrap_or_default()
         } else {
             ""

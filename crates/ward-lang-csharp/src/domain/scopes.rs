@@ -1,7 +1,7 @@
 //! The scopes of a C# file: types, members, parameters, locals, loop, query and pattern
 //! variables, and the uses of simple names. Type names (`type_`) and member names are not uses.
 
-use crate::domain::syntax::{self, IDENTIFIER, child, children, has_token, name, sole_descendant, text};
+use crate::domain::syntax::{self, ASSIGNMENT_PARTS, IDENTIFIER, child, children, has_token, name, sole_descendant, text};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -178,7 +178,10 @@ impl Walk {
             self.builder.reference(&spelled, name.span, ReferenceAccess::Write);
         }
     }
+}
 
+/// Declaring types and their members.
+impl Walk {
     fn declaration(&mut self, node: &SyntaxNode) {
         self.partial = node
             .children
@@ -254,7 +257,10 @@ impl Walk {
             self.visit(c);
         }
     }
+}
 
+/// Declaring variables and imports, and reading names.
+impl Walk {
     fn declarator(&mut self, node: &SyntaxNode, kind: BindingKind) {
         let initialized = has_token(node, "=");
         if let Some(found) = name(node) {
@@ -308,7 +314,7 @@ impl Walk {
 
     /// A plain assignment writes its target without reading it; a compound one does both.
     fn expression(&mut self, node: &SyntaxNode) {
-        let target = (node.children.len() == 3)
+        let target = (node.children.len() == ASSIGNMENT_PARTS)
             .then(|| sole_descendant(&node.children[0], "simple_name").and_then(name))
             .flatten();
         let Some(target) = target else {

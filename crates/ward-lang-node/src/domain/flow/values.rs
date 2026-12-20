@@ -14,6 +14,7 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RelatedFile;
 use ward_analysis_engine::domain::regex::Builtin;
+use super::{BINARY_PARTS, NEW_PARTS};
 
 const SINGLE: &str = "singleExpression";
 const MAX_DEPTH: usize = 12;
@@ -131,7 +132,10 @@ impl<'g> NodeSafeValues<'g> {
         self.nesting.set(self.nesting.get() - 1);
         holds
     }
+}
 
+/// Reading the shape of an expression.
+impl<'g> NodeSafeValues<'g> {
     fn plain(&self, node: &SyntaxNode, visiting: &mut Visiting, depth: usize) -> bool {
         let value = unwrap(node);
         let inner = parts(value);
@@ -213,7 +217,7 @@ impl<'g> NodeSafeValues<'g> {
         if depth > MAX_DEPTH || value.kind != SINGLE {
             return false;
         }
-        if inner.len() == 3 && text(inner[1]) == "as" {
+        if inner.len() == BINARY_PARTS && text(inner[1]) == "as" {
             return self.origin(inner[0], visiting, depth + 1);
         }
         if inner.len() == 2 {
@@ -372,10 +376,10 @@ impl UrlHosts {
 /// argument of a call.
 pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&SyntaxNode> {
     let inner = parts(expression);
-    if inner.len() == 3 && text(inner[1]) == "=" {
+    if inner.len() == BINARY_PARTS && text(inner[1]) == "=" {
         return Some(inner[2]);
     }
-    if inner.len() == 3 && text(inner[0]) == "new" && inner[2].kind == "arguments" {
+    if inner.len() == NEW_PARTS && text(inner[0]) == "new" && inner[2].kind == "arguments" {
         let values = argument_values(inner[2]);
         let argument = if first { values.first() } else { values.last() } ?;
         return Some(first_of(&parts(argument), SINGLE).unwrap_or(argument));

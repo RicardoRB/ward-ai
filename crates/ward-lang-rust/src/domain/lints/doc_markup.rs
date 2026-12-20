@@ -10,6 +10,9 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The indent from which a line after a blank line is an indented code block.
+const CODE_BLOCK_INDENT: usize = 4;
+
 /// A link whose target starts on this line and has no closing parenthesis on it.
 static OPEN_TARGET: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"\[[^\]]*\]\([^)"'\s][^)"']*$"#));
 /// A footnote reference `[^1]`, and the colon of a definition after it.
@@ -81,7 +84,7 @@ fn prose(lines: &[DocLine]) -> Vec<(usize, String)> {
             after_blank = true;
             continue;
         }
-        if indent >= 4 && after_blank && !in_list {
+        if indent >= CODE_BLOCK_INDENT && after_blank && !in_list {
             continue;
         }
         in_list = if after_blank && indent == 0 { is_item(trimmed) } else { in_list || is_item(trimmed) };

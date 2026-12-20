@@ -7,6 +7,9 @@ use ra_ap_hir::{Adt, FileRange, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, WalkEvent, ast};
 
+/// How many levels of macro expansion are followed.
+const MAX_EXPANSION_DEPTH: usize = 4;
+
 /// The note an `unsafe` block carries, followed by the count.
 pub(super) const NOTE: &str = "unsafe-ops:";
 
@@ -40,7 +43,7 @@ pub(super) fn count(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, block
 /// spells inside the call, and so not those the macro adds.
 fn in_macro(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, call: &ast::MacroCall, home: FileRange, depth: usize) -> usize {
     let Some(expanded) = sema.expand_macro_call(call) else { return 0 };
-    if depth >= 4 {
+    if depth >= MAX_EXPANSION_DEPTH {
         return 0;
     }
     let mut total = 0;

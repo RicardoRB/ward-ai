@@ -6,6 +6,7 @@ use crate::domain::syntax::{first_of, parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
+use super::{BINARY_PARTS, INDEXED_PARTS, NEW_PARTS, PARENTHESIZED_PARTS};
 
 static STRING_KEY: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new("(['\"])([\\w$]+)\\1"));
@@ -33,7 +34,7 @@ pub(super) fn plain_site(
 
 /// A dotted name: a member name with a member token before it.
 pub(super) fn is_member(inner: &[&SyntaxNode]) -> bool {
-    if inner.len() < 3 {
+    if inner.len() < BINARY_PARTS {
         return false;
     }
     let tokens: String = inner[1..inner.len() - 1]
@@ -48,7 +49,7 @@ pub(super) fn written_name(target: &[&SyntaxNode]) -> Option<String> {
     if is_member(target) {
         return Some(text(target[target.len() - 1]));
     }
-    if target.len() != 4 || text(target[1]) != "[" || text(target[3]) != "]" {
+    if target.len() != INDEXED_PARTS || text(target[1]) != "[" || text(target[3]) != "]" {
         return None;
     }
     STRING_KEY
@@ -58,7 +59,7 @@ pub(super) fn written_name(target: &[&SyntaxNode]) -> Option<String> {
 
 /// Whether the parts are `new X(arguments)`.
 pub(super) fn is_new(inner: &[&SyntaxNode]) -> bool {
-    inner.len() == 3 && text(inner[0]) == "new" && inner[2].kind == "arguments"
+    inner.len() == NEW_PARTS && text(inner[0]) == "new" && inner[2].kind == "arguments"
 }
 
 /// Whether a node is a parenthesized list, which the grammar gives a call in an initializer.
@@ -102,7 +103,7 @@ pub(super) fn spans(nodes: &[&SyntaxNode]) -> Vec<Span> {
 
 /// Whether the parts are a binary `+`.
 pub(super) fn is_chain(inner: &[&SyntaxNode]) -> bool {
-    inner.len() == 3 && text(inner[1]) == "+"
+    inner.len() == BINARY_PARTS && text(inner[1]) == "+"
 }
 
 /// The operands of a chain of `+`; a parenthesized chain joins the outer one.
@@ -113,7 +114,7 @@ pub(super) fn operands(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         found.extend(operands(inner[2]));
         return found;
     }
-    if inner.len() == 3 && text(inner[0]) == "(" && text(inner[2]) == ")" {
+    if inner.len() == PARENTHESIZED_PARTS && text(inner[0]) == "(" && text(inner[2]) == ")" {
         return operands(inner[1]);
     }
     vec![node]
@@ -132,7 +133,7 @@ pub(super) fn literal_text(operand: &SyntaxNode) -> Option<String> {
 
 /// The literal receiver of a callee that is `literal.concat`.
 pub(super) fn concat_receiver<'t>(callee: &[&'t SyntaxNode]) -> Option<&'t SyntaxNode> {
-    (callee.len() == 3
+    (callee.len() == BINARY_PARTS
         && text(callee[1]) == "."
         && text(callee[2]) == "concat"
         && literal_text(callee[0]).is_some())

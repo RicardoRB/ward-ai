@@ -5,6 +5,14 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The default limits of the metrics.
+const DEFAULT_FUNCTION_LENGTH: usize = 50;
+const DEFAULT_PARAMETER_COUNT: usize = 3;
+const DEFAULT_COMPLEXITY: usize = 20;
+const DEFAULT_FILE_LENGTH: usize = 300;
+const DEFAULT_NESTING_DEPTH: usize = 4;
+const DEFAULT_STATEMENT_COUNT: usize = 30;
+
 const TEXT: &str = "text";
 const END_OF_FILE: &str = "<EOF>";
 const IDENTIFIER: &str = "Identifier";
@@ -88,12 +96,12 @@ impl Metric {
     #[must_use]
     pub fn named(name: &str) -> Option<(Self, usize)> {
         match name {
-            "function-length" => Some((Self::FunctionLength, 50)),
-            "parameter-count" => Some((Self::ParameterCount, 3)),
-            "complexity" => Some((Self::Complexity, 20)),
-            "file-length" => Some((Self::FileLength, 300)),
-            "nesting-depth" => Some((Self::NestingDepth, 4)),
-            "executable-statement-count" => Some((Self::StatementCount, 30)),
+            "function-length" => Some((Self::FunctionLength, DEFAULT_FUNCTION_LENGTH)),
+            "parameter-count" => Some((Self::ParameterCount, DEFAULT_PARAMETER_COUNT)),
+            "complexity" => Some((Self::Complexity, DEFAULT_COMPLEXITY)),
+            "file-length" => Some((Self::FileLength, DEFAULT_FILE_LENGTH)),
+            "nesting-depth" => Some((Self::NestingDepth, DEFAULT_NESTING_DEPTH)),
+            "executable-statement-count" => Some((Self::StatementCount, DEFAULT_STATEMENT_COUNT)),
             "nested-if-depth" => Some((Self::NestedIf, 1)),
             "nested-for-depth" => Some((Self::NestedFor, 1)),
             "nested-try-depth" => Some((Self::NestedTry, 1)),

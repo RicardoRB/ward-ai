@@ -8,6 +8,10 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The radix of hexadecimal and of octal literals.
+const HEX_RADIX: u32 = 16;
+const OCTAL_RADIX: u32 = 8;
+
 const LEGACY_OCTAL: &str = "OctalIntegerLiteral2";
 const PREFIX_LENGTH: usize = 2;
 const MAX_INDEX: u64 = 4_294_967_294;
@@ -157,8 +161,8 @@ fn value(kind: &str, written: &str) -> Option<Decimal> {
     let mut chars = digits.chars();
     if digits.len() > PREFIX_LENGTH && chars.next() == Some('0') {
         let radix = match chars.next().map(|c| c.to_ascii_lowercase()) {
-            Some('x') => Some(16),
-            Some('o') => Some(8),
+            Some('x') => Some(HEX_RADIX),
+            Some('o') => Some(OCTAL_RADIX),
             Some('b') => Some(2),
             _ => None,
         };
@@ -167,7 +171,7 @@ fn value(kind: &str, written: &str) -> Option<Decimal> {
         }
     }
     if kind == LEGACY_OCTAL {
-        return integer(&digits, 8);
+        return integer(&digits, OCTAL_RADIX);
     }
     Decimal::parse(&digits)
 }

@@ -35,11 +35,11 @@ fn pair(types: &UnitTypeFacts, span: &Span, prefix: &str) -> Option<(u64, u64)> 
 fn bits(name: &str) -> Option<u32> {
     let pointer = usize::BITS;
     match name {
-        "u8" | "i8" => Some(8),
-        "u16" | "i16" => Some(16),
-        "u32" | "i32" => Some(32),
-        "u64" | "i64" => Some(64),
-        "u128" | "i128" => Some(128),
+        "u8" | "i8" => Some(u8::BITS),
+        "u16" | "i16" => Some(u16::BITS),
+        "u32" | "i32" => Some(u32::BITS),
+        "u64" | "i64" => Some(u64::BITS),
+        "u128" | "i128" => Some(u128::BITS),
         "usize" | "isize" => Some(pointer),
         _ => None,
     }

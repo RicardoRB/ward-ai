@@ -6,8 +6,17 @@
 use super::is_tokens;
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable};
-use crate::domain::syntax::{child, sole_descendant};
+use crate::domain::syntax::{IF_BODY_INDEX, child, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+/// The pieces of `value as T` and `value is T`, in children or in tokens: the operand, the operator and the type.
+const OPERATOR_FORM_PARTS: usize = 3;
+
+/// The pieces of `(e as T)`: the parentheses around the expression.
+const PARENTHESIZED_PARTS: usize = 3;
+
+/// The pieces of a null test `name != null`: the name, the operator and `null`.
+const NULL_TEST_TOKENS: usize = 3;
 
 #[must_use]
 pub fn pattern_matching_over_as_or_is_check(root: &SyntaxNode) -> Vec<Span> {
@@ -27,7 +36,7 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn as_expression(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    sole_descendant(node, "operator_expression").filter(|e| e.children.len() == 3 && tokens(&e.children[1]) == ["as"])
+    sole_descendant(node, "operator_expression").filter(|e| e.children.len() == OPERATOR_FORM_PARTS && tokens(&e.children[1]) == ["as"])
 }
 
 fn as_then_null_check(first: &SyntaxNode, next: &SyntaxNode) -> bool {
@@ -38,13 +47,13 @@ fn as_then_null_check(first: &SyntaxNode, next: &SyntaxNode) -> bool {
     let Some(initializer) = child(declarator, "local_variable_initializer") else { return false };
     let Some(condition) = child(next, "boolean_expression") else { return false };
     let head = tokens(condition);
-    as_expression(initializer).is_some() && head.len() >= 3 && head[0] == name && ["!=", "=="].contains(&head[1].as_str()) && head[2] == "null" && head.get(3).is_none_or(|t| t == "&&" || t == "||")
+    as_expression(initializer).is_some() && head.len() >= NULL_TEST_TOKENS && head[0] == name && ["!=", "=="].contains(&head[1].as_str()) && head[2] == "null" && head.get(NULL_TEST_TOKENS).is_none_or(|t| t == "&&" || t == "||")
 }
 
 /// `(e as T)?.Member`.
 fn conditional_access_on_as(node: &SyntaxNode) -> bool {
     let [inner, question, dot, _member] = node.children.as_slice() else { return false };
-    node.kind == "primary_expression" && is_tokens(question, &["?"]) && is_tokens(dot, &["."]) && sole_descendant(inner, "parenthesized_expression").is_some_and(|p| p.children.len() == 3 && as_expression(&p.children[1]).is_some())
+    node.kind == "primary_expression" && is_tokens(question, &["?"]) && is_tokens(dot, &["."]) && sole_descendant(inner, "parenthesized_expression").is_some_and(|p| p.children.len() == PARENTHESIZED_PARTS && as_expression(&p.children[1]).is_some())
 }
 
 /// `if (v is T) { var x = (T)v; ... }` with `v` a plain name.
@@ -52,9 +61,9 @@ fn is_then_cast(node: &SyntaxNode) -> bool {
     if node.kind != "if_statement" {
         return false;
     }
-    let (Some(condition), Some(body)) = (child(node, "boolean_expression"), node.children.get(4)) else { return false };
+    let (Some(condition), Some(body)) = (child(node, "boolean_expression"), node.children.get(IF_BODY_INDEX)) else { return false };
     let head = tokens(condition);
-    if head.len() < 3 || head[1] != "is" || head.iter().any(|t| ["&&", "||", "!", "and", "or", "not"].contains(&t.as_str())) {
+    if head.len() < OPERATOR_FORM_PARTS || head[1] != "is" || head.iter().any(|t| ["&&", "||", "!", "and", "or", "not"].contains(&t.as_str())) {
         return false;
     }
     let (value, ty) = (&head[0], &head[2..]);

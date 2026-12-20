@@ -18,6 +18,13 @@ use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The children of an arithmetic operation: the left operand, the operator and the right operand.
+const BINARY_OPERATION_PARTS: usize = 3;
+
+/// The radix of hexadecimal and of octal literals.
+const HEX_RADIX: u32 = 16;
+const OCTAL_RADIX: u32 = 8;
+
 /// The checks of this module, by name.
 pub fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([(
@@ -152,7 +159,7 @@ fn is_width_arithmetic(spelling: &str, ancestors: &[&SyntaxNode]) -> bool {
     let clean: String = spelling.chars().filter(|c| *c != '_').collect();
     let width = integer(&clean).is_some_and(|number| WIDTHS.contains(&number));
     let operation = ancestors.iter().rev().find(|ancestor| !(ancestor.kind == "expression" && is_wrapper(ancestor)));
-    width && operation.is_some_and(|operation| operation.children.iter().any(|part| matches!(part.kind.as_str(), "'+'" | "'-'" | "'*'" | "'/'" | "'%'") && operation.children.len() == 3))
+    width && operation.is_some_and(|operation| operation.children.iter().any(|part| matches!(part.kind.as_str(), "'+'" | "'-'" | "'*'" | "'/'" | "'%'") && operation.children.len() == BINARY_OPERATION_PARTS))
 }
 
 fn is_bit_operator(node: &SyntaxNode) -> bool {
@@ -228,8 +235,8 @@ fn is_common(spelling: &str) -> bool {
 /// The value of an integer literal without its suffix, in any base; `None` for a float or a literal too large.
 fn integer(clean: &str) -> Option<u128> {
     let (radix, digits) = match clean.get(..2) {
-        Some("0x" | "0X") => (16, &clean[2..]),
-        Some("0o" | "0O") => (8, &clean[2..]),
+        Some("0x" | "0X") => (HEX_RADIX, &clean[2..]),
+        Some("0o" | "0O") => (OCTAL_RADIX, &clean[2..]),
         Some("0b" | "0B") => (2, &clean[2..]),
         _ => (10, clean),
     };

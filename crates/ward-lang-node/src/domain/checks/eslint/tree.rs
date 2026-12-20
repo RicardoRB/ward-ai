@@ -3,6 +3,9 @@
 
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The tokens of the shortest commonjs patterns: `require (`, `module . exports` and `exports . name`.
+const COMMONJS_PATTERN_LENGTH: usize = 3;
+
 pub(super) const SINGLE: &str = "singleExpression";
 pub(super) const SEQUENCE: &str = "expressionSequence";
 pub(super) const EXPRESSION_STATEMENT: &str = "expressionStatement";
@@ -65,7 +68,7 @@ pub(super) fn is_module(node: &SyntaxNode) -> bool {
 pub(super) fn uses_commonjs(node: &SyntaxNode) -> bool {
     let mut tokens = Vec::new();
     collect_leaves(node, &mut tokens);
-    tokens.windows(3).any(|window| {
+    tokens.windows(COMMONJS_PATTERN_LENGTH).any(|window| {
         matches!(window, ["require", "(", _] | ["module", ".", "exports"] | ["exports", ".", _])
     })
 }

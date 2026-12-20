@@ -5,6 +5,14 @@
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::ConstantValue;
 
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
+/// The digits of a `\u` escape, of a `\U` escape, and the most digits of a `\x` escape.
+const UNICODE_SHORT_DIGITS: usize = 4;
+const UNICODE_LONG_DIGITS: usize = 8;
+const MAX_HEX_ESCAPE_DIGITS: usize = 4;
+
 /// What a literal is: the keyword of its type and its value when one is read.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Literal {
@@ -32,7 +40,7 @@ fn integer(written: &str) -> Option<Literal> {
     let suffix = clean[digits_end..].to_ascii_lowercase();
     let body = &clean[..digits_end];
     let value = match body.get(..2).map(str::to_ascii_lowercase).as_deref() {
-        Some("0x") => u64::from_str_radix(&body[2..], 16),
+        Some("0x") => u64::from_str_radix(&body[2..], HEX_RADIX),
         Some("0b") => u64::from_str_radix(&body[2..], 2),
         _ => body.parse::<u64>(),
     }
@@ -107,9 +115,9 @@ fn escaped(chars: &mut std::str::Chars<'_>) -> Option<char> {
     }
     match letter {
         'v' => Some('\u{b}'),
-        'u' => hex_char(chars, 4, 4),
-        'U' => hex_char(chars, 8, 8),
-        'x' => hex_char(chars, 1, 4),
+        'u' => hex_char(chars, UNICODE_SHORT_DIGITS, UNICODE_SHORT_DIGITS),
+        'U' => hex_char(chars, UNICODE_LONG_DIGITS, UNICODE_LONG_DIGITS),
+        'x' => hex_char(chars, 1, MAX_HEX_ESCAPE_DIGITS),
         _ => None,
     }
 }
@@ -128,7 +136,7 @@ fn hex_char(chars: &mut std::str::Chars<'_>, min: usize, max: usize) -> Option<c
         return None;
     }
     chars.nth(digits.len() - 1);
-    char::from_u32(u32::from_str_radix(&digits, 16).ok()?)
+    char::from_u32(u32::from_str_radix(&digits, HEX_RADIX).ok()?)
 }
 
 #[cfg(test)]

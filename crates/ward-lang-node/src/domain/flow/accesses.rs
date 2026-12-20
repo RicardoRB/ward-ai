@@ -113,54 +113,9 @@ impl Accesses {
         }
     }
 
-    /// Opens a block scope.
-    pub(super) fn enter_scope(&mut self) {
-        self.scopes.scopes.push(HashMap::new());
-    }
-
-    /// Closes the innermost block scope.
-    pub(super) fn exit_scope(&mut self) {
-        self.scopes.scopes.pop();
-    }
-
     /// Excludes a node that the lowering added as a node of its own block.
     pub(super) fn skip(&mut self, node: &SyntaxNode) {
         self.skipped.insert(identity(node));
-    }
-
-    /// Declares the parameters of a function and returns their entry accesses.
-    pub(super) fn parameters(&mut self, function: Option<&SyntaxNode>) -> Vec<VariableAccess> {
-        let Some(list) = function.and_then(parameter_list) else {
-            return Vec::new();
-        };
-        bindings(list)
-            .into_iter()
-            .map(|leaf| self.scopes.declare(leaf, AccessKind::Parameter))
-            .collect()
-    }
-
-    /// Writes the names a for-in or for-of binding declares.
-    pub(super) fn loop_binding(&self, binding: &SyntaxNode) -> Vec<VariableAccess> {
-        let mut found = Vec::new();
-        for name in bindings(binding) {
-            self.scopes
-                .access(AccessKind::Write, name, name.span, &mut found);
-        }
-        found
-    }
-
-    /// Declares the names of a catch parameter and writes them.
-    pub(super) fn catch_parameter(
-        &mut self,
-        parameter: Option<&SyntaxNode>,
-    ) -> Vec<VariableAccess> {
-        let mut found = Vec::new();
-        for name in parameter.map(bindings).unwrap_or_default() {
-            found.push(self.scopes.declare(name, AccessKind::Declare));
-            self.scopes
-                .access(AccessKind::Write, name, name.span, &mut found);
-        }
-        found
     }
 
     /// The accesses of `node`, in evaluation order.
@@ -206,5 +161,53 @@ impl Accesses {
         for child in &node.children {
             self.walk(child, found);
         }
+    }
+}
+
+/// Entering scopes and binding parameters.
+impl Accesses {
+    /// Opens a block scope.
+    pub(super) fn enter_scope(&mut self) {
+        self.scopes.scopes.push(HashMap::new());
+    }
+
+    /// Closes the innermost block scope.
+    pub(super) fn exit_scope(&mut self) {
+        self.scopes.scopes.pop();
+    }
+
+    /// Declares the parameters of a function and returns their entry accesses.
+    pub(super) fn parameters(&mut self, function: Option<&SyntaxNode>) -> Vec<VariableAccess> {
+        let Some(list) = function.and_then(parameter_list) else {
+            return Vec::new();
+        };
+        bindings(list)
+            .into_iter()
+            .map(|leaf| self.scopes.declare(leaf, AccessKind::Parameter))
+            .collect()
+    }
+
+    /// Writes the names a for-in or for-of binding declares.
+    pub(super) fn loop_binding(&self, binding: &SyntaxNode) -> Vec<VariableAccess> {
+        let mut found = Vec::new();
+        for name in bindings(binding) {
+            self.scopes
+                .access(AccessKind::Write, name, name.span, &mut found);
+        }
+        found
+    }
+
+    /// Declares the names of a catch parameter and writes them.
+    pub(super) fn catch_parameter(
+        &mut self,
+        parameter: Option<&SyntaxNode>,
+    ) -> Vec<VariableAccess> {
+        let mut found = Vec::new();
+        for name in parameter.map(bindings).unwrap_or_default() {
+            found.push(self.scopes.declare(name, AccessKind::Declare));
+            self.scopes
+                .access(AccessKind::Write, name, name.span, &mut found);
+        }
+        found
     }
 }

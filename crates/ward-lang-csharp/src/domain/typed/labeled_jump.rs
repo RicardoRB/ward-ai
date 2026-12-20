@@ -5,7 +5,7 @@
 //! The flag variable that is tested at each level is not decided. The project must compile with
 //! C# 15 or later; an unknown version gives no finding.
 
-use super::project::lang_major;
+use super::project::{CSHARP_15, lang_major};
 use crate::domain::modern::statement;
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -15,7 +15,7 @@ pub(super) const KINDS: &[&str] = &["iteration_statement"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) >= Some(15) {
+    if lang_major(types) >= Some(CSHARP_15) {
         visit(root, &mut found);
     }
     found

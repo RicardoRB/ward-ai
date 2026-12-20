@@ -139,36 +139,6 @@ impl Reader<'_> {
         }
     }
 
-    /// The key of the place `node` is spelled at in the file, when no fact is held for it yet: a node
-    /// of an expansion is read only where it maps back whole to this file, and an expansion may spell
-    /// one place twice.
-    fn free_key(&self, node: &SyntaxNode) -> Option<String> {
-        let original = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file)?;
-        let range = original.range;
-        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok()?;
-        let key = UnitTypeFacts::key(&span);
-        (!self.facts.contains_key(&key)).then_some(key)
-    }
-
-    fn put(&mut self, node: &SyntaxNode, facts: SpanFacts) {
-        if facts == SpanFacts::default() {
-            return;
-        }
-        if let Some(key) = self.free_key(node) {
-            self.facts.insert(key, facts);
-        }
-    }
-
-    /// A fact for `range` of the item `owner`, which Ward's tree spells at a range other than the
-    /// node's own; none for an item an expansion spells.
-    fn put_range(&mut self, owner: &SyntaxNode, range: TextRange, facts: SpanFacts) {
-        let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
-        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok();
-        if let Some(span) = span.filter(|_| in_file) {
-            self.facts.entry(UnitTypeFacts::key(&span)).or_insert(facts);
-        }
-    }
-
     /// What a `_` shows: a unit value it ignores and the one variant of a `match` it stands for.
     fn wildcard(&mut self, pattern: &ast::WildcardPat, node: &SyntaxNode, body: Option<Body>) {
         let found = expression_types::wildcard(self.sema, self.db, pattern);
@@ -205,6 +175,39 @@ impl Reader<'_> {
             self.facts.insert(key, facts);
         }
     }
+}
+
+/// Recording facts and dropping the ones that fell back.
+impl Reader<'_> {
+    /// The key of the place `node` is spelled at in the file, when no fact is held for it yet: a node
+    /// of an expansion is read only where it maps back whole to this file, and an expansion may spell
+    /// one place twice.
+    fn free_key(&self, node: &SyntaxNode) -> Option<String> {
+        let original = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file)?;
+        let range = original.range;
+        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok()?;
+        let key = UnitTypeFacts::key(&span);
+        (!self.facts.contains_key(&key)).then_some(key)
+    }
+
+    fn put(&mut self, node: &SyntaxNode, facts: SpanFacts) {
+        if facts == SpanFacts::default() {
+            return;
+        }
+        if let Some(key) = self.free_key(node) {
+            self.facts.insert(key, facts);
+        }
+    }
+
+    /// A fact for `range` of the item `owner`, which Ward's tree spells at a range other than the
+    /// node's own; none for an item an expansion spells.
+    fn put_range(&mut self, owner: &SyntaxNode, range: TextRange, facts: SpanFacts) {
+        let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
+        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok();
+        if let Some(span) = span.filter(|_| in_file) {
+            self.facts.entry(UnitTypeFacts::key(&span)).or_insert(facts);
+        }
+    }
 
     /// The type of `expr` and what the type says; empty for an expression the analyzer cannot type.
     fn type_facts(&self, expr: &ast::Expr) -> SpanFacts {
@@ -239,7 +242,10 @@ impl Reader<'_> {
             }
         }
     }
+}
 
+/// Notes on the types of paths, calls and patterns.
+impl Reader<'_> {
     /// What the type says that a name cannot: a project struct or enum, and an `Iterator`.
     fn type_notes(&self, ty: &hir::Type<'_>) -> Vec<String> {
         let mut notes = Vec::new();

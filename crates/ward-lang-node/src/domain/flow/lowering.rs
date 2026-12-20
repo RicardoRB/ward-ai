@@ -162,7 +162,10 @@ impl Lowering {
             _ => Ok(false),
         }
     }
+}
 
+/// Lowering single statements.
+impl Lowering {
     fn declaration(&mut self, part: &SyntaxNode) {
         self.variable_statement(part);
         if part.kind == "variableStatement" {

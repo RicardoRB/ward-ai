@@ -6,6 +6,9 @@ use super::model::{Decl, DeclKind, Member, Sig, TsType, needs_parentheses};
 use super::program::{Located, Lookup, Sym};
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, TypeKind, TypeMembers, TypeRef, TypeShape};
 
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
 const MAX_DEPTH: usize = 8;
 
 /// The reference of a known type: an array prints its element and counts its depth.
@@ -134,7 +137,7 @@ fn number(cleaned: &str) -> Option<ConstantValue> {
         if hex.is_empty() || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
-        let magnitude = i64::from_str_radix(hex, 16).ok()?;
+        let magnitude = i64::from_str_radix(hex, HEX_RADIX).ok()?;
         return Some(ConstantValue::Long(if negative { -magnitude } else { magnitude }));
     }
     is_decimal(digits).then(|| cleaned.parse::<f64>().ok().map(ConstantValue::Double)).flatten()

@@ -7,6 +7,10 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// What opens a Javadoc comment and an inline link.
+const JAVADOC_OPEN: &str = "/**";
+const LINK_OPEN: &str = "{@link";
+
 /// The block tags of JSDoc, of TSDoc and of the type checkers and bundlers that read a doc
 /// comment. A tag outside the list is a misspelling or belongs to no tool.
 const KNOWN_TAGS: &[&str] = &[
@@ -82,7 +86,7 @@ pub(super) fn lines(text: &str) -> Vec<Line<'_>> {
 fn strip_delimiters(raw: &str, first: bool) -> (usize, &str) {
     let blank = raw.len() - raw.trim_start().len();
     let start = if first {
-        raw.find("/**").map_or(0, |at| at + 3)
+        raw.find(JAVADOC_OPEN).map_or(0, |at| at + JAVADOC_OPEN.len())
     } else if raw[blank..].starts_with('*') && !raw[blank..].starts_with("*/") {
         blank + 1
     } else {
@@ -331,9 +335,9 @@ impl LinkFirstOccurrenceCheck {
 fn link_targets(content: &str) -> Vec<(usize, String)> {
     let mut found = Vec::new();
     let mut from = 0;
-    while let Some(at) = content[from..].find("{@link") {
+    while let Some(at) = content[from..].find(LINK_OPEN) {
         let start = from + at;
-        let rest = &content[start + 6..];
+        let rest = &content[start + LINK_OPEN.len()..];
         let rest = rest.trim_start_matches(|c: char| c.is_alphabetic());
         let target: String = rest
             .trim_start()
@@ -343,7 +347,7 @@ fn link_targets(content: &str) -> Vec<(usize, String)> {
         if !target.is_empty() {
             found.push((content[..start].chars().count(), target));
         }
-        from = start + 6;
+        from = start + LINK_OPEN.len();
     }
     found
 }
@@ -356,7 +360,7 @@ impl RuleCheck for LinkFirstOccurrenceCheck {
                 for (column, target) in link_targets(line.content) {
                     if !seen.insert(target.clone()) {
                         let message = self.message.replace("{value}", &target);
-                        report(found, comment, line, column, 6, &message);
+                        report(found, comment, line, column, LINK_OPEN.len(), &message);
                     }
                 }
             }

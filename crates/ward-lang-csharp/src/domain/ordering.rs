@@ -4,6 +4,14 @@
 use crate::domain::syntax::{child, children, has_token, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// How open each access is, from the most open.
+const ACCESS_PUBLIC: u8 = 0;
+const ACCESS_INTERNAL: u8 = 1;
+const ACCESS_PROTECTED_INTERNAL: u8 = 2;
+const ACCESS_PROTECTED: u8 = 3;
+const ACCESS_PRIVATE_PROTECTED: u8 = 4;
+const ACCESS_PRIVATE: u8 = 5;
+
 /// Every node at or below `root` that `keep` accepts, in source order.
 fn nodes<'a>(root: &'a SyntaxNode, keep: &dyn Fn(&SyntaxNode) -> bool, found: &mut Vec<&'a SyntaxNode>) {
     if keep(root) {
@@ -33,12 +41,12 @@ fn member(wrapper: &SyntaxNode) -> Option<Member> {
     let words: Vec<String> = children(wrapper, "modifier").map(text).collect();
     let has = |word: &str| words.iter().any(|w| w == word);
     let access = match (has("public"), has("internal"), has("protected"), has("private")) {
-        (true, ..) => 0,
-        (_, true, true, _) => 2,
-        (_, true, ..) => 1,
-        (_, _, true, true) => 4,
-        (_, _, true, _) => 3,
-        _ => 5,
+        (true, ..) => ACCESS_PUBLIC,
+        (_, true, true, _) => ACCESS_PROTECTED_INTERNAL,
+        (_, true, ..) => ACCESS_INTERNAL,
+        (_, _, true, true) => ACCESS_PRIVATE_PROTECTED,
+        (_, _, true, _) => ACCESS_PROTECTED,
+        _ => ACCESS_PRIVATE,
     };
     Some(Member {
         kind: core.kind.to_string(),

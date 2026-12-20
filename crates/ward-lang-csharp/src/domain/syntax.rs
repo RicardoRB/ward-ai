@@ -2,6 +2,15 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The children of an assignment expression: a target, an assignment operator and a value.
+pub const ASSIGNMENT_PARTS: usize = 3;
+
+/// The children of an `if` statement without `else`: `if`, `(`, the condition, `)` and the body.
+pub const IF_WITHOUT_ELSE_PARTS: usize = 5;
+
+/// The position of the body among the children of an `if` statement.
+pub const IF_BODY_INDEX: usize = 4;
+
 /// The kind of the rule that names a declaration or a use.
 pub const IDENTIFIER: &str = "identifier";
 
@@ -80,7 +89,7 @@ pub fn sole_descendant<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n Synta
 #[must_use]
 pub fn is_assignment(node: &SyntaxNode) -> bool {
     node.kind == "expression"
-        && node.children.len() == 3
+        && node.children.len() == ASSIGNMENT_PARTS
         && node.children[1].kind == "assignment_operator"
 }
 

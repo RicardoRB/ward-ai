@@ -20,6 +20,9 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 
+/// The capture group of the tested name in a list test.
+const TESTED_NAME_GROUP: usize = 3;
+
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 const LITERAL: &str = "(?:'[^']*'|\"[^\"]*\"|-?\\d+(?:\\.\\d+)?)";
 const GUARD: &str = "<allow-listed>";
@@ -154,7 +157,7 @@ impl Guards {
     fn tested(&self, part: &SyntaxNode, negated: bool) -> Option<String> {
         let found = LIST_TEST.whole_captures(&text(part))?;
         (found.text(1).is_empty() != negated && self.constant_list(found.text(2)))
-            .then(|| found.text(3).to_owned())
+            .then(|| found.text(TESTED_NAME_GROUP).to_owned())
     }
 
     fn constant_list(&self, list: &str) -> bool {

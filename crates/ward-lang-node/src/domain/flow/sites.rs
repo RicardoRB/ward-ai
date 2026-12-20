@@ -15,6 +15,7 @@ use super::types::NodeTypes;
 use crate::domain::syntax::{parts, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
+use super::{BINARY_PARTS, INDEXED_PARTS};
 
 const TEST: &str = "<test>";
 const KEY: &str = "<key>";
@@ -183,44 +184,14 @@ impl<'a> SiteWalk<'a> {
             self.found.push(site);
         }
     }
+}
 
+/// Calls and constructors.
+impl<'a> SiteWalk<'a> {
     /// The key of a dynamic write is not a lookup: the `<test>` or `<key>` site that the target `a[key]` gave it
     /// would drop the key's taint before the write sink reads it.
     fn drop_key_read(&mut self, target: &SyntaxNode) {
         self.found.retain(|site| !(site.kind == FlowSiteKind::Call && (site.name == TEST || site.name == KEY) && site.span == target.span));
-    }
-
-    /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only
-    /// the rules that read a key as a position drop (a parameter may hold values of the caller).
-    fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
-        if inner.len() != 4 || text(inner[1]) != "[" || text(inner[3]) != "]" {
-            return None;
-        }
-        let name = if self.types.is_parameter(&text(inner[0])) { KEY } else { TEST };
-        Some(plain_site(FlowSiteKind::Call, name, "", vec![inner[2].span], node.span))
-    }
-
-    fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
-        if inner.len() != 3 || !matches!(text(inner[1]).as_str(), "=" | "+=") {
-            return None;
-        }
-        let target = parts(inner[0]);
-        let qualifier = text(target[0]);
-        // The value comes first, as for every write; the key of a dynamic write is the second.
-        let (name, arguments) = match written_name(&target) {
-            Some(name) => (name, spans(&[inner[2]])),
-            None if is_index(&target) => (DYNAMIC.to_owned(), spans(&[inner[2], target[2]])),
-            None => return None,
-        };
-        Some(FlowSite {
-            kind: FlowSiteKind::MemberWrite,
-            name,
-            receiver_type: self.types.receiver_type(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments,
-            span: node.span,
-        })
     }
 
     fn constructor(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> FlowSite {
@@ -306,6 +277,42 @@ impl<'a> SiteWalk<'a> {
             span: node.span,
         }
     }
+}
+
+/// Index writes and string building.
+impl<'a> SiteWalk<'a> {
+    /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only
+    /// the rules that read a key as a position drop (a parameter may hold values of the caller).
+    fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != INDEXED_PARTS || text(inner[1]) != "[" || text(inner[3]) != "]" {
+            return None;
+        }
+        let name = if self.types.is_parameter(&text(inner[0])) { KEY } else { TEST };
+        Some(plain_site(FlowSiteKind::Call, name, "", vec![inner[2].span], node.span))
+    }
+
+    fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != BINARY_PARTS || !matches!(text(inner[1]).as_str(), "=" | "+=") {
+            return None;
+        }
+        let target = parts(inner[0]);
+        let qualifier = text(target[0]);
+        // The value comes first, as for every write; the key of a dynamic write is the second.
+        let (name, arguments) = match written_name(&target) {
+            Some(name) => (name, spans(&[inner[2]])),
+            None if is_index(&target) => (DYNAMIC.to_owned(), spans(&[inner[2], target[2]])),
+            None => return None,
+        };
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.types.receiver_type(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments,
+            span: node.span,
+        })
+    }
 
     fn concatenation(&mut self, node: &SyntaxNode) {
         let all = operands(node);
@@ -365,7 +372,7 @@ fn key_test(key: Span, whole: Span) -> FlowSite {
 /// Whether the expression reads `process.argv[0]` or `process.argv[1]`: the path of the node binary
 /// and of the running script, which the runtime sets and a caller does not choose.
 fn is_runtime_slot(inner: &[&SyntaxNode]) -> bool {
-    inner.len() == 4
+    inner.len() == INDEXED_PARTS
         && text(inner[1]) == "["
         && text(inner[3]) == "]"
         && text(inner[0]) == "process.argv"
@@ -374,5 +381,5 @@ fn is_runtime_slot(inner: &[&SyntaxNode]) -> bool {
 
 /// Whether the parts are `a[key]`.
 fn is_index(target: &[&SyntaxNode]) -> bool {
-    target.len() == 4 && text(target[1]) == "[" && text(target[3]) == "]"
+    target.len() == INDEXED_PARTS && text(target[1]) == "[" && text(target[3]) == "]"
 }

@@ -9,7 +9,7 @@
 //! by reference and holds no lambda or local function. Members are read from C# 8, structs from
 //! C# 7.2; an unknown language version reports nothing.
 
-use super::project::lang_major;
+use super::project::{CSHARP_8, lang_major};
 use super::tree::{DEFERRED, Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -21,9 +21,9 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let Some(version) = lang_major(types) else { return Vec::new() };
     let mut found = Vec::new();
     for decl in type_declarations(root).iter().filter(|d| d.node.kind == "struct_declaration" && !d.mods.contains("readonly") && !d.mods.contains("partial")) {
-        if version >= 8 && whole_struct(decl) {
+        if version >= CSHARP_8 && whole_struct(decl) {
             found.push(decl.name_span());
-        } else if version >= 8 {
+        } else if version >= CSHARP_8 {
             found.extend(decl.members.iter().filter(|m| member_could_be_readonly(m)).map(|m| child(m.body, "member_name").map_or(m.body.span, |n| n.span)));
         }
     }

@@ -22,6 +22,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of a conditional expression: the test, `?`, the first value, `:` and the second value.
+const CONDITIONAL_PARTS: usize = 5;
+
+/// The children of a binary expression: the left side, the operator and the right side.
+const BINARY_PARTS: usize = 3;
+
 const FUNCTION_KINDS: [&str; 3] = ["anonymousFunction", "arrowFunctionDeclaration", "functionDeclaration"];
 const UNARY: [&str; 5] = ["-", "+", "~", "++", "--"];
 
@@ -62,6 +68,7 @@ impl<'t> Typer<'t> {
     pub fn find_member(&self, receiver: &TsType, name: &str) -> Option<Found> {
         self.members.find(receiver, name)
     }
+
     /// The type of `node`.
     pub fn type_of(&self, node: &'t SyntaxNode) -> TsType {
         if let Some(known) = self.memo.borrow().get(&id(node)) {
@@ -107,7 +114,10 @@ impl<'t> Typer<'t> {
             _ => self.prefix(&first, &found).unwrap_or_else(|| self.infix(node, &found)),
         }
     }
+}
 
+/// Operators and casts.
+impl<'t> Typer<'t> {
     fn infix(&self, node: &'t SyntaxNode, found: &[&'t SyntaxNode]) -> TsType {
         if found[0].kind == IDENTIFIER_NAME {
             return self.leading_cast(found);
@@ -159,15 +169,18 @@ impl<'t> Typer<'t> {
                 if text(target) == "const" { self.type_of(left) } else { self.cast_to(target) }
             }
             "?" => {
-                if found.len() == 5 { join(self.type_of(found[2]), self.type_of(found[4])) } else { TsType::Unknown }
+                if found.len() == CONDITIONAL_PARTS { join(self.type_of(found[2]), self.type_of(found[4])) } else { TsType::Unknown }
             }
             "=" => self.type_of(found[found.len() - 1]),
             "++" | "--" => TsType::named(NUMBER),
-            _ if found.len() == 3 => binary(&operator, self.type_of(left), self.type_of(found[2])),
+            _ if found.len() == BINARY_PARTS => binary(&operator, self.type_of(left), self.type_of(found[2])),
             _ => TsType::Unknown,
         }
     }
+}
 
+/// Members and literals.
+impl<'t> Typer<'t> {
     fn member(&self, found: &[&'t SyntaxNode]) -> TsType {
         let Some(name) = member_name(found) else {
             return TsType::Unknown;

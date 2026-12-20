@@ -6,6 +6,9 @@ use super::model::{Decl, DeclKind, Export, FileDecls, Header, Import, Member, Pa
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// The bytes of a unit that the modified UTF-8 writes in three.
+const THREE_BYTE_WIDTH: usize = 3;
+
 const VERSION: i32 = 1;
 const NAMED: u8 = 0;
 const UNION: u8 = 1;
@@ -92,7 +95,10 @@ impl Out {
         self.len(values.len())?;
         values.iter().try_for_each(|value| write(self, value))
     }
+}
 
+/// Writing declarations.
+impl Out {
     fn decls(&mut self, decls: &[Arc<Decl>]) -> Option<()> {
         self.list(decls, |out, decl| out.decl(decl))
     }
@@ -188,7 +194,7 @@ impl In<'_> {
     }
 
     fn int(&mut self) -> Option<i32> {
-        Some(i32::from_be_bytes(self.take(4)?.try_into().ok()?))
+        Some(i32::from_be_bytes(self.take(size_of::<i32>())?.try_into().ok()?))
     }
 
     fn count(&mut self) -> Option<usize> {
@@ -209,7 +215,7 @@ impl In<'_> {
             let (unit, width) = match first {
                 0..=0x7F => (first, 1),
                 0xC0..=0xDF => ((first & 0x1F) << 6 | u16::from(*bytes.get(index + 1)? & 0x3F), 2),
-                0xE0..=0xEF => ((first & 0x0F) << 12 | u16::from(*bytes.get(index + 1)? & 0x3F) << 6 | u16::from(*bytes.get(index + 2)? & 0x3F), 3),
+                0xE0..=0xEF => ((first & 0x0F) << 12 | u16::from(*bytes.get(index + 1)? & 0x3F) << 6 | u16::from(*bytes.get(index + 2)? & 0x3F), THREE_BYTE_WIDTH),
                 _ => return None,
             };
             units.push(unit);
@@ -224,7 +230,10 @@ impl In<'_> {
         (count <= self.0.len()).then_some(())?;
         (0..count).map(|_| read(self)).collect()
     }
+}
 
+/// Reading declarations.
+impl In<'_> {
     fn decls(&mut self) -> Option<Vec<Arc<Decl>>> {
         self.list(|input| input.decl().map(Arc::new))
     }

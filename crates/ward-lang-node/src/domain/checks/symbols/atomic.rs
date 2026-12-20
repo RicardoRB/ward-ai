@@ -25,6 +25,9 @@ use ward_analysis_api::domain::scope::{BindingKind, NameReference};
 use ward_analysis_engine::domain::check::{ScopeView, first_leaf, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The children of an assignment: the target, the operator and the value.
+const ASSIGNMENT_PARTS: usize = 3;
+
 const TERMINATORS: [&str; 4] = ["returnStatement", "throwStatement", "breakStatement", "continueStatement"];
 
 /// The check; `{value}` of the message is the variable or the object.
@@ -76,7 +79,7 @@ struct Walker<'a> {
 
 fn is_assignment(node: &SyntaxNode) -> bool {
     node.kind == "singleExpression"
-        && node.children.len() == 3
+        && node.children.len() == ASSIGNMENT_PARTS
         && (node.children[1].kind == "'='" || node.children[1].kind == "assignmentOperator")
 }
 
