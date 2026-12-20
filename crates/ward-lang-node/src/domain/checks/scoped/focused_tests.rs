@@ -68,17 +68,24 @@ fn from_test_module(binding: &Binding) -> bool {
 }
 
 /// Whether a reference reaches the runner: no declaration in the file, a global the environment of
-/// the file provides, or an import of a test module.
-fn reaches_runner(resolved: Option<&Binding>) -> bool {
-    resolved.is_none_or(|binding| binding.kind == BindingKind::Builtin || from_test_module(binding))
+/// the file provides, or an import of a test module. The head of a member call (`test.skip`) may
+/// also be imported from a project module, the usual wrapper that re-exports the runner
+/// (`import test from './helpers/test.js'`); a prefixed name (`fit`) imported from a project module
+/// is a function of the project.
+fn reaches_runner(resolved: Option<&Binding>, member_call: bool) -> bool {
+    resolved.is_none_or(|binding| {
+        binding.kind == BindingKind::Builtin
+            || from_test_module(binding)
+            || (member_call && binding.kind == BindingKind::Import)
+    })
 }
 
-fn is_runner_name(scopes: &UnitScopes, callee: &SyntaxNode, name: &str) -> bool {
+fn is_runner_name(scopes: &UnitScopes, callee: &SyntaxNode, name: &str, member_call: bool) -> bool {
     scopes
         .references()
         .iter()
         .find(|reference| reference.name == name && covers(&callee.span, &reference.span))
-        .is_some_and(|reference| reaches_runner(reference.resolved.as_ref()))
+        .is_some_and(|reference| reaches_runner(reference.resolved.as_ref(), member_call))
 }
 
 fn path_is_test(path: &str) -> bool {
@@ -112,7 +119,7 @@ impl ViewedCheck for FocusedTestCheck {
             .filter_map(|visit| {
                 let callee = callee_of(visit.node)?;
                 let name = text(callee);
-                (self.is_marked(&name) && is_runner_name(scopes, callee, head(&name)))
+                (self.is_marked(&name) && is_runner_name(scopes, callee, head(&name), name.contains('.')))
                     .then(|| RuleMatch::at(visit.node.span, self.message.clone()))
             })
             .collect()
