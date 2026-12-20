@@ -23,8 +23,6 @@ fn places(check: &dyn RuleCheck, path: &str, text: &str) -> Vec<(usize, usize)> 
     check.matches(&tree, &unit).iter().filter_map(|found| found.span).map(|span| (span.start_line(), span.start_column())).collect()
 }
 
-
-
 fn found(path: &str, text: &str) -> Vec<(usize, usize)> {
     places(&SwallowedRejectionCheck::new("m".to_owned()), path, text)
 }
@@ -80,8 +78,6 @@ fn the_javascript_tree_is_read_the_same_way() {
     assert_eq!(found("a.js", "p.catch(function (_) { return; });\np.catch(e => e);"), vec![(1, 3)]);
 }
 
-
-
 fn counts_of(path: &str, text: &str, max: usize) -> Vec<String> {
     let (unit, tree) = parsed(path, text);
     MethodLimitCheck::new(max, "{value}/{max}".to_owned()).matches(&tree, &unit).into_iter().map(|found| found.message).collect()
@@ -125,7 +121,6 @@ fn javascript_methods_count_the_same_way() {
     let text = "class A { constructor() {} get x() { return 1; } a() {} b() {} static c() {} #d() {} }";
     assert_eq!(counts_of("a.js", text, 3), vec!["4/3"]);
 }
-
 
 fn flags(text: &str) -> Vec<(usize, usize)> {
     places(&FlagParameterCheck::new("{value}".to_owned()), "a.ts", text)
@@ -186,7 +181,6 @@ fn overloads_setters_and_constructors_are_left_alone() {
     let text = "export class A { constructor(on: boolean) { if (on) { go(); } } set s(on: boolean) { if (on) { go(); } } m(on: boolean): void; m(on: boolean) { if (on) { go(); } } }\nnew A(true); a.s = true; a.m(true);";
     assert!(flags(text).is_empty());
 }
-
 
 fn commented(path: &str, text: &str) -> Vec<(usize, usize)> {
     places(&CommentedOutCodeCheck::new(parse_fragment, "m".to_owned()), path, text)
