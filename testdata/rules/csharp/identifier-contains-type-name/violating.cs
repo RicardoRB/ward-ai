@@ -17,3 +17,22 @@ public interface IWriter
 {
     void Write(int intValue);
 }
+
+public class Conversions
+{
+    public long ToLong() => 0;
+
+    public float AsFloat() => 0;
+
+    public void Add(int GetInt64Value)
+    {
+    }
+
+    public void Set(long longValue)
+    {
+    }
+
+    public void Put(float @float)
+    {
+    }
+}

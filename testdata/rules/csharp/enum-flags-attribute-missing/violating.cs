@@ -16,3 +16,20 @@ public class Holder
         Underline = 1 << 3,
     }
 }
+
+public enum Access
+{
+    None = 0,
+    Read = 1,
+    Write = 2,
+    ReadWrite = 3,
+    Execute = 8,
+}
+
+public enum Shifts
+{
+    A = 1 << 0,
+    B = 1 << 1,
+    C = 1 << 2,
+    D = 1 << 3,
+}
