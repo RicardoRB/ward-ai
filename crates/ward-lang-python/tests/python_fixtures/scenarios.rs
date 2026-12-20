@@ -202,3 +202,62 @@ fn the_assert_rule_takes_time_in_proportion_to_the_statements() {
     let (short, long) = (fastest(&small, 3), fastest(&large, 3));
     assert!(long < short * 10, "1000 asserts took {short:?} and 4000 took {long:?}");
 }
+
+const NEVER_USER: &str = "def pick(kind):\n    if kind == \"a\":\n        value = 1\n    elif kind == \"b\":\n        value = 2\n    else:\n        CALL\n    return value\n";
+const NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
+const PLAIN_HOME: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
+
+fn never_case(imports: &str, call: &str, files: &[(&str, &str)]) -> Vec<String> {
+    let user = format!("{imports}\n\n{}", NEVER_USER.replace("CALL", call));
+    let mut sources = files.to_vec();
+    sources.push(("app.py", &user));
+    project_lines("possibly-used-before-assignment", &sources)
+}
+
+#[test]
+fn a_no_return_function_of_another_file_ends_the_branch() {
+    let home = [("util.py", NEVER_HOME)];
+    assert!(never_case("from util import fail", "fail(\"bad\")", &home).is_empty());
+    assert!(never_case("import util", "util.fail(\"bad\")", &home).is_empty());
+    assert!(never_case("from util import fail as die", "die(\"bad\")", &home).is_empty());
+    let nested = [("pkg/__init__.py", ""), ("pkg/util.py", NEVER_HOME)];
+    assert!(never_case("from pkg.util import fail as die", "die(\"bad\")", &nested).is_empty());
+    assert!(never_case("import pkg.util", "pkg.util.fail(\"bad\")", &nested).is_empty());
+}
+
+#[test]
+fn a_no_return_function_re_exported_by_a_package_ends_the_branch() {
+    let files = [
+        ("pkg/__init__.py", "from .util import fail\n"),
+        ("pkg/util.py", NEVER_HOME),
+    ];
+    assert!(never_case("from pkg import fail", "fail(\"bad\")", &files).is_empty());
+}
+
+#[test]
+fn a_function_of_another_file_that_may_return_keeps_the_finding() {
+    let plain = [("util.py", PLAIN_HOME)];
+    assert_eq!(
+        never_case("from util import fail", "fail(\"bad\")", &plain),
+        vec!["app.py:10"]
+    );
+    let other = [("util.py", NEVER_HOME), ("other.py", PLAIN_HOME)];
+    assert_eq!(
+        never_case("from other import fail", "fail(\"bad\")", &other),
+        vec!["app.py:10"]
+    );
+    let missing = [("util.py", NEVER_HOME)];
+    assert_eq!(
+        never_case("from elsewhere import fail", "fail(\"bad\")", &missing),
+        vec!["app.py:10"]
+    );
+}
+
+#[test]
+fn a_no_return_name_from_the_typing_extensions_module_counts() {
+    let home = [(
+        "util.py",
+        "import typing_extensions as te\n\n\ndef fail(msg) -> te.Never:\n    raise SystemExit(msg)\n",
+    )];
+    assert!(never_case("from util import fail", "fail(\"bad\")", &home).is_empty());
+}
