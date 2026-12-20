@@ -74,7 +74,10 @@ impl<'t> Typer<'t> {
         let binding = self.model.reference(&name.span)?.resolved.as_ref()?;
         self.model.site(&binding.declaration).map(|site| site.node)
     }
+}
 
+/// Constructors and the arguments of calls.
+impl<'t> Typer<'t> {
     /// The `new` that `node` makes.
     pub fn constructed(&self, node: &'t SyntaxNode) -> Option<Call> {
         if let Some(known) = self.constructs.borrow().get(&id(node)) {

@@ -7,6 +7,7 @@ use super::super::syntax::first_identifier;
 use super::Term;
 use crate::domain::syntax::{first_of, parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
+use super::super::{BINARY_PARTS, INDEXED_PARTS};
 
 pub(super) const SINGLE: &str = "singleExpression";
 pub(super) const PROPERTY: &str = "propertyAssignment";
@@ -38,7 +39,7 @@ pub(super) fn name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The object and the name of `a.b` or `a?.b`.
 pub(super) fn member(expression: &SyntaxNode) -> Option<Member<'_>> {
     let inner = parts(expression);
-    if expression.kind != SINGLE || inner.len() != 3 || !MEMBER_OPERATORS.contains(&text(inner[1]).as_str()) {
+    if expression.kind != SINGLE || inner.len() != BINARY_PARTS || !MEMBER_OPERATORS.contains(&text(inner[1]).as_str()) {
         return None;
     }
     Some(Member {
@@ -50,7 +51,7 @@ pub(super) fn member(expression: &SyntaxNode) -> Option<Member<'_>> {
 /// The object of `a[i]`.
 pub(super) fn indexed(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     let inner = parts(expression);
-    (expression.kind == SINGLE && inner.len() == 4 && text(inner[1]) == "[").then(|| inner[0])
+    (expression.kind == SINGLE && inner.len() == INDEXED_PARTS && text(inner[1]) == "[").then(|| inner[0])
 }
 
 /// The callee and the arguments of a call.
@@ -189,7 +190,7 @@ fn unquoted(written: &str) -> &str {
 
 fn property_value(property: &SyntaxNode) -> &SyntaxNode {
     let inner = parts(property);
-    if inner.len() == 3 && text(inner[1]) == ":" { inner[2] } else { property }
+    if inner.len() == BINARY_PARTS && text(inner[1]) == ":" { inner[2] } else { property }
 }
 
 /// Whether a term is an array, an object, a function or a property: a value with parts.

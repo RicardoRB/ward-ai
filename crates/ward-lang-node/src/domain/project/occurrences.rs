@@ -7,6 +7,9 @@
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// How many of the innermost kinds around a token decide its role.
+const ROLE_KINDS: usize = 3;
+
 const IDENTIFIER: &str = "Identifier";
 const LISTS: [&str; 4] = ["importStatement", "importFromBlock", "exportModuleItems", "exportFromBlock"];
 
@@ -75,7 +78,7 @@ fn walk<'t>(node: &'t SyntaxNode, ancestors: &mut Vec<&'t str>, leaves: &mut Vec
 
 /// The role from the kinds around a token, outermost first: the token sits under `identifier`.
 fn role_of(kinds: &[&str]) -> Role {
-    let tail: Vec<&str> = kinds.iter().rev().take(3).copied().collect();
+    let tail: Vec<&str> = kinds.iter().rev().take(ROLE_KINDS).copied().collect();
     let reference = matches!(tail.as_slice(), ["identifier", "identifierName", "singleExpression", ..])
         || matches!(tail.as_slice(), ["identifier", "typeName", ..] | ["identifier", "namespaceName", "typeName"])
         || matches!(tail.as_slice(), ["identifier", "singleExpression", ..]);

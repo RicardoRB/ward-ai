@@ -86,7 +86,10 @@ impl UnsafeOptionalChainingCheck {
             self.binary(children)
         }
     }
+}
 
+/// The contexts that use the result of an optional chain.
+impl UnsafeOptionalChainingCheck {
     fn unary<'t>(&self, children: &'t [SyntaxNode]) -> (Vec<&'t SyntaxNode>, &str) {
         let op = leaf_text(&children[0]);
         if self.disallow_arithmetic && (op == "-" || op == "+") {

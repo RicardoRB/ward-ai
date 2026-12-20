@@ -6,6 +6,11 @@ use super::support::NESTED_BODIES;
 use crate::domain::syntax::{all_of, first_of, parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of an `if` statement without `else`, and where its two branches sit.
+const IF_WITHOUT_ELSE_PARTS: usize = 5;
+const THEN_AT: usize = 4;
+const ELSE_AT: usize = 6;
+
 const STATEMENT: &str = "statement";
 const BREAK: &str = "breakStatement";
 const TRY: &str = "tryStatement";
@@ -61,8 +66,8 @@ fn statement_completes(statement: &SyntaxNode) -> bool {
 
 /// An `if` completes when it has no `else`, or when either branch does.
 fn if_completes(inner: &[&SyntaxNode]) -> bool {
-    let branches = [inner.get(4), inner.get(6)];
-    inner.len() <= 5
+    let branches = [inner.get(THEN_AT), inner.get(ELSE_AT)];
+    inner.len() <= IF_WITHOUT_ELSE_PARTS
         || branches
             .iter()
             .flatten()

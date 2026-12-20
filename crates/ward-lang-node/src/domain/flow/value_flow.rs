@@ -8,6 +8,7 @@ use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
+use super::BINARY_PARTS;
 
 /// The compound assignments whose result is a number.
 const NUMERIC_ASSIGNMENTS: [&str; 11] = [
@@ -191,7 +192,7 @@ fn read_at(
 fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assigned<'t>> {
     let inner = parts(statement);
     if statement.kind == "variableDeclaration"
-        && inner.len() >= 3
+        && inner.len() >= BINARY_PARTS
         && text(inner[0]) == name
         && text(inner[inner.len() - 2]) == "="
     {
@@ -201,7 +202,7 @@ fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assig
         });
     }
     if statement.kind == "singleExpression"
-        && inner.len() == 3
+        && inner.len() == BINARY_PARTS
         && text(inner[0]) == name
         && inner[0].span.start_offset() == at.start_offset()
     {

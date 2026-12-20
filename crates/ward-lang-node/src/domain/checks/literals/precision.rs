@@ -6,6 +6,14 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// A power of two below one is a power of five over a power of ten: 2^-n = 5^n / 10^n.
+const FIVE_FACTOR: u64 = 5;
+
+/// The bits that one digit of a binary, octal or hexadecimal literal holds.
+const BINARY_BITS_PER_DIGIT: u32 = 1;
+const OCTAL_BITS_PER_DIGIT: u32 = 3;
+const HEX_BITS_PER_DIGIT: u32 = 4;
+
 /// The kinds of the numeric literal tokens.
 pub(super) const NUMBERS: [&str; 5] = [
     "DecimalLiteral",
@@ -217,7 +225,7 @@ fn exact(value: f64) -> (String, i64) {
         natural.multiply_power(2, power);
         return (natural.decimal(), 0);
     }
-    natural.multiply_power(5, power);
+    natural.multiply_power(FIVE_FACTOR, power);
     (natural.decimal(), i64::from(power))
 }
 
@@ -225,11 +233,11 @@ fn exact(value: f64) -> (String, i64) {
 fn other_base_loses(raw: &str) -> bool {
     let upper = raw.to_uppercase();
     let bits_per_digit = if upper.starts_with("0B") {
-        1
+        BINARY_BITS_PER_DIGIT
     } else if upper.starts_with("0X") {
-        4
+        HEX_BITS_PER_DIGIT
     } else {
-        3
+        OCTAL_BITS_PER_DIGIT
     };
     let digits = if is_prefixed(raw) {
         &upper[PREFIX_LENGTH..]
