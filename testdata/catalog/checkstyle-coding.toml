@@ -237,7 +237,7 @@ checkstyle = ["NestedForDepth"]
 
 [[rule]]
 name = "nested-if-depth"
-ids = { java = "ward:java/nested-if-depth" }
+ids = { java = "ward:java/nested-if-depth", csharp = "ward:csharp/nesting-depth" }
 checkstyle = ["NestedIfDepth"]
 
 [[rule]]
