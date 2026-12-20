@@ -181,8 +181,8 @@ impl<'g> NodeSafeValues<'g> {
         IDENTIFIER.is_whole_match(&text(value))
             && (self.is_numeric_name(value)
                 || self
-                    .flow
-                        .all_assigned(value, visiting, depth, &test, self.mode == SafeMode::Markup))
+                .flow
+                .all_assigned(value, visiting, depth, &test, self.mode == SafeMode::Markup))
     }
 
     fn two_parts(&self, inner: &[&SyntaxNode], visiting: &mut Visiting, depth: usize) -> bool {
