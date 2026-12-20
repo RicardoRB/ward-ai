@@ -41729,6 +41729,25 @@
         }
       }
     },
+    "ward:javascript/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/complexity": {
       "type": "object",
       "additionalProperties": false,
@@ -50861,6 +50880,25 @@
         }
       }
     },
+    "ward:javascript/swallowed-rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/symbol-description": {
       "type": "object",
       "additionalProperties": false,
@@ -50960,6 +50998,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-methods": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -66885,6 +66946,44 @@
         }
       }
     },
+    "ward:python/empty-else-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/empty-if-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/empty-method-without-abstract-decorator": {
       "type": "object",
       "additionalProperties": false,
@@ -78862,6 +78961,25 @@
       }
     },
     "ward:python/suspicious-xmlrpc-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/swallowed-exception": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -112222,6 +112340,25 @@
         }
       }
     },
+    "ward:typescript/boolean-flag-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/boolean-flag-parameters": {
       "type": "object",
       "additionalProperties": false,
@@ -112473,6 +112610,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:typescript/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -124450,6 +124606,25 @@
         }
       }
     },
+    "ward:typescript/swallowed-rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/switch-exhaustiveness-check": {
       "type": "object",
       "additionalProperties": false,
@@ -124568,6 +124743,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:typescript/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-methods": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -129467,6 +129665,7 @@
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
               "javascript.command-injection",
+              "javascript.commented-out-code",
               "javascript.complexity",
               "javascript.consistent-return",
               "javascript.consistent-this",
@@ -129924,11 +130123,13 @@
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.swallowed-exception",
+              "javascript.swallowed-rejection",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
+              "javascript.too-many-methods",
               "javascript.trailing-comment",
               "javascript.type-name",
               "javascript.unauthenticated-cbc",
@@ -130733,6 +130934,8 @@
               "python.empty-comment",
               "python.empty-docstring",
               "python.empty-docstring-section",
+              "python.empty-else-block",
+              "python.empty-if-block",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -131357,6 +131560,7 @@
               "python.suspicious-xml-sax-usage",
               "python.suspicious-xmlc-element-tree-usage",
               "python.suspicious-xmlrpc-import",
+              "python.swallowed-exception",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -133048,6 +133252,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameter",
               "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
@@ -133061,6 +133266,7 @@
               "typescript.cleartext-transport",
               "typescript.cleartext-url",
               "typescript.command-injection",
+              "typescript.commented-out-code",
               "typescript.complexity",
               "typescript.component-class-suffix",
               "typescript.component-max-inline-declarations",
@@ -133660,12 +133866,14 @@
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
               "typescript.swallowed-exception",
+              "typescript.swallowed-rejection",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
               "typescript.template-injection",
               "typescript.tls-verification-disabled",
               "typescript.todo-comment",
+              "typescript.too-many-methods",
               "typescript.trailing-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
@@ -135932,6 +136140,7 @@
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
               "javascript.command-injection",
+              "javascript.commented-out-code",
               "javascript.complexity",
               "javascript.consistent-return",
               "javascript.consistent-this",
@@ -136389,11 +136598,13 @@
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.swallowed-exception",
+              "javascript.swallowed-rejection",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
+              "javascript.too-many-methods",
               "javascript.trailing-comment",
               "javascript.type-name",
               "javascript.unauthenticated-cbc",
@@ -137198,6 +137409,8 @@
               "python.empty-comment",
               "python.empty-docstring",
               "python.empty-docstring-section",
+              "python.empty-else-block",
+              "python.empty-if-block",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -137822,6 +138035,7 @@
               "python.suspicious-xml-sax-usage",
               "python.suspicious-xmlc-element-tree-usage",
               "python.suspicious-xmlrpc-import",
+              "python.swallowed-exception",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -139513,6 +139727,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameter",
               "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
@@ -139526,6 +139741,7 @@
               "typescript.cleartext-transport",
               "typescript.cleartext-url",
               "typescript.command-injection",
+              "typescript.commented-out-code",
               "typescript.complexity",
               "typescript.component-class-suffix",
               "typescript.component-max-inline-declarations",
@@ -140125,12 +140341,14 @@
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
               "typescript.swallowed-exception",
+              "typescript.swallowed-rejection",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
               "typescript.template-injection",
               "typescript.tls-verification-disabled",
               "typescript.todo-comment",
+              "typescript.too-many-methods",
               "typescript.trailing-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
@@ -146733,6 +146951,9 @@
             "command-injection": {
               "$ref": "#/$defs/ward:javascript~1command-injection"
             },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:javascript~1commented-out-code"
+            },
             "complexity": {
               "$ref": "#/$defs/ward:javascript~1complexity"
             },
@@ -148104,6 +148325,9 @@
             "swallowed-exception": {
               "$ref": "#/$defs/ward:javascript~1swallowed-exception"
             },
+            "swallowed-rejection": {
+              "$ref": "#/$defs/ward:javascript~1swallowed-rejection"
+            },
             "symbol-description": {
               "$ref": "#/$defs/ward:javascript~1symbol-description"
             },
@@ -148118,6 +148342,9 @@
             },
             "todo-comment": {
               "$ref": "#/$defs/ward:javascript~1todo-comment"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:javascript~1too-many-methods"
             },
             "trailing-comment": {
               "$ref": "#/$defs/ward:javascript~1trailing-comment"
@@ -150549,6 +150776,12 @@
             "empty-docstring-section": {
               "$ref": "#/$defs/ward:python~1empty-docstring-section"
             },
+            "empty-else-block": {
+              "$ref": "#/$defs/ward:python~1empty-else-block"
+            },
+            "empty-if-block": {
+              "$ref": "#/$defs/ward:python~1empty-if-block"
+            },
             "empty-method-without-abstract-decorator": {
               "$ref": "#/$defs/ward:python~1empty-method-without-abstract-decorator"
             },
@@ -152420,6 +152653,9 @@
             },
             "suspicious-xmlrpc-import": {
               "$ref": "#/$defs/ward:python~1suspicious-xmlrpc-import"
+            },
+            "swallowed-exception": {
+              "$ref": "#/$defs/ward:python~1swallowed-exception"
             },
             "sys-exit-alias": {
               "$ref": "#/$defs/ward:python~1sys-exit-alias"
@@ -157518,6 +157754,9 @@
             "boolean-expression-complexity": {
               "$ref": "#/$defs/ward:typescript~1boolean-expression-complexity"
             },
+            "boolean-flag-parameter": {
+              "$ref": "#/$defs/ward:typescript~1boolean-flag-parameter"
+            },
             "boolean-flag-parameters": {
               "$ref": "#/$defs/ward:typescript~1boolean-flag-parameters"
             },
@@ -157556,6 +157795,9 @@
             },
             "command-injection": {
               "$ref": "#/$defs/ward:typescript~1command-injection"
+            },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:typescript~1commented-out-code"
             },
             "complexity": {
               "$ref": "#/$defs/ward:typescript~1complexity"
@@ -159354,6 +159596,9 @@
             "swallowed-exception": {
               "$ref": "#/$defs/ward:typescript~1swallowed-exception"
             },
+            "swallowed-rejection": {
+              "$ref": "#/$defs/ward:typescript~1swallowed-rejection"
+            },
             "switch-exhaustiveness-check": {
               "$ref": "#/$defs/ward:typescript~1switch-exhaustiveness-check"
             },
@@ -159371,6 +159616,9 @@
             },
             "todo-comment": {
               "$ref": "#/$defs/ward:typescript~1todo-comment"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:typescript~1too-many-methods"
             },
             "trailing-comment": {
               "$ref": "#/$defs/ward:typescript~1trailing-comment"
