@@ -89,6 +89,7 @@ fn flags(destructured: bool) -> BTreeSet<BindingFlag> {
     if destructured { BTreeSet::from([BindingFlag::Destructured]) } else { BTreeSet::new() }
 }
 
+/// Walking the tree and keeping the stack of scopes.
 impl Walk {
     fn visit(&mut self, node: &SyntaxNode) {
         let kind = node.kind.as_str();
@@ -168,7 +169,10 @@ impl Walk {
         self.generic(node);
         self.close();
     }
+}
 
+/// Declaring and reading the names each construct introduces.
+impl Walk {
     fn declare(&mut self, name: &SyntaxNode, kind: BindingKind, written: bool, destructured: bool) {
         let value = text(name);
         self.builder.declare(&value, kind, name.span, flags(destructured));
