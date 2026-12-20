@@ -10,6 +10,10 @@ use crate::domain::syntax::{child, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 
+/// The arguments of a stream call with an array: the array, the offset and the count, and one more.
+const MIN_ARRAY_CALL_ARGS: usize = 3;
+const MAX_ARRAY_CALL_ARGS: usize = 4;
+
 pub(super) const KINDS: &[&str] = &["primary_expression", "argument_value", "class_declaration"];
 const STREAMS: [&str; 3] = ["System.IO.Stream", "System.IO.MemoryStream", "System.IO.FileStream"];
 /// The memory overloads exist from this release of .NET on.
@@ -33,7 +37,7 @@ fn is_byte_array(ty: &TypeRef) -> bool {
 fn array_calls(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     member_calls(root)
         .into_iter()
-        .filter(|c| PAIRS.iter().any(|(name, _)| c.name == *name) && (3..=4).contains(&c.args.len()))
+        .filter(|c| PAIRS.iter().any(|(name, _)| c.name == *name) && (MIN_ARRAY_CALL_ARGS..=MAX_ARRAY_CALL_ARGS).contains(&c.args.len()))
         .filter(|c| type_of(types, c.receiver).is_some_and(|t| t.array_depth == 0 && STREAMS.contains(&t.name.as_str())))
         .filter(|c| type_of(types, c.args[0]).is_some_and(is_byte_array))
         .map(|c| c.node.span)

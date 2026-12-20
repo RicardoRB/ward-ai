@@ -8,10 +8,13 @@
 
 use super::collection_expression::declared_initializers;
 use super::library::{as_call, core, type_of};
-use super::project::lang_major;
+use super::project::{CSHARP_12, lang_major};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+
+/// The children of `new T()`: `new`, the type, and the empty argument list.
+const EMPTY_CREATION_PARTS: usize = 4;
 
 pub(super) const KINDS: &[&str] = &["type_", "primary_expression"];
 
@@ -21,7 +24,7 @@ const EMPTY_NEW: [&str; 2] = ["System.Collections.Generic.List", "System.Collect
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) >= Some(12) {
+    if lang_major(types) >= Some(CSHARP_12) {
         visit(root, types, &mut found);
     }
     found
@@ -52,6 +55,6 @@ fn immutable_create(value: &SyntaxNode, declared: &TypeRef) -> bool {
 }
 
 fn empty_new(value: &SyntaxNode, declared: &TypeRef, types: &UnitTypeFacts) -> bool {
-    let plain = value.kind == "object_creation_expression" && value.children.len() == 4 && text(value).ends_with("()");
+    let plain = value.kind == "object_creation_expression" && value.children.len() == EMPTY_CREATION_PARTS && text(value).ends_with("()");
     plain && EMPTY_NEW.contains(&declared.name.as_str()) && type_of(types, value).is_some_and(|made| made == declared)
 }

@@ -10,6 +10,10 @@ use crate::domain::syntax::{child, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// How many values `HashCode.Combine` takes.
+const MIN_COMBINED: usize = 2;
+const MAX_COMBINED: usize = 8;
+
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
@@ -34,7 +38,7 @@ fn combined(method: &SyntaxNode) -> bool {
         [block] if block.kind == "block" => block_leaves(block),
         _ => None,
     };
-    count.is_some_and(|n| (2..=8).contains(&n))
+    count.is_some_and(|n| (MIN_COMBINED..=MAX_COMBINED).contains(&n))
 }
 
 /// `return <mix>;` alone, or `var h = <int>; h = <mix with h>; ...; return h;`.

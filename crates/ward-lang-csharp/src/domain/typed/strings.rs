@@ -9,6 +9,9 @@ use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// The most operands of a concatenation that a call to `Concat` can replace.
+const MAX_CONCAT_OPERANDS: usize = 4;
+
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const STRING: &str = "System.String";
 const BUILDER: &str = "System.Text.StringBuilder";
@@ -49,7 +52,7 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
         }
     } else if is_plus(node) {
         let operands = operands(node);
-        if operands.len() <= 4 && concatenates_substring(&operands, types) {
+        if operands.len() <= MAX_CONCAT_OPERANDS && concatenates_substring(&operands, types) {
             found.push(node.span);
         }
         return operands.iter().for_each(|o| visit(o, types, found));
@@ -58,7 +61,7 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 }
 
 fn is_string_concat(call: &MemberCall<'_>) -> bool {
-    call.name == "Concat" && matches!(text(call.receiver).as_str(), "string" | "String" | "System.String") && (2..=4).contains(&call.args.len())
+    call.name == "Concat" && matches!(text(call.receiver).as_str(), "string" | "String" | "System.String") && (2..=MAX_CONCAT_OPERANDS).contains(&call.args.len())
 }
 
 fn is_plus(node: &SyntaxNode) -> bool {

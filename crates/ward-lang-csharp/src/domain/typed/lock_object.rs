@@ -3,7 +3,7 @@
 //! version and every target framework have `System.Threading.Lock` (C# 13, .NET 9). A field the
 //! file mentions any other way, in a partial type, or an unknown version gives no finding.
 
-use super::project::{lang_major, runtime_at_least};
+use super::project::{CSHARP_13, NET_9, lang_major, runtime_at_least};
 use super::tree::type_declarations;
 use super::unused_field::{count, partial_or_laid_out};
 use crate::domain::syntax::{child, children, text};
@@ -14,7 +14,7 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if lang_major(types) < Some(13) || !runtime_at_least(types, 9) {
+    if lang_major(types) < Some(CSHARP_13) || !runtime_at_least(types, NET_9) {
         return Vec::new();
     }
     let mut names: HashMap<String, usize> = HashMap::new();

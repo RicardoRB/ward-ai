@@ -4,6 +4,7 @@
 //! project that targets .NET 7 or later, where those operators exist. The call must resolve to
 //! the library method and give two vectors. `Multiply` is left out: the integer forms widen.
 
+use super::project::NET_7;
 use super::framework::targets_net;
 use super::library::{FACT_KINDS, call_of, member_calls, type_of};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -20,7 +21,7 @@ const CLASSES: [&str; 5] = [
 const OPERATIONS: [&str; 6] = ["Add", "Subtract", "And", "Or", "Xor", "Divide"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if !targets_net(types, 7) {
+    if !targets_net(types, NET_7) {
         return Vec::new();
     }
     member_calls(root)
