@@ -3,3 +3,14 @@ class A:
         return 1
 
     x = 2
+
+
+class Reading(Base):
+    @declared_attr
+    def level(cls):
+        return Column(Integer)
+
+    level = Column(Integer)
+
+    def reset(self):
+        self.level = 0
