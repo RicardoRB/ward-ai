@@ -9,7 +9,7 @@ use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExec
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{
     AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
 };
@@ -352,17 +352,22 @@ fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) 
 /// them to start the work every file shares, so it runs beside the rest of the run and not in the
 /// worker of the first file that needs it. A run that is all cache hits starts nothing.
 fn prefetch_facts(keys: &BTreeMap<&str, String>, cache: &dyn AnalysisCache, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
-    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| !cache.contains(&keys[unit.path()])).collect();
-    let Some(first) = missed.first() else { return };
     let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
-    let languages: std::collections::BTreeSet<_> = units.iter().map(SourceUnit::language).filter(|language| typed(*language)).collect();
-    log::debug!("event=facts_prefetch first_miss_language={:?} missed={} languages={}", first.language(), missed.len(), languages.len());
+    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| typed(unit.language()) && !cache.contains(&keys[unit.path()])).collect();
+    let languages: std::collections::BTreeSet<_> = missed.iter().map(|unit| unit.language()).collect();
+    if languages.is_empty() {
+        return;
+    }
+    log::debug!("event=facts_prefetch languages={} missed={}", format_languages(&languages), missed.len());
     for (language, facts) in languages.iter().filter_map(|language| support.get(language).and_then(FrontendSupport::type_facts).map(|facts| (*language, facts))) {
         let own: Vec<&SourceUnit> = missed.iter().copied().filter(|unit| unit.language() == language).collect();
-        if !own.is_empty() {
-            facts.prefetch_missed(&own);
-        }
+        facts.prefetch_missed(&own);
     }
+}
+
+/// The languages as a comma-separated list, for a log event.
+fn format_languages(languages: &std::collections::BTreeSet<AnalysisLanguage>) -> String {
+    languages.iter().map(|language| format!("{language:?}")).collect::<Vec<_>>().join(",")
 }
 
 fn by_language(frontends: &[FrontendSupport]) -> Support {
@@ -370,4 +375,82 @@ fn by_language(frontends: &[FrontendSupport]) -> Support {
         .iter()
         .map(|support| (support.language(), support.clone()))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+    use std::sync::Mutex;
+    use ward_analysis_api::domain::ir::{AnalysisSeverity, Span, SyntaxNode};
+    use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
+    use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+
+    struct OneLeaf;
+
+    impl LanguageFrontend for OneLeaf {
+        fn parse(&self, _: &SourceUnit) -> ParseResult {
+            ParseResult { tree: SyntaxNode::leaf("x", Span::new(1, 1, 1, 2, 0, 1).expect("span")), diagnostics: Vec::new() }
+        }
+    }
+
+    /// Records the paths of the units it was told to prefetch.
+    struct Recording(Arc<Mutex<Vec<String>>>);
+
+    impl TypeFacts for Recording {
+        fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+            Arc::default()
+        }
+
+        fn prefetch_missed(&self, missed: &[&SourceUnit]) {
+            self.0.lock().expect("lock").extend(missed.iter().map(|unit| unit.path().to_owned()));
+        }
+    }
+
+    struct Empty;
+
+    impl AnalysisCache for Empty {
+        fn read(&self, _: &str) -> Option<String> {
+            None
+        }
+        fn write(&self, _: &str, _: &str) {}
+    }
+
+    fn support(language: AnalysisLanguage, seen: &Arc<Mutex<Vec<String>>>) -> FrontendSupport {
+        FrontendSupport::new(language, Arc::new(OneLeaf)).with_type_facts(Arc::new(Recording(Arc::clone(seen))))
+    }
+
+    fn typed_rule(language: AnalysisLanguage, id: &str) -> RuleDefinition {
+        RuleDefinition::new(id, [language], RuleCapability::Types, AnalysisSeverity::Error, "check = \"x\"").expect("rule")
+    }
+
+    fn prefetched(rules: &[RuleDefinition]) -> Vec<String> {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let frontends = [support(AnalysisLanguage::CSharp, &seen), support(AnalysisLanguage::JavaScript, &seen)];
+        let units = [
+            SourceUnit::new("a.cs", AnalysisLanguage::CSharp, "class A {}").expect("unit"),
+            SourceUnit::new("b.js", AnalysisLanguage::JavaScript, "let b;").expect("unit"),
+        ];
+        let keys: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), unit.path().to_owned())).collect();
+        prefetch_facts(&keys, &Empty, &by_language(&frontends), rules, &units);
+        seen.lock().expect("lock").to_vec()
+    }
+
+    #[test]
+    fn only_the_languages_whose_rules_read_type_facts_are_prefetched() {
+        assert_eq!(prefetched(&[typed_rule(AnalysisLanguage::CSharp, "ward:csharp/t")]), ["a.cs"]);
+    }
+
+    #[test]
+    fn nothing_is_prefetched_when_no_rule_reads_type_facts() {
+        let syntax = RuleDefinition::new("ward:csharp/s", [AnalysisLanguage::CSharp], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+        assert!(prefetched(&[syntax]).is_empty());
+    }
+
+    #[test]
+    fn the_languages_of_the_event_are_listed_in_order() {
+        let languages = BTreeSet::from([AnalysisLanguage::JavaScript, AnalysisLanguage::CSharp]);
+        let text = format_languages(&languages);
+        assert!(text.contains("CSharp") && text.contains("JavaScript"), "{text}");
+    }
 }

@@ -626,3 +626,16 @@ fn a_file_sees_the_properties_of_the_project_that_builds_it_and_the_digest_follo
     assert_eq!(ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["tools/T.cs"]), None, "a file outside every project has none");
     assert_ne!(digest_of(&enabled.facts), digest_of(&build("disable").facts));
 }
+
+#[test]
+fn the_facts_count_what_the_project_declares_and_know_nothing_before_it() {
+    assert_eq!(CSharpTypeFacts::new().holds(), None);
+    let held = project(&[
+        ("A.cs", "namespace N { partial class A { } class B : Missing { } }"),
+        ("B.cs", "namespace N { partial class A { } interface I { } }"),
+    ])
+    .facts
+    .holds()
+    .expect("the facts know the project");
+    assert_eq!((held.files, held.types, held.parts, held.unresolved_bases), (2, 3, 4, 1));
+}

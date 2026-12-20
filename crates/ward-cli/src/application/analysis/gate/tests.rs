@@ -526,3 +526,44 @@ fn a_language_gets_its_type_facts_only_when_a_rule_reads_its_types() {
     let asked = typed_by_rules(&typed, &[rule(RuleCapability::Types, AnalysisLanguage::CSharp), rule(RuleCapability::Syntax, AnalysisLanguage::Python)]);
     assert_eq!(asked.iter().map(|(language, _)| *language).collect::<Vec<_>>(), vec![AnalysisLanguage::CSharp]);
 }
+
+struct CountingAdapters(Arc<std::sync::atomic::AtomicUsize>, AnalysisLanguage);
+
+impl crate::application::analysis::TypeFactsAdapters for CountingAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        match self.1 {
+            AnalysisLanguage::CSharp => &[AnalysisLanguage::CSharp],
+            _ => &[AnalysisLanguage::Python],
+        }
+    }
+
+    fn for_project(&self, _: &Path) -> Vec<LanguageTypeFacts> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        vec![(self.1, Arc::new(NoFacts))]
+    }
+}
+
+#[test]
+fn the_type_facts_of_a_language_are_built_only_when_a_rule_reads_its_types() {
+    let (csharp_built, python_built) = (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
+    let toolkit = Rc::new(RuleToolkit {
+        engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(CheckRegistry::empty()))),
+        frontends: Vec::<FrontendSupport>::new(),
+        catalog: Vec::new(),
+        catalog_errors: Vec::new(),
+        dependencies: Vec::new(),
+        type_facts: vec![Box::new(CountingAdapters(Arc::clone(&csharp_built), AnalysisLanguage::CSharp)), Box::new(CountingAdapters(Arc::clone(&python_built), AnalysisLanguage::Python))],
+        caches: Box::new(NoCaches),
+        version: "test".to_owned(),
+        targets: Box::new(NoTargets),
+    });
+    let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let gate = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit, files);
+    let typed = RuleDefinition::new("ward:csharp/t", [AnalysisLanguage::CSharp], RuleCapability::Types, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+    let syntax = RuleDefinition::new("ward:python/s", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+    assert!(gate.type_facts(Path::new("/p"), std::slice::from_ref(&syntax)).expect("facts").is_empty());
+    assert_eq!((csharp_built.load(std::sync::atomic::Ordering::SeqCst), python_built.load(std::sync::atomic::Ordering::SeqCst)), (0, 0));
+    let built = gate.type_facts(Path::new("/p"), &[typed, syntax]).expect("facts");
+    assert_eq!(built.iter().map(|(language, _)| *language).collect::<Vec<_>>(), vec![AnalysisLanguage::CSharp]);
+    assert_eq!((csharp_built.load(std::sync::atomic::Ordering::SeqCst), python_built.load(std::sync::atomic::Ordering::SeqCst)), (1, 0));
+}

@@ -157,3 +157,13 @@ fn the_key_of_a_file_is_empty_for_another_language_and_without_a_project() {
     assert_ne!(facts.unit_digest(&lib), "");
     assert_eq!(facts.unit_digest(&SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")), "");
 }
+
+#[test]
+fn a_project_without_rust_files_has_no_digest_and_reads_no_declarations() {
+    let cache = Arc::new(Kept::default());
+    let python = SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit");
+    let context = ProjectContext::new(vec![python], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
+    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    assert_eq!(facts.project_digest(), "");
+    assert!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
+}
