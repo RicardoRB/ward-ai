@@ -67,6 +67,7 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("global-suppress-message-invalid", super::typed::invalid_global_suppression),
     ("explicit-tuple-name", super::typed::explicit_name),
     ("deconstructed-variable-declaration", super::typed::deconstructed),
+    ("cancellation-token-not-last", super::typed::cancellation_token_not_last),
     ("private-field-never-used", super::typed::private_field_never_used),
     ("serialization-attribute-missing", super::typed::serializable_interface_without_attribute),
     ("excessive-class-coupling", super::typed::excessive_coupling),
