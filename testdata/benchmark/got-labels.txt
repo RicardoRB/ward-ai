@@ -27,6 +27,7 @@ ward:javascript/magic-number | documentation/examples/gh-got.js:12 | tp | a numb
 ward:javascript/magic-number | documentation/examples/pagination.js:4 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:javascript/max-classes-per-file | documentation/examples/uppercase-headers.js:1 | tp | the file declares two classes, WrappedAgent and TransformHeadersAgent, limit is one
 ward:javascript/multiline-comment-leading-asterisk-presence | documentation/examples/advanced-creation.js:7 | tp | the lines of the block comment have no leading asterisk
+ward:javascript/mutable-module-state | documentation/examples/h2c.js:4 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:111 | tp | the array literal ends with a trailing comma
 ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:22 | tp | the array literal ends with a trailing comma
 ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:33 | tp | the array literal ends with a trailing comma
@@ -193,6 +194,26 @@ ward:typescript/declaration-order | source/core/utils/http2-client.ts:595 | tp |
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:596 | tp | the member stands out of the order of fields, constructors and methods
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:597 | tp | the member stands out of the order of fields, constructors and methods
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:600 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/double-type-assertion | benchmark/index.ts:144 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | source/core/utils/http2-client.ts:1513 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | source/core/utils/http2-client.ts:1535 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | source/core/utils/weakable-map.ts:18 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/cache.ts:537 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/cache.ts:578 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/dns-cache.ts:1928 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/helpers/create-https-test-server.ts:90 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/http.ts:314 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:1292 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:1653 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:1821 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:1905 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:2013 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/https.ts:2095 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/normalize-arguments.ts:984 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/stream.ts:242 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/stream.ts:289 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/stream.ts:331 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | test/stream.ts:346 | tp | the value is asserted to unknown and then to another type, which switches the type check off
 ward:typescript/empty-catch-block | source/core/index.ts:1748 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1753 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1873 | tp | the catch block is empty
@@ -482,19 +503,6 @@ ward:typescript/javadoc-leading-asterisk-align | test/abort.ts:841 | tp | closin
 ward:typescript/javadoc-leading-asterisk-align | test/diagnostics-channel.ts:809 | tp | closing */ of the captureAllDiagnostics doc sits at the slash column
 ward:typescript/javadoc-leading-asterisk-align | test/helpers/test.ts:83 | tp | closing */ of the runTest doc sits at the slash column
 ward:typescript/javadoc-leading-asterisk-align | test/helpers/throws.ts:8 | tp | closing */ of the throws helper doc sits at the slash column
-ward:typescript/javadoc-method | source/core/options.ts:1144 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
-ward:typescript/javadoc-method | source/core/options.ts:920 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
-ward:typescript/javadoc-method | source/core/options.ts:935 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
-ward:typescript/javadoc-method | source/core/options.ts:954 | tp | assertPlainObject takes two parameters and returns void, but the doc has no @param tags
-ward:typescript/javadoc-method | source/core/utils/is-unix-socket-url.ts:5 | tp | getUnixSocketPath(url) returns a value but the doc has no @param or @returns tag
-ward:typescript/javadoc-method | test/diagnostics-channel.ts:807 | tp | captureAllDiagnostics has parameters and a return type, the doc lists neither
-ward:typescript/javadoc-method | test/helpers/closed.ts:1 | tp | closed(emitter) returns a Promise but its doc has no @param or @returns
-ward:typescript/javadoc-method | test/helpers/error-matching.ts:3 | tp | errorMatching has two parameters and a result, none documented with tags
-ward:typescript/javadoc-method | test/helpers/test.ts:109 | tp | failingTest overloads take title, macro and body but the doc has no @param tags
-ward:typescript/javadoc-method | test/helpers/test.ts:77 | tp | runTest has parameters (title, macro, body) with no @param tags in its doc
-ward:typescript/javadoc-method | test/helpers/test.ts:85 | tp | the second runTest overload documents its arguments in prose only, no @param tags
-ward:typescript/javadoc-method | test/helpers/test.ts:96 | tp | runTestSkipping has parameters and no @param tags
-ward:typescript/javadoc-method | test/helpers/throws.ts:3 | tp | throws(block, expectation) returns the error but has no @param or @returns tags
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:15 | tp | the lines of the documentation comment have no leading asterisk
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:39 | tp | the lines of the documentation comment have no leading asterisk
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:46 | tp | the lines of the documentation comment have no leading asterisk
@@ -611,6 +619,26 @@ ward:typescript/line-length | test/redirects.ts:4113 | tp | test declaration lin
 ward:typescript/line-length | test/redirects.ts:4214 | tp | RFC comment line is 125 characters
 ward:typescript/line-length | test/redirects.ts:4648 | tp | followRedirect test declaration is 130 characters
 ward:typescript/line-length | test/response-parse.ts:78 | tp | template-literal test title line is 136 characters
+ward:typescript/lint-disable-comment | source/core/index.ts:1193 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/core/index.ts:1886 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/core/index.ts:2463 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/core/index.ts:891 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/core/options.ts:2791 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/core/parse-link-header.ts:53 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | source/create.ts:238 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/diagnostics-channel.ts:136 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/headers.ts:485 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/helpers/rejects.ts:32 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/helpers/with-server.ts:70 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:1911 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:1950 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:2071 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:3166 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:358 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:3901 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/https.ts:478 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/response-parse.ts:662 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | test/timeout.ts:1069 | tp | the comment is a lint-tool directive that turns a rule off
 ward:typescript/local-final-variable-name | source/core/index.ts:2877 | tp | a local constant named in upper case or PascalCase
 ward:typescript/local-final-variable-name | test/error.ts:504 | tp | a local constant named in upper case or PascalCase
 ward:typescript/local-final-variable-name | test/helpers/test.ts:120 | tp | a local constant named in upper case or PascalCase
@@ -736,6 +764,11 @@ ward:typescript/multiple-string-literals | test/redirects.ts:643 | tp | the same
 ward:typescript/multiple-string-literals | test/response-parse.ts:35 | tp | the same string literal appears more often than the limit in the file
 ward:typescript/multiple-string-literals | test/retry.ts:144 | tp | the same string literal appears more often than the limit in the file
 ward:typescript/multiple-string-literals | test/retry.ts:2465 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/mutable-module-state | benchmark/index.ts:79 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | source/core/options.ts:1233 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | source/core/utils/http2-client.ts:98 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | test/cache.ts:18 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | test/gzip.ts:15 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:typescript/n-path-complexity | source/core/index.ts:1088 | tp | the function has more acyclic execution paths than the limit
 ward:typescript/n-path-complexity | source/core/index.ts:1155 | tp | the function has more acyclic execution paths than the limit
 ward:typescript/n-path-complexity | source/core/index.ts:2548 | tp | the function has more acyclic execution paths than the limit
@@ -1458,6 +1491,9 @@ ward:typescript/sort-keys | test/redirects.ts:4843 | tp | the key stands before 
 ward:typescript/sort-keys | test/retry.ts:2351 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/retry.ts:791 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/stream.ts:1665 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/swallowed-exception | source/core/options.ts:1003 | tp | the catch drops the error and returns a fallback value that a normal result can also be
+ward:typescript/swallowed-exception | source/core/options.ts:3861 | tp | the catch drops the error and returns a fallback value that a normal result can also be
+ward:typescript/swallowed-exception | source/core/options.ts:987 | un | a predicate whose false is the failure of the URL parse
 ward:typescript/tls-verification-disabled | benchmark/index.ts:25 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:36 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:47 | tp | certificate verification is turned off in the options of another HTTP library, for a benchmark against a local server

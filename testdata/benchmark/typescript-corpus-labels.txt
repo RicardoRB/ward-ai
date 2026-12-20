@@ -84,6 +84,7 @@ ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/to-
 ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/util.ts:983 | tp | 4 logical operators in one condition in a library source, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:23 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:35 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
+ward:typescript/boolean-flag-parameters | hono/src/jsx/dom/intrinsic-element/components.ts:59 | tp | documentMetadataTag takes two boolean parameters (supportSort, supportBlocking), so a call passes a row of true and false
 ward:typescript/capitalized-comments | hono/src/jsx/hooks/index.ts:280 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
 ward:typescript/capitalized-comments | zod/packages/docs/components/inkeep-bubble.tsx:17 | tp | the comment starts with a lower-case word in a docs site code, which the rule asks to capitalize
 ward:typescript/capitalized-comments | zod/packages/treeshake/default-locale.test.ts:14 | tp | the first word of this comment line is lower case; each // line is its own comment for the rule, so a wrapped sentence line is reported
@@ -280,6 +281,26 @@ ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:276 | tp | bracket 
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:299 | tp | bracket access with the identifier-like key 'a' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:40 | tp | bracket access with the identifier-like key 'yummy_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:69 | tp | bracket access with the identifier-like key 'last_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
+ward:typescript/double-type-assertion | hono/adapters/cloudflare-workers/src/utils.ts:49 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/adapters/lambda-edge/src/handler.test.ts:437 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/fetch-result-please.ts:15 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/utils.test.ts:169 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/utils.test.ts:181 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/helper/handler/define-handler.test.ts:251 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/context.ts:40 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:274 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:286 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:304 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/render.ts:275 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/render.ts:707 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/index.test.tsx:596 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/intrinsic-element/components.ts:126 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/middleware/basic-auth/index.test.ts:466 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/utils/buffer.test.ts:71 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/bench/memory/indent-leak.ts:79 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:960 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/core/compile.ts:1452 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/core/compile.ts:1833 | tp | the value is asserted to unknown and then to another type, which switches the type check off
 ward:typescript/empty-block | zod/packages/zod/src/v3/types.ts:2527 | tp | block has no statement and no comment
 ward:typescript/empty-block | zod/packages/zod/src/v4/core/to-json-schema.ts:728 | tp | block has no statement and no comment
 ward:typescript/empty-catch-block | hono/adapters/ant/src/serve-static.ts:23 | tp | empty catch swallows the error with no comment inside (library source)
@@ -622,26 +643,13 @@ ward:typescript/javadoc-end-comment-delimiter | hono/benchmarks/jsx/src/react-js
 ward:typescript/javadoc-end-comment-delimiter | hono/src/jsx/jsx-runtime.test.tsx:1 | tp | doc comment closes with `**/` (a JSX pragma written that way); the extra asterisk is what the rule reports and `*/` works as well
 ward:typescript/javadoc-end-comment-delimiter | hono/src/jsx/jsx-runtime.test.tsx:2 | tp | doc comment closes with `**/` (a JSX pragma written that way); the extra asterisk is what the rule reports and `*/` works as well
 ward:typescript/javadoc-link-first-occurrence | hono/src/jsx/context.ts:282 | tp | `{@link createContext}` appears a second time in the same comment after the first link
-ward:typescript/javadoc-method | zod/packages/bench/memory/realworld.ts:10 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/packages/bench/memory/snapshot.ts:96 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/compat.ts:50 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/in-out.ts:38 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/schemas.ts:1810 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:115 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:140 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:1473 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:233 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:297 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/errors.ts:482 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/json-schema-processors.ts:585 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/schemas.ts:548 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/to-json-schema.ts:532 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/util.ts:1143 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/util.ts:1260 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/mini/in-out.ts:38 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/scripts/check-comments.ts:21 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/scripts/check-comments.ts:33 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/scripts/triage-signal.ts:392 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
+ward:typescript/javadoc-method | zod/packages/bench/memory/harness.ts:51 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/packages/bench/memory/retainers.ts:93 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/packages/bench/memory/throughput.ts:25 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/scripts/write-stub-package-jsons.ts:15 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
 ward:typescript/javadoc-missing-leading-asterisk | zod/packages/zod/src/v4/classic/tests/continuability.test.ts:5 | tp | doc comment inside a test body lists lines starting with `|` and no asterisk
 ward:typescript/javadoc-tag-continuation-indentation | hono/adapters/bun/src/ssg.ts:10 | tp | line after a block tag (@module/@experimental/@see/@deprecated/@param) continues it with less than four spaces of indentation
 ward:typescript/javadoc-tag-continuation-indentation | hono/src/context.ts:426 | tp | line after a block tag (@module/@experimental/@see/@deprecated/@param) continues it with less than four spaces of indentation
@@ -767,6 +775,26 @@ ward:typescript/line-length | zod/packages/zod/src/v4/locales/it.ts:104 | tp | I
 ward:typescript/line-length | zod/packages/zod/src/v4/locales/uk.ts:82 | tp | Ukrainian message line is 159 characters
 ward:typescript/line-length | zod/packages/zod/src/v4/mini/schemas.ts:2000 | tp | generic method signature header is 109 characters
 ward:typescript/line-length | zod/scripts/triage-signal.ts:68 | tp | one-line doc comment is 104 characters
+ward:typescript/lint-disable-comment | hono/adapters/service-worker/src/types.ts:2 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/accepts/accepts.test.ts:127 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/css/index.ts:188 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/compose-handlers.ts:36 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/define-handler.ts:326 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/define-middleware.ts:17 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/components.ts:6 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/context.ts:37 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:201 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:203 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:84 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/intrinsic-element/components.test.tsx:16 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/intrinsic-element/components.ts:265 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/render.ts:615 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/utils.ts:83 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/utils/html.ts:179 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/validator/validator.ts:187 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/docs/components/scroller.tsx:13 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/zod/src/v3/types.ts:3077 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:604 | tp | the comment is a lint-tool directive that turns a rule off
 ward:typescript/local-final-variable-name | hono/src/helper/accepts/accepts.test.ts:368 | tp | local const SUPPORTED_LANGS in a test is upper snake case, not lowerCamelCase as the rule asks
 ward:typescript/local-final-variable-name | hono/src/jsx/dom/components.test.tsx:235 | tp | const App holds a JSX element value that is only passed to render(); it is not used as a tag, so a camelCase name is possible
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v3/tests/instanceof.test.ts:16 | tp | local const SubtestSchema holds a schema and is PascalCase; the rule wants lowerCamelCase for const locals
@@ -956,14 +984,34 @@ ward:typescript/multiple-string-literals | hono/src/router/trie-router/node.test
 ward:typescript/multiple-string-literals | hono/src/types.test.ts:2606 | tp | this test title is repeated 4 times in the file
 ward:typescript/multiple-string-literals | hono/src/utils/jwt/jwt.test.ts:39 | tp | 'invalid' appears 4 times in the file
 ward:typescript/multiple-string-literals | hono/src/validator/validator.test.ts:141 | tp | 'Content-Type' appears 19 and 'application/json' 11 times in the file
-ward:typescript/multiple-string-literals | zod/packages/bench/compile-passthrough.ts:15 | tp | 'object' appears 9 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:306 | tp | 'failed' appears 5 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/string.test.ts:350 | tp | 'base64url' appears 6 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:178 | tp | 'alpha' appears 51 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/mini/tests/object.test.ts:9 | tp | 'test?' appears 6 times in the file
+ward:typescript/multiple-string-literals | hono/src/middleware/request-id/index.test.ts:23 | tp | 'hono-is-hot' appears 6 times in the file, above the limit of 3
 ward:typescript/multiple-variable-declarations | hono/adapters/aws-lambda/src/handler.ts:259 | tp | let req, requestContext declares two variables in one statement
 ward:typescript/multiple-variable-declarations | hono/src/helper/css/common.ts:44 | tp | let i = 0, out = 11 declares two variables in one statement
 ward:typescript/multiple-variable-declarations | hono/src/hono.test.ts:585 | tp | let one, two, three declares three variables in one statement
+ward:typescript/mutable-module-state | hono/src/helper/css/common.ts:302 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/base.ts:76 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/components.ts:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:26 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:27 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:32 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/dom/intrinsic-element/components.ts:56 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:68 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:69 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:70 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/compile-matrix.ts:354 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/compile-wrapper-cost.ts:16 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/key-iteration.ts:26 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/validate-vs-safeparse.ts:104 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/validate-vs-safeparse.ts:105 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/benchmarks/realworld.ts:23 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/errors.ts:4 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/types.ts:623 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/scripts/compile-fuzz.ts:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/scripts/triage-signal.ts:245 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:typescript/n-path-complexity | hono/src/jsx/dom/render.ts:218 | tp | applyProps has many sequential branches; engine NPath 4508 over 200
 ward:typescript/n-path-complexity | hono/src/types.test.ts:2761 | tp | test body with 8 sequential ifs, NPath 2^8 = 256 over 200 (I counted the ifs)
 ward:typescript/n-path-complexity | hono/src/types.test.ts:2864 | tp | test body with 10 sequential ifs, NPath 1024 over 200
@@ -2664,6 +2712,26 @@ ward:typescript/parameter-assignment | hono/src/utils/html.ts:159 | tp | the par
 ward:typescript/parameter-assignment | hono/src/utils/jwt/jws.ts:93 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:175 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:26 | tp | the parameter binding is reassigned in the function body
+ward:typescript/parameter-count | hono/src/jsx/intrinsic-element/components.ts:96 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/middleware/timing/timing.ts:152 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/utils/cookie.ts:281 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/utils/cookie.ts:61 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/docs/content/api.test.ts:201 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1270 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1855 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1633 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1932 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:274 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:278 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:294 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:366 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:496 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:731 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:769 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:811 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:2002 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:4345 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/to-json-schema.ts:195 | tp | the function declares four or more parameters, over the limit of three
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:14 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:15 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | zod/packages/zod/src/v4/core/api.ts:1291 | tp | parameter Class is capitalised, against the lowerCamel pattern
@@ -3054,6 +3122,26 @@ ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/regexes.ts:47 | t
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/schemas.ts:149 | tp | unfinished one-line doc without a period
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/schemas.ts:5059 | tp | one-line doc without a closing period
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/to-json-schema.ts:106 | tp | one-line doc without a closing period
+ward:typescript/swallowed-exception | hono/adapters/ant/src/serve-static.ts:14 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2238 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2261 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2288 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/middleware/ip-restriction/index.test.ts:135 | un | a test helper that answers whether the middleware throws, so the false is the failure; whether that counts as dropping it is a project choice
+ward:typescript/swallowed-exception | hono/src/middleware/language/language.ts:129 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/middleware/language/language.ts:173 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/middleware/serve-static/index.ts:79 | un | the try block throws its own error to leave early, so the catch handles control flow, not a failure
+ward:typescript/swallowed-exception | hono/src/utils/url.ts:84 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/utils/url.ts:88 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | zod/packages/bench/compile-vs-arktype.ts:208 | un | a comment says the compile is known to throw here and the fallback is the intended path
+ward:typescript/swallowed-exception | zod/packages/bench/compile-vs-arktype.ts:222 | un | a comment says the compile is known to throw here and the fallback is the intended path
+ward:typescript/swallowed-exception | zod/packages/zod/src/v3/types.ts:1640 | un | the failed BigInt coercion becomes an invalid-input result that the caller reports, so the failure is carried in the returned value
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/compile.ts:105 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/core.ts:37 | un | a probe for whether the stack limit can be set; the catch answers no and takes the fallback path
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:1032 | un | a validity predicate whose false is the failure
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:533 | un | a validity predicate whose false is the failure
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:565 | un | returns a named unparseable sentinel, so the failure is carried in the returned value
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/util.ts:532 | un | a capability probe for the Function constructor whose false is the failure
+ward:typescript/swallowed-exception | zod/scripts/triage-signal.ts:651 | un | a comment says the missing access is not fatal and the empty list is intended
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:10 | tp | Symbol() with no description
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:11 | tp | Symbol() with no description
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:6 | tp | Symbol() with no description

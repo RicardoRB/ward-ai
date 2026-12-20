@@ -464,6 +464,18 @@ ward:javascript/line-length | fastify/test/router-options.test.js:175 | tp | lin
 ward:javascript/line-length | fastify/test/schema-feature.test.js:342 | tp | line is longer than 100 characters (assertion, 103 chars)
 ward:javascript/line-length | fastify/test/schema-validation.test.js:1292 | tp | line is longer than 100 characters (ajv2 construction, 114 chars)
 ward:javascript/line-length | fastify/test/skip-reply-send.test.js:257 | tp | line is longer than 100 characters (nextHooks.forEach line, 110 chars)
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:107 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:329 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:360 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:41 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:85 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/content-parser.test.js:400 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/hooks-async.test.js:557 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/hooks-async.test.js:584 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:679 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:697 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:736 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/route-hooks.test.js:287 | tp | the comment is a lint-tool directive that turns a rule off
 ward:javascript/local-final-variable-name | fastify/lib/schema-controller.js:26 | tp | local const SerializerSelector is PascalCase and its value is a require() result, not an anonymous function
 ward:javascript/local-final-variable-name | fastify/test/decorator.test.js:616 | tp | local const in UPPER_SNAKE_CASE inside a test body, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/decorator.test.js:618 | tp | local const in UPPER_SNAKE_CASE inside a test body, not lowerCamelCase
@@ -556,7 +568,6 @@ ward:javascript/multiple-string-literals | express/test/app.request.js:31 | tp |
 ward:javascript/multiple-string-literals | express/test/app.router.js:862 | tp | string literal 'success' occurs about 4 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | express/test/express.json.js:615 | tp | string literal 'hex' occurs about 23 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | express/test/req.range.js:17 | tp | string literal 'Range' occurs about 6 times in the file, over the limit of 3
-ward:javascript/multiple-string-literals | fastify/lib/route.js:150 | tp | string literal 'function' occurs about 7 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/404s.test.js:26 | tp | string literal 'PUT' occurs about 9 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/async-await.test.js:259 | tp | string literal 'kaboom' occurs about 8 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/content-parser.test.js:60 | tp | string literal 'text/html' occurs about 15 times in the file, over the limit of 3
@@ -572,6 +583,7 @@ ward:javascript/multiple-string-literals | fastify/test/route.8.test.js:20 | tp 
 ward:javascript/multiple-string-literals | fastify/test/schema-validation.test.js:1519 | tp | string literal 'FST_ERR_CTP_INVALID_MEDIA_TYPE' occurs about 6 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/schema-validation.test.js:41 | tp | string literal 'object' occurs about 62 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/trust-proxy.test.js:261 | tp | string literal 'real.test' occurs about 6 times in the file, over the limit of 3
+ward:javascript/multiple-string-literals | fastify/test/hooks.test.js:125 | tp | 'GET' appears more than 3 times in the file, above the limit of 3
 ward:javascript/multiple-variable-declarations | express/test/acceptance/content-negotiation.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/acceptance/downloads.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/acceptance/error.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
@@ -592,6 +604,18 @@ ward:javascript/multiple-variable-declarations | express/test/req.signedCookies.
 ward:javascript/multiple-variable-declarations | express/test/req.subdomains.js:3 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/res.locals.js:3 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/res.sendFile.js:8 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
+ward:javascript/mutable-module-state | fastify/fastify.js:8 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/hooks.on-listen.test.js:13 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/internals/initial-config.test.js:16 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/internals/initial-config.test.js:17 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.1.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.1.test.js:9 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.2.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.3.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.4.test.js:9 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/logger/logger-test-utils.js:17 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/trust-proxy.test.js:48 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/versioned-routes.test.js:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:javascript/n-path-complexity | express/lib/response.js:126 | tp | res.send is a hand-written function with many sequential branches, over the NPath limit of 200
 ward:javascript/n-path-complexity | fastify/fastify.js:601 | tp | addHook is a hand-written function with many sequential branches, over the NPath limit of 200
 ward:javascript/n-path-complexity | fastify/fastify.js:891 | tp | processOptions is a hand-written function with many sequential branches, over the NPath limit of 200
@@ -1536,6 +1560,8 @@ ward:javascript/sort-vars | express/test/res.location.js:5 | tp | `assert` follo
 ward:javascript/sort-vars | fastify/fastify.js:1004 | tp | `errorLabel` follows `errorStatus` in the let list
 ward:javascript/sort-vars | fastify/lib/promise.js:6 | tp | `rej` is declared after `res` and sorts before it
 ward:javascript/sort-vars | fastify/test/issue-4959.test.js:15 | tp | `innerReject` follows `innerResolve` and sorts before it
+ward:javascript/swallowed-exception | express/lib/view.js:202 | tp | the catch drops the error and returns undefined, so a failed stat looks like a missing file
+ward:javascript/swallowed-exception | express/test/app.router.js:1214 | un | a validity predicate whose false is the failure
 ward:javascript/tls-verification-disabled | fastify/test/http2/secure-with-fallback.test.js:105 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/http2/secure-with-fallback.test.js); the rule reports what is written
 ward:javascript/tls-verification-disabled | fastify/test/http2/secure-with-fallback.test.js:87 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/http2/secure-with-fallback.test.js); the rule reports what is written
 ward:javascript/tls-verification-disabled | fastify/test/https/custom-https-server.test.js:48 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/https/custom-https-server.test.js); the rule reports what is written
