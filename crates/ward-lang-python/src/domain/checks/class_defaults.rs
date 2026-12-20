@@ -2,7 +2,7 @@
 //! library copies the default for each instance.
 use super::bodies::SCOPES;
 use super::django_settings::shapes;
-use super::helpers::of_kinds;
+use super::helpers::{defined_name, of_kinds};
 use super::resolution::annotation_name;
 use crate::domain::flow::{Aliases, import_aliases, module_name, resolve_import, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -99,11 +99,80 @@ fn written_bases(class: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn derives_from_model(class: &SyntaxNode, tree: &SyntaxNode, imports: &Aliases, module: &str, classes: &Classes) -> bool {
-    let local = top_level_class_bases(tree);
-    resolved_bases(&written_bases(class), imports, &local, module)
-        .iter()
-        .any(|base| classes.is_model(base, &mut BTreeSet::new()))
+/// A class of a file with the scopes around it, outermost first.
+struct Declared<'t> {
+    node: &'t SyntaxNode,
+    name: String,
+    scopes: Vec<&'t SyntaxNode>,
+}
+
+impl Declared<'_> {
+    /// Whether the scopes around this class are the first of `scopes`.
+    fn is_inside(&self, scopes: &[&SyntaxNode]) -> bool {
+        self.scopes.len() <= scopes.len() && self.scopes.iter().zip(scopes).all(|(own, other)| std::ptr::eq(*own, *other))
+    }
+
+    /// Whether this class is declared directly in the class `outer`.
+    fn is_member_of(&self, outer: &Declared<'_>) -> bool {
+        let inner: Vec<&SyntaxNode> = outer.scopes.iter().copied().chain([outer.node]).collect();
+        self.scopes.len() == inner.len() && self.is_inside(&inner)
+    }
+}
+
+/// Every class of one file, nested or not, each seen from the scopes that can name it.
+struct FileClasses<'t> {
+    declared: Vec<Declared<'t>>,
+    imports: Aliases,
+}
+
+impl<'t> FileClasses<'t> {
+    fn of(path: &str, tree: &'t SyntaxNode) -> Self {
+        let declared = of_kinds(tree, &["classdef"])
+            .into_iter()
+            .filter_map(|visit| {
+                let scopes = visit.ancestors.iter().filter(|a| SCOPES.contains(&a.kind.as_str())).copied().collect();
+                Some(Declared { node: visit.node, name: defined_name(visit.node)?, scopes })
+            })
+            .collect();
+        Self { declared, imports: import_aliases(tree, Some(path)) }
+    }
+
+    fn declaration(&self, class: &SyntaxNode) -> Option<&Declared<'t>> {
+        self.declared.iter().find(|declared| std::ptr::eq(declared.node, class))
+    }
+
+    /// The class a dotted base names from inside `scopes`: its first name in the nearest scope
+    /// that declares it, and each next name among the classes declared in the one before.
+    fn lookup(&self, base: &str, scopes: &[&SyntaxNode]) -> Option<&Declared<'t>> {
+        let mut names = base.split('.');
+        let first = names.next()?;
+        let start = self
+            .declared
+            .iter()
+            .filter(|class| class.name == first && class.is_inside(scopes))
+            .max_by_key(|class| class.scopes.len())?;
+        names.try_fold(start, |outer, name| {
+            self.declared.iter().find(|class| class.name == name && class.is_member_of(outer))
+        })
+    }
+
+    fn is_model_base(&self, base: &str, class: &Declared<'t>, classes: &Classes, depth: usize) -> bool {
+        if let Some(resolved) = resolve_import(base, &self.imports) {
+            return classes.is_model(&resolved, &mut BTreeSet::new());
+        }
+        self.lookup(base, &class.scopes).is_some_and(|found| self.derives_from_model(found, classes, depth + 1))
+    }
+
+    /// Whether a class has a model library class as a base, directly or through the classes of
+    /// this file and of the project.
+    fn derives_from_model(&self, class: &Declared<'t>, classes: &Classes, depth: usize) -> bool {
+        depth < DEPTH
+            && written_bases(class.node).iter().any(|base| self.is_model_base(base, class, classes, depth))
+    }
+
+    fn is_model(&self, class: &SyntaxNode, classes: &Classes) -> bool {
+        self.declaration(class).is_some_and(|declared| self.derives_from_model(declared, classes, 0))
+    }
 }
 
 /// Whether the annotation of an annotated assignment names `ClassVar`, qualified or not.
@@ -142,14 +211,13 @@ impl ProjectCheck for MutableClassDefaultCheck {
         trees
             .iter()
             .flat_map(|(path, tree)| {
-                let module = module_name(path).unwrap_or_default();
-                let imports = import_aliases(tree, Some(path));
+                let file = FileClasses::of(path, tree);
                 of_kinds(tree, &["expr_stmt"])
                     .into_iter()
                     .filter(is_default)
                     .filter(|visit| {
                         let owner = visit.ancestors.iter().rev().find(|a| SCOPES.contains(&a.kind.as_str()));
-                        !owner.is_some_and(|class| derives_from_model(class, tree, &imports, &module, &classes))
+                        !owner.is_some_and(|class| file.is_model(class, &classes))
                     })
                     .map(|visit| ProjectMatch { path: path.clone(), span: Some(visit.node.span), message: self.message.clone() })
                     .collect::<Vec<_>>()

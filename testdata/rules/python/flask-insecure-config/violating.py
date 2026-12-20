@@ -28,3 +28,11 @@ def configure(app):
 def from_factory():
     built = make_application()
     built.secret_key = "dev"
+
+
+def chained_receiver():
+    flask.current_app.secret_key = "literal"
+    flask.current_app.config["SECRET_KEY"] = "literal"
+    flask.current_app.config["SESSION_COOKIE_SECURE"] = False
+    flask.current_app.config.update(SESSION_COOKIE_HTTPONLY=False)
+    flask.current_app.config["REMEMBER_COOKIE_HTTPONLY"] = False

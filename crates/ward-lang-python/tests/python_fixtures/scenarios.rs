@@ -232,3 +232,108 @@ fn a_model_base_class_below_a_source_folder_is_found_by_its_imported_name() {
     let sources = [("src/pkg/base.py", MODEL_BASE), ("src/pkg/settings.py", derived)];
     assert!(project_lines("mutable-class-default", &sources).is_empty());
 }
+
+const FLASK_APP: &str = "from flask import Flask\n\napp = Flask(__name__)\n";
+
+#[test]
+fn a_flask_app_imported_from_a_module_of_the_project_is_still_checked() {
+    let absolute = "from myapp import app\n\napp.secret_key = \"x\"\n";
+    let relative = "from .app import app\n\napp.config[\"SECRET_KEY\"] = \"x\"\n";
+    let dotted = "import myapp\n\nmyapp.app.config[\"SESSION_COOKIE_SECURE\"] = False\n";
+    let sources = [
+        ("myapp/__init__.py", FLASK_APP),
+        ("main.py", absolute),
+        ("pkg/__init__.py", ""),
+        ("pkg/app.py", FLASK_APP),
+        ("pkg/views.py", relative),
+        ("dotted.py", dotted),
+    ];
+    let mut found = project_lines("flask-insecure-config", &sources);
+    found.sort();
+    assert_eq!(found, vec!["dotted.py:3", "main.py:3", "pkg/views.py:3"]);
+}
+
+#[test]
+fn a_re_exported_flask_app_is_followed_through_the_project() {
+    let user = "from myapp import app\n\napp.secret_key = \"x\"\n";
+    let sources = [("myapp/__init__.py", "from .core import app\n"), ("myapp/core.py", FLASK_APP), ("main.py", user)];
+    assert_eq!(project_lines("flask-insecure-config", &sources), vec!["main.py:3"]);
+}
+
+#[test]
+fn a_project_name_that_nothing_binds_stays_reported() {
+    let user = "from myapp import app\n\napp.secret_key = \"x\"\n";
+    let sources = [("myapp/__init__.py", "def make():\n    return 1\n"), ("main.py", user)];
+    assert_eq!(project_lines("flask-insecure-config", &sources), vec!["main.py:3"]);
+}
+
+#[test]
+fn an_object_of_another_library_imported_from_the_project_is_not_checked() {
+    let other = "from other import Thing\n\nconfig = Thing()\n";
+    let user = "from myapp import config\n\nconfig.secret_key = \"x\"\nconfig.config[\"SECRET_KEY\"] = \"x\"\n";
+    let sources = [("myapp/__init__.py", other), ("main.py", user)];
+    assert!(project_lines("flask-insecure-config", &sources).is_empty());
+    let re_exported = [("myapp/__init__.py", "from .core import config\n"), ("myapp/core.py", other), ("main.py", user)];
+    assert!(project_lines("flask-insecure-config", &re_exported).is_empty());
+}
+
+#[test]
+fn a_class_or_a_third_party_import_is_not_a_flask_app() {
+    let settings = "class Config:\n    pass\n";
+    let user = "from myapp.settings import Config\n\nConfig.secret_key = \"x\"\n";
+    let third = "from thirdparty import app\nimport thirdparty\n\napp.secret_key = \"x\"\nthirdparty.app.config[\"SECRET_KEY\"] = \"x\"\n";
+    let sources = [("myapp/__init__.py", ""), ("myapp/settings.py", settings), ("main.py", user), ("third.py", third)];
+    assert!(project_lines("flask-insecure-config", &sources).is_empty());
+}
+
+#[test]
+fn a_project_flask_app_is_found_below_a_source_folder() {
+    let user = "from myapp import app\n\napp.secret_key = \"x\"\n";
+    let sources = [("src/myapp/__init__.py", FLASK_APP), ("src/main.py", user)];
+    assert_eq!(project_lines("flask-insecure-config", &sources), vec!["src/main.py:3"]);
+}
+
+#[test]
+fn a_model_class_nested_in_a_class_or_function_copies_the_defaults_of_its_subclasses() {
+    let base = "from pydantic import BaseModel\n\n\nclass Base(BaseModel):\n    pass\n";
+    let nested = "from .base import Base\n\n\nclass Outer:\n    class Inner(Base):\n        tags: list = []\n";
+    let in_function = "from .base import Base\n\n\ndef make():\n    class Inner(Base):\n        tags: list = []\n    return Inner\n";
+    let sources = [("pkg/__init__.py", ""), ("pkg/base.py", base), ("pkg/nested.py", nested), ("pkg/made.py", in_function)];
+    assert!(project_lines("mutable-class-default", &sources).is_empty());
+}
+
+#[test]
+fn a_nested_plain_class_leaves_its_defaults_reported() {
+    let plain = "class Outer:\n    class Inner:\n        tags = []\n\n    class Other(Inner):\n        names = {}\n";
+    let sources = [("pkg/plain.py", plain)];
+    assert_eq!(project_lines("mutable-class-default", &sources), vec!["pkg/plain.py:3", "pkg/plain.py:6"]);
+}
+
+#[test]
+fn a_request_call_is_reported_only_while_nothing_binds_the_name_requests() {
+    let unbound = "requests.get(url)\n";
+    assert_eq!(lines("request-without-timeout", unbound), vec![1]);
+    let bindings = [
+        "requests = make()\nrequests.get(url)\n",
+        "for requests in pool:\n    requests.get(url)\n",
+        "with open(path) as requests:\n    requests.get(url)\n",
+        "import other as requests\nrequests.get(url)\n",
+        "from other import requests\nrequests.get(url)\n",
+        "def requests():\n    pass\nrequests.get(url)\n",
+        "class requests:\n    pass\nrequests.get(url)\n",
+        "def run(requests=None):\n    requests.get(url)\n",
+        "def run(*requests):\n    requests.get(url)\n",
+        "handler = lambda requests: requests.get(url)\n",
+        "[requests.get(url) for requests in pool]\n",
+        "try:\n    pass\nexcept Error as requests:\n    requests.get(url)\n",
+        "requests, other = make()\nrequests.get(url)\n",
+        "(requests := make())\nrequests.get(url)\n",
+    ];
+    for source in bindings {
+        assert!(lines("request-without-timeout", source).is_empty(), "{source}");
+    }
+    let not_bindings = ["self.requests.get(url)\nrequests.get(url)\n", "requests.counter = 1\nrequests.get(url)\n"];
+    for source in not_bindings {
+        assert_eq!(lines("request-without-timeout", source), vec![2], "{source}");
+    }
+}

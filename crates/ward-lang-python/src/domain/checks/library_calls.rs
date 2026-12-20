@@ -1,19 +1,19 @@
-//! Calls of the `requests` library and of the `httpx` event hooks, read through the imports of the
-//! file, so a name that only looks like the library is left alone.
-use super::batch14::{is_keyword, parse_call};
+//! Calls of the `requests` library, read through the imports of the file, so a name that only
+//! looks like the library is left alone.
+use super::batch14::{Call, is_keyword, parse_call, split_arguments};
 use super::bodies::{assigned_names, parameter_names};
-use super::django_settings::shapes;
 use super::helpers::of_kinds;
-use super::resolution::{enclosing_function_name, has_parameter, imports_package};
+use super::resolution::{has_parameter, may_be_bound};
 use super::support::Hit;
 use crate::domain::summary::origins::Origins;
-use std::collections::BTreeSet;
-use std::sync::LazyLock;
+use std::borrow::Cow;
+use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Shape, Visit, leaves, text};
+use ward_analysis_engine::domain::check::{Visit, leaves, text};
 
 const METHODS: [&str; 8] = ["get", "post", "put", "delete", "patch", "head", "options", "request"];
 const SESSIONS: [&str; 3] = ["requests.Session", "requests.session", "requests.sessions.Session"];
+const LIBRARY: &str = "requests";
 
 /// The `requests` function a dotted name resolved through the imports stands for.
 fn is_requests_function(resolved: &str) -> bool {
@@ -30,71 +30,104 @@ fn rebound(visit: &Visit<'_>, name: &str) -> bool {
     })
 }
 
-/// Whether the call is a `requests` function, or a method of a `requests` session, by the origin
-/// of the name it is called on.
-fn is_requests_call(visit: &Visit<'_>, path: &[String], origins: &Origins) -> bool {
-    let Some(head) = path.first() else { return false };
-    let resolved = origins.resolve(&path.join("."));
-    if is_requests_function(&resolved) && origins.is_imported(head) {
-        return !rebound(visit, head);
+/// What the file says about the names a request is made on.
+struct Requests<'t> {
+    root: &'t SyntaxNode,
+    origins: Origins,
+    unbound: OnceCell<bool>,
+}
+
+impl<'t> Requests<'t> {
+    fn of(root: &'t SyntaxNode) -> Self {
+        Self { root, origins: Origins::of(root), unbound: OnceCell::new() }
     }
-    path.len() == 2
-        && METHODS.contains(&path[1].as_str())
-        && origins.built_from(head).is_some_and(|callee| SESSIONS.contains(&callee))
-        && !has_parameter(visit, head)
+
+    /// Whether the file binds `requests` nowhere: it comes from a star import or a framework, and
+    /// stands for the library.
+    fn is_unbound(&self) -> bool {
+        *self.unbound.get_or_init(|| !may_be_bound(self.root, LIBRARY))
+    }
+
+    /// Whether the dotted `path` names a `requests` function the file imports, or, with `requests`
+    /// bound nowhere, the library itself.
+    fn is_function(&self, visit: &Visit<'_>, path: &[String]) -> bool {
+        let Some(head) = path.first() else { return false };
+        if !is_requests_function(&self.origins.resolve(&path.join("."))) {
+            return false;
+        }
+        if self.origins.is_imported(head) {
+            return !rebound(visit, head);
+        }
+        head == LIBRARY && self.is_unbound()
+    }
+
+    /// Whether `path` calls the constructor of a `requests` session the file imports.
+    fn is_session_constructor(&self, visit: &Visit<'_>, path: &[String]) -> bool {
+        path.first().is_some_and(|head| self.origins.is_imported(head) && !rebound(visit, head))
+            && SESSIONS.contains(&self.origins.resolve(&path.join(".")).as_str())
+    }
+
+    /// Whether `name` is a session: bound to a call of its constructor, or by a `with` around the
+    /// visit.
+    fn is_session(&self, visit: &Visit<'_>, name: &str) -> bool {
+        !has_parameter(visit, name)
+            && (self.origins.built_from(name).is_some_and(|callee| SESSIONS.contains(&callee))
+                || self.bound_by_with(visit, name))
+    }
+
+    fn bound_by_with(&self, visit: &Visit<'_>, name: &str) -> bool {
+        visit
+            .ancestors
+            .iter()
+            .filter(|ancestor| ancestor.kind == "with_stmt")
+            .flat_map(|with| with.children.iter().filter(|item| item.kind == "with_item"))
+            .any(|item| self.item_binds_session(visit, item, name))
+    }
+
+    /// Whether the `with` item is `requests.Session() as name`.
+    fn item_binds_session(&self, visit: &Visit<'_>, item: &SyntaxNode, name: &str) -> bool {
+        let [call, keyword, target] = item.children.as_slice() else { return false };
+        text(keyword) == "as"
+            && leaves(target).len() == 1
+            && text(leaves(target)[0]) == name
+            && parse_call(call).is_some_and(|made| made.after.is_empty() && self.is_session_constructor(visit, &made.path))
+    }
+
+    /// Whether the call makes a request with the library and gives no `timeout`.
+    fn lacks_timeout(&self, visit: &Visit<'_>, call: &Call) -> bool {
+        self.request_arguments(visit, call)
+            .is_some_and(|arguments| !arguments.iter().any(|argument| is_keyword(argument) && argument[0] == "timeout"))
+    }
+
+    /// The arguments of the request the call makes, when it makes one with the library.
+    fn request_arguments<'c>(&self, visit: &Visit<'_>, call: &'c Call) -> Option<Cow<'c, [Vec<String>]>> {
+        if self.is_function(visit, &call.path) || self.is_session_method(visit, &call.path) {
+            return Some(Cow::Borrowed(call.arguments.as_slice()));
+        }
+        self.chained_session_arguments(visit, call).map(Cow::Owned)
+    }
+
+    /// Whether `path` is a request method on a session name.
+    fn is_session_method(&self, visit: &Visit<'_>, path: &[String]) -> bool {
+        matches!(path, [name, method] if METHODS.contains(&method.as_str()) && self.is_session(visit, name))
+    }
+
+    /// The arguments of `requests.Session().get(...)`, a request on a session built in place.
+    fn chained_session_arguments(&self, visit: &Visit<'_>, call: &Call) -> Option<Vec<Vec<String>>> {
+        let [dot, method, rest @ ..] = call.after.as_slice() else { return None };
+        (dot == "." && METHODS.contains(&method.as_str()) && self.is_session_constructor(visit, &call.path))
+            .then(|| split_arguments(rest).map(|(arguments, _)| arguments))
+            .flatten()
+    }
 }
 
 /// A call of the `requests` library, or of a session of it, without a `timeout`.
 #[must_use]
 pub fn request_without_timeout(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let origins = Origins::of(root);
+    let requests = Requests::of(root);
     of_kinds(root, &["atom_expr"])
         .into_iter()
-        .filter(|visit| {
-            parse_call(visit.node).is_some_and(|call| {
-                is_requests_call(visit, &call.path, &origins)
-                    && !call.arguments.iter().any(|argument| is_keyword(argument) && argument[0] == "timeout")
-            })
-        })
-        .map(|visit| Hit::at(visit.node.span))
-        .collect()
-}
-
-const FROM_REQUEST: &str = "(| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..) (arglist (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..)) ',' ..))";
-
-static FORWARDING: LazyLock<Vec<Shape>> = LazyLock::new(|| {
-    shapes(&[
-        &format!("(atom_expr #requests|httpx (trailer '.' _) (trailer '(' {FROM_REQUEST} ..) ..)"),
-        &format!("(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' {FROM_REQUEST} ..) ..)"),
-        &format!("(atom_expr #urlopen (trailer '(' {FROM_REQUEST} ..) ..)"),
-    ])
-});
-
-/// The names a statement that sets or reads `event_hooks` of an httpx client mentions.
-fn hook_names(root: &SyntaxNode) -> BTreeSet<String> {
-    if !imports_package(root, "httpx") {
-        return BTreeSet::new();
-    }
-    of_kinds(root, &["expr_stmt", "atom_expr"])
-        .into_iter()
-        .map(|visit| leaves(visit.node).into_iter().map(text).collect::<Vec<_>>())
-        .filter(|words| words.iter().any(|word| word == "event_hooks"))
-        .flatten()
-        .collect()
-}
-
-/// Whether the visit is in an httpx event hook whose `request` parameter is the outgoing request.
-fn in_event_hook(visit: &Visit<'_>, hooks: &BTreeSet<String>) -> bool {
-    has_parameter(visit, "request") && enclosing_function_name(visit).is_some_and(|name| hooks.contains(&name))
-}
-
-/// A request library call whose address comes from the `request` of a web framework.
-#[must_use]
-pub fn server_side_request_forgery(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let hooks = hook_names(root);
-    of_kinds(root, &["atom_expr"])
-        .into_iter()
-        .filter(|visit| FORWARDING.iter().any(|shape| shape.matches(visit.node)) && !in_event_hook(visit, &hooks))
+        .filter(|visit| parse_call(visit.node).is_some_and(|call| requests.lacks_timeout(visit, &call)))
         .map(|visit| Hit::at(visit.node.span))
         .collect()
 }

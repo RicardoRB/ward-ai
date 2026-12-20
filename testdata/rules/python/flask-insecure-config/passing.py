@@ -29,3 +29,25 @@ options.config["SESSION_COOKIE_SECURE"] = False
 def prepare(config: Config):
     config.secret_key = "test-value"
     config.config.update(SESSION_COOKIE_HTTPONLY=False)
+
+
+import settings
+import settings as flask_settings
+
+
+def chained_on_other_roots():
+    settings.current_app.secret_key = "test-value"
+    settings.current_app.config["SECRET_KEY"] = "test-value"
+    flask_settings.current_app.config.update(SESSION_COOKIE_SECURE=False)
+    settings.flask.current_app.config["SESSION_COOKIE_SECURE"] = False
+
+
+def chained_with_safe_values():
+    flask.current_app.secret_key = os.environ["SECRET"]
+    flask.current_app.config["SESSION_COOKIE_SECURE"] = True
+    flask.current_app.config.update(SESSION_COOKIE_HTTPONLY=True)
+
+
+def chained_on_a_local(self):
+    self.app.secret_key = "test-value"
+    self.current_app.config["SECRET_KEY"] = "test-value"

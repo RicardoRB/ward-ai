@@ -71,3 +71,25 @@ class Admin:
     class Media:
         css: ClassVar = {"all": ("css/admin.css",)}
         scripts: typing.ClassVar = []
+
+
+def make():
+    class Inner(BaseModel):
+        tags: list = []
+
+    return Inner
+
+
+class Outer:
+    class Base(BaseModel):
+        pass
+
+    class Inner(Base):
+        tags: list[str] = []
+
+    class Deeper(Inner):
+        names = {}
+
+
+class Elsewhere(Outer.Inner):
+    more: list = []

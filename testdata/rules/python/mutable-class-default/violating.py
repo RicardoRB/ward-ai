@@ -15,3 +15,11 @@ class Record:
 
 class Wrapper(Base, metaclass=Meta):
     options = dict()
+
+
+class Outer:
+    class Plain:
+        items = []
+
+    class Inner(Plain):
+        names = {}

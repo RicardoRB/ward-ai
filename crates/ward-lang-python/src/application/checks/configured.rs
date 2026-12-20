@@ -57,6 +57,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         ("python-import-order".to_owned(), import_order_factory()),
         ("python-mutable-class-default".to_owned(), mutable_class_default_factory()),
+        ("python-flask-insecure-config".to_owned(), flask_insecure_config_factory()),
         ("python-import-sections".to_owned(), import_sections_factory()),
         (
             "too-many-locals".to_owned(),
@@ -317,6 +318,13 @@ fn import_order_factory() -> CheckFactory {
 fn mutable_class_default_factory() -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = c::MutableClassDefaultCheck::new(body.required("message")?);
+        Ok(BuiltCheck::Project(Box::new(check)))
+    })
+}
+
+fn flask_insecure_config_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = c::FlaskInsecureConfigCheck::new(body.required("message")?);
         Ok(BuiltCheck::Project(Box::new(check)))
     })
 }

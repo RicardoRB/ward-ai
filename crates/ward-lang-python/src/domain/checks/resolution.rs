@@ -63,3 +63,33 @@ pub(super) fn enclosing_function_name(visit: &Visit<'_>) -> Option<String> {
 pub(super) fn annotation_name(annotation: &str) -> String {
     annotation.split('[').next().unwrap_or_default().split_whitespace().collect()
 }
+
+/// Whether `name` is written in the tree anywhere but as the first part of a dotted access, a
+/// call or a subscript (`name.attribute`, `name(...)`, `name[...]`) or as an attribute: it may be
+/// bound there, as an import, a parameter, a target or a definition.
+pub(super) fn may_be_bound(node: &SyntaxNode, name: &str) -> bool {
+    match node.kind.as_str() {
+        "atom_expr" => atom_expr_may_bind(node, name),
+        "trailer" if node.children.first().is_some_and(|first| text(first) == ".") => false,
+        _ if node.children.is_empty() => node.kind == "NAME" && text(node) == name,
+        _ => node.children.iter().any(|child| may_be_bound(child, name)),
+    }
+}
+
+fn atom_expr_may_bind(node: &SyntaxNode, name: &str) -> bool {
+    let accessed = node.children.iter().any(|child| child.kind == "trailer");
+    node.children.iter().any(|child| {
+        let used = accessed && child.kind == "atom" && leaves(child).len() == 1 && text(leaves(child)[0]) == name;
+        !used && may_be_bound(child, name)
+    })
+}
+
+/// Whether the lambda has the parameter `name`.
+pub(super) fn lambda_has_parameter(lambda: &SyntaxNode, name: &str) -> bool {
+    lambda
+        .children
+        .iter()
+        .filter(|child| child.kind == "varargslist")
+        .flat_map(|list| list.children.iter().filter(|parameter| parameter.kind == "vfpdef"))
+        .any(|parameter| leaves(parameter).first().is_some_and(|first| text(first) == name))
+}

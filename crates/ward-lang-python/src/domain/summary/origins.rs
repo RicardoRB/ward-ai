@@ -25,7 +25,18 @@ impl Origins {
     /// The origins of the names of the module `tree`.
     #[must_use]
     pub fn of(tree: &SyntaxNode) -> Self {
-        let imports = import_aliases(tree, None);
+        Self::read(tree, None)
+    }
+
+    /// The origins of the names of the module `tree` at `path`, whose relative imports resolve
+    /// against that path too.
+    #[must_use]
+    pub fn at(tree: &SyntaxNode, path: &str) -> Self {
+        Self::read(tree, Some(path))
+    }
+
+    fn read(tree: &SyntaxNode, path: Option<&str>) -> Self {
+        let imports = import_aliases(tree, path);
         let mut built = BTreeMap::new();
         collect_built(tree, &imports, &mut built);
         Self { imports, built }
@@ -47,6 +58,12 @@ impl Origins {
     #[must_use]
     pub fn is_built(&self, root: &str) -> bool {
         self.built.contains_key(root)
+    }
+
+    /// The dotted name that an import binds `root` to, as `myapp.app` for `from myapp import app`.
+    #[must_use]
+    pub fn imported_as(&self, root: &str) -> Option<&str> {
+        self.imports.get(root).map(String::as_str)
     }
 
     /// The dotted callable that `root` is bound to a call of, as `requests.Session` for

@@ -17,3 +17,21 @@ def through_session():
 
 def inside_a_function():
     return requests.delete(url)
+
+
+def with_a_session():
+    with requests.Session() as s:
+        return s.get(url)
+
+
+def with_the_lowercase_constructor():
+    with requests.session() as client, open(path) as handle:
+        client.post(url, data=handle)
+
+
+def built_in_place():
+    return requests.Session().get(url)
+
+
+def built_in_place_then_read():
+    return requests.session().post(url, json=body).json()

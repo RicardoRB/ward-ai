@@ -110,7 +110,6 @@ const CHECKS: &[(&str, Find)] = &[
     ),
     ("overload-order", c::overload_order),
     ("django-insecure-settings", c::django_insecure_settings),
-    ("python-flask-insecure-config", c::flask_insecure_config),
     ("python-request-without-timeout", c::request_without_timeout),
     ("python-server-side-request-forgery", c::server_side_request_forgery),
     ("ungrouped-imports", c::ungrouped_imports),

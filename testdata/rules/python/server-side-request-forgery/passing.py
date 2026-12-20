@@ -41,3 +41,33 @@ async_client = httpx.AsyncClient(event_hooks={"request": [Tracer().before]})
 late = httpx.Client()
 late.event_hooks["request"].append(forward_header)
 late.event_hooks["request"] = [audit_header]
+
+
+async def stamp(request):
+    httpx.post(request.headers["x-stamp"])
+
+
+collected = {"request": [stamp]}
+
+
+def build_client():
+    return httpx.Client(event_hooks=collected)
+
+
+async def appended(request):
+    httpx.post(request.headers["x-appended"])
+
+
+more = {"request": []}
+more["request"].append(appended)
+
+
+def build_more():
+    return httpx.AsyncClient(event_hooks=more)
+
+
+inline = httpx.Client(event_hooks={"request": [lambda request: httpx.post(request.headers["x-inline"])]})
+lambda_hooks = {"request": [lambda request: httpx.get(request.headers["x-lambda"])]}
+lambda_client = httpx.Client(event_hooks=lambda_hooks)
+late_lambda = httpx.Client()
+late_lambda.event_hooks["request"] = [lambda request: httpx.post(request.headers["x-late"])]
