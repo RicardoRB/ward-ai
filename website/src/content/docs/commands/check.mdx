@@ -403,8 +403,8 @@ reports every finding as `low`, except a match of its `high-shape` list, which s
   `warnings` of the gate or in its summary.
 - The text report ends with one line, such as `12 findings with low confidence; --show-low-confidence
   to list them`. With `--show-low-confidence` it lists them instead.
-- `--format json` always lists `low` findings, with `"confidence": "low"`, and counts them in
-  `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
+- `--format json` always lists `low` findings, gives every finding a `certainty` (`high` or `low`),
+  and counts the low ones in `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
   value in `properties.confidence`.
 - The [agent hooks](/commands/hook/) and every other output written for an agent leave `low`
   findings out.

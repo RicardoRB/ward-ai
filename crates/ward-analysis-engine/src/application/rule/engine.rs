@@ -151,22 +151,24 @@ impl RuleEngine {
     ) -> CachedRun {
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
-        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
-        let rules_key = cache::rules_digest(rules);
+        let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
+        let rules_key = phase(self.file_work.as_ref(), "rules digest", || cache::rules_digest(rules));
         // The key of a unit covers what it reads from the files it follows calls into, so a
         // dependency whose read surface changed is analysed again.
-        let related = self.related(units, frontends, rules);
-        self.prepare_project(&prepared, &related);
-        let reads = self.read_keys(&prepared, &related);
+        let related = phase(self.file_work.as_ref(), "related files", || self.related(units, frontends, rules));
+        phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(&prepared, &related));
+        let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(&prepared, &related));
         let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
-        let keys: BTreeMap<&str, String> = units
-            .iter()
-            .map(|unit| {
-                let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
-                (unit.path(), cache::unit_key(version, &rules_key, unit, &read))
-            })
-            .collect();
-        prefetch_facts(&keys, cache, &support, rules, units);
+        let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
+            units
+                .iter()
+                .map(|unit| {
+                    let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
+                    (unit.path(), cache::unit_key(version, &rules_key, unit, &read))
+                })
+                .collect()
+        });
+        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&keys, cache, &support, rules, units));
         self.file_work.begin(units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
             let started = Instant::now();

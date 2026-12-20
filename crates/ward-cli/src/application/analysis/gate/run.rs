@@ -35,7 +35,7 @@ impl AnalysisGate {
             (files, frontends, dependencies)
         });
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
-        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
+        let cached = engine.phase("rule run", || engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends)));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
         let version = project_version(&toolkit.version, &frontends);
@@ -53,7 +53,7 @@ impl AnalysisGate {
             findings.extend(engine.run_duplicates_cached(&inputs, rules));
             (findings, architecture_errors)
         });
-        cache.finish();
+        engine.phase("cache write", || cache.finish());
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
