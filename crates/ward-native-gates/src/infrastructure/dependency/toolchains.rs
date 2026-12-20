@@ -105,7 +105,9 @@ mod tests {
     #[test]
     fn lockfile_only_never_starts_the_build_tool_and_names_the_project_it_could_not_resolve() {
         let root = std::env::temp_dir().join(format!("ward-lockonly-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("build.gradle"), "dependencyLocking { lockAllConfigurations() }").unwrap();
         let runner = Rc::new(Counting(std::cell::Cell::new(0)));
@@ -114,7 +116,7 @@ mod tests {
         std::fs::write(root.join("gradle.lockfile"), "g:a:1.0=runtimeClasspath\n").unwrap();
         let locked = dependencies.read(&Project::new(root.clone(), BuildTool::Gradle, false));
         let maven = dependencies.read(&Project::new(root.clone(), BuildTool::Maven, false)).unwrap_err();
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(runner.0.get(), 0);
         assert_eq!(locked.unwrap().entry_count(), 1);
         assert_eq!((unlocked.subject.as_str(), maven.subject.as_str()), ("gradle.lockfile", "pom.xml"));
@@ -124,13 +126,15 @@ mod tests {
     #[test]
     fn rust_crates_next_to_another_build_tool_are_in_the_inventory() {
         let root = std::env::temp_dir().join(format!("ward-withcargo-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("requirements.txt"), "").unwrap();
         std::fs::write(root.join("Cargo.toml"), "[package]\nname = \"x\"\n[dependencies]\nitoa = \"1\"\n").unwrap();
         std::fs::write(root.join("Cargo.lock"), "[[package]]\nname = \"itoa\"\nversion = \"1.0.0\"\nsource = \"registry+x\"\n").unwrap();
         let inventory = ToolchainDependencies::new(Rc::new(Nothing), true).read(&Project::new(root.clone(), BuildTool::Pip, false));
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(inventory.unwrap().distinct().iter().map(|id| id.name.clone()).collect::<Vec<_>>(), ["itoa"]);
     }
 }

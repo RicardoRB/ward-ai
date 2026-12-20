@@ -48,6 +48,18 @@ enum Lookup {
     Unsettled,
 }
 
+/// How much a project's index holds.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct IndexCounts {
+    pub files: usize,
+    /// The types the project declares.
+    pub types: usize,
+    /// The library types the framework table gives.
+    pub library_types: usize,
+    pub parts: usize,
+    pub unresolved_bases: usize,
+}
+
 /// The types of the project.
 #[derive(Debug, Default)]
 pub(super) struct Index {
@@ -186,6 +198,14 @@ impl Index {
         let (key, at) = self.sites.get(&(file.to_owned(), offset))?;
         let decl = self.types.get(key)?;
         Some((key, decl, decl.parts.get(*at)?))
+    }
+
+    /// What the index holds, as counts: files with a declaration, declared types, their parts, and
+    /// the library types known, and the base names of project types that no declaration answers.
+    pub fn counts(&self) -> IndexCounts {
+        let files: BTreeSet<&str> = self.sites.keys().map(|(path, _)| path.as_str()).collect();
+        let types = self.types.values().filter(|decl| decl.library == Library::Project).count();
+        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len() }
     }
 
     pub fn has_file(&self, file: &str) -> bool {

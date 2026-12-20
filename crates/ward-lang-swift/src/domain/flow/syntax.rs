@@ -60,11 +60,6 @@ pub fn between(from: &Span, to: &Span) -> Span {
         .unwrap_or(*from)
 }
 
-/// Whether `inner` lies within `outer`.
-pub const fn contains(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// Whether `node` holds a call or a `try` outside a nested body.
 pub fn may_throw(node: &SyntaxNode) -> bool {
     !OTHER_BODIES.contains(&node.kind.as_str())

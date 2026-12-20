@@ -5,45 +5,16 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::path::Path;
 use ward_analysis_engine::domain::rule::architecture::ConstraintKind;
+
+#[path = "support/temp_project.rs"]
+mod temp_project;
+use temp_project::TempProject as Project;
 
 const DEPENDENCIES: &str = "ward:architecture/dependencies";
 const UNIQUENESS: &str = "ward:architecture/unique-annotation-value";
 const REASON: &str = "the domain must not know its adapters";
-
-struct Project(PathBuf);
-
-impl Project {
-    fn new(architecture: &str) -> Project {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-architecture-file-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-        let _ = fs::remove_dir_all(&root);
-        let project = Project(root);
-        project.write("ward.toml", "version = 2\n[checks.ward]\nuses = \"ward\"\n");
-        project.write("ward-architecture.toml", architecture);
-        project
-    }
-
-    fn write(&self, relative: &str, text: &str) {
-        let path = self.0.join(relative);
-        fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
-        fs::write(path, text).expect("write");
-    }
-
-    fn ward(&self, args: &[&str]) -> (String, Option<i32>) {
-        let output = Command::new(env!("CARGO_BIN_EXE_ward")).args(args).arg("-C").arg(&self.0).env("WARD_NO_UPDATE_CHECK", "1").output().expect("ward runs");
-        (format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)), output.status.code())
-    }
-}
-
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 fn schema() -> serde_json::Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../website/public/schemas/ward-architecture.schema.json");
@@ -67,7 +38,7 @@ fn constraint_keys() -> BTreeSet<String> {
 
 #[test]
 fn the_schema_names_exactly_the_keys_the_reader_accepts() {
-    let project = Project::new(
+    let project = Project::new("ward-architecture-file",
         "version = 1\nunknown = 1\n[[rule]]\nname = \"r\"\nunknown = 1\nselect = { directories = [\"a\"], unknown = 1 }\nmust-not-depend-on = { directories = [\"b\"] }\nbecause = \"x\"\n",
     );
     project.write("a/x.py", "x = 1\n");
@@ -92,7 +63,7 @@ fn every_constraint_is_one_of_the_choices_of_a_rule() {
 }
 
 fn violating() -> Project {
-    let project = Project::new(&format!(
+    let project = Project::new("ward-architecture-file", &format!(
         "version = 1\n\n[[rule]]\nname = \"domain-is-pure\"\nselect = {{ directories = [\"domain\"] }}\nmust-not-depend-on = {{ directories = [\"infrastructure\"] }}\nbecause = \"{REASON}\"\n"
     ));
     project.write("src/main/java/shop/domain/Order.java", "package shop.domain;\n\nimport shop.infrastructure.Db;\n\npublic class Order {}\n");
@@ -123,7 +94,7 @@ fn the_sarif_report_carries_the_rule_id_name_and_reason() {
 }
 
 fn unique_project() -> Project {
-    let project = Project::new(
+    let project = Project::new("ward-architecture-file",
         "version = 1\n\n[[rule]]\nname = \"one-entity-per-table\"\nselect = { paths = [\"src/**\"] }\nunique-annotation-value = { annotation = \"Table\", attribute = \"name\", requires-annotation = \"Entity\", default-class-name = true }\nbecause = \"a table has one owner\"\n",
     );
     project.write("src/main/java/shop/Names.java", "package shop;\n\npublic class Names {\n    public static final String CLICK = \"click\";\n}\n");
@@ -155,7 +126,7 @@ fn distinct_tables_pass_the_unique_annotation_value_rule() {
 
 #[test]
 fn a_double_star_between_folders_also_selects_the_files_with_no_folder_there() {
-    let project = Project::new("version = 1\n\n[[rule]]\nname = \"probe\"\nselect = { paths = [\"**/src/main/java/x/api/**/App.java\"] }\nfile-name = \"Nope*\"\nbecause = \"probe\"\n");
+    let project = Project::new("ward-architecture-file", "version = 1\n\n[[rule]]\nname = \"probe\"\nselect = { paths = [\"**/src/main/java/x/api/**/App.java\"] }\nfile-name = \"Nope*\"\nbecause = \"probe\"\n");
     project.write("m/src/main/java/x/api/App.java", "package x.api;\n\npublic class App {}\n");
     let (report, code) = project.ward(&["check", "--format", "json"]);
     assert_eq!(code, Some(1), "{report}");

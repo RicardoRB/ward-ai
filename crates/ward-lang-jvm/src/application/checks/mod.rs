@@ -30,6 +30,7 @@ mod symbols;
 mod targets;
 pub mod taint;
 mod typed;
+mod typed_declared;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

@@ -61,7 +61,7 @@ impl B<'_, '_> {
                         if has_heritage {
                             children.push(r(self.src, "classHeritage", std::mem::take(&mut heritage)));
                         } else {
-                            children.push(self.empty("classHeritage", c.start_byte()));
+                            children.push(J::empty(self.src, &self.leaves, "classHeritage", c.start_byte()));
                         }
                         children.push(self.class_tail(c, Vec::new()));
                     } else {
@@ -199,7 +199,7 @@ impl B<'_, '_> {
     /// One `classElement`; reports whether it took the `;` after it.
     fn class_element(&self, n: Node, decorators: Vec<J>, semi: Option<Node>) -> (J, bool) {
         if !self.ts() {
-            return self.js_class_element(n, decorators);
+            return self.js_class_element(n, decorators, semi);
         }
         let mut decorators = decorators;
         for c in ch(n) {
@@ -324,7 +324,7 @@ impl B<'_, '_> {
             tokens.push(r(self.src, "accessorModifier", vec![word]));
         }
         if tokens.is_empty() {
-            self.empty("propertyMemberBase", first_other)
+            J::empty(self.src, &self.leaves, "propertyMemberBase", first_other)
         } else {
             r(self.src, "propertyMemberBase", tokens)
         }
@@ -406,15 +406,7 @@ impl B<'_, '_> {
                         children.push(self.property_name(c));
                     }
                 }
-                _ if field(n, "value") == Some(c) => {
-                    let eq = ch(n).into_iter().find(|x| x.kind() == "=");
-                    let mut init = Vec::new();
-                    if let Some(eq) = eq {
-                        init.push(self.lit(eq));
-                    }
-                    init.push(self.expr(c));
-                    children.push(r(self.src, "initializer", init));
-                }
+                _ if field(n, "value") == Some(c) => children.push(self.initializer(n, c)),
                 _ => {}
             }
         }
@@ -426,10 +418,22 @@ impl B<'_, '_> {
 
 // JavaScript class elements.
 impl B<'_, '_> {
-    fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {
+    /// `initializer`: the `=` of `n`, when it has one, and the value `value`.
+    pub(super) fn initializer(&self, n: Node, value: Node) -> J {
+        let mut init = Vec::new();
+        if let Some(eq) = ch(n).into_iter().find(|x| x.kind() == "=") {
+            init.push(self.lit(eq));
+        }
+        init.push(self.expr(value));
+        r(self.src, "initializer", init)
+    }
+
+    /// One `classElement` of a JavaScript class; a `;` after a field ends it and is its last child.
+    fn js_class_element(&self, n: Node, decorators: Vec<J>, semi: Option<Node>) -> (J, bool) {
         let mut decorators = decorators;
         decorators.extend(ch(n).into_iter().filter(|c| c.kind() == "decorator").map(|c| self.decorator(c)));
         let mut children = Vec::new();
+        let mut used = false;
         if !decorators.is_empty() {
             children.push(r(self.src, "decoratorList", decorators));
         }
@@ -448,11 +452,15 @@ impl B<'_, '_> {
             "field_definition" => {
                 children.extend(self.js_static_word(n));
                 children.push(self.js_field_definition(n));
+                if let Some(end) = semi {
+                    children.push(self.lit(end));
+                    used = true;
+                }
                 children
             }
             _ => vec![self.statement(n)],
         };
-        (r(self.src, "classElement", element), false)
+        (r(self.src, "classElement", element), used)
     }
 
     /// The lexer reads `static` as an `Identifier` outside strict code.

@@ -3,6 +3,7 @@
 //! .coveragerc, and the packages the strict architecture tables name.
 
 use super::on_path;
+use super::sections::restore_file;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::doctor::python_incompatibility;
 use crate::domain::init::{layers, marker, Approval, BuildFileChange, ConfigTarget, GateOption, Preset, ToolchainSetup};
@@ -331,14 +332,6 @@ fn read(file: &Path) -> Option<String> {
     file.is_file().then(|| fs::read_to_string(file).ok()).flatten()
 }
 
-fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
-    let restored = match original {
-        Some(text) => fs::write(file, text),
-        None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
-    };
-    restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
-}
-
 fn parse(text: &str) -> Result<toml::Table, String> {
     text.parse::<toml::Table>().map_err(|error| format!("pyproject.toml is not valid TOML: {}", ward_analysis_engine::application::toml_error::message(text, &error)))
 }
@@ -588,7 +581,7 @@ mod package_contract_tests {
     #[test]
     fn declared_tools_are_not_added_again() {
         let root = std::env::temp_dir().join(format!("ward-python-declared-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join(PYPROJECT), "[project]\nname = \"x\"\ndependencies = [\"mypy>=2\"]\n").expect("pyproject");
         let project = Project::new(root.clone(), Language::Python, BuildTool::Uv, Framework::None);
@@ -628,7 +621,7 @@ mod missing_venv_tests {
 
     fn pip_project(name: &str) -> Project {
         let root = std::env::temp_dir().join(format!("ward-python-venv-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join("requirements.txt"), "requests==2.32.3\n").expect("requirements");
         Project::new(root, Language::Python, BuildTool::Pip, Framework::None)

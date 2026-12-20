@@ -123,14 +123,7 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr #requests (trailer '.' #get|post|put|delete|patch|head|options|request) (trailer '(' ..) ..)",
-]
-not-shape = [
-  "(^ (argument #timeout '=' _))",
-]
+check = "python-request-without-timeout"
 message = "requests call without a timeout can hang; pass timeout="
 '''
 

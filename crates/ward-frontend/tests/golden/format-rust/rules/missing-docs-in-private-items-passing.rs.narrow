@@ -20,3 +20,19 @@ fn main() {
   // fn undocumented() {}
   let _ = text;
 }
+
+#[cfg(test)]
+mod tests {
+  struct Fixture {
+    value: u32,
+  }
+
+  fn helper() -> u32 {
+    Fixture { value: 1 }.value
+  }
+
+  #[tokio::test]
+  async fn runs() {
+    let _ = helper();
+  }
+}

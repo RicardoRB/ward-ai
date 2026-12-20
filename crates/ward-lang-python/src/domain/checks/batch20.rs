@@ -5,7 +5,8 @@
 use super::statements::body;
 use super::batch16::{assigned_name, declared_outside};
 use super::bodies::{child, own};
-use super::helpers::{bare_name, is_token, of_kinds, unwrap_any};
+use super::helpers::{bare_name, decorator_names_near, is_token, of_kinds, unwrap_any};
+use crate::domain::summary::origins::Origins;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
@@ -124,10 +125,31 @@ pub fn enumerate_for_loop(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 
 // ---- yield inside with ----
 
+/// The decorators that make an async generator a context manager or a fixture, which the caller
+/// closes at a time the decorator chooses.
+const MANAGED_BY: [&str; 6] = [
+    "contextlib.asynccontextmanager",
+    "pytest.fixture",
+    "pytest.yield_fixture",
+    "pytest_asyncio.fixture",
+    "pytest_asyncio.plugin.fixture",
+    "async_generator.asynccontextmanager",
+];
+
+/// Whether a decorator of the function at `function` in `ancestors` makes it a context manager or a
+/// fixture, however the file imports the decorator.
+fn is_managed(ancestors: &[&SyntaxNode], function: usize, origins: &Origins) -> bool {
+    decorator_names_near(&ancestors[..function])
+        .iter()
+        .any(|written| MANAGED_BY.contains(&origins.resolve(written).as_str()))
+}
+
 /// A `yield` in the body of a `with` statement of an async generator, where the context manager is
-/// closed when the generator is, at a time the caller does not choose.
+/// closed when the generator is, at a time the caller does not choose; not in a generator that a
+/// decorator turns into a context manager or a fixture.
 #[must_use]
 pub fn yield_in_context_manager_in_async_generator(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let origins = Origins::of(root);
     of_kinds(root, &["yield_expr"])
         .into_iter()
         .filter(|visit| {
@@ -136,7 +158,9 @@ pub fn yield_in_context_manager_in_async_generator(root: &SyntaxNode, _unit: &So
             let async_function = function > 0 && matches!(ancestors[function - 1].kind.as_str(), "async_stmt" | "async_funcdef");
             let inside = &ancestors[function + 1..];
             let with = inside.iter().rposition(|a| a.kind == "with_stmt");
-            async_function && with.is_some_and(|at| inside.get(at + 1).is_some_and(|a| a.kind == "block"))
+            async_function
+                && with.is_some_and(|at| inside.get(at + 1).is_some_and(|a| a.kind == "block"))
+                && !is_managed(ancestors, function, &origins)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

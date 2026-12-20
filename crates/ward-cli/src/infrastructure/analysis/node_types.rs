@@ -33,6 +33,10 @@ const EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".m
 pub struct NodeTypeFactsAdapters;
 
 impl TypeFactsAdapters for NodeTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> {
         let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), facts: OnceLock::new() });
         vec![(AnalysisLanguage::TypeScript, Arc::clone(&facts)), (AnalysisLanguage::JavaScript, facts)]

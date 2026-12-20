@@ -167,7 +167,7 @@ program 8:1-62:1
                     identifier 20:43-20:51
                       Identifier 20:43-20:51
                 '{' 20:67-20:67
-                classElement 21:3-21:30
+                classElement 21:3-21:31
                   fieldDefinition 21:3-21:30
                     classElementName 21:3-21:7
                       propertyName 21:3-21:7
@@ -189,10 +189,8 @@ program 8:1-62:1
                               literal 21:25-21:29
                                 BooleanLiteral 21:25-21:29
                           '}' 21:30-21:30
-                classElement 21:31-21:31
-                  emptyStatement_ 21:31-21:31
-                    ';' 21:31-21:31
-                classElement 22:3-22:41
+                  ';' 21:31-21:31
+                classElement 22:3-22:42
                   'static' 22:3-22:8
                   fieldDefinition 22:10-22:41
                     classElementName 22:10-22:21
@@ -206,10 +204,8 @@ program 8:1-62:1
                         objectLiteral 22:40-22:41
                           '{' 22:40-22:40
                           '}' 22:41-22:41
-                classElement 22:42-22:42
-                  emptyStatement_ 22:42-22:42
-                    ';' 22:42-22:42
-                classElement 23:3-23:26
+                  ';' 22:42-22:42
+                classElement 23:3-23:27
                   fieldDefinition 23:3-23:26
                     classElementName 23:3-23:7
                       propertyName 23:3-23:7
@@ -221,9 +217,7 @@ program 8:1-62:1
                       singleExpression 23:23-23:26
                         literal 23:23-23:26
                           'null' 23:23-23:26
-                classElement 23:27-23:27
-                  emptyStatement_ 23:27-23:27
-                    ';' 23:27-23:27
+                  ';' 23:27-23:27
                 classElement 25:3-27:3
                   methodDefinition 25:3-27:3
                     classElementName 25:3-25:19

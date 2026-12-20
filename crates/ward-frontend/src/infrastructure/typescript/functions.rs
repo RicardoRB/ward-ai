@@ -91,7 +91,7 @@ impl B<'_, '_> {
         let inner: Vec<Node> = parts[1..parts.len().saturating_sub(1)].to_vec();
         let close = parts[parts.len() - 1];
         if inner.is_empty() {
-            children.push(self.empty("functionBody", close.start_byte()));
+            children.push(J::empty(self.src, &self.leaves, "functionBody", close.start_byte()));
         } else {
             children.push(r(self.src, "functionBody", vec![self.source_elements(&inner)]));
         }
@@ -357,15 +357,7 @@ impl B<'_, '_> {
                         vec![self.identifier_or_pattern(c)],
                     ));
                 }
-                _ if field(n, "value") == Some(c) => {
-                    let eq = ch(n).into_iter().find(|x| x.kind() == "=");
-                    let mut init = Vec::new();
-                    if let Some(eq) = eq {
-                        init.push(self.lit(eq));
-                    }
-                    init.push(self.expr(c));
-                    children.push(r(self.src, "initializer", init));
-                }
+                _ if field(n, "value") == Some(c) => children.push(self.initializer(n, c)),
                 _ => {}
             }
         }

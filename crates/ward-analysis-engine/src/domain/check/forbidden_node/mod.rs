@@ -97,7 +97,7 @@ impl RuleCheck for ForbiddenNodeCheck {
             .filter(|visit| self.condition.holds(visit, root_clear) && self.condition.source_ok(visit.node, unit.text()))
             .map(|visit| {
                 RuleMatch::at(
-                    self.condition.reported(visit.node).span,
+                    self.condition.reported(&visit).span,
                     self.message_for(&visit)
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),

@@ -2,6 +2,7 @@
 
 use super::accesses::{Accesses, SharedAccesses};
 use super::guards::{Guards, mark};
+use ward_analysis_engine::domain::flow::branches::BranchLowering;
 use super::syntax::{all_of, may_throw, parts, text, unwrap};
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{

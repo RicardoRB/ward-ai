@@ -7,7 +7,7 @@ pub(super) const STRING: &str = "java.lang.String";
 /// The name of the type of `null`.
 pub(super) const NULL: &str = "<null>";
 const NUMERIC: [&str; 6] = ["byte", "short", "int", "long", "float", "double"];
-const BOXES: [(&str, &str); 8] = [
+pub(crate) const BOXES: [(&str, &str); 8] = [
     ("boolean", "java.lang.Boolean"),
     ("byte", "java.lang.Byte"),
     ("short", "java.lang.Short"),

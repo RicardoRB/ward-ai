@@ -16,9 +16,7 @@ use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags
 /// that targets the framework a `net10.txt` or `net8.txt` beside it names; else no project. An `exe.txt` beside it makes the
 /// project build an executable.
 pub fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
-    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
-    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
-    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok());
+    let written = project_text(file);
     let exe = file.with_file_name("exe.txt").is_file();
     let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), generate_assembly_info: Some(true), output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() };
     let Some(written) = written else {
@@ -30,6 +28,13 @@ pub fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
         apply_key(&mut settings, key.trim(), value);
     }
     vec![settings]
+}
+
+/// The text of the project file of a fixture: the one of its case, else the one beside it.
+fn project_text(file: &Path) -> Option<String> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
+    [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok())
 }
 
 /// One `key=value` line of a project file of a fixture.
@@ -50,9 +55,7 @@ fn apply_key(settings: &mut ProjectSettings, key: &str, value: &str) {
 
 /// The folder below the project that the project file of a fixture gives its file.
 pub fn fixture_folder(file: &Path) -> Option<String> {
-    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
-    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
-    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok())?;
+    let written = project_text(file)?;
     written.lines().filter_map(|line| line.split_once('=')).find(|(key, _)| key.trim() == "folder").map(|(_, value)| value.trim().to_owned())
 }
 

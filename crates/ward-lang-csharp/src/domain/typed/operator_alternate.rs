@@ -4,14 +4,14 @@
 //! `int`, ...), in the type or in what it inherits. An inherited method counts only when the
 //! members of every ancestor are known.
 
-use super::tree::{Member, TypeDecl, type_declarations};
+use super::tree::{Member, TypeDecl, class_and_struct_declarations};
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, UnitTypeFacts};
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && d.externally_visible) {
+    for decl in class_and_struct_declarations(root).iter().filter(|d| d.externally_visible) {
         for member in decl.members.iter().filter(|m| m.body.kind == "operator_declaration" && m.mods.contains("public")) {
             let Some(names) = alternates(member.body) else { continue };
             if !names.iter().any(|name| declares(decl, name)) && !inherits(decl, types, &names) {

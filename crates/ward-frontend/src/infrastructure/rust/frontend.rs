@@ -3,18 +3,13 @@
 use super::builder::B;
 use super::lexer::{Lexeme, PUNCTUATION, lex};
 use super::recovery::{Parsed, parse};
-use crate::infrastructure::java::node::{Comment, comment, convert, place};
+use crate::infrastructure::java::node::{Comment, comment};
+use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::syntax_error::parse_result;
 use tree_sitter::Node;
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-pub const SYNTAX_RULE_ID: &str = "syntax";
-
-const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// Parses Rust with tree-sitter-rust and rebuilds the `RustParser.g4` tree.
 ///
@@ -56,13 +51,9 @@ impl RustFrontend {
             .iter()
             .map(|&(s, e)| comment(&src, s, e))
             .collect();
-        src.budget.spend(comments.len() as u64);
-        let placed = place(shaped, &mut comments.into_iter(), &mut None);
+        let placed = place_comments(&src, shaped, comments);
         drop(tree);
-        if counting || src.budget.exceeded() {
-            return Ok((None, src.budget.made()));
-        }
-        Ok((Some(convert(&placed, &src)), src.budget.made()))
+        Ok(finished(&placed, &src, counting, on_token))
     }
 }
 
@@ -145,28 +136,8 @@ impl LanguageFrontend for RustFrontend {
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
-        match Self::shape_text(unit.text()) {
-            Ok(tree) => ParseResult {
-                tree,
-                diagnostics: Vec::new(),
-            },
-            Err((line, column)) => ParseResult {
-                tree: SyntaxNode::leaf("crate", Span::NOWHERE),
-                diagnostics: syntax_finding(unit.path(), line, column)
-                    .into_iter()
-                    .collect(),
-            },
-        }
+        parse_result(unit.path(), "crate", Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

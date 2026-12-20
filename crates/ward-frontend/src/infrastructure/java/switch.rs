@@ -232,11 +232,11 @@ impl B<'_, '_> {
                 let mut rc = self.new_label(gk[li]);
                 rc.push(self.t(gk[li + 1]));
                 if n + 1 < labels.len() {
-                    rc.push(self.empty("switchRuleOutcome", gk[li + 1].end_byte()));
+                    rc.push(J::empty(self.src, &self.leaves, "switchRuleOutcome", gk[li + 1].end_byte()));
                 } else {
                     let stmts = &gk[stmts_from..];
                     rc.push(if stmts.is_empty() {
-                        self.empty("switchRuleOutcome", gk[li + 1].end_byte())
+                        J::empty(self.src, &self.leaves, "switchRuleOutcome", gk[li + 1].end_byte())
                     } else if stmts.len() == 1 && stmts[0].kind() == "block" {
                         r(self.src, "switchRuleOutcome", vec![self.block(stmts[0])])
                     } else {

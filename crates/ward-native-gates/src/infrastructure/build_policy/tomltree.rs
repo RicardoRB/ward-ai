@@ -1,5 +1,8 @@
 //! Lookups in a TOML document that keeps the byte span of every value.
 
+use super::paths;
+use crate::domain::build_policy::BuildFileError;
+use std::path::Path;
 use toml::de::{DeTable, DeValue};
 use toml::Spanned;
 
@@ -28,4 +31,34 @@ pub fn string<'a>(table: &'a DeTable<'_>, path: &[&str]) -> Option<&'a str> {
         DeValue::String(text) => Some(text.as_ref()),
         _ => None,
     }
+}
+
+/// The shown path and the text of the TOML file `file` of `dir`, or `None` when the folder has none;
+/// `ecosystem` names the reader in the diagnostic.
+///
+/// # Errors
+/// When the file cannot be read or is not valid TOML.
+pub fn parse_file(root: &Path, dir: &str, file: &str, ecosystem: &str) -> Result<Option<(String, String)>, BuildFileError> {
+    let path = paths::file(root, dir, file);
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let shown = paths::relative(dir, file);
+    log::debug!("event=build-policy-read-{ecosystem} file={shown}");
+    let text = paths::read(&path, &shown)?;
+    DeTable::parse(&text).map_err(|error| BuildFileError::new(&shown, &format!("not valid TOML: {}", error.message())))?;
+    Ok(Some((shown, text)))
+}
+
+/// The folders of the workspace members that the array at `members` of the TOML file `file` of
+/// `dir` names, with their globs read; none when the file or the array is missing.
+///
+/// # Errors
+/// When the file cannot be read or is not valid TOML.
+pub fn workspace_members(root: &Path, dir: &str, file: &str, ecosystem: &str, members: &[&str]) -> Result<Vec<String>, BuildFileError> {
+    let Some((_, text)) = parse_file(root, dir, file, ecosystem)? else { return Ok(Vec::new()) };
+    let Ok(document) = DeTable::parse(&text) else { return Ok(Vec::new()) };
+    let Some(DeValue::Array(listed)) = lookup(document.get_ref(), members).map(Spanned::get_ref) else { return Ok(Vec::new()) };
+    let patterns: Vec<String> = listed.iter().filter_map(|item| if let DeValue::String(text) = item.get_ref() { Some(text.as_ref().to_owned()) } else { None }).collect();
+    Ok(paths::workspace_members(root, dir, &patterns, file))
 }

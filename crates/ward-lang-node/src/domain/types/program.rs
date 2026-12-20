@@ -117,9 +117,7 @@ impl NameRef {
 
     /// `name`, already resolved to `sym`.
     pub fn resolved(sym: Option<Sym>, name: impl Into<String>) -> Self {
-        let resolved = OnceLock::new();
-        let _ = resolved.set(sym);
-        Self { scope: None, name: name.into(), resolved }
+        Self { scope: None, name: name.into(), resolved: OnceLock::from(sym) }
     }
 
     /// The declarations of the name.

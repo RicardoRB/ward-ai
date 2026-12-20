@@ -4,11 +4,13 @@
 //! `tests/golden/format-rust/<group>/<name>.<variant>` hold the written text, `.refused` the reason
 //! and line, and a missing golden means the source was already formatted.
 
-use std::collections::BTreeMap;
+mod format_common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
+use ward_analysis_api::domain::format::{FormatResult, SourceFormatter};
 use ward_analysis_engine::domain::format::FormatSafety;
+use format_common::{assert_a_second_run_changes_nothing, options, refusal};
 use ward_frontend::infrastructure::format::rust::{RustFormatSyntax, RustFormatter};
 
 const VARIANTS: [(&str, [(&str, &str); 4]); 3] = [
@@ -40,15 +42,6 @@ const VARIANTS: [(&str, [(&str, &str); 4]); 3] = [
         ],
     ),
 ];
-
-fn options(pairs: &[(&str, &str); 4]) -> FormatOptions {
-    FormatOptions::new(
-        pairs
-            .iter()
-            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-            .collect::<BTreeMap<_, _>>(),
-    )
-}
 
 fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -92,13 +85,8 @@ fn golden(group: &str, name: &str, variant: &str) -> FormatResult {
         .join("tests/golden/format-rust")
         .join(group)
         .join(format!("{name}.{variant}"));
-    let refused = PathBuf::from(format!("{}.refused", base.display()));
-    if let Ok(text) = fs::read_to_string(&refused) {
-        let (reason, line) = text.trim_end().split_once('\n').unwrap();
-        return FormatResult::Refused {
-            reason: reason.to_owned(),
-            line: line.parse().unwrap(),
-        };
+    if let Some(refused) = refusal(&base) {
+        return refused;
     }
     fs::read_to_string(&base).map_or(FormatResult::Unchanged, FormatResult::Formatted)
 }
@@ -131,19 +119,8 @@ fn every_fixture_formats_as_the_java_formatter_does() {
 
 #[test]
 fn a_second_run_changes_nothing() {
-    let syntax = RustFormatSyntax;
-    let safety = FormatSafety::new(&syntax);
-    for (group, name, source) in sources() {
-        for (variant, pairs) in &VARIANTS {
-            let opts = options(pairs);
-            if let FormatResult::Formatted(text) =
-                safety.format_safely(&RustFormatter, &opts, &source)
-            {
-                let again = safety.format_safely(&RustFormatter, &opts, &text);
-                assert_eq!(again, FormatResult::Unchanged, "{group}/{name}.{variant}");
-            }
-        }
-    }
+    let sources = sources().into_iter().map(|(folder, name, source)| (format!("{folder}/{name}"), source));
+    assert_a_second_run_changes_nothing(&RustFormatter, &RustFormatSyntax, &VARIANTS, sources);
 }
 
 #[test]

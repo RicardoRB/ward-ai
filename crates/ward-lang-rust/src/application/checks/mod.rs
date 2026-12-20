@@ -4,8 +4,11 @@ mod too_many_methods;
 pub mod taint;
 
 use crate::domain::fact_lints as facts;
+use crate::domain::flag_parameter::BooleanFlagParameterCheck;
 use crate::domain::lints;
-use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+use crate::domain::typed::{
+    ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody, forbidden_node,
@@ -48,7 +51,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
     }
 }
 
@@ -61,7 +64,10 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unused-imports".to_owned(), message_only(facts::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
+        ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
+        ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),
+        ("rust-manual-contains".to_owned(), message_only(ManualContainsCheck::boxed)),
         ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
         ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
         ("rust-multiple-inherent-impl".to_owned(), message_only(lints::multiple_inherent_impl)),
@@ -222,6 +228,14 @@ fn parameter_and_transmute_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-pass-by-value".to_owned(), message_only(facts::needless_pass_by_value)),
         ("rust-transmute-undefined-repr".to_owned(), message_only(facts::transmute_undefined_repr)),
     ]
+}
+
+/// The check of a public function that branches on a boolean parameter.
+fn flag_parameter_checks() -> Vec<(String, CheckFactory)> {
+    let build = CheckFactory::new(|body: &RuleBody| {
+        Ok(BuiltCheck::Unit(BooleanFlagParameterCheck::boxed(body.integer("max-lines")?, body.required("message")?)))
+    });
+    vec![("rust-boolean-flag-parameter".to_owned(), build)]
 }
 
 fn expression_checks() -> Vec<(String, CheckFactory)> {

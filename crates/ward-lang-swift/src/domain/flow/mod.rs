@@ -3,7 +3,6 @@
 //! The variable accesses come from the file's scope analysis, and the calls and member reads and
 //! writes of each statement are recorded as flow sites.
 
-mod accesses;
 mod blocks;
 mod lowering;
 mod sites;
@@ -12,7 +11,7 @@ mod types;
 
 use crate::domain::scopes::SwiftScopes;
 use crate::domain::scopes::expressions::{assigns_to, plain_name};
-use accesses::SwiftAccesses;
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
 use sites::SwiftFlowSites;
 use std::collections::{BTreeSet, HashMap};
@@ -87,9 +86,9 @@ fn lower(
     let graph = format!("{prefix}{name}({arity})");
     let mut found = Vec::new();
     nested(block, &mut found);
-    let accesses = SwiftAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
+    let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
     let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block));
-    let entry = SwiftAccesses::parameters(&flow.scopes, &parameters.span);
+    let entry = ScopedAccesses::parameters(&flow.scopes, &parameters.span);
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(&graph, entry, block, owner.span)
 }
 

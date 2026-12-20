@@ -17,6 +17,7 @@ impl B<'_, '_> {
 
     pub(super) fn import_type_parts(&self, n: Node, out: &mut Vec<J>) {
         match n.kind() {
+            _ if n.child_count() == 0 && self.masked_import(n) => self.masked_import_type(n, out),
             "member_expression" => self.import_member_parts(n, out),
             "nested_type_identifier" | "nested_identifier" => self.import_nested_parts(n, out),
             "call_expression" => self.import_call_parts(n, out),

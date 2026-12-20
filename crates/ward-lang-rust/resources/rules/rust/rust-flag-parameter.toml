@@ -1,0 +1,15 @@
+# A public function whose long body branches on a boolean parameter: two behaviours behind one flag.
+
+[[rules]]
+id = "ward:rust/boolean-flag-parameter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max-lines = { type = "integer", min = 1 }
+body = '''
+check = "rust-boolean-flag-parameter"
+max-lines = 30
+message = "this boolean parameter only selects a branch of a long function body, so the function does two things; split it into two functions or pass an enum that names the choice"
+'''

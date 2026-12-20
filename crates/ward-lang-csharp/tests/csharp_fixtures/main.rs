@@ -4,6 +4,13 @@
 //! files, `project` the settings a fixture is built in, `fixtures` the fixture run and `corpus`
 //! the corpora run.
 
+#[path = "../../../ward-analysis-engine/tests/support/rule_fixtures.rs"]
+mod rule_fixtures;
+#[path = "../../../ward-analysis-engine/tests/support/rule_fixtures_case.rs"]
+mod rule_fixtures_case;
+#[path = "../../../ward-analysis-engine/tests/support/rule_fixtures_rules.rs"]
+mod rule_fixtures_rules;
+
 mod common;
 mod corpus;
 mod fixtures;

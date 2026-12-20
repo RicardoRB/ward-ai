@@ -212,9 +212,9 @@ fn fixtures_report_the_rule_whose_findings_differ_from_expected() {
     assert!(!report.contains("violating:"), "{report}");
 }
 
-#[test]
-fn corpora_name_each_rule_with_another_count() {
-    let dir = scratch("corpora");
+/// The `benchmark` folder of a report that expects 2 findings of `ward:javascript/x` in the corpus
+/// `got`, and in `out` the tar of its one project, the way fetch-corpora.sh links it.
+fn got_corpus(dir: &Path) -> PathBuf {
     let reports = dir.join("benchmark");
     fs::create_dir_all(&reports).unwrap();
     fs::write(
@@ -222,7 +222,6 @@ fn corpora_name_each_rule_with_another_count() {
         "# got v16.2.0, archive sha-256 e562.\nward:javascript/x | findings 2 | labelled 0\n",
     )
     .unwrap();
-    // A tar of one project, the way fetch-corpora.sh links it.
     let src = dir.join("src/got-1");
     fs::create_dir_all(&src).unwrap();
     fs::write(src.join("a.js"), "x").unwrap();
@@ -239,6 +238,13 @@ fn corpora_name_each_rule_with_another_count() {
         .status()
         .unwrap();
     assert!(status.success());
+    reports
+}
+
+#[test]
+fn corpora_name_each_rule_with_another_count() {
+    let dir = scratch("corpora");
+    let reports = got_corpus(&dir);
     let one = r#"{"checks":[{"status":"FAILED","findings":[{"rule":"ward:javascript/x","file":"got/a.js","line":1}]}]}"#;
     let ward = fake(&dir, "w", one);
     let out = parity(&[
@@ -261,24 +267,7 @@ fn corpora_name_each_rule_with_another_count() {
 #[test]
 fn corpora_with_a_reference_compare_with_it_not_with_the_report() {
     let dir = scratch("corpora-ref");
-    let reports = dir.join("benchmark");
-    fs::create_dir_all(&reports).unwrap();
-    fs::write(
-        reports.join("got-report.txt"),
-        "# got v16.2.0, archive sha-256 e562.\nward:javascript/x | findings 2 | labelled 0\n",
-    )
-    .unwrap();
-    let src = dir.join("src/got-1");
-    fs::create_dir_all(&src).unwrap();
-    fs::write(src.join("a.js"), "x").unwrap();
-    let archives = dir.join("out/archives/got");
-    fs::create_dir_all(&archives).unwrap();
-    let tar = Command::new("tar")
-        .args(["-czf", archives.join("got.tar.gz").to_str().unwrap(), "-C"])
-        .args([dir.join("src").to_str().unwrap(), "got-1"])
-        .status()
-        .unwrap();
-    assert!(tar.success());
+    let reports = got_corpus(&dir);
     let one = r#"{"checks":[{"status":"FAILED","findings":[{"rule":"ward:javascript/x","file":"got/a.js","line":1}]}]}"#;
     let ward = fake(&dir, "w", one);
     let jar = fake(&dir, "j", one);

@@ -34,6 +34,12 @@ pub(super) struct NodeValueFlow<'g> {
     reaching: RefCell<HashMap<usize, Rc<ReachingDefinitions>>>,
 }
 
+/// What a read of a variable depends on: where the variable is declared and which writes reach it.
+pub(super) struct ReadFacts {
+    pub(super) declaration: Span,
+    pub(super) writes: Vec<Span>,
+}
+
 /// What one question reads: the graph, its definitions, the test and whether numbers hold.
 struct Context<'c, 'g> {
     graph: &'g ControlFlowGraph,
@@ -80,6 +86,23 @@ impl<'g> NodeValueFlow<'g> {
             && reaching
                 .iter()
                 .all(|definition| holds(&context, visiting, *definition, depth))
+    }
+
+    /// The declaration of the variable `read` reads and the spans of the writes that reach it.
+    pub(super) fn read_facts(&self, read: &SyntaxNode) -> Option<ReadFacts> {
+        let index = self.graph_of(read.span)?;
+        let graph = &self.graphs[index];
+        let definitions = self.definitions(index, graph);
+        let used = read_at(&definitions, graph, read.span)?;
+        let writes = definitions
+            .reaching(used)
+            .into_iter()
+            .map(|site| access(graph, site).span)
+            .collect();
+        Some(ReadFacts {
+            declaration: access(graph, used).declaration,
+            writes,
+        })
     }
 
     fn definitions(&self, index: usize, graph: &ControlFlowGraph) -> Rc<ReachingDefinitions> {

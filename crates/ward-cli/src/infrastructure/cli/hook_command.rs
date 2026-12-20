@@ -316,6 +316,7 @@ mod tests {
             flow_confidence: None,
             assumptions: Vec::new(),
             certainty,
+            test_code: false,
         }
     }
 

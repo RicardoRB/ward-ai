@@ -6,7 +6,10 @@ use super::lowering::Lowering;
 use super::shapes::plain_site;
 use super::syntax::{assigned_value, is_logical, is_ternary, may_throw, unwrap};
 use crate::domain::syntax::{first_of, parts, text};
-use ward_analysis_api::domain::ir::{FlowEdgeKind, FlowSiteKind, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, SyntaxNode};
+use ward_analysis_engine::domain::flow::branches::{
+    BranchLowering, ShortCircuit, logical_condition, logical_value, ternary_value,
+};
 use super::BINARY_PARTS;
 
 /// The name of the site that marks a statement whose value was made in several blocks.
@@ -33,18 +36,6 @@ impl Lowering {
         self.mark_split(split);
         if whole_statement || !std::ptr::eq(split, value) {
             self.step(statement, may_throw(statement));
-        }
-    }
-
-    /// Lowers an expression, splitting it at its top-level logical or conditional operator.
-    fn emit_value(&mut self, expression: &SyntaxNode) {
-        let value = unwrap(expression);
-        if is_logical(value) {
-            self.logical_value(value);
-        } else if is_ternary(value) {
-            self.ternary_value(value);
-        } else {
-            self.step(value, may_throw(value));
         }
     }
 
@@ -75,59 +66,6 @@ impl Lowering {
             let site = plain_site(FlowSiteKind::Call, SPLIT, "", Vec::new(), value.span);
             self.flow.record(Vec::new(), vec![site]);
         }
-    }
-
-    /// Branches from the current block on a condition, short-circuiting the logical operators.
-    pub(super) fn condition(&mut self, expression: &SyntaxNode, if_true: usize, if_false: usize) {
-        let value = unwrap(expression);
-        if !is_logical(value) {
-            self.step(value, may_throw(value));
-            self.flow.branch(if_true, if_false);
-            return;
-        }
-        let inner = parts(value);
-        let rhs = self.flow.new_block();
-        if text(inner[1]) == "&&" {
-            self.condition(inner[0], rhs, if_false);
-        } else {
-            self.condition(inner[0], if_true, rhs);
-        }
-        self.flow.move_to(rhs);
-        self.condition(inner[2], if_true, if_false);
-    }
-
-    fn logical_value(&mut self, value: &SyntaxNode) {
-        let inner = parts(value);
-        let rhs = self.flow.new_block();
-        let join = self.flow.new_block();
-        self.emit_value(inner[0]);
-        if text(inner[1]) == "&&" {
-            self.flow.branch(rhs, join);
-        } else {
-            self.flow.branch(join, rhs);
-        }
-        self.flow.move_to(rhs);
-        self.emit_value(inner[2]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(join);
-    }
-
-    fn ternary_value(&mut self, value: &SyntaxNode) {
-        let inner = parts(value);
-        let then_block = self.flow.new_block();
-        let else_block = self.flow.new_block();
-        let join = self.flow.new_block();
-        self.condition(inner[0], then_block, else_block);
-        self.flow.move_to(then_block);
-        self.emit_value(inner[2]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(else_block);
-        self.emit_value(inner[4]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(join);
     }
 
     /// A return, whose value may split the graph.
@@ -166,4 +104,37 @@ fn assigned_expression(statement: &SyntaxNode) -> Option<&SyntaxNode> {
     let declared = parts(declaration);
     let assigns = declared.len() >= BINARY_PARTS && text(declared[declared.len() - 2]) == "=";
     assigns.then(|| declared[declared.len() - 1])
+}
+
+impl BranchLowering for Lowering {
+    fn flow(&mut self) -> &mut ControlFlowBuilder {
+        &mut self.flow
+    }
+
+    /// Lowers an expression, splitting it at its top-level logical or conditional operator.
+    fn emit_value(&mut self, expression: &SyntaxNode) {
+        let value = unwrap(expression);
+        let inner = parts(value);
+        if is_logical(value) {
+            let operator = ShortCircuit::of(&text(inner[1]));
+            logical_value(self, inner[0], operator, inner[2]);
+        } else if is_ternary(value) {
+            ternary_value(self, inner[0], inner[2], inner[4]);
+        } else {
+            self.step(value, may_throw(value));
+        }
+    }
+
+    /// Branches from the current block on a condition, short-circuiting the logical operators.
+    fn condition(&mut self, expression: &SyntaxNode, if_true: usize, if_false: usize) {
+        let value = unwrap(expression);
+        if !is_logical(value) {
+            self.step(value, may_throw(value));
+            self.flow.branch(if_true, if_false);
+            return;
+        }
+        let inner = parts(value);
+        let operator = ShortCircuit::of(&text(inner[1]));
+        logical_condition(self, inner[0], operator, inner[2], (if_true, if_false));
+    }
 }

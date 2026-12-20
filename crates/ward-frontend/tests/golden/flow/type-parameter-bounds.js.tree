@@ -128,15 +128,13 @@ program 2:1-9:1
             Identifier 7:7-7:9
           classTail 7:25-7:37
             '{' 7:25-7:25
-            classElement 7:27-7:31
+            classElement 7:27-7:35
               fieldDefinition 7:27-7:31
                 classElementName 7:27-7:31
                   propertyName 7:27-7:31
                     identifierName 7:27-7:31
                       identifier 7:27-7:31
                         Identifier 7:27-7:31
-            classElement 7:35-7:35
-              emptyStatement_ 7:35-7:35
-                ';' 7:35-7:35
+              ';' 7:35-7:35
             '}' 7:37-7:37
   EOF 10:1-10:1

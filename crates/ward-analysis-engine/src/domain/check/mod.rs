@@ -32,7 +32,7 @@ mod walk;
 
 pub use cognitive::CognitiveComplexityCheck;
 pub use counted::CountedKinds;
-pub use declaration::previous_siblings;
+pub use declaration::{only_modifiers_before, previous_siblings};
 pub use duplicate::DuplicateCheck;
 pub use flow_checks::UnreachableCodeCheck;
 pub use forbidden_node::{AncestorFilter, Condition, ScopeFilter, ContextMessage, ForbiddenNodeCheck, Implicit, Position};
@@ -40,7 +40,7 @@ pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant}
 pub use line_length::LineLengthCheck;
 pub use lines::LinesCheck;
 pub use literal::LiteralCheck;
-pub use measured::{CountCheck, DepthCheck};
+pub use measured::{CountCheck, CountPlace, DepthCheck};
 pub use callbacks::callback_names;
 pub use metric::MetricCheck;
 pub use modifier::ModifierTable;

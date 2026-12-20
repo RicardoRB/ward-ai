@@ -238,6 +238,43 @@ impl B<'_, '_> {
         r(self.src, "expression", vec![self.t(k[0]), r(self.src, "creator", creator)])
     }
 
+    /// The parenthesised parameters of a lambda: a `var` list when every parameter is `var`.
+    fn lambda_formal_parameters(&self, p: Node) -> Vec<J> {
+        let pk = ch(p);
+        let items = &pk[1..pk.len() - 1];
+        let mut c = vec![self.t(pk[0])];
+        if !items.is_empty() {
+            let all_var = items.iter().filter(|x| x.kind() != ",").all(|x| {
+                x.child_by_field_name("type")
+                    .is_some_and(|t| self.src.text(t) == "var")
+            });
+            if all_var {
+                let list = items.iter().map(|&x| self.lambda_var_parameter(x)).collect();
+                c.push(r(self.src, "lambdaLVTIList", list));
+            } else {
+                c.push(self.formal_parameter_list(items));
+            }
+        }
+        c.push(self.t(pk[pk.len() - 1]));
+        c
+    }
+
+    /// One `var` parameter of a lambda, or the comma after it.
+    fn lambda_var_parameter(&self, x: Node) -> J {
+        if x.kind() == "," {
+            return self.t(x);
+        }
+        let mut lc: Vec<J> = self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
+        for y in ch(x) {
+            match y.kind() {
+                "modifiers" => {}
+                "type_identifier" => lc.push(self.t(y)),
+                _ => lc.push(self.ident(y)),
+            }
+        }
+        r(self.src, "lambdaLVTIParameter", lc)
+    }
+
     pub(super) fn lambda(&self, n: Node) -> J {
         let k = ch(n);
         let p = k[0];
@@ -252,42 +289,7 @@ impl B<'_, '_> {
                     }
                 })
                 .collect(),
-            "formal_parameters" => {
-                let pk = ch(p);
-                let items = &pk[1..pk.len() - 1];
-                let mut c = vec![self.t(pk[0])];
-                if !items.is_empty() {
-                    let all_var = items.iter().filter(|x| x.kind() != ",").all(|x| {
-                        x.child_by_field_name("type")
-                            .is_some_and(|t| self.src.text(t) == "var")
-                    });
-                    if all_var {
-                        let list = items
-                            .iter()
-                            .map(|&x| {
-                                if x.kind() == "," {
-                                    return self.t(x);
-                                }
-                                let mut lc: Vec<J> =
-                                    self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
-                                for y in ch(x) {
-                                    match y.kind() {
-                                        "modifiers" => {}
-                                        "type_identifier" => lc.push(self.t(y)),
-                                        _ => lc.push(self.ident(y)),
-                                    }
-                                }
-                                r(self.src, "lambdaLVTIParameter", lc)
-                            })
-                            .collect();
-                        c.push(r(self.src, "lambdaLVTIList", list));
-                    } else {
-                        c.push(self.formal_parameter_list(items));
-                    }
-                }
-                c.push(self.t(pk[pk.len() - 1]));
-                c
-            }
+            "formal_parameters" => self.lambda_formal_parameters(p),
             _ => vec![self.ident(p)],
         };
         let body = k[2];

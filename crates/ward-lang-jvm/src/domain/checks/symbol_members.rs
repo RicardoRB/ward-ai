@@ -130,21 +130,34 @@ fn same_signature(first: &Method<'_>, second: &Method<'_>) -> bool {
         && !second.has("static")
 }
 
+/// The methods `candidate` accepts that override, by `overrides(parent_method, method)`, a method
+/// of a class this file declares above their class.
+fn overrides_in_file(
+    root: &SyntaxNode,
+    candidate: fn(&Method<'_>) -> bool,
+    overrides: fn(&Method<'_>, &Method<'_>) -> bool,
+) -> Vec<Hit> {
+    let all = types(root);
+    let mut hits = Vec::new();
+    for (class, _) in all.iter().filter(|(c, _)| c.kind == "classDeclaration") {
+        let supers: Vec<Method<'_>> = supers_in_file(class, &all).into_iter().flat_map(methods).collect();
+        for method in methods(class).iter().filter(|m| candidate(m)) {
+            if supers.iter().any(|s| overrides(s, method)) {
+                hits.push(Hit::at(method.identifier().span));
+            }
+        }
+    }
+    hits
+}
+
 /// A method that overrides a synchronized method of a class of this file without being synchronized.
 pub fn unsynchronized_overrides_synchronized() -> FindBoxed {
     Box::new(|root, _| {
-        let all = types(root);
-        let mut hits = Vec::new();
-        for (class, _) in all.iter().filter(|(c, _)| c.kind == "classDeclaration") {
-            let supers: Vec<Method<'_>> = supers_in_file(class, &all).into_iter().flat_map(methods).collect();
-            for method in methods(class).iter().filter(|m| !m.has("synchronized") && !m.has("static")) {
-                let overridden = supers.iter().any(|s| s.has("synchronized") && !s.has("private") && same_signature(s, method));
-                if overridden {
-                    hits.push(Hit::at(method.identifier().span));
-                }
-            }
-        }
-        hits
+        overrides_in_file(
+            root,
+            |m| !m.has("synchronized") && !m.has("static"),
+            |s, method| s.has("synchronized") && !s.has("private") && same_signature(s, method),
+        )
     })
 }
 
@@ -155,17 +168,11 @@ fn swapped(own: &[Param], parent: &[Param]) -> bool {
 /// An overriding method that names its parameters like the overridden one but in another order.
 pub fn overriding_method_inconsistent_argument_names() -> FindBoxed {
     Box::new(|root, _| {
-        let all = types(root);
-        let mut hits = Vec::new();
-        for (class, _) in all.iter().filter(|(c, _)| c.kind == "classDeclaration") {
-            let supers: Vec<Method<'_>> = supers_in_file(class, &all).into_iter().flat_map(methods).collect();
-            for method in methods(class).iter().filter(|m| !m.params.is_empty()) {
-                if supers.iter().any(|s| same_signature(s, method) && !s.has("private") && swapped(&method.params, &s.params)) {
-                    hits.push(Hit::at(method.identifier().span));
-                }
-            }
-        }
-        hits
+        overrides_in_file(
+            root,
+            |m| !m.params.is_empty(),
+            |s, method| same_signature(s, method) && !s.has("private") && swapped(&method.params, &s.params),
+        )
     })
 }
 

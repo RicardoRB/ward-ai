@@ -140,3 +140,28 @@ fn collect_tokens(node: &SyntaxNode, out: &mut Vec<String>) {
     }
     node.children.iter().for_each(|c| collect_tokens(c, out));
 }
+
+/// The attributes of a member declaration, as written and without the `Attribute` suffix.
+#[must_use]
+pub fn attribute_names(declaration: &SyntaxNode) -> Vec<String> {
+    children(declaration, "attributes")
+        .flat_map(|attributes| children(attributes, "attribute_section"))
+        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
+        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
+        .map(|written| written.strip_suffix("Attribute").filter(|rest| !rest.is_empty()).map_or(written.clone(), str::to_owned))
+        .collect()
+}
+
+/// Every node of `kind` at or below `node`, in source order, nested ones included.
+#[must_use]
+pub fn descendants_of<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    let mut found = Vec::new();
+    let mut pending = vec![node];
+    while let Some(next) = pending.pop() {
+        if next.kind == kind {
+            found.push(next);
+        }
+        pending.extend(next.children.iter().rev());
+    }
+    found
+}

@@ -76,7 +76,7 @@ mod tests {
 
     fn jdk(name: &str) -> PathBuf {
         let home = std::env::temp_dir().join(format!("ward-jdk-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&home);
+        std::fs::remove_dir_all(&home).ok();
         assert!(std::fs::create_dir_all(home.join("lib")).is_ok());
         assert!(std::fs::write(home.join("lib").join("modules"), b"x").is_ok());
         home
@@ -89,7 +89,7 @@ mod tests {
         assert_eq!(found, Some(home.clone()));
         let missing = jdk_home(Some("/no/such/jdk".to_owned()), Some(String::new()));
         assert_eq!(missing, None);
-        let _ = std::fs::remove_dir_all(home);
+        std::fs::remove_dir_all(home).ok();
     }
 
     #[test]

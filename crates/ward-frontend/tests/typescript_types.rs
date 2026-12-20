@@ -65,3 +65,55 @@ fn a_generic_call_signature_on_the_line_after_another_member_parses() {
 fn a_broken_generic_signature_still_gives_a_syntax_finding() {
     assert_eq!(parse("interface F {\n  (a: string): void\n  <T(a: T): T\n}\n").1, 1);
 }
+
+#[test]
+fn an_import_type_with_member_access_parses_in_every_type_position() {
+    let sources = [
+        "interface Props { slots?: import('./b').Slot[] }\n",
+        "const held: import('node:http').ServerResponse[] = [];\n",
+        "let a: import('m').T;\n",
+        "let a: import('m').T[];\n",
+        "let a: import('m').T[][];\n",
+        "let a: import('m').Box<string>;\n",
+        "let a: import('m').Box<string>[];\n",
+        "let a: import('m').ns.T;\n",
+        "let a: import('m').ns.T[];\n",
+        "let a: typeof import('m');\n",
+        "let a: typeof import('m').x;\n",
+        "let a: import('m');\n",
+        "let a: import('m')[];\n",
+        "let a: import('m').T | undefined;\n",
+        "let a: Array<import('m').T[]>;\n",
+        "function f(x: import('m').T[], y?: import('m').U[]): import('m').V[] { return []; }\n",
+        "type A = import('m').T[];\n",
+        "class C { p: import('m').T[] = []; q?: import('m').T[]; }\n",
+        "interface I { m(x: import('m').T[]): import('m').U[]; readonly r: readonly import('m').T[] }\n",
+        "let a: Promise<import('m').T[]>;\n",
+    ];
+    let failing: Vec<&str> = sources.into_iter().filter(|source| parse(source).1 != 0).collect();
+    assert!(failing.is_empty(), "syntax findings in:\n{}", failing.join(""));
+}
+
+#[test]
+fn an_import_type_with_an_array_suffix_keeps_its_import_type_node() {
+    for source in [
+        "let a: import('m').T[];\n",
+        "let a: import('m').T[][];\n",
+        "let a: import('m').ns.T[];\n",
+        "let a: import('m').Box<string>[];\n",
+        "let a: import('m')[];\n",
+        "let a: Array<import('m').T[]>;\n",
+    ] {
+        assert_eq!(count(source, "importType"), 1, "{source}");
+    }
+}
+
+#[test]
+fn a_shorthand_ambient_module_takes_its_semicolon_as_its_end() {
+    for text in ["declare module 'x';\n", "declare module 'a/*';\ninterface I {}\n", "declare module \"y\" ;\n"] {
+        assert_eq!(count(text, "emptyStatement_"), 0, "{text}");
+        assert_eq!(count(text, "eos"), 1, "{text}");
+    }
+    assert_eq!(count("declare module 'x';\n;\n", "emptyStatement_"), 1, "a second `;` stays empty");
+    assert_eq!(count("declare module 'x' { }\n;\n", "emptyStatement_"), 1, "a module with a body takes no `;`");
+}

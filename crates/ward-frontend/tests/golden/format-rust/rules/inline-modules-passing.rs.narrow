@@ -20,3 +20,10 @@ mod unix_tests {
 mod guarded_tests {
   pub fn helper() {}
 }
+
+#[cfg(test)]
+mod nested_tests {
+  mod helpers_of_tests {
+    pub fn helper() {}
+  }
+}

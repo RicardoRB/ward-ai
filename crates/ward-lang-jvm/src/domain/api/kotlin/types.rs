@@ -3,7 +3,9 @@
 
 use super::super::jtype::{JType, TypeParameter, TypeRefs, source};
 use super::super::scope::{Imports, TypeScope};
-use super::super::syntax::{child, children, find, text, token};
+use super::super::syntax::{child, children, find, segments, text, tokens};
+use crate::domain::types::jtype::BOXES;
+use crate::domain::types::kotlin::names::{CLASSES, PRIMITIVES};
 use std::collections::HashSet;
 use ward_analysis_api::domain::api::{ApiTypeParameter, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -11,70 +13,6 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const NULLABLE: &str = "?";
 const TYPE: &str = "type";
 const NAME: &str = "simpleIdentifier";
-const PRIMITIVES: [(&str, &str); 9] = [
-    ("Int", "int"),
-    ("Long", "long"),
-    ("Short", "short"),
-    ("Byte", "byte"),
-    ("Float", "float"),
-    ("Double", "double"),
-    ("Boolean", "boolean"),
-    ("Char", "char"),
-    ("Unit", "void"),
-];
-const CLASSES: [(&str, &str); 19] = [
-    ("String", "java.lang.String"),
-    ("Any", "java.lang.Object"),
-    ("Number", "java.lang.Number"),
-    ("CharSequence", "java.lang.CharSequence"),
-    ("Comparable", "java.lang.Comparable"),
-    ("Throwable", "java.lang.Throwable"),
-    ("Iterable", "java.lang.Iterable"),
-    ("MutableIterable", "java.lang.Iterable"),
-    ("Iterator", "java.util.Iterator"),
-    ("Collection", "java.util.Collection"),
-    ("MutableCollection", "java.util.Collection"),
-    ("List", "java.util.List"),
-    ("MutableList", "java.util.List"),
-    ("Set", "java.util.Set"),
-    ("MutableSet", "java.util.Set"),
-    ("Map", "java.util.Map"),
-    ("MutableMap", "java.util.Map"),
-    ("Exception", "java.lang.Exception"),
-    ("RuntimeException", "java.lang.RuntimeException"),
-];
-const BOXES: [(&str, &str); 8] = [
-    ("boolean", "java.lang.Boolean"),
-    ("byte", "java.lang.Byte"),
-    ("short", "java.lang.Short"),
-    ("char", "java.lang.Character"),
-    ("int", "java.lang.Integer"),
-    ("long", "java.lang.Long"),
-    ("float", "java.lang.Float"),
-    ("double", "java.lang.Double"),
-];
-
-/// The leaf texts under `node`, comments left out.
-fn tokens(node: &SyntaxNode) -> Vec<String> {
-    let mut found = Vec::new();
-    collect(node, &mut found);
-    found
-}
-
-fn collect(node: &SyntaxNode, found: &mut Vec<String>) {
-    if node.kind == "comment" {
-        return;
-    }
-    if node.children.is_empty() {
-        found.push(token(node).to_owned());
-        return;
-    }
-    node.children.iter().for_each(|child| collect(child, found));
-}
-
-fn segments(identifier: &SyntaxNode) -> Vec<String> {
-    tokens(identifier).into_iter().filter(|token| token != ".").collect()
-}
 
 /// The package and imports of a Kotlin file.
 pub(super) fn imports(root: &SyntaxNode) -> Imports {

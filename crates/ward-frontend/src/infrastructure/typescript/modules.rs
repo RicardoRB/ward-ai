@@ -483,6 +483,14 @@ impl B<'_, '_> {
         r(self.src, "namespaceDeclaration", children)
     }
 
+    /// The `;` that ends the shorthand ambient module `declare module "m";` (a module with no body):
+    /// tree-sitter leaves it as an empty statement after the declaration, but it belongs to it.
+    fn shorthand_semicolon<'t>(&self, ambient: Node<'t>, module: Node<'t>) -> Option<Node<'t>> {
+        let bodiless = !ch(module).iter().any(|c| c.kind() == "statement_block");
+        let next = ambient.next_sibling().filter(|next| next.kind() == "empty_statement");
+        next.filter(|_| bodiless && module.child_by_field_name("body").is_none())
+    }
+
     /// `declare ...`.
     pub(super) fn ambient(&self, n: Node) -> J {
         let parts = ch(n);
@@ -504,7 +512,14 @@ impl B<'_, '_> {
             "class_declaration" | "abstract_class_declaration" => {
                 statement(self.src, self.class_declaration_declared(inner, declare))
             }
-            "module" | "internal_module" => statement(self.src, self.namespace(inner, Some(declare))),
+            "module" | "internal_module" => {
+                let mut namespace = self.namespace(inner, Some(declare));
+                if let (J::R(_, children), Some(semi)) = (&mut namespace, self.shorthand_semicolon(n, inner)) {
+                    self.consumed.borrow_mut().insert(semi.start_byte());
+                    children.push(r(self.src, "eos", vec![self.lit(semi)]));
+                }
+                statement(self.src, namespace)
+            }
             "global" => statement(self.src, self.global_namespace(n)),
             "interface_declaration" => {
                 let mut i = self.interface_declaration(inner, None);

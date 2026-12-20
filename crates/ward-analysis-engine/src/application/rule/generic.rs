@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 45] = [
+const PARAMETERS: [&str; 46] = [
     "message-inside-kinds",
     "message-inside",
     "without-directive-lines",
@@ -69,6 +69,7 @@ const PARAMETERS: [&str; 45] = [
     "not-ancestor-shape",
     "not-root-shape",
     "report-shape",
+    "report-from",
     "not-descendant-shape",
 ];
 
@@ -161,6 +162,7 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         parent_shapes: shapes(body, "parent-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
         report_shapes: shapes(body, "report-shape")?,
+        report_from_parent: report_from_parent(body)?,
         without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
     })
 }
@@ -182,6 +184,15 @@ fn ancestor_filter(body: &RuleBody) -> Result<AncestorFilter, BodyError> {
         shapes: shapes(body, "ancestor-shape")?,
         not_shapes: shapes(body, "not-ancestor-shape")?,
     })
+}
+
+/// `report-from` is `node` (the default) or `parent`: where `report-shape` starts its search.
+fn report_from_parent(body: &RuleBody) -> Result<bool, BodyError> {
+    match body.string_or("report-from", "node")?.as_str() {
+        "node" => Ok(false),
+        "parent" => Ok(true),
+        other => Err(BodyError::Invalid(format!("report-from must be node or parent, not {other}"))),
+    }
 }
 
 pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {

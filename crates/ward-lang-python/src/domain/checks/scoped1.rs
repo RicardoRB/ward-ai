@@ -1,6 +1,7 @@
 //! Checks over the scopes of a unit: unused imports and annotations, star imports, exports and
 //! names that hide an outer one.
 use crate::domain::syntax::BINARY_PARTS;
+use super::extents::{Extent, extent, type_checking_blocks, within};
 use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
 use std::collections::{BTreeSet, HashSet};
@@ -129,12 +130,8 @@ fn plain_import_follows(binding: &Binding, scope: &Scope) -> bool {
 /// Whether `first` and `second` stand in different blocks of one `if` or `try`, so only one runs.
 fn in_different_branches(root: &SyntaxNode, first: &Span, second: &Span) -> bool {
     // A block node has no extent of its own, so its first and last leaf bound it.
-    let holds = |block: &SyntaxNode, span: &Span| {
-        let words = leaves(block);
-        words.first().zip(words.last()).is_some_and(|(head, tail)| {
-            head.span.start_offset() <= span.start_offset() && span.end_offset() <= tail.span.end_offset()
-        })
-    };
+    let holds = |block: &SyntaxNode, span: &Span| extent(block).is_some_and(|e| within(span, &[e]));
+
     visits(root, &|kind| matches!(kind, "if_stmt" | "try_stmt"))
         .iter()
         .any(|visit| {
@@ -170,30 +167,6 @@ pub fn unused_local_variable(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     by_start(found)
 }
 
-type Extent = (usize, usize);
-
-fn extent_of(node: &SyntaxNode) -> Extent {
-    let words = leaves(node);
-    words.first().zip(words.last()).map_or((0, 0), |(head, tail)| (head.span.start_offset(), tail.span.end_offset()))
-}
-
-fn holds(extents: &[Extent], span: &Span) -> bool {
-    extents.iter().any(|(from, to)| *from <= span.start_offset() && span.end_offset() <= *to)
-}
-
-/// The blocks of `if TYPE_CHECKING:`, whose imports only a quoted annotation can read.
-fn type_checking_blocks(root: &SyntaxNode) -> Vec<Extent> {
-    of_kinds(root, &["if_stmt"])
-        .into_iter()
-        .filter(|visit| {
-            let condition = text(&visit.node.children[1]);
-            let condition = condition.trim();
-            condition == "TYPE_CHECKING" || condition.ends_with(".TYPE_CHECKING")
-        })
-        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").map(extent_of))
-        .collect()
-}
-
 /// The bodies of a `try` that an `except ImportError` answers: the import there is the check
 /// that a package is installed, not a use of it.
 fn import_probes(root: &SyntaxNode) -> Vec<Extent> {
@@ -204,7 +177,7 @@ fn import_probes(root: &SyntaxNode) -> Vec<Extent> {
                 c.kind == "except_clause" && ["ImportError", "ModuleNotFoundError"].iter().any(|name| text(c).contains(name))
             })
         })
-        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").map(extent_of))
+        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").and_then(extent))
         .collect()
 }
 
@@ -232,8 +205,8 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
             let unused = binding.kind == BindingKind::Import
                 && !is_future(binding)
                 && !read_outside(unit, &binding.name)
-                && !holds(&probes, &binding.declaration)
-                && !(holds(&checking, &binding.declaration) && quoted.contains(&binding.name))
+                && !within(&binding.declaration, &probes)
+                && !(within(&binding.declaration, &checking) && quoted.contains(&binding.name))
                 && !kept.contains(&binding.name)
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);

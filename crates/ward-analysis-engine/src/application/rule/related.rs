@@ -647,17 +647,28 @@ mod tests {
         Span::new(1, 1, 1, 2, 0, 1).expect("span")
     }
 
-    fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
+    fn build_related(
+        files: &[(&str, &str)],
+        edges: Vec<(&'static str, &'static str)>,
+        flow: Option<Arc<dyn ward_analysis_api::domain::port::ControlFlowLowering>>,
+    ) -> Related {
         let units: Vec<SourceUnit> =
             files.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit")).collect();
         let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
-        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, frontend)];
+        let mut leaf = FrontendSupport::new(AnalysisLanguage::Java, frontend);
+        if let Some(flow) = flow {
+            leaf = leaf.with_flow(flow);
+        }
         let dependencies = vec![DependencySupport {
             language: AnalysisLanguage::Java,
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &support, &dependencies)
+        Related::build(&units, &[leaf], &dependencies)
+    }
+
+    fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
+        build_related(files, edges, None)
     }
 
     #[test]
@@ -723,16 +734,7 @@ mod tests {
     }
 
     fn lowered(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
-        let units: Vec<SourceUnit> =
-            files.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit")).collect();
-        let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
-        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, frontend).with_flow(Arc::new(OneGraph))];
-        let dependencies = vec![DependencySupport {
-            language: AnalysisLanguage::Java,
-            summarizer: Arc::new(DeclaresItsFile),
-            resolver: Arc::new(Edges(edges)),
-        }];
-        Related::build(&units, &support, &dependencies)
+        build_related(files, edges, Some(Arc::new(OneGraph)))
     }
 
     fn own(related: &Related, path: &str) -> Vec<ControlFlowGraph> {

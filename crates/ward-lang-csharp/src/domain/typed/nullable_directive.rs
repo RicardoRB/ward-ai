@@ -52,27 +52,53 @@ impl RuleCheck for NullableDirective {
     }
 }
 
-/// The byte ranges of the redundant directives of `text`, in a project whose context is `project`.
-fn redundant(text: &str, project: Context, inside_literal: &dyn Fn(usize) -> bool) -> Vec<std::ops::Range<usize>> {
-    let mut found = Vec::new();
-    let mut current = project;
+/// One line of a file: where it starts in bytes and in characters, where the next one starts, and
+/// its text without the leading blanks with where that text starts.
+struct Line<'t> {
+    start: usize,
+    first: usize,
+    after: usize,
+    trimmed: &'t str,
+    at: usize,
+}
+
+impl Line<'_> {
+    /// Whether the line opens, continues or closes a conditional section.
+    fn conditional(&self) -> bool {
+        ["#if", "#elif", "#else"].iter().any(|d| self.trimmed.starts_with(d))
+    }
+}
+
+fn lines(text: &str) -> impl Iterator<Item = Line<'_>> {
     let (mut offset, mut chars) = (0, 0);
-    for line in text.split_inclusive('\n') {
+    text.split_inclusive('\n').map(move |line| {
         let (start, first) = (offset, chars);
         offset += line.len();
         chars += line.chars().count();
         let trimmed = line.trim_start();
-        let at = start + (line.len() - trimmed.len());
-        if trimmed.starts_with("#if") || trimmed.starts_with("#elif") || trimmed.starts_with("#else") {
+        Line { start, first, after: offset, trimmed, at: start + (line.len() - trimmed.len()) }
+    })
+}
+
+/// The words of a directive's arguments, without a trailing `//` comment.
+fn words(rest: &str) -> Vec<&str> {
+    rest.split("//").next().unwrap_or_default().split_whitespace().collect()
+}
+
+/// The byte ranges of the redundant directives of `text`, in a project whose context is `project`.
+fn redundant(text: &str, project: Context, inside_literal: &dyn Fn(usize) -> bool) -> Vec<std::ops::Range<usize>> {
+    let mut found = Vec::new();
+    let mut current = project;
+    for line in lines(text) {
+        if line.conditional() {
             return Vec::new();
         }
-        let Some(directive) = trimmed.strip_prefix("#nullable") else { continue };
-        if inside_literal(first) || !directive.starts_with(char::is_whitespace) {
+        let Some(directive) = line.trimmed.strip_prefix("#nullable") else { continue };
+        if inside_literal(line.first) || !directive.starts_with(char::is_whitespace) {
             continue;
         }
-        let words: Vec<&str> = directive.split("//").next().unwrap_or_default().split_whitespace().collect();
-        let end = at + "#nullable".len() + directive.trim_end().len();
-        match words.as_slice() {
+        let (at, end) = (line.at, line.at + "#nullable".len() + directive.trim_end().len());
+        match words(directive).as_slice() {
             ["enable"] => {
                 if current == Context::Enable {
                     found.push(at..end);
@@ -144,31 +170,24 @@ fn unnecessary(text: &str, project: Context, inside_literal: &dyn Fn(usize) -> b
 /// a `#nullable` line of another form.
 fn directives(text: &str, inside_literal: &dyn Fn(usize) -> bool) -> Vec<Directive> {
     let mut found: Vec<Directive> = Vec::new();
-    let (mut offset, mut chars) = (0, 0);
-    for line in text.split_inclusive('\n') {
-        let (start, first) = (offset, chars);
-        offset += line.len();
-        chars += line.chars().count();
-        let trimmed = line.trim_start();
-        let at = start + (line.len() - trimmed.len());
-        if trimmed.starts_with("#if") || trimmed.starts_with("#elif") || trimmed.starts_with("#else") {
+    for line in lines(text) {
+        if line.conditional() {
             return Vec::new();
         }
-        let Some(rest) = trimmed.strip_prefix("#nullable").filter(|r| r.starts_with(char::is_whitespace)) else { continue };
-        if inside_literal(first) {
+        let Some(rest) = line.trimmed.strip_prefix("#nullable").filter(|r| r.starts_with(char::is_whitespace)) else { continue };
+        if inside_literal(line.first) {
             continue;
         }
         if let Some(last) = found.last_mut() {
-            last.until = start;
+            last.until = line.start;
         }
-        let words: Vec<&str> = rest.split("//").next().unwrap_or_default().split_whitespace().collect();
-        let word = match words.as_slice() {
+        let word = match words(rest).as_slice() {
             ["enable"] => "enable",
             ["disable"] => "disable",
             ["restore"] => "restore",
             _ => return found,
         };
-        found.push(Directive { range: at..at + "#nullable".len() + rest.trim_end().len(), after: offset, until: text.len(), word });
+        found.push(Directive { range: line.at..line.at + "#nullable".len() + rest.trim_end().len(), after: line.after, until: text.len(), word });
     }
     found
 }

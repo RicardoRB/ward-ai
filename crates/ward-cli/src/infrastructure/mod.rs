@@ -3,6 +3,7 @@
 pub mod agent;
 pub mod doctor;
 pub mod analysis;
+pub mod best_effort;
 pub mod cli;
 pub mod config;
 pub mod format;

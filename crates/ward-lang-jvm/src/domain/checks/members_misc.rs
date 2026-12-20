@@ -1,5 +1,5 @@
 //! Java checks on the members of a class and on the statements of a block.
-use super::jnodes::{field_names, kid, kids, members_of, name};
+use super::jnodes::{Member, field_names, kid, kids, members_of, name};
 use super::members;
 use super::statements::declares_modifier;
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -134,8 +134,39 @@ pub fn constructor_throw() -> FindBoxed {
     })
 }
 
-/// A field (any case) or a method named like its class; `field` selects which.
-pub fn member_named_after_class(fields: bool) -> FindBoxed {
+/// A field named like its class, whatever the case.
+pub fn field_named_after_class() -> FindBoxed {
+    members_named_after_class(
+        |m| {
+            if m.node.kind == members::FIELD {
+                field_names(m.node)
+            } else {
+                Vec::new()
+            }
+        },
+        |member, class_name| member.eq_ignore_ascii_case(class_name),
+    )
+}
+
+/// A method named exactly like its class.
+pub fn method_named_after_class() -> FindBoxed {
+    members_named_after_class(
+        |m| {
+            if m.node.kind == members::METHOD {
+                vec![name(m.node)]
+            } else {
+                Vec::new()
+            }
+        },
+        |member, class_name| member == class_name,
+    )
+}
+
+/// The members `select` names in each class, kept when `same` says the name is the class's.
+fn members_named_after_class(
+    select: fn(&Member<'_>) -> Vec<String>,
+    same: fn(&str, &str) -> bool,
+) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|k| k == "classDeclaration")
             .into_iter()
@@ -144,22 +175,10 @@ pub fn member_named_after_class(fields: bool) -> FindBoxed {
                 members_of(v.node)
                     .into_iter()
                     .flat_map(|m| {
-                        let names = if fields && m.node.kind == members::FIELD {
-                            field_names(m.node)
-                        } else if !fields && m.node.kind == members::METHOD {
-                            vec![name(m.node)]
-                        } else {
-                            Vec::new()
-                        };
+                        let names = select(&m);
                         names.into_iter().map(move |n| (m.node, n))
                     })
-                    .filter(|(_, n)| {
-                        if fields {
-                            n.eq_ignore_ascii_case(&class_name)
-                        } else {
-                            *n == class_name
-                        }
-                    })
+                    .filter(|(_, n)| same(n, &class_name))
                     .map(|(node, n)| Hit::with(node.span, n))
                     .collect::<Vec<_>>()
             })

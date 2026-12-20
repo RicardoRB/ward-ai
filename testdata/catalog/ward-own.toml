@@ -64,6 +64,13 @@ name = "boolean-flag-parameters"
 not-applicable = { javascript = "JavaScript parameters carry no type, so there is no boolean annotation to count" }
 
 [[rule]]
+name = "boolean-flag-parameter"
+not-applicable = { javascript = "JavaScript parameters carry no type, so a boolean parameter cannot be told from any other" }
+
+[[rule]]
+name = "swallowed-rejection"
+
+[[rule]]
 name = "double-type-assertion"
 not-applicable = { javascript = "JavaScript has no type assertions" }
 

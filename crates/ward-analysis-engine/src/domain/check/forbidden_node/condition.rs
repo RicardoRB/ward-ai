@@ -83,6 +83,9 @@ pub struct Condition {
     /// Shapes that place the finding: it is reported at the first node below the matched one that
     /// has one of them, and at the matched node when none does (`report-shape`).
     pub report_shapes: Vec<Shape>,
+    /// Whether `report-shape` searches the parent of the matched node, so that a finding can stand
+    /// at a sibling of the node it is decided on (`report-from = "parent"`).
+    pub report_from_parent: bool,
     /// Whether the node, as written, must hold no directive line (`without-directive-lines`): a
     /// `#if` line is hidden from the tree, so the node looks complete without it.
     pub without_directive_lines: bool,

@@ -9,7 +9,7 @@ impl B<'_, '_> {
     /// `crate`: inner attributes, items, EOF.
     pub(super) fn crate_(&self, root: Node) -> J {
         let mut out = self.item_list(&ch(root), "item");
-        out.push(J::T(self.eof()));
+        out.push(J::T(self.src.eof()));
         r(self.src, "crate", out)
     }
 

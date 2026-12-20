@@ -46,3 +46,15 @@ impl fmt::Display for Counter {
 
 // pub fn total(values: &[u32]) -> u32 { 0 }
 const NOTE: &str = "pub fn total(values: &[u32]) -> u32 { 0 }";
+
+#[cfg(test)]
+mod tests {
+  pub fn total(values: &[u32]) -> u32 {
+    values.iter().sum()
+  }
+
+  #[tokio::test]
+  pub fn counts() -> usize {
+    1
+  }
+}

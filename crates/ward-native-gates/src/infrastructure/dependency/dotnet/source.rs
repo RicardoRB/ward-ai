@@ -75,20 +75,9 @@ fn entries(root: &Path, lock: &Path, label: &str, assets: bool) -> Result<Vec<En
 mod tests {
     use super::*;
     use crate::domain::project::BuildTool;
-    use std::fs;
 
     fn read_project(files: &[(&str, &str)]) -> Result<DependencyInventory, InventoryError> {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-dotnet-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
-        for (name, content) in files {
-            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
-            fs::write(root.join(name), content).unwrap();
-        }
-        let result = DotnetDependencySource.read(&Project::new(root.clone(), BuildTool::Dotnet, false));
-        let _ = fs::remove_dir_all(&root);
-        result
+        crate::infrastructure::dependency::scratch_project::read_scratch("dotnet", BuildTool::Dotnet, files, |project| DotnetDependencySource.read(project))
     }
 
     const PROJECT: (&str, &str) = ("App.csproj", "<Project><ItemGroup><PackageReference Include=\"A\" /></ItemGroup></Project>");

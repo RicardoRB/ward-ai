@@ -12,3 +12,24 @@ public class Table
         return new Dictionary<int, int>() { [1] = 1, [1] = 2 };
     }
 }
+
+public class Nested
+{
+    public Dictionary<string, Dictionary<string, int>> Inner()
+    {
+        return new Dictionary<string, Dictionary<string, int>>
+        {
+            ["card"] = new() { ["Type"] = 1, ["Type"] = 2 },
+            ["db"] = new() { ["Type"] = 3 },
+        };
+    }
+
+    public Dictionary<string, Dictionary<string, int>> Outer()
+    {
+        return new Dictionary<string, Dictionary<string, int>>
+        {
+            ["a"] = new() { ["Type"] = 1 },
+            ["a"] = new() { ["Type"] = 2 },
+        };
+    }
+}

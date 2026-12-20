@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn workspace_packages_and_extended_paths_resolve_imports() {
         let dir = std::env::temp_dir().join(format!("ward-node-deps-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
         let root = dir.as_path();
         write(root, "package.json", r#"{"name": "app", "workspaces": ["packages/*"]}"#);
         write(root, "packages/ui/package.json", r#"{"name": "@acme/ui", "exports": {".": {"import": "./src/index.ts"}}}"#);

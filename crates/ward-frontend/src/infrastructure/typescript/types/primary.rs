@@ -24,7 +24,9 @@ impl B<'_, '_> {
     /// The primary types that name or spell out something: references, imports, objects, tuples.
     fn named_primary_children(&self, n: Node) -> Vec<J> {
         match n.kind() {
-            "generic_type" if self.masked_import(n) => vec![self.import_type(n)],
+            "generic_type" | "nested_type_identifier" | "identifier" | "type_identifier" if self.masked_import(n) => {
+                vec![self.import_type(n)]
+            }
             "type_identifier" | "nested_type_identifier" | "generic_type" | "identifier" => {
                 vec![self.type_reference(n)]
             }

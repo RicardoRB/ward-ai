@@ -34,15 +34,6 @@ impl ConstructorGroupCheck {
         Self { message }
     }
 
-    fn collect(&self, node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
-        if node.kind == "classTail" {
-            self.misplaced(node, matches);
-        }
-        for child in &node.children {
-            self.collect(child, matches);
-        }
-    }
-
     fn misplaced(&self, body: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
         let (mut constructed, mut left_group) = (false, false);
         for member in body.children.iter().filter(|c| c.kind == "classElement") {
@@ -61,10 +52,23 @@ impl ConstructorGroupCheck {
 
 impl RuleCheck for ConstructorGroupCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        let mut matches = Vec::new();
-        self.collect(root, &mut matches);
-        matches
+        in_class_tails(root, |body, matches| self.misplaced(body, matches))
     }
+}
+
+/// What `misplaced` finds in every class body (`classTail`) of the tree under `root`.
+pub(super) fn in_class_tails(root: &SyntaxNode, misplaced: impl Fn(&SyntaxNode, &mut Vec<RuleMatch>)) -> Vec<RuleMatch> {
+    fn walk(node: &SyntaxNode, misplaced: &impl Fn(&SyntaxNode, &mut Vec<RuleMatch>), matches: &mut Vec<RuleMatch>) {
+        if node.kind == "classTail" {
+            misplaced(node, matches);
+        }
+        for child in &node.children {
+            walk(child, misplaced, matches);
+        }
+    }
+    let mut matches = Vec::new();
+    walk(root, &misplaced, &mut matches);
+    matches
 }
 
 /// Reports a call `Math.min(a, Math.max(b, x))` (or the reverse) whose constants make it always

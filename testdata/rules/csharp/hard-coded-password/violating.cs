@@ -17,3 +17,17 @@ public class Account
 {
     public string Password { get; set; }
 }
+
+public class Mixed
+{
+    public const string Password = "password1";
+    private const string UserPassword = "Secret99";
+    public const string Pwd = "hunter2";
+}
+
+public class PlaceholderValues
+{
+    private const string DbPassword = "Password";
+    public const string UserPasswd = "passwd";
+    public string AdminPwd { get; set; } = "pwd";
+}

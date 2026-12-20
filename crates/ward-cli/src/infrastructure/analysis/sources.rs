@@ -49,26 +49,36 @@ impl SourceUnits for FileSystemSourceUnits {
         if !names.is_empty() {
             let ignored = git_ignored(self.executor.as_ref(), root);
             // A folder that cannot be listed leaves out its files, as a file that is not text does.
-            let _ = walk_manifests(root, root, names, &ignored, &mut texts);
+            if let Err(error) = walk_manifests(root, root, names, &ignored, &mut texts) {
+                log::debug!("event=manifest-walk-incomplete error={error}");
+            }
         }
         texts
     }
 }
 
-fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignored: &BTreeSet<String>, texts: &mut BTreeMap<String, String>) -> io::Result<()> {
+/// Visits every file below `directory` that is not in an ignored or skipped folder, with its path,
+/// its name and its path relative to `root`; a folder that cannot be listed ends the walk.
+fn walk_files(root: &Path, directory: &Path, ignored: &BTreeSet<String>, visit: &mut dyn FnMut(&Path, &str, &str)) -> io::Result<()> {
     for entry in fs::read_dir(directory)? {
         let path = entry?.path();
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        if path.is_dir() {
-            if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
-                walk_manifests(root, &path, names, ignored, texts)?;
-            }
-        } else if wanted(names, &name) && !ignored.contains(&relative) && let Ok(text) = fs::read_to_string(&path) {
-            texts.insert(relative, text);
+        if !path.is_dir() {
+            visit(&path, &name, &relative);
+        } else if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
+            walk_files(root, &path, ignored, visit)?;
         }
     }
     Ok(())
+}
+
+fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignored: &BTreeSet<String>, texts: &mut BTreeMap<String, String>) -> io::Result<()> {
+    walk_files(root, directory, ignored, &mut |path, name, relative| {
+        if wanted(names, name) && !ignored.contains(relative) && let Ok(text) = fs::read_to_string(path) {
+            texts.insert(relative.to_owned(), text);
+        }
+    })
 }
 
 /// Whether `name` is named exactly, or matches a `*suffix` pattern of `names`.
@@ -77,21 +87,13 @@ fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
 }
 
 fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) -> io::Result<()> {
-    for entry in fs::read_dir(directory)? {
-        let path = entry?.path();
-        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        if path.is_dir() {
-            if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
-                walk(root, &path, languages, ignored, found)?;
-            }
-        } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !jvm_resource(*language, &relative)) {
-            add(&path, &relative, language, ignored, found);
+    walk_files(root, directory, ignored, &mut |path, name, relative| {
+        if let Some(language) = language_at(name, relative).filter(|language| languages.contains(language) && !jvm_resource(*language, relative)) {
+            add(path, relative, language, ignored, found);
         } else if name.to_lowercase().ends_with(".vue") && languages.iter().any(|language| is_script(*language)) {
-            add_component(&path, &relative, languages, ignored, found);
+            add_component(path, relative, languages, ignored, found);
         }
-    }
-    Ok(())
+    })
 }
 
 /// A file that cannot be read as text is left out, as the 0.12.x reader does. A file over the read

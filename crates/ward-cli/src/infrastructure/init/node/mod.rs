@@ -5,6 +5,7 @@
 mod catalog;
 mod json_edit;
 
+use crate::infrastructure::best_effort::best_effort;
 use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, MemberScripts, PackageManifest, Preset, Restore, ToolchainSetup, WorkspaceMember};
@@ -353,7 +354,7 @@ impl ToolchainSetup for NodeSetup {
             Ok(()) => Ok((restore, kept)),
             Err(message) => {
                 for (file, original) in restore.iter().rev() {
-                    let _ = fs::write(file, original.as_deref().unwrap_or_default());
+                    best_effort("workspace-restore-failed", fs::write(file, original.as_deref().unwrap_or_default()));
                 }
                 Err(message)
             }

@@ -25,7 +25,7 @@ impl B<'_, '_> {
         if !items.is_empty() {
             children.push(self.source_elements(&items));
         }
-        children.push(J::T(self.eof_tok()));
+        children.push(J::T(self.src.eof()));
         r(self.src, "program", children)
     }
 
@@ -33,7 +33,7 @@ impl B<'_, '_> {
     pub(super) fn source_elements(&self, items: &[Node]) -> J {
         r(self.src,
             "sourceElements",
-            items.iter().map(|n| self.source_element(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.source_element(*n)).collect(),
         )
     }
 
@@ -67,8 +67,13 @@ impl B<'_, '_> {
     pub(super) fn statement_list(&self, items: &[Node]) -> J {
         r(self.src,
             "statementList",
-            items.iter().map(|n| self.statement(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.statement(*n)).collect(),
         )
+    }
+
+    /// Whether `n` is the `;` of a shorthand ambient module, which the declaration took as its `eos`.
+    fn is_consumed_semicolon(&self, n: Node) -> bool {
+        n.kind() == "empty_statement" && self.consumed.borrow().contains(&n.start_byte())
     }
 
     /// `block`: `'{' statementList? '}'`.
@@ -100,9 +105,9 @@ impl B<'_, '_> {
     pub(super) fn eos_at(&self, byte: usize) -> J {
         let i = self.leaves.partition_point(|&(s, _)| s < byte);
         if i >= self.leaves.len() {
-            r(self.src, "eos", vec![J::T(self.eof_tok())])
+            r(self.src, "eos", vec![J::T(self.src.eof())])
         } else {
-            self.empty("eos", byte)
+            J::empty(self.src, &self.leaves, "eos", byte)
         }
     }
 

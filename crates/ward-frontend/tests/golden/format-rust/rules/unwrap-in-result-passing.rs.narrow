@@ -16,3 +16,17 @@ fn parsed() -> Result<(), String> {
   let _ = value;
   Ok(())
 }
+
+#[tokio::test]
+async fn parsed_async() -> Result<(), String> {
+  let value: u32 = "1".parse().unwrap();
+  let _ = value;
+  Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  fn helper(text: &str) -> Result<u32, String> {
+    Ok(text.parse::<u32>().unwrap())
+  }
+}
