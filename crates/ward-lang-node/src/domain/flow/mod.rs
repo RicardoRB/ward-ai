@@ -12,6 +12,7 @@ mod guards;
 mod imports;
 mod listings;
 mod lowering;
+mod markup;
 mod marks;
 mod names;
 mod never;

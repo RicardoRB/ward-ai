@@ -5,6 +5,7 @@
 use super::shapes::{argument_values, is_parenthesized_list, parenthesized_values};
 use super::syntax::unwrap;
 use super::program::NodeProgramData;
+use super::markup::is_numeric_type;
 use super::value_flow::{NodeValueFlow, Visiting};
 use crate::domain::syntax::{first_of, parts, text};
 use std::cell::Cell;
@@ -21,7 +22,13 @@ const MAX_DEPTH: usize = 12;
 const MAX_NESTING: usize = 3;
 const JOINING: [&str; 4] = ["&&", "||", "??", "+"];
 const NUMERIC_MEMBERS: [&str; 3] = ["length", "byteLength", "size"];
-const NUMERIC_OPERATORS: [&str; 14] = [
+const NUMERIC_OPERATORS: [&str; 20] = [
+    "|",
+    "&",
+    "^",
+    "<<",
+    ">>",
+    ">>>",
     "*",
     "/",
     "%",
@@ -57,7 +64,7 @@ static ADDRESS_CALL: LazyLock<Builtin> = LazyLock::new(|| Builtin::new(".*\\.add
 static LOCAL_SERVER_START: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new("(?:await)?unstable_dev\\([\\s\\S]*\\)"));
 static NUMERIC_CALL: LazyLock<Builtin> =
-    LazyLock::new(|| Builtin::new("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
+    LazyLock::new(|| Builtin::new("(?:Number|BigInt|parseInt|parseFloat|Boolean|Number\\.\\w+|Math\\.\\w+|Date\\.now)"));
 static NUMERIC_METHOD: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new(".*\\.(?:toFixed|toPrecision|toExponential)"));
 
@@ -72,8 +79,10 @@ pub(crate) enum SafeMode {
 
 /// Decides whether values of one unit are safe, over the graphs of its bodies.
 pub(crate) struct NodeSafeValues<'g> {
-    flow: NodeValueFlow<'g>,
-    mode: SafeMode,
+    pub(super) flow: NodeValueFlow<'g>,
+    pub(super) mode: SafeMode,
+    /// The tree of the unit, which the checks of declared types and guards read.
+    pub(super) root: Option<&'g SyntaxNode>,
     /// The program data of the unit and the files it depends on, when the check reads them.
     data: Option<NodeProgramData<'g>>,
     nesting: Cell<usize>,
@@ -85,6 +94,7 @@ impl<'g> NodeSafeValues<'g> {
         Self {
             flow: NodeValueFlow::new(graphs),
             mode,
+            root: None,
             data: None,
             nesting: Cell::new(0),
         }
@@ -100,6 +110,7 @@ impl<'g> NodeSafeValues<'g> {
         related: &'g [Arc<RelatedFile>],
     ) -> Self {
         Self {
+            root: Some(root),
             data: Some(NodeProgramData::new(unit, root, related)),
             ..Self::new(graphs, SafeMode::Markup)
         }
@@ -168,9 +179,10 @@ impl<'g> NodeSafeValues<'g> {
             self.safe(node, visiting, depth)
         };
         IDENTIFIER.is_whole_match(&text(value))
-            && self
-                .flow
-                .all_assigned(value, visiting, depth, &test, self.mode == SafeMode::Markup)
+            && (self.is_numeric_name(value)
+                || self
+                    .flow
+                        .all_assigned(value, visiting, depth, &test, self.mode == SafeMode::Markup))
     }
 
     fn two_parts(&self, inner: &[&SyntaxNode], visiting: &mut Visiting, depth: usize) -> bool {
@@ -193,7 +205,8 @@ impl<'g> NodeSafeValues<'g> {
                 && self.safe(inner[2], visiting, depth + 1);
         }
         if operator == "as" {
-            return self.safe(inner[0], visiting, depth + 1);
+            return (self.mode == SafeMode::Markup && is_numeric_type(&text(inner[2])))
+                || self.safe(inner[0], visiting, depth + 1);
         }
         if operator != "." {
             return false;

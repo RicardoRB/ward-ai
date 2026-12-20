@@ -93,3 +93,119 @@ export function runChanged(element: any) {
     changedRender(hint, element);
   }
 }
+
+// A guard on another variable proves nothing about the one written.
+export function otherGuard(r: unknown, s: unknown, element: any) {
+  if (typeof s === 'number') {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function otherGuardConditional(r: unknown, s: unknown, element: any) {
+  const radius = typeof s === 'number' ? r : 12;
+  element.innerHTML = '<i>' + radius + '</i>';
+}
+
+export function wrongBranch(r: unknown, element: any) {
+  if (typeof r === 'number') {
+    return;
+  }
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function reassignedInGuard(r: unknown, text: string, element: any) {
+  if (typeof r === 'number') {
+    r = text;
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function unionType(v: number | string, element: any) {
+  element.innerHTML = '<i>' + v + '</i>';
+}
+
+export function anyType(w: any, element: any) {
+  element.innerHTML = '<i>' + w + '</i>';
+}
+
+export function stringTemplate(name: string, element: any) {
+  element.innerHTML = `<i>${name}</i>`;
+}
+
+export function fromHash(element: any) {
+  element.innerHTML = '<i>' + location.hash + '</i>';
+}
+
+export function numberAndString(w: number, name: string, element: any) {
+  element.innerHTML = '<i style="width:' + w + '">' + name + '</i>';
+}
+
+// A restored value that was replaced by input, or taken from another element, is reported.
+export function restoreReplaced(element: any, text: string) {
+  let saved = element.innerHTML;
+  saved = text;
+  element.innerHTML = saved;
+}
+
+export function copyOther(element: any, other: any) {
+  element.innerHTML = other.innerHTML;
+}
+
+export function restoreOther(element: any, other: any) {
+  const saved = other.innerHTML;
+  element.innerHTML = saved;
+}
+
+export function restoreSecond(element: any, text: string) {
+  let saved = element.innerHTML;
+  if (text) {
+    saved = text;
+  }
+  element.innerHTML = saved;
+}
+
+// An exit that guards another variable, a nested exit, a write after the guard, or the global test.
+export function earlyOther(r: unknown, s: unknown, element: any) {
+  if (typeof s !== 'number') return;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function earlyNested(r: unknown, flag: boolean, element: any) {
+  if (flag) {
+    if (typeof r !== 'number') return;
+  }
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function earlyThenWrite(r: unknown, text: string, element: any) {
+  if (typeof r !== 'number') return;
+  r = text;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function earlyWrongSign(r: unknown, element: any) {
+  if (typeof r === 'number') return;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function earlyWithElse(r: unknown, element: any) {
+  if (typeof r !== 'number') element.textContent = 'n/a';
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function globalFinite(r: unknown, element: any) {
+  if (isFinite(r)) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function globalFiniteEarly(r: unknown, element: any) {
+  if (!isFinite(r)) return;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function finiteOther(r: unknown, s: unknown, element: any) {
+  if (Number.isFinite(s)) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
