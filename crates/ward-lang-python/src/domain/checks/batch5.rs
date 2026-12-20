@@ -331,12 +331,9 @@ fn delegates_only(function: &SyntaxNode) -> bool {
         return false;
     }
     // An annotated parameter re-declares the parent's signature, which narrows it.
-    let annotated = parameter_nodes(function).into_iter().any(|p| {
-        is_parameter(p)
-            && p.children
-                .iter()
-                .any(|c| c.children.is_empty() && text(c) == ":")
-    });
+    let annotated = parameter_nodes(function)
+        .into_iter()
+        .any(|p| is_parameter(p) && p.children.iter().any(|c| c.children.is_empty() && text(c) == ":"));
     if annotated {
         return false;
     }
