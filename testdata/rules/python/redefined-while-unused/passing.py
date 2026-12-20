@@ -77,3 +77,9 @@ def _():
 
 def _():
     pass
+
+
+import tarfile.open
+import tarfile
+
+print(tarfile.open)

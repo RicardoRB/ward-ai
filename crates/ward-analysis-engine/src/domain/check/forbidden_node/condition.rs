@@ -87,10 +87,10 @@ impl Condition {
         }
     }
 
-    pub(super) fn holds(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn holds(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.
-        self.structure_ok(visit)
+        self.structure_ok(visit, root_clear)
             && self.own_text_ok(visit)
             && self.surrounding_text_ok(visit)
             && self.position.holds(visit, &self.bound_by_shape(visit))

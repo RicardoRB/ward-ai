@@ -363,7 +363,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "error-handling"
-presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["try_stmt"]

@@ -316,6 +316,16 @@ fn submodule(previous: &Binding, current: &Binding) -> bool {
             .is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
 }
 
+/// `import pkg` after `import pkg.sub`: the second import adds nothing, and `reimported` reports it
+/// as the duplicate, so it is not also a redefinition.
+fn plain_import_after_submodule(previous: &Binding, current: &Binding) -> bool {
+    previous.kind == BindingKind::Import
+        && current.kind == BindingKind::Import
+        && previous.name == current.name
+        && previous.origin.as_ref().is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
+        && current.origin.as_ref().is_some_and(|origin| origin.specifier == current.name)
+}
+
 /// A decorated function may be kept by its decorator (`@overload` stubs, `@bindings.add(..)`
 /// registrations), so the next definition of its name does not replace an unused one.
 fn decorated_function(previous: &Binding, root: &SyntaxNode) -> bool {
@@ -365,6 +375,7 @@ pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
             };
             if current.name != "_"
                 && !submodule(previous, current)
+                && !plain_import_after_submodule(previous, current)
                 && !exclusive(root, &previous.declaration, &current.declaration)
                 && !decorated_function(previous, root)
                 && !used_between(view, previous, current)

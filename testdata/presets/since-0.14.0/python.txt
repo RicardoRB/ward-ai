@@ -467,7 +467,6 @@ ward:python/missing-terminal-punctuation
 ward:python/missing-todo-author
 ward:python/missing-todo-colon
 ward:python/missing-todo-description
-ward:python/missing-trailing-period
 ward:python/missing-type-args
 ward:python/missing-type-function-argument
 ward:python/missing-type-kwargs
@@ -802,8 +801,6 @@ ward:python/super-without-brackets
 ward:python/superfluous-else-break
 ward:python/superfluous-else-continue
 ward:python/superfluous-else-raise
-ward:python/superfluous-else-return
-ward:python/suppressible-exception
 ward:python/surrounding-whitespace
 ward:python/suspicious-eval-usage
 ward:python/suspicious-ftp-lib-usage
@@ -872,7 +869,6 @@ ward:python/triple-single-quotes
 ward:python/true-false-comparison
 ward:python/try-consider-else
 ward:python/try-except-continue
-ward:python/try-except-pass
 ward:python/try-except-raise
 ward:python/type-alias-without-annotation
 ward:python/type-comparison

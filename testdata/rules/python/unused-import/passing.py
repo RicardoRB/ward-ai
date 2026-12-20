@@ -48,3 +48,9 @@ def prefixed(text):
 
 def nested(key):
     return f"{str(f'{struct.calcsize(key)}')}"
+
+
+import xml.dom
+import xml
+
+print(xml.dom.minidom)

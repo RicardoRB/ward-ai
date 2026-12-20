@@ -5,16 +5,16 @@ use super::condition::Condition;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 impl Condition {
-    pub(super) fn structure_ok(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn structure_ok(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
         self.shape_ok(visit)
             && self.child_ok(visit.node)
             && self.parent_ok(visit)
             && (self.path.is_empty() || follows(&self.path, visit))
             && (self.not_path.is_empty() || !follows(&self.not_path, visit))
-            && self.surrounding_shape_ok(visit)
+            && self.surrounding_shape_ok(visit, root_clear)
     }
 
-    pub(super) fn surrounding_shape_ok(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn surrounding_shape_ok(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
         let any = |shapes: &[Shape], node: &SyntaxNode| shapes.iter().any(|s| s.matches(node));
         let ancestor = visit
             .ancestors
@@ -26,7 +26,16 @@ impl Condition {
             && (self.ancestor_shapes.is_empty()
                 || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
             && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
-            && self.root_shape_ok(visit)
+            && (visit.ancestors.is_empty() || root_clear.unwrap_or_else(|| self.root_shape_ok(visit)))
+    }
+
+    /// Whether no `not-root-shape` fits the file, worked out once for the whole file when the
+    /// shapes hold no `$name` capture, because then the answer does not depend on the visited node.
+    /// A scan of the whole tree for each visited node made a rule with such a shape take time in
+    /// proportion to the nodes it visits times the size of the file (#1325).
+    pub(super) fn root_clear_for_file(&self, root: &SyntaxNode) -> Option<bool> {
+        (!self.not_root_shapes.is_empty() && !self.not_root_shapes.iter().any(Shape::has_captures))
+            .then(|| !self.not_root_shapes.iter().any(|shape| shape.matches(root)))
     }
 
     /// No `not-root-shape` fits the file; a `$name` of the shape that matched the node keeps its value.

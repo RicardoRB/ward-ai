@@ -172,3 +172,33 @@ fn an_attribute_of_an_object_from_a_module_of_the_project_is_still_reported() {
         vec![("app/boot.py:4".to_owned(), Certainty::Low)]
     );
 }
+
+fn asserts(count: usize) -> String {
+    let mut source = String::from("def check():\n");
+    for index in 0..count {
+        source.push_str(&format!("    assert {index} == {index}\n"));
+    }
+    source
+}
+
+fn fastest(source: &str, rounds: usize) -> std::time::Duration {
+    (0..rounds)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            assert!(!lines("assert", source).is_empty());
+            start.elapsed()
+        })
+        .min()
+        .expect("one round")
+}
+
+/// A file with thousands of `assert` statements took 30 s (#1325): the rule's `not-root-shape`
+/// scanned the whole tree again for each statement. Four times the statements must cost about four
+/// times as much (a quadratic rule costs sixteen times), with room for a noisy machine.
+#[test]
+fn the_assert_rule_takes_time_in_proportion_to_the_statements() {
+    let (small, large) = (asserts(1_000), asserts(4_000));
+    assert_eq!(lines("assert", &large).len(), 4_000);
+    let (short, long) = (fastest(&small, 3), fastest(&large, 3));
+    assert!(long < short * 10, "1000 asserts took {short:?} and 4000 took {long:?}");
+}

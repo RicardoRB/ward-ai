@@ -112,6 +112,19 @@ fn submodule_follows(binding: &Binding, scope: &Scope) -> bool {
     })
 }
 
+/// An `import pkg.sub` that a later `import pkg` of the same scope follows: reads of `pkg` meet the
+/// later binding, which `reimported` reports as the duplicate, so the first import is not unused.
+fn plain_import_follows(binding: &Binding, scope: &Scope) -> bool {
+    binding.origin.as_ref().is_some_and(|own| own.specifier.starts_with(&format!("{}.", binding.name)))
+        && scope.bindings.iter().any(|other| {
+            other.kind == BindingKind::Import
+                && other != binding
+                && other.declaration.start_offset() > binding.declaration.start_offset()
+                && other.name == binding.name
+                && other.origin.as_ref().is_some_and(|origin| origin.specifier == binding.name)
+        })
+}
+
 /// Whether `first` and `second` stand in different blocks of one `if` or `try`, so only one runs.
 fn in_different_branches(root: &SyntaxNode, first: &Span, second: &Span) -> bool {
     // A block node has no extent of its own, so its first and last leaf bound it.
@@ -223,7 +236,7 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
                 && !kept.contains(&binding.name)
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
-            if unused && !submodule_follows(binding, scope) {
+            if unused && !submodule_follows(binding, scope) && !plain_import_follows(binding, scope) {
                 found.push(Hit::with(binding.declaration, binding.name.clone()));
             }
         }
