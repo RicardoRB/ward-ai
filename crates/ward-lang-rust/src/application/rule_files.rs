@@ -55,6 +55,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-shapes-paths.toml", include_str!("../../resources/rules/rust/rust-shapes-paths.toml")),
     ("rules/rust/rust-shapes-signatures.toml", include_str!("../../resources/rules/rust/rust-shapes-signatures.toml")),
     ("rules/rust/rust-shapes-structure.toml", include_str!("../../resources/rules/rust/rust-shapes-structure.toml")),
+    ("rules/rust/rust-size-smells.toml", include_str!("../../resources/rules/rust/rust-size-smells.toml")),
     ("rules/rust/rustc.toml", include_str!("../../resources/rules/rust/rustc.toml")),
     ("rules/rust/security.toml", include_str!("../../resources/rules/rust/security.toml")),
 ];

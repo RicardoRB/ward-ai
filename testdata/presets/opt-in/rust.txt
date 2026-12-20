@@ -52,7 +52,6 @@ ward:rust/question-mark-used
 ward:rust/try-err
 ward:rust/pub-use
 ward:rust/else-if-without-else
-ward:rust/unused-result-ok
 ward:rust/exhaustive-enums
 # each of these asks for a written-out type where the compiler infers it, which the presets do not require
 ward:rust/as-underscore

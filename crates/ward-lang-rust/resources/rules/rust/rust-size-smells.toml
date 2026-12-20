@@ -1,0 +1,44 @@
+# Size and naming smells of Rust code: structs with too many fields, inherent impls with too many methods and numeric
+# literals without a name (#1350).
+
+[[rules]]
+id = "ward:rust/too-many-fields"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max-fields = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "count"
+kinds = ["structStruct", "tupleStruct", "enumItemStruct"]
+counted = ["structField", "tupleField"]
+max = 25
+message = "the struct declares {value} fields; at most {max} are allowed"
+'''
+
+[[rules]]
+id = "ward:rust/too-many-methods"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max-methods = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "rust-too-many-methods"
+max = 10
+message = "the impl declares {value} methods that are not simple accessors; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:rust/magic-number"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-magic-number"
+message = "'{value}' is a magic number; name it with a constant"
+'''
