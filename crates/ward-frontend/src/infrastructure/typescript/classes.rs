@@ -192,7 +192,7 @@ impl B<'_, '_> {
     /// One `classElement`; reports whether it took the `;` after it.
     fn class_element(&self, n: Node, decorators: Vec<J>, semi: Option<Node>) -> (J, bool) {
         if !self.ts() {
-            return self.js_class_element(n, decorators);
+            return self.js_class_element(n, decorators, semi);
         }
         let mut decorators = decorators;
         for c in ch(n) {
@@ -416,10 +416,12 @@ impl B<'_, '_> {
         (r(self.src, "propertyMemberDeclaration", children), used)
     }
 
-    fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {
+    /// One `classElement` of a JavaScript class; a `;` after a field ends it and is its last child.
+    fn js_class_element(&self, n: Node, decorators: Vec<J>, semi: Option<Node>) -> (J, bool) {
         let mut decorators = decorators;
         decorators.extend(ch(n).into_iter().filter(|c| c.kind() == "decorator").map(|c| self.decorator(c)));
         let mut children = Vec::new();
+        let mut used = false;
         if !decorators.is_empty() {
             children.push(r(self.src, "decoratorList", decorators));
         }
@@ -438,11 +440,15 @@ impl B<'_, '_> {
             "field_definition" => {
                 children.extend(self.js_static_word(n));
                 children.push(self.js_field_definition(n));
+                if let Some(end) = semi {
+                    children.push(self.lit(end));
+                    used = true;
+                }
                 children
             }
             _ => vec![self.statement(n)],
         };
-        (r(self.src, "classElement", element), false)
+        (r(self.src, "classElement", element), used)
     }
 
     /// The lexer reads `static` as an `Identifier` outside strict code.

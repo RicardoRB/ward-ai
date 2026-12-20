@@ -174,5 +174,69 @@
       "name": "\" | tail\"",
       "primitive": false
     }
+  },
+  "40:14-40:19": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "40:23-40:24": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5",
+      "primitive": false
+    }
+  },
+  "41:13-41:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "41:22-41:25": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5e3",
+      "primitive": false
+    }
+  },
+  "42:13-42:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "42:22-42:25": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1e-3",
+      "primitive": false
+    }
+  },
+  "8:15-8:21": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ a: number; }",
+      "primitive": false
+    }
+  },
+  "8:25-8:26": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5",
+      "primitive": false
+    }
   }
 }

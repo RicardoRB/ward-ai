@@ -78,7 +78,7 @@ program 1:1-9:1
                           eos 6:23-6:23
                             ';' 6:23-6:23
                   '}' 7:3-7:3
-            classElement 8:3-8:18
+            classElement 8:3-8:19
               identifier 8:3-8:8
                 Identifier 8:3-8:8
               fieldDefinition 8:10-8:18
@@ -92,8 +92,6 @@ program 1:1-9:1
                   singleExpression 8:17-8:18
                     literal 8:17-8:18
                       StringLiteral 8:17-8:18
-            classElement 8:19-8:19
-              emptyStatement_ 8:19-8:19
-                ';' 8:19-8:19
+              ';' 8:19-8:19
             '}' 9:1-9:1
   EOF 10:1-10:1

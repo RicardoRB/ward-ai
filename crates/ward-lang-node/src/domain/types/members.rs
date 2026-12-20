@@ -154,7 +154,7 @@ pub fn boxed(name: &str) -> Option<&'static str> {
     if name == "string" || first == '"' {
         return Some("String");
     }
-    if name == "number" || first.is_ascii_digit() || first == '-' {
+    if name == "number" || super::literals::starts_number(name) || first == '-' {
         return Some("Number");
     }
     match name {

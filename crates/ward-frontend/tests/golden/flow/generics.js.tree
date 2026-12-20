@@ -217,16 +217,14 @@ program 2:1-24:1
               identifier 13:22-13:25
                 Identifier 13:22-13:25
             '{' 13:53-13:53
-            classElement 14:3-14:7
+            classElement 14:3-14:11
               fieldDefinition 14:3-14:7
                 classElementName 14:3-14:7
                   propertyName 14:3-14:7
                     identifierName 14:3-14:7
                       identifier 14:3-14:7
                         Identifier 14:3-14:7
-            classElement 14:11-14:11
-              emptyStatement_ 14:11-14:11
-                ';' 14:11-14:11
+              ';' 14:11-14:11
             classElement 15:3-18:3
               methodDefinition 15:3-18:3
                 classElementName 15:3-15:13
