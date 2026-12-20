@@ -74,7 +74,7 @@ fn run_rule(
     collector: &mut RuleRunCollector,
 ) {
     match matches_of(rule, unit, root, frontend, views) {
-        Ok(matches) => report(rule.definition(), unit, root, &matches, frontend, collector),
+        Ok(matches) => report(rule, unit, root, &matches, frontend, collector),
         Err(_) => {
             log::trace!("event=rule-failed rule={}", rule.definition().id());
             collector.record_error(RuleExecutionError {
@@ -112,7 +112,7 @@ fn matches_of(
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.
 fn report(
-    definition: &RuleDefinition,
+    rule: &dyn CompiledRule,
     unit: &SourceUnit,
     root: &SyntaxNode,
     matches: &[RuleMatch],
@@ -122,14 +122,19 @@ fn report(
     if matches.is_empty() {
         return;
     }
+    let definition = rule.definition();
     let declared = frontend.suppression().read(unit, root);
     for found in matches {
         let hidden = found
             .span
             .as_ref()
             .is_some_and(|span| declared.hides(definition.id(), span));
+        let test_code = found.span.as_ref().is_some_and(|span| declared.is_test_code(span));
+        if test_code && rule.skips_test_code() {
+            log::debug!("event=match_skipped_in_test_code rule={} file={}", definition.id(), unit.path());
+            continue;
+        }
         if !hidden && let Some(finding) = finding_of(definition, unit, found) {
-            let test_code = found.span.as_ref().is_some_and(|span| declared.is_test_code(span));
             collector.finding(finding.with_test_code(test_code));
         }
     }

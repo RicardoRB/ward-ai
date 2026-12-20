@@ -217,7 +217,8 @@ pub trait SuppressionDeclared {
     fn hides(&self, rule_id: &str, span: &Span) -> bool;
 
     /// Whether `span` lies in test code that the file declares (a `#[cfg(test)]` module, a test
-    /// function) or the file is test code by its path; nothing is test code by default.
+    /// function) or the file is test code by its path; nothing is test code by default. A rule
+    /// with `test-code = "skip"` drops its matches there.
     fn is_test_code(&self, _span: &Span) -> bool {
         false
     }

@@ -23,6 +23,12 @@ pub trait CompiledRule: Send + Sync {
         unit: &SourceUnit,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed>;
 
+    /// Whether a match in test code, as the language's suppression port defines it, is dropped
+    /// (`test-code = "skip"` in the body); no rule does by default.
+    fn skips_test_code(&self) -> bool {
+        false
+    }
+
     /// What the rule reads from the type facts; nothing by default.
     fn needs(&self) -> FactNeed {
         FactNeed::none()

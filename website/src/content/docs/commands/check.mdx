@@ -421,6 +421,9 @@ that Ward ships and for rule files that extend it.
 | `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
 | `forbidden-node` | `not-line-end-token` | A pattern that no token of the node may match when that token ends a line, so `return (` followed by a line break keeps its parentheses. |
 | `forbidden-node` | `not-line-start-token` | A pattern that no token of the node may match when that token starts a line, so a line that opens with an infix keyword keeps its parentheses. |
+| `forbidden-node` | `report-shape` | Shapes that place the finding: it is reported at the first node below the matched one that has one of them, and at the matched node when none does. |
+| `forbidden-node` | `report-from` | `node` (default) or `parent`: with `parent`, `report-shape` searches below the parent of the matched node, so a finding can stand at a sibling, such as the `self` parameter of a function whose body is the matched node. Any other value is a configuration error. |
+| every per-file check | `test-code` | `keep` (default) or `skip`. With `skip`, a match in test code is dropped; the language decides what test code is (for Rust: `#[cfg(test)]` items and modules, `#[test]` and `#[tokio::test]` functions, a module named `tests`, `tests.rs` and files under `tests`). Any other value is a configuration error. |
 | `descendant-count` | `exempt-modifiers` | Modifier keywords, such as `actual,external`, that exempt the declaration around a measured node, because something else fixes its signature. |
 | `descendant-count`, `cognitive-complexity` | `except-first-child` | By counted kind, the kind of first child that keeps that node from counting, such as the `else` entry of a Kotlin `when`. |
 | `required-node` | `exempt-child` | Kinds of which one direct child exempts the node from every other requirement (`child`, `descendant`, `sibling`, `empty-body`). |

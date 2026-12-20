@@ -64,8 +64,6 @@ struct Declared {
     regions: Vec<Region>,
     test_file: bool,
     program_file: bool,
-    /// The file is not production code by its path: a test, an example, a benchmark or a build script.
-    non_production_file: bool,
 }
 
 impl SuppressionDeclared for Declared {
@@ -82,7 +80,7 @@ impl SuppressionDeclared for Declared {
     }
 
     fn is_test_code(&self, span: &Span) -> bool {
-        self.non_production_file
+        self.test_file
             || self
                 .regions
                 .iter()
@@ -105,7 +103,6 @@ impl FindingSuppression for RustSuppression {
             regions,
             test_file,
             program_file,
-            non_production_file: test_code::is_non_production_path(unit.path()),
         })
     }
 
@@ -210,8 +207,8 @@ mod tests {
     #[test]
     fn a_pub_unsafe_function_of_a_test_file_needs_no_safety_section() {
         let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
-        let test_file = Declared { regions: vec![], test_file: true, program_file: false, non_production_file: true };
-        let library = Declared { regions: vec![], test_file: false, program_file: false, non_production_file: false };
+        let test_file = Declared { regions: vec![], test_file: true, program_file: false };
+        let library = Declared { regions: vec![], test_file: false, program_file: false };
         assert!(test_file.hides("ward:rust/missing-safety-doc", &span));
         assert!(!library.hides("ward:rust/missing-safety-doc", &span));
         assert!(test_file.hides("ward:rust/new-without-default", &span));

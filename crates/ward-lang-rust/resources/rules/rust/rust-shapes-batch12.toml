@@ -368,6 +368,8 @@ kinds = ["blockExpression"]
 parent-shape = [
   "(function_ .. (| (selfParam ..) (functionParameters (selfParam ..) ..)) .. (blockExpression ..))",
 ]
+report-from = "parent"
+report-shape = ["(selfParam ..)"]
 not-shape = [
   "(^ 'self')",
   "(^ #todo|unimplemented|unreachable|panic)",

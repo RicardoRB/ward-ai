@@ -327,6 +327,11 @@ report nothing in test code: `#[cfg(test)]` items (also `#[cfg(all(test, ...))]`
 functions, `tests.rs` files, files under a `tests` directory, and files that their parent module
 declares as `#[cfg(test)] mod x;` (also with `#[path = "..."]`).
 
+The Rust rules `inline-modules`, `missing-docs-in-private-items`, `must-use-candidate`,
+`panic-in-result-fn` and `unwrap-in-result` skip the same test code, apart from the files that a
+parent module declares as `#[cfg(test)] mod x;`; a finding in test code, in any rule, has scope
+`test` in the JSON output.
+
 C# is the other exception, because `#pragma warning` belongs to the language. A C# rule that has
 counterpart analyzer ids in the rule catalog (`attribute-list-split` follows StyleCop `SA1133`,
 `field-not-private` follows `SA1401`) reports nothing between `#pragma warning disable <id>` and the
