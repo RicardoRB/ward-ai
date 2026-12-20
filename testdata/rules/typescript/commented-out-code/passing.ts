@@ -14,7 +14,6 @@ export function sum(x: number, y: number): number {
   return Math.floor(x + y);
 }
 
-// key = value
 // Call setup() before using this class
 export const d = 4;
 
@@ -59,3 +58,37 @@ export const w = `// const x = run();`;
 // a sentence that mentions return and throw but is not code
 // and ends here
 export const y = 15;
+
+// GET /users/123
+export const z1 = 1;
+
+// tar.gz, dir/file.txt
+export const z2 = 2;
+
+// faster, simpler, safer
+export const z3 = 3;
+
+// 404
+export const z4 = 4;
+
+// Object.assign
+export const z5 = 5;
+
+// src/app/Listener.tsx
+export const z6 = 6;
+
+// any/unknown/void/default
+export const z7 = 7;
+
+// number & { [brand]: true }
+export const z8 = 8;
+
+// Wrapper<A & B, C>
+export const z9 = 9;
+
+// app.get(path, handler)
+export const z10 = 10;
+
+// experimental
+// todo
+export const z11 = 11;

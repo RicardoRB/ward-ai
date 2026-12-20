@@ -20,7 +20,7 @@ export function run() {
 
 // throw new Error("not ready");
 
-// logger.debug(total)
+// logger.debug("total", total)
 
 class Box {
   // this.size = compute(2);
@@ -30,3 +30,23 @@ class Box {
 // for (const item of items) {
 //   handle(item);
 // }
+
+// console.log(`x ${total}`);
+
+// import fs from "node:fs";
+
+// const a = b.extend({});
+
+// test("name", () => {
+//   expect(total).toBe(1);
+// });
+
+// throw new Error("x")
+
+// await writer.close()
+
+// if (!target) return null;
+
+// x.onattach = (i) => {
+//   total = i;
+// };

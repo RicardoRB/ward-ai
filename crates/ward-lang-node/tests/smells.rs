@@ -204,15 +204,39 @@ fn two_runs_apart_are_two_findings() {
 
 #[test]
 fn words_labels_and_urls_are_not_code() {
-    for comment in ["// deprecated", "// Note: see below", "// TODO: x", "// https://example.com", "// Note (important)", "// key = value", "// return early"] {
+    for comment in ["// deprecated", "// Note: see below", "// TODO: x", "// https://example.com", "// Note (important)", "// return early"] {
         assert!(commented("a.ts", comment).is_empty(), "{comment}");
     }
 }
 
 #[test]
-fn a_call_without_a_semicolon_is_code_when_it_reads_a_member_or_a_literal() {
-    assert_eq!(commented("a.ts", "// console.log(a)").len(), 1);
+fn a_call_without_a_semicolon_is_code_unless_it_is_a_usage_note() {
+    assert_eq!(commented("a.ts", "// console.log(a, 1)").len(), 1);
     assert_eq!(commented("a.ts", "// run(1)").len(), 1);
+    for note in ["// app.get(path, handler)", "// run()", "// console.log(a)"] {
+        assert!(commented("a.ts", note).is_empty(), "{note}");
+    }
+    assert_eq!(commented("a.ts", "// app.get(path, handler);").len(), 1);
+    assert_eq!(commented("a.ts", "// app.get(path, handler)\n// app.post(path, handler)").len(), 1);
+}
+
+#[test]
+fn a_literal_a_dot_a_comma_or_an_operator_alone_is_not_code() {
+    for text in ["// 404", "// Object.assign", "// tar.gz, dir/file.txt", "// a / b", "// a & b", "// a < b", "// [1, 2]", "// experimental\n// todo"] {
+        assert!(commented("a.ts", text).is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn an_arrow_new_await_assignment_or_semicolon_is_code() {
+    for text in ["// x = 1", "// x += 1", "// new Foo", "// await done", "// () => 1", "// a;"] {
+        assert_eq!(commented("a.ts", text).len(), 1, "{text}");
+    }
+}
+
+#[test]
+fn markup_in_a_tsx_comment_is_not_code() {
+    assert!(commented("a.tsx", "// <h2 align=\"center\">Title</h2>").is_empty());
 }
 
 #[test]

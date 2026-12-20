@@ -6,7 +6,7 @@
 //! statement that does something: a declaration, a control statement, or a call, an assignment, a
 //! `return` or a `throw` that is certain to be code rather than a sentence.
 
-use super::tree::children_of;
+use super::tree::{child, children_of};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -102,20 +102,49 @@ fn program_statements(tree: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
-/// Whether the statement carries something no sentence has: a `;`, a literal, a member access or
-/// another operator, as opposed to words and parentheses alone.
+/// Whether the tree below `node` holds an assignment, an arrow, `new` or `await`.
+fn has_operation(node: &SyntaxNode) -> bool {
+    let assigns = node.kind == "singleExpression" && node.children.iter().any(|part| matches!(part.kind.as_str(), "'='" | "assignmentOperator"));
+    assigns || matches!(node.kind.as_str(), "'=>'" | "'new'" | "'await'") || node.children.iter().any(has_operation)
+}
+
+/// Whether the statement ends with its own `;`.
+fn has_semicolon(statement: &SyntaxNode) -> bool {
+    child(statement, "';'").is_some() || child(statement, "eos").is_some_and(|eos| child(eos, "';'").is_some())
+}
+
+/// The `arguments` nodes below `node`.
+fn calls<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "arguments" {
+        found.push(node);
+    }
+    node.children.iter().for_each(|part| calls(part, found));
+}
+
+/// Whether the statement has a call, an assignment, an arrow, `new` or `await`, or its own `;`:
+/// something a sentence does not have. A literal, a comma, a dot or an operator alone is not enough.
 fn is_certain(statement: &SyntaxNode) -> bool {
-    leaves(statement).iter().any(|leaf| {
-        let kind = leaf.kind.as_str();
-        kind.ends_with("Literal") || matches!(kind, "';'" | "'.'" | "'?.'" | "','" | "'=>'" | "'['" | "'{'" | "'new'" | "'await'")
-    })
+    let mut found = Vec::new();
+    calls(statement, &mut found);
+    !found.is_empty() || has_operation(statement) || has_semicolon(statement)
+}
+
+/// Whether the run is one line that is one call with no `;` whose arguments are all bare names, a
+/// usage note such as `app.get(path, handler)`.
+fn is_usage_note(run_len: usize, statements: &[&SyntaxNode]) -> bool {
+    let [statement] = statements else { return false };
+    let mut found = Vec::new();
+    calls(statement, &mut found);
+    let bare = |arguments: &&SyntaxNode| {
+        let list = child(arguments, "argumentList").unwrap_or(arguments);
+        children_of(list, "argument").all(|argument| leaves(argument).len() == 1 && leaves(argument)[0].kind == "Identifier")
+    };
+    run_len == 1 && found.len() == 1 && found.iter().all(bare) && !has_semicolon(statement) && !has_operation(statement)
 }
 
 fn is_code(statements: &[&SyntaxNode]) -> bool {
-    let simple = statements.iter().filter(|statement| SIMPLE.contains(&statement.kind.as_str())).count();
     statements.iter().any(|statement| DECLARATIONS.contains(&statement.kind.as_str()))
         || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && is_certain(statement))
-        || simple >= 2
 }
 
 fn jsx_path(unit: &SourceUnit) -> bool {
@@ -130,7 +159,7 @@ impl CommentedOutCodeCheck {
         let text = run.iter().map(|comment| comment.body.trim_end()).collect::<Vec<_>>().join("\n");
         let Some(tree) = (self.parse)(&text, unit.language(), jsx_path(unit)) else { return false };
         let statements = program_statements(&tree);
-        !statements.is_empty() && is_code(&statements)
+        !statements.is_empty() && is_code(&statements) && !is_usage_note(run.len(), &statements)
     }
 }
 
