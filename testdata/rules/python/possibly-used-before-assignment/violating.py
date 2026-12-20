@@ -133,3 +133,42 @@ def nested_same_test(ready, items):
             first = items[0]
         return first
     return None
+
+
+def handler_falls_through(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        print("missing")
+    return token
+
+
+def handler_falls_through_with_cleanup(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        print("missing")
+    finally:
+        store.close()
+    return token
+
+
+def one_handler_falls_through(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        print("io")
+    finally:
+        store.close()
+    return token
+
+
+def used_in_finally(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    finally:
+        print(token)

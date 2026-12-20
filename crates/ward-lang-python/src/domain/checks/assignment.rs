@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::check::{FlowView, text, visits};
+use ward_analysis_engine::domain::check::{FlowView, leaves, text, visits};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Problem {
@@ -113,6 +113,20 @@ fn local_names(graph: &ControlFlowGraph) -> HashSet<&str> {
         .map(|access| access.name.as_str())
         .collect()
 }
+
+/// The names every module starts with, which its code reads before it assigns them.
+const MODULE_GLOBALS: [&str; 10] = [
+    "__doc__",
+    "__name__",
+    "__file__",
+    "__package__",
+    "__spec__",
+    "__loader__",
+    "__path__",
+    "__cached__",
+    "__builtins__",
+    "__annotations__",
+];
 
 fn reads(
     block: &BasicBlock,
@@ -276,6 +290,63 @@ fn entered_loops(root: &SyntaxNode, literal: &HashSet<String>) -> Vec<EnteredLoo
     found
 }
 
+/// The places after a `try` with a `finally` whose every handler leaves the block, with the names
+/// its body assigns. The control-flow graph keeps one copy of the `finally`, which a `return` in a
+/// handler also enters, so the code after the `try` seems reachable with the body half done. It runs
+/// only when the body completed, so those names are bound there.
+struct CompletedTry {
+    from: usize,
+    to: usize,
+    names: BTreeSet<String>,
+}
+
+const LEAVES: [&str; 4] = ["return_stmt", "raise_stmt", "continue_stmt", "break_stmt"];
+
+fn target_names(target: &SyntaxNode) -> Vec<String> {
+    let words = leaves(target);
+    let plain = words
+        .iter()
+        .all(|leaf| leaf.kind == "NAME" || ["(", ")", "[", "]", ","].contains(&text(leaf).as_str()));
+    if plain {
+        words.into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect()
+    } else {
+        Vec::new()
+    }
+}
+
+fn assigned_directly(block: &SyntaxNode) -> impl Iterator<Item = String> + '_ {
+    statement_leaves(block)
+        .into_iter()
+        .filter(|statement| statement.kind == "expr_stmt")
+        .flat_map(binding_targets)
+        .flat_map(target_names)
+}
+
+fn completed_tries(root: &SyntaxNode) -> Vec<CompletedTry> {
+    visits(root, &|kind| kind == "try_stmt")
+        .into_iter()
+        .filter_map(|visit| {
+            let node = visit.node;
+            let has_token = |word: &str| node.children.iter().any(|c| c.children.is_empty() && text(c) == word);
+            let blocks: Vec<&SyntaxNode> = node.children.iter().filter(|c| c.kind == "block").collect();
+            let handlers = node.children.iter().filter(|c| c.kind == "except_clause").count();
+            let leaves_block = |block: &&SyntaxNode| {
+                statement_leaves(block).last().is_some_and(|last| LEAVES.contains(&last.kind.as_str()))
+            };
+            if !has_token("finally") || !blocks.iter().skip(1).take(handlers).all(leaves_block) {
+                return None;
+            }
+            let mut names: BTreeSet<String> = assigned_directly(blocks.first()?).collect();
+            if has_token("else") {
+                names.extend(assigned_directly(blocks.get(handlers + 1)?));
+            }
+            let parent = visit.ancestors.iter().rev().find(|a| a.kind == "block" || a.kind == "file_input")?;
+            let last = statement_leaves(parent).last()?.span.end_offset();
+            Some(CompletedTry { from: node.span.end_offset(), to: last, names })
+        })
+        .collect()
+}
+
 /// The body of an `if` (not its `elif` branches): its test, where it runs, and the places of the
 /// simple statements it holds directly, which run whenever the test holds.
 struct IfBody {
@@ -348,7 +419,10 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
         .collect();
     let mut found = Vec::new();
     for graph in &flow.graphs {
-        let locals = local_names(graph);
+        let mut locals = local_names(graph);
+        if !graph.body().contains('#') {
+            locals.retain(|name| !MODULE_GLOBALS.contains(name));
+        }
         let outer = enclosing_names(graph, &flow.graphs, &classes);
         let entry = solve(graph, &loop_targets);
         for block in graph.blocks() {
@@ -365,6 +439,15 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
     found.retain(|hit| {
         problem != Problem::PossiblyUnbound
             || !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
+    });
+    let completed = completed_tries(root);
+    found.retain(|hit| {
+        problem != Problem::PossiblyUnbound
+            || !completed.iter().any(|run| {
+                run.from <= hit.span.start_offset()
+                    && hit.span.end_offset() <= run.to
+                    && run.names.contains(&hit.value)
+            })
     });
     found.sort_by_key(|hit| hit.span.start_offset());
     found

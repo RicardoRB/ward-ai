@@ -237,3 +237,57 @@ def last_of_filled_list():
     for route in routes:
         print(route)
     return route
+
+
+def handlers_return(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        return None
+    return token.strip()
+
+
+def handlers_return_with_cleanup(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        return None
+    finally:
+        store.close()
+    return token.strip()
+
+
+def handlers_raise(store, key):
+    try:
+        token = store.read(key)
+    except KeyError as error:
+        raise ValueError(key) from error
+    finally:
+        store.close()
+    return token
+
+
+def handlers_continue(store, keys):
+    for key in keys:
+        try:
+            token = store.read(key)
+        except KeyError:
+            continue
+        finally:
+            store.close()
+        print(token)
+
+
+def handlers_mix_exits(store, keys):
+    for key in keys:
+        try:
+            token = store.read(key)
+        except KeyError:
+            continue
+        except OSError:
+            return None
+        print(token)
