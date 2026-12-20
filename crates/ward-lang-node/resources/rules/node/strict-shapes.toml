@@ -1,0 +1,115 @@
+# Strict rules for signs of code that is hard to change: flag parameters, module state, swallowed errors, double assertions and comments that turn a lint rule off (#1308).
+
+[[rules]]
+id = "ward:typescript/boolean-flag-parameters"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["parameterList", "formalParameterList"]
+shape = [
+  "(parameterList .. (parameter (| (requiredParameter .. (typeAnnotation ':' 'boolean') ..) (optionalParameter .. (typeAnnotation ':' 'boolean') ..))) .. (parameter (| (requiredParameter .. (typeAnnotation ':' 'boolean') ..) (optionalParameter .. (typeAnnotation ':' 'boolean') ..))) ..)",
+  "(formalParameterList .. (formalParameterArg .. (typeAnnotation ':' 'boolean') ..) .. (formalParameterArg .. (typeAnnotation ':' 'boolean') ..) ..)",
+]
+message = "this function takes several boolean parameters, so a call reads as a row of true and false; pass an options object or split the function"
+'''
+
+[[rules]]
+id = "ward:typescript/double-type-assertion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression .. 'as' (asExpression #unknown)) 'as' (asExpression ..))",
+  "(singleExpression (typeArguments ..) (expressionSequence (singleExpression (typeArguments '<' (typeArgumentList (typeArgument #unknown)) '>') ..)))",
+]
+message = "this value is asserted to unknown and then to another type, which switches the type check off; narrow it with a guard or correct the declared type"
+'''
+
+[[rules]]
+id = "ward:typescript/lint-disable-comment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^..\\*?\\s*(?!v8-|c8-|prettier-)[a-z][a-z0-9]*(-[a-z0-9]+)*-(disable|ignore)(-next-line|-line|-file)?(\\s|$|\\*)/",
+]
+message = "this comment turns a lint rule off; fix the code the rule reports, or narrow the rule in the lint configuration"
+'''
+
+[[rules]]
+id = "ward:javascript/lint-disable-comment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^..\\*?\\s*(?!v8-|c8-|prettier-)[a-z][a-z0-9]*(-[a-z0-9]+)*-(disable|ignore)(-next-line|-line|-file)?(\\s|$|\\*)/",
+]
+message = "this comment turns a lint rule off; fix the code the rule reports, or narrow the rule in the lint configuration"
+'''
+
+[[rules]]
+id = "ward:typescript/swallowed-exception"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-swallowed-error"
+message = "this catch drops the error and returns a value, so a failure looks like a normal result; log or rethrow the error, or carry it in the returned value"
+'''
+
+[[rules]]
+id = "ward:javascript/swallowed-exception"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-swallowed-error"
+message = "this catch drops the error and returns a value, so a failure looks like a normal result; log or rethrow the error, or carry it in the returned value"
+'''
+
+[[rules]]
+id = "ward:typescript/mutable-module-state"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-module-state"
+message = "'{value}' is module state that a function assigns, so every caller shares it; keep the value in a parameter, an object or a class"
+'''
+
+[[rules]]
+id = "ward:javascript/mutable-module-state"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-module-state"
+message = "'{value}' is module state that a function assigns, so every caller shares it; keep the value in a parameter, an object or a class"
+'''

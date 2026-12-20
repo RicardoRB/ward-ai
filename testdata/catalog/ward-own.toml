@@ -58,3 +58,17 @@ name = "no-standard-streams"
 
 [[rule]]
 name = "inverted-length-guard"
+
+[[rule]]
+name = "boolean-flag-parameters"
+not-applicable = { javascript = "JavaScript parameters carry no type, so there is no boolean annotation to count" }
+
+[[rule]]
+name = "double-type-assertion"
+not-applicable = { javascript = "JavaScript has no type assertions" }
+
+[[rule]]
+name = "lint-disable-comment"
+
+[[rule]]
+name = "mutable-module-state"

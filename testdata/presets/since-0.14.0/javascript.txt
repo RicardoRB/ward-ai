@@ -101,6 +101,7 @@ ward:javascript/ldap-injection
 ward:javascript/left-curly
 ward:javascript/line-ending
 ward:javascript/line-length
+ward:javascript/lint-disable-comment
 ward:javascript/local-final-variable-name
 ward:javascript/local-variable-name
 ward:javascript/log-forging
@@ -119,6 +120,7 @@ ward:javascript/modified-control-variable
 ward:javascript/multiline-comment-leading-asterisk-presence
 ward:javascript/multiple-string-literals
 ward:javascript/multiple-variable-declarations
+ward:javascript/mutable-module-state
 ward:javascript/n-path-complexity
 ward:javascript/need-braces
 ward:javascript/nested-for-depth
@@ -449,6 +451,7 @@ ward:javascript/static-iv
 ward:javascript/static-variable-name
 ward:javascript/strict
 ward:javascript/summary-javadoc
+ward:javascript/swallowed-exception
 ward:javascript/symbol-description
 ward:javascript/template-autoescape-disabled
 ward:javascript/template-injection

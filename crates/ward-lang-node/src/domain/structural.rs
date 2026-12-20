@@ -311,13 +311,21 @@ fn parameter_count(function: &SyntaxNode) -> usize {
 
 fn count_parameters(node: &SyntaxNode) -> usize {
     if PARAMETER.contains(&node.kind.as_str()) {
-        return 1;
+        // `this: T` types the receiver; a caller passes no argument for it.
+        return usize::from(first_leaf(node) != Some("this"));
     }
     // A function type in the return type or a constraint has parameters of its own.
     if BODY.contains(&node.kind.as_str()) || TYPE.contains(&node.kind.as_str()) || is_function(node) {
         return 0;
     }
     node.children.iter().map(count_parameters).sum()
+}
+
+fn first_leaf(node: &SyntaxNode) -> Option<&str> {
+    match node.children.first() {
+        Some(child) => first_leaf(child),
+        None => node.fields.get(TEXT).map(String::as_str),
+    }
 }
 
 fn last_line(node: &SyntaxNode) -> usize {

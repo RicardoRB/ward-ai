@@ -6,3 +6,4 @@ export const compose = (
 ): ((left: number, right: number) => number) => {
   return (left, right) => left + right + first + second + third;
 };
+export function bound(this: Window, a: number, b: number, c: number): void {}

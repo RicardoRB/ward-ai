@@ -9,7 +9,6 @@ ward:typescript/no-await-in-loop
 ward:typescript/no-extend-native
 ward:typescript/no-proto
 ward:typescript/no-template-curly-in-string
-ward:typescript/parameter-count
 ward:typescript/use-expect
 ward:typescript/use-unique-element-ids
 # use-tailwind-shorthand-classes suggests the size- class, which needs Tailwind 3.4 or later

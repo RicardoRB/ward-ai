@@ -14,6 +14,7 @@ ward:typescript/ban-ts-comment
 ward:typescript/ban-tslint-comment
 ward:typescript/block-scoped-var
 ward:typescript/boolean-expression-complexity
+ward:typescript/boolean-flag-parameters
 ward:typescript/capitalized-comments
 ward:typescript/catch-parameter-name
 ward:typescript/cdk-open-security-group
@@ -56,6 +57,7 @@ ward:typescript/default-param-last
 ward:typescript/directive-class-suffix
 ward:typescript/dom-xss
 ward:typescript/dot-notation
+ward:typescript/double-type-assertion
 ward:typescript/dsa-signature-algorithm
 ward:typescript/duplicate-code
 ward:typescript/ecb-mode
@@ -131,6 +133,7 @@ ward:typescript/ldap-injection
 ward:typescript/left-curly
 ward:typescript/line-ending
 ward:typescript/line-length
+ward:typescript/lint-disable-comment
 ward:typescript/local-final-variable-name
 ward:typescript/local-variable-name
 ward:typescript/log-forging
@@ -151,6 +154,7 @@ ward:typescript/modified-control-variable
 ward:typescript/multiline-comment-leading-asterisk-presence
 ward:typescript/multiple-string-literals
 ward:typescript/multiple-variable-declarations
+ward:typescript/mutable-module-state
 ward:typescript/n-path-complexity
 ward:typescript/need-braces
 ward:typescript/nested-for-depth
@@ -499,6 +503,7 @@ ward:typescript/one-statement-per-line
 ward:typescript/only-throw-error
 ward:typescript/operator-assignment
 ward:typescript/parameter-assignment
+ward:typescript/parameter-count
 ward:typescript/parameter-name
 ward:typescript/parameter-properties
 ward:typescript/path-traversal
@@ -579,6 +584,7 @@ ward:typescript/static-variable-name
 ward:typescript/strict
 ward:typescript/strict-void-return
 ward:typescript/summary-javadoc
+ward:typescript/swallowed-exception
 ward:typescript/switch-exhaustiveness-check
 ward:typescript/symbol-description
 ward:typescript/template-autoescape-disabled

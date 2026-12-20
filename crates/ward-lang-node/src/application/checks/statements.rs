@@ -7,6 +7,7 @@ use crate::domain::checks::modules::{
     ConstantClampCheck, ConstructorGroupCheck, GlobalDirnameFilenameCheck, UselessEmptyExportCheck,
 };
 use crate::domain::checks::sequence::{Reported, SiblingSequenceCheck};
+use crate::domain::checks::swallowed_error::SwallowedErrorCheck;
 use crate::domain::checks::statements::{
     ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
     FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
@@ -86,6 +87,10 @@ fn sibling_sequence(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("node-sibling-sequence".to_owned(), CheckFactory::new(sibling_sequence)),
+        (
+            "node-no-swallowed-error".to_owned(),
+            message_only(SwallowedErrorCheck::new),
+        ),
         (
             "node-no-dupe-class-members".to_owned(),
             message_only(DupeClassMembersCheck::new),

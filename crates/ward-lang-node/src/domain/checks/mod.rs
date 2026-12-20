@@ -24,6 +24,7 @@ pub mod restricted;
 pub mod scoped;
 pub mod sequence;
 pub mod statements;
+pub mod swallowed_error;
 pub mod typescript_members;
 pub mod vue;
 pub mod style;

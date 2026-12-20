@@ -43327,6 +43327,25 @@
         }
       }
     },
+    "ward:javascript/lint-disable-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/local-final-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -43691,6 +43710,25 @@
       }
     },
     "ward:javascript/multiple-variable-declarations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/mutable-module-state": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50595,6 +50633,25 @@
       }
     },
     "ward:javascript/summary-javadoc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/swallowed-exception": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -111917,6 +111974,25 @@
         }
       }
     },
+    "ward:typescript/boolean-flag-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/capitalized-comments": {
       "type": "object",
       "additionalProperties": false,
@@ -112708,6 +112784,25 @@
       }
     },
     "ward:typescript/dot-notation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/double-type-assertion": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -114416,6 +114511,25 @@
         }
       }
     },
+    "ward:typescript/lint-disable-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/local-final-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -114818,6 +114932,25 @@
       }
     },
     "ward:typescript/multiple-variable-declarations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/mutable-module-state": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -124050,6 +124183,25 @@
         }
       }
     },
+    "ward:typescript/swallowed-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/switch-exhaustiveness-check": {
       "type": "object",
       "additionalProperties": false,
@@ -129146,6 +129298,7 @@
               "javascript.left-curly",
               "javascript.line-ending",
               "javascript.line-length",
+              "javascript.lint-disable-comment",
               "javascript.local-final-variable-name",
               "javascript.local-variable-name",
               "javascript.log-forging",
@@ -129164,6 +129317,7 @@
               "javascript.multiline-comment-leading-asterisk-presence",
               "javascript.multiple-string-literals",
               "javascript.multiple-variable-declarations",
+              "javascript.mutable-module-state",
               "javascript.n-path-complexity",
               "javascript.naming",
               "javascript.need-braces",
@@ -129512,6 +129666,7 @@
               "javascript.static-variable-name",
               "javascript.strict",
               "javascript.summary-javadoc",
+              "javascript.swallowed-exception",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
@@ -132633,6 +132788,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
               "typescript.cdk-open-security-group",
@@ -132675,6 +132831,7 @@
               "typescript.directive-class-suffix",
               "typescript.dom-xss",
               "typescript.dot-notation",
+              "typescript.double-type-assertion",
               "typescript.dsa-signature-algorithm",
               "typescript.duplicate-code",
               "typescript.ecb-mode",
@@ -132758,6 +132915,7 @@
               "typescript.left-curly",
               "typescript.line-ending",
               "typescript.line-length",
+              "typescript.lint-disable-comment",
               "typescript.local-final-variable-name",
               "typescript.local-variable-name",
               "typescript.log-forging",
@@ -132778,6 +132936,7 @@
               "typescript.multiline-comment-leading-asterisk-presence",
               "typescript.multiple-string-literals",
               "typescript.multiple-variable-declarations",
+              "typescript.mutable-module-state",
               "typescript.n-path-complexity",
               "typescript.naming",
               "typescript.need-braces",
@@ -133240,6 +133399,7 @@
               "typescript.strict-boolean-expressions",
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
+              "typescript.swallowed-exception",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
@@ -135591,6 +135751,7 @@
               "javascript.left-curly",
               "javascript.line-ending",
               "javascript.line-length",
+              "javascript.lint-disable-comment",
               "javascript.local-final-variable-name",
               "javascript.local-variable-name",
               "javascript.log-forging",
@@ -135609,6 +135770,7 @@
               "javascript.multiline-comment-leading-asterisk-presence",
               "javascript.multiple-string-literals",
               "javascript.multiple-variable-declarations",
+              "javascript.mutable-module-state",
               "javascript.n-path-complexity",
               "javascript.naming",
               "javascript.need-braces",
@@ -135957,6 +136119,7 @@
               "javascript.static-variable-name",
               "javascript.strict",
               "javascript.summary-javadoc",
+              "javascript.swallowed-exception",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
@@ -139078,6 +139241,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
               "typescript.cdk-open-security-group",
@@ -139120,6 +139284,7 @@
               "typescript.directive-class-suffix",
               "typescript.dom-xss",
               "typescript.dot-notation",
+              "typescript.double-type-assertion",
               "typescript.dsa-signature-algorithm",
               "typescript.duplicate-code",
               "typescript.ecb-mode",
@@ -139203,6 +139368,7 @@
               "typescript.left-curly",
               "typescript.line-ending",
               "typescript.line-length",
+              "typescript.lint-disable-comment",
               "typescript.local-final-variable-name",
               "typescript.local-variable-name",
               "typescript.log-forging",
@@ -139223,6 +139389,7 @@
               "typescript.multiline-comment-leading-asterisk-presence",
               "typescript.multiple-string-literals",
               "typescript.multiple-variable-declarations",
+              "typescript.mutable-module-state",
               "typescript.n-path-complexity",
               "typescript.naming",
               "typescript.need-braces",
@@ -139685,6 +139852,7 @@
               "typescript.strict-boolean-expressions",
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
+              "typescript.swallowed-exception",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
@@ -146530,6 +146698,9 @@
             "line-length": {
               "$ref": "#/$defs/ward:javascript~1line-length"
             },
+            "lint-disable-comment": {
+              "$ref": "#/$defs/ward:javascript~1lint-disable-comment"
+            },
             "local-final-variable-name": {
               "$ref": "#/$defs/ward:javascript~1local-final-variable-name"
             },
@@ -146583,6 +146754,9 @@
             },
             "multiple-variable-declarations": {
               "$ref": "#/$defs/ward:javascript~1multiple-variable-declarations"
+            },
+            "mutable-module-state": {
+              "$ref": "#/$defs/ward:javascript~1mutable-module-state"
             },
             "n-path-complexity": {
               "$ref": "#/$defs/ward:javascript~1n-path-complexity"
@@ -147627,6 +147801,9 @@
             },
             "summary-javadoc": {
               "$ref": "#/$defs/ward:javascript~1summary-javadoc"
+            },
+            "swallowed-exception": {
+              "$ref": "#/$defs/ward:javascript~1swallowed-exception"
             },
             "symbol-description": {
               "$ref": "#/$defs/ward:javascript~1symbol-description"
@@ -157033,6 +157210,9 @@
             "boolean-expression-complexity": {
               "$ref": "#/$defs/ward:typescript~1boolean-expression-complexity"
             },
+            "boolean-flag-parameters": {
+              "$ref": "#/$defs/ward:typescript~1boolean-flag-parameters"
+            },
             "capitalized-comments": {
               "$ref": "#/$defs/ward:typescript~1capitalized-comments"
             },
@@ -157158,6 +157338,9 @@
             },
             "dot-notation": {
               "$ref": "#/$defs/ward:typescript~1dot-notation"
+            },
+            "double-type-assertion": {
+              "$ref": "#/$defs/ward:typescript~1double-type-assertion"
             },
             "dsa-signature-algorithm": {
               "$ref": "#/$defs/ward:typescript~1dsa-signature-algorithm"
@@ -157408,6 +157591,9 @@
             "line-length": {
               "$ref": "#/$defs/ward:typescript~1line-length"
             },
+            "lint-disable-comment": {
+              "$ref": "#/$defs/ward:typescript~1lint-disable-comment"
+            },
             "local-final-variable-name": {
               "$ref": "#/$defs/ward:typescript~1local-final-variable-name"
             },
@@ -157467,6 +157653,9 @@
             },
             "multiple-variable-declarations": {
               "$ref": "#/$defs/ward:typescript~1multiple-variable-declarations"
+            },
+            "mutable-module-state": {
+              "$ref": "#/$defs/ward:typescript~1mutable-module-state"
             },
             "n-path-complexity": {
               "$ref": "#/$defs/ward:typescript~1n-path-complexity"
@@ -158853,6 +159042,9 @@
             },
             "summary-javadoc": {
               "$ref": "#/$defs/ward:typescript~1summary-javadoc"
+            },
+            "swallowed-exception": {
+              "$ref": "#/$defs/ward:typescript~1swallowed-exception"
             },
             "switch-exhaustiveness-check": {
               "$ref": "#/$defs/ward:typescript~1switch-exhaustiveness-check"

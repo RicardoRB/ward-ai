@@ -7,6 +7,7 @@ use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsC
 use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
 use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
 use crate::domain::checks::scoped::loop_function::LoopFunctionCheck;
+use crate::domain::checks::scoped::module_state::ModuleStateCheck;
 use crate::domain::checks::scoped::names::{
     LabelVarCheck, NamespaceAccessCheck, UnassignedVarsCheck, UnusedParameterCheck,
 };
@@ -132,6 +133,10 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        (
+            "node-no-module-state".to_owned(),
+            message_only(ModuleStateCheck::new),
+        ),
         (
             "vue-ref-as-operand".to_owned(),
             message_only(VueRefOperandCheck::new),

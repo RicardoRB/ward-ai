@@ -65,6 +65,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/sizes.toml", include_str!("../../resources/rules/node/sizes.toml")),
     ("rules/node/statement-order.toml", include_str!("../../resources/rules/node/statement-order.toml")),
     ("rules/node/statement-shapes.toml", include_str!("../../resources/rules/node/statement-shapes.toml")),
+    ("rules/node/strict-shapes.toml", include_str!("../../resources/rules/node/strict-shapes.toml")),
     ("rules/node/style-coding.toml", include_str!("../../resources/rules/node/style-coding.toml")),
     ("rules/node/style-javadoc.toml", include_str!("../../resources/rules/node/style-javadoc.toml")),
     ("rules/node/style-linter.toml", include_str!("../../resources/rules/node/style-linter.toml")),
