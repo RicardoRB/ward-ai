@@ -386,3 +386,34 @@ fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (ifStatement $n ..))")), [(4, 1)]);
     assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (call $n ..))")), []);
 }
+
+fn messages(kinds: &[&str], extra: &str) -> Vec<String> {
+    let path = "A.java";
+    let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
+    let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
+    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
+    let result = RuleEngine::new(Arc::new(matcher)).run(
+        &[unit(path, Java, "x")],
+        &[support],
+        &[forbidden("ward:java/x", Java, kinds, extra)],
+    );
+    result
+        .findings()
+        .iter()
+        .map(|f| format!("{}:{}", f.line().expect("line"), f.message()))
+        .collect()
+}
+
+#[test]
+fn a_node_inside_a_message_inside_kind_gets_the_message_inside() {
+    let both = ["call", "fieldDeclaration"];
+    let inside = "message-inside-kinds = [\"methodDeclaration\"]\nmessage-inside = \"in a method: {value}\"\n";
+    assert_eq!(
+        messages(&both, inside),
+        ["4:in a method: x.y();", "6:found intsize;"]
+    );
+    assert_eq!(
+        messages(&both, ""),
+        ["4:found x.y();", "6:found intsize;"]
+    );
+}

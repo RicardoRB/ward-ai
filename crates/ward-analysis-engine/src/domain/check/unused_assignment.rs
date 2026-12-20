@@ -197,3 +197,71 @@ fn held_by_finally(
 fn inside(outer: Span, inner: Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{CATCH_CLAUSE, TRY_BLOCK, TRY_STATEMENT, UnusedAssignmentCheck};
+    use ward_analysis_api::domain::ir::{
+        AccessKind, BasicBlock, ControlFlowGraph, FlowEdge, FlowEdgeKind, Span, SyntaxNode, VariableAccess,
+    };
+
+    /// A span of line 1 over the offsets `start..end`.
+    fn at(start: usize, end: usize) -> Span {
+        Span::new(1, start + 1, 1, end, start, end).expect("span")
+    }
+
+    fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind, span);
+        children.into_iter().for_each(|child| node.children.push(child));
+        node
+    }
+
+    fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
+        VariableAccess { name: name.to_owned(), kind, span, declaration }
+    }
+
+    fn edge(target: usize) -> FlowEdge {
+        FlowEdge { target, kind: FlowEdgeKind::Normal }
+    }
+
+    /// `x` and `y` are each written twice in the `try` body (offsets 6..30); the `catch` clause
+    /// (31..50) reads `x`, and only the code after the statement reads `y`.
+    fn found() -> Vec<(usize, String)> {
+        let x = at(0, 1);
+        let y = at(1, 2);
+        let tree = node(
+            "file",
+            at(0, 60),
+            vec![node(
+                TRY_STATEMENT,
+                at(2, 50),
+                vec![
+                    SyntaxNode::leaf("TOKEN", at(2, 5)),
+                    SyntaxNode::leaf(TRY_BLOCK, at(6, 30)),
+                    SyntaxNode::leaf(CATCH_CLAUSE, at(31, 50)),
+                ],
+            )],
+        );
+        let mut body = BasicBlock::plain(1, vec![], vec![edge(2)]);
+        body.accesses = vec![
+            access("x", AccessKind::Write, at(7, 8), x),
+            access("y", AccessKind::Write, at(9, 10), y),
+            access("x", AccessKind::Write, at(11, 12), x),
+            access("y", AccessKind::Write, at(13, 14), y),
+            access("x", AccessKind::Read, at(35, 36), x),
+            access("y", AccessKind::Read, at(51, 52), y),
+        ];
+        let blocks = vec![BasicBlock::plain(0, vec![], vec![edge(1)]), body, BasicBlock::plain(2, vec![], vec![])];
+        let graph = ControlFlowGraph::new("run", at(0, 60), blocks, 0, 2).expect("graph");
+        UnusedAssignmentCheck::new("{value} unused".to_owned())
+            .found(&tree, &[graph])
+            .into_iter()
+            .map(|hit| (hit.span.expect("span").start_offset(), hit.message))
+            .collect()
+    }
+
+    #[test]
+    fn a_write_in_a_try_body_is_kept_when_its_catch_clause_reads_the_variable_and_reported_otherwise() {
+        assert_eq!(found(), [(9, "y unused".to_owned())]);
+    }
+}

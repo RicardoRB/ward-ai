@@ -224,3 +224,63 @@ fn a_body_with_a_missing_or_negative_number_is_rejected() {
     );
     assert!(failure("check = \"text-pattern\"\ntarget = \"lines\"\npattern = \"a\"\nrequired = 3\nmessage = \"m\"\n").contains("wrong type"));
 }
+
+/// One literal per line, each under a node of the kind `parent`, through a wrapper when `wrapped`.
+fn literals(lines: &[(&str, &str, bool)]) -> SyntaxNode {
+    let statements = lines
+        .iter()
+        .enumerate()
+        .map(|(index, (parent, value, wrapped))| {
+            let line = index + 1;
+            let literal = leaf("STRING", value, line, 3);
+            let literal = if *wrapped {
+                branch("wrap", vec![literal])
+            } else {
+                literal
+            };
+            branch(parent, vec![leaf("NAME", "f", line, 1), literal])
+        })
+        .collect();
+    branch("file", statements)
+}
+
+const LITERAL: &str = "check = \"literal\"\nkinds = [\"STRING\"]\nignore = [\"skip\"]\nignore-contexts = [\"ctx\"]\nnot-enclosing-shape = [\"guarded\"]\nmin-length = 3\nmessage = \"{value} x{count}\"\n";
+
+#[test]
+fn a_literal_is_allowed_when_ignored_short_in_an_ignored_context_or_enclosed_by_a_listed_shape() {
+    let tree = literals(&[
+        ("guarded", "abc", true),
+        ("ctx", "abc", false),
+        ("other", "abc", true),
+        ("other", "ab", false),
+        ("other", "skip", false),
+    ]);
+    assert_eq!(reported(LITERAL, "a.py", "x", tree), vec!["3:3:abc x1"]);
+}
+
+#[test]
+fn the_enclosing_node_of_a_literal_is_its_nearest_ancestor_with_more_than_one_child() {
+    // The shape names the wrapper: the wrapper holds only the literal, so it does not enclose it.
+    let wrapper = LITERAL.replace("[\"guarded\"]", "[\"wrap\"]");
+    let tree = literals(&[("other", "abc", true), ("guarded", "abd", true)]);
+    assert_eq!(
+        reported(&wrapper, "a.py", "x", tree),
+        vec!["1:3:abc x1", "2:3:abd x1"]
+    );
+}
+
+#[test]
+fn a_repeated_literal_is_reported_once_at_its_first_place_when_it_occurs_more_often_than_the_limit() {
+    let tree = || {
+        literals(&[
+            ("other", "abc", false),
+            ("guarded", "abc", true),
+            ("other", "abc", true),
+            ("other", "xyz", false),
+        ])
+    };
+    let once = format!("{LITERAL}max-repeats = 1\n");
+    assert_eq!(reported(&once, "a.py", "x", tree()), vec!["1:3:abc x2"]);
+    let twice = format!("{LITERAL}max-repeats = 2\n");
+    assert!(reported(&twice, "a.py", "x", tree()).is_empty());
+}

@@ -260,3 +260,14 @@ fn an_import_equals_declaration_gives_the_import_equals_node() {
     let dumped = tree("m.ts", "import fs = require(\"fs\");\n").expect("parsed");
     assert!(dumped.contains("importEqualsDeclaration") && dumped.contains("'require'"), "{dumped}");
 }
+
+#[test]
+fn assignment_and_power_nest_to_the_right_in_typescript_and_javascript() {
+    for name in ["m.ts", "m.js"] {
+        for (source, right) in [("a = b = c;\n", "singleExpression 1:5-1:9"), ("a ** b ** c;\n", "singleExpression 1:6-1:11"), ("a += b -= c;\n", "singleExpression 1:6-1:11")] {
+            let dump = tree(name, source).unwrap_or_else(|e| panic!("{name}: {e}"));
+            // The outer expression holds `a`, the operator and the right operand, which holds the rest.
+            assert!(dump.contains(&format!("              {right}\n")), "{name}: {source} is not nested to the right:\n{dump}");
+        }
+    }
+}
