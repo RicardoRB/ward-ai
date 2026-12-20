@@ -1,0 +1,4 @@
+# Rule catalog rows of the strict rules for fragile code (#1319, #1338): a flag parameter that picks a branch. No other tool has a counterpart.
+
+[[rule]]
+name = "flag-parameter-only-selects-branch"
