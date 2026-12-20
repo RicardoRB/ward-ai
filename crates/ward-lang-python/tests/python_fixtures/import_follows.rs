@@ -60,8 +60,8 @@ fn a_plain_import_after_a_submodule_import_is_the_duplicate_not_a_redefinition()
 }
 
 #[test]
-fn a_statement_with_several_names_does_not_make_the_package_bound() {
-    assert!(reimported("import os.path, sys\nimport os\n").is_empty());
+fn an_aliased_submodule_import_does_not_bind_the_package() {
+    assert!(reimported("import os.path as p\nimport os\n").is_empty());
 }
 
 #[test]
