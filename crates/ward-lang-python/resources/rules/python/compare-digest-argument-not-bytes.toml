@@ -1,0 +1,13 @@
+# Strict rule for a `compare_digest` call whose argument may be a `str` (#1319).
+
+[[rules]]
+id = "ward:python/compare-digest-argument-not-bytes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "compare-digest-argument-not-bytes"
+message = "compare_digest raises TypeError for a str with a character outside ASCII, so a crafted value turns a refused request into a server error; encode both arguments to bytes first"
+'''
