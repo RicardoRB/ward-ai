@@ -510,7 +510,7 @@ impl B<'_, '_> {
         let init = field(n, "initializer");
         for c in ch(n) {
             match c.kind() {
-                "for" | "(" | ")" | ";" => children.push(self.lit(c)),
+                "for" | "(" | ")" | ";" | "empty_statement" => children.push(self.lit(c)),
                 "lexical_declaration" | "variable_declaration" if Some(c) == init => {
                     children.push(self.for_declarations(c));
                     if let Some(semi) = ch(c).into_iter().last().filter(|x| x.kind() == ";") {
@@ -526,7 +526,6 @@ impl B<'_, '_> {
                         children.push(self.lit(*semi));
                     }
                 }
-                "empty_statement" => children.push(self.lit(c)),
                 _ if field(n, "body") == Some(c) => children.push(self.statement(c)),
                 _ if c.is_named() => children.push(self.seq(c)),
                 _ => {}

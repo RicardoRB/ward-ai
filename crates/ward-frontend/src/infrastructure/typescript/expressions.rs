@@ -783,8 +783,7 @@ impl B<'_, '_> {
     fn primary(&self, n: Node) -> Vec<J> {
         match n.kind() {
             "this" => vec![self.tk("'this'", n.start_byte(), n.end_byte())],
-            "number" => vec![self.literal(n)],
-            "string" | "regex" | "template_string" => vec![self.literal(n)],
+            "number" | "string" | "regex" | "template_string" => vec![self.literal(n)],
             "array" | "array_pattern" => vec![self.array_literal(n)],
             "object" | "object_pattern" => vec![self.object_literal(n)],
             "arrow_function" | "function_expression" | "function" | "generator_function" => {

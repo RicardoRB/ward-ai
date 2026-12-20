@@ -220,8 +220,7 @@ impl B<'_, '_> {
                 "accessibility_modifier" => {
                     children.push(r(self.src, "accessibilityModifier", vec![self.lit(ch(c)[0])]));
                 }
-                "readonly" | "?" | "=" => children.push(self.lit(c)),
-                "override_modifier" => children.push(self.lit(c)),
+                "readonly" | "?" | "=" | "override_modifier" => children.push(self.lit(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
                 _ if field(n, "pattern") == Some(c) => children.push(self.assignable(c)),
                 _ if field(n, "value") == Some(c) => children.push(self.expr(c)),
