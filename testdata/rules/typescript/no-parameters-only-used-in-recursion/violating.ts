@@ -8,3 +8,7 @@ export function countDown(count: number, label: string): number {
 export function walk(depth: number, trace: string[]): number {
   return depth > 0 ? walk(depth - 1, trace) : 0;
 }
+
+export function descend(depth: number, trace: string): number {
+  return descend(depth - 1, trace);
+}

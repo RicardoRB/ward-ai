@@ -20,3 +20,15 @@ export function walk(start, end) {
 
 // while (found) {} in a comment
 export const text = 'while (found) {}';
+
+function kind(id) { return id; }
+function next(id) { return id; }
+export function follow(start) {
+  let id = start;
+  while (kind(id) === 'x') id = next(id);
+  return id;
+}
+export function byParam(id) {
+  while (kind(id) === "x") id = next(id);
+  return id;
+}

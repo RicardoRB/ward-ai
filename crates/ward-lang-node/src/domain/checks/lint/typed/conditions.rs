@@ -21,7 +21,7 @@ fn single(node: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The condition expressions of `root`, each with whether it heads a loop: the test of an `if`,
 /// a `while` or a `do`, of a conditional expression, the operand of `!` and the left operand of
 /// `&&`, `||`.
-fn conditions(root: &SyntaxNode) -> Vec<(&SyntaxNode, bool)> {
+pub(super) fn conditions(root: &SyntaxNode) -> Vec<(&SyntaxNode, bool)> {
     let mut found = Vec::new();
     walk(root, None, &mut |node, _| match node.kind.as_str() {
         "ifStatement" => found.extend(node.children.iter().find(|c| c.kind == SEQUENCE).and_then(single).map(|c| (c, false))),

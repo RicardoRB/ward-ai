@@ -350,5 +350,155 @@
       "name": "{ query<T>(strings: TemplateStringsArray): Promise<T>; }",
       "primitive": false
     }
+  },
+  "45:5-45:14": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Store"
+          },
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": {
+                "name": "string",
+                "primitive": true
+              }
+            }
+          ],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
+  },
+  "46:6-46:15": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Store"
+          },
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": {
+                "name": "string",
+                "primitive": true
+              }
+            }
+          ],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
+  },
+  "47:17-47:26": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Store"
+          },
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": {
+                "name": "string",
+                "primitive": true
+              }
+            }
+          ],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
+  },
+  "48:27-48:36": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Store"
+          },
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": {
+                "name": "string",
+                "primitive": true
+              }
+            }
+          ],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
+  },
+  "7:10-7:19": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Store"
+          },
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": {
+                "name": "string",
+                "primitive": true
+              }
+            }
+          ],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
   }
 }

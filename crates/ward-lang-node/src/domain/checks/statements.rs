@@ -54,13 +54,26 @@ impl UnsafeFinallyCheck {
         Self { message }
     }
 
-    fn leaves_finally(ancestors: &[&SyntaxNode]) -> bool {
+    /// Whether the jump leaves the `finally` block it is in. A `break` or `continue` whose target
+    /// (the nearest loop or, for `break`, `switch`, or its label) is inside the block stays in it.
+    fn leaves_finally(jump: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        let label = label_of(jump).map(text);
+        let is_break = jump.kind == "breakStatement";
+        let is_continue = jump.kind == "continueStatement";
         for ancestor in ancestors.iter().rev() {
-            if FINALLY_FUNCTIONS.contains(&ancestor.kind.as_str()) {
+            let kind = ancestor.kind.as_str();
+            if FINALLY_FUNCTIONS.contains(&kind) {
                 return false;
             }
-            if ancestor.kind == "finallyProduction" {
+            if kind == "finallyProduction" {
                 return true;
+            }
+            let targets_ancestor = match &label {
+                Some(name) => kind == "labelledStatement" && label_of(ancestor).map(text).as_ref() == Some(name),
+                None => (is_break || is_continue) && kind == "iterationStatement" || is_break && kind == "switchStatement",
+            };
+            if targets_ancestor {
+                return false;
             }
         }
         false
@@ -69,17 +82,14 @@ impl UnsafeFinallyCheck {
 
 impl RuleCheck for UnsafeFinallyCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        matches_where(
+        visits(
             root,
-            &[
-                "returnStatement",
-                "throwStatement",
-                "breakStatement",
-                "continueStatement",
-            ],
-            Self::leaves_finally,
-            &self.message,
+            &|kind| matches!(kind, "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement"),
         )
+        .into_iter()
+        .filter(|visit| Self::leaves_finally(visit.node, &visit.ancestors))
+        .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
+        .collect()
     }
 }
 

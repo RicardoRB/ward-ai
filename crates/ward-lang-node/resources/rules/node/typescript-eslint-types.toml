@@ -161,7 +161,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "node-no-unsafe-unary-minus"
-message = "unsafe unary minus on an any value"
+message = "unary minus on a value that is not a number or a bigint"
 '''
 
 [[rules]]

@@ -7,3 +7,13 @@ export function overwritten() {
   x = 2;
   return x;
 }
+
+export function neverReadInTry(compute) {
+  let step = 'start';
+  try {
+    step = 'load';
+    compute();
+  } catch {
+    compute();
+  }
+}

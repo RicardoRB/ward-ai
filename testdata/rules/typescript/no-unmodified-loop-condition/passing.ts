@@ -47,3 +47,39 @@ export function reads(items: string[]): void {
   const text = 'while (found) {}';
   console.log(items, text);
 }
+
+declare function kind(id: string): string;
+declare function next(id: string): string;
+export function follow(start: string): string {
+  let id = start;
+  while (kind(id) === 'x') id = next(id);
+  return id;
+}
+
+export function follow_in_block(start: string): string {
+  let id = start;
+  while (kind(id) === 'x') {
+    id = next(id);
+  }
+  return id;
+}
+
+export function by_param(id: string): string {
+  while (kind(id) === "x") id = next(id);
+  return id;
+}
+
+export const arrow = (id: string): string => {
+  while (kind(id) === "x") id = next(id);
+  return id;
+};
+
+export async function by_await(id: string): Promise<string> {
+  while (kind(id) === "x") id = await Promise.resolve(next(id));
+  return id;
+}
+
+export function chain(id: string, other: { next: (id: string) => string }): string {
+  while (kind(id) === "x") id = other.next(id);
+  return id;
+}

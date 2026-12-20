@@ -6,7 +6,7 @@ use super::tree::{child, find, text, variable_name};
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
+use ward_analysis_api::domain::scope::{Binding, NameReference, UnitScopes};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 const PARAMETER_KINDS: [&str; 5] = ["requiredParameter", "optionalParameter", "restParameter", "formalParameterArg", "lastFormalParameterArg"];
@@ -53,6 +53,11 @@ impl<'t> UnitModel<'t> {
 
     pub fn reference(&self, span: &Span) -> Option<&'t NameReference> {
         self.references.get(&UnitTypeFacts::key(span)).map(|index| &self.scopes.references()[*index])
+    }
+
+    /// The references that resolve to `binding`.
+    pub fn references_to<'b>(&'b self, binding: &'b Binding) -> impl Iterator<Item = &'t NameReference> + 'b {
+        self.scopes.references().iter().filter(move |reference| reference.resolved.as_ref() == Some(binding))
     }
 
     pub fn site(&self, span: &Span) -> Option<Site<'t>> {

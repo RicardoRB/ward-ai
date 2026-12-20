@@ -154,12 +154,8 @@ impl Op {
         100 - self.alternative(dialect)
     }
 
-    fn right_assoc(self, dialect: Dialect) -> bool {
-        match self {
-            Op::Power => true,
-            Op::Assignment | Op::AssignmentOperator => dialect == Dialect::JavaScript,
-            _ => false,
-        }
+    const fn right_assoc(self) -> bool {
+        matches!(self, Op::Power | Op::Assignment | Op::AssignmentOperator)
     }
 }
 
@@ -255,7 +251,7 @@ impl B<'_, '_> {
                 Some(Item::Post(_, tokens)) => children.extend(tokens),
                 Some(Item::Bin(_, tokens)) => {
                     children.extend(tokens);
-                    let next = if op.right_assoc(d) {
+                    let next = if op.right_assoc() {
                         op.prec(d)
                     } else {
                         op.prec(d) + 1

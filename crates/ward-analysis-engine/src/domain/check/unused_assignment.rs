@@ -15,6 +15,9 @@ use ward_analysis_api::domain::ir::{
 };
 
 const FINALLY_BLOCK: &str = "finallyBlock";
+const TRY_STATEMENT: &str = "tryStatement";
+const TRY_BLOCK: &str = "block";
+const CATCH_CLAUSE: &str = "catchProduction";
 const NAME: &str = "{value}";
 const EXEMPT_PREFIXES: [&str; 3] = ["_", "ignored", "unused"];
 
@@ -35,26 +38,29 @@ impl UnusedAssignmentCheck {
     #[must_use]
     pub fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
         let finallies = finally_spans(root);
+        let handlers = try_handlers(root);
         let mut found: Vec<RuleMatch> = graphs
             .iter()
-            .flat_map(|graph| self.unused(graph, &finallies))
+            .flat_map(|graph| self.unused(graph, &finallies, &handlers))
             .collect();
         found.sort_by_key(|hit| hit.span.map_or(0, |span| span.start_offset()));
         found
     }
 
-    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span]) -> Vec<RuleMatch> {
+    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span], handlers: &[Handler]) -> Vec<RuleMatch> {
         let reaching = ReachingDefinitions::observed(graph);
         let captured = declarations_with(graph, AccessKind::Capture, |_| true);
         let read_in_finally = declarations_with(graph, AccessKind::Read, |span| {
             finallies.iter().any(|f| inside(*f, span))
         });
+        let reads = reads_of(graph);
         reaching
             .definitions()
             .iter()
             .filter(|definition| !is_read(&reaching, definition))
             .filter(|definition| !captured.contains(&definition.access.declaration))
             .filter(|definition| !held_by_finally(definition, &read_in_finally, finallies))
+            .filter(|definition| !held_by_handler(definition, handlers, &reads))
             .filter(|definition| reportable(definition, &reaching))
             .map(|definition| {
                 let access = &definition.access;
@@ -116,6 +122,47 @@ fn finally_spans(root: &SyntaxNode) -> Vec<Span> {
         .iter()
         .map(|visit| visit.node.span)
         .collect()
+}
+
+/// A `try` body and the `catch` clause that handles what it throws.
+struct Handler {
+    body: Span,
+    catch: Span,
+}
+
+/// The `try` bodies that have a `catch` clause.
+fn try_handlers(root: &SyntaxNode) -> Vec<Handler> {
+    visits(root, &|kind| kind == TRY_STATEMENT)
+        .iter()
+        .filter_map(|visit| {
+            let parts = &visit.node.children;
+            let body = parts.iter().find(|part| part.kind == TRY_BLOCK)?;
+            let catch = parts.iter().find(|part| part.kind == CATCH_CLAUSE)?;
+            Some(Handler { body: body.span, catch: catch.span })
+        })
+        .collect()
+}
+
+/// The declaration and the span of each read of the graph.
+fn reads_of(graph: &ControlFlowGraph) -> Vec<(Span, Span)> {
+    graph
+        .blocks()
+        .iter()
+        .flat_map(|block| block.accesses.iter())
+        .filter(|access| access.kind == AccessKind::Read)
+        .map(|access| (access.declaration, access.span))
+        .collect()
+}
+
+/// The graph has an exception edge only from the end of a block, so a write in a `try` body that a
+/// later write of the block replaces looks unread even when the `catch` clause reads the variable
+/// after the call that threw: a write in a `try` body of a variable that its `catch` clause reads is kept.
+fn held_by_handler(definition: &AccessSite, handlers: &[Handler], reads: &[(Span, Span)]) -> bool {
+    let access = &definition.access;
+    handlers.iter().any(|handler| {
+        inside(handler.body, access.span)
+            && reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(handler.catch, *at))
+    })
 }
 
 /// Where each variable is declared that has an access of `kind` whose span passes `keep`.

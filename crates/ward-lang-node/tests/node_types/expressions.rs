@@ -286,3 +286,20 @@ function describe({ id, size }: Options, [first]: string[], plain: Options) {
         assert_ne!(shown.as_deref(), Some("string[]"), "{name}");
     }
 }
+
+#[test]
+fn leaves_a_union_or_unknown_unjudged_after_a_test_of_the_name_may_have_narrowed_it() {
+    for (unit, token, expected) in [
+        ("function f(pid: number | undefined) { return pid; }", "pid", "number | undefined"),
+        ("function f(pid: number | undefined) { if (!pid) return 0; return pid; }", "pid", "-"),
+        ("function f(a: number | undefined) { return a !== undefined ? a : 0; }", "a", "-"),
+        ("function f(a: number | undefined) { return a && a; }", "a", "-"),
+        ("function f(v: unknown) { return typeof v === \"number\" ? v : 0; }", "v", "-"),
+        ("function f(v: unknown) { return v; }", "v", "unknown"),
+        ("function f(n: number) { if (n > 1) return 1; return n; }", "n", NUMBER),
+        ("function f(a: any) { if (a) return a; return a; }", "a", "any"),
+        ("function f(pid: number | undefined) { if (pid) { return 1; } return () => pid; }", "pid", "-"),
+    ] {
+        assert_eq!(type_of(&project(unit), token), expected, "{unit}");
+    }
+}

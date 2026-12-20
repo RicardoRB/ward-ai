@@ -1,6 +1,7 @@
 //! The typed checks of single values: string conversions, enum comparisons, array deletes and
 //! loops, negations, assertions, unbound methods and thrown values.
 
+use super::conditions::conditions;
 use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, first_argument, is_any,
     is_array, is_primitive, type_of, value_kind,
@@ -326,12 +327,19 @@ impl UnboundMethodCheck {
     /// `expect` to be asserted on.
     fn bound_uses(root: &SyntaxNode) -> BTreeSet<Span> {
         let mut uses = BTreeSet::new();
+        // a test of the method (`if (x.m)`, `!x.m`, `x.m && ...`) does not take it away from its object
+        for (condition, _) in conditions(root) {
+            Self::bind_through_wrappers(condition, &mut uses);
+        }
         for node in nodes_of(root, EXPRESSION) {
             if let Some((callee, arguments)) = call_parts(node) {
                 Self::bind_through_wrappers(callee, &mut uses);
                 if text_of(callee) == "expect" {
                     uses.extend(first_argument(arguments).map(|value| value.span));
                 }
+            }
+            if let Some(operand) = prefixed(node, "typeof") {
+                Self::bind_through_wrappers(operand, &mut uses);
             }
             // the target of an assignment is written, not read
             if let [target, operator, _] = node.children.as_slice()

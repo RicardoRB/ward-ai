@@ -21,3 +21,32 @@ declare global {
   var sharedVar: string;
 }
 console.log(shared, sharedVar);
+let first: string | undefined;
+let second: string | undefined;
+[1].forEach((id) => {
+  first = second = String(id);
+});
+console.log(first, second);
+let chained: string | undefined;
+let other: string | undefined;
+const register = (id: string) => {
+  other = chained = id;
+};
+register('x');
+console.log(chained, other);
+let p1: number | undefined;
+let q1: number | undefined;
+p1 = q1 = 1;
+console.log(p1, q1);
+let p2: number | undefined;
+let q2: number | undefined;
+[1].forEach(() => {
+  p2 = q2 = 1;
+});
+console.log(p2, q2);
+let p3: number | undefined;
+let q3: number | undefined;
+[1].forEach(() => {
+  p3 = q3 = String(1);
+});
+console.log(p3, q3);
