@@ -166,11 +166,16 @@ fn outdated(latest: [u32; 3], running: [u32; 3], windows: bool) -> String {
     format!("v{} is available (you have v{}). {}", shown(latest), shown(running), if windows { INSTALL_WINDOWS } else { INSTALL })
 }
 
+/// The capture groups of the version pattern of `release`.
+const MAJOR_GROUP: usize = 1;
+const MINOR_GROUP: usize = 2;
+const PATCH_GROUP: usize = 3;
+
 /// A release version `x.y.z`, with an optional `v`; none for a development build.
 pub fn release(text: &str) -> Option<[u32; 3]> {
     let captures = Regex::new("^v?(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})$").ok()?.captures(text.trim())?;
     let part = |index: usize| captures.get(index).and_then(|group| group.as_str().parse().ok());
-    Some([part(1)?, part(2)?, part(3)?])
+    Some([part(MAJOR_GROUP)?, part(MINOR_GROUP)?, part(PATCH_GROUP)?])
 }
 
 #[cfg(test)]

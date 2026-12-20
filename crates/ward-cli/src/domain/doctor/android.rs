@@ -3,10 +3,16 @@
 
 const GRADLE_MINIMUM: [(&str, &str); 6] = [("8.3", "8.4"), ("8.4", "8.6"), ("8.9", "8.11.1"), ("8.10", "8.11.1"), ("8.11", "8.13"), ("8.12", "8.13")];
 
+/// The first plugin major that needs JDK 17, and the one before it that needs JDK 11.
+const FIRST_PLUGIN_ON_JDK17: u64 = 8;
+const LAST_PLUGIN_ON_JDK11: u64 = 7;
+const JDK_17: u32 = 17;
+const JDK_11: u32 = 11;
+
 pub fn minimum_jdk(plugin: &str) -> Option<u32> {
     match part(&parts(plugin), 0) {
-        major if major >= 8 => Some(17),
-        7 => Some(11),
+        major if major >= FIRST_PLUGIN_ON_JDK17 => Some(JDK_17),
+        LAST_PLUGIN_ON_JDK11 => Some(JDK_11),
         _ => None,
     }
 }

@@ -219,10 +219,14 @@ fn node_minimum(range: &str, major: u32) -> Option<String> {
     minimum(range, &major.to_string(), true)
 }
 
+/// The parts compared: the major alone, or major, minor and patch.
+const MAJOR_PARTS: usize = 1;
+const VERSION_PARTS: usize = 3;
+
 /// The npm range subset the catalog uses: `||` alternatives of `^`, `>=`, `<` or exact comparators.
 fn minimum(range: &str, version: &str, major_only: bool) -> Option<String> {
     let actual = parse(version).unwrap_or_default();
-    let parts = if major_only { 1 } else { 3 };
+    let parts = if major_only { MAJOR_PARTS } else { VERSION_PARTS };
     let compare = |bound: &str| actual[..parts].cmp(&parse(bound).unwrap_or_default()[..parts]);
     let satisfies = |comparator: &str| {
         if let Some(bound) = comparator.strip_prefix(">=") {

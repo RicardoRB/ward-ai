@@ -19,6 +19,7 @@ const GRADLE_VERSION: &str = "#!/bin/sh\nprintf '\\nGradle 9.2.1\\n\\nLauncher J
 
 struct Repository(PathBuf);
 
+/// Building a repository on disk, with its fake tools.
 impl Repository {
     /// A uv project with the package `x` and its features `billing` and `orders`.
     fn uv(uv_script: &str) -> Repository {
@@ -46,6 +47,28 @@ impl Repository {
         fs::set_permissions(self.0.join("bin").join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
+    fn empty() -> Repository {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        fs::create_dir_all(&dir).expect("create");
+        let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
+        repository
+    }
+
+    fn write(&self, file: &str, text: &str) {
+        let path = self.0.join(file);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(path, text).expect("write");
+    }
+
+    fn read(&self, file: &str) -> Option<String> {
+        fs::read_to_string(self.0.join(file)).ok()
+    }
+}
+
+/// Running `ward init` in the repository and reading what it printed.
+impl Repository {
     /// `ward init` with only `bin/` on the path, after linking the test's `git` into it: no other
     /// tool of the machine (the runner images put the .NET SDK in `/usr/bin`) is found.
     fn init_with_bin_only(&self, args: &[&str]) -> (String, String, Option<i32>) {
@@ -57,15 +80,6 @@ impl Repository {
         }
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", bin).stdin(Stdio::null()).output().expect("run");
         self.texts(out)
-    }
-
-    fn empty() -> Repository {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        fs::create_dir_all(&dir).expect("create");
-        let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
-        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
-        repository
     }
 
     fn init(&self, args: &[&str]) -> (String, String, Option<i32>) {
@@ -91,16 +105,6 @@ impl Repository {
         let root = self.0.display().to_string();
         let text = |bytes: Vec<u8>| String::from_utf8(bytes).expect("utf-8").replace(&root, "ROOT");
         (text(out.stdout), text(out.stderr), out.status.code())
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
-    }
-
-    fn read(&self, file: &str) -> Option<String> {
-        fs::read_to_string(self.0.join(file)).ok()
     }
 }
 

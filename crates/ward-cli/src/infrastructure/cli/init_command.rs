@@ -19,6 +19,11 @@ use crate::domain::project::{BuildTool, DiscoveredProject, Project};
 use std::io::Write;
 use std::path::Path;
 
+/// How strongly a planned action wins when several plans touch one file.
+const RANK_CONFLICT: u8 = 3;
+const RANK_CREATE: u8 = 2;
+const RANK_WRITE: u8 = 1;
+const RANK_UNCHANGED: u8 = 0;
 const OK: i32 = 0;
 const ERROR: i32 = 2;
 const DEFAULT_ARCHITECTURE: &str = "layered";
@@ -309,14 +314,14 @@ fn multi_plan_text(projects: &[&Project], plans: &[Vec<PlannedFileChange>], base
 /// One change for a file several plans touch: a conflict wins, then a creation, then any write.
 fn merge(known: &mut PlannedFileChange, change: &PlannedFileChange) {
     let rank = |action: FileAction| match action {
-        FileAction::Conflict => 3,
-        FileAction::Create => 2,
-        FileAction::Unchanged => 0,
-        _ => 1,
+        FileAction::Conflict => RANK_CONFLICT,
+        FileAction::Create => RANK_CREATE,
+        FileAction::Unchanged => RANK_UNCHANGED,
+        _ => RANK_WRITE,
     };
     if rank(change.action) > rank(known.action) {
-        known.action = if rank(change.action) == 1 { FileAction::Modify } else { change.action };
-    } else if rank(change.action) == 1 && rank(known.action) == 1 && change.action != known.action {
+        known.action = if rank(change.action) == RANK_WRITE { FileAction::Modify } else { change.action };
+    } else if rank(change.action) == RANK_WRITE && rank(known.action) == RANK_WRITE && change.action != known.action {
         known.action = FileAction::Modify;
     }
     for detail in &change.details {

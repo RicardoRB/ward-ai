@@ -161,10 +161,13 @@ fn numeric_range(inner: &str) -> Option<String> {
     Some(format!("(?:{})", numbers.join("|")))
 }
 
+/// Most digits of a number in a range such as `{1..9}`; more could overflow an `i32`.
+const MAX_NUMBER_DIGITS: usize = 9;
+
 /// An optional minus and one to nine digits.
 fn number(text: &str) -> Option<i32> {
     let digits = text.strip_prefix('-').unwrap_or(text);
-    let valid = (1..=9).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit());
+    let valid = (1..=MAX_NUMBER_DIGITS).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit());
     valid.then(|| text.parse().ok()).flatten()
 }
 

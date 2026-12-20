@@ -122,6 +122,8 @@ pub trait UpdateCheckCache {
 pub const MINIMUM_JDK: u32 = 8;
 pub const MAXIMUM_JDK: u32 = 25;
 const MINIMUM_NODE: u32 = 22;
+/// The major version of Python that Ward supports.
+const PYTHON_MAJOR: u32 = 3;
 const MINIMUM_PYTHON_MINOR: u32 = 11;
 const MAXIMUM_PYTHON_MINOR: u32 = 14;
 const MINIMUM_XCODE: u32 = 26;
@@ -146,7 +148,7 @@ pub fn node_warning(project: &Project) -> Option<String> {
 /// Why the project's Python version is below the oldest Ward supports.
 pub fn python_incompatibility(project: &Project) -> Option<String> {
     let (major, minor) = major_minor("^(\\d{1,9})\\.(\\d{1,9})$", &project.language_version)?;
-    let below = major < 3 || (major == 3 && minor < MINIMUM_PYTHON_MINOR);
+    let below = major < PYTHON_MAJOR || (major == PYTHON_MAJOR && minor < MINIMUM_PYTHON_MINOR);
     below.then(|| format!("Python {} is INCOMPATIBLE; Ward supports Python 3.{MINIMUM_PYTHON_MINOR} to 3.{MAXIMUM_PYTHON_MINOR}.", project.language_version))
 }
 
