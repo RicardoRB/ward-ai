@@ -47,21 +47,29 @@ pub fn is_f_string(token: &str) -> bool {
 #[must_use]
 pub fn names(token: &[char]) -> Vec<Use> {
     let mut uses = Vec::new();
-    let mut index = 0;
-    while index < token.len() {
+    names_in(token, 0, token.len(), &HashSet::new(), &mut uses);
+    uses.sort_by_key(|used| used.from);
+    uses
+}
+
+/// The names the fields of `token[from..to]` read; `bound` holds the comprehension targets of the
+/// enclosing fields. Indices stay relative to the whole token, so a nested f-string reports the
+/// place of a name in the outermost token.
+fn names_in(token: &[char], from: usize, to: usize, bound: &HashSet<String>, uses: &mut Vec<Use>) {
+    let mut index = from;
+    while index < to {
         let doubled = token[index] == OPEN && token.get(index + 1) == Some(&OPEN);
         if doubled {
             index += 2;
         } else if token[index] == OPEN {
-            index = field(token, index + 1, &mut uses);
+            index = field(token, index + 1, bound, uses);
         } else {
             index += 1;
         }
     }
-    uses
 }
 
-fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
+fn field(token: &[char], start: usize, bound: &HashSet<String>, uses: &mut Vec<Use>) -> usize {
     let mut depth: i32 = 1;
     let mut index = start;
     let mut expression_end = usize::MAX;
@@ -78,9 +86,9 @@ fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
         index += 1;
     }
     let end = index.saturating_sub(1);
-    identifiers(token, start, expression_end.min(end), uses);
+    identifiers(token, start, expression_end.min(end), bound, uses);
     if expression_end < end {
-        nested_fields(token, expression_end, end, uses);
+        nested_fields(token, expression_end, end, bound, uses);
     }
     index
 }
@@ -97,11 +105,17 @@ const fn depth_change(current: char) -> i32 {
     }
 }
 
-fn nested_fields(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
+fn nested_fields(
+    token: &[char],
+    from: usize,
+    to: usize,
+    bound: &HashSet<String>,
+    uses: &mut Vec<Use>,
+) {
     let mut index = from;
     while index < to {
         index = if token[index] == OPEN {
-            field(token, index + 1, uses)
+            field(token, index + 1, bound, uses)
         } else {
             index + 1
         };
@@ -124,20 +138,122 @@ fn bracket_depth(token: &[char], start: usize, end: usize) -> i32 {
     depth
 }
 
+/// The index after the string literal whose opening quote is `token[open]`: a triple-quoted
+/// literal ends at its closing triple, and a backslash keeps the next character in the literal.
 pub fn skip_string(token: &[char], open: usize) -> usize {
     let quote = token[open];
-    let mut index = open + 1;
-    while index < token.len() && token[index] != quote {
-        index += 1;
+    let triple = token.get(open + 1) == Some(&quote) && token.get(open + 2) == Some(&quote);
+    let mut index = open + if triple { 3 } else { 1 };
+    while index < token.len() {
+        index += match token[index] {
+            '\\' => 2,
+            current if current != quote => 1,
+            _ if !triple => return index + 1,
+            _ if closes_triple(token, index) => return index + 3,
+            _ => 1,
+        };
     }
-    index + 1
+    token.len()
 }
 
-/// Adds the identifiers of `token[from..to]` that are not keywords, attributes, quoted text or
-/// comprehension targets.
-fn identifiers(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
-    let text = &token[from.min(token.len())..to.max(from).min(token.len())];
-    let bound = comprehension_targets(text);
+/// Whether the three characters at `index` are the quote that closes a triple-quoted literal.
+fn closes_triple(token: &[char], index: usize) -> bool {
+    let quote = token[index];
+    token.get(index + 1) == Some(&quote) && token.get(index + 2) == Some(&quote)
+}
+
+/// A piece of a field expression that is not a name: a string literal, with its prefix, or a
+/// number.
+struct Literal {
+    /// The index of its first character, the prefix included.
+    from: usize,
+    /// The index after its last character.
+    to: usize,
+    /// Whether it is an f-string, whose own fields read names.
+    formatted: bool,
+}
+
+/// The string prefix (up to two letters of `rRbBuUfF`) that ends right before the quote at `quote`,
+/// or `None` when the word before the quote is a name.
+fn prefix_before(token: &[char], from: usize, quote: usize) -> Option<usize> {
+    let mut begin = quote;
+    while begin > from && is_word(token[begin - 1]) {
+        begin -= 1;
+    }
+    let word = &token[begin..quote];
+    let valid = word.len() <= 2 && word.iter().all(|c| "rRbBuUfF".contains(*c));
+    valid.then_some(begin)
+}
+
+/// The string and number literals of `token[from..to]`, in order.
+fn literals(token: &[char], from: usize, to: usize) -> Vec<Literal> {
+    let mut found = Vec::new();
+    let mut at = from;
+    while at < to {
+        let current = token[at];
+        if is_quote(&current) {
+            let begin = prefix_before(token, from, at).map_or(at, |b| b.max(from));
+            let formatted = token[begin..at].iter().any(|c| matches!(c, 'f' | 'F'));
+            let end = skip_string(token, at).min(to);
+            found.push(Literal {
+                from: begin,
+                to: end,
+                formatted,
+            });
+            at = end;
+        } else if current.is_ascii_digit() && !(at > from && is_word(token[at - 1])) {
+            let begin = at;
+            while at < to && (is_word(token[at]) || number_dot(token, at, to)) {
+                at += 1;
+            }
+            found.push(Literal {
+                from: begin,
+                to: at,
+                formatted: false,
+            });
+        } else {
+            at += 1;
+        }
+    }
+    found
+}
+
+/// Whether `token[at]` is a `.` that belongs to a number such as `1.5`, and not an attribute.
+fn number_dot(token: &[char], at: usize, to: usize) -> bool {
+    token[at] == '.' && at + 1 < to && token[at + 1].is_ascii_digit()
+}
+
+const fn is_word(current: char) -> bool {
+    is_start(current) || current.is_ascii_digit()
+}
+
+/// The text of `token[from..to]` with its literals (and the prefix of each) blanked out, so that
+/// the quotes, keywords and brackets of a string never take part in the checks of a name.
+fn masked(token: &[char], from: usize, to: usize, found: &[Literal]) -> Vec<char> {
+    let mut text: Vec<char> = token[from..to].to_vec();
+    for literal in found {
+        for index in literal.from.max(from)..literal.to.min(to) {
+            text[index - from] = ' ';
+        }
+    }
+    text
+}
+
+/// Adds the identifiers of `token[from..to]` that are not keywords, attributes, literals or
+/// comprehension targets, and the names the nested f-strings of the field read.
+fn identifiers(
+    token: &[char],
+    from: usize,
+    to: usize,
+    enclosing: &HashSet<String>,
+    uses: &mut Vec<Use>,
+) {
+    let to = to.max(from).min(token.len());
+    let from = from.min(to);
+    let found = literals(token, from, to);
+    let text = masked(token, from, to, &found);
+    let mut bound = comprehension_targets(&text);
+    bound.extend(enclosing.iter().cloned());
     let mut at = 0;
     while at < text.len() {
         if !is_start(text[at]) {
@@ -145,15 +261,14 @@ fn identifiers(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
             continue;
         }
         let begin = at;
-        while at < text.len() && (is_start(text[at]) || text[at].is_ascii_digit()) {
+        while at < text.len() && is_word(text[at]) {
             at += 1;
         }
         let name: String = text[begin..at].iter().collect();
-        let keep = !is_quoted(text, begin)
-            && !(begin > 0 && text[begin - 1] == '.')
+        let keep = !(begin > 0 && text[begin - 1] == '.')
             && !KEYWORDS.contains(&name.as_str())
             && !bound.contains(&name)
-            && !is_keyword_argument(text, begin, at);
+            && !is_keyword_argument(&text, begin, at);
         if keep {
             uses.push(Use {
                 name,
@@ -161,6 +276,9 @@ fn identifiers(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
                 to: from + at,
             });
         }
+    }
+    for literal in found.iter().filter(|literal| literal.formatted) {
+        names_in(token, literal.from, literal.to, &bound, uses);
     }
 }
 
@@ -202,23 +320,82 @@ fn identifiers_plain(text: &[char], out: &mut Vec<String>) {
             continue;
         }
         let begin = at;
-        while at < text.len() && (is_start(text[at]) || text[at].is_ascii_digit()) {
+        while at < text.len() && is_word(text[at]) {
             at += 1;
         }
         out.push(text[begin..at].iter().collect());
     }
 }
 
-fn is_quoted(text: &[char], index: usize) -> bool {
-    let mut inside = false;
-    let mut quote = '\0';
-    for current in text.iter().take(index) {
-        if inside && *current == quote {
-            inside = false;
-        } else if !inside && is_quote(current) {
-            inside = true;
-            quote = *current;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(token: &str) -> Vec<(String, usize)> {
+        let chars: Vec<char> = token.chars().collect();
+        names(&chars)
+            .into_iter()
+            .map(|used| (used.name, used.from))
+            .collect()
+    }
+
+    fn only(token: &str) -> Vec<String> {
+        read(token).into_iter().map(|(name, _)| name).collect()
+    }
+
+    #[test]
+    fn a_prefixed_literal_in_a_field_is_one_string() {
+        assert_eq!(only(r#"f"={x.rstrip(b'=').decode()}""#), ["x"]);
+        assert_eq!(only(r#"f'{x.rstrip(rb"=")}{y.strip(r"x")}'"#), ["x", "y"]);
+        assert_eq!(only(r#"f"{x.join(B'a', Rb'b', u'c')}""#), ["x"]);
+    }
+
+    #[test]
+    fn a_name_that_ends_in_a_prefix_letter_is_still_a_name() {
+        assert_eq!(only(r#"f"{ab}{f(sub)}{b}""#), ["ab", "f", "sub", "b"]);
+    }
+
+    #[test]
+    fn an_underscored_number_reads_no_name() {
+        assert_eq!(only(r#"f"{n / 1_000_000:.1f}M""#), ["n"]);
+        assert_eq!(only(r#"f"{0x_FF + 1e1_0 + 1_0.5_0j + n}""#), ["n"]);
+    }
+
+    #[test]
+    fn a_nested_f_string_reads_its_own_fields_at_their_place_in_the_outer_token() {
+        let token = r#"f"{str(f'{key}={value}')}""#;
+        assert_eq!(only(token), ["str", "key", "value"]);
+        let chars: Vec<char> = token.chars().collect();
+        for used in names(&chars) {
+            let text: String = chars[used.from..used.to].iter().collect();
+            assert_eq!(text, used.name);
         }
     }
-    inside
+
+    #[test]
+    fn a_nested_f_string_of_the_same_quote_reads_its_fields() {
+        assert_eq!(only(r#"f"{f"{a}" + b}""#), ["a", "b"]);
+    }
+
+    #[test]
+    fn a_triple_quoted_f_string_in_a_field_ignores_its_text() {
+        let token = r#"f"""<div>{"".join(f'''<span class="{c}">{t}</span>''' for c, t in rows)}</div>""""#;
+        assert_eq!(only(token), ["rows"]);
+    }
+
+    #[test]
+    fn a_triple_quoted_plain_string_in_a_field_reads_no_name() {
+        assert_eq!(only(r#"f"{x + '''a } b'''}""#), ["x"]);
+    }
+
+    #[test]
+    fn a_real_name_beside_the_literals_is_still_read() {
+        assert_eq!(only(r#"f"{b'=' + missing}""#), ["missing"]);
+        assert_eq!(only(r#"f"{str(f'{missing}')}""#), ["str", "missing"]);
+    }
+
+    #[test]
+    fn a_bracket_in_a_string_does_not_open_the_format_spec() {
+        assert_eq!(only(r#"f"{d[':']:>{width}}""#), ["d", "width"]);
+    }
 }
