@@ -221,8 +221,10 @@ impl TypeFacts for CompilerFacts {
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a
     /// body edit leaves as it was (see [`Surfaces`]).
+    /// Empty when the run has no Rust file: nothing then reads the facts, and reading the
+    /// declarations would look up the toolchain for a project of other languages.
     fn project_digest(&self) -> String {
-        self.project.as_ref().map(|project| project.surfaces().global().to_owned()).unwrap_or_default()
+        self.project.as_ref().filter(|project| !project.units.is_empty()).map(|project| project.surfaces().global().to_owned()).unwrap_or_default()
     }
 
     /// What the compiler's facts of `unit` read of the other files: see [`Surfaces`].
