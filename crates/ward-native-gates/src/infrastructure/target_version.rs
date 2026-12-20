@@ -181,7 +181,9 @@ mod tests {
 
     fn project(label: &str, files: &[(&str, &str)]) -> PathBuf {
         let root = fs::canonicalize(std::env::temp_dir()).expect("tmp").join(format!("ward-target-{label}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("a stale project folder is removed");
+        }
         for (name, text) in files {
             let path = root.join(name);
             fs::create_dir_all(path.parent().expect("parent")).expect("dir");
@@ -203,7 +205,7 @@ mod tests {
         assert_eq!(java_release(&root), Some(21));
         fs::write(root.join("pom.xml"), "<properties><maven.compiler.release>17</maven.compiler.release></properties>").expect("pom");
         assert_eq!(java_release(&root), Some(17));
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -220,7 +222,7 @@ mod tests {
         assert_eq!(detect(&root, AnalysisLanguage::Java, "gradle/src/A.java"), Some(21));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "gradle-old/src/A.java"), Some(8));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "bare/src/A.java"), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -228,7 +230,7 @@ mod tests {
         let root = project("kotlin", &[("a/build.gradle.kts", "kotlin { compilerOptions { languageVersion.set(KotlinVersion.KOTLIN_1_9); jvmTarget.set(JvmTarget.JVM_17) } }")]);
         assert_eq!(detect(&root, AnalysisLanguage::Kotlin, "a/src/A.kt"), Some(109));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "a/src/A.java"), Some(17));
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -265,7 +267,7 @@ mod tests {
         assert_eq!(default_for_frameworks(&["net9.0".to_owned()]), Some(13));
         assert_eq!(default_for_frameworks(&["netcoreapp3.1".to_owned()]), Some(8));
         assert_eq!(default_for_frameworks(&["unknown".to_owned()]), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -288,6 +290,6 @@ mod tests {
         assert_eq!(detect(&root, AnalysisLanguage::Python, "old/pkg/mod.py"), Some(312));
         assert_eq!(detect(&root, AnalysisLanguage::Python, "plain/mod.py"), Some(308));
         assert_eq!(detect(&root, AnalysisLanguage::Rust, "plain/mod.rs"), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 }
