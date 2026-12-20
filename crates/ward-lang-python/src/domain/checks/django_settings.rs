@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Shape, text};
 
-fn shapes(sources: &[&str]) -> Vec<Shape> {
+pub(super) fn shapes(sources: &[&str]) -> Vec<Shape> {
     sources
         .iter()
         .filter_map(|source| match Shape::parse(source) {

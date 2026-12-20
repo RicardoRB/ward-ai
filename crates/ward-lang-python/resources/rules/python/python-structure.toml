@@ -405,18 +405,6 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expr_stmt"]
-shape = [
-  "(expr_stmt NAME/^(?!__)/ '=' (atom '['|'{' ..))",
-  "(expr_stmt NAME/^(?!__)/ '=' (atom_expr #list|dict|set (trailer '(' ..)))",
-  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom '['|'{' ..)))",
-  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom_expr #list|dict|set (trailer '(' ..))))",
-]
-inside = ["classdef"]
-not-inside = ["funcdef"]
-not-shape = [
-  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr _ (trailer '.' #ClassVar) ..)) ..))",
-]
+check = "python-mutable-class-default"
 message = "the class attribute is a mutable value shared by every instance; build it in __init__ or annotate it with ClassVar"
 '''

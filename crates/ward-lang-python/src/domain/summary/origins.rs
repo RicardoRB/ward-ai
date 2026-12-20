@@ -49,6 +49,13 @@ impl Origins {
         self.built.contains_key(root)
     }
 
+    /// The dotted callable that `root` is bound to a call of, as `requests.Session` for
+    /// `session = requests.Session()`.
+    #[must_use]
+    pub fn built_from(&self, root: &str) -> Option<&str> {
+        self.built.get(root).map(String::as_str)
+    }
+
     /// The top-level module that supplies the object `root` names, when an absolute import does:
     /// the root is an imported name, or is bound to a call of one.
     #[must_use]
