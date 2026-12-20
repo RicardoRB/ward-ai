@@ -183,14 +183,13 @@ fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section()
 }
 
 #[test]
-fn a_dry_run_lists_a_conflict_and_changes_nothing() {
+fn a_pip_project_without_a_venv_gets_its_files_and_the_next_step_when_python_is_missing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");
-    assert_eq!(repository.init(&["--yes", "--dry-run"]), (golden("init-pip-dry-run.txt"), String::new(), Some(0)));
-    let (_, err, code) = repository.init(&["--yes"]);
-    assert_eq!(code, Some(2));
-    assert_eq!(err, "ward: Cannot initialize ROOT: the selected changes conflict with user-owned content (pip installs into .venv, which this project does not have. Create it with `python -m venv .venv`, then run init again.). No files were changed.\n");
-    assert_eq!(repository.read("ward.toml"), None);
+    let (out, err, code) = repository.init_with_bin_only(&["--yes"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(out.contains("Warning: Could not create .venv, so the tools are not installed. Run `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-ward.txt` yourself."), "{out}");
+    assert!(repository.read("ward.toml").is_some() && repository.read("requirements-ward.txt").is_some());
 }
 
 #[test]

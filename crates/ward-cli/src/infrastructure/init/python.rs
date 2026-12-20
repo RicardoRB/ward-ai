@@ -40,14 +40,11 @@ impl PythonSetup {
         PythonSetup { executor }
     }
 
-    /// Why init cannot install the group: an unsupported Python, a missing `.venv`, an old manager
+    /// Why init cannot install the group: an unsupported Python, an old manager
     /// or a declared tool of another major.
     fn problems(&self, project: &Project) -> Result<Vec<String>, String> {
         let mut problems: Vec<String> = python_incompatibility(project).into_iter().collect();
         let root = &project.root;
-        if project.build_tool == BuildTool::Pip && !root.join(".venv").is_dir() {
-            problems.push("pip installs into .venv, which this project does not have. Create it with `python -m venv .venv`, then run init again.".to_owned());
-        }
         let manager = match project.build_tool {
             BuildTool::Poetry => Some((vec!["poetry", "--version"], "Poetry", (2, 2), "2.2")),
             BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", (25, 1), "25.1")),
@@ -91,6 +88,22 @@ impl PythonSetup {
         Ok(Edit { file, pyproject, build_system, original, edited, missing: missing.iter().map(|(name, _)| (*name).to_owned()).collect(), requirements })
     }
 
+    /// Creates the `.venv` a pip project lacks; on failure returns the next step for the user, as the
+    /// files are already written and the install cannot run.
+    fn create_venv(&self, project: &Project, commands: &[Vec<String>]) -> Option<String> {
+        if project.build_tool != BuildTool::Pip || project.root.join(".venv").is_dir() {
+            return None;
+        }
+        let create: Vec<String> = ["python3", "-m", "venv", ".venv"].iter().map(|word| (*word).to_owned()).collect();
+        let result = self.executor.execute(&create, &project.root);
+        log::info!("event=python-venv-create exit={}", result.exit_code);
+        if result.succeeded() {
+            return None;
+        }
+        let steps: Vec<String> = std::iter::once(&create).chain(commands).map(|command| format!("`{}`", command.join(" "))).collect();
+        Some(format!("Could not create .venv, so the tools are not installed. Run {} yourself.", steps.join(", then ")))
+    }
+
     fn install(&self, project: &Project, commands: &[Vec<String>]) -> Result<(), String> {
         for command in commands {
             log::info!("event=python-install-start manager={}", project.build_executable());
@@ -127,6 +140,9 @@ impl PythonSetup {
             return Ok(PlannedFileChange::new(edit.file, FileAction::Unchanged));
         }
         let mut details: Vec<String> = edit.requirements.iter().map(|requirement| format!("add {requirement} to the {GROUP} group")).collect();
+        if project.build_tool == BuildTool::Pip && !project.root.join(".venv").is_dir() {
+            details.push("run python3 -m venv .venv".to_owned());
+        }
         details.extend(commands(project, &edit).iter().map(|command| format!("run {}", command.join(" "))));
         if project.build_tool == BuildTool::Pip && edit.pyproject && !edit.build_system && project.root.join("src").is_dir() {
             details.push(SRC_NOTE.to_owned());
@@ -151,10 +167,15 @@ impl PythonSetup {
         if let Some(lock) = lock {
             restore.push((lock.clone(), read(&lock)));
         }
-        let change = BuildFileChange { heading: "Updated the Python ward dependency group with tools:".to_owned(), tools: edit.missing.clone(), warnings: Vec::new(), restore };
+        let mut change = BuildFileChange { heading: "Updated the Python ward dependency group with tools:".to_owned(), tools: edit.missing.clone(), warnings: Vec::new(), restore };
         fs::write(&edit.file, edit.edited.as_deref().unwrap_or_default()).map_err(|error| format!("Could not write {}: {error}", edit.file.display()))?;
         log::info!("event=python-dependencies-added count={}", edit.missing.len());
-        if let Err(message) = self.install(project, &commands(project, &edit)) {
+        let commands = commands(project, &edit);
+        if let Some(warning) = self.create_venv(project, &commands) {
+            change.warnings.push(warning);
+            return Ok(change);
+        }
+        if let Err(message) = self.install(project, &commands) {
             log::info!("event=python-rollback");
             for (file, original) in &change.restore {
                 restore_file(file, original.as_deref())?;
@@ -572,5 +593,90 @@ mod package_contract_tests {
         let edit = setup.edit(&project, &gates(&["mypy", "coverage"])).expect("edit");
         fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(edit.requirements, ["coverage==7.16.2"]);
+    }
+}
+
+/// A pip project without `.venv` (#1311): init creates the environment, or leaves the commands.
+#[cfg(test)]
+mod missing_venv_tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+    use crate::domain::project::Language;
+    use std::cell::RefCell;
+    use std::time::Duration;
+
+    /// Records every command; the commands that start with `failing` exit 1.
+    struct Fake {
+        failing: &'static str,
+        ran: RefCell<Vec<String>>,
+        venv: PathBuf,
+    }
+
+    impl CommandExecutor for Fake {
+        fn execute(&self, command: &[String], _: &Path) -> CommandResult {
+            self.ran.borrow_mut().push(command.join(" "));
+            let failed = command.join(" ").starts_with(self.failing);
+            if !failed && command.get(1).map(String::as_str) == Some("-m") && command.get(2).map(String::as_str) == Some("venv") {
+                fs::create_dir_all(&self.venv).expect("venv");
+            }
+            CommandResult::finished(i32::from(failed), "", "", Duration::ZERO)
+        }
+    }
+
+    fn pip_project(name: &str) -> Project {
+        let root = std::env::temp_dir().join(format!("ward-python-venv-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("root");
+        fs::write(root.join("requirements.txt"), "requests==2.32.3\n").expect("requirements");
+        Project::new(root, Language::Python, BuildTool::Pip, Framework::None)
+    }
+
+    fn apply(project: &Project, failing: &'static str) -> (Result<BuildFileChange, String>, Vec<String>) {
+        let executor = Rc::new(Fake { failing, ran: RefCell::default(), venv: project.root.join(".venv") });
+        let result = PythonSetup::new(executor.clone()).apply_group(project, &[GateOption::native("mypy", "")]);
+        let ran = executor.ran.borrow().clone();
+        (result, ran)
+    }
+
+    #[test]
+    fn a_pip_project_without_a_venv_is_not_a_conflict() {
+        let project = pip_project("plan");
+        let planned = PythonSetup::new(Rc::new(Fake { failing: "none", ran: RefCell::default(), venv: PathBuf::new() })).plan_group(&project, &[GateOption::native("mypy", "")]).expect("plan");
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert_eq!(planned.action, FileAction::Modify);
+        assert!(planned.details.contains(&"run python3 -m venv .venv".to_owned()), "{:?}", planned.details);
+    }
+
+    #[test]
+    fn a_missing_venv_is_created_and_then_the_tools_are_installed() {
+        let project = pip_project("create");
+        let (result, ran) = apply(&project, "none");
+        let requirements = fs::read_to_string(project.root.join(REQUIREMENTS)).unwrap_or_default();
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert!(result.expect("applied").warnings.is_empty());
+        assert_eq!(ran, ["python3 -m venv .venv", ".venv/bin/python -m pip install -r requirements-ward.txt"]);
+        assert!(requirements.contains("mypy=="), "{requirements}");
+    }
+
+    #[test]
+    fn a_failed_venv_creation_keeps_the_files_and_names_the_commands_left() {
+        let project = pip_project("fails");
+        let (result, ran) = apply(&project, "python3");
+        let requirements = fs::read_to_string(project.root.join(REQUIREMENTS)).unwrap_or_default();
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        let change = result.expect("init still finishes");
+        assert_eq!(ran, ["python3 -m venv .venv"]);
+        assert!(requirements.contains("mypy=="), "{requirements}");
+        assert_eq!(change.warnings, ["Could not create .venv, so the tools are not installed. Run `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-ward.txt` yourself."]);
+    }
+
+    #[test]
+    fn an_existing_venv_is_not_created_again() {
+        let project = pip_project("exists");
+        fs::create_dir_all(project.root.join(".venv")).expect("venv");
+        let (result, ran) = apply(&project, "none");
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert!(result.is_ok());
+        assert_eq!(ran, [".venv/bin/python -m pip install -r requirements-ward.txt"]);
     }
 }
