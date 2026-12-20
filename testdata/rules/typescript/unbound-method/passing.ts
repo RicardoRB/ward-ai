@@ -46,3 +46,21 @@ if (deps.store.remove) { deps.store.remove('a'); }
 if (!deps.store.remove) { throw new Error('none'); }
 const present = deps.store.remove && 1;
 const isFunction = typeof deps.store.remove === 'function';
+declare const api: { connect(): void; name: string };
+const ready = Boolean(api.connect);
+const missing = !api.connect;
+const both = !!api.connect;
+const absent = api.connect === undefined;
+const notNull = api.connect !== null;
+const loose = api.connect == null;
+const present = null != api.connect;
+if (api.connect) { log(1); }
+const pick = api.connect ? 1 : 2;
+const chosen = Boolean(api.connect && api.name);
+if (api.name || api.connect) { log(2); }
+if (flag && api.connect) { log(3); }
+const viaCast = (api.connect as unknown) === undefined;
+while (api.connect) { break; }
+const guarded = api.connect && flag;
+const wrapped = !(api.name || api.connect);
+const checked = typeof api.connect === "function";
