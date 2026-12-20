@@ -440,6 +440,15 @@ fn decorated_near<'t>(ancestors: &[&'t SyntaxNode]) -> Vec<&'t SyntaxNode> {
         .collect()
 }
 
+/// The names of the decorators of the function with these ancestors, as written.
+#[must_use]
+pub fn decorator_names_near(ancestors: &[&SyntaxNode]) -> Vec<String> {
+    decorated_near(ancestors)
+        .iter()
+        .flat_map(|n| decorator_names(n))
+        .collect()
+}
+
 fn last_segment(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }

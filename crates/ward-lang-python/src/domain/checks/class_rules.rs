@@ -12,7 +12,9 @@ static CALL_HEAD: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\("));
 static KEYWORD: Pattern = Pattern::new(|| java_pattern("^(\\w+)=(?!=)(?s:(.*))$"));
 static FUNCTION_NAME: Pattern = Pattern::new(|| java_pattern("^def\\s*(\\w+)"));
 static INIT_CALL: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\.__init__\\(self"));
-static SELF_ASSIGN: Pattern = Pattern::new(|| java_pattern("self\\.(\\w+)=(?!=)"));
+// `self.name = ...`, with `self` a whole word: `cls_self.name = ...` assigns an attribute of
+// another object.
+static SELF_ASSIGN: Pattern = Pattern::new(|| java_pattern("(?<![\\w.])self\\.(\\w+)=(?!=)"));
 static BASES: Pattern =
     Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
 
@@ -262,16 +264,23 @@ fn bases(class_text: &str) -> Vec<String> {
 struct Model {
     bases: HashMap<String, Vec<String>>,
     members: HashMap<String, Members>,
+    // Names that two classes of the file share: the members read by name belong to both, so no
+    // method of such a class can be told to be hidden by an attribute of its own class.
+    shared_names: BTreeSet<String>,
 }
 
 fn model(root: &SyntaxNode) -> Model {
     let mut found = Model {
         bases: HashMap::new(),
         members: HashMap::new(),
+        shared_names: BTreeSet::new(),
     };
     for visit in of_kinds(root, &["classdef"]) {
         let source = text(visit.node);
         let name = class_name_of(&source);
+        if found.members.contains_key(&name) {
+            found.shared_names.insert(name.clone());
+        }
         found.bases.insert(name.clone(), bases(&source));
         found.members.insert(name.clone(), members(root, &name));
     }
@@ -306,10 +315,12 @@ fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
         .into_iter()
         .filter(|visit| {
             let name = first(&FUNCTION_NAME, &text(visit.node));
-            model
-                .members
-                .get(&owner(&visit.ancestors))
-                .is_some_and(|own| own.attributes.contains(&name))
+            let class = owner(&visit.ancestors);
+            !model.shared_names.contains(&class)
+                && model
+                    .members
+                    .get(&class)
+                    .is_some_and(|own| own.attributes.contains(&name))
                 && !super::helpers::property_accessor(&visit.ancestors)
         })
         .map(|visit| Hit::at(visit.node.span))
