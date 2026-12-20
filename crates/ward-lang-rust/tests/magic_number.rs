@@ -2,7 +2,6 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckProvider, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::application::checks::RustCheckProvider;
 
