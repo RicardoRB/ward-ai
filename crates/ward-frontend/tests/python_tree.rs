@@ -97,7 +97,7 @@ fn names_of(node: &SyntaxNode) -> Vec<String> {
 
 fn with_shape(text: &str) -> (Vec<String>, Vec<Vec<String>>) {
     let with = find(text, "with_stmt").remove(0);
-    let direct = with.children.iter().map(|c| c.kind.clone()).collect();
+    let direct = with.children.iter().map(|c| c.kind.to_string()).collect();
     let items = with
         .children
         .iter()
