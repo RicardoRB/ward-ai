@@ -45,3 +45,35 @@ class Reader:
 
     def read(self, n):
         return n
+
+
+bindings = Registry()
+
+
+@bindings.add("c-x")
+def _(event): ...
+
+
+@bindings.add("c-y")
+def _(event): ...
+
+
+def trace(fn):
+    return fn
+
+
+@trace
+def g():
+    pass
+
+
+def g():
+    pass
+
+
+def _():
+    pass
+
+
+def _():
+    pass

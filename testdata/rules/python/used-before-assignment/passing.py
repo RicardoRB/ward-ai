@@ -28,3 +28,8 @@ def first(select):
         if isinstance((select_expr := select[0]), tuple)
         else [select_expr]
     )
+
+
+__doc__ = expand(__doc__)
+__all__ = [__name__, __file__]
+__file__ = str(__file__)
