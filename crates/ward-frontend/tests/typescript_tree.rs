@@ -105,10 +105,6 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
         "an index signature after a field without `;`",
     ),
     (
-        "typescript/contextual-keyword-names.ts",
-        "`using` and `in`/`out` as names",
-    ),
-    (
         "typescript/import-attributes.ts",
         "`export { x } from \"m\" with { ... }`",
     ),

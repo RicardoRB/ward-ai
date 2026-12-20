@@ -6,6 +6,7 @@
 use crate::infrastructure::source::Src;
 use super::builder::{B, Dialect, ch, field};
 use super::node::{J, r};
+use super::tagged_template::with_type_arguments;
 use std::collections::VecDeque;
 use tree_sitter::Node;
 
@@ -608,6 +609,9 @@ impl B<'_, '_> {
             out.push_back(Item::Atom(single(self.src, children)));
             return;
         }
+        if self.is_await_call(function, n, arguments) {
+            return self.flat_await_call(function, arguments, out);
+        }
         self.flat(function, out);
         if let Some(targs) = field(n, "type_arguments") {
             self.push_type_arguments(targs, out);
@@ -616,6 +620,7 @@ impl B<'_, '_> {
             return;
         };
         if args.kind() == "template_string" {
+            self.push_hidden_type_arguments(function, args, out);
             out.push_back(Item::Post(Op::TemplateString, vec![self.template(args)]));
             return;
         }
@@ -629,6 +634,53 @@ impl B<'_, '_> {
             tokens.push(self.arguments(args, chain));
         }
         out.push_back(Item::Post(Op::Arguments, tokens));
+    }
+
+    /// `await (x)`: tree-sitter reads the call of a function named `await`, the grammar reads
+    /// the operand of an `await`.
+    fn is_await_call(&self, function: Node, call: Node, arguments: Option<Node>) -> bool {
+        function.kind() == "identifier"
+            && self.src.text(function) == "await"
+            && field(call, "type_arguments").is_none()
+            && field(call, "optional_chain").is_none()
+            && arguments.is_some_and(|a| a.kind() == "arguments")
+    }
+
+    /// The `await` and its parenthesized operand; the member and call suffixes that follow bind
+    /// tighter than the `await`, as in `await (a ? b : c).first()`.
+    fn flat_await_call(&self, function: Node, arguments: Option<Node>, out: &mut VecDeque<Item>) {
+        out.push_back(Item::Prefix(Op::Await, vec![self.lit(function)]));
+        let Some(args) = arguments else {
+            return;
+        };
+        let mut children = Vec::new();
+        let mut parts = Vec::new();
+        for c in ch(args) {
+            match c.kind() {
+                "(" => children.push(self.lit(c)),
+                ")" => {
+                    children.push(r(self.src, "expressionSequence", std::mem::take(&mut parts)));
+                    children.push(self.lit(c));
+                }
+                "," => parts.push(self.lit(c)),
+                _ => parts.push(self.expr(c)),
+            }
+        }
+        out.push_back(Item::Atom(single(self.src, children)));
+    }
+
+    /// The type arguments that the parse text hid between a tag and its template, as for a call.
+    fn push_hidden_type_arguments(&self, function: Node, template: Node, out: &mut VecDeque<Item>) {
+        let text = self.src.text;
+        let gap = &text[function.end_byte()..template.start_byte()];
+        let lead = gap.len() - gap.trim_start().len();
+        let (head, tail) = (gap.trim_start(), gap.trim_end());
+        if !head.starts_with('<') || !tail.ends_with('>') {
+            return;
+        }
+        let lt = function.end_byte() + lead;
+        let gt = function.end_byte() + tail.len() - 1;
+        with_type_arguments(text, lt, gt, |node| self.push_type_arguments(node, out));
     }
 
     /// `arguments`: TypeScript keeps the `?.` of an optional call inside it.

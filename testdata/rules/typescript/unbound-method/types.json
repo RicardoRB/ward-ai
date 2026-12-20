@@ -328,5 +328,27 @@
       "name": "{ label: string; reset(): void; }",
       "primitive": false
     }
+  },
+  "43:33-43:34": {
+    "members": {
+      "fields": [],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Db"
+          },
+          "name": "query",
+          "params": [],
+          "returns": {
+            "name": "T",
+            "primitive": false
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ query<T>(strings: TemplateStringsArray): Promise<T>; }",
+      "primitive": false
+    }
   }
 }

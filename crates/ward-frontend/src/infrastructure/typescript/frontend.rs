@@ -5,6 +5,7 @@ use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
 use super::node::{Comment, convert, place};
+use super::tagged_template::{mask_template_escapes, mask_type_arguments};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -51,12 +52,15 @@ impl TypeScriptFrontend {
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        let plain = shape_with(text, text, &language, Dialect::TypeScript, max_nodes, counting);
+        let tagged = mask_type_arguments(text);
+        let plain = shape_with(text, &tagged, &language, Dialect::TypeScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
-        let repaired = mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(
-            &separate_generic_signature(&mask_variance_modifiers(text)),
+        let repaired = mask_template_escapes(&mask_using_identifier(&mask_generic_import_type(
+            &mask_type_query_import(&mask_export_type_star(&separate_generic_signature(
+                &mask_variance_modifiers(&tagged),
+            ))),
         )));
         // The statement-fragment repair turns each `name (args) {` line into a call and a block,
         // which breaks the methods of a whole file, so it is tried second.
@@ -196,6 +200,30 @@ fn separate_generic_signature(text: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
+/// Returns the text with each `using` that is a name, not the start of a `using` declaration,
+/// overwritten by `usin_`: tree-sitter-typescript 0.23 reads every `using` as that keyword and fails
+/// on `function f(using: string)` or `using !== x`. A declaration is `using` and a name on the same line.
+/// The builder reads names from the original text.
+fn mask_using_identifier(text: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    for (at, _) in text.match_indices("using") {
+        let after = &text[at + "using".len()..];
+        if text[..at].chars().last().is_some_and(word) || after.starts_with(word) {
+            continue;
+        }
+        let rest = after.trim_start_matches([' ', '\t']);
+        let operator = ["in", "instanceof", "as", "satisfies"]
+            .iter()
+            .any(|w| rest.strip_prefix(w).is_some_and(|tail| !tail.starts_with(word)));
+        let declaration = rest.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$') && !operator;
+        if !declaration {
+            out[at + "usin".len()] = b'_';
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+}
+
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.
 const IMPORT_AS_NAME: &str = "_mport";
 
@@ -299,7 +327,7 @@ impl JavaScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let masked = flow::repair_for_tree_sitter(text);
+        let masked = mask_template_escapes(&flow::repair_for_tree_sitter(text));
         if masked == text {
             return plain;
         }
