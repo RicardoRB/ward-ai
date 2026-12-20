@@ -10,6 +10,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `ward check --format json` gives every finding a `certainty` (`high` or `low`) and always writes
+  `findingsLow`, so `findingsTotal - findingsHidden + findingsLow` is the length of `findings` when
+  the list is not truncated (#1330). `confidence` stays on low findings.
 - `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
   Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
   `cargo clippy` keeps running, as a plain command check.

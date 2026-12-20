@@ -28,11 +28,11 @@ diagnostics go to stderr.
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "column": "number", "helpUri": "string",
       "path": [{ "file": "string", "line": "number", "column": "number", "message": "string" }],
-      "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
+      "certainty": "high|low", "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
     "ruleSummary": [{ "rule": "string", "category": "string", "count": "number" }],
-    "findingsLow": "number?",
+    "findingsLow": "number",
     "files": { "analysed": "number", "fromCache": "number", "skipped": "number", "skippedByReason": { "minified": "number", "vendored": "number", "excluded": "number", "too-large": "number", "too-complex": "number" } },
     "skippedFiles": [{ "file": "string", "reason": "minified|vendored|excluded|too-large|too-complex", "bytes": "number?", "limit": "number?" }],
     "suppressedByProject": [{
@@ -127,8 +127,9 @@ every finding.
   `possible` finding lists those steps in `assumptions`. Only rules with `min-confidence =
   "possible"` report `possible` findings; see [taint confidence](/reference/taint-specs/#confidence).
   Other findings have neither field.
-- A finding of low confidence has `"confidence": "low"`; a finding without the field has high
-  confidence. See [Confidence](#confidence).
+- Every finding has `certainty`, `high` or `low`. A finding of low certainty also has
+  `"confidence": "low"`, a field kept for existing consumers; a finding without it is
+  high. See [Confidence](#confidence).
 - `secrets` findings never contain the matched secret or any source text.
 - Swift compiler errors from `swift-build` and `xcodebuild-test` have `tool` and `rule` `swiftc`.
 - When a report is missing, stale, or unreadable, the check keeps its status and simply has no
@@ -136,11 +137,21 @@ every finding.
 
 ## Confidence
 
-A finding has `confidence` `low` when the rule could not decide, for example because a type is
+A finding has `certainty` `low` when the rule could not decide, for example because a type is
 unknown. Low findings are always listed in `findings`, after the others, whatever `--severity` and
-`--max-findings` say, and `findingsLow` counts them (omitted when there is none). They are not in
-`findingsTotal`, `errors` or `warnings`, and they never fail a check. Treat a finding without
-`confidence` as `high`.
+`--max-findings` say. `findingsLow` counts them and is always present (`0` when there is none). They
+are not in `findingsTotal`, `errors` or `warnings`, and they never fail a check.
+
+The counts add up to the list. With `listed` the number of entries of `findings`:
+
+- `listed = (findingsTotal - findingsHidden - left out) + findingsLow`, where the number left out is
+  `0` unless `findingsTruncated` is `true`.
+- So with `findingsTruncated` `false`, `findingsTotal - findingsHidden + findingsLow` equals the
+  length of `findings`, and the entries with `"certainty": "low"` number `findingsLow`.
+
+`findingsTotal` counts only findings of high certainty, so it equals the length of `findings` only
+when no finding is low and none is hidden or left out. Do not read the length of `findings` as the
+number of findings that fail the check: count the entries with `"certainty": "high"` instead.
 
 See [quality gates](/configuration/gates/#structured-findings) for where each gate's findings come
 from. Use `--format sarif` for code-scanning tools.
