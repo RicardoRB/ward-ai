@@ -1,7 +1,8 @@
 //! Calls of this module's functions, and methods against the classes they override.
 use super::bodies::child;
 use super::class_index::class_assignments;
-use super::helpers::{Param, of_kinds, split_list, values_of};
+use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
+use crate::domain::summary::origins::Origins;
 use super::shapes::{class_name_of, matching_close};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -81,16 +82,60 @@ fn parameters_text(function: &SyntaxNode) -> String {
     text(child(function, "parameters").unwrap_or(function))
 }
 
+// Decorators of a library that return the function with the signature it had.
+const KEEPS_SIGNATURE: [&str; 12] = [
+    "functools.lru_cache",
+    "functools.cache",
+    "functools.singledispatch",
+    "contextlib.contextmanager",
+    "contextlib.asynccontextmanager",
+    "typing.overload",
+    "typing.final",
+    "typing.override",
+    "typing_extensions.override",
+    "abc.abstractmethod",
+    "atexit.register",
+    "pytest.fixture",
+];
+const PYTEST_MARKS: &str = "pytest.mark.";
+// A decorator of an object that a library built (`@app.command()` of a click group or a Typer app)
+// makes a command out of the function.
+const COMMAND_FORMS: [&str; 2] = ["command", "group"];
+
+/// Whether a decorator written as `written` replaces the function with a callable that has other
+/// parameters (`click.command` reads them from the command line, `mock.patch` adds an argument),
+/// given the names `commands` that earlier functions made commands.
+fn replaces_signature(written: &str, origins: &Origins, commands: &BTreeSet<String>) -> bool {
+    let (root, form) = written.split_once('.').map_or((written, ""), |(root, rest)| {
+        (root, rest.rsplit('.').next().unwrap_or(rest))
+    });
+    if origins.is_imported(root) {
+        let resolved = origins.resolve(written);
+        return !KEEPS_SIGNATURE.contains(&resolved.as_str()) && !resolved.starts_with(PYTEST_MARKS);
+    }
+    (origins.is_built(root) || commands.contains(root)) && COMMAND_FORMS.contains(&form)
+}
+
 fn top_level_functions(root: &SyntaxNode) -> HashMap<String, Signature> {
-    of_kinds(root, &["funcdef"])
-        .into_iter()
-        .filter(|v| {
-            !v.ancestors
-                .iter()
-                .any(|a| a.kind == "funcdef" || a.kind == "classdef")
-        })
-        .map(|v| (function_name(v.node), signature(&parameters_text(v.node))))
-        .collect()
+    let origins = Origins::of(root);
+    let mut commands = BTreeSet::new();
+    let mut found = HashMap::new();
+    for visit in of_kinds(root, &["funcdef"]).into_iter().filter(|v| {
+        !v.ancestors
+            .iter()
+            .any(|a| a.kind == "funcdef" || a.kind == "classdef")
+    }) {
+        let name = function_name(visit.node);
+        let replaced = decorator_names_near(&visit.ancestors)
+            .iter()
+            .any(|written| replaces_signature(written, &origins, &commands));
+        if replaced {
+            commands.insert(name);
+        } else {
+            found.insert(name, signature(&parameters_text(visit.node)));
+        }
+    }
+    found
 }
 
 /// Whether a function declared directly in the body of `scope` has this name.
