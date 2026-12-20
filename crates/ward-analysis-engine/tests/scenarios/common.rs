@@ -129,11 +129,16 @@ pub fn run_cached(engine: &RuleEngine, units: &[SourceUnit], frontends: &[Fronte
 
 /// A cache in memory.
 #[derive(Default)]
-pub struct MemoryCache(Mutex<BTreeMap<String, String>>);
+pub struct MemoryCache(Mutex<BTreeMap<String, String>>, AtomicUsize);
 
 impl MemoryCache {
     pub fn len(&self) -> usize {
         self.0.lock().expect("lock").len()
+    }
+
+    /// How many times a value was stored, rewrites of a key included.
+    pub fn writes(&self) -> usize {
+        self.1.load(Ordering::SeqCst)
     }
 }
 
@@ -143,6 +148,7 @@ impl AnalysisCache for MemoryCache {
     }
 
     fn write(&self, key: &str, value: &str) {
+        self.1.fetch_add(1, Ordering::SeqCst);
         self.0
             .lock()
             .expect("lock")

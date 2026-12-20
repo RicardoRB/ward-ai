@@ -34,6 +34,23 @@ fn the_second_run_reads_the_cache_parses_nothing_and_gives_the_same_result() {
 }
 
 #[test]
+fn a_run_found_whole_in_the_cache_writes_nothing_and_a_damaged_entry_is_analysed_again() {
+    let frontend = frontend();
+    let cache = MemoryCache::default();
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
+    let supports = [support(Python, &frontend)];
+    let run = || super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
+    let first = run();
+    assert_eq!(cache.writes(), 3, "an outcome for each unit and the entry of the run");
+    let second = run();
+    assert_eq!((second.analyzed, second.cached, cache.writes()), (0, 2, 3), "the entry of the run is read, nothing is written");
+    cache.corrupt_all();
+    let third = run();
+    assert_eq!((third.analyzed, third.result), (2, first.result), "entries that do not parse are analysed again");
+}
+
+#[test]
 fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
     let frontend = frontend();
     let cache = MemoryCache::default();

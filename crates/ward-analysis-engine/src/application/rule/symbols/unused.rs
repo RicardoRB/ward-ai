@@ -314,3 +314,93 @@ fn push_word(current: &mut String, words: &mut BTreeSet<String>) {
         words.insert(word[start..].to_owned());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::rule::RuleCapability;
+    use ward_analysis_api::domain::ir::{AnalysisSeverity, Span};
+
+    type Summaries = BTreeMap<String, FileSummary>;
+
+    fn symbol(name: &str, kind: &str, detail: &str) -> Symbol {
+        let span = Span::new(2, 3, 2, 4, 0, 1).expect("span");
+        Symbol { name: name.to_owned(), span, kind: kind.to_owned(), detail: detail.to_owned() }
+    }
+
+    /// A file that declares `declared` as (name, kind, detail) and reads `used`.
+    fn file(path: &str, declared: &[(&str, &str, &str)], used: &[&str]) -> (String, FileSummary) {
+        let declared = declared.iter().map(|(name, kind, detail)| symbol(name, kind, detail)).collect();
+        let mut summary = FileSummary::declarations(path, Vec::new(), Vec::new(), declared);
+        summary.used_names = used.iter().map(|name| (*name).to_owned()).collect();
+        (path.to_owned(), summary)
+    }
+
+    /// The findings of `rule_id` as `path:name:certainty`.
+    fn reported(rule_id: &str, files: Vec<(String, FileSummary)>) -> Vec<String> {
+        let language = if rule_id.starts_with("ward:swift/") { AnalysisLanguage::Swift } else { AnalysisLanguage::Python };
+        let rule = RuleDefinition::new(rule_id, [language], RuleCapability::Symbols, AnalysisSeverity::Warning, "").expect("rule");
+        let summaries: Summaries = files.into_iter().collect();
+        findings(&[&rule], &summaries, &BTreeMap::new())
+            .iter()
+            .map(|found| {
+                let name = found.message().split('\'').nth(1).unwrap_or_default().to_owned();
+                format!("{}:{name}:{:?}", found.file().unwrap_or_default(), found.certainty())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_python_rule_reports_only_the_unused_unexempt_definitions_of_its_kind() {
+        let declared = [
+            ("orphan", "function", ""),
+            ("used_fn", "function", ""),
+            ("Orphan", "class", ""),
+            ("main", "function", ""),
+            ("test_it", "function", ""),
+            ("__call__", "function", ""),
+            ("_value_", "function", ""),
+        ];
+        let files = vec![file("app/a.py", &declared, &["used_fn"])];
+        assert_eq!(reported("ward:python/unused-function", files), ["app/a.py:orphan:High"]);
+    }
+
+    #[test]
+    fn a_swift_rule_has_no_python_exemptions() {
+        let declared = [("main", "function", ""), ("test_it", "function", "")];
+        let files = vec![file("Sources/A.swift", &declared, &[])];
+        assert_eq!(reported("ward:swift/unused-declaration", files), ["Sources/A.swift:main:High", "Sources/A.swift:test_it:High"]);
+    }
+
+    #[test]
+    fn a_class_that_derives_from_a_test_case_directly_or_through_another_class_is_found_by_a_runner() {
+        let first = file("a.py", &[("Child", "class", "bases:Base"), ("Plain", "class", "bases:object")], &[]);
+        let second = file(
+            "b.py",
+            &[("Base", "class", "bases:unittest.TestCase"), ("Free", "class", ""), ("helper", "function", "bases:unittest.TestCase")],
+            &[],
+        );
+        assert_eq!(reported("ward:python/unused-class", vec![first, second]), ["a.py:Plain:High", "b.py:Free:High"]);
+    }
+
+    #[test]
+    fn an_attribute_of_an_object_a_library_supplied_is_read_by_that_library() {
+        let declared = [
+            ("lib_owned", "attribute", "imported:requests"),
+            ("project_owned", "attribute", "imported:foo"),
+            ("unknown_owner", "attribute", "foreign"),
+            ("plain", "attribute", ""),
+        ];
+        let files = vec![file("foo.py", &[], &[]), file("x.py", &declared, &[])];
+        assert_eq!(
+            reported("ward:python/unused-attribute", files),
+            ["x.py:project_owned:Low", "x.py:unknown_owner:Low", "x.py:plain:High"]
+        );
+    }
+
+    #[test]
+    fn a_finding_in_a_tests_folder_is_low_certainty_whatever_the_definition() {
+        let files = vec![file("src/tests/helper.py", &[("orphan", "function", "")], &[]), file("src/helper.py", &[("lonely", "function", "")], &[])];
+        assert_eq!(reported("ward:python/unused-function", files), ["src/helper.py:lonely:High", "src/tests/helper.py:orphan:Low"]);
+    }
+}

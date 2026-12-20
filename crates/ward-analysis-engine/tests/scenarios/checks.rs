@@ -387,6 +387,23 @@ fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (call $n ..))")), []);
 }
 
+#[test]
+fn a_capture_of_the_shape_keeps_its_value_in_the_root_shapes() {
+    let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
+    let root = |shape: &str| hits(&["call"], &format!("{own}not-root-shape = [\"{shape}\"]\n"));
+    // The call starts with `x.y`, so the file has no `if` that starts with the same words.
+    assert_eq!(root("(^ (ifStatement $n ..))"), [(4, 1)]);
+    assert_eq!(root("(^ (call $n ..))"), []);
+}
+
+#[test]
+fn scope_shapes_apply_only_to_the_kinds_named_by_scope_shape_for() {
+    let only_calls = "scope-shape = [\"(^ (zzz ..))\"]\nscope-shape-for = [\"call\"]\n";
+    assert_eq!(hits(&["call", "ifStatement"], only_calls), [(3, 1)]);
+    let everywhere = "scope-shape = [\"(^ (zzz ..))\"]\n";
+    assert_eq!(hits(&["call", "ifStatement"], everywhere), []);
+}
+
 fn messages(kinds: &[&str], extra: &str) -> Vec<String> {
     let path = "A.java";
     let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));

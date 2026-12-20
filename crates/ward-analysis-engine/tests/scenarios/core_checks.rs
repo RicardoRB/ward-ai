@@ -9,7 +9,7 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleMatcher};
 
 /// The messages, with their lines, that `body` reports on `tree` read from `source` at `path`.
-fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
+pub(super) fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
     let registry = CheckRegistry::new(vec![Box::new(CoreCheckProvider)]).expect("registry");
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let frontend = Arc::new(FixedFrontend::default().with(path, tree, vec![]));
