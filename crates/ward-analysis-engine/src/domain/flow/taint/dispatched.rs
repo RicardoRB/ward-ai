@@ -267,4 +267,19 @@ mod tests {
         ];
         assert_eq!(qualifier_after(call("port", Some("Port")), &found), "Impl");
     }
+
+    fn set(names: &[&str]) -> BTreeSet<String> {
+        names.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_known_methods_and_subtypes_compare_by_what_they_declare() {
+        let found = [graph("Impl#byName(1)", Vec::new()), graph("Impl#ward:super:Port", Vec::new())];
+        let same = known(found.iter(), None);
+        assert_eq!(same.snapshot(), (set(&["Impl#byName/1"]), BTreeMap::from([("Port".to_owned(), set(&["Impl"]))])));
+        assert!(same == known(found.iter(), None));
+        assert!(same != known(found[..1].iter(), None), "no subtype");
+        assert!(same != known(found[1..].iter(), None), "no method");
+        assert!(known(std::iter::empty(), None) == known(std::iter::empty(), None));
+    }
 }

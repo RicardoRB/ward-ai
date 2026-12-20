@@ -364,3 +364,187 @@ impl Externals for ClosureExternals {
         inside.next().is_none().then_some(first)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::dispatched::{Known, known};
+    use super::super::shared::ExternalIndex;
+    use super::super::unfollowed::Declared;
+    use super::*;
+    use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, Span};
+
+    fn site(kind: FlowSiteKind, name: &str, annotations: &[&str]) -> FlowSite {
+        FlowSite {
+            kind,
+            name: name.to_owned(),
+            qualifier: String::new(),
+            receiver_type: None,
+            annotations: annotations.iter().map(|note| (*note).to_owned()).collect(),
+            arguments: vec![Span::NOWHERE],
+            span: Span::NOWHERE,
+        }
+    }
+
+    fn call(name: &str) -> FlowSite {
+        site(FlowSiteKind::Call, name, &[])
+    }
+
+    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = sites;
+        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
+    }
+
+    /// Five files. `Shop#price(1)` is declared by files 1 and 2, `readAll` is named by files 0 and 1 and `readLine` by
+    /// files 2 and 4 (each posted as a set), `readOne` by file 3 alone (posted as a list), and `read` by file 0.
+    fn project() -> Vec<Vec<ControlFlowGraph>> {
+        vec![
+            vec![graph("Cart#total(0)", vec![call("price"), call("read"), call("readAll"), site(FlowSiteKind::Parameter, "p", &["@Body"])])],
+            vec![graph("Shop#price(1)", vec![call("rate"), call("readAll")]), graph("Shop#rate(1)", vec![call("tax")])],
+            vec![graph("Shop#price(1)", vec![call("readLine")]), graph("Impl#ward:super:Port", Vec::new()), graph("Pkg:Util#help(2)", Vec::new())],
+            vec![graph("Impl#run(1)", vec![call("readOne")]), graph("Tax#tax(1)", vec![call("rate")])],
+            vec![graph("Other#reset(0)", vec![call("readLine"), site(FlowSiteKind::Parameter, "q", &["@Path"])])],
+        ]
+    }
+
+    fn files_of(mask: u32) -> FileSet {
+        let mut files = FileSet::default();
+        (0..5).filter(|file| mask & (1 << file) != 0).for_each(|file| files.insert(file));
+        files
+    }
+
+    fn graphs_of(files: &[Vec<ControlFlowGraph>], mask: u32) -> Vec<ControlFlowGraph> {
+        files.iter().enumerate().filter(|(file, _)| mask & (1 << file) != 0).flat_map(|(_, graphs)| graphs.clone()).collect()
+    }
+
+    #[test]
+    fn a_file_set_meets_only_the_words_that_share_a_file() {
+        let mut files = FileSet::default();
+        files.insert(70);
+        assert!(files.contains(70) && !files.contains(6) && !files.contains(200));
+        assert!(files.meets_words(&[0, 1 << 6]));
+        assert!(!files.meets_words(&[u64::MAX, 1 << 5]));
+        assert!(!files.meets_words(&[]));
+        assert!(!FileSet::new(vec![0b101]).meets_words(&[0b010]));
+        assert!(FileSet::new(vec![0b101]).meets_words(&[0b100]));
+    }
+
+    #[test]
+    fn a_site_named_by_one_file_is_posted_as_a_list_and_by_more_as_a_set() {
+        assert!(matches!(Posting::of(&[3], 1), Posting::Few(files) if files == [3]));
+        assert!(matches!(Posting::of(&[3, 4], 1), Posting::Many(words) if words == [0b11000]));
+        assert!(matches!(Posting::of(&[], 1), Posting::Few(files) if files.is_empty()));
+        assert!(Posting::of(&[3, 4], 1).meets(&files_of(0b10000)) && !Posting::of(&[3, 4], 1).meets(&files_of(0b00111)));
+        assert!(Posting::of(&[3], 1).meets(&files_of(0b01000)) && !Posting::of(&[3], 1).meets(&files_of(0b10111)));
+    }
+
+    #[test]
+    fn the_sites_read_from_the_postings_are_those_a_file_set_names() {
+        let files = project();
+        let all: Vec<ControlFlowGraph> = graphs_of(&files, 0b11111);
+        let postings = Arc::new(SitePostings::of(&files));
+        let names: [(FlowSiteKind, &str, Option<&str>); 12] = [
+            (FlowSiteKind::Call, "read", None),
+            (FlowSiteKind::Call, "readAll", None),
+            (FlowSiteKind::Call, "readLine", None),
+            (FlowSiteKind::Call, "readOne", None),
+            (FlowSiteKind::Call, "nothing", None),
+            (FlowSiteKind::Parameter, "p", None),
+            (FlowSiteKind::Call, "", Some("read")),
+            (FlowSiteKind::Call, "", Some("readLine")),
+            (FlowSiteKind::Call, "", Some("re")),
+            (FlowSiteKind::Call, "", Some("rea")),
+            (FlowSiteKind::Parameter, "", Some("read")),
+            (FlowSiteKind::Call, "", Some("zzz")),
+        ];
+        for mask in 0..32 {
+            let built = SiteIndex::of(graphs_of(&files, mask).iter());
+            let closure = ClosureSites::new(Arc::clone(&postings), files_of(mask));
+            assert_eq!(closure.materialize(), built, "files {mask:05b}: index");
+            for annotation in ["@Body", "@Path", "@Missing"] {
+                assert_eq!(closure.has_annotation(annotation), built.has_annotation(annotation), "files {mask:05b}: {annotation}");
+            }
+            for (kind, name, prefix) in names {
+                assert_eq!(closure.has_name(kind, name, prefix), built.has_name(kind, name, prefix), "files {mask:05b}: {kind:?} {name} {prefix:?}");
+            }
+        }
+        let every = ClosureSites::new(Arc::clone(&postings), files_of(0b11111));
+        assert_eq!(every.materialize(), SiteIndex::of(all.iter()));
+        assert!(every.has_annotation("@Body") && every.has_annotation("@Path") && !every.has_annotation("@Missing"));
+        assert!(every.has_name(FlowSiteKind::Call, "readLine", None) && !every.has_name(FlowSiteKind::Call, "nothing", None));
+        let last = ClosureSites::new(Arc::clone(&postings), files_of(0b10000));
+        assert!(last.has_annotation("@Path") && !last.has_annotation("@Body"));
+        assert!(last.has_name(FlowSiteKind::Call, "", Some("read")), "readLine goes on after read");
+        assert!(!last.has_name(FlowSiteKind::Call, "", Some("readLine")), "a name that only equals the prefix does not go on");
+        let one = ClosureSites::new(postings, files_of(0b01000));
+        assert!(one.has_name(FlowSiteKind::Call, "", Some("read")) && !one.has_name(FlowSiteKind::Call, "", Some("readOne")));
+    }
+
+    #[test]
+    fn the_declarations_read_from_the_postings_are_those_a_file_set_declares() {
+        let files = project();
+        let flat = graphs_of(&files, 0b11111);
+        let catalog = GraphCatalog::of(&flat);
+        let postings = Arc::new(DeclarationPostings::of(&files, &catalog));
+        for mask in 0..32 {
+            let own = graphs_of(&files, mask);
+            let closure = ClosureDeclarations::new(Arc::clone(&postings), files_of(mask));
+            let built_known = known(own.iter(), Some(&catalog));
+            let built_declared = Declared::of(own.iter(), Some(&catalog));
+            assert!(Known::Closure(closure.clone()) == built_known, "files {mask:05b}: known snapshot");
+            assert!(Declared::Closure(closure.clone()) == built_declared, "files {mask:05b}: declared snapshot");
+            for key in ["Shop#price/1", "Shop#rate/1", "Impl#run/1", "Tax#tax/1", "Cart#total/0", "Other#reset/0", "Nope#x/0"] {
+                assert_eq!(closure.declares_method(key), built_known.declares(key), "files {mask:05b}: {key}");
+            }
+            for supertype in ["Port", "Nope"] {
+                assert_eq!(closure.subtypes_of(supertype), built_known.subtypes_of(supertype), "files {mask:05b}: {supertype}");
+            }
+            for name in ["price/1", "rate/1", "run/1", "tax/1", "total/0", "help/2", "nope/0"] {
+                assert_eq!(closure.declares_name(name), built_declared.has_method(name), "files {mask:05b}: {name}");
+            }
+            for owner in ["Shop", "Impl", "Tax", "Cart", "Other", "Pkg:Util", "Util", "Nope"] {
+                assert_eq!(closure.declares_owner(owner), built_declared.has_owner(owner), "files {mask:05b}: {owner}");
+            }
+        }
+        let every = ClosureDeclarations::new(Arc::clone(&postings), files_of(0b11111));
+        assert!(every.declares_method("Shop#price/1") && !every.declares_method("Nope#x/0"));
+        assert!(every.declares_name("run/1") && !every.declares_name("nope/0"));
+        assert!(every.declares_owner("Impl") && !every.declares_owner("Nope"));
+        assert_eq!(every.subtypes_of("Port"), ["Impl"]);
+        assert!(every.subtypes_of("Nope").is_empty());
+        let without = ClosureDeclarations::new(postings, files_of(0b11011));
+        assert!(without.subtypes_of("Port").is_empty(), "the subtype is declared by file 2 alone");
+        assert!(without.known_snapshot().1.is_empty(), "a supertype with no subtype in the set is left out");
+        assert!(every.known_snapshot().0.contains("Shop#price/1") && every.known_snapshot().1.contains_key("Port"));
+    }
+
+    #[test]
+    fn the_methods_read_from_the_postings_are_those_the_external_index_finds() {
+        let files = project();
+        let flat = graphs_of(&files, 0b11111);
+        let catalog = GraphCatalog::of(&flat);
+        let postings = Arc::new(DeclarationPostings::of(&files, &catalog));
+        let none = 0..0;
+        for mask in 0..32 {
+            let own = graphs_of(&files, mask);
+            let index = ExternalIndex::of(own.iter(), Some(&catalog));
+            let closure = ClosureExternals::new(Arc::clone(&postings), files_of(mask));
+            for name in ["price/1", "rate/1", "run/1", "tax/1", "total/0", "reset/0", "help/2", "nope/0"] {
+                assert_eq!(closure.named(name), index.named(name), "files {mask:05b}: {name}");
+            }
+            for key in ["Shop#price/1", "Shop#rate/1", "Impl#run/1", "Tax#tax/1", "Cart#total/0", "Other#reset/0", "Nope#x/0"] {
+                let body = |at: usize| own[at].body().to_owned();
+                let found = closure.unique(key, &none).map(|at| closure.graph_at(at).body().to_owned());
+                assert_eq!(found, index.unique(key, &none).map(body), "files {mask:05b}: {key}");
+            }
+        }
+        let every = ClosureExternals::new(Arc::clone(&postings), files_of(0b11111));
+        assert_eq!(every.named("price/1"), [Arc::from("Shop#price/1")]);
+        assert_eq!(every.unique("Shop#price/1", &none), None, "two files declare it");
+        assert_eq!(every.unique("Tax#tax/1", &none).map(|at| every.graph_at(at).body().to_owned()).as_deref(), Some("Tax#tax(1)"));
+        assert_eq!(every.unique("Other#reset/0", &none).map(|at| every.graph_at(at).body().to_owned()).as_deref(), Some("Other#reset(0)"));
+        let second = ClosureExternals::new(postings, files_of(0b00110));
+        assert_eq!(second.unique("Shop#price/1", &none).map(|at| second.graph_at(at).body().to_owned()).as_deref(), None);
+        assert!(second.named("run/1").is_empty() && second.unique("Impl#run/1", &none).is_none());
+    }
+}

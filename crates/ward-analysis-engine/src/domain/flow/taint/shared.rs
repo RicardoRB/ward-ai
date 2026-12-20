@@ -565,4 +565,26 @@ mod tests {
         let first = FileShared::within(component);
         assert!(first.reach(&files[0], &RelatedGraphs::around(all, 0..2)).contains_key("Shop#price/1"), "only the second file declares it");
     }
+
+    #[test]
+    fn the_site_names_of_a_file_hold_the_names_of_its_own_and_related_graphs() {
+        let own = [graph("Caller#run(0)", vec![call("read")])];
+        let related = [graph("Helper#clean(1)", vec![call("trim"), parameter("@Body", "Order")])];
+        let related = RelatedGraphs::new(related.to_vec());
+        let names = FileShared::default().site_names(&own, &related);
+        let calls: Vec<&str> = names.names()[&FlowSiteKind::Call].iter().map(String::as_str).collect();
+        assert_eq!(calls, ["read", "trim"]);
+        assert!(names.has_annotation("@Body") && !names.has_annotation("@Path"));
+    }
+
+    #[test]
+    fn the_declared_methods_of_a_file_hold_those_of_its_own_and_related_graphs() {
+        let own = [graph("Caller#run(0)", Vec::new())];
+        let related = [graph("Helper#clean(1)", Vec::new())];
+        let related = RelatedGraphs::new(related.to_vec());
+        let shared = FileShared::default();
+        let declared = shared.declared(&own, &related);
+        assert!(declared.has_method("clean/1") && declared.has_method("run/0") && !declared.has_method("other/0"));
+        assert!(declared.has_owner("Helper") && declared.has_owner("Caller") && !declared.has_owner("Other"));
+    }
 }

@@ -190,3 +190,65 @@ impl<'a> Unfollowed<'a> {
 pub(super) fn simple_name(type_: &str) -> &str {
     type_.rsplit('.').next().unwrap_or(type_)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::Span;
+
+    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = sites;
+        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
+    }
+
+    fn call(name: &str, receiver_type: Option<&str>) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::Call,
+            name: name.to_owned(),
+            qualifier: String::new(),
+            receiver_type: receiver_type.map(str::to_owned),
+            annotations: Vec::new(),
+            arguments: vec![Span::NOWHERE],
+            span: Span::NOWHERE,
+        }
+    }
+
+    fn set(names: &[&str]) -> BTreeSet<String> {
+        names.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    fn declared() -> Declared {
+        Declared::of(std::iter::once(&graph("com.acme.Helper#help(1)", Vec::new())), None)
+    }
+
+    fn marked(declared: &Declared, site: FlowSite) -> bool {
+        let spec = TaintSpec::default();
+        let unfollowed = Unfollowed::of(declared, &BTreeMap::new(), &spec, None);
+        let result = unfollowed.apply(&graph("Caller#run(0)", vec![site]));
+        result.blocks()[0].sites[0].annotations.iter().any(|note| note == MARK)
+    }
+
+    #[test]
+    fn what_a_set_of_graphs_declares_is_asked_by_method_and_by_owner() {
+        let declared = declared();
+        assert!(declared.has_method("help/1") && !declared.has_method("help/2") && !declared.has_method("other/1"));
+        assert!(declared.has_owner("com.acme.Helper") && declared.has_owner("Helper") && !declared.has_owner("Other"));
+        assert_eq!(declared.snapshot(), (set(&["help/1"]), set(&["com.acme.Helper", "Helper"])));
+        assert!(declared == Declared::of(std::iter::once(&graph("com.acme.Helper#help(1)", Vec::new())), None));
+        assert!(declared != Declared::of(std::iter::once(&graph("com.acme.Helper#help(2)", Vec::new())), None), "another method");
+        assert!(declared != Declared::of(std::iter::once(&graph("com.acme.Other#help(1)", Vec::new())), None), "another owner");
+    }
+
+    #[test]
+    fn a_call_of_a_declared_method_is_marked_unless_its_receiver_is_not_a_project_type() {
+        let declared = declared();
+        assert!(marked(&declared, call("help", None)));
+        assert!(marked(&declared, call("help", Some("com.acme.Helper"))), "by the full name");
+        assert!(marked(&declared, call("help", Some("other.pkg.Helper"))), "by the simple name");
+        assert!(marked(&declared, call("help", Some("Helper"))));
+        assert!(!marked(&declared, call("help", Some("lib.Other"))), "a library type");
+        assert!(!marked(&declared, call("unknown", None)), "a method nobody declares");
+        assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..call("help", None) }), "only a call is marked");
+    }
+}

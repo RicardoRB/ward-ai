@@ -572,3 +572,15 @@ fn a_types_rule_reports_high_where_the_type_is_known() {
 fn a_types_rule_stays_silent_where_a_resolver_answered_other_spans_only() {
     assert!(type_reading_run(Some(r#"{"9:9": {"type": {"name": "int"}}}"#)).is_empty());
 }
+
+#[test]
+fn a_project_rule_whose_files_another_project_rule_of_the_same_check_reads_does_not_run_twice() {
+    let frontend = frontend(&["a.py", "A.java"]);
+    let python = rule_of("ward:python/fact", Python, RuleCapability::Syntax, "check = \"project-fact\"");
+    let java = rule_of("ward:java/fact", Java, RuleCapability::Syntax, "check = \"project-fact\"");
+    let units = [unit("a.py", Python, "x"), unit("A.java", Java, "x")];
+    let supports = [support(Python, &frontend), support(Java, &frontend).with_project_languages([Python])];
+    let whole = provider_engine().run_project(&units, &supports, &[python, java]);
+    let shown: Vec<_> = whole.iter().map(|f| (f.rule_id(), f.file().unwrap_or(""), f.message())).collect();
+    assert_eq!(shown, [("ward:java/fact", "A.java", "of 2"), ("ward:java/fact", "a.py", "of 2")]);
+}
