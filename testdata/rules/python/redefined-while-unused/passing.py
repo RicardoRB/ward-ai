@@ -45,3 +45,8 @@ class Reader:
 
     def read(self, n):
         return n
+
+import tarfile.open
+import tarfile
+
+print(tarfile.open)

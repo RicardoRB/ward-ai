@@ -327,7 +327,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "docstring"
 problem = "trailing-period"

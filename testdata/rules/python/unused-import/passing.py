@@ -29,3 +29,8 @@ try:
     import socksio
 except ImportError:
     socksio = None
+
+import xml.dom
+import xml
+
+print(xml.dom.minidom)

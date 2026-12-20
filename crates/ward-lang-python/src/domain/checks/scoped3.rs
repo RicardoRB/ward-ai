@@ -301,6 +301,16 @@ fn submodule(previous: &Binding, current: &Binding) -> bool {
             .is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
 }
 
+/// `import pkg` after `import pkg.sub`: the second import adds nothing, and `reimported` reports it
+/// as the duplicate, so it is not also a redefinition.
+fn plain_import_after_submodule(previous: &Binding, current: &Binding) -> bool {
+    previous.kind == BindingKind::Import
+        && current.kind == BindingKind::Import
+        && previous.name == current.name
+        && previous.origin.as_ref().is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
+        && current.origin.as_ref().is_some_and(|origin| origin.specifier == current.name)
+}
+
 /// A `typing.overload` stub is completed by the next definition of its name.
 fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
     if previous.kind != BindingKind::Function {
@@ -352,6 +362,7 @@ pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
                 continue;
             };
             if !submodule(previous, current)
+                && !plain_import_after_submodule(previous, current)
                 && !exclusive(root, &previous.declaration, &current.declaration)
                 && !overload_stub(previous, root)
                 && !used_between(view, previous, current)

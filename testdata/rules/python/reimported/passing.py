@@ -2,3 +2,9 @@ import os
 import sys
 
 print(os, sys)
+import json
+import json.decoder
+import zipfile as zf
+import zipfile
+
+print(json, zf, zipfile)
