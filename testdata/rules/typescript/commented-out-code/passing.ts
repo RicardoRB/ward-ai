@@ -92,3 +92,26 @@ export const z10 = 10;
 // experimental
 // todo
 export const z11 = 11;
+
+// lt;
+export const y1 = 1;
+
+// filename;
+// fileType;
+// overwrite;
+export const y2 = 2;
+
+// -3.40e38, 3.40e38;
+export const y3 = 3;
+
+// ("Value must hold exactly 4 items");
+export const y4 = 4;
+
+// app.on(method, path, ...handlers)
+export const y5 = 5;
+
+// Unsupported (error-throwing)
+export const y6 = 6;
+
+// Note (see-below)
+export const y7 = 7;

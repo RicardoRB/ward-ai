@@ -137,14 +137,35 @@ fn is_usage_note(run_len: usize, statements: &[&SyntaxNode]) -> bool {
     calls(statement, &mut found);
     let bare = |arguments: &&SyntaxNode| {
         let list = child(arguments, "argumentList").unwrap_or(arguments);
-        children_of(list, "argument").all(|argument| leaves(argument).len() == 1 && leaves(argument)[0].kind == "Identifier")
+        children_of(list, "argument").all(is_bare_argument)
     };
     run_len == 1 && found.len() == 1 && found.iter().all(bare) && !has_semicolon(statement) && !has_operation(statement)
 }
 
+/// Whether an argument is names alone: identifiers, joined by operators or spread.
+fn is_bare_argument(argument: &SyntaxNode) -> bool {
+    const JOINERS: [&str; 11] = ["'-'", "'+'", "'*'", "'/'", "'%'", "'&&'", "'||'", "'.'", "'...'", "'&'", "'|'"];
+    let tokens = leaves(argument);
+    tokens.iter().any(|leaf| leaf.kind == "Identifier") && tokens.iter().all(|leaf| leaf.kind == "Identifier" || JOINERS.contains(&leaf.kind.as_str()))
+}
+
+/// Whether an expression statement is only a name, a literal, a parenthesised literal or a comma
+/// list of them, with signs: a word or a number in a comment, whatever its `;`.
+fn is_trivial(statement: &SyntaxNode) -> bool {
+    const PARTS: [&str; 6] = ["Identifier", "','", "'('", "')'", "'-'", "'+'"];
+    let mut found = Vec::new();
+    calls(statement, &mut found);
+    statement.kind == "expressionStatement"
+        && found.is_empty()
+        && leaves(statement).iter().all(|leaf| {
+            let kind = leaf.kind.as_str();
+            PARTS.contains(&kind) || kind.ends_with("Literal") || matches!(kind, "';'" | "'null'" | "'undefined'")
+        })
+}
+
 fn is_code(statements: &[&SyntaxNode]) -> bool {
     statements.iter().any(|statement| DECLARATIONS.contains(&statement.kind.as_str()))
-        || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && is_certain(statement))
+        || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && !is_trivial(statement) && is_certain(statement))
 }
 
 fn jsx_path(unit: &SourceUnit) -> bool {

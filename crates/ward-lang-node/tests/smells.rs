@@ -229,7 +229,7 @@ fn a_literal_a_dot_a_comma_or_an_operator_alone_is_not_code() {
 
 #[test]
 fn an_arrow_new_await_assignment_or_semicolon_is_code() {
-    for text in ["// x = 1", "// x += 1", "// new Foo", "// await done", "// () => 1", "// a;"] {
+    for text in ["// x = 1", "// x += 1", "// new Foo", "// await done", "// () => 1"] {
         assert_eq!(commented("a.ts", text).len(), 1, "{text}");
     }
 }
@@ -270,4 +270,20 @@ fn javascript_runs_are_parsed_as_javascript() {
 #[test]
 fn a_fragment_that_does_not_parse_is_not_code() {
     assert!(commented("a.ts", "// }\n// a = ;").is_empty());
+}
+
+#[test]
+fn a_name_or_a_literal_statement_is_never_code_whatever_its_semicolon() {
+    for text in ["// lt;", "// filename;\n// fileType;", "// -3.40e38, 3.40e38;", "// (\"four items\");", "// a, b;"] {
+        assert!(commented("a.ts", text).is_empty(), "{text}");
+    }
+    assert_eq!(commented("a.ts", "// lt;\n// run(1);").len(), 1);
+}
+
+#[test]
+fn a_usage_note_may_spread_names_or_join_them_with_operators() {
+    for text in ["// app.on(method, path, ...handlers)", "// Unsupported (error-throwing)", "// Note (see-below)"] {
+        assert!(commented("a.ts", text).is_empty(), "{text}");
+    }
+    assert_eq!(commented("a.ts", "// app.on(method, ...handlers);").len(), 1);
 }
