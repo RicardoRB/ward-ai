@@ -172,3 +172,43 @@ def used_in_finally(store, key):
         return None
     finally:
         print(token)
+
+
+def one_branch_binds_in_the_try(store, key, flag):
+    try:
+        if flag:
+            token = store.read(key)
+    except KeyError:
+        return None
+    finally:
+        store.close()
+    return token
+
+
+def handler_resets_the_partner_to_a_value(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = "x"
+    if name is not None:
+        return secret
+    return None
+
+
+def use_is_not_under_the_guard(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    print(secret)
+    return name
+
+
+def guard_is_a_different_name(value, other):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    if other is not None:
+        return secret
+    return name
