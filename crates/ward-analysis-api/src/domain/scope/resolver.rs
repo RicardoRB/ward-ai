@@ -20,8 +20,15 @@ impl<'a> ScopeResolver<'a> {
         }
     }
 
-    pub(super) fn resolve(&self, name: &str, from: usize, offset: usize) -> Option<Found<'a>> {
-        self.search(name, from, Some(from), offset)
+    /// The binding `name` refers to; with `in_type` the name is read where a type is expected.
+    pub(super) fn resolve(
+        &self,
+        name: &str,
+        from: usize,
+        offset: usize,
+        in_type: bool,
+    ) -> Option<Found<'a>> {
+        self.search(name, from, Some(from), offset, in_type)
     }
 
     fn search(
@@ -30,11 +37,12 @@ impl<'a> ScopeResolver<'a> {
         start: usize,
         first: Option<usize>,
         offset: usize,
+        in_type: bool,
     ) -> Option<Found<'a>> {
         let mut current = first;
         while let Some(id) = current {
             let scope = &self.scopes[id];
-            let candidates = self.candidates(scope, name, id == start);
+            let candidates = self.candidates(scope, name, id == start, in_type);
             if !candidates.is_empty() {
                 let found = self.choose(&candidates, start, offset);
                 if !is_alias(found.binding, scope) {
@@ -45,7 +53,7 @@ impl<'a> ScopeResolver<'a> {
                 } else {
                     scope.parent
                 };
-                return self.search(name, start, next, offset);
+                return self.search(name, start, next, offset, in_type);
             }
             current = scope.parent;
         }
@@ -63,11 +71,15 @@ impl<'a> ScopeResolver<'a> {
         current
     }
 
-    fn candidates(&self, scope: &'a Scope, name: &str, own: bool) -> Vec<&'a Binding> {
+    fn candidates(&self, scope: &'a Scope, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
         if scope.kind == ScopeKind::Class && self.class_scopes == ClassScopes::Skipped && !own {
             return Vec::new();
         }
-        scope.bindings.iter().filter(|binding| binding.name == name).collect()
+        scope
+            .bindings
+            .iter()
+            .filter(|binding| binding.name == name && !(in_type && is_value_only(binding)))
+            .collect()
     }
 
     fn choose(&self, candidates: &[&'a Binding], start: usize, offset: usize) -> Found<'a> {
@@ -110,4 +122,12 @@ impl<'a> ScopeResolver<'a> {
 fn is_alias(binding: &Binding, scope: &Scope) -> bool {
     scope.kind != ScopeKind::Module
         && (binding.has(BindingFlag::Global) || binding.has(BindingFlag::Nonlocal))
+}
+
+/// Whether the binding can only be read as a value, never as a type.
+const fn is_value_only(binding: &Binding) -> bool {
+    matches!(
+        binding.kind,
+        BindingKind::Variable | BindingKind::Parameter | BindingKind::Function | BindingKind::Constant
+    )
 }

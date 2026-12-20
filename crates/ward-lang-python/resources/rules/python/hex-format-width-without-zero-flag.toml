@@ -1,0 +1,13 @@
+# Strict rule for a hexadecimal width that pads with spaces right after an escape prefix (#1319).
+
+[[rules]]
+id = "ward:python/hex-format-width-without-zero-flag"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "hex-format-width-without-zero-flag"
+message = "this hexadecimal width pads with spaces, so a value below 0x10 gives an invalid escape such as '\\x 9'; add the 0 flag (for example %02x or {:02x})"
+'''

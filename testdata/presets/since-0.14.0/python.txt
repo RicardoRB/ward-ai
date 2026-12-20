@@ -124,6 +124,7 @@ ward:python/collection-literal-concatenation
 ward:python/collections-named-tuple
 ward:python/command-injection
 ward:python/commented-out-code
+ward:python/compare-digest-argument-not-bytes
 ward:python/compare-to-empty-string
 ward:python/comparison-of-constant
 ward:python/comparison-of-constants
@@ -264,6 +265,7 @@ ward:python/fast-api-non-annotated-dependency
 ward:python/fast-api-redundant-response-model
 ward:python/fast-api-unused-path-parameter
 ward:python/file-length
+ward:python/flag-parameter-only-selects-branch
 ward:python/flask-debug-true
 ward:python/flask-insecure-config
 ward:python/for-loop-set-mutations
@@ -300,6 +302,7 @@ ward:python/hardcoded-temp-file
 ward:python/hashlib-digest-hex
 ward:python/hashlib-insecure-hash-function
 ward:python/header-injection
+ward:python/hex-format-width-without-zero-flag
 ward:python/hex-literal-case
 ward:python/hidden-field
 ward:python/hostname-verification-disabled
