@@ -151,10 +151,11 @@ impl NameAccesses {
 
     fn comprehension(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
         let mut bound = Vec::new();
+        let mut elements = Vec::new();
         if let Some(first) = children(node, "comp_for").first() {
             self.clause_targets(first, &mut bound);
+            self.clause_walruses(first, &mut elements);
         }
-        let mut elements = Vec::new();
         for child in node
             .children
             .iter()
@@ -167,6 +168,26 @@ impl NameAccesses {
                 .into_iter()
                 .filter(|read| bound.iter().all(|target| target.name != read.name)),
         );
+    }
+
+    /// The names a walrus binds in the iterables and conditions of the clauses of a comprehension;
+    /// they belong to the scope around it (PEP 572) and are bound before its element is read.
+    fn clause_walruses(&self, clause: &SyntaxNode, out: &mut Vec<VariableAccess>) {
+        let target = (clause.kind == "comp_for")
+            .then(|| clause.children.iter().position(|part| text(part) == "for"))
+            .flatten()
+            .map(|at| at + 1);
+        for (index, part) in clause.children.iter().enumerate() {
+            if part.kind == "comp_iter" {
+                for inner in &part.children {
+                    self.clause_walruses(inner, out);
+                }
+            } else if Some(index) != target {
+                let mut found = Vec::new();
+                self.reads(part, &mut found);
+                out.extend(found.into_iter().filter(|access| access.kind == AccessKind::Write));
+            }
+        }
     }
 
     fn clause_targets(&self, clause: &SyntaxNode, out: &mut Vec<VariableAccess>) {
