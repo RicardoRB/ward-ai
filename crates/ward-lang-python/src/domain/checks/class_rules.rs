@@ -366,7 +366,7 @@ fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
                     .members
                     .get(&class)
                     .is_some_and(|own| own.attributes.contains(&name))
-                && !super::helpers::property_accessor(&visit.ancestors)
+                    && !super::helpers::property_accessor(&visit.ancestors)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
