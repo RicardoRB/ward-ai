@@ -30,3 +30,18 @@ public class KeyNames
         client.AccessToken = "access_token";
     }
 }
+
+public class LabelValues
+{
+    public const string Secret = "secret";
+    private const string ClientApiKey = "ApiKey";
+    private const string _signingKey = "signing-key";
+    public string AuthToken { get; set; } = "AUTHTOKEN";
+
+    public void Fill(Client client)
+    {
+        string accessKey = "access_key";
+        client.ClientSecret = "Secret";
+        var other = new Client { ClientSecret = "secret" };
+    }
+}

@@ -442,6 +442,14 @@ shape = [
   "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:password|passwd|pwd)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/)) '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
   "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
 ]
+not-shape = [
+  "(variable_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/))",
+  "(local_variable_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/))",
+  "(constant_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/))",
+  "(property_declaration .. $~n:Simple_Identifier (property_body .. '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/) ';'))",
+  "(expression (| $~n:Simple_Identifier (primary_expression _ '.' $~n:Simple_Identifier)) '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/))",
+  "(member_initializer $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:password|passwd|pwd)[_-]*\"$/))",
+]
 message = "a password is written in the code; read it from a secret store or the environment"
 '''
 
@@ -462,6 +470,14 @@ shape = [
   "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (property_body .. '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/ ';'))",
   "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/)) '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
   "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
+]
+not-shape = [
+  "(variable_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/))",
+  "(local_variable_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/))",
+  "(constant_declarator $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/))",
+  "(property_declaration .. $~n:Simple_Identifier (property_body .. '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/) ';'))",
+  "(expression (| $~n:Simple_Identifier (primary_expression _ '.' $~n:Simple_Identifier)) '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/))",
+  "(member_initializer $~n:Simple_Identifier '=' (| $~n:String_Literal String_Literal/(?i)^@?\"[_-]*(?:secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|auth[_-]?token|access[_-]?token)[_-]*\"$/))",
 ]
 message = "a secret key or token is written in the code; read it from a secret store or the environment"
 '''

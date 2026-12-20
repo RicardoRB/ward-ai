@@ -40,7 +40,7 @@ pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant}
 pub use line_length::LineLengthCheck;
 pub use lines::LinesCheck;
 pub use literal::LiteralCheck;
-pub use measured::{CountCheck, DepthCheck};
+pub use measured::{CountCheck, CountPlace, DepthCheck};
 pub use callbacks::callback_names;
 pub use metric::MetricCheck;
 pub use modifier::ModifierTable;
