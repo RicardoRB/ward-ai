@@ -10,13 +10,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression _ '.' #execute|execute_batch|batch_execute|prepare|prepare_cached|query|query_row|query_one|query_opt|query_map|query_as|query_scalar|sql_query '(' (callParams (| (expression (macroInvocation #format '!' ..)) (expression '&' (expression (macroInvocation #format '!' ..)))) ..) ')')",
-  "(expression (pathInExpression .. #query|query_as|query_scalar|sql_query) '(' (callParams (| (expression (macroInvocation #format '!' ..)) (expression '&' (expression (macroInvocation #format '!' ..)))) ..) ')')",
-]
-certainty = "low"
+check = "rust-sql-string-formatting"
 message = "the SQL text is built with format!, so a value placed in it becomes part of the statement; write a placeholder in the text and pass the value as a bound parameter"
 '''
 

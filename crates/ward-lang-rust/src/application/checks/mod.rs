@@ -3,7 +3,9 @@ pub mod taint;
 
 use crate::domain::fact_lints as facts;
 use crate::domain::lints;
-use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+use crate::domain::typed::{
+    ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
@@ -37,7 +39,10 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unused-imports".to_owned(), message_only(facts::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
+        ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
+        ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),
+        ("rust-manual-contains".to_owned(), message_only(ManualContainsCheck::boxed)),
         ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
         ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
         ("rust-multiple-inherent-impl".to_owned(), message_only(lints::multiple_inherent_impl)),
