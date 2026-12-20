@@ -505,17 +505,16 @@ message = "the bit width of an integer type is its BITS constant"
 [[rules]]
 id = "ward:rust/manual-instant-elapsed"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-instant-elapsed"
 kinds = ["expression"]
 shape = [
   "(expression (expression (pathInExpression .. #Instant '::' #now) '(' ')') '-' _)",
 ]
-certainty = "low"
 message = "subtracting an instant from now measures the time since it; call elapsed on the earlier instant"
 '''
 
