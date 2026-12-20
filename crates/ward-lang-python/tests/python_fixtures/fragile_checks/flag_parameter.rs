@@ -50,6 +50,10 @@ fn a_name_that_is_an_attribute_or_a_call_keyword_is_no_use_of_the_parameter() {
     assert!(lines(&call("    return g(x=flag)\n")).is_empty());
     assert!(lines(&call("    return flag.real\n")).is_empty());
     assert!(lines(&call("    return g(flag)\n")).is_empty());
+    assert_eq!(lines(&call("    return g(flag=1)\n")), [1]);
+    assert!(lines(&call("    return g(flag=flag.real)\n")).is_empty());
+    assert!(lines(&call("    return g(x=flag)\n    g(flag=1)\n")).is_empty());
+    assert!(lines(&call("    return g(**flag)\n")).is_empty());
 }
 
 #[test]
