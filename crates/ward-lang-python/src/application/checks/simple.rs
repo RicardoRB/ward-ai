@@ -244,6 +244,9 @@ const CHECKS: &[(&str, Find)] = &[
     ("python-unnecessary-parentheses", c::unnecessary_parentheses),
     ("python-method-receiver-default", c::method_receiver_default),
     ("python-non-imperative-mood", c::non_imperative_mood),
+    ("python-swallowed-exception", c::swallowed_exception),
+    ("python-empty-if-block", c::empty_if_block),
+    ("python-empty-else-block", c::empty_else_block),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
