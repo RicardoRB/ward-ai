@@ -41,3 +41,28 @@ public class Implementation : IWriter
     {
     }
 }
+
+public class Phrases
+{
+    public bool SignedIn;
+
+    public string TimeDaysAgoShort() => "";
+
+    public string HowLongItLasts() => "";
+
+    public string TimeAgoShort { get; }
+
+    public bool IsSingleLine;
+
+    public string LongName;
+
+    public string GetLongName() => "";
+
+    public static string ProjectNameTooLong(int maxLength) => "";
+
+    public string EventTypeShortName => "";
+
+    public void Show(bool isDoubleClick, string shortLabel, string charset)
+    {
+    }
+}
