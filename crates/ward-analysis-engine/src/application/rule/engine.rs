@@ -177,7 +177,7 @@ impl RuleEngine {
     fn whole_run_from_cache(&self, cache: &dyn AnalysisCache, run_key: &str, units: &[SourceUnit]) -> Option<Vec<(RuleRunCollector, bool)>> {
         let keys = cache.read(run_key).and_then(|text| cache::decode_run(&text, units));
         let Some(keys) = keys.filter(|keys| keys.iter().all(|key| cache.contains(key))) else {
-            log::debug!("event=cache-run-entry outcome=miss");
+            log::debug!("event=run-entry outcome=miss");
             return None;
         };
         self.file_work.begin(units.len());
@@ -189,7 +189,7 @@ impl RuleEngine {
             run.map(|run| (run, true))
         }));
         let outcomes: Option<Vec<_>> = outcomes.into_iter().collect();
-        log::debug!("event=cache-run-entry outcome={}", if outcomes.is_some() { "hit" } else { "unreadable" });
+        log::debug!("event=run-entry outcome={}", if outcomes.is_some() { "hit" } else { "unreadable" });
         outcomes
     }
 
