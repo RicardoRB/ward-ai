@@ -1,0 +1,5 @@
+# Status of the checkstyle-sizes rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
+
+file-length = "implemented"
+method-length = "implemented"
+parameter-number = "implemented"
