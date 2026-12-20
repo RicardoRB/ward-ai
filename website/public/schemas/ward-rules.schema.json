@@ -89499,6 +89499,25 @@
         }
       }
     },
+    "ward:rust/magic-number": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/main-recursion": {
       "type": "object",
       "additionalProperties": false,
@@ -97271,6 +97290,29 @@
         }
       }
     },
+    "ward:rust/too-many-fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-fields": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "ward:rust/too-many-lines": {
       "type": "object",
       "additionalProperties": false,
@@ -97291,6 +97333,29 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:rust/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-methods": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -131908,6 +131973,7 @@
               "rust.macro-metavars-in-unsafe",
               "rust.macro-use-extern-crate",
               "rust.macro-use-imports",
+              "rust.magic-number",
               "rust.main-recursion",
               "rust.manual-abs-diff",
               "rust.manual-assert",
@@ -132314,7 +132380,9 @@
               "rust.todo",
               "rust.too-long-first-doc-paragraph",
               "rust.too-many-arguments",
+              "rust.too-many-fields",
               "rust.too-many-lines",
+              "rust.too-many-methods",
               "rust.toplevel-ref-arg",
               "rust.trailing-empty-array",
               "rust.trait-duplication-in-bounds",
@@ -138373,6 +138441,7 @@
               "rust.macro-metavars-in-unsafe",
               "rust.macro-use-extern-crate",
               "rust.macro-use-imports",
+              "rust.magic-number",
               "rust.main-recursion",
               "rust.manual-abs-diff",
               "rust.manual-assert",
@@ -138779,7 +138848,9 @@
               "rust.todo",
               "rust.too-long-first-doc-paragraph",
               "rust.too-many-arguments",
+              "rust.too-many-fields",
               "rust.too-many-lines",
+              "rust.too-many-methods",
               "rust.toplevel-ref-arg",
               "rust.trailing-empty-array",
               "rust.trait-duplication-in-bounds",
@@ -154080,6 +154151,9 @@
             "macro-use-imports": {
               "$ref": "#/$defs/ward:rust~1macro-use-imports"
             },
+            "magic-number": {
+              "$ref": "#/$defs/ward:rust~1magic-number"
+            },
             "main-recursion": {
               "$ref": "#/$defs/ward:rust~1main-recursion"
             },
@@ -155298,8 +155372,14 @@
             "too-many-arguments": {
               "$ref": "#/$defs/ward:rust~1too-many-arguments"
             },
+            "too-many-fields": {
+              "$ref": "#/$defs/ward:rust~1too-many-fields"
+            },
             "too-many-lines": {
               "$ref": "#/$defs/ward:rust~1too-many-lines"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:rust~1too-many-methods"
             },
             "toplevel-ref-arg": {
               "$ref": "#/$defs/ward:rust~1toplevel-ref-arg"
