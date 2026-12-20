@@ -205,27 +205,49 @@ fn finish(check: &CheckArgs, report: &CheckReport, shows_text: bool, services: &
         emit(out, &text::summary(report, check.severity, check.detail.low_confidence, learning.map(|(outcome, _)| outcome)));
     }
     if check.format != Format::Text {
-        let document = document(check, report, learning);
-        if let Err(code) = publish(&document, check.output.as_deref(), services.sink.as_ref(), out, err) {
+        let published = match check.output.as_deref() {
+            Some(target) => publish(&document(check, report, learning), target, services.sink.as_ref(), err),
+            None => {
+                stream(check, report, learning, out);
+                Ok(())
+            }
+        };
+        if let Err(code) = published {
             return code;
         }
     }
     if report.passed() { OK } else { FAILED }
 }
 
+/// The report of `--format json` or `sarif`, ending with a line break.
 fn document(check: &CheckArgs, report: &CheckReport, learning: Option<(&LearningOutcome, u32)>) -> String {
-    if check.format == Format::Sarif {
-        return sarif::render(report, check.severity);
-    }
-    let strict = check.profiles.iter().any(|profile| profile.trim() == "strict");
-    json::render(report, strict, check.fail_fast, check.severity, learning)
+    let mut document = if check.format == Format::Sarif {
+        sarif::render(report, check.severity)
+    } else {
+        json::render(report, strict(check), check.fail_fast, check.severity, learning)
+    };
+    document.push('\n');
+    document
 }
 
-fn publish(document: &str, output: Option<&Path>, sink: &dyn ReportSink, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), i32> {
-    let Some(target) = output else {
-        emit(out, &format!("{document}\n"));
-        return Ok(());
-    };
-    sink.persist(target, &format!("{document}\n"))
+fn strict(check: &CheckArgs) -> bool {
+    check.profiles.iter().any(|profile| profile.trim() == "strict")
+}
+
+/// Prints the report to `out`; the JSON report is written as it is built, never held whole (#1300).
+fn stream(check: &CheckArgs, report: &CheckReport, learning: Option<(&LearningOutcome, u32)>, out: &mut dyn Write) {
+    if check.format == Format::Sarif {
+        emit(out, &document(check, report, learning));
+        return;
+    }
+    let mut buffered = std::io::BufWriter::new(&mut *out);
+    let written = json::write(&mut buffered, report, (strict(check), check.fail_fast, check.severity), learning).and_then(|()| buffered.write_all(b"\n")).and_then(|()| buffered.flush());
+    if written.is_err() {
+        log::debug!("event=report-write-failed format=json");
+    }
+}
+
+fn publish(document: &str, target: &Path, sink: &dyn ReportSink, err: &mut dyn Write) -> Result<(), i32> {
+    sink.persist(target, document)
         .map_err(|_| fail(err, &format!("Cannot write report to {}.", target.display())))
 }
