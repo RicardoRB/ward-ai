@@ -225,3 +225,18 @@ throw strict ? failure : new Error('x');
 throw (strict ? new SchemaError() : new ResetError());
 throw strict ? new Error('a') : mystery();
 throw strict ? mystery() : mystery();
+
+
+
+
+
+
+
+
+
+
+
+
+throw ['x'];
+throw (new Error('x'));
+throw cond ? (new Error('x')) : (new TypeError('y'));

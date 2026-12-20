@@ -204,3 +204,12 @@ throw cond ? (new Error('a')) : ('text');
 throw cond ? new Error('a') : other ? new TypeError('b') : 'text';
 throw cond ? 'text' : mystery();
 throw cond ? first : second;
+
+
+
+throw cond ? 'a' : 1;
+throw (cond ? 'a' : 1);
+throw cond ? (new Plain('a')) : (2);
+throw (new Plain('x'));
+throw cond ? first : new Plain('b');
+throw cond ? new Plain('b') : first;

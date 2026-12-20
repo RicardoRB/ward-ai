@@ -64,3 +64,17 @@ while (api.connect) { break; }
 const guarded = api.connect && flag;
 const wrapped = !(api.name || api.connect);
 const checked = typeof api.connect === "function";
+if (!(flag && api.connect)) { log(4); }
+if (api.connect!) { log(5); }
+const nonNull = (api.connect!) === undefined;
+const leftUndefined = undefined === api.connect;
+const leftNull = null !== api.connect;
+const wrappedNull = api.connect != (null);
+const strictNull = api.connect !== null;
+const looseUndefined = api.connect != undefined;
+const castBoolean = Boolean((api.connect as unknown));
+const negated = Boolean(!api.connect);
+const either = Boolean(api.connect || flag);
+if (api.connect || flag) { log(7); }
+if (!!api.connect) { log(8); }
+const asNullish = (api.connect as unknown) == null;
