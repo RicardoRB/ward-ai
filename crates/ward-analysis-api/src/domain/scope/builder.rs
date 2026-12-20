@@ -14,6 +14,9 @@ struct Pending {
     span: Span,
     access: ReferenceAccess,
     scope: usize,
+    /// Whether the name is read where a type is expected, so a binding that is only a value
+    /// cannot be the one it names.
+    in_type: bool,
 }
 
 /// Opens and closes scopes, declares names and records references; [`ScopeBuilder::build`] then
@@ -203,6 +206,19 @@ impl ScopeBuilder {
             span,
             access,
             scope: id,
+            in_type: false,
+        });
+    }
+
+    /// Records a read of `name` in the current scope where a type is expected: a variable, a
+    /// parameter or a function of that name is a value and is passed over (#1324).
+    pub fn type_reference(&mut self, name: &str, span: Span) {
+        self.pending.push(Pending {
+            name: name.to_owned(),
+            span,
+            access: ReferenceAccess::Read,
+            scope: self.current(),
+            in_type: true,
         });
     }
 
@@ -228,7 +244,14 @@ impl ScopeBuilder {
 }
 
 fn resolved(resolver: &ScopeResolver<'_>, use_: &Pending) -> NameReference {
-    let found = resolver.resolve(&use_.name, use_.scope, use_.span.start_offset());
+    let offset = use_.span.start_offset();
+    // A name in a type position prefers a binding that can be a type; without one it is read as
+    // any other name, so a value of that name is still the one it resolves to.
+    let found = use_
+        .in_type
+        .then(|| resolver.resolve(&use_.name, use_.scope, offset, true))
+        .flatten()
+        .or_else(|| resolver.resolve(&use_.name, use_.scope, offset, false));
     NameReference {
         name: use_.name.clone(),
         span: use_.span,

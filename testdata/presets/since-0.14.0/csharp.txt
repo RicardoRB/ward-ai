@@ -160,6 +160,7 @@ ward:csharp/file-header-file-attribute-required
 ward:csharp/file-header-file-name-match
 ward:csharp/file-header-required
 ward:csharp/file-header-summary-required
+ward:csharp/file-length
 ward:csharp/file-name-first-type
 ward:csharp/file-program-directive-whitespace
 ward:csharp/file-program-shebang-missing
@@ -233,6 +234,7 @@ ward:csharp/member-could-be-static
 ward:csharp/member-kind-order
 ward:csharp/memory-manager-finalizer
 ward:csharp/method-complexity
+ward:csharp/method-length
 ward:csharp/method-should-be-event
 ward:csharp/method-should-be-property
 ward:csharp/missing-frame-protection
@@ -244,6 +246,7 @@ ward:csharp/mutable-static-field-visible
 ward:csharp/namespace-does-not-match-folder
 ward:csharp/nan-equality-comparison
 ward:csharp/negated-pattern-check
+ward:csharp/nesting-depth
 ward:csharp/non-generic-collection-type
 ward:csharp/non-generic-event-handler-delegate
 ward:csharp/non-serializable-field
@@ -262,6 +265,7 @@ ward:csharp/operator-overload-without-named-alternate
 ward:csharp/or-pattern-equality-chain
 ward:csharp/out-parameter
 ward:csharp/overridable-call-in-constructor
+ward:csharp/parameter-count
 ward:csharp/parameter-documentation-name-required
 ward:csharp/parameter-documentation-order
 ward:csharp/parameter-documentation-required
@@ -387,6 +391,7 @@ ward:csharp/throw-in-finally
 ward:csharp/tls-verification-disabled
 ward:csharp/token-validation-disabled
 ward:csharp/token-validator-always-true
+ward:csharp/too-many-methods
 ward:csharp/top-level-statements-preferred
 ward:csharp/tuple-element-name-pascal-case
 ward:csharp/tuple-element-names-required
