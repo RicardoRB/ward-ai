@@ -17,8 +17,8 @@ const NAME_PLACEHOLDER: &str = "%name%";
 
 impl Condition {
     pub(super) fn scope_text_ok(&self, visit: &Visit<'_>) -> bool {
-        (self.not_scope_text.is_empty() || !scope_matches(visit, &self.not_scope_text))
-            && (self.scope_text.is_empty() || scope_matches(visit, &self.scope_text))
+        (self.not_scope_text.is_empty() || !scope_matches(self, visit, &self.not_scope_text))
+            && (self.scope_text.is_empty() || scope_matches(self, visit, &self.scope_text))
             && self.scope_shape_ok(visit)
     }
 
@@ -29,7 +29,7 @@ impl Condition {
         if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(&visit.node.kind) {
             return true;
         }
-        let Some(scope) = scope_of(visit) else { return false };
+        let Some(scope) = scope_of(self, visit) else { return false };
         // A `$name` of the shape that matched the node keeps its value in the scope shapes.
         let bound = self
             .shapes
@@ -43,24 +43,20 @@ impl Condition {
 }
 
 /// The scope of the node: its nearest enclosing function, or the file.
-fn scope_of<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
+fn scope_of<'a>(condition: &Condition, visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
     let outermost = visit.ancestors.first()?;
-    Some(
-        visit
-            .ancestors
-            .iter()
-            .rev()
-            .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
-            .unwrap_or(outermost),
-    )
+    let is_scope = |kind: &str| {
+        if condition.scope_kinds.is_empty() { FUNCTIONS.contains(&kind) } else { condition.scope_kinds.contains(kind) }
+    };
+    Some(visit.ancestors.iter().rev().find(|a| is_scope(a.kind.as_str())).unwrap_or(outermost))
 }
 
 /// Whether the scope of the node, a function or the file, has text that fits `regex`.
-fn scope_matches(visit: &Visit<'_>, regex: &str) -> bool {
+fn scope_matches(condition: &Condition, visit: &Visit<'_>, regex: &str) -> bool {
     let Some(name) = first_name(&text(visit.node)) else {
         return false;
     };
-    let Some(scope) = scope_of(visit) else {
+    let Some(scope) = scope_of(condition, visit) else {
         return false;
     };
     let pattern = regex.replace(NAME_PLACEHOLDER, &format!("\\Q{name}\\E"));

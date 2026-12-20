@@ -25,6 +25,9 @@ pub struct Condition {
     pub not_scope_shapes: Vec<Shape>,
     /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
     pub scope_shape_for: BTreeSet<String>,
+    /// The kinds of node that form the scope of the scope shapes and scope texts; empty means the function kinds of
+    /// the other languages (`scope-kinds`).
+    pub scope_kinds: BTreeSet<String>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
     /// A pattern that no token of the node may match when it starts a line (`not-line-start-token`).
