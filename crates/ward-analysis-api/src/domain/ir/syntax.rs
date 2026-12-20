@@ -371,6 +371,24 @@ mod tests {
     }
 
     #[test]
+    fn children_read_write_compare_and_print_like_the_list_they_hold() {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        let list = vec![SyntaxNode::leaf("a", span), SyntaxNode::leaf("b", span)];
+        let mut children: Children = list.iter().cloned().collect();
+        assert_eq!(children.as_slice(), list.as_slice());
+        assert!(children == list && children != vec![SyntaxNode::leaf("a", span)]);
+        assert_eq!(format!("{children:?}"), format!("{list:?}"));
+        let shared = children.clone();
+        children[0].kind = "x".to_owned();
+        for node in &mut children {
+            node.kind.push('!');
+        }
+        children.extend([SyntaxNode::leaf("c", span)]);
+        assert_eq!(children.iter().map(|node| node.kind.as_str()).collect::<Vec<_>>(), ["x!", "b!", "c"]);
+        assert_eq!(shared, list, "a change copies a shared list and leaves the other holder as it was");
+    }
+
+    #[test]
     fn a_tree_far_deeper_than_the_stack_is_dropped_without_overflowing_it() {
         let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
         let mut deep = SyntaxNode::leaf("a", span);

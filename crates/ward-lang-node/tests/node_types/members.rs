@@ -223,3 +223,17 @@ const copy = failure;
     assert_eq!(field_names(&members.fields), ["code"]);
     assert_eq!(members.ancestors.iter().map(|ancestor| ancestor.name.as_str()).collect::<Vec<_>>(), ["Failure", "Error"]);
 }
+
+#[test]
+fn a_constructor_parameter_with_an_access_modifier_is_a_field_of_the_class() {
+    let unit = "class Account { constructor(public owner: string, private balance: number, plain: boolean) {} }
+declare const account: Account;
+const copy = account;
+const who = account.owner;
+";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "account.owner"), STRING);
+    let facts = p.answer(UNIT, &["account"]);
+    let members = facts.members_of(&span(unit, "account")).unwrap();
+    assert_eq!(field_names(&members.fields), ["owner", "balance"]);
+}

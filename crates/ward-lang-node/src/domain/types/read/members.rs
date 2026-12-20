@@ -193,3 +193,42 @@ fn property_signature(node: &SyntaxNode, sink: &mut MemberSink) {
     let name = unquote(&text_of(child(node, PROPERTY_NAME)));
     sink.add(Member::new(name, sigs::annotated(child(node, TYPE_ANNOTATION)), Vec::new(), flags, Vec::new()));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::Span;
+
+    fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind, span) }
+    }
+
+    fn token(kind: &str, text: &str) -> SyntaxNode {
+        let mut leaf = node(kind, Vec::new());
+        leaf.fields.insert("text".to_owned(), text.to_owned());
+        leaf
+    }
+
+    fn flags_of(modifier: &str) -> Vec<u32> {
+        let argument = node("formalParameterArg", vec![node("accessibilityModifier", vec![token("token", modifier)]), node("assignable", vec![token("identifier", "field")])]);
+        let mut sink = MemberSink::default();
+        parameter_property(&argument, &mut sink);
+        sink.members.iter().map(|member| member.flags).collect()
+    }
+
+    #[test]
+    fn a_public_parameter_property_is_visible_and_a_private_or_protected_one_is_hidden() {
+        assert_eq!(flags_of("public"), [0]);
+        assert_eq!(flags_of("private"), [Member::HIDDEN]);
+        assert_eq!(flags_of("protected"), [Member::HIDDEN]);
+    }
+
+    #[test]
+    fn a_parameter_without_an_access_modifier_is_no_member() {
+        let argument = node("formalParameterArg", vec![node("assignable", vec![token("identifier", "plain")])]);
+        let mut sink = MemberSink::default();
+        parameter_property(&argument, &mut sink);
+        assert!(sink.members.is_empty());
+    }
+}
