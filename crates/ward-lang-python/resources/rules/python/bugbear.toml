@@ -54,9 +54,12 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["parameters"]
+kinds = ["test"]
 shape = [
-  "(parameters '(' (typedargslist .. '=' (atom '['|'{' ..) ..) ..)",
+  "(test (atom '['|'{' ..))",
+]
+parent-shape = [
+  "(typedargslist ..)",
 ]
 message = "mutable default argument is shared between calls; default to None"
 '''
@@ -303,7 +306,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["dictorsetmaker>comp_for"]
 shape = [
-  "(dictorsetmaker STRING|NUMBER|'True'|'False'|'None' ':' ..)",
+  "(dictorsetmaker NUMBER|'True'|'False'|'None' ':' ..)",
+  "(dictorsetmaker STRING/^[rRuUbB]{0,2}[\"']/ ':' ..)",
+  "(dictorsetmaker STRING/^(?i:f|rf|fr)[\"'][^{}]*$/ ':' ..)",
 ]
 message = "dict comprehension with a constant key repeats one key; use a literal value or a loop"
 '''

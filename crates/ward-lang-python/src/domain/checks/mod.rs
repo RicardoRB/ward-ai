@@ -17,6 +17,7 @@ mod arithmetic_shapes;
 mod boolean_expressions;
 mod comparisons;
 mod duplicate_names;
+mod eager_key_lambdas;
 mod function_definitions;
 mod if_branches;
 mod loops_and_generators;
