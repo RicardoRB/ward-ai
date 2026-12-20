@@ -94,6 +94,10 @@ fn lock_file(project: &Project) -> PathBuf {
     })
 }
 
+fn cannot_edit(file: &Path, reason: &str) -> String {
+    format!("Ward cannot edit {}: {reason}. Fix the file, then run init again.", file.display())
+}
+
 fn read(file: &Path) -> Option<String> {
     fs::read_to_string(file).ok()
 }
@@ -234,7 +238,7 @@ impl ToolchainSetup for NodeSetup {
         let file = project.root.join(PACKAGE_JSON);
         let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
         let entries: Vec<(String, String)> = missing.iter().map(|tool| (tool.name.clone(), json_edit::quoted(&tool.version))).collect();
-        let edited = json_edit::add_members(&original, "devDependencies", &entries)?;
+        let edited = json_edit::add_members(&original, "devDependencies", &entries).map_err(|error| cannot_edit(&file, &error))?;
         let mut restore = vec![(file.clone(), Some(original))];
         let member = project.task_runner == TaskRunner::TurboMember;
         if !member {
@@ -321,12 +325,12 @@ impl ToolchainSetup for NodeSetup {
                 let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
                 let mut edited = original.clone();
                 for (name, command) in &member.scripts {
-                    let current = json_edit::string_text(&edited, "scripts", name)?;
+                    let current = json_edit::string_text(&edited, "scripts", name).map_err(|error| cannot_edit(&file, &error))?;
                     if current.is_some() && !replace {
                         kept.push(format!("{} keeps its {name} script", member.name));
                         continue;
                     }
-                    edited = json_edit::with_script(&edited, name, command)?;
+                    edited = json_edit::with_script(&edited, name, command).map_err(|error| cannot_edit(&file, &error))?;
                 }
                 if edited != original {
                     restore.push((file.clone(), Some(original)));
@@ -335,10 +339,10 @@ impl ToolchainSetup for NodeSetup {
             }
             let file = root.root.join(TURBO_JSON);
             let original = read(&file).ok_or_else(|| format!("Ward cannot write turbo.json: {} does not exist.", file.display()))?;
-            let defined = json_edit::names(&original, "tasks")?;
+            let defined = json_edit::names(&original, "tasks").map_err(|error| cannot_edit(&file, &error))?;
             let entries: Vec<(String, String)> = tasks.iter().filter(|task| !defined.contains(task)).map(|task| (task.clone(), task_definition(task, defined.iter().any(|name| name == "build")))).collect();
             if !entries.is_empty() {
-                let edited = json_edit::add_members(&original, "tasks", &entries)?;
+                let edited = json_edit::add_members(&original, "tasks", &entries).map_err(|error| cannot_edit(&file, &error))?;
                 restore.push((file.clone(), Some(original)));
                 fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
             }

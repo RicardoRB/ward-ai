@@ -493,6 +493,36 @@ fn a_failed_npm_install_restores_package_json() {
     assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
 }
 
+#[test]
+fn a_package_json_written_on_one_line_is_edited_in_place_and_a_second_init_changes_nothing() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\"name\":\"app\",\"private\":true,\"devDependencies\":{\"typescript\":\"5.6.3\"}}");
+    repository.write("tsconfig.json", "{}\n");
+    repository.write("src/a.ts", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 0\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    let edited = repository.read("package.json").expect("package.json");
+    assert!(edited.starts_with("{\"name\":\"app\",\"private\":true,\"devDependencies\":{\"typescript\":\"5.6.3\",\"vitest\":\"4.0.18\""), "{edited}");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert_eq!(repository.read("package.json"), Some(edited));
+}
+
+#[test]
+fn an_invalid_package_json_stops_init_with_the_file_and_the_error_position() {
+    let repository = Repository::empty();
+    let manifest = "{\"name\":\"app\",,}";
+    repository.write("package.json", manifest);
+    repository.write("src/a.js", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 0\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert!(err.contains("package.json: it is not valid JSON: key must be a string at line 1 column 15"), "{err}");
+    assert_eq!(code, Some(2));
+    assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
+    assert!(repository.read("ward.toml").is_none());
+}
+
 fn fixture_dir(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures").join(name)
 }
