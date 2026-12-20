@@ -461,3 +461,29 @@ export function readRequested(req) {
   }
   return fs.readFileSync(file);
 }
+
+// A base without a trailing separator also admits the folder next to it: '/srv/public' accepts
+// '/srv/public-private/keys'.
+export function prefixWithoutSeparator(req, res) {
+  const target = path.resolve('public', req.path);
+  if (!target.startsWith(path.resolve('public'))) {
+    return res.status(403).end();
+  }
+  return fs.readFileSync(target);
+}
+
+export function literalPrefixWithoutSeparator(req) {
+  const target = path.join('public', req.query.name);
+  if (!target.startsWith('public')) {
+    throw new Error('outside the folder');
+  }
+  return fs.readFileSync(target);
+}
+
+export function insidePrefixWithoutSeparator(req) {
+  const target = path.resolve('public', req.query.name);
+  if (target.startsWith(path.resolve('public'))) {
+    return fs.readFileSync(target);
+  }
+  return undefined;
+}

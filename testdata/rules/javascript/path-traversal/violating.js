@@ -320,3 +320,12 @@ export function readRequested(req) {
   }
   return fs.readFileSync(file);
 }
+
+// A base without a trailing separator also admits the folder next to it.
+export function prefixWithoutSeparator(req) {
+  const target = path.resolve('public', req.query.name);
+  if (!target.startsWith(path.resolve('public'))) {
+    throw new Error('outside the folder');
+  }
+  return fs.readFileSync(target);
+}

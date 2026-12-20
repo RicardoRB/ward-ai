@@ -21,7 +21,7 @@ export function destructuredUnused({ params }: Request, res) {
 // A path that was resolved and then checked against a base is inside it.
 export function contained(req, res) {
   const target = path.resolve('public', req.path);
-  if (!target.startsWith(path.resolve('public')) || target.endsWith('.env')) {
+  if (!target.startsWith(path.resolve('public') + path.sep) || target.endsWith('.env')) {
     return res.status(403).end();
   }
   return fs.readFileSync(target);
@@ -29,7 +29,7 @@ export function contained(req, res) {
 
 export function containedThrow(req) {
   const target = path.join('public', req.query.name);
-  if (!target.startsWith('public')) {
+  if (!target.startsWith('public/')) {
     throw new Error('outside the folder');
   }
   return fs.readFileSync(target);
@@ -37,7 +37,7 @@ export function containedThrow(req) {
 
 export function containedInside(req) {
   const target = path.resolve('public', req.query.name);
-  if (target.startsWith(path.resolve('public'))) {
+  if (target.startsWith(`${path.resolve('public')}/`)) {
     return fs.readFileSync(target);
   }
   return undefined;
