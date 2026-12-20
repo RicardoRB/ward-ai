@@ -8,6 +8,8 @@ use fancy_regex::Regex;
 use serde::Deserialize;
 
 /// How many matches per text the Java side records.
+/// How many characters of a text a difference shows.
+const EXCERPT_CHARS: usize = 120;
 const MAX_MATCHES: usize = 100;
 
 /// How many text sets the dump holds.
@@ -94,7 +96,7 @@ fn first_difference(regex: &Regex, anchored: Option<&Regex>, texts: &[&Text]) ->
         let (spans, full) = rust_matches(regex, anchored, &text.t);
         let expected: Vec<(usize, usize)> = text.find.iter().map(|s| (s[0], s[1])).collect();
         if !same_spans(&spans, &expected) || full != text.full {
-            let shown: String = text.t.chars().take(120).collect();
+            let shown: String = text.t.chars().take(EXCERPT_CHARS).collect();
             return Some(format!(
                 "text {shown:?}: java {expected:?} full={} rust {spans:?} full={full}",
                 text.full
