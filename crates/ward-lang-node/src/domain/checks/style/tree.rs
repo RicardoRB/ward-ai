@@ -87,8 +87,8 @@ mod tests {
             start + value.len(),
         )
         .expect("span");
-        let mut node = SyntaxNode::leaf(kind, span);
-        node.fields.insert("text".to_owned(), value.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), span);
+        node.fields.insert("text", value.to_owned());
         node
     }
 

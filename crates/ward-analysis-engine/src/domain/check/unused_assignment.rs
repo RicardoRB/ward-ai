@@ -210,7 +210,7 @@ mod tests {
         Span::new(1, start + 1, 1, end, start, end).expect("span")
     }
 
-    fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
+    fn node(kind: &'static str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
         let mut node = SyntaxNode::leaf(kind, span);
         children.into_iter().for_each(|child| node.children.push(child));
         node

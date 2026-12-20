@@ -33,6 +33,9 @@ impl Lowering {
             self.statements(blocks[else_index + usize::from(has_else)]);
         }
         self.flow.tries().pop_try();
+        if let Some(name) = self.relative_to_proof(blocks[0], &blocks[FIRST_HANDLER..else_index]) {
+            self.clean(&name, node.span);
+        }
     }
 
     pub(super) fn with_statement(&mut self, node: &SyntaxNode) {

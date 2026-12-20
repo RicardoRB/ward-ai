@@ -71,3 +71,106 @@ fn a_nul_byte_does_not_stop_the_parse() {
     let parsed = PythonFrontend.parse(&unit("x = '\0'\ny = 2\n"));
     assert!(parsed.diagnostics.is_empty());
 }
+
+fn find(text: &str, kind: &str) -> Vec<SyntaxNode> {
+    let parsed = PythonFrontend.parse(&unit(text));
+    assert!(parsed.diagnostics.is_empty(), "{text}");
+    let mut found = Vec::new();
+    nodes_of(&parsed.tree, kind, &mut found);
+    found
+}
+
+fn nodes_of(node: &SyntaxNode, kind: &str, out: &mut Vec<SyntaxNode>) {
+    if node.kind == kind {
+        out.push(node.clone());
+    }
+    for child in &node.children {
+        nodes_of(child, kind, out);
+    }
+}
+
+fn names_of(node: &SyntaxNode) -> Vec<String> {
+    let mut found = Vec::new();
+    nodes_of(node, "NAME", &mut found);
+    found.iter().map(|n| n.fields["text"].clone()).collect()
+}
+
+fn with_shape(text: &str) -> (Vec<String>, Vec<Vec<String>>) {
+    let with = find(text, "with_stmt").remove(0);
+    let direct = with.children.iter().map(|c| c.kind.to_string()).collect();
+    let items = with
+        .children
+        .iter()
+        .filter(|c| c.kind == "with_item")
+        .map(names_of)
+        .collect();
+    (direct, items)
+}
+
+fn owned(words: &[&str]) -> Vec<String> {
+    words.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn a_parenthesized_with_of_one_as_item_has_its_with_item() {
+    let (direct, items) = with_shape("with (socket.socket() as probe):\n    pass\n");
+    assert_eq!(direct, owned(&["'with'", "'('", "with_item", "')'", "':'", "block"]));
+    assert_eq!(items, [owned(&["socket", "socket", "probe"])]);
+}
+
+#[test]
+fn a_parenthesized_with_of_one_as_item_and_a_trailing_comma_has_its_with_item() {
+    let (direct, items) = with_shape("with (a() as x,):\n    pass\n");
+    assert_eq!(
+        direct,
+        owned(&["'with'", "'('", "with_item", "','", "')'", "':'", "block"])
+    );
+    assert_eq!(items, [owned(&["a", "x"])]);
+}
+
+#[test]
+fn a_parenthesized_with_of_several_items_has_one_with_item_each() {
+    let (direct, items) = with_shape("with (a() as x, b() as y, c()):\n    pass\n");
+    assert_eq!(
+        items,
+        [owned(&["a", "x"]), owned(&["b", "y"]), owned(&["c"])]
+    );
+    assert_eq!(direct.iter().filter(|k| *k == "with_item").count(), 3);
+}
+
+#[test]
+fn a_parenthesized_expression_as_the_context_manager_is_still_one_value() {
+    let (direct, items) = with_shape("with (a) as b, c:\n    pass\n");
+    assert_eq!(
+        direct,
+        owned(&["'with'", "with_item", "','", "with_item", "':'", "block"])
+    );
+    assert_eq!(items, [owned(&["a", "b"]), owned(&["c"])]);
+}
+
+#[test]
+fn an_f_string_with_prefixed_nested_and_triple_quoted_literals_is_one_string_token() {
+    let shapes = [
+        "f\"={x.rstrip(b'=').decode()}\"",
+        "f'{x.rstrip(rb\"=\")}{y.strip(r\"x\")}'",
+        "f\"{n / 1_000_000:.1f}M\"",
+        "f\"{str(f'{key}={value}')}\"",
+        "f\"{f\"{a}\" + b}\"",
+        "f\"\"\"<div>{\"\".join(f'''<span class=\"{c}\">{t}</span>''' for c, t in rows)}</div>\"\"\"",
+    ];
+    for shape in shapes {
+        let strings: Vec<String> = find(&format!("v = {shape}\n"), "STRING")
+            .iter()
+            .map(|n| n.fields["text"].clone())
+            .collect();
+        assert_eq!(strings, [shape]);
+    }
+}
+
+#[test]
+fn a_name_that_starts_with_await_is_a_name_and_an_await_is_a_keyword_token() {
+    let plain = find("def f(call):\n    return call.await_args or awaitable\n", "'await'");
+    assert!(plain.is_empty());
+    let keyword = find("async def f(x):\n    return await x\n", "'await'");
+    assert_eq!(keyword.len(), 1);
+}

@@ -1,6 +1,7 @@
 //! Exception statements, `field` calls, match patterns, conditions on functions, pointless
 //! strings and first arguments.
-use super::helpers::{defined_name, exempt_decorator, of_kinds};
+use super::helpers::{decorator_names_near, defined_name, exempt_decorator, of_kinds};
+use crate::domain::summary::origins::Origins;
 use super::shapes::statements;
 use super::support::{Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -301,6 +302,34 @@ fn first_name(parameters: &str) -> Option<String> {
         .map(|name| name.text(1).to_owned())
 }
 
+// SQLAlchemy reads a `declared_attr` method as a method of the class, so its first parameter is
+// the class: https://docs.sqlalchemy.org/en/20/orm/mixins.html
+const DECLARED_ATTR: [&str; 4] = [
+    "sqlalchemy.orm.declared_attr",
+    "sqlalchemy.orm.decl_api.declared_attr",
+    "sqlalchemy.ext.declarative.declared_attr",
+    "sqlalchemy.ext.declarative.api.declared_attr",
+];
+const DECLARED_ATTR_FORMS: [&str; 2] = ["directive", "cascading"];
+
+/// Whether a decorator of the function with these ancestors is SQLAlchemy's `declared_attr`, or
+/// its `directive` or `cascading` form, however the file imports it.
+fn declared_attr(ancestors: &[&SyntaxNode], origins: &Origins) -> bool {
+    decorator_names_near(ancestors).iter().any(|written| {
+        let resolved = origins.resolve(written);
+        let base = resolved.rsplit_once('.').filter(|(_, form)| DECLARED_ATTR_FORMS.contains(form));
+        DECLARED_ATTR.contains(&base.map_or(resolved.as_str(), |(base, _)| base))
+    })
+}
+
+fn first_parameter(function: &SyntaxNode) -> Option<String> {
+    function
+        .children
+        .iter()
+        .find(|c| c.kind == "parameters")
+        .and_then(|p| first_name(&text(p)))
+}
+
 fn wrong_first(function: &SyntaxNode) -> bool {
     let name = defined_name(function).unwrap_or_default();
     if name.is_empty()
@@ -311,12 +340,12 @@ fn wrong_first(function: &SyntaxNode) -> bool {
     {
         return false;
     }
-    function
-        .children
-        .iter()
-        .find(|c| c.kind == "parameters")
-        .and_then(|p| first_name(&text(p)))
-        .is_some_and(|first| first != "self")
+    first_parameter(function).is_some_and(|first| first != "self")
+}
+
+/// A `declared_attr` method whose first parameter is not `cls`.
+fn wrong_declared_first(function: &SyntaxNode) -> bool {
+    first_parameter(function).is_some_and(|first| first != "cls")
 }
 
 fn judged(ancestors: &[&SyntaxNode]) -> bool {
@@ -330,12 +359,16 @@ fn judged(ancestors: &[&SyntaxNode]) -> bool {
         && !exempt_decorator(ancestors)
 }
 
-/// A method whose first parameter is not `self`.
+/// A method whose first parameter is not `self`, or not `cls` for a `declared_attr` method.
 #[must_use]
 pub fn first_argument(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let origins = Origins::of(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
-        .filter(|v| judged(&v.ancestors) && wrong_first(v.node))
+        .filter(|v| {
+            judged(&v.ancestors)
+                && if declared_attr(&v.ancestors, &origins) { wrong_declared_first(v.node) } else { wrong_first(v.node) }
+        })
         .map(|v| Hit::at(v.node.span))
         .collect()
 }

@@ -144,3 +144,61 @@ fn a_file_of_a_library_that_reads_annotations_while_running_is_left_alone() {
     ];
     assert_eq!(project_lines("typing-only-third-party-import", &sources), Vec::<String>::new());
 }
+
+#[test]
+fn a_test_case_class_is_not_unused_even_when_its_base_is_declared_in_another_file() {
+    let sources = [
+        ("tests/base.py", "import unittest\n\n\nclass BaseTests(unittest.TestCase):\n    pass\n"),
+        ("tests/cases.py", "from tests.base import BaseTests\n\n\nclass ParserTests(BaseTests):\n    pass\n\n\nclass Helper:\n    pass\n"),
+    ];
+    assert_eq!(
+        symbol_certainties("unused-class", &sources, &[])
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect::<Vec<_>>(),
+        vec!["tests/cases.py:8".to_owned()]
+    );
+}
+
+#[test]
+fn an_attribute_of_an_object_from_a_module_of_the_project_is_still_reported() {
+    use ward_analysis_api::domain::ir::Certainty;
+    let sources = [
+        ("app/__init__.py", "class Settings:\n    pass\n\n\nsettings = Settings()\n"),
+        ("app/boot.py", "from app import settings\nfrom flask import Flask\n\nsettings.debug_mode = True\napplication = Flask(__name__)\napplication.url_map = None\n"),
+    ];
+    assert_eq!(
+        symbol_certainties("unused-attribute", &sources, &[]),
+        vec![("app/boot.py:4".to_owned(), Certainty::Low)]
+    );
+}
+
+fn asserts(count: usize) -> String {
+    let mut source = String::from("def check():\n");
+    for index in 0..count {
+        source.push_str(&format!("    assert {index} == {index}\n"));
+    }
+    source
+}
+
+fn fastest(source: &str, rounds: usize) -> std::time::Duration {
+    (0..rounds)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            assert!(!lines("assert", source).is_empty());
+            start.elapsed()
+        })
+        .min()
+        .expect("one round")
+}
+
+/// A file with thousands of `assert` statements took 30 s (#1325): the rule's `not-root-shape`
+/// scanned the whole tree again for each statement. Four times the statements must cost about four
+/// times as much (a quadratic rule costs sixteen times), with room for a noisy machine.
+#[test]
+fn the_assert_rule_takes_time_in_proportion_to_the_statements() {
+    let (small, large) = (asserts(1_000), asserts(4_000));
+    assert_eq!(lines("assert", &large).len(), 4_000);
+    let (short, long) = (fastest(&small, 3), fastest(&large, 3));
+    assert!(long < short * 10, "1000 asserts took {short:?} and 4000 took {long:?}");
+}

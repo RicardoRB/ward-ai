@@ -54,7 +54,7 @@ checkstyle = ["OuterTypeNumber"]
 
 [[rule]]
 name = "parameter-number"
-ids = { java = "ward:java/parameter-count", kotlin = "ward:kotlin/parameter-count", typescript = "ward:typescript/parameter-count", javascript = "ward:javascript/parameter-count", python = "ward:python/parameter-count", swift = "ward:swift/parameter-count" }
+ids = { java = "ward:java/parameter-count", csharp = "ward:csharp/parameter-count", kotlin = "ward:kotlin/parameter-count", typescript = "ward:typescript/parameter-count", javascript = "ward:javascript/parameter-count", python = "ward:python/parameter-count", swift = "ward:swift/parameter-count" }
 detekt = ["LongParameterList"]
 checkstyle = ["ParameterNumber"]
 eslint = ["max-params"]

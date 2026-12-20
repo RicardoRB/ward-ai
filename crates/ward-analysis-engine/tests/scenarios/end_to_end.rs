@@ -36,7 +36,7 @@ fn parse_line(line: &str, chars: &[char], starts: &[usize]) -> (usize, SyntaxNod
         (starts[el - 1] + ec).min(chars.len()),
     );
     let span = Span::new(sl, sc, el, ec, start, end.max(start)).expect("span");
-    let mut node = SyntaxNode::leaf(kind, span);
+    let mut node = SyntaxNode::leaf(kind.to_owned(), span);
     node.fields.insert(
         "text".to_owned(),
         chars[start..end.max(start)].iter().collect(),

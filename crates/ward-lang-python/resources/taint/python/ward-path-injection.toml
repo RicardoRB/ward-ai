@@ -142,3 +142,9 @@ receiver = "io"
 kind = "call"
 name = "StringIO"
 receiver = "io"
+
+# A value that a full match of a pattern with no separator, dot or backslash validated is one
+# plain name: it cannot leave the folder it is joined to.
+[[sanitizers]]
+kind = "validated"
+name = "charset-match"

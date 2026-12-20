@@ -18,6 +18,18 @@ const ENTRY_FUNCTION: &str = "main";
 // An attribute stored on an object other than self or cls: its class, and so whether a library
 // reads it, is unknown without types, so the finding has low certainty.
 const FOREIGN_ATTRIBUTE: &str = "foreign";
+// An attribute stored on an object that an absolute import supplies, with the module after the
+// prefix, and the bases of a class with their dotted names after theirs: the Python summary
+// writes both.
+const IMPORTED_ATTRIBUTE: &str = "imported:";
+const CLASS_BASES: &str = "bases:";
+// The classes that a test runner finds by deriving from them.
+const TEST_CASE_ROOTS: [&str; 4] = [
+    "unittest.TestCase",
+    "unittest.case.TestCase",
+    "unittest.IsolatedAsyncioTestCase",
+    "unittest.async_case.IsolatedAsyncioTestCase",
+];
 // Django calls clean_<field> of a form by name.
 const FORM_CLEANER: &str = "clean_";
 const TEMPLATE_SUFFIXES: [&str; 5] = [".html", ".jinja", ".jinja2", ".j2", ".txt"];
@@ -73,6 +85,8 @@ struct Names {
     used: BTreeSet<String>,
     assigned: BTreeSet<String>,
     conformance: BTreeSet<String>,
+    test_cases: BTreeSet<String>,
+    modules: BTreeSet<String>,
 }
 
 /// The findings of the unused-definition `rules` over `summaries`; the words of the template files
@@ -95,7 +109,13 @@ pub(super) fn findings(
         .iter()
         .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX).map(str::to_owned))
         .collect();
-    let names = Names { used, assigned, conformance };
+    let names = Names {
+        used,
+        assigned,
+        conformance,
+        test_cases: test_cases(summaries),
+        modules: project_modules(summaries),
+    };
     rules
         .iter()
         .flat_map(|rule| rule_findings(rule, summaries, &names))
@@ -117,7 +137,11 @@ fn rule_findings(
             summary
                 .declared
                 .iter()
-                .filter(|symbol| symbol.kind == kind && reports(mode, &symbol.name, names) && !exempt(strategy, symbol))
+                .filter(|symbol| {
+                    symbol.kind == kind
+                        && reports(mode, &symbol.name, names)
+                        && !exempt(strategy, symbol, names)
+                })
                 .filter_map(|symbol| {
                     let uncertain = matches!(strategy, Strategy::Python) && in_test_folder(&summary.path);
                     finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name), uncertain)
@@ -150,8 +174,67 @@ fn scans(strategy: Strategy, path: &str) -> bool {
     }
 }
 
-fn exempt(strategy: Strategy, symbol: &Symbol) -> bool {
-    matches!(strategy, Strategy::Python) && exempt_python(symbol)
+fn exempt(strategy: Strategy, symbol: &Symbol, names: &Names) -> bool {
+    matches!(strategy, Strategy::Python) && (exempt_python(symbol) || found_elsewhere(symbol, names))
+}
+
+/// Whether something outside the project reads `symbol`: a test runner finds a class that derives
+/// from a test case class, and a library reads the attribute of an object it supplied.
+fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
+    match symbol.kind.as_str() {
+        "class" => names.test_cases.contains(&symbol.name),
+        "attribute" => symbol
+            .detail
+            .strip_prefix(IMPORTED_ATTRIBUTE)
+            .is_some_and(|module| !names.modules.contains(module)),
+        _ => false,
+    }
+}
+
+/// The names of the classes that derive from a test case class of the standard library, directly
+/// or through another class of the project, found by the name of each base.
+fn test_cases(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
+    let classes: Vec<(&str, Vec<&str>)> = summaries
+        .values()
+        .flat_map(|summary| summary.declared.iter())
+        .filter(|symbol| symbol.kind == "class")
+        .filter_map(|symbol| {
+            let bases = symbol.detail.strip_prefix(CLASS_BASES)?;
+            Some((symbol.name.as_str(), bases.split(',').collect()))
+        })
+        .collect();
+    let mut cases = BTreeSet::new();
+    loop {
+        let before = cases.len();
+        for (name, bases) in &classes {
+            if bases.iter().any(|base| derives(base, &cases)) {
+                cases.insert((*name).to_owned());
+            }
+        }
+        if cases.len() == before {
+            return cases;
+        }
+    }
+}
+
+fn derives(base: &str, cases: &BTreeSet<String>) -> bool {
+    TEST_CASE_ROOTS.contains(&base) || cases.contains(base.rsplit('.').next().unwrap_or(base))
+}
+
+/// The top-level names of the modules and packages that the project's own Python files make: the
+/// first folder of a path, or the file's name without its suffix at the root; any folder of the
+/// path counts, since a scan may start above the source root.
+fn project_modules(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
+    summaries
+        .keys()
+        .filter(|path| path.ends_with(PYTHON_SUFFIX))
+        .flat_map(|path| {
+            path.trim_end_matches(PYTHON_SUFFIX)
+                .split('/')
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// Whether the Python rules scan the file at `path`.
@@ -196,7 +279,8 @@ fn finding(
     };
     let position = (symbol.span.start_line(), symbol.span.start_column());
     let found = AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()?;
-    Some(if uncertain || symbol.detail == FOREIGN_ATTRIBUTE { found.with_certainty(Certainty::Low) } else { found })
+    let unknown_class = symbol.detail == FOREIGN_ATTRIBUTE || symbol.detail.starts_with(IMPORTED_ATTRIBUTE);
+    Some(if uncertain || unknown_class { found.with_certainty(Certainty::Low) } else { found })
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of

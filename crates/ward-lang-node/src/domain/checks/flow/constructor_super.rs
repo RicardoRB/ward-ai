@@ -50,7 +50,7 @@ fn derived_constructors<'t>(
 
 /// The key a node keeps in an insertion-ordered set: equal nodes have equal spans and kinds.
 fn key(node: &SyntaxNode) -> (Span, String) {
-    (node.span, node.kind.clone())
+    (node.span, node.kind.to_string())
 }
 
 /// Adds `node` to `out` unless an equal node is already there.

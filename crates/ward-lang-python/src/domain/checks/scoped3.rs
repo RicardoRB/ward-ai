@@ -49,7 +49,22 @@ fn reads_name(node: &SyntaxNode, name: &str) -> bool {
         let token = text(node);
         return token == name || formats(&token, name);
     }
-    node.children.iter().any(|child| reads_name(child, name))
+    let skipped = attribute_or_keyword_len(node);
+    node.children
+        .iter()
+        .skip(skipped)
+        .any(|child| reads_name(child, name))
+}
+
+/// How many leading children of `node` name no variable: the attribute of a `.name` trailer
+/// (`root.path`) or the keyword of an argument (`key=value`).
+fn attribute_or_keyword_len(node: &SyntaxNode) -> usize {
+    let second_is = |word: &str| node.children.get(1).is_some_and(|c| text(c) == word);
+    match node.kind.as_str() {
+        "trailer" if node.children.first().is_some_and(|c| text(c) == ".") => 2,
+        "argument" if second_is("=") => 2,
+        _ => 0,
+    }
 }
 
 fn loop_body(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -301,8 +316,19 @@ fn submodule(previous: &Binding, current: &Binding) -> bool {
             .is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
 }
 
-/// A `typing.overload` stub is completed by the next definition of its name.
-fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
+/// `import pkg` after `import pkg.sub`: the second import adds nothing, and `reimported` reports it
+/// as the duplicate, so it is not also a redefinition.
+fn plain_import_after_submodule(previous: &Binding, current: &Binding) -> bool {
+    previous.kind == BindingKind::Import
+        && current.kind == BindingKind::Import
+        && previous.name == current.name
+        && previous.origin.as_ref().is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
+        && current.origin.as_ref().is_some_and(|origin| origin.specifier == current.name)
+}
+
+/// A decorated function may be kept by its decorator (`@overload` stubs, `@bindings.add(..)`
+/// registrations), so the next definition of its name does not replace an unused one.
+fn decorated_function(previous: &Binding, root: &SyntaxNode) -> bool {
     if previous.kind != BindingKind::Function {
         return false;
     }
@@ -320,11 +346,7 @@ fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
                     tokens.len() > 1 && tokens[1].span.start_offset() == start
                 })
         })
-        .any(|visit| {
-            decorator_names(visit.node)
-                .iter()
-                .any(|name| name.rsplit('.').next() == Some("overload"))
-        })
+        .any(|visit| !decorator_names(visit.node).is_empty())
 }
 
 fn used_between(view: &ScopeView, previous: &Binding, current: &Binding) -> bool {
@@ -351,9 +373,11 @@ pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
             else {
                 continue;
             };
-            if !submodule(previous, current)
+            if current.name != "_"
+                && !submodule(previous, current)
+                && !plain_import_after_submodule(previous, current)
                 && !exclusive(root, &previous.declaration, &current.declaration)
-                && !overload_stub(previous, root)
+                && !decorated_function(previous, root)
                 && !used_between(view, previous, current)
             {
                 found.push(Hit::with(current.declaration, current.name.clone()));

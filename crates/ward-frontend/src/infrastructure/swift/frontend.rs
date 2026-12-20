@@ -8,7 +8,7 @@ use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::Grammar;
 use crate::infrastructure::source::{Shaped, Tok, counted, span_between, token_span};
 use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
+    AnalysisFinding, AnalysisSeverity, FindingDetail, KindNames, SourceUnit, Span, SyntaxNode,
 };
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
@@ -128,7 +128,7 @@ fn parse_text(text: &str, max_nodes: u64) -> Result<Shaped, Rejected> {
     match parser.parse() {
         Ok(root) if over(&root, max_nodes) => Ok((None, max_nodes.saturating_add(1))),
         Ok(root) => {
-            let tree = Mapper { grammar, stream: &stream, next: 0 }.rule(&root);
+            let tree = Mapper { grammar, stream: &stream, next: 0, kinds: KindNames::default() }.rule(&root);
             let nodes = tree.node_count();
             Ok((Some(tree), nodes))
         }
@@ -169,7 +169,7 @@ fn tok(token: &Token) -> Tok {
     let start = i64::try_from(token.start).unwrap_or(0);
     let eof = token.kind == "EOF";
     Tok {
-        kind: token.kind.clone(),
+        kind: token.kind.clone().into(),
         line: token.line,
         col: token.column,
         start,
@@ -183,6 +183,8 @@ struct Mapper<'s> {
     stream: &'s Stream,
     /// The next token of the whole stream whose comment is not placed yet.
     next: usize,
+    /// The kinds of this tree, each name made once for all its nodes.
+    kinds: KindNames,
 }
 
 impl Mapper<'_> {
@@ -200,7 +202,7 @@ impl Mapper<'_> {
             });
         }
         SyntaxNode {
-            kind: self.grammar.rules[node.rule].kind.clone(),
+            kind: self.kinds.kind(&self.grammar.rules[node.rule].kind),
             span: self.span(node),
             fields: ward_analysis_api::domain::ir::Fields::default(),
             children: children.into(),
@@ -216,10 +218,10 @@ impl Mapper<'_> {
         span_between(&start, &stop)
     }
 
-    fn token(&self, p: usize) -> SyntaxNode {
+    fn token(&mut self, p: usize) -> SyntaxNode {
         let token = self.stream.lt(p, 1);
-        let mut node = SyntaxNode::leaf(token.kind.clone(), token_span(&tok(token)));
-        node.fields.insert("text".into(), token.text.clone());
+        let mut node = SyntaxNode::leaf(self.kinds.kind(&token.kind), token_span(&tok(token)));
+        node.fields.insert("text", token.text.clone());
         node
     }
 
@@ -255,7 +257,7 @@ fn comment(token: &Token) -> SyntaxNode {
     )
     .unwrap_or(Span::NOWHERE);
     let mut node = SyntaxNode::leaf("comment", span);
-    node.fields.insert("text".into(), text.clone());
+    node.fields.insert("text", text.clone());
     node
 }
 

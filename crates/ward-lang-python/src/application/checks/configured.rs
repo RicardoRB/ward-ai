@@ -127,6 +127,7 @@ fn ancestor_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         .string("text")?
         .map(|source| JavaRegex::new(&source).map_err(|e| BodyError::Invalid(e.to_string())))
         .transpose()?;
+    let first_token = body.string("first-token")?;
     let boundary = c::Boundary {
         allowed: body.optional_strings("allowed")?,
         stop: body.optional_strings("stop")?,
@@ -136,6 +137,7 @@ fn ancestor_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         boundary,
         inside,
         pattern,
+        first_token,
     ))
 }
 

@@ -228,7 +228,7 @@ impl MetricCheck {
     fn decisions(&self, node: &SyntaxNode) -> usize {
         node.children
             .iter()
-            .filter(|child| !self.keys.nested.contains(&child.kind))
+            .filter(|child| !self.keys.nested.contains(child.kind.as_str()))
             .map(|child| self.counts(node, child) + self.decisions(child))
             .sum()
     }
@@ -236,7 +236,7 @@ impl MetricCheck {
     fn counts(&self, parent: &SyntaxNode, child: &SyntaxNode) -> usize {
         let decisions = &self.keys.decisions;
         let by_text = format!("{}#{}", child.kind, text_of(child));
-        if decisions.contains(&child.kind) || decisions.contains(&by_text) {
+        if decisions.contains(child.kind.as_str()) || decisions.contains(&by_text) {
             return 1;
         }
         let by_token = format!("{}>{}", parent.kind, child.kind.replace('\'', ""));

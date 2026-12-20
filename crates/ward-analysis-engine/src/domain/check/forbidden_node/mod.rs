@@ -70,7 +70,7 @@ impl ForbiddenNodeCheck {
 impl ForbiddenNodeCheck {
     fn message_for(&self, visit: &Visit<'_>) -> &str {
         match &self.contextual {
-            Some(context) if visit.ancestors.iter().any(|a| context.kinds.contains(&a.kind)) => &context.message,
+            Some(context) if visit.ancestors.iter().any(|a| context.kinds.contains(a.kind.as_str())) => &context.message,
             _ => &self.message,
         }
     }
@@ -90,10 +90,11 @@ impl RuleCheck for ForbiddenNodeCheck {
     }
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let root_clear = self.condition.root_clear_for_file(root);
         self.filter
             .select(root, unit.path())
             .into_iter()
-            .filter(|visit| self.condition.holds(visit) && self.condition.source_ok(visit.node, unit.text()))
+            .filter(|visit| self.condition.holds(visit, root_clear) && self.condition.source_ok(visit.node, unit.text()))
             .map(|visit| {
                 RuleMatch::at(
                     self.condition.reported(visit.node).span,

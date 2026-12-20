@@ -132,7 +132,7 @@ pub fn class_coupling(coupling: Coupling) -> FindBoxed {
 
 fn collect(node: &SyntaxNode, coupling: &Coupling, types: &mut BTreeSet<String>) {
     for child in &node.children {
-        if coupling.type_kinds.contains(&child.kind) {
+        if coupling.type_kinds.contains(child.kind.as_str()) {
             add_name(&text(child), &coupling.excluded, types);
         }
         if !TYPE_KINDS.contains(&child.kind.as_str()) && child.kind != TYPE_ARGUMENTS {

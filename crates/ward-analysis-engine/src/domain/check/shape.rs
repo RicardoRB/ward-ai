@@ -56,6 +56,20 @@ enum Pattern {
     All(Vec<Pattern>),
 }
 
+impl Pattern {
+    fn has_captures(&self) -> bool {
+        match self {
+            Self::Node { items, .. } => items.iter().any(|item| match item {
+                Item::Gap => false,
+                Item::Pattern(pattern) | Item::Repeat(pattern) | Item::Repeated(pattern) => pattern.has_captures(),
+            }),
+            Self::Leaf { capture, .. } => capture.is_some(),
+            Self::Alternatives(patterns) | Self::All(patterns) => patterns.iter().any(Self::has_captures),
+            Self::Within(pattern) | Self::Not(pattern) => pattern.has_captures(),
+        }
+    }
+}
+
 /// A `$name` or `$"name` capture; the second form binds the value of a string literal without its
 /// quotes, or of a template reference without its `$`, so `$"a` repeated meets `a`, `"a"` and `$a`.
 #[derive(Debug, Clone)]
@@ -123,6 +137,12 @@ impl Shape {
     pub fn bindings(&self, node: &SyntaxNode) -> Option<Vec<(String, String)>> {
         let mut captures = Vec::new();
         self.0.matches(node, true, &mut captures).then_some(captures)
+    }
+
+    /// Whether the shape holds a `$name` capture, so that what it matches depends on `bound`.
+    #[must_use]
+    pub fn has_captures(&self) -> bool {
+        self.0.has_captures()
     }
 
     /// Whether `node` has this shape, a `$name` already bound in `bound` keeping its value.
@@ -420,7 +440,7 @@ impl Pattern {
                 let candidates = if exact { vec![node] } else { wrappers(node) };
                 candidates.into_iter().any(|candidate| {
                     let mark = captures.len();
-                    let fits = (kinds.is_empty() || kinds.contains(&candidate.kind))
+                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind))
                         && sequence(items, &code(candidate), captures);
                     if !fits {
                         captures.truncate(mark);
@@ -531,7 +551,7 @@ impl Test {
         match self {
             Self::Any => true,
             Self::Kinds(kinds, regex) => {
-                chain.iter().any(|n| kinds.contains(&n.kind))
+                chain.iter().any(|n| kinds.iter().any(|kind| n.kind == *kind))
                     && regex.as_ref().is_none_or(|re| {
                         bottom.children.is_empty() && re.is_match(leaf_text(bottom))
                     })
@@ -568,8 +588,8 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
 
     fn token(kind: &str, text: &str) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::new(1, 1, 1, 1, 0, 1).expect("span"));
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        node.fields.insert("text", text.to_owned());
         node
     }
 

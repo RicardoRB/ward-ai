@@ -31,8 +31,8 @@ impl Layout {
         .expect("span");
         self.column += length + 1;
         self.offset += length + 1;
-        let mut node = SyntaxNode::leaf(kind, span);
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), span);
+        node.fields.insert("text", text.to_owned());
         node
     }
 

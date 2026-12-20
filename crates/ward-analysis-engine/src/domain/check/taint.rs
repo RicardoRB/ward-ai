@@ -152,12 +152,12 @@ mod tests {
 
     fn tokens(texts: &[&str]) -> SyntaxNode {
         let leaf = |text: &&str| SyntaxNode {
-            kind: "Identifier".to_owned(),
+            kind: "Identifier".into(),
             span: Span::from_byte_range("", 0..0).expect("span"),
             fields: [("text".to_owned(), (*text).to_owned())].into(),
             children: Vec::new().into(),
         };
-        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: ward_analysis_api::domain::ir::Fields::default(), children: texts.iter().map(leaf).collect() }
+        SyntaxNode { kind: "program".into(), span: Span::from_byte_range("", 0..0).expect("span"), fields: ward_analysis_api::domain::ir::Fields::default(), children: texts.iter().map(leaf).collect() }
     }
 
     #[test]

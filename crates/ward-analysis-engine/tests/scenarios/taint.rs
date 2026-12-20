@@ -22,7 +22,7 @@ fn whole(src: &str, text: &str) -> Span {
 
 fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.to_owned().into(),
         span,
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: children.into(),
@@ -31,7 +31,7 @@ fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
 
 fn token(text: &str, span: Span) -> SyntaxNode {
     let mut leaf = SyntaxNode::leaf("NAME", span);
-    leaf.fields.insert("text".to_owned(), text.to_owned());
+    leaf.fields.insert("text", text.to_owned());
     leaf
 }
 
