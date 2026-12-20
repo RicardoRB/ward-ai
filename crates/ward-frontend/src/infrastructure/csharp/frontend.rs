@@ -12,6 +12,9 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
+/// The words of the constraint `allows ref struct`.
+const ALLOWS_REF_STRUCT_WORDS: usize = 3;
+
 /// The rule id of every syntax finding.
 pub const SYNTAX_RULE_ID: &str = "syntax";
 
@@ -137,9 +140,9 @@ fn swap_allows_ref_struct(text: &str) -> Option<String> {
     while let Some(at) = text[from..].find("allows") {
         let start = from + at;
         from = start + "allows".len();
-        let words: Vec<&str> = text[start..].split_whitespace().take(3).collect();
+        let words: Vec<&str> = text[start..].split_whitespace().take(ALLOWS_REF_STRUCT_WORDS).collect();
         let boundary = start == 0 || !text[..start].ends_with(|c: char| c.is_alphanumeric() || c == '_');
-        if !boundary || words.len() < 3 || words[1] != "ref" || !words[2].starts_with("struct") {
+        if !boundary || words.len() < ALLOWS_REF_STRUCT_WORDS || words[1] != "ref" || !words[2].starts_with("struct") {
             continue;
         }
         let end = start + text[start..].find("struct").unwrap_or(0) + "struct".len();

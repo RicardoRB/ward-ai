@@ -6,6 +6,9 @@ use super::expressions::Lv;
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The children of a null-conditional access: the receiver, the `?` and what follows it.
+const NULL_CONDITIONAL_MIN_CHILDREN: usize = 3;
+
 /// One suffix of an access chain, from the innermost to the outermost.
 pub(super) enum Op<'t> {
     /// `.` or `->` and a name.
@@ -29,6 +32,7 @@ pub(super) fn is_chain(kind: &str) -> bool {
     )
 }
 
+// Primary expressions and member chains.
 impl B<'_, '_> {
     /// A `primary_expression` node.
     pub(super) fn primary(&self, n: Node) -> J {
@@ -259,7 +263,10 @@ impl B<'_, '_> {
             self.bracket_arguments(n)
         }
     }
+}
 
+// Arguments, tuples and object creation.
+impl B<'_, '_> {
     /// `argument`: an optional name, then the value with its `in`, `ref` or `out`.
     pub(super) fn argument(&self, n: Node) -> J {
         let parts = ch(n);
@@ -533,7 +540,7 @@ impl B<'_, '_> {
                 }
             }
             J::R("primary_expression", children)
-                if children.len() >= 3 && matches!(children.get(1), Some(J::T(t)) if t.kind == "'?'") =>
+                if children.len() >= NULL_CONDITIONAL_MIN_CHILDREN && matches!(children.get(1), Some(J::T(t)) if t.kind == "'?'") =>
             {
                 r(self.src, "null_conditional_projection_initializer", children)
             }
@@ -542,7 +549,10 @@ impl B<'_, '_> {
         };
         r(self.src, "member_declarator", vec![inner])
     }
+}
 
+// typeof, default, collection and other keyword expressions.
+impl B<'_, '_> {
     fn typeof_expression(&self, n: Node) -> J {
         let parts = ch(n);
         let ty = parts[2];

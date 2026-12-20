@@ -4,6 +4,7 @@ use super::builder::{B, ch, field};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Class declarations and expressions.
 impl B<'_, '_> {
     /// `classDeclaration` with the decorators that stand before it.
     pub(super) fn class_declaration(&self, n: Node, decorators: &[Node]) -> J {
@@ -85,7 +86,10 @@ impl B<'_, '_> {
             other => vec![other],
         }
     }
+}
 
+// Class heritage.
+impl B<'_, '_> {
     fn class_heritage(&self, n: Node) -> Vec<J> {
         let mut out = Vec::new();
         for c in ch(n) {
@@ -155,7 +159,10 @@ impl B<'_, '_> {
             other => other,
         }
     }
+}
 
+// Class members.
+impl B<'_, '_> {
     /// `classTail`: TypeScript `'{' classElement* '}'`; JavaScript puts `extends` in it.
     fn class_tail(&self, body: Node, mut children: Vec<J>) -> J {
         let parts = ch(body);
@@ -415,7 +422,10 @@ impl B<'_, '_> {
         children.push(eos);
         (r(self.src, "propertyMemberDeclaration", children), used)
     }
+}
 
+// JavaScript class elements.
+impl B<'_, '_> {
     fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {
         let mut decorators = decorators;
         decorators.extend(ch(n).into_iter().filter(|c| c.kind() == "decorator").map(|c| self.decorator(c)));

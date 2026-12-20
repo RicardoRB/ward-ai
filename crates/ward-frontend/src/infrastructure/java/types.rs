@@ -4,6 +4,7 @@ use super::builder::{B, Seg, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Names and types.
 impl B<'_, '_> {
     pub(super) fn segs<'t>(&self, n: Node<'t>, out: &mut Vec<Seg<'t>>) {
         match n.kind() {
@@ -155,7 +156,10 @@ impl B<'_, '_> {
             r(self.src, "typeTypeOrVoid", vec![self.type_type(n)])
         }
     }
+}
 
+// Type arguments and type parameters.
+impl B<'_, '_> {
     pub(super) fn type_arguments(&self, n: Node) -> J {
         let c = ch(n)
             .into_iter()

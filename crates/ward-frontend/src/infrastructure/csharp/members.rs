@@ -7,6 +7,7 @@ use super::node::{J, r};
 use super::units::is_type_decl;
 use tree_sitter::Node;
 
+// Class bodies and member declarations.
 impl B<'_, '_> {
     pub(super) fn class_body(&self, n: Node) -> J {
         let out = ch(n)
@@ -51,7 +52,10 @@ impl B<'_, '_> {
             .into_iter()
             .any(|c| c.kind() == "modifier" && self.text(c) == text)
     }
+}
 
+// Fields and variable declarators.
+impl B<'_, '_> {
     fn field_declaration(&self, n: Node) -> J {
         let declaration = named(n)
             .into_iter()
@@ -169,7 +173,10 @@ impl B<'_, '_> {
     pub(super) fn constant_expression(&self, n: Node) -> J {
         r(self.src, "constant_expression", vec![self.expr_at(n, Lv::Expr)])
     }
+}
 
+// Events and member names.
+impl B<'_, '_> {
     fn event_field(&self, n: Node) -> J {
         let mut out = Vec::new();
         for c in ch(n) {
@@ -261,7 +268,10 @@ impl B<'_, '_> {
             self.name_segments(n, out);
         }
     }
+}
 
+// Methods, constructors and finalizers.
+impl B<'_, '_> {
     fn method_declaration(&self, n: Node) -> J {
         let mut out = Vec::new();
         let returns = field(n, "returns");
@@ -364,7 +374,10 @@ impl B<'_, '_> {
         out.push(self.method_body(n));
         r(self.src, "finalizer_declaration", out)
     }
+}
 
+// Properties, indexers and accessors.
+impl B<'_, '_> {
     fn property_declaration(&self, n: Node) -> J {
         let ty = field(n, "type");
         let name = field(n, "name");
@@ -469,7 +482,10 @@ impl B<'_, '_> {
         out.push(self.property_body(n));
         r(self.src, "indexer_declaration", out)
     }
+}
 
+// Operators and extensions.
+impl B<'_, '_> {
     fn operator_declaration(&self, n: Node) -> J {
         let ty = field(n, "type");
         let op = field(n, "operator");
@@ -529,7 +545,10 @@ impl B<'_, '_> {
         }
         r(self.src, "extension_declaration", out)
     }
+}
 
+// Parameters and arguments.
+impl B<'_, '_> {
     /// `'(' parameter_list? ')'` (or brackets) of a parameter list.
     pub(super) fn parameters(&self, n: Node) -> Vec<J> {
         let parts = ch(n);

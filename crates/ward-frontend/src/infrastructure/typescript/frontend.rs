@@ -15,6 +15,13 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
+/// The `type` of `export type *`, and the variance modifiers of a type parameter.
+const TYPE_KEYWORD: &str = "type";
+const IN_MODIFIER: &str = "in";
+const OUT_MODIFIER: &str = "out";
+/// The children of a type parameter list of one parameter: `<`, the parameter and `>`.
+const SINGLE_PARAMETER_LIST_CHILDREN: u32 = 3;
+
 /// The rule id of every syntax finding.
 const SYNTAX_RULE_ID: &str = "syntax";
 
@@ -117,16 +124,16 @@ fn call_then_block(line: &str) -> Option<usize> {
 /// `typeOnlyModifier`. Every byte offset stays; the builder reads the word from the original text.
 fn mask_export_type_star(text: &str) -> String {
     let mut out = text.to_owned();
-    for (at, _) in text.match_indices("type") {
+    for (at, _) in text.match_indices(TYPE_KEYWORD) {
         let before = text[..at].trim_end();
-        let after = text[at + 4..].trim_start();
+        let after = text[at + TYPE_KEYWORD.len()..].trim_start();
         let word_before = before.strip_suffix("export").is_some_and(|rest| {
             rest.chars()
                 .last()
                 .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$'))
         });
         if word_before && before.len() < at && after.starts_with('*') {
-            out.replace_range(at..at + 4, "    ");
+            out.replace_range(at..at + TYPE_KEYWORD.len(), &" ".repeat(TYPE_KEYWORD.len()));
         }
     }
     out
@@ -140,8 +147,8 @@ fn mask_variance_modifiers(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
     let bytes = text.as_bytes();
     let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_' || c == b'$';
-    for (at, _) in text.match_indices("in").chain(text.match_indices("out")) {
-        let end = at + if text[at..].starts_with("out") { 3 } else { 2 };
+    for (at, _) in text.match_indices(IN_MODIFIER).chain(text.match_indices(OUT_MODIFIER)) {
+        let end = at + if text[at..].starts_with(OUT_MODIFIER) { OUT_MODIFIER.len() } else { IN_MODIFIER.len() };
         let after = &text[end..];
         let spaced = after.starts_with(|c: char| c.is_ascii_whitespace());
         let named = after.trim_start().starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$');
@@ -517,7 +524,7 @@ fn empty_type_parameters(node: Node) -> bool {
                 && parameter.child_count() == 1
                 && parameter
                     .parent()
-                    .is_some_and(|list| list.kind() == "type_parameters" && list.child_count() == 3)
+                    .is_some_and(|list| list.kind() == "type_parameters" && list.child_count() == SINGLE_PARAMETER_LIST_CHILDREN)
         })
 }
 

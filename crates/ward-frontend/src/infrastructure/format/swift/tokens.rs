@@ -126,7 +126,7 @@ pub(super) fn starts_range_before_member(src: &Source, dot: &Tk) -> bool {
     if src.char_at(at) != '.' || src.char_at(at + 1) != '.' || !matches!(src.char_at(at + 2), '.' | '<') {
         return false;
     }
-    let mut next = at + 3;
+    let mut next = at + "...".len();
     while src.char_at(next).is_whitespace() {
         next += 1;
     }

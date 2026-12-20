@@ -9,6 +9,7 @@ fn statement(src: &Src, inner: J) -> J {
     r(src, "statement", vec![inner])
 }
 
+// The program and its elements.
 impl B<'_, '_> {
     /// `program`: `HashBangLine? sourceElements? EOF`.
     pub(super) fn program(&self, root: Node) -> J {
@@ -119,7 +120,10 @@ impl B<'_, '_> {
     pub(super) fn is_semicolon(&self, c: Node) -> bool {
         c.kind() == ";" && self.src.text(c) == ";"
     }
+}
 
+// Statement dispatch.
+impl B<'_, '_> {
     /// `statement`.
     pub(super) fn statement(&self, n: Node) -> J {
         match n.kind() {
@@ -323,7 +327,10 @@ impl B<'_, '_> {
         children.push(self.eos(stmt));
         r(self.src, "yieldStatement", children)
     }
+}
 
+// Variable declarations.
+impl B<'_, '_> {
     /// `variableStatement`. `declare` is the `declare` of an ambient declaration.
     pub(super) fn variable_statement(&self, n: Node, declare: Option<Node>) -> J {
         let parts = ch(n);
@@ -443,7 +450,10 @@ impl B<'_, '_> {
         );
         vec![parameters, self.climb_all(&mut items)]
     }
+}
 
+// Conditions and loops.
+impl B<'_, '_> {
     fn if_statement(&self, n: Node) -> J {
         let mut children = Vec::new();
         for c in ch(n) {
@@ -621,7 +631,10 @@ impl B<'_, '_> {
             _ => self.expr(n),
         }
     }
+}
 
+// Jumps, switch, try and with.
+impl B<'_, '_> {
     /// `return`, `throw`: a keyword, an optional expression sequence and `eos`.
     fn keyword_statement(&self, n: Node, kind: &'static str) -> J {
         let mut children = Vec::new();

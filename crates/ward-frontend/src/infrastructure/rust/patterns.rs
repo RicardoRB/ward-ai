@@ -15,6 +15,7 @@ const LITERALS: &[&str] = &[
     "negative_literal",
 ];
 
+// Patterns and their wrappers.
 impl B<'_, '_> {
     /// `pattern`: alternatives split on `|`.
     pub(super) fn pattern(&self, n: Node) -> J {
@@ -140,7 +141,10 @@ impl B<'_, '_> {
         }
         r(self.src, "referencePattern", out)
     }
+}
 
+// Range, struct and tuple patterns.
+impl B<'_, '_> {
     fn range_pattern(&self, n: Node) -> J {
         let (left, right) = (field(n, "left"), field(n, "right"));
         let mut out = Vec::new();

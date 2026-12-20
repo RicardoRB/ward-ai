@@ -4,6 +4,21 @@
 use super::literals::{CODE_LITERALS, code_point_len, is_digit, is_letter, number};
 use super::token::T;
 
+/// The quotes that open or close a multi-line string.
+const TRIPLE_QUOTE_LEN: usize = 3;
+/// `'x'`: the quote, the character and the quote.
+const PLAIN_CHARACTER_LEN: usize = 3;
+/// `'\n'`: the quote, the backslash, the escaped character and the quote.
+const ESCAPED_CHARACTER_LEN: usize = 4;
+/// The hexadecimal digits of a `\uXXXX` escape.
+const UNICODE_DIGITS: usize = 4;
+/// Where the digits of a `\uXXXX` escape start in a character literal: after `'\u`.
+const UNICODE_DIGITS_AT: usize = 3;
+/// `'\uXXXX'`: the quote, `\u`, the digits and the quote.
+const UNICODE_CHARACTER_LEN: usize = UNICODE_DIGITS_AT + UNICODE_DIGITS + 1;
+/// The backslash and the letter that open an escape in a string.
+const ESCAPE_PREFIX_LEN: usize = 2;
+
 /// A token the lexer produced, with the position `SyntaxSpans` reads.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Lexeme {
@@ -83,6 +98,7 @@ pub(super) fn lex(cs: &[char]) -> Result<Vec<Lexeme>, (usize, usize)> {
     Ok(out)
 }
 
+// Reading tokens and trivia.
 impl Lexer<'_> {
     fn at(&self, k: usize) -> Option<char> {
         self.cs.get(self.i + k).copied()
@@ -191,7 +207,7 @@ impl Lexer<'_> {
         if self.at(quotes) == Some('"') {
             offer(T::QuoteOpen, quotes + 1);
             if self.at(quotes + 1) == Some('"') && self.at(quotes + 2) == Some('"') {
-                offer(T::TripleQuoteOpen, quotes + 3);
+                offer(T::TripleQuoteOpen, quotes + TRIPLE_QUOTE_LEN);
             }
         }
         if !inside && c == '$' {
@@ -263,7 +279,10 @@ impl Lexer<'_> {
             .enumerate()
             .all(|(k, ch)| self.at(k) == Some(ch))
     }
+}
 
+// Names, keywords and characters.
+impl Lexer<'_> {
     /// The length of an identifier starting `k` code points ahead.
     fn identifier(&self, k: usize) -> Option<usize> {
         let first = self.at(k)?;
@@ -315,19 +334,19 @@ impl Lexer<'_> {
         if self.at(0) != Some('\'') {
             return 0;
         }
-        let mut best = if self.at(1).is_some() && self.at(2) == Some('\'') { 3 } else { 0 };
+        let mut best = if self.at(1).is_some() && self.at(2) == Some('\'') { PLAIN_CHARACTER_LEN } else { 0 };
         if self.at(1) == Some('\\') {
             let escaped = self.at(2);
             if matches!(
                 escaped,
                 Some('t' | 'b' | 'r' | 'n' | '\'' | '"' | '\\' | '$')
-            ) && self.at(3) == Some('\'')
+            ) && self.at(ESCAPED_CHARACTER_LEN - 1) == Some('\'')
             {
-                best = best.max(4);
+                best = best.max(ESCAPED_CHARACTER_LEN);
             }
-            let hex = (3..7).all(|k| self.at(k).is_some_and(|c| c.is_ascii_hexdigit()));
-            if escaped == Some('u') && hex && self.at(7) == Some('\'') {
-                best = best.max(8);
+            let hex = (UNICODE_DIGITS_AT..UNICODE_DIGITS_AT + UNICODE_DIGITS).all(|k| self.at(k).is_some_and(|c| c.is_ascii_hexdigit()));
+            if escaped == Some('u') && hex && self.at(UNICODE_CHARACTER_LEN - 1) == Some('\'') {
+                best = best.max(UNICODE_CHARACTER_LEN);
             }
         }
         best
@@ -338,7 +357,7 @@ impl Lexer<'_> {
         if !self.starts_with(word) {
             return 0;
         }
-        let mut k = 3;
+        let mut k = word.len();
         loop {
             match (self.at(k), self.at(k + 1)) {
                 (Some(' ' | '\t' | '\u{c}' | '\n'), _) => k += 1,
@@ -346,9 +365,12 @@ impl Lexer<'_> {
                 _ => break,
             }
         }
-        if k > 3 { k } else { 0 }
+        if k > word.len() { k } else { 0 }
     }
+}
 
+// String literals.
+impl Lexer<'_> {
     fn line_string(&self) -> Option<(T, usize, Action)> {
         let c = self.at(0)?;
         match c {
@@ -356,8 +378,8 @@ impl Lexer<'_> {
             '$' => Some(self.dollar(T::LineStrRef, T::LineStrExprStart, T::LineStrText)),
             '\\' => {
                 self.at(1)?;
-                let hex = (2..6).all(|k| self.at(k).is_some_and(|h| h.is_ascii_hexdigit()));
-                let len = if self.at(1) == Some('u') && hex { 6 } else { 2 };
+                let hex = (ESCAPE_PREFIX_LEN..ESCAPE_PREFIX_LEN + UNICODE_DIGITS).all(|k| self.at(k).is_some_and(|h| h.is_ascii_hexdigit()));
+                let len = if self.at(1) == Some('u') && hex { ESCAPE_PREFIX_LEN + UNICODE_DIGITS } else { ESCAPE_PREFIX_LEN };
                 Some((T::LineStrEscapedChar, len, Action::None))
             }
             _ => Some((T::LineStrText, self.text_run(), Action::None)),
@@ -369,7 +391,7 @@ impl Lexer<'_> {
         match c {
             '"' => {
                 let run = self.cs[self.i..].iter().take_while(|&&q| q == '"').count();
-                if run >= 3 {
+                if run >= TRIPLE_QUOTE_LEN {
                     Some((T::TripleQuoteClose, run, Action::Pop))
                 } else {
                     Some((T::MultiLineStringQuote, run, Action::None))

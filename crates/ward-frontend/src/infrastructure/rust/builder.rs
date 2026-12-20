@@ -95,6 +95,7 @@ impl<'s, 'a> B<'s, 'a> {
     }
 }
 
+// Positions and tokens.
 impl B<'_, '_> {
     /// The hidden attributes that end right before the first token at or after `byte`, in source
     /// order. Each one goes to the first node that asks, the outermost.
@@ -175,7 +176,10 @@ impl B<'_, '_> {
             eof: true,
         }
     }
+}
 
+// Empty nodes, names and paths.
+impl B<'_, '_> {
     /// An empty rule whose start token is the first token at or after `byte`.
     pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
         let tok = match self.toks.get(self.idx(byte)) {

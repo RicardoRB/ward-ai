@@ -19,6 +19,7 @@ pub(super) struct Layout<'a> {
     out: Vec<Document>,
 }
 
+// Building the layout.
 impl<'a> Layout<'a> {
     pub(super) fn new(items: &'a [Item], source: &'a str) -> Self {
         let mut open = vec![0; items.len() + 1];
@@ -111,7 +112,10 @@ impl<'a> Layout<'a> {
         let depth = self.depth(index);
         self.out.push(at(depth, Document::hard_line()));
     }
+}
 
+// Spacing and depth.
+impl<'a> Layout<'a> {
     fn spacing(&mut self, index: usize, gap: &str) {
         let prev = &self.items[index - 1];
         let token = &self.items[index];

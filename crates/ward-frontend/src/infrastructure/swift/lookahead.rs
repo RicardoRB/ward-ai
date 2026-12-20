@@ -5,6 +5,9 @@
 
 use super::lexer::{Channel, Token};
 
+/// The tokens of an enum case pattern: the `.`, the name and the token that ends the pattern.
+const ENUM_CASE_TOKENS: usize = 3;
+
 /// Every token, the hidden ones and a final `EOF` included, and the default-channel ones.
 pub(crate) struct Stream {
     pub(crate) all: Vec<Token>,
@@ -255,7 +258,7 @@ fn expression_pattern(s: &Stream, p: usize) -> bool {
         return !ends_pattern(s, p, 2, &[":", ",", ")", "in", "{", "where", "as"]);
     }
     let enum_case = is_kind(first, "'.'") && is_kind(s.lt(p, 2), "Identifier");
-    !(enum_case && ends_pattern(s, p, 3, &[":", ",", ")", "{", "where"]))
+    !(enum_case && ends_pattern(s, p, ENUM_CASE_TOKENS, &[":", ",", ")", "{", "where"]))
 }
 
 fn labeled_subscript(s: &Stream, p: usize) -> bool {

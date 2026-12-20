@@ -56,6 +56,7 @@ fn is_shift_op(op: &str) -> bool {
     matches!(op, "*" | "/" | "%" | "+" | "-" | "<<" | ">>" | ">>>")
 }
 
+// Expressions, operators and ranges.
 impl B<'_, '_> {
     /// The expression `n` at level `want`.
     pub(super) fn expr_at(&self, n: Node, want: Lv) -> J {
@@ -246,7 +247,10 @@ impl B<'_, '_> {
             .collect();
         r(self.src, "range_expression", out)
     }
+}
 
+// Unary operators, casts and declaration expressions.
+impl B<'_, '_> {
     /// The children of `unary_expression` for a prefix operator, `await` or a cast.
     pub(super) fn unary_children(&self, n: Node) -> Vec<J> {
         match n.kind() {
@@ -334,7 +338,10 @@ impl B<'_, '_> {
             vec![self.local_variable_type(ty), self.ident(name)],
         )
     }
+}
 
+// switch and with expressions.
+impl B<'_, '_> {
     fn switch_expression(&self, n: Node) -> J {
         let parts = ch(n);
         let mut out = vec![self.expr_at(parts[0], Lv::Shift)];
@@ -423,7 +430,10 @@ impl B<'_, '_> {
         };
         self.arguments(list)
     }
+}
 
+// Lambdas.
+impl B<'_, '_> {
     /// The `lambda_expression` rule.
     pub(super) fn lambda(&self, n: Node) -> J {
         let mut out = Vec::new();

@@ -30,6 +30,7 @@ pub(super) struct Chunker<'a> {
     last_end: usize,
 }
 
+// Reading tokens into chunks.
 impl<'a> Chunker<'a> {
     /// A chunker for a source text with `\n` line endings: `units` are its UTF-16 units, `indent_unit`
     /// is the text of one level and `max_blank` the most blank lines kept in a row.
@@ -111,7 +112,10 @@ impl<'a> Chunker<'a> {
         }
         self.last_end = entry.end_line();
     }
+}
 
+// Lines and blank lines.
+impl<'a> Chunker<'a> {
     fn start_line(&mut self, entry: &Entry) {
         self.add_blank(entry.line);
         if self.indent_pending {

@@ -5,6 +5,10 @@ use super::expressions::Lv;
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The children of the shortest argument list that holds an argument: `(`, the argument and `)`.
+const ARGUMENT_LIST_MIN_CHILDREN: usize = 3;
+
+// Patterns and their primary forms.
 impl B<'_, '_> {
     /// The `pattern` rule. tree-sitter lets `not` take an `and` or `or` pattern, the grammar
     /// binds it tighter, so the operands are flattened and regrouped.
@@ -88,7 +92,7 @@ impl B<'_, '_> {
             return None;
         };
         let parts = ch(field(n, "arguments")?);
-        if var.kind() != "implicit_type" || parts.len() < 3 {
+        if var.kind() != "implicit_type" || parts.len() < ARGUMENT_LIST_MIN_CHILDREN {
             return None;
         }
         let mut list = Vec::new();
@@ -122,7 +126,10 @@ impl B<'_, '_> {
         );
         Some(r(self.src, "operator_expression", vec![self.expr_at(left, Lv::Operator), self.t(is), pattern]))
     }
+}
 
+// Expressions read as patterns.
+impl B<'_, '_> {
     /// `Type(a, b)` read as a positional pattern, which the grammar tries before a constant.
     fn invocation_as_positional(&self, n: Node) -> Option<J> {
         if n.kind() != "invocation_expression" {
@@ -216,7 +223,10 @@ impl B<'_, '_> {
             r(self.src, "type_pattern", vec![self.ty(n)])
         }
     }
+}
 
+// Declaration patterns and designations.
+impl B<'_, '_> {
     fn declaration_pattern(&self, n: Node) -> J {
         let ty = field(n, "type").unwrap_or(n);
         // A discard designation carries no `name` field.
@@ -262,7 +272,10 @@ impl B<'_, '_> {
             )
         }
     }
+}
 
+// Recursive and list patterns.
+impl B<'_, '_> {
     fn recursive_pattern(&self, n: Node) -> J {
         let mut out = Vec::new();
         let mut positional = false;

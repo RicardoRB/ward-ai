@@ -4,6 +4,9 @@ use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The parts of `object . super . field`.
+const QUALIFIED_SUPER_PARTS: usize = 5;
+
 impl B<'_, '_> {
     pub(super) fn left(&self, obj: Node) -> J {
         if obj.kind() == "super" {
@@ -22,7 +25,7 @@ impl B<'_, '_> {
             return absent(self.src);
         };
         let mut c = vec![self.left(obj)];
-        if k.len() == 5 {
+        if k.len() == QUALIFIED_SUPER_PARTS {
             // object . super . field
             c.push(self.t(k[1]));
             c.push(self.t(k[2]));

@@ -211,6 +211,7 @@ pub(super) fn number_kind(text: &str) -> &'static str {
     if big { kind.1 } else { kind.0 }
 }
 
+// Words, keywords and comments.
 impl B<'_, '_> {
     pub(super) fn ts(&self) -> bool {
         self.dialect == Dialect::TypeScript
@@ -295,7 +296,10 @@ impl B<'_, '_> {
             eof: true,
         }
     }
+}
 
+// Tokens, identifiers and operators.
+impl B<'_, '_> {
     /// An empty rule whose start token is the first token at or after `byte`.
     pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
         let i = self.leaves.partition_point(|&(s, _)| s < byte);

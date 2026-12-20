@@ -4,6 +4,7 @@ use super::builder::{B, CLASS_MODIFIERS, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Interfaces and constants.
 impl B<'_, '_> {
     pub(super) fn interface_decl(&self, n: Node) -> J {
         let mut c = Vec::new();
@@ -111,7 +112,10 @@ impl B<'_, '_> {
         }
         r(self.src, "constantDeclarator", cd)
     }
+}
 
+// Enums.
+impl B<'_, '_> {
     pub(super) fn enum_decl(&self, n: Node) -> J {
         let mut c = Vec::new();
         for k in ch(n) {
@@ -179,7 +183,10 @@ impl B<'_, '_> {
         }
         r(self.src, "enumConstant", c)
     }
+}
 
+// Records and annotation types.
+impl B<'_, '_> {
     pub(super) fn record_decl(&self, n: Node) -> J {
         let mut c = Vec::new();
         for k in ch(n) {

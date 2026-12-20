@@ -40,6 +40,7 @@ fn is_tag_space(c: char) -> bool {
 /// The characters after a `<`, read by 1-based offset as ANTLR's `LA` reads them.
 struct After<'a>(&'a [char]);
 
+// Reading after a token.
 impl After<'_> {
     fn la(&self, offset: usize) -> Option<char> {
         self.0.get(offset - 1).copied()
@@ -71,7 +72,10 @@ impl After<'_> {
         }
         offset
     }
+}
 
+// Deciding what follows.
+impl After<'_> {
     /// A tag name, or `>` for a fragment; `<T,>` and `<T extends U>` are not JSX.
     fn starts_element(&self) -> bool {
         self.is(1, '>') || self.la(1).is_some_and(is_jsx_name_start) && !self.type_parameters()
