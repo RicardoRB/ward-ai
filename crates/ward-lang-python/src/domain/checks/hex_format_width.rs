@@ -184,10 +184,11 @@ impl PercentSpec {
 }
 
 fn percent_spec(rest: &[char]) -> Option<PercentSpec> {
-    let mut at = 0;
-    if rest.first() == Some(&'(') {
-        at = rest.iter().position(|c| *c == ')')? + 1;
-    }
+    let mut at = if rest.first() == Some(&'(') {
+        rest.iter().position(|c| *c == ')')? + 1
+    } else {
+        0
+    };
     let mut zero = false;
     while let Some(flag) = rest.get(at).filter(|c| "#0- +".contains(**c)) {
         zero |= *flag == '0';

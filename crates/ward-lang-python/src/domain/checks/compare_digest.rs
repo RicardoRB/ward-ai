@@ -145,22 +145,23 @@ fn literal_bytes_atom(atom: &SyntaxNode) -> bool {
 
 /// Whether `name` is a `bytes` parameter, or only assigned values known to be `bytes`.
 fn name_is_bytes(name: &str, scope: &SyntaxNode, depth: usize) -> bool {
-    if let Some(annotated) = parameter_annotation(scope, name) {
-        return annotated.is_some_and(|annotation| BYTES_TYPES.contains(&annotation.as_str()));
+    if let Some(annotated_bytes) = parameter_is_bytes(scope, name) {
+        return annotated_bytes;
     }
     let values = assigned_values(scope, name);
     !values.is_empty() && values.iter().all(|value| known_bytes(value, scope, depth + 1))
 }
 
-/// For a parameter of the function `scope`, its annotation text; `None` when it has no such parameter.
-fn parameter_annotation(scope: &SyntaxNode, name: &str) -> Option<Option<String>> {
+/// For a parameter of the function `scope`, whether its annotation says `bytes`; `None` when the
+/// name is no parameter of it.
+fn parameter_is_bytes(scope: &SyntaxNode, name: &str) -> Option<bool> {
     if scope.kind != "funcdef" {
         return None;
     }
     of_kinds(scope, &["tfpdef"]).into_iter().find_map(|visit| {
         let parts = visit.node.children.as_slice();
         let is_parameter = parts.first().is_some_and(|first| text(first) == name);
-        is_parameter.then(|| parts.get(2).map(text))
+        is_parameter.then(|| parts.get(2).is_some_and(|annotation| BYTES_TYPES.contains(&text(annotation).as_str())))
     })
 }
 
