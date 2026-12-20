@@ -2,6 +2,7 @@
 
 mod accesses;
 mod calls;
+mod charset;
 mod control_flow;
 mod declarations;
 mod facts;

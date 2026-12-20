@@ -62,6 +62,22 @@ pub fn names(token: &[char]) -> Vec<Use> {
 }
 
 fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
+    let extent = extent(token, start);
+    identifiers(token, start, extent.expression_end.min(extent.end), uses);
+    if extent.expression_end < extent.end {
+        nested_fields(token, extent.expression_end, extent.end, uses);
+    }
+    extent.next
+}
+
+/// Where a field starts its conversion or format spec, where it ends, and where the scan goes on.
+struct Extent {
+    expression_end: usize,
+    end: usize,
+    next: usize,
+}
+
+fn extent(token: &[char], start: usize) -> Extent {
     let mut depth: i32 = 1;
     let mut index = start;
     let mut expression_end = usize::MAX;
@@ -77,12 +93,107 @@ fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
         }
         index += 1;
     }
-    let end = index.saturating_sub(1);
-    identifiers(token, start, expression_end.min(end), uses);
-    if expression_end < end {
-        nested_fields(token, expression_end, end, uses);
+    Extent {
+        expression_end,
+        end: index.saturating_sub(1),
+        next: index,
     }
-    index
+}
+
+/// The character ranges of the expressions of the top-level fields of the f-string `token` that
+/// carry the `!r` or `!a` conversion, which write the representation of the value: it escapes
+/// line breaks and other control characters.
+#[must_use]
+pub fn represented(token: &[char]) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut index = 0;
+    while index < token.len() {
+        let doubled = token[index] == OPEN && token.get(index + 1) == Some(&OPEN);
+        if doubled {
+            index += 2;
+        } else if token[index] == OPEN {
+            let extent = extent(token, index + 1);
+            if is_representation(token, &extent) {
+                found.push((index + 1, extent.expression_end));
+            }
+            index = extent.next;
+        } else {
+            index += 1;
+        }
+    }
+    found
+}
+
+/// The character ranges of the conditions of the top-level fields of the f-string `token` that
+/// are `'a' if <condition> else 'b'` with two string literals: the value is one of the two
+/// literals whatever the condition reads.
+#[must_use]
+pub fn literal_choices(token: &[char]) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut index = 0;
+    while index < token.len() {
+        let doubled = token[index] == OPEN && token.get(index + 1) == Some(&OPEN);
+        if doubled {
+            index += 2;
+        } else if token[index] == OPEN {
+            let extent = extent(token, index + 1);
+            let end = extent.expression_end.min(extent.end);
+            found.extend(choice(token, index + 1, end));
+            index = extent.next;
+        } else {
+            index += 1;
+        }
+    }
+    found
+}
+
+/// The range of the condition of `'a' if <condition> else 'b'` in `token[from..to]`.
+fn choice(token: &[char], from: usize, to: usize) -> Option<(usize, usize)> {
+    let skip_blanks = |mut at: usize| {
+        while at < to && token[at].is_whitespace() {
+            at += 1;
+        }
+        at
+    };
+    let first = skip_blanks(from);
+    if !token.get(first).is_some_and(is_quote) {
+        return None;
+    }
+    let keyword = skip_blanks(skip_string(token, first));
+    let condition_start = keyword + 2;
+    let is_if = token.get(keyword..condition_start) == Some(&['i', 'f'])
+        && token.get(condition_start).is_some_and(|c| c.is_whitespace());
+    if !is_if {
+        return None;
+    }
+    let mut last = None;
+    let mut index = condition_start;
+    while index < to {
+        if is_quote(&token[index]) {
+            last = Some(index);
+            index = skip_string(token, index);
+        } else {
+            index += 1;
+        }
+    }
+    let literal = last?;
+    let mut before = literal;
+    while before > condition_start && token[before - 1].is_whitespace() {
+        before -= 1;
+    }
+    let ends_there = skip_blanks(skip_string(token, literal)) == to;
+    let else_word = before >= condition_start + 5
+        && token[before - 4..before] == ['e', 'l', 's', 'e']
+        && token[before - 5].is_whitespace();
+    (ends_there && else_word).then_some((condition_start, before - 4))
+}
+
+fn is_representation(token: &[char], extent: &Extent) -> bool {
+    let at = extent.expression_end;
+    at < extent.end
+        && token[at] == '!'
+        && matches!(token.get(at + 1), Some('r' | 'a'))
+        && (at + 2 == extent.end || token.get(at + 2) == Some(&':'))
 }
 
 pub const fn is_quote(current: &char) -> bool {

@@ -1,6 +1,7 @@
 //! Lowers a Python file to one control-flow graph for the module and one for each definition.
 
 use super::super::syntax::{children, first_of_kind, text, tokens};
+use super::charset;
 use super::declarations::{declared_names, has_star_import};
 use super::facts::{
     FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, imported_enums,
@@ -81,12 +82,15 @@ fn keep(
 
 fn file_facts(unit: &SourceUnit, tree: &SyntaxNode, project_enums: &BTreeSet<String>) -> FileFacts {
     let imports = imports::of(tree, None);
+    let patterns = charset::compiled(tree, &imports);
     let project_imports = imports::of(tree, Some(unit.path()));
     let enums = imported_enums(&project_imports, project_enums, enum_classes(tree));
     let owner = module_name(unit.path()).map_or_else(String::new, |module| format!("{module}#"));
+    let mut collections = literals::of(tree);
+    collections.extend(literals::fixed_calls(tree, &collections));
     FileFacts {
         imports,
-        collections: literals::of(tree),
+        collections,
         owner,
         functions: top_level_functions(tree),
         never: NeverFacts {
@@ -97,6 +101,7 @@ fn file_facts(unit: &SourceUnit, tree: &SyntaxNode, project_enums: &BTreeSet<Str
         },
         aliases: callee_aliases(tree),
         enums,
+        patterns,
     }
 }
 

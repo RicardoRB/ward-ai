@@ -30,6 +30,13 @@ kinds = ["STRING"]
 shape = [
   "STRING/^[\"']0\\.0\\.0\\.0[\"']$/",
 ]
+every-ancestor-kinds = ["comparison"]
+every-ancestor-not-shape = [
+  "(comparison .. (comp_op ..) STRING/^[\"']0\\.0\\.0\\.0[\"']$/)",
+  "(comparison STRING/^[\"']0\\.0\\.0\\.0[\"']$/ (comp_op ..) ..)",
+  "(comparison .. (comp_op ..) (atom .. (testlist_comp .. STRING/^[\"']0\\.0\\.0\\.0[\"']$/ ..) ..))",
+  "(comparison .. (comp_op ..) (atom '{' (dictorsetmaker .. STRING/^[\"']0\\.0\\.0\\.0[\"']$/ ..) '}'))",
+]
 message = "string 0.0.0.0 binds every interface; bind a specific address"
 '''
 
@@ -47,8 +54,8 @@ shape = [
   "(expr_stmt NAME/^\\w*password\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:password)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
   "(expr_stmt NAME/^\\w*passwd\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:passwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
   "(expr_stmt NAME/^\\w*pwd\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:pwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
-  "(expr_stmt NAME/^\\w*secret\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:secret)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
-  "(expr_stmt NAME/^\\w*token\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:token)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*secret(?!ar|iv|ion|ly)\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:secret)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*token(?!iz|is)\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:token)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
 ]
 message = "hardcoded password or secret in an assignment; read it from the environment"
 '''

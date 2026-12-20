@@ -1,15 +1,16 @@
 //! The sites of a statement: calls, member reads, query parts and validated values.
 
-use super::super::fstring::is_f_string;
+use super::super::fstring::{is_f_string, literal_choices, represented};
 use super::super::spans::within;
 use super::super::syntax::{is_token, text};
-use super::calls::{call_site, opens, spans, values, with_vector};
+use super::calls::{call_site, opens, represented as represented_arguments, spans, values, with_vector};
 use super::facts::{Callee, resolve_callee};
+use super::literals::is_constant;
 use super::fcalls::calls as fstring_calls;
 use super::imports::Aliases;
 use super::query::{operands_of, query_part};
 use super::tokens::{join, joined_text};
-use super::validated::{SharedValidated, comparison};
+use super::validated::{SharedValidated, comparison, fixed_lookup, literal_choice, ternary};
 use regex::Regex;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -40,15 +41,22 @@ pub struct Sites {
     imports: Aliases,
     validated: SharedValidated,
     aliases: Aliases,
+    collections: HashSet<String>,
     handles: RefCell<HashSet<String>>,
 }
 
 impl Sites {
-    pub fn new(imports: Aliases, validated: SharedValidated, aliases: Aliases) -> Self {
+    pub fn new(
+        imports: Aliases,
+        validated: SharedValidated,
+        aliases: Aliases,
+        collections: HashSet<String>,
+    ) -> Self {
         Self {
             imports,
             validated,
             aliases,
+            collections,
             handles: RefCell::new(HashSet::new()),
         }
     }
@@ -119,6 +127,7 @@ impl Sites {
         self.f_string_calls(node, found);
         found.extend(query_part(node));
         found.extend(comparison(node));
+        found.extend(ternary(node));
         let sum = operands_of(node);
         if !sum.is_empty() {
             for operand in sum {
@@ -148,6 +157,14 @@ impl Sites {
                 .map(|(from, to)| within(&node.span, &characters, *from, *to))
                 .collect();
             found.push(self.f_string_site(&callee, span, arguments));
+        }
+        // a field written `{value!r}` or `{value!a}` holds repr(value) or ascii(value)
+        for (from, to) in represented(&characters) {
+            let span = within(&node.span, &characters, from, to);
+            found.push(call_site("repr", "", None, span, vec![span]));
+        }
+        for (from, to) in literal_choices(&characters) {
+            found.push(literal_choice(within(&node.span, &characters, from, to)));
         }
     }
 
@@ -206,11 +223,17 @@ impl Sites {
                 self.walk(value, found);
             }
             found.extend(self.call(chain, &arguments, trailer));
+            found.extend(self.fixed_get(chain, &arguments));
+            // an argument printed by a `%r` placeholder is written as its representation
+            for span in represented_arguments(&arguments) {
+                found.push(call_site("repr", "", None, span, vec![span]));
+            }
             chain.after_call(trailer);
         } else if opens(trailer, "[") {
             for child in &trailer.children {
                 self.walk(child, found);
             }
+            found.extend(self.fixed_index(chain, trailer));
             chain.after_call(trailer);
         } else {
             chain.member(trailer);
@@ -218,6 +241,29 @@ impl Sites {
                 found.push(self.read(chain));
             }
         }
+    }
+
+    /// The key of `FIXED[key]`: a lookup in a fixed collection gives one of its values, never the key.
+    fn fixed_index(&self, chain: &Chain, trailer: &SyntaxNode) -> Option<FlowSite> {
+        let keys: Vec<Span> = trailer
+            .children
+            .iter()
+            .filter(|child| !is_token(child, "[") && !is_token(child, "]"))
+            .map(|child| child.span)
+            .collect();
+        (self.collections.contains(&chain.path) && !keys.is_empty())
+            .then(|| fixed_lookup(trailer.span, keys))
+    }
+
+    /// The key of `FIXED.get(key)` or `FIXED.get(key, literal)`.
+    fn fixed_get(&self, chain: &Chain, arguments: &[&SyntaxNode]) -> Option<FlowSite> {
+        let first = arguments.first()?;
+        let literal_default = arguments.len() < 3
+            && arguments
+                .get(1)
+                .is_none_or(|default| is_constant(&joined_text(default)));
+        (chain.name == "get" && self.collections.contains(&chain.qualifier) && literal_default)
+            .then(|| fixed_lookup(first.span, vec![first.span]))
     }
 
     fn read(&self, chain: &Chain) -> FlowSite {

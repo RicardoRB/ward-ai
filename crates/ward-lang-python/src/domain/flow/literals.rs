@@ -1,6 +1,7 @@
 //! Names that always hold one fixed collection or constant.
 
-use super::super::syntax::{first_of_kind, is_identifier, text, tokens, words};
+use super::super::syntax::{children, first_of_kind, is_identifier, leaves, text, tokens, words};
+use super::guards::fixed_value;
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -183,4 +184,71 @@ fn is_directory_names(tokens: &[String]) -> bool {
         && !tokens
             .iter()
             .any(|token| REQUEST_WORDS.contains(&token.as_str()))
+}
+
+/// The `name()` calls of top-level functions that return only fixed values: a literal, a fixed
+/// collection or a name of the program's configuration (a dotted name, or one indexed by a
+/// literal key) that no parameter or local of the function can change.
+#[must_use]
+pub fn fixed_calls(tree: &SyntaxNode, fixed: &HashSet<String>) -> HashSet<String> {
+    let mut calls = HashSet::new();
+    for statement in leaves(tree) {
+        let definition = if statement.kind == "decorated" {
+            first_of_kind(statement, "funcdef").unwrap_or(statement)
+        } else {
+            statement
+        };
+        if definition.kind != "funcdef" {
+            continue;
+        }
+        let name = first_of_kind(definition, "name").and_then(|n| tokens(n).first().map(|t| text(t).to_owned()));
+        if let (Some(name), Some(block)) = (name, children(definition, "block").first().copied())
+            && returns_fixed(definition, block, fixed)
+        {
+            calls.insert(format!("{name}()"));
+        }
+    }
+    calls
+}
+
+fn returns_fixed(definition: &SyntaxNode, block: &SyntaxNode, fixed: &HashSet<String>) -> bool {
+    let mut bound: HashSet<String> = bindings(block).into_keys().collect();
+    for parameters in children(definition, "parameters") {
+        bound.extend(words(parameters).into_iter().filter(|word| is_identifier(word)));
+    }
+    let mut returned = Vec::new();
+    collect_returns(block, &mut returned);
+    !returned.is_empty()
+        && returned.iter().all(|statement| {
+            let all = words(statement);
+            let value = &all[1.min(all.len())..];
+            is_fixed_value(value, &bound, fixed)
+        })
+}
+
+fn collect_returns<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    for child in &node.children {
+        match child.kind.as_str() {
+            "return_stmt" => found.push(child),
+            "funcdef" | "classdef" | "lambdef" | "lambdef_nocond" => {}
+            _ => collect_returns(child, found),
+        }
+    }
+}
+
+fn is_fixed_value(value: &[String], bound: &HashSet<String>, fixed: &HashSet<String>) -> bool {
+    if value.is_empty() {
+        return false;
+    }
+    let named = value.len() == 1 && fixed.contains(&value[0]) && !bound.contains(&value[0]);
+    named || fixed_tokens(value, &HashSet::new()) || fixed_value(value, bound) || is_configured_key(value, bound)
+}
+
+/// `a.b["KEY"]` or `a.b.get("KEY")`: one key of a configuration object, named by a literal.
+fn is_configured_key(value: &[String], bound: &HashSet<String>) -> bool {
+    let open = value.iter().position(|token| token == "[");
+    let Some(at) = open else { return false };
+    let closed = value.last().is_some_and(|last| last == "]");
+    let key = value[at + 1..value.len().saturating_sub(1)].iter().all(|token| is_constant(token));
+    closed && key && at + 2 < value.len() && fixed_value(&value[..at], bound)
 }

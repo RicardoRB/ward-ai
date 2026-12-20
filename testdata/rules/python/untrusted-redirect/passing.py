@@ -310,3 +310,80 @@ def go_grouped_truthy_of_three_and_negated_guard(request):
     if (request.is_ajax() or target or request.accepts("text/html")) and not url_has_allowed_host_and_scheme(url=target, allowed_hosts=set()):
         target = "/"
     return redirect(target)
+
+
+ALLOWED_TARGETS = ("/home", "/mail")
+MENU = {"home": "/home", "mail": "/mail"}
+OPEN_PAGES = frozenset(["/docs", "/faq"])
+
+
+def allowed_targets():
+    return ("/inbox", "/outbox")
+
+
+def configured_targets():
+    return current_app.config["ALLOWED_TARGETS"]
+
+
+def go_checked_against_a_constant_tuple():
+    target = request.args.get("next")
+    if target not in ALLOWED_TARGETS:
+        abort(400)
+    return redirect(target)
+
+
+def go_member_of_a_constant_set():
+    target = request.args.get("next")
+    if target in OPEN_PAGES:
+        return redirect(target)
+    return redirect("/")
+
+
+def go_member_and_more():
+    target = request.args.get("next")
+    if target in ALLOWED_TARGETS and request.method == "GET":
+        return redirect(target)
+    return redirect("/")
+
+
+def go_rejected_when_empty_or_unknown():
+    target = request.args.get("next")
+    if not target or target not in ALLOWED_TARGETS:
+        abort(400)
+    return redirect(target)
+
+
+def go_member_of_a_function_result():
+    target = request.args.get("next")
+    if target not in allowed_targets():
+        abort(400)
+    return redirect(target)
+
+
+def go_member_of_a_configured_value():
+    target = request.args.get("next")
+    if target in current_app.config["ALLOWED_TARGETS"]:
+        return redirect(target)
+    return redirect("/")
+
+
+def go_member_of_a_setting():
+    target = request.args.get("next")
+    if target not in settings.ALLOWED_TARGETS:
+        abort(400)
+    return redirect(target)
+
+
+def go_lookup_with_a_default():
+    page = request.args.get("page")
+    return redirect(MENU.get(page, "/home"))
+
+
+def go_lookup_by_key():
+    page = request.args.get("page")
+    return redirect(MENU[page])
+
+
+def go_lookup_without_a_default():
+    page = request.args.get("page")
+    return redirect(MENU.get(page))
