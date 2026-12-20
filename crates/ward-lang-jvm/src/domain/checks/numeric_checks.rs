@@ -9,6 +9,9 @@ use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
+/// The most decimal digits a number can have and still fit in an `int`.
+const MAX_INT_DIGITS: usize = 9;
+
 const EXPRESSION: &str = "expression";
 const INT_BITS: u32 = 32;
 const LONG_BITS: u32 = 64;
@@ -391,7 +394,7 @@ fn decided(comparison: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
 fn ranged(variable: &SyntaxNode, literal: &SyntaxNode, op: &str, types: &UnitTypeFacts) -> Option<String> {
     let written = text(literal);
     let digits = written.strip_prefix('-').unwrap_or(&written);
-    if !(1..=9).contains(&digits.len()) || !digits.chars().all(|c| c.is_ascii_digit()) {
+    if !(1..=MAX_INT_DIGITS).contains(&digits.len()) || !digits.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
     let ty = types

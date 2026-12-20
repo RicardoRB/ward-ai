@@ -10,6 +10,10 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
+/// The ratio, 8 to 5, by which the biased unlocked reads are scaled before they are compared.
+const BIAS_NUMERATOR: usize = 8;
+const BIAS_DENOMINATOR: usize = 5;
+
 const CLASS: &str = "classDeclaration";
 const EXPRESSION: &str = "expression";
 const MIN_SYNC_PERCENT: usize = 50;
@@ -59,7 +63,7 @@ impl Counts {
 /// SpotBugs weighs the unlocked accesses by 1.6, written here as 8 over 5 with the same
 /// truncation.
 fn many_unlocked_reads(read_unlocked: usize, biased_unlocked: usize, biased_locked: usize) -> bool {
-    let scaled = (biased_unlocked.saturating_sub(1)) * 8 / 5;
+    let scaled = (biased_unlocked.saturating_sub(1)) * BIAS_NUMERATOR / BIAS_DENOMINATOR;
     read_unlocked > 0 && scaled > biased_locked
 }
 

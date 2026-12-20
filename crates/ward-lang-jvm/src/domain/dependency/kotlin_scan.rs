@@ -41,6 +41,7 @@ struct Scan<'a> {
     top_level_members: bool,
 }
 
+/// Reading the file and its references.
 impl Scan<'_> {
     fn scan(&mut self, root: &SyntaxNode) -> FileSummary {
         let package = self.read_header(root);
@@ -82,47 +83,6 @@ impl Scan<'_> {
             let simple = children(alias, "simpleIdentifier").next().map(dotted).unwrap_or_default();
             self.references.push(reference(format!("alias:{simple}={name}"), header.span));
         }
-    }
-
-    fn declare(&mut self, node: &SyntaxNode, owner: &str, top_level: bool) {
-        if TYPE_DECLARATIONS.contains(&node.kind.as_str()) {
-            self.declare_type(node, owner);
-        } else if MEMBER_DECLARATIONS.contains(&node.kind.as_str()) {
-            self.declare_member(node, owner, top_level);
-        } else {
-            self.visit(node);
-        }
-    }
-
-    fn declare_type(&mut self, node: &SyntaxNode, owner: &str) {
-        let name = children(node, "simpleIdentifier").next().map_or_else(|| "Companion".to_owned(), dotted);
-        let qualified = qualify(owner, &name);
-        self.declared.push(symbol(qualified.clone(), node.span));
-        for child in &node.children {
-            if child.kind == "classBody" || child.kind == "enumClassBody" {
-                self.declare_members(child, &qualified);
-            } else {
-                self.visit(child);
-            }
-        }
-    }
-
-    fn declare_members(&mut self, body: &SyntaxNode, owner: &str) {
-        for child in &body.children {
-            if child.kind == "classMemberDeclaration" {
-                child.children.iter().for_each(|member| self.declare(member, owner, false));
-            } else {
-                self.visit(child);
-            }
-        }
-    }
-
-    fn declare_member(&mut self, node: &SyntaxNode, owner: &str, top_level: bool) {
-        if top_level && let Some(name) = member_name(node) {
-            self.declared.push(symbol(qualify(owner, &name), node.span));
-            self.top_level_members = true;
-        }
-        node.children.iter().for_each(|child| self.visit(child));
     }
 
     fn visit(&mut self, node: &SyntaxNode) {
@@ -172,6 +132,50 @@ impl Scan<'_> {
                 self.visit(child);
             }
         }
+    }
+}
+
+/// Recording the declared names.
+impl Scan<'_> {
+    fn declare(&mut self, node: &SyntaxNode, owner: &str, top_level: bool) {
+        if TYPE_DECLARATIONS.contains(&node.kind.as_str()) {
+            self.declare_type(node, owner);
+        } else if MEMBER_DECLARATIONS.contains(&node.kind.as_str()) {
+            self.declare_member(node, owner, top_level);
+        } else {
+            self.visit(node);
+        }
+    }
+
+    fn declare_type(&mut self, node: &SyntaxNode, owner: &str) {
+        let name = children(node, "simpleIdentifier").next().map_or_else(|| "Companion".to_owned(), dotted);
+        let qualified = qualify(owner, &name);
+        self.declared.push(symbol(qualified.clone(), node.span));
+        for child in &node.children {
+            if child.kind == "classBody" || child.kind == "enumClassBody" {
+                self.declare_members(child, &qualified);
+            } else {
+                self.visit(child);
+            }
+        }
+    }
+
+    fn declare_members(&mut self, body: &SyntaxNode, owner: &str) {
+        for child in &body.children {
+            if child.kind == "classMemberDeclaration" {
+                child.children.iter().for_each(|member| self.declare(member, owner, false));
+            } else {
+                self.visit(child);
+            }
+        }
+    }
+
+    fn declare_member(&mut self, node: &SyntaxNode, owner: &str, top_level: bool) {
+        if top_level && let Some(name) = member_name(node) {
+            self.declared.push(symbol(qualify(owner, &name), node.span));
+            self.top_level_members = true;
+        }
+        node.children.iter().for_each(|child| self.visit(child));
     }
 
     fn add_name(&mut self, node: &SyntaxNode, name: &str) {

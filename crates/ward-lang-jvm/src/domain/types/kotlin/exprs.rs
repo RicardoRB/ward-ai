@@ -1,6 +1,7 @@
 //! Types Kotlin expressions by their shape, and the member accesses and calls that resolve to
 //! declared members, as 0.12.x `KotlinExpressions`, `KotlinCalls`, `KotlinLiterals` and
 //! `KotlinNamedTypes` do.
+use crate::domain::tree_shapes::BINARY_PARTS;
 use super::names;
 use super::typer::{KotlinTyper, is_value};
 use crate::domain::types::hierarchy::Found;
@@ -19,6 +20,7 @@ const ADDITIVE: &str = "additiveExpression";
 const BOOLEAN_OPERATIONS: [&str; 4] = ["comparison", "equalityComparison", "conjunction", "disjunction"];
 const ARITHMETIC: [&str; 2] = [ADDITIVE, "multiplicativeExpression"];
 
+/// Typing expressions.
 impl KotlinTyper {
     pub(super) fn expr(&mut self, node: &SyntaxNode) -> Typed {
         let typed = if is_as_cast(node) { self.cast(node) } else { self.dispatch(node) };
@@ -121,7 +123,10 @@ impl KotlinTyper {
             (Some(receiver), Some(name), None) => self.read(&receiver, &name),
         }
     }
+}
 
+/// Typing calls and member accesses.
+impl KotlinTyper {
     /// The types of the arguments of a call, none when a trailing lambda leaves it incomplete.
     fn arguments(&mut self, suffix: &SyntaxNode) -> Option<Vec<Argument>> {
         let values = child(suffix, "valueArguments").map(|list| children(list, "valueArgument")).unwrap_or_default();
@@ -200,7 +205,7 @@ fn call_of(operation: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// Whether a node is `operand as Target`, a cast that is not `as?`.
 fn is_as_cast(node: &SyntaxNode) -> bool {
-    node.kind == "typeRHS" && node.children.len() == 3 && node.children[1].kind == "typeOperation" && text(&node.children[1]) == "as"
+    node.kind == "typeRHS" && node.children.len() == BINARY_PARTS && node.children[1].kind == "typeOperation" && text(&node.children[1]) == "as"
 }
 
 fn mentions_variable(ty: &JType) -> bool {

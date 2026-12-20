@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
 
+/// How many ancestors up the declaration of a method holder stands.
+const HOLDER_DISTANCE: usize = 3;
+
 const BLOCK_STATEMENT: &str = "blockStatement";
 const STATEMENT: &str = "statement";
 const CLASS_BODY: &str = "classBody";
@@ -362,7 +365,7 @@ pub fn unused_type_parameter() -> FindBoxed {
             if !generic_method && !TYPE_KINDS.contains(&owner.kind.as_str()) {
                 continue;
             }
-            let holder = visit.ancestors.len().checked_sub(3).and_then(|i| visit.ancestors.get(i));
+            let holder = visit.ancestors.len().checked_sub(HOLDER_DISTANCE).and_then(|i| visit.ancestors.get(i));
             if generic_method && overrides(holder) {
                 continue;
             }

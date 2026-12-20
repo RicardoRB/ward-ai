@@ -10,6 +10,9 @@ use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
+/// The children of `return value;`: the keyword, the value and the semicolon.
+const RETURN_STATEMENT_PARTS: usize = 3;
+
 const CLASS: &str = "classDeclaration";
 
 fn pattern(source: &str) -> Builtin {
@@ -148,7 +151,7 @@ pub fn method_returns_internal_array() -> FindBoxed {
             let arrays = array_names(body.node);
             for statement in visits(body.node, &|k| k == "statement") {
                 let parts = &statement.node.children;
-                let returned = parts.len() == 3
+                let returned = parts.len() == RETURN_STATEMENT_PARTS
                     && parts[0].kind == "'return'"
                     && parts[1].kind == "expression"
                     && arrays.contains(&text(&parts[1]));

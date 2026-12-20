@@ -1,6 +1,7 @@
 //! The variable accesses of a Kotlin body, read from the resolved names of the file: the locals
 //! of the body, outside the bodies nested in it, and the implicit reads of an extension receiver.
 
+use crate::domain::tree_shapes::BINARY_PARTS;
 use super::syntax::{children, contains, parts, text};
 use super::view::View;
 use std::cell::RefCell;
@@ -169,7 +170,7 @@ pub(super) fn write_ends(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
         }
         "expression" => {
             let inner = parts(node);
-            if inner.len() == 3 && inner[1].kind == "assignmentOperator" {
+            if inner.len() == BINARY_PARTS && inner[1].kind == "assignmentOperator" {
                 target(inner[0], node, ends);
             }
         }

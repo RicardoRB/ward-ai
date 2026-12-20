@@ -1,5 +1,6 @@
 //! Checks on the prose of Javadoc: characters HTML would misread, and an exception tag for a
 //! checked exception that the method never declares.
+use super::javadoc::COMMENT_OPENING;
 use super::javadoc::{MODIFIER_KINDS, Row, documented_by, is_javadoc, kinds_of, methods, rows_of, tags_of};
 use super::jnodes::kid;
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -39,7 +40,7 @@ fn javadocs(root: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The characters of a row that hold prose: after `/**` or the leading asterisks, before `*/`.
 fn prose_bounds(row: &Row, chars: &[char]) -> (usize, usize) {
     let end = if chars.ends_with(&['*', '/']) { chars.len() - 2 } else { chars.len() };
-    let mut start = if row.index == 0 { 3 } else { 0 };
+    let mut start = if row.index == 0 { COMMENT_OPENING.len() } else { 0 };
     while start < end && chars[start].is_whitespace() {
         start += 1;
     }

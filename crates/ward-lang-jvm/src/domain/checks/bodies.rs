@@ -1,4 +1,5 @@
 //! Java checks on constructors, loops, catch branches and parameters.
+use crate::domain::radix::{HEX_RADIX, OCTAL_RADIX};
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, name};
 use super::jsyntax::{annotations_of, assignment_target, is_assignment, type_modifiers, types};
@@ -331,11 +332,11 @@ fn is_zero(value: &str) -> bool {
     };
     let radix = |prefix: &str, base: u32| i64::from_str_radix(&digits[prefix.len()..], base).ok();
     let parsed = if hex {
-        radix("0x", 16).map(|n| n as f64)
+        radix("0x", HEX_RADIX).map(|n| n as f64)
     } else if digits.len() > 1 && digits[..2].eq_ignore_ascii_case("0b") {
         radix("0b", 2).map(|n| n as f64)
     } else if digits.len() > 1 && digits.starts_with('0') && !digits.contains('.') {
-        radix("0", 8).map(|n| n as f64)
+        radix("0", OCTAL_RADIX).map(|n| n as f64)
     } else {
         digits.parse::<f64>().ok()
     };

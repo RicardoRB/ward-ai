@@ -25,6 +25,7 @@ pub(super) struct FactTable<'a> {
     pub members: RefCell<HashMap<String, Arc<TypeMembers>>>,
 }
 
+/// The facts of a class.
 impl FactTable<'_> {
     fn classes(&self) -> &Classes {
         &self.typer.classes
@@ -109,7 +110,10 @@ impl FactTable<'_> {
             _ => None,
         }
     }
+}
 
+/// The members of a class.
+impl FactTable<'_> {
     fn members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<TypeMembers>> {
         let members = match self.class_of(typed, declaration) {
             Some(class) => self.remembered_members(&class),
@@ -176,7 +180,10 @@ impl FactTable<'_> {
             ..TypeMembers::default()
         }
     }
+}
 
+/// The hierarchy of a class and what its methods throw.
+impl FactTable<'_> {
     fn ancestors(&self, class: &JvmClass) -> Vec<TypeRef> {
         self.ancestor_names(class).iter().map(|name| class_ref(name)).collect()
     }

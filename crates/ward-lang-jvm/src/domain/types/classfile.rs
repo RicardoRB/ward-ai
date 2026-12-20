@@ -6,6 +6,18 @@ use super::model::{AnnotationValues, COMPATIBLE_WITH, JvmClass, JvmField, JvmMet
 use super::signature::Signature;
 use ward_analysis_api::domain::types::ConstantValue;
 
+/// The bytes of a four byte unsigned number.
+const U4_BYTES: usize = 4;
+/// The constant pool tags of a `long` and a `double`, which take two slots.
+const LONG_TAG: u8 = 5;
+const DOUBLE_TAG: u8 = 6;
+/// The bytes that follow the tag of the constant pool entries that are skipped.
+const REFERENCE_ENTRY_BYTES: usize = 4;
+const METHOD_HANDLE_BYTES: usize = 3;
+const INDEX_ENTRY_BYTES: usize = 2;
+/// The bytes of the minor and the major version.
+const VERSION_BYTES: usize = 4;
+
 const MAGIC: u32 = 0xCAFE_BABE;
 const INTERFACE: u16 = 0x0200;
 const ANNOTATION: u16 = 0x2000;
@@ -42,7 +54,7 @@ impl<'a> Reader<'a> {
     }
 
     fn u4(&mut self) -> Option<u32> {
-        self.take(4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+        self.take(U4_BYTES).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
     }
 
     fn u8(&mut self) -> Option<u64> {
@@ -61,7 +73,7 @@ impl Pool {
         while entries.len() < count {
             let tag = reader.u1()?;
             entries.push(entry(reader, tag)?);
-            if tag == 5 || tag == 6 {
+            if tag == LONG_TAG || tag == DOUBLE_TAG {
                 entries.push(Entry::Other);
             }
         }
@@ -110,13 +122,13 @@ fn entry(reader: &mut Reader<'_>, tag: u8) -> Option<Entry> {
         }
         3 => Entry::Int(i64::from(reader.u4()? as i32)),
         4 => Entry::Float(f64::from(f32::from_bits(reader.u4()?))),
-        5 => Entry::Int(reader.u8()? as i64),
-        6 => Entry::Float(f64::from_bits(reader.u8()?)),
+        LONG_TAG => Entry::Int(reader.u8()? as i64),
+        DOUBLE_TAG => Entry::Float(f64::from_bits(reader.u8()?)),
         7 => Entry::Class(reader.u2()?),
         8 => Entry::Text(reader.u2()?),
-        9..=12 | 17 | 18 => skip(reader, 4)?,
-        15 => skip(reader, 3)?,
-        16 | 19 | 20 => skip(reader, 2)?,
+        9..=12 | 17 | 18 => skip(reader, REFERENCE_ENTRY_BYTES)?,
+        15 => skip(reader, METHOD_HANDLE_BYTES)?,
+        16 | 19 | 20 => skip(reader, INDEX_ENTRY_BYTES)?,
         _ => return None,
     })
 }
@@ -129,7 +141,7 @@ fn skip(reader: &mut Reader<'_>, count: usize) -> Option<Entry> {
 pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
     let mut reader = Reader { bytes, at: 0 };
     (reader.u4()? == MAGIC).then_some(())?;
-    reader.take(4)?;
+    reader.take(VERSION_BYTES)?;
     let pool = Pool::read(&mut reader)?;
     let access = reader.u2()?;
     let name = pool.class_name(reader.u2()?)?;

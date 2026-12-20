@@ -8,6 +8,9 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
+/// How many ancestors from the end the block of a constructor stands.
+const BLOCK_FROM_END: usize = 3;
+
 const CLASS: &str = "classDeclaration";
 const EXPRESSION: &str = "expression";
 const IDENTIFIER: &str = "identifier";
@@ -106,7 +109,7 @@ fn top_level(up: &[&SyntaxNode]) -> bool {
     size >= CONSTRUCTOR_PATH
         && up[size - 1].kind == "statement"
         && up[size - 2].kind == "blockStatement"
-        && up[size - 3].kind == "block"
+        && up[size - BLOCK_FROM_END].kind == "block"
         && up[size - CONSTRUCTOR_PATH].kind == members::CONSTRUCTOR
 }
 

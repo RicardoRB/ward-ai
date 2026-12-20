@@ -6,6 +6,7 @@ use super::syntax::{between, child, children, has_token, may_throw, node, parts,
 use super::view::Carried;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
+/// Conditional constructs.
 impl Lowering {
     pub(super) fn construct(&mut self, construct: &SyntaxNode, label: Option<&str>, result: Option<&Carried>) {
         match construct.kind.as_str() {
@@ -64,6 +65,66 @@ impl Lowering {
         }
     }
 
+    fn when_statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
+        self.condition(child(node, "expression"));
+        let after = self.flow.new_block();
+        let mut closed = false;
+        for entry in children(node, "whenEntry") {
+            if has_token(entry, "else") {
+                let then = self.flow.new_block();
+                self.flow.edge(self.flow.current(), then, FlowEdgeKind::Normal);
+                self.flow.move_to(then);
+                self.run(child(entry, "controlStructureBody"), result);
+                self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+                closed = true;
+                break;
+            }
+            self.when_entry(entry, after, result);
+        }
+        if !closed {
+            self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        }
+        self.flow.move_to(after);
+    }
+
+    fn when_entry(&mut self, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
+        for test in parts(entry) {
+            if test.kind == "whenCondition" || test.kind == "whenGuard" {
+                self.expression(test, may_throw(test));
+            }
+        }
+        let then = self.flow.new_block();
+        let next = self.flow.new_block();
+        self.flow.branch(then, next);
+        self.flow.move_to(then);
+        self.run(child(entry, "controlStructureBody"), result);
+        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        self.flow.move_to(next);
+    }
+
+    fn short_circuit(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
+        let operands: Vec<&SyntaxNode> = parts(node).into_iter().filter(|part| !part.children.is_empty()).collect();
+        let stops_on_true = node.kind == "disjunction";
+        let join = self.flow.new_block();
+        for (index, operand) in operands.iter().enumerate() {
+            self.statement(operand, result);
+            if index + 1 < operands.len() {
+                let next = self.flow.new_block();
+                if stops_on_true {
+                    self.flow.branch(join, next);
+                } else {
+                    self.flow.branch(next, join);
+                }
+                self.flow.move_to(next);
+            }
+        }
+        self.flow.edge(self.flow.current(), join, FlowEdgeKind::Normal);
+        self.flow.move_to(join);
+    }
+}
+
+/// Loops, `run` blocks and `try` statements.
+impl Lowering {
     fn run(&mut self, body: Option<&SyntaxNode>, result: Option<&Carried>) {
         if let Some(body) = body {
             self.control_body(body, result);
@@ -145,63 +206,6 @@ impl Lowering {
             self.block(block, None);
         }
         self.flow.tries().pop_try();
-    }
-
-    fn when_statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
-        self.condition(child(node, "expression"));
-        let after = self.flow.new_block();
-        let mut closed = false;
-        for entry in children(node, "whenEntry") {
-            if has_token(entry, "else") {
-                let then = self.flow.new_block();
-                self.flow.edge(self.flow.current(), then, FlowEdgeKind::Normal);
-                self.flow.move_to(then);
-                self.run(child(entry, "controlStructureBody"), result);
-                self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-                closed = true;
-                break;
-            }
-            self.when_entry(entry, after, result);
-        }
-        if !closed {
-            self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        }
-        self.flow.move_to(after);
-    }
-
-    fn when_entry(&mut self, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
-        for test in parts(entry) {
-            if test.kind == "whenCondition" || test.kind == "whenGuard" {
-                self.expression(test, may_throw(test));
-            }
-        }
-        let then = self.flow.new_block();
-        let next = self.flow.new_block();
-        self.flow.branch(then, next);
-        self.flow.move_to(then);
-        self.run(child(entry, "controlStructureBody"), result);
-        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        self.flow.move_to(next);
-    }
-
-    fn short_circuit(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
-        let operands: Vec<&SyntaxNode> = parts(node).into_iter().filter(|part| !part.children.is_empty()).collect();
-        let stops_on_true = node.kind == "disjunction";
-        let join = self.flow.new_block();
-        for (index, operand) in operands.iter().enumerate() {
-            self.statement(operand, result);
-            if index + 1 < operands.len() {
-                let next = self.flow.new_block();
-                if stops_on_true {
-                    self.flow.branch(join, next);
-                } else {
-                    self.flow.branch(next, join);
-                }
-                self.flow.move_to(next);
-            }
-        }
-        self.flow.edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(join);
     }
 }
 

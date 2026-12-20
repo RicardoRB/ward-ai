@@ -9,6 +9,9 @@ use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// How many levels up the object that owns a member stands.
+const OWNER_DEPTH: usize = 3;
+
 const PROPERTY: &str = "propertyDeclaration";
 const FUNCTION: &str = "functionDeclaration";
 const CLASS: &str = "classDeclaration";
@@ -66,10 +69,10 @@ fn declared_at_constant_level(ancestors: &[&SyntaxNode]) -> bool {
     let kind = |back: usize| ancestors[ancestors.len() - back].kind.as_str();
     let size = ancestors.len();
     size >= 1 && kind(1) == "topLevelObject"
-        || size >= 3
+        || size >= OWNER_DEPTH
         && kind(1) == MEMBER
         && kind(2) == CLASS_BODY
-        && matches!(kind(3), "objectDeclaration" | "companionObject")
+        && matches!(kind(OWNER_DEPTH), "objectDeclaration" | "companionObject")
 }
 
 /// Reports an `apply` call that is a whole statement, with a body of one member access, as
