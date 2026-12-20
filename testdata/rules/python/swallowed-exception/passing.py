@@ -154,3 +154,10 @@ def domain_lookup(users, user_id):
         return users.get(pk=user_id)
     except users.model.DoesNotExist:
         return None
+
+
+def lookup_or_empty(table, key):
+    # a fallback for a named exception is the handling of that case, not a swallowed error
+    try:
+        return table[key]
+    except KeyError: return []
