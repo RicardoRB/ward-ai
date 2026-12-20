@@ -1,6 +1,7 @@
 //! Calls that validate a value, and the sites that show where the validated value is used.
 
 use super::super::syntax::{is_identifier, text, tokens as syntax_tokens};
+use super::charset::is_plain_pattern;
 use super::imports::Aliases;
 use super::tokens::{self, Call, Range};
 use std::cell::RefCell;
@@ -32,6 +33,7 @@ pub struct GuardUse {
 /// The guarded regions a body is inside of, and what each validates.
 pub struct Validated {
     imports: Aliases,
+    patterns: HashSet<String>,
     owner: String,
     functions: HashSet<String>,
     regions: Vec<Vec<GuardUse>>,
@@ -42,9 +44,15 @@ pub struct Validated {
 pub struct SharedValidated(pub Rc<RefCell<Validated>>);
 
 impl SharedValidated {
-    pub fn new(imports: Aliases, owner: &str, functions: HashSet<String>) -> Self {
+    pub fn new(
+        imports: Aliases,
+        owner: &str,
+        functions: HashSet<String>,
+        patterns: HashSet<String>,
+    ) -> Self {
         Self(Rc::new(RefCell::new(Validated {
             imports,
+            patterns,
             owner: owner.to_owned(),
             functions,
             regions: Vec::new(),
@@ -75,6 +83,12 @@ impl SharedValidated {
         words: &[String],
     ) -> Option<GuardUse> {
         self.0.borrow().guard_use(callee, index, arity, words)
+    }
+
+    /// The use of a value that a `fullmatch` of a plain pattern validates, for the call `call`
+    /// written in `all`.
+    pub fn charset_use(&self, call: &Call, all: &[String]) -> Option<GuardUse> {
+        self.0.borrow().charset_use(call, all)
     }
 
     /// Adds a site for every use of a validated value inside `node`.
@@ -147,6 +161,30 @@ impl Validated {
             receiver: Some(receiver),
             arity,
             tokens: words.to_vec(),
+        })
+    }
+
+    /// `re.fullmatch(pattern, value)` or `PATTERN.fullmatch(value)` with a pattern whose text holds
+    /// no separator, no dot and no backslash: a value that matches it in full is one name.
+    fn charset_use(&self, call: &Call, all: &[String]) -> Option<GuardUse> {
+        let words_of = |position: usize| call.arguments.get(position).map(|range| &all[range.from..range.to]);
+        let plain_keyword = |position: usize| words_of(position).is_some_and(|words| words.iter().any(|word| word == "="));
+        let imported = call.callee == "re.fullmatch" && self.imports.get("re").is_some_and(|module| module == "re")
+            || self.imports.get(&call.callee).is_some_and(|target| target == "re.fullmatch");
+        let value = if imported {
+            let pattern = words_of(0)?;
+            (pattern.len() == 1 && is_plain_pattern(&pattern[0]) && !plain_keyword(0) && !plain_keyword(1)).then_some(1)?
+        } else {
+            let (name, method) = call.callee.rsplit_once('.')?;
+            (method == "fullmatch" && self.patterns.contains(name) && !plain_keyword(0)).then_some(0)?
+        };
+        let tokens = words_of(value)?.to_vec();
+        has_identifier(&tokens).then(|| GuardUse {
+            name: "charset-match".to_owned(),
+            qualifier: String::new(),
+            receiver: None,
+            arity: call.arguments.len(),
+            tokens,
         })
     }
 
@@ -299,4 +337,57 @@ pub fn positional(words: &[String], call: &Call) -> usize {
 /// Whether `word` is an identifier, for callers that filter guard uses.
 pub fn has_identifier(words: &[String]) -> bool {
     words.iter().any(|word| is_identifier(word))
+}
+
+/// The site of a condition whose only use is to choose between two string literals: what the
+/// condition reads never becomes part of the value.
+#[must_use]
+pub fn literal_choice(condition: Span) -> FlowSite {
+    FlowSite {
+        kind: FlowSiteKind::Validated,
+        name: "literal-choice".to_owned(),
+        qualifier: String::new(),
+        receiver_type: None,
+        annotations: Vec::new(),
+        arguments: vec![condition],
+        span: condition,
+    }
+}
+
+/// The site of the condition of `'a' if condition else 'b'`, when the node is that expression
+/// with two plain string literals.
+#[must_use]
+pub fn ternary(node: &SyntaxNode) -> Option<FlowSite> {
+    let [yes, keyword, condition, other, no] = node.children.as_slice() else {
+        return None;
+    };
+    let is_choice = node.kind == "test"
+        && text(keyword) == "if"
+        && text(other) == "else"
+        && is_literal(yes)
+        && is_literal(no);
+    is_choice.then(|| literal_choice(condition.span))
+}
+
+fn is_literal(node: &SyntaxNode) -> bool {
+    let all = syntax_tokens(node);
+    all.len() == 1
+        && text(all[0])
+            .trim_start_matches(['r', 'R', 'u', 'U'])
+            .starts_with(['"', '\''])
+}
+
+/// The site of the key of a lookup in a fixed collection: the lookup gives a value of the
+/// collection (or a literal default), so the key never becomes part of the result.
+#[must_use]
+pub fn fixed_lookup(span: Span, keys: Vec<Span>) -> FlowSite {
+    FlowSite {
+        kind: FlowSiteKind::Validated,
+        name: "fixed-lookup".to_owned(),
+        qualifier: String::new(),
+        receiver_type: None,
+        annotations: Vec::new(),
+        arguments: keys,
+        span,
+    }
 }

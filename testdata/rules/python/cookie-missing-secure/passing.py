@@ -16,3 +16,11 @@ def login():
 def words():
     # response.set_cookie("session", "abc")
     return "response.set_cookie('session', 'abc')"
+
+
+def logout(request):
+    response = make_response("bye")
+    response.set_cookie("session", "", expires=0)
+    response.set_cookie("theme", "", max_age=0)
+    response.set_cookie("remember", "", max_age=0, expires=0)
+    return response
