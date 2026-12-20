@@ -207,3 +207,34 @@ export function readListedElse(req, res) {
     return fs.readFileSync('public/' + key + '.yml');
   }
 }
+
+// A value read out of a map that the program filled is one of its own values, whatever key asked.
+const SERVED = new Map<string, string>();
+for (const served of ['a', 'b']) {
+  SERVED.set('/' + served, path.join('public', served + '.html'));
+}
+
+export function servedLookup(req, res) {
+  const file = SERVED.get(req.url);
+  if (!file) {
+    return res.status(404).end();
+  }
+  return fs.readFileSync(file);
+}
+
+// A helper that resolves a name and throws unless the result is inside its folder vouches for its
+// callers, also when it calls the path functions by name.
+import { resolve, sep } from 'path';
+const PUBLIC_ROOT = path.resolve('public');
+
+function insidePublic(name: string) {
+  const full = resolve(PUBLIC_ROOT, name);
+  if (!full.startsWith(PUBLIC_ROOT + sep)) {
+    throw new Error('outside the folder');
+  }
+  return full;
+}
+
+export function readInsidePublic(req) {
+  return fs.readFileSync(insidePublic(req.query.name));
+}

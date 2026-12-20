@@ -371,6 +371,13 @@ fn shapes_can_read_the_parent_the_nearest_ancestor_and_the_file() {
 }
 
 #[test]
+fn a_report_shape_moves_the_finding_to_the_first_node_below_that_has_it() {
+    let at = |shape: &str| hits(&["methodDeclaration>block"], &format!("report-shape = [\"{shape}\"]\n"));
+    assert_eq!(at("(call ..)"), [(4, 1)]);
+    assert_eq!(at("(zzz ..)"), [(2, 15)]);
+}
+
+#[test]
 fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
     // The call starts with the word `x.y`; the scope (the method) has a node with the same words.

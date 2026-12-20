@@ -442,3 +442,22 @@ export function readStays(req, res) {
   }
   return fs.readFileSync('public/' + key + '.yml');
 }
+
+// The helper checks nothing, so its callers read whatever the request names.
+import { resolve as resolveName } from 'path';
+
+function anywhere(name: string) {
+  return resolveName('/srv/public', name);
+}
+
+export function readAnywhere(req) {
+  return fs.readFileSync(anywhere(req.query.name));
+}
+
+export function readRequested(req) {
+  const file = req.url;
+  if (!file) {
+    return undefined;
+  }
+  return fs.readFileSync(file);
+}

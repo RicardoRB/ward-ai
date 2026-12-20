@@ -45,3 +45,10 @@ export function plainIds() {
 // export function token() {
 const quoted1032 = "export function token() {";
 const templated1032 = `export function token() {`; // ward #1032
+
+// A value that only labels or tells apart is not a secret, whatever it is called.
+export function correlation() {
+  const correlationId = Math.random().toString(36);
+  const requestLabel = Math.floor(Math.random() * 1000);
+  return [correlationId, requestLabel];
+}

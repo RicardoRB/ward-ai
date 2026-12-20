@@ -88,3 +88,24 @@ pub(super) fn follows(path: &str, visit: &Visit<'_>) -> bool {
             kinds.split('|').any(|k| k == kind)
         })
 }
+
+impl Condition {
+    /// The node the finding stands at: the first node below `node`, in document order, that has a
+    /// `report-shape`, or `node` itself.
+    pub(super) fn reported<'a>(&self, node: &'a SyntaxNode) -> &'a SyntaxNode {
+        if self.report_shapes.is_empty() {
+            return node;
+        }
+        self.first_reported(node).unwrap_or(node)
+    }
+
+    fn first_reported<'a>(&self, node: &'a SyntaxNode) -> Option<&'a SyntaxNode> {
+        node.children.iter().find_map(|child| {
+            if self.report_shapes.iter().any(|shape| shape.matches(child)) {
+                Some(child)
+            } else {
+                self.first_reported(child)
+            }
+        })
+    }
+}

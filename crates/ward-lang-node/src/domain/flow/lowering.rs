@@ -45,6 +45,7 @@ pub(super) struct FileFacts {
     pub(super) imports: Arc<NodeImports>,
     pub(super) tables: HashSet<String>,
     pub(super) collections: HashSet<String>,
+    pub(super) maps: HashSet<String>,
     pub(super) caches: HashMap<String, Vec<i64>>,
     pub(super) never: Arc<NeverCalls>,
     pub(super) rewritten: Arc<[(Span, String)]>,
@@ -64,10 +65,12 @@ pub(super) struct Lowering {
 impl Lowering {
     /// Starts the lowering of one body of a file with `facts`.
     pub(super) fn new(facts: &FileFacts) -> Self {
+        let mut types = NodeTypes::new(Arc::clone(&facts.imports), Arc::clone(&facts.rewritten));
+        types.declare_maps(&facts.maps);
         Self {
             flow: ControlFlowBuilder::new(),
             accesses: Accesses::new(),
-            types: NodeTypes::new(Arc::clone(&facts.imports), Arc::clone(&facts.rewritten)),
+            types,
             guards: Guards::new(facts.tables.clone()),
             marks: ReturnMarks::new(facts.collections.clone(), facts.caches.clone()),
             imports: Arc::clone(&facts.imports),

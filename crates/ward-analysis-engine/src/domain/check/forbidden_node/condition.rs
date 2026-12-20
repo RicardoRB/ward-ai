@@ -66,6 +66,9 @@ pub struct Condition {
     pub not_ancestor_shapes: Vec<Shape>,
     /// Shapes of which the whole file must have none (`not-root-shape`).
     pub not_root_shapes: Vec<Shape>,
+    /// Shapes that place the finding: it is reported at the first node below the matched one that
+    /// has one of them, and at the matched node when none does (`report-shape`).
+    pub report_shapes: Vec<Shape>,
     /// Whether the node, as written, must hold no directive line (`without-directive-lines`): a
     /// `#if` line is hidden from the tree, so the node looks complete without it.
     pub without_directive_lines: bool,

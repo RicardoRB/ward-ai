@@ -3,7 +3,8 @@
 //! of constants, and a value that an allow-list of constants accepted.
 //!
 //! shortcut: only a bare name that a declaration of this body assigned the result of
-//! `path.resolve`, `normalize`, `join` or `realpath`, and a bare name assigned the whole lookup
+//! `path.resolve`, `normalize`, `join` or `realpath` (or the same function imported by name, which
+//! is read by its spelling), and a bare name assigned the whole lookup
 //! `TABLE[key]` or `TABLE.get(key)`; a constant table is not proved to stay unmodified.
 
 use super::accesses::Scopes;
@@ -26,7 +27,7 @@ fn list() -> String {
 
 static RESOLVED: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new(&format!(
-        "^(?:const|let|var){NAME}(?::[^=]+)?=(?:await)?(?:path|fs)\\.(?:resolve|normalize|join|realpath|realpathSync)\\(.*"
+        "^(?:const|let|var){NAME}(?::[^=]+)?=(?:await)?(?:(?:path|fs)\\.)?(?:resolve|normalize|join|realpath|realpathSync)\\(.*"
     ))
 });
 static LOOKUP: LazyLock<Builtin> = LazyLock::new(|| {

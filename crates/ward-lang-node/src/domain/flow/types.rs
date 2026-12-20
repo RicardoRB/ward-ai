@@ -36,6 +36,13 @@ impl NodeTypes {
             && self.rewritten.iter().any(|(scope, written)| written == name && scope.start_offset() <= at.start_offset() && at.end_offset() <= scope.end_offset())
     }
 
+    /// Records the `Map`s that the top level of the file declares, so a body reads them as it reads its own.
+    pub(super) fn declare_maps(&mut self, names: &HashSet<String>) {
+        for name in names {
+            self.declared.insert(name.clone(), "Map".to_owned());
+        }
+    }
+
     /// Records the type of a parameter from its annotation.
     pub(super) fn declare_parameter(&mut self, name: &str, formal: &SyntaxNode) {
         self.parameters.insert(name.to_owned());

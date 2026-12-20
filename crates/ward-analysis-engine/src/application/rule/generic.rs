@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 42] = [
+const PARAMETERS: [&str; 43] = [
     "without-directive-lines",
     "high-shape",
     "every-ancestor-shape",
@@ -66,6 +66,7 @@ const PARAMETERS: [&str; 42] = [
     "ancestor-shape",
     "not-ancestor-shape",
     "not-root-shape",
+    "report-shape",
     "not-descendant-shape",
 ];
 
@@ -163,6 +164,7 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         ancestor_shapes: shapes(body, "ancestor-shape")?,
         not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
+        report_shapes: shapes(body, "report-shape")?,
         without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
     })
 }
