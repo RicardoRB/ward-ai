@@ -2,7 +2,10 @@
 //!
 //! shortcut: only a call that stands as a whole statement, a `let` initializer, the tail or a `return` value counts,
 //! and a statement before it must hold no branch, loop, `?`, `return` or short-circuit; upgrade with the control-flow
-//! graph when a recursion hidden behind a branch that both sides call is worth finding.
+//! graph when a recursion hidden behind a branch that both sides call is worth finding. In an impl of a generic trait
+//! (`From<&str>`) a call reaches another impl of the trait when an argument has another type, so only a call that passes
+//! the parameters on as they are counts; upgrade with the argument types of the facts when a converted argument of the
+//! same type is worth finding.
 use super::Found;
 use crate::domain::trees::{all, child, children, find, leaves, name, text};
 use std::collections::BTreeSet;
@@ -57,35 +60,74 @@ const ESCAPES: [&str; 12] = [
 
 pub(super) fn scan(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Home::Free, (None, &Declared::of(root)), &mut found);
+    let context = Context { owner: None, declared: &Declared::of(root), generic: false };
+    visit(root, Home::Free, &context, &mut found);
     found
 }
 
-fn visit(node: &SyntaxNode, home: Home, context: (Option<&str>, &Declared), found: &mut Vec<Found>) {
-    let (owner, declared) = context;
+/// What encloses a function: the type of its impl, what the file declares, and whether the trait it belongs to has
+/// generic parameters, so that a call of the same method may reach another impl of the trait.
+struct Context<'a> {
+    owner: Option<&'a str>,
+    declared: &'a Declared,
+    generic: bool,
+}
+
+/// Whether a trait, or the trait that an impl names, has generic parameters or arguments.
+fn is_generic_trait(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "trait_" => child(node, "genericParams").is_some(),
+        _ => child(node, "typePath").is_some_and(|path| find(path, "genericArgs").is_some()),
+    }
+}
+
+fn visit(node: &SyntaxNode, home: Home, context: &Context, found: &mut Vec<Found>) {
     let own_owner = matches!(node.kind.as_str(), "inherentImpl" | "traitImpl").then(|| impl_type(node)).flatten();
-    let owner = own_owner.as_deref().or(owner);
+    let in_trait = matches!(node.kind.as_str(), "traitImpl" | "trait_");
+    let inner_context = Context {
+        owner: own_owner.as_deref().or(context.owner),
+        declared: context.declared,
+        generic: if in_trait { is_generic_trait(node) } else { context.generic },
+    };
     let inner = match node.kind.as_str() {
         "inherentImpl" => Home::Inherent,
         "traitImpl" => Home::TraitImpl,
         "trait_" => Home::Trait,
         "function_" => {
             let method = child(node, "identifier").map(name).unwrap_or_default();
-            if home != Home::TraitImpl || declared.resolves_to_the_trait(owner, &method) {
-                found.extend(recursive_call(node, home));
+            if home != Home::TraitImpl || context.declared.resolves_to_the_trait(context.owner, &method) {
+                found.extend(recursive_call(node, home, context.generic));
             }
             Home::Free
         }
         _ => home,
     };
-    node.children.iter().for_each(|c| visit(c, inner, (owner, declared), found));
+    node.children.iter().for_each(|c| visit(c, inner, &inner_context, found));
 }
 
-fn recursive_call(function: &SyntaxNode, home: Home) -> Option<Found> {
+/// The names of the parameters after `self`, in order, when each is a plain name.
+fn parameter_names(function: &SyntaxNode) -> Option<Vec<String>> {
+    let list = child(function, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
+    list.map(|param| {
+        let pattern = child(child(param, "functionParamPattern")?, "pattern")?;
+        find(pattern, "identifierPattern").and_then(|binding| child(binding, "identifier")).map(name)
+    })
+    .collect()
+}
+
+/// Whether the call hands the parameters of `function` on as they are, in order, so that every argument has the type
+/// of the parameter and the call reaches the impl it stands in.
+fn passes_parameters_on(call: &SyntaxNode, function: &SyntaxNode) -> bool {
+    let arguments: Vec<String> = find(call, "callParams").map(|params| children(params, "expression").map(text).collect()).unwrap_or_default();
+    parameter_names(function).is_some_and(|names| names == arguments)
+}
+
+fn recursive_call(function: &SyntaxNode, home: Home, generic: bool) -> Option<Found> {
     let own = name(child(function, "identifier")?);
     let statements = child(child(function, "blockExpression")?, "statements")?;
     for statement in statements.children.iter().filter(|s| s.kind != "comment") {
-        if let Some(call) = expression_of(statement).and_then(|e| self_call(e, &own, home)) {
+        let call = expression_of(statement).and_then(|e| self_call(e, &own, home));
+        if let Some(call) = call.filter(|call| !generic || home == Home::Free || passes_parameters_on(call, function)) {
             return Some(match home {
                 Home::TraitImpl | Home::Trait => Found::unsure(call.span),
                 Home::Free | Home::Inherent => Found::sure(call.span),
