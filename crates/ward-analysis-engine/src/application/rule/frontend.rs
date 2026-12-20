@@ -42,6 +42,7 @@ impl FindingSuppression for HidesNothing {
     }
 }
 
+// Configuring the support.
 impl FrontendSupport {
     /// A frontend that provides the syntax tree.
     #[must_use]
@@ -124,7 +125,10 @@ impl FrontendSupport {
         self.manifests.extend(names);
         self
     }
+}
 
+// Choosing the projects and units the support serves.
+impl FrontendSupport {
     /// The file names the project checks of the language read as manifests, in order.
     #[must_use]
     pub const fn manifests(&self) -> &BTreeSet<String> {
@@ -175,7 +179,10 @@ impl FrontendSupport {
     pub const fn project_languages(&self) -> &BTreeSet<AnalysisLanguage> {
         &self.project_languages
     }
+}
 
+// Parsing and the facts of a unit.
+impl FrontendSupport {
     /// The scope analysis of the language, when the frontend has one.
     #[must_use]
     pub fn scopes(&self) -> Option<&Arc<dyn ScopeAnalysis>> {

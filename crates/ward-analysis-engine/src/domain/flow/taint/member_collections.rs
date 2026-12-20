@@ -187,6 +187,9 @@ fn plain_use(graph: &ControlFlowGraph, read: &VariableAccess) -> bool {
     }
 }
 
+/// How many tokens that follow a read are kept.
+const FOLLOWING_TOKENS: usize = 3;
+
 /// The texts of the tokens that follow the read in its statement, up to three.
 fn following(graph: &ControlFlowGraph, read: &VariableAccess) -> Vec<String> {
     for block in graph.blocks() {
@@ -194,7 +197,7 @@ fn following(graph: &ControlFlowGraph, read: &VariableAccess) -> Vec<String> {
             let mut leaves = Vec::new();
             collect(node, &mut leaves);
             if let Some(index) = leaves.iter().position(|leaf| leaf.span == read.span) {
-                return leaves[index + 1..leaves.len().min(index + 4)]
+                return leaves[index + 1..leaves.len().min(index + 1 + FOLLOWING_TOKENS)]
                     .iter()
                     .map(|leaf| leaf.fields.get(TEXT).cloned().unwrap_or_default())
                     .collect();

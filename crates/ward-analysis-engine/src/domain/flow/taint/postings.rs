@@ -105,7 +105,7 @@ impl SitePostings {
                 annotations.entry(annotation.clone()).or_default().push(file as u32);
             }
         }
-        let words = files.len().div_ceil(64);
+        let words = files.len().div_ceil(FILES_PER_WORD);
         let posted = |found: BTreeMap<String, Vec<u32>>| -> BTreeMap<String, Posting> { found.into_iter().map(|(name, files)| (name, Posting::of(&files, words))).collect() };
         Self {
             names: names.into_iter().map(|(kind, found)| (kind, posted(found))).collect(),
@@ -209,11 +209,14 @@ pub struct DeclarationPostings {
     owners: HashMap<Arc<str>, Posting, Quick>,
 }
 
+/// The files one word of a posting holds, one bit each.
+const FILES_PER_WORD: usize = u64::BITS as usize;
+
 impl DeclarationPostings {
     /// The postings of `files`, each file's graphs, by file number, whose facts `catalog` holds.
     #[must_use]
     pub fn of(files: &[Vec<ControlFlowGraph>], catalog: &GraphCatalog) -> Self {
-        let words = files.len().div_ceil(64);
+        let words = files.len().div_ceil(FILES_PER_WORD);
         let mut found = Self::default();
         let mut named: HashMap<Arc<str>, NamedParts, Quick> = HashMap::default();
         let mut subtypes: BTreeMap<String, BTreeMap<String, Vec<u32>>> = BTreeMap::new();

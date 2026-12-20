@@ -40,6 +40,7 @@ pub struct RuleBody {
     table: Table,
 }
 
+// Reading a body from its table and checking its keys.
 impl RuleBody {
     /// Parses a rule body.
     ///
@@ -85,7 +86,10 @@ impl RuleBody {
     pub fn contains(&self, key: &str) -> bool {
         self.table.contains_key(key)
     }
+}
 
+// Scalar options.
+impl RuleBody {
     /// A required string.
     ///
     /// # Errors
@@ -152,7 +156,10 @@ impl RuleBody {
             Some(_) => Err(BodyError::WrongType),
         }
     }
+}
 
+// List and table options.
+impl RuleBody {
     /// A required list of strings as a set.
     ///
     /// # Errors

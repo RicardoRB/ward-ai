@@ -143,15 +143,18 @@ fn escape(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize 
     }
 }
 
+/// The characters of `\p{` that come before the name of a property.
+const PROPERTY_OPENING: usize = 3;
+
 /// `\p{javaXxx}` and `\p{InBlock}` (and the `\P` forms) as class members; any other property is copied.
 fn property(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize {
     let negated = chars[at + 1] == 'P';
-    let named = (chars.get(at + 2) == Some(&'{')).then(|| chars[at + 3..].iter().position(|c| *c == '}')).flatten();
-    let members = named.and_then(|length| properties::members(&chars[at + 3..at + 3 + length].iter().collect::<String>()).map(|m| (m, length)));
+    let named = (chars.get(at + 2) == Some(&'{')).then(|| chars[at + PROPERTY_OPENING..].iter().position(|c| *c == '}')).flatten();
+    let members = named.and_then(|length| properties::members(&chars[at + PROPERTY_OPENING..at + PROPERTY_OPENING + length].iter().collect::<String>()).map(|m| (m, length)));
     match members {
         Some((members, length)) => {
             class_escape(&members, negated, in_class, out);
-            length + 4
+            length + PROPERTY_OPENING + 1
         }
         None => {
             out.push('\\');

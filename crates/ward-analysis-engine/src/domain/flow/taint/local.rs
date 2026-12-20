@@ -38,6 +38,7 @@ pub(super) struct LocalMethod {
     pub bare: bool,
 }
 
+// Parsing a signature.
 impl LocalMethod {
     /// Indexes the graphs of a file by name and arity, leaving out the ambiguous ones.
     pub(super) fn index(graphs: &[ControlFlowGraph]) -> BTreeMap<String, Self> {
@@ -117,7 +118,10 @@ impl LocalMethod {
             .map(|signature| signature.owner)
             .filter(|owner| !owner.is_empty())
     }
+}
 
+// Keys and owners of a method.
+impl LocalMethod {
     /// `name/arity`.
     pub(super) fn key_of(name: &str, arity: usize) -> String {
         format!("{name}/{arity}")
@@ -163,7 +167,10 @@ impl LocalMethod {
             vec![String::new(), THIS.to_owned(), simple, self.owner.clone()]
         }
     }
+}
 
+// Parameters and receiver.
+impl LocalMethod {
     /// The parameter names, in order.
     pub(super) fn parameters(&self) -> Vec<String> {
         self.graph

@@ -140,6 +140,7 @@ pub struct FileShared {
     closure_declared: Option<(Known, Declared, ClosureExternals)>,
 }
 
+// Building the shared part of a file.
 impl FileShared {
     /// The parts of a file of `component`, whose related graphs are the component's graphs
     /// without the file's own, and whose own graphs are the ones the component holds for it.
@@ -198,7 +199,10 @@ impl FileShared {
         ));
         self
     }
+}
 
+// Call sites and declared names of the file.
+impl FileShared {
     /// The names of the sites of the graphs and the related graphs.
     pub(super) fn sites<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a dyn SiteNames {
         match &self.closure_sites {
@@ -235,7 +239,10 @@ impl FileShared {
         let (parts, every) = self.parts(graphs, related);
         self.built(&parts.declared, || Declared::of(every.iter(), self.catalog.as_deref()))
     }
+}
 
+// Reach, facts and verification.
+impl FileShared {
     /// The methods of the related files that the graphs call, directly or through each other. The
     /// calls are read before a receiver is renamed, which changes no name or arity.
     pub(super) fn reach(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &BTreeMap<String, LocalMethod> {

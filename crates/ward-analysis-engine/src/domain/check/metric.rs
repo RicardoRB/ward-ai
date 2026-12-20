@@ -114,6 +114,7 @@ pub struct MetricCheck {
     type_alias: JavaRegex,
 }
 
+// Choosing what to check.
 impl MetricCheck {
     /// Parses `body`, `measure=lines; node=funcdef; max=60; message=...`.
     ///
@@ -190,7 +191,10 @@ impl MetricCheck {
             Measurement::IdentifierCase => self.identifier_case(node, target),
         }
     }
+}
 
+// Measuring a function.
+impl MetricCheck {
     fn violation(&self, node: &SyntaxNode, value: usize) -> Violation {
         Violation {
             span: node.span,
@@ -242,7 +246,10 @@ impl MetricCheck {
         let by_token = format!("{}>{}", parent.kind, child.kind.replace('\'', ""));
         usize::from(is_token(child) && decisions.contains(&by_token))
     }
+}
 
+// Naming and reporting.
+impl MetricCheck {
     fn identifier_case(&self, node: &SyntaxNode, target: &Target) -> Option<Violation> {
         let declared = self.declared(node)?;
         if skipped(&declared) || self.keys.exempt_names.contains(&declared) {
