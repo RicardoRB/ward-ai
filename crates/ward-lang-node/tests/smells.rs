@@ -287,3 +287,10 @@ fn a_usage_note_may_spread_names_or_join_them_with_operators() {
     }
     assert_eq!(commented("a.ts", "// app.on(method, ...handlers);").len(), 1);
 }
+
+#[test]
+fn a_fragment_that_the_frontend_repaired_by_dropping_text_is_not_code() {
+    assert!(commented("a.js", "// same as server.start(0, done)").is_empty());
+    assert!(commented("a.ts", "// e.g. client().path.toString()").is_empty());
+    assert_eq!(commented("a.js", "// server.start(0, done);").len(), 1);
+}

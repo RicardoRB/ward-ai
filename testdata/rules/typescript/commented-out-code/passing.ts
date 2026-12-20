@@ -115,3 +115,6 @@ export const y6 = 6;
 
 // Note (see-below)
 export const y7 = 7;
+
+// e.g. client().path.toString()
+export const x1 = 1;

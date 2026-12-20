@@ -129,7 +129,7 @@ fn is_certain(statement: &SyntaxNode) -> bool {
     !found.is_empty() || has_operation(statement) || has_semicolon(statement)
 }
 
-/// Whether the run is one line that is one call with no `;` whose arguments are all bare names, a
+/// Whether the run is one line that is a chain of calls with no `;` whose arguments are all bare names, a
 /// usage note such as `app.get(path, handler)`.
 fn is_usage_note(run_len: usize, statements: &[&SyntaxNode]) -> bool {
     let [statement] = statements else { return false };
@@ -139,7 +139,7 @@ fn is_usage_note(run_len: usize, statements: &[&SyntaxNode]) -> bool {
         let list = child(arguments, "argumentList").unwrap_or(arguments);
         children_of(list, "argument").all(is_bare_argument)
     };
-    run_len == 1 && found.len() == 1 && found.iter().all(bare) && !has_semicolon(statement) && !has_operation(statement)
+    run_len == 1 && !found.is_empty() && found.iter().all(bare) && !has_semicolon(statement) && !has_operation(statement)
 }
 
 /// Whether an argument is names alone: identifiers, joined by operators or spread.
@@ -168,6 +168,24 @@ fn is_code(statements: &[&SyntaxNode]) -> bool {
         || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && !is_trivial(statement) && is_certain(statement))
 }
 
+/// Marks the code points that the leaves of the tree cover.
+fn mark_covered(node: &SyntaxNode, covered: &mut [bool]) {
+    if node.children.is_empty() {
+        let (start, end) = (node.span.start_offset(), node.span.end_offset());
+        covered.iter_mut().take(end).skip(start).for_each(|mark| *mark = true);
+    }
+    node.children.iter().for_each(|part| mark_covered(part, covered));
+}
+
+/// Whether every character of `text` that is not a blank lies inside a leaf of the tree. A
+/// frontend that repairs a fragment by dropping text (a type annotation it cannot read, a mask)
+/// returns a tree with gaps, and the text it dropped is not code that parses.
+fn covers_text(tree: &SyntaxNode, text: &str) -> bool {
+    let mut covered = vec![false; text.chars().count()];
+    mark_covered(tree, &mut covered);
+    text.chars().zip(covered).all(|(character, marked)| marked || character.is_whitespace())
+}
+
 fn jsx_path(unit: &SourceUnit) -> bool {
     unit.path().ends_with('x')
 }
@@ -179,6 +197,9 @@ impl CommentedOutCodeCheck {
         }
         let text = run.iter().map(|comment| comment.body.trim_end()).collect::<Vec<_>>().join("\n");
         let Some(tree) = (self.parse)(&text, unit.language(), jsx_path(unit)) else { return false };
+        if !covers_text(&tree, &text) {
+            return false;
+        }
         let statements = program_statements(&tree);
         !statements.is_empty() && is_code(&statements) && !is_usage_note(run.len(), &statements)
     }
