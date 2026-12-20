@@ -5,7 +5,7 @@ id = "ward:typescript/command-injection"
 language = "TYPESCRIPT"
 capability = "TAINT"
 severity = "ERROR"
-category = "style"
+category = "security"
 presets = ["standard", "strict"]
 options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
@@ -20,7 +20,7 @@ id = "ward:javascript/command-injection"
 language = "JAVASCRIPT"
 capability = "TAINT"
 severity = "ERROR"
-category = "style"
+category = "security"
 presets = ["standard", "strict"]
 options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''

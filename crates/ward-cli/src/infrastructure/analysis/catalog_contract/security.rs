@@ -47,7 +47,23 @@ fn security_problems(rows: &[Row], cwe_ids: &BTreeSet<String>, rules: &[RuleDefi
             .filter(|rule| rule.category() == "security" && !owned.contains(rule.id()))
             .map(|rule| format!("rule {} has no catalog row", rule.id())),
     );
+    problems.extend(category_problems(rows, rules));
     problems
+}
+
+/// The rules of a row that names a weakness (`cwe`) whose category is not security, so their findings
+/// would land in another gate and leave the security gate green.
+fn category_problems(rows: &[Row], rules: &[RuleDefinition]) -> Vec<String> {
+    rows.iter()
+        .filter(|row| !row.cwe.is_empty())
+        .flat_map(|row| row.implemented_ids().into_iter().map(move |id| (row, id)))
+        .filter_map(|(row, id)| {
+            let rule = rules.iter().find(|rule| rule.id() == id)?;
+            (rule.category() != "security").then(|| {
+                format!("rule {id} of row {}, which names a cwe, has category {}", row.name, rule.category())
+            })
+        })
+        .collect()
 }
 
 /// The security rows that lack a status line (a row, status file or not-applicable entry) in a language
@@ -133,6 +149,21 @@ fn a_security_rule_without_a_row_is_rejected() {
         security_problems(&[], &two_cwe_ids(), std::slice::from_ref(&orphan)),
         [format!("rule {} has no catalog row", orphan.id())]
     );
+}
+
+#[test]
+fn a_rule_of_a_row_with_a_cwe_outside_the_security_category_is_rejected() {
+    let style = definitions().into_iter().find(|rule| rule.category() == "style").expect("a style rule");
+    let (language, name) = style.id().trim_start_matches("ward:").split_once('/').expect("a rule id");
+    let rows = parse(
+        "catalog/ward-own.toml",
+        &format!("[[rule]]\nname = \"{name}\"\nstatus = {{ {language} = \"implemented\" }}\ncwe = [\"CWE-79\"]\n"),
+    );
+    assert_eq!(
+        category_problems(&rows, std::slice::from_ref(&style)),
+        [format!("rule {} of row {name}, which names a cwe, has category style", style.id())]
+    );
+    assert!(category_problems(&parse("catalog/ward-own.toml", &format!("[[rule]]\nname = \"{name}\"\nstatus = {{ {language} = \"implemented\" }}\n")), &[style]).is_empty());
 }
 
 // The pinned upstream lists, from UpstreamCoverageTest.
