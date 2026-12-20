@@ -2,6 +2,7 @@
 use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
@@ -50,6 +51,42 @@ pub(super) fn stage_key(version: &str, stage: &str, rule_sets: &[&[RuleDefinitio
     let files: Vec<String> = units.iter().map(|unit| digest(&[unit.path(), &format!("{:?}", unit.language()), &sha256(unit.text())])).collect();
     let all = |parts: &[String]| digest(&parts.iter().map(String::as_str).collect::<Vec<_>>());
     digest(&[version, stage, &all(&rules), &all(&files), extra])
+}
+
+/// The key of the entry that lists the unit keys of a whole run: the engine version, the rules,
+/// `extra` (what the run reads besides the units: manifests, project files, build layout) and the
+/// path, language, text and type facts digest of every unit. These are all that the key of any unit
+/// is derived from, so the same run key always lists the same unit keys, and a run that finds every
+/// one of them reads its outcomes without parsing a file or building a graph (#1300).
+pub(super) fn run_key(version: &str, rules: &str, extra: &str, units: &[SourceUnit], facts: &BTreeMap<&str, String>) -> String {
+    let files: Vec<String> = units
+        .iter()
+        .map(|unit| {
+            let language = format!("{:?}", unit.language());
+            let read = facts.get(unit.path()).map_or("", String::as_str);
+            digest(&[unit.path(), &language, &sha256(unit.text()), read])
+        })
+        .collect();
+    let all = digest(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    digest(&["run", version, rules, extra, &all])
+}
+
+/// The text of a run entry: the key of each unit, by path.
+pub(super) fn encode_run(keys: &BTreeMap<&str, String>) -> String {
+    Value::Object(keys.iter().map(|(path, key)| ((*path).to_owned(), Value::String(key.clone()))).collect()).to_string()
+}
+
+/// The key of each of `units`, in order, from a run entry; none when the entry does not parse or
+/// misses a unit.
+pub(super) fn decode_run(text: &str, units: &[SourceUnit]) -> Option<Vec<String>> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let keys = value.as_object()?;
+    units.iter().map(|unit| keys.get(unit.path())?.as_str().map(str::to_owned)).collect()
+}
+
+/// The outcome cached under `key`; none when it is missing or does not parse.
+pub(super) fn read(cache: &dyn AnalysisCache, key: &str) -> Option<RuleRunCollector> {
+    cache.read(key).and_then(|text| decode(&text))
 }
 
 /// The outcome for `key`: the cached one, else `analyse`, which is written for the next run.

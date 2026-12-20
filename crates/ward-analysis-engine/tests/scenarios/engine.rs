@@ -395,8 +395,7 @@ fn a_finding_that_the_other_files_declare_acceptable_is_dropped() {
     let result = super::common::engine().run(&units, std::slice::from_ref(&hidden), &rules);
     let files: Vec<_> = result.findings().iter().map(|f| f.file()).collect();
     assert_eq!(files, [Some("a.py")]);
-    let all = super::common::engine()
-        .run_cached(&units, std::slice::from_ref(&hidden), &rules, &super::common::MemoryCache::default(), "0")
+    let all = super::common::run_cached(&super::common::engine(), &units, std::slice::from_ref(&hidden), &rules, &super::common::MemoryCache::default(), "0")
         .result;
     assert_eq!(all.findings().len(), 2, "a cached run leaves the project suppression to the caller");
     let kept = RuleEngine::without_declared(all.findings().to_vec(), &units, &[hidden]);

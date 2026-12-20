@@ -35,18 +35,18 @@ impl AnalysisGate {
             (files, frontends, dependencies)
         });
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
-        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
+        let version = project_version(&toolkit.version, &frontends);
+        // What the run reads besides the units: manifests, project files and the layout each language resolves files with.
+        let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
+        let extra = sha256(&format!("{files:?}{project:?}{layout}"));
+        let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+        let cached = engine.run_cached(&inputs, rules);
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
-        let version = project_version(&toolkit.version, &frontends);
         let (findings, architecture_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            // What the stages read besides the units: manifests, project files and the layout each language resolves files with.
-            let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
-            let extra = sha256(&format!("{files:?}{project:?}{layout}"));
-            let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
             findings.extend(engine.run_project_cached(&inputs, rules, project));
             let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);

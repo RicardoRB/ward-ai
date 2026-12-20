@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ParseResult};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
+    CachedRun, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, StageInputs,
 };
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 
@@ -120,6 +120,11 @@ pub fn forbidden(
         body,
     )
     .expect("rule")
+}
+
+/// `engine.run_cached` over `units` with `cache` at `version`, with nothing read besides the units.
+pub fn run_cached(engine: &RuleEngine, units: &[SourceUnit], frontends: &[FrontendSupport], rules: &[RuleDefinition], cache: &dyn AnalysisCache, version: &str) -> CachedRun {
+    engine.run_cached(&StageInputs { cache, version, extra: "", units, frontends }, rules)
 }
 
 /// A cache in memory.
