@@ -246,9 +246,10 @@ fn mask_type_query_import(text: &str) -> String {
     out
 }
 
-/// Returns the text with each `import("m")` that a dotted name and `<` follow overwritten by `_`
-/// bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type but fails on the type
-/// arguments after it, while it reads `_______.Shape<string>` as a generic type. The builder reads
+/// Returns the text with each `import("m")` that a dotted name and `<` or `[` follow, or that `[]`
+/// follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
+/// but fails on the type arguments or the array suffix after it, while it reads `_______.Shape<string>`
+/// as a generic type and `_______.Shape[]` as an array type. The builder reads
 /// `import`, the parentheses and the string from the original text (see `masked_import_type`).
 fn mask_generic_import_type(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
@@ -275,7 +276,8 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
     Some(text.len() - rest.len())
 }
 
-/// Whether `rest` starts with one or more `.name` and then `<`.
+/// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<` or `[`, or
+/// the array suffix `[]` right after the call.
 fn generic_name_follows(rest: &str) -> bool {
     let mut rest = rest;
     let mut names = 0;
@@ -287,7 +289,11 @@ fn generic_name_follows(rest: &str) -> bool {
         names += 1;
         rest = &after_dot[name..];
     }
-    names > 0 && rest.trim_start_matches(' ').starts_with('<')
+    let rest = rest.trim_start_matches(' ');
+    if names == 0 {
+        return rest.strip_prefix('[').is_some_and(|inside| inside.trim_start_matches(' ').starts_with(']'));
+    }
+    rest.starts_with(['<', '['])
 }
 
 impl JavaScriptFrontend {

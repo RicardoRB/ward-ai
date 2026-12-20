@@ -32,7 +32,7 @@ impl B<'_, '_> {
     pub(super) fn source_elements(&self, items: &[Node]) -> J {
         r(self.src,
             "sourceElements",
-            items.iter().map(|n| self.source_element(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.source_element(*n)).collect(),
         )
     }
 
@@ -66,8 +66,13 @@ impl B<'_, '_> {
     pub(super) fn statement_list(&self, items: &[Node]) -> J {
         r(self.src,
             "statementList",
-            items.iter().map(|n| self.statement(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.statement(*n)).collect(),
         )
+    }
+
+    /// Whether `n` is the `;` of a shorthand ambient module, which the declaration took as its `eos`.
+    fn is_consumed_semicolon(&self, n: Node) -> bool {
+        n.kind() == "empty_statement" && self.consumed.borrow().contains(&n.start_byte())
     }
 
     /// `block`: `'{' statementList? '}'`.
