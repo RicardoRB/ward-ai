@@ -215,6 +215,12 @@ pub struct DependencySupport {
 pub trait SuppressionDeclared {
     /// Whether the file hides rule `rule_id` at `span`.
     fn hides(&self, rule_id: &str, span: &Span) -> bool;
+
+    /// Whether `span` lies in test code that the file declares (a `#[cfg(test)]` module, a test
+    /// function) or the file is test code by its path; nothing is test code by default.
+    fn is_test_code(&self, _span: &Span) -> bool {
+        false
+    }
 }
 
 /// Reads the suppressions of a file.
@@ -226,6 +232,12 @@ pub trait FindingSuppression: Send + Sync {
     /// declares a file as test code, which no per-file run sees: true for a finding the project
     /// hides. `units` are every unit of the run in this language; nothing is hidden by default.
     fn project(&self, _units: &[SourceUnit]) -> ProjectHides {
+        Box::new(|_| false)
+    }
+
+    /// Like [`Self::project`], for the findings that lie in test code the whole run knows about:
+    /// true for a finding that is test code, which no per-file run sees. Nothing is by default.
+    fn project_test_code(&self, _units: &[SourceUnit]) -> ProjectHides {
         Box::new(|_| false)
     }
 }

@@ -7,5 +7,6 @@ mod corpus;
 mod dependency;
 mod security;
 mod sharing;
+mod test_scope;
 mod api_compat;
 mod unknown_types;

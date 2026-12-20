@@ -7,6 +7,7 @@ pub mod flow;
 pub mod lints;
 pub mod scopes;
 pub mod suppression;
+pub mod test_code;
 pub mod test_modules;
 pub mod trees;
 pub mod typed;

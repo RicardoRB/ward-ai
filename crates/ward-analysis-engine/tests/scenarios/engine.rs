@@ -402,6 +402,52 @@ fn a_finding_that_the_other_files_declare_acceptable_is_dropped() {
     assert_eq!(kept, result.findings());
 }
 
+/// Declares the code of `a.py` test code itself, and every finding of the file `b.py` test code for the project.
+struct MarksTestCode;
+
+struct TestCodeOf(bool);
+
+impl SuppressionDeclared for TestCodeOf {
+    fn hides(&self, _rule_id: &str, _span: &Span) -> bool {
+        false
+    }
+
+    fn is_test_code(&self, _span: &Span) -> bool {
+        self.0
+    }
+}
+
+impl FindingSuppression for MarksTestCode {
+    fn read(&self, unit: &SourceUnit, _tree: &SyntaxNode) -> Box<dyn SuppressionDeclared> {
+        Box::new(TestCodeOf(unit.path() == "a.py"))
+    }
+
+    fn project_test_code(&self, _units: &[SourceUnit]) -> ProjectHides {
+        Box::new(|finding| finding.file() == Some("b.py"))
+    }
+}
+
+#[test]
+fn a_finding_in_test_code_the_file_declares_is_marked_and_kept_and_the_mark_survives_the_cache() {
+    let frontend = frontend(&["a.py", "b.py", "c.py"]);
+    let marking = support(Python, &frontend).with_suppression(Arc::new(MarksTestCode));
+    let rules = [forbidden("ward:python/other", Python, &["NAME"], "")];
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x"), unit("c.py", Python, "x")];
+    let expected = [("a.py".to_owned(), true), ("b.py".to_owned(), true), ("c.py".to_owned(), false)];
+    let marks = |findings: &[ward_analysis_api::domain::ir::AnalysisFinding]| -> Vec<(String, bool)> {
+        findings.iter().map(|f| (f.file().unwrap_or_default().to_owned(), f.is_test_code())).collect()
+    };
+    let run = super::common::engine().run(&units, std::slice::from_ref(&marking), &rules);
+    assert_eq!(marks(run.findings()), expected);
+    let cache = super::common::MemoryCache::default();
+    let cold = super::common::run_cached(&super::common::engine(), &units, std::slice::from_ref(&marking), &rules, &cache, "0").result;
+    let warm = super::common::run_cached(&super::common::engine(), &units, std::slice::from_ref(&marking), &rules, &cache, "0").result;
+    assert_eq!(marks(cold.findings()), [("a.py".to_owned(), true), ("b.py".to_owned(), false), ("c.py".to_owned(), false)]);
+    assert_eq!(warm.findings(), cold.findings(), "the cached run reads the flag back");
+    let project = RuleEngine::without_declared(warm.findings().to_vec(), &units, &[marking]);
+    assert_eq!(marks(&project), expected, "the caller of a cached run marks the files the project declares");
+}
+
 /// Counts the rules it times, the files it is told are done, the files of the run and the files
 /// parsed, and keeps the names of the phases.
 #[derive(Default)]

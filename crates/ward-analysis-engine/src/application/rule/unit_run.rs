@@ -129,7 +129,8 @@ fn report(
             .as_ref()
             .is_some_and(|span| declared.hides(definition.id(), span));
         if !hidden && let Some(finding) = finding_of(definition, unit, found) {
-            collector.finding(finding);
+            let test_code = found.span.as_ref().is_some_and(|span| declared.is_test_code(span));
+            collector.finding(finding.with_test_code(test_code));
         }
     }
 }

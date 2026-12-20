@@ -1,6 +1,7 @@
 //! Doc comments that lack a section the function needs, state one it does not need, or stand apart from their item.
 use super::Found;
-use crate::domain::trees::{child, children, find, text};
+use crate::domain::test_code;
+use crate::domain::trees::{child, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Macros that panic.
@@ -99,7 +100,7 @@ fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, Vec<String
     let owner = matches!(node.kind.as_str(), "crate" | "inherentImpl" | "module");
     for (index, member) in node.children.iter().enumerate() {
         let item = ["item", "associatedItem"].contains(&member.kind.as_str());
-        if item && (test_code(member) || private_module(member)) {
+        if item && (test_code::is_test_item(member) || private_module(member)) {
             continue;
         }
         if owner
@@ -125,13 +126,6 @@ fn public_function(member: &SyntaxNode) -> Option<&SyntaxNode> {
         None => (child(member, "visibility")?, child(member, "function_")?),
     };
     (text(visibility) == "pub").then_some(function)
-}
-
-fn test_code(member: &SyntaxNode) -> bool {
-    children(member, "outerAttribute").any(|a| {
-        let spelled = text(a);
-        spelled.starts_with("#[cfg(test") || spelled == "#[test]"
-    })
 }
 
 /// The doc lines of the comments that stand right before the member at the end of `before`.

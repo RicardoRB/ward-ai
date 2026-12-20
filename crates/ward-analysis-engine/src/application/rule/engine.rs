@@ -122,20 +122,29 @@ impl RuleEngine {
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
     ) -> Vec<AnalysisFinding> {
-        let hides: Vec<_> = frontends
-            .iter()
-            .map(|support| {
-                let own: Vec<SourceUnit> = units
-                    .iter()
-                    .filter(|unit| unit.language() == support.language())
-                    .cloned()
-                    .collect();
-                support.suppression().project(&own)
-            })
-            .collect();
+        let mut hides = Vec::new();
+        let mut test_code = Vec::new();
+        for support in frontends {
+            let own: Vec<SourceUnit> = units
+                .iter()
+                .filter(|unit| unit.language() == support.language())
+                .cloned()
+                .collect();
+            hides.push(support.suppression().project(&own));
+            test_code.push(support.suppression().project_test_code(&own));
+        }
         findings
             .into_iter()
             .filter(|finding| !hides.iter().any(|hidden| hidden(finding)))
+            .map(|finding| {
+                let marked = !finding.is_test_code() && test_code.iter().any(|is_test| is_test(&finding));
+                if marked {
+                    log::trace!("event=finding_marked_test_code rule={}", finding.rule_id());
+                    finding.with_test_code(true)
+                } else {
+                    finding
+                }
+            })
             .collect()
     }
 
