@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 pub(super) fn scalar(kind: &str, span: Span, value: String) -> SyntaxNode {
     let fields = [(syntax::VALUE.to_owned(), value)].into();
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.to_owned().into(),
         span,
         fields,
         children: Vec::new().into(),
@@ -35,7 +35,7 @@ pub(super) fn plain_key(span: Span, value: String) -> SyntaxNode {
 
 pub(super) fn entry(key: SyntaxNode, value: SyntaxNode) -> SyntaxNode {
     SyntaxNode {
-        kind: syntax::ENTRY.to_owned(),
+        kind: syntax::ENTRY.into(),
         span: cover(&key.span, &value.span),
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: vec![key, value].into(),
@@ -52,9 +52,9 @@ pub(super) fn array(items: Vec<SyntaxNode>, whole: Span) -> SyntaxNode {
     collection(syntax::ARRAY, items, whole)
 }
 
-fn collection(kind: &str, children: Vec<SyntaxNode>, whole: Span) -> SyntaxNode {
+fn collection(kind: &'static str, children: Vec<SyntaxNode>, whole: Span) -> SyntaxNode {
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.into(),
         span: whole,
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: children.into(),

@@ -28,7 +28,7 @@ impl LiteralCheck {
         let value = text(visit.node);
         self.ignore.contains(&value)
             || content_length(&value) < self.min_length
-            || visit.ancestors.iter().any(|a| self.ignore_contexts.contains(&a.kind))
+            || visit.ancestors.iter().any(|a| self.ignore_contexts.contains(a.kind.as_str()))
             || enclosing(visit).is_some_and(|node| self.not_enclosing_shapes.iter().any(|shape| shape.matches(node)))
     }
 

@@ -138,7 +138,7 @@ impl<'a> Reader<'a> {
         }
         self.depth -= 1;
         Ok(SyntaxNode {
-            kind: syntax::ELEMENT.to_owned(),
+            kind: syntax::ELEMENT.into(),
             span: self.positions.span(start, self.position),
             fields: BTreeMap::from([(syntax::NAME.to_owned(), name)]).into(),
             children: children.into(),
@@ -196,7 +196,7 @@ impl<'a> Reader<'a> {
         ]
         .map(|(key, text)| (key.to_owned(), text.to_owned()));
         Ok(SyntaxNode {
-            kind: syntax::ATTRIBUTE.to_owned(),
+            kind: syntax::ATTRIBUTE.into(),
             span: self.positions.span(start, self.position),
             fields: BTreeMap::from(fields).into(),
             children: Vec::new().into(),
@@ -261,7 +261,7 @@ impl<'a> Reader<'a> {
 
     fn text_node(&self, start: usize, end: usize, value: String) -> SyntaxNode {
         SyntaxNode {
-            kind: syntax::TEXT.to_owned(),
+            kind: syntax::TEXT.into(),
             span: self.positions.span(start, end),
             fields: BTreeMap::from([(syntax::VALUE.to_owned(), value)]).into(),
             children: Vec::new().into(),

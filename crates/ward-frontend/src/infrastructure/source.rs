@@ -1,14 +1,15 @@
 //! Tokens and positions: what `SyntaxSpans` reads from an ANTLR token.
 
 use tree_sitter::Node;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use std::cell::RefCell;
+use ward_analysis_api::domain::ir::{Kind, KindNames, Span, SyntaxNode};
 use ward_analysis_api::domain::port::NodeCount;
 
 /// A token with the fields `SyntaxSpans` reads: start line, 0-based code-point column, and code-point
 /// start and stop indexes (stop inclusive, so an empty token has stop = start - 1).
 #[derive(Clone, Debug)]
 pub(crate) struct Tok {
-    pub(crate) kind: String,
+    pub(crate) kind: Kind,
     pub(crate) line: usize,
     pub(crate) col: usize,
     pub(crate) start: i64,
@@ -17,7 +18,7 @@ pub(crate) struct Tok {
 }
 
 pub(crate) enum N {
-    Rule(String, Vec<N>),
+    Rule(Kind, Vec<N>),
     Tok(Tok),
 }
 
@@ -112,6 +113,8 @@ pub(crate) struct Src<'a> {
     line_starts: Vec<usize>,
     /// Byte offset of each code point, plus the length of the text at the end.
     cp_bytes: Vec<usize>,
+    /// The token kinds of this parse, each name made once for all the tokens of that kind.
+    kinds: RefCell<KindNames>,
 }
 
 impl<'a> Src<'a> {
@@ -149,6 +152,7 @@ impl<'a> Src<'a> {
             u16,
             line_starts,
             cp_bytes,
+            kinds: RefCell::default(),
         }
     }
 
@@ -161,10 +165,15 @@ impl<'a> Src<'a> {
         )
     }
 
-    pub(crate) fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
+    /// The kind named `name`, shared by every token of that kind in this parse.
+    pub(crate) fn kind(&self, name: &str) -> Kind {
+        self.kinds.borrow_mut().kind(name)
+    }
+
+    pub(crate) fn tok(&self, kind: impl AsRef<str>, start: usize, end: usize) -> Tok {
         let (line, col) = self.pos(start);
         Tok {
-            kind,
+            kind: self.kind(kind.as_ref()),
             line,
             col,
             start: self.u16[start],

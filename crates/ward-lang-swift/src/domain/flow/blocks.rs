@@ -52,7 +52,7 @@ impl BodyLowering {
         self.flow.move_to(body);
         if let (Some(pattern), Some(iterable)) = (child(node, "pattern"), child(node, EXPRESSION)) {
             let binding = SyntaxNode {
-                kind: "for_header".to_owned(),
+                kind: "for_header".into(),
                 span: between(&pattern.span, &iterable.span),
                 fields: ward_analysis_api::domain::ir::Fields::default(),
                 children: vec![pattern.clone(), iterable.clone()].into(),

@@ -108,7 +108,7 @@ impl RuleCheck for ResolvedCheck {
 }
 
 fn collect_resolved(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, fact: Resolved, found: &mut Vec<Span>) {
-    if kinds.contains(&node.kind) && types.at(&node.span).resolved.contains(&fact) {
+    if kinds.contains(node.kind.as_str()) && types.at(&node.span).resolved.contains(&fact) {
         found.push(node.span);
     }
     node.children.iter().for_each(|child| collect_resolved(child, kinds, types, fact, found));

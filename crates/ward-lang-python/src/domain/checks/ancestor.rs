@@ -15,12 +15,12 @@ pub struct Boundary {
 
 fn enclosed(ancestors: &[&SyntaxNode], boundary: &Boundary) -> bool {
     for index in (0..ancestors.len()).rev() {
-        let kind = &ancestors[index].kind;
+        let kind = ancestors[index].kind.as_str();
         if boundary.allowed.contains(kind) {
             return true;
         }
         if boundary.stop.contains(kind) {
-            return index > 0 && boundary.allowed.contains(&ancestors[index - 1].kind);
+            return index > 0 && boundary.allowed.contains(ancestors[index - 1].kind.as_str());
         }
     }
     false

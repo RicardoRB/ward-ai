@@ -521,7 +521,7 @@ fn candidates<'t>(
     imports: &Aliases,
     out: &mut Vec<(&'t SyntaxNode, Scope)>,
 ) {
-    if kinds.contains(&node.kind) {
+    if kinds.contains(node.kind.as_str()) {
         out.push((node, scope.clone()));
     }
     let inner = inner_scope(node, scope, imports);

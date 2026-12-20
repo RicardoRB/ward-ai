@@ -83,7 +83,7 @@ fn a_nul_byte_does_not_stop_the_parse() {
 /// The kinds of the children of each `switchLabeledRule`, in order.
 fn rules(node: &SyntaxNode, out: &mut Vec<Vec<String>>) {
     if node.kind == "switchLabeledRule" {
-        out.push(node.children.iter().map(|child| child.kind.clone()).collect());
+        out.push(node.children.iter().map(|child| child.kind.to_string()).collect());
     }
     for child in &node.children {
         rules(child, out);

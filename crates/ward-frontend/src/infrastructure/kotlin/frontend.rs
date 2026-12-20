@@ -76,7 +76,7 @@ fn index(n: usize) -> i64 {
 
 pub(super) fn tok(l: &Lexeme) -> Tok {
     Tok {
-        kind: l.t.name().to_string(),
+        kind: l.t.name().into(),
         line: l.line,
         col: l.col,
         start: index(l.start),

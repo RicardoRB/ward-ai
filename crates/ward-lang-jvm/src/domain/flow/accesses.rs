@@ -25,7 +25,7 @@ type NodeKey = (String, usize, usize);
 
 fn key(node: &SyntaxNode) -> NodeKey {
     (
-        node.kind.clone(),
+        node.kind.to_string(),
         node.span.start_offset(),
         node.span.end_offset(),
     )

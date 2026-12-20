@@ -85,7 +85,7 @@ fn tokens(text: &str) -> SyntaxNode {
 
 fn token(text: String) -> SyntaxNode {
     let mut leaf = SyntaxNode::leaf("token", Span::NOWHERE);
-    leaf.fields.insert("text".to_owned(), text);
+    leaf.fields.insert("text", text);
     leaf
 }
 

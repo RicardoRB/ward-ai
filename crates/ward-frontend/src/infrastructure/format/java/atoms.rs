@@ -72,7 +72,7 @@ pub(super) fn of(source: &str, tree: &SyntaxNode) -> (Vec<Atom>, Vec<usize>) {
         let gap = chars.get(end..leaf.start).unwrap_or(&[]);
         atoms.push(Atom {
             text: text.to_owned(),
-            kind: leaf.node.kind.clone(),
+            kind: leaf.node.kind.to_string(),
             line: leaf.node.span.start_line(),
             newlines: gap.iter().filter(|c| **c == '\n').count(),
             gap_space: !gap.is_empty(),

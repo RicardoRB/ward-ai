@@ -113,7 +113,7 @@ impl Walk {
             return;
         }
         self.rules.push(FormatRule {
-            kind: node.kind.clone(),
+            kind: node.kind.to_string(),
             line: node.span.start_line(),
         });
         if node.children.is_empty() {
@@ -170,7 +170,7 @@ impl Walk {
             line: token.span.start_line(),
             comment: false,
             skipped: false,
-            kind: token.kind.clone(),
+            kind: token.kind.to_string(),
             role,
             string,
             extra: 0,

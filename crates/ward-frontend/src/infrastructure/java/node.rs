@@ -182,12 +182,12 @@ pub(crate) fn convert(node: &J, src: &Src) -> SyntaxNode {
         }
         J::C(comment) => {
             let mut leaf = SyntaxNode::leaf("comment", comment.span);
-            leaf.fields.insert("text".to_string(), comment.text.clone());
+            leaf.fields.insert("text", comment.text.clone());
             leaf
         }
         J::E(kind, token) => SyntaxNode::leaf(*kind, span_between(token, token)),
         J::R(kind, children) => SyntaxNode {
-            kind: (*kind).to_string(),
+            kind: (*kind).into(),
             span: rule_span(node),
             fields: ward_analysis_api::domain::ir::Fields::default(),
             children: children.iter().map(|child| convert(child, src)).collect(),

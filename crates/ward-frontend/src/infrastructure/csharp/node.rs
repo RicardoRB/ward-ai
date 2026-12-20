@@ -121,12 +121,12 @@ pub(super) fn convert(node: &J, src: &Src) -> SyntaxNode {
         J::C(comment) => {
             let mut leaf = SyntaxNode::leaf(comment.kind, comment.span);
             let field = if comment.kind == "skipped" { "skipped" } else { "text" };
-            leaf.fields.insert(field.to_string(), comment.text.clone());
+            leaf.fields.insert(field, comment.text.clone());
             leaf
         }
         J::E(kind, token) => SyntaxNode::leaf(*kind, span_between(token, token)),
         J::R(kind, children) => SyntaxNode {
-            kind: (*kind).to_string(),
+            kind: (*kind).into(),
             span: rule_span(node),
             fields: ward_analysis_api::domain::ir::Fields::default(),
             children: children.iter().map(|child| convert(child, src)).collect(),
@@ -136,7 +136,7 @@ pub(super) fn convert(node: &J, src: &Src) -> SyntaxNode {
 
 fn leaf(token: &Tok, text: &str) -> SyntaxNode {
     let mut leaf = SyntaxNode::leaf(token.kind.clone(), token_span(token));
-    leaf.fields.insert("text".to_string(), text.to_string());
+    leaf.fields.insert("text", text.to_string());
     leaf
 }
 

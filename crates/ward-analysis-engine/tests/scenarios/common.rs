@@ -19,8 +19,8 @@ pub fn span(line: usize, from: usize, to: usize) -> Span {
 
 /// A token with its text.
 pub fn leaf(kind: &str, text: &str, line: usize, column: usize) -> SyntaxNode {
-    let mut node = SyntaxNode::leaf(kind, span(line, column, column + text.chars().count() - 1));
-    node.fields.insert("text".to_owned(), text.to_owned());
+    let mut node = SyntaxNode::leaf(kind.to_owned(), span(line, column, column + text.chars().count() - 1));
+    node.fields.insert("text", text.to_owned());
     node
 }
 
@@ -38,7 +38,7 @@ pub fn branch(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
     )
     .expect("span");
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.to_owned().into(),
         span,
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: children.into(),
