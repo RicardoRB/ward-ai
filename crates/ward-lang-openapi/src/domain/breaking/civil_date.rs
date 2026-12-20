@@ -1,6 +1,11 @@
 //! A calendar day without a time zone, enough for sunset dates.
 use std::fmt;
 
+/// The Gregorian leap rule: every fourth year, except centuries that are not a multiple of 400.
+const LEAP_CYCLE: i32 = 4;
+const CENTURY: i32 = 100;
+const LEAP_CENTURY_CYCLE: i32 = 400;
+
 const MONTHS: u8 = 12;
 const FEBRUARY: u8 = 2;
 const MAX_HOUR: u32 = 23;
@@ -54,7 +59,7 @@ impl fmt::Display for CivilDate {
 }
 
 fn days_in(year: i32, month: u8) -> u8 {
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let leap = year % LEAP_CYCLE == 0 && (year % CENTURY != 0 || year % LEAP_CENTURY_CYCLE == 0);
     if month == FEBRUARY && leap {
         DAYS[usize::from(month - 1)] + 1
     } else {

@@ -61,7 +61,10 @@ impl<'a> OpenApiParts<'a> {
     pub fn webhooks(&self) -> &'a [Entry] {
         self.entries("webhooks")
     }
+}
 
+/// Components and operations.
+impl<'a> OpenApiParts<'a> {
     /// The `components` object.
     #[must_use]
     pub fn components(&self) -> Option<&'a DocNode> {

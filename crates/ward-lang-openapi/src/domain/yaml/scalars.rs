@@ -5,6 +5,10 @@ use super::parser::Parser;
 use super::source::Res;
 use super::syntax;
 
+/// The digits of a `\u` escape and of a `\U` escape.
+const SHORT_UNICODE_DIGITS: usize = 4;
+const LONG_UNICODE_DIGITS: usize = 8;
+
 const HEX: u32 = 16;
 const SINGLE: char = '\'';
 const DOUBLE: char = '"';
@@ -101,8 +105,8 @@ fn simple_escape(code: char) -> Option<char> {
 fn hex_digits(code: char) -> Option<usize> {
     match code {
         'x' => Some(2),
-        'u' => Some(4),
-        'U' => Some(8),
+        'u' => Some(SHORT_UNICODE_DIGITS),
+        'U' => Some(LONG_UNICODE_DIGITS),
         _ => None,
     }
 }

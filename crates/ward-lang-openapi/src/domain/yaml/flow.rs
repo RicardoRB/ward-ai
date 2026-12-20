@@ -64,10 +64,6 @@ impl Parser {
         }
     }
 
-    fn flow_quoted(&self, start: usize, value: String) -> SyntaxNode {
-        nodes::scalar(syntax::STRING, self.span(start, self.pos), value)
-    }
-
     fn flow_sequence(&mut self) -> Res<SyntaxNode> {
         let start = self.pos;
         self.pos += 1;
@@ -125,6 +121,13 @@ impl Parser {
             self.null_here()
         };
         entries.add(&self.src, key, value)
+    }
+}
+
+/// The scalars and keys of flow collections.
+impl Parser {
+    fn flow_quoted(&self, start: usize, value: String) -> SyntaxNode {
+        nodes::scalar(syntax::STRING, self.span(start, self.pos), value)
     }
 
     fn flow_key(&mut self) -> Res<SyntaxNode> {
