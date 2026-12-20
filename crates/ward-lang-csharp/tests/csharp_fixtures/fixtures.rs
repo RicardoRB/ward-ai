@@ -125,6 +125,6 @@ pub fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 478, "every C# rule has fixtures");
+    assert_eq!(ran, 487, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }

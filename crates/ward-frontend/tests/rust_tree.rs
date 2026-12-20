@@ -111,6 +111,262 @@ fn a_generic_close_glued_to_an_equals_sign_is_a_syntax_error_as_in_the_java_lexe
     assert!(fine.diagnostics.is_empty());
 }
 
+/// The node kinds of a dump, in order.
+fn kinds(dumped: &str) -> Vec<&str> {
+    dumped
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .collect()
+}
+
+/// Whether `wanted` are kinds of the dump in this order, other kinds between them allowed.
+fn in_order(dumped: &str, wanted: &[&str]) -> bool {
+    let mut left = wanted.iter();
+    let mut next = left.next();
+    for kind in kinds(dumped) {
+        if next == Some(&kind) {
+            next = left.next();
+        }
+    }
+    next.is_none()
+}
+
+fn count(dumped: &str, kind: &str) -> usize {
+    kinds(dumped).iter().filter(|k| **k == kind).count()
+}
+
+/// The place of the one syntax finding of `text`.
+fn syntax_place(text: &str) -> (usize, usize) {
+    let parsed = RustFrontend.parse(&unit(text));
+    assert_eq!(parsed.diagnostics.len(), 1, "{text}");
+    let finding = &parsed.diagnostics[0];
+    assert_eq!(finding.rule_id(), "syntax", "{text}");
+    (finding.line().unwrap(), finding.column().unwrap())
+}
+
+const LIFETIME_FIRST: [&str; 9] = [
+    "traitObjectType",
+    "'dyn'",
+    "typeParamBounds",
+    "typeParamBound",
+    "lifetime",
+    "'+'",
+    "typeParamBound",
+    "traitBound",
+    "typePath",
+];
+
+#[test]
+fn a_lifetime_first_in_a_dyn_bound_list_is_the_first_bound_after_the_dyn_keyword() {
+    for text in [
+        "fn f() { let f: Box<dyn 'static + FnOnce()> = Box::new(|| {}); }\n",
+        "fn f() { let x: Box<dyn 'a + Trait>; }\n",
+        "fn f() { let x: Box<dyn '_ + Fn()>; }\n",
+        "fn f(x: &(dyn 'a + Trait)) {}\n",
+        "fn f(x: &mut (dyn 'a + Trait)) {}\n",
+    ] {
+        let dumped = tree(text);
+        assert!(in_order(&dumped, &LIFETIME_FIRST), "{text}\n{dumped}");
+        assert_eq!(count(&dumped, "traitObjectType"), 1, "{text}");
+    }
+}
+
+#[test]
+fn a_dyn_bound_list_with_a_lifetime_first_keeps_every_later_bound() {
+    let dumped = tree("fn f() { let x: Box<dyn 'a + Trait + Send>; }\n");
+    assert_eq!(count(&dumped, "typeParamBound"), 3, "{dumped}");
+    assert_eq!(count(&dumped, "lifetime"), 1, "{dumped}");
+    assert_eq!(count(&dumped, "'+'"), 2, "{dumped}");
+    assert!(dumped.contains("LIFETIME_OR_LABEL 1:25-1:26"), "{dumped}");
+}
+
+#[test]
+fn the_dyn_lifetime_keeps_the_text_and_the_span_of_the_lifetime_token() {
+    let parsed = RustFrontend.parse(&unit("type T = Box<dyn 'static + Send>;\n"));
+    assert!(parsed.diagnostics.is_empty());
+    let mut leaves = Vec::new();
+    collect(&parsed.tree, &mut leaves);
+    assert!(leaves.contains(&"'static".to_owned()), "{leaves:?}");
+    assert!(leaves.contains(&"dyn".to_owned()), "{leaves:?}");
+    assert!(!leaves.iter().any(|t| t.starts_with('L')), "{leaves:?}");
+}
+
+#[test]
+fn an_impl_bound_list_that_starts_with_a_lifetime_is_the_same_shape_as_the_dyn_one() {
+    for text in [
+        "fn f() -> impl 'static + Fn() { || {} }\n",
+        "fn f(x: impl 'a + Trait) {}\n",
+    ] {
+        let dumped = tree(text);
+        let wanted = LIFETIME_FIRST.map(|k| if k == "'dyn'" { "'impl'" } else { k });
+        let wanted = wanted.map(|k| if k == "traitObjectType" { "implTraitType" } else { k });
+        assert!(in_order(&dumped, &wanted), "{text}\n{dumped}");
+    }
+}
+
+#[test]
+fn a_dyn_bound_list_with_the_lifetime_last_is_unchanged() {
+    let dumped = tree("fn f() { let x: Box<dyn Trait + 'a>; }\n");
+    assert!(in_order(&dumped, &["traitObjectType", "'dyn'", "traitBound", "'+'", "lifetime"]));
+}
+
+#[test]
+fn a_dyn_with_one_lifetime_and_no_bound_after_it_is_a_syntax_error() {
+    assert_eq!(syntax_place("fn f(x: Box<dyn 'a>) {}\n"), (1, 17));
+}
+
+#[test]
+fn outer_attributes_on_struct_pattern_fields_stay_in_the_tree() {
+    let dumped = tree(
+        "fn f(s: S) { let Session { mut token, #[cfg(feature = \"a\")] cache, \
+         #[cfg(not(feature = \"a\"))] store } = s; }\n",
+    );
+    assert_eq!(count(&dumped, "outerAttribute"), 2, "{dumped}");
+    assert_eq!(count(&dumped, "structPatternField"), 3, "{dumped}");
+    assert!(in_order(&dumped, &["structPatternField", "outerAttribute", "identifier"]), "{dumped}");
+    let field = dumped.lines().position(|l| l.trim_start().starts_with("outerAttribute")).unwrap();
+    let before = dumped.lines().nth(field - 1).unwrap();
+    assert!(before.trim_start().starts_with("structPatternField"), "{dumped}");
+}
+
+#[test]
+fn an_outer_attribute_on_a_struct_pattern_field_of_a_match_arm_stays_in_the_tree() {
+    for text in [
+        "fn f() { match s { S { #[cfg(a)] x, .. } => {} } }\n",
+        "fn f() { match s { S { #[cfg(a)] x: 1, ref y, #[b] .. } => {} } }\n",
+    ] {
+        let dumped = tree(text);
+        assert!(count(&dumped, "outerAttribute") >= 1, "{text}\n{dumped}");
+        assert!(in_order(&dumped, &["matchArm", "structPattern", "structPatternField", "outerAttribute"]), "{dumped}");
+    }
+}
+
+#[test]
+fn a_struct_pattern_attribute_before_the_rest_marker_goes_to_the_rest_element() {
+    let dumped = tree("fn f(s: S) { let S { a, #[cfg(a)] .. } = s; }\n");
+    assert!(in_order(&dumped, &["structPatternEtCetera", "outerAttribute"]), "{dumped}");
+}
+
+#[test]
+fn an_attribute_on_a_struct_pattern_field_with_a_name_a_ref_or_a_mut_is_kept() {
+    let dumped = tree(
+        "fn f(s: S) { let S { #[a] x: 1, #[b] ref y, #[c] mut z } = s; }\n",
+    );
+    assert_eq!(count(&dumped, "outerAttribute"), 3, "{dumped}");
+    assert_eq!(count(&dumped, "structPatternField"), 3, "{dumped}");
+}
+
+#[test]
+fn an_outer_attribute_on_an_expression_stays_in_the_tree_before_its_leftmost_operand() {
+    let dumped = tree("fn f() { let v = #[allow(unused)] 1 + 2; }\n");
+    assert_eq!(count(&dumped, "outerAttribute"), 1, "{dumped}");
+    assert!(in_order(&dumped, &["letStatement", "expression", "expression", "outerAttribute", "expression", "'+'"]), "{dumped}");
+}
+
+#[test]
+fn an_outer_attribute_on_a_returned_or_assigned_expression_stays_in_the_tree() {
+    for text in [
+        "fn f() { return #[allow(unused)] 1 + 2; }\n",
+        "fn f() { x = #[allow(unused)] g(); }\n",
+        "fn f() { let v = #[a] #[b] 1; }\n",
+    ] {
+        let dumped = tree(text);
+        assert!(count(&dumped, "outerAttribute") >= 1, "{text}\n{dumped}");
+    }
+    assert_eq!(count(&tree("fn f() { let v = #[a] #[b] 1; }\n"), "outerAttribute"), 2);
+}
+
+#[test]
+fn an_attribute_that_tree_sitter_accepts_on_an_expression_still_works() {
+    for text in [
+        "fn f() { let a = [#[a] 1, 2]; }\n",
+        "fn f() { g(#[a] 1, 2); }\n",
+        "fn f() { let t = (#[a] 1, 2); }\n",
+        "fn f() { #[a] g(); }\n",
+        "fn f() { match x { #[a] 1 => {} _ => {} } }\n",
+    ] {
+        let dumped = tree(text);
+        assert_eq!(count(&dumped, "outerAttribute"), 1, "{text}\n{dumped}");
+    }
+}
+
+#[test]
+fn outer_attributes_on_closure_parameters_stay_in_the_tree() {
+    let dumped = tree("fn f() { let c = |#[allow(unused)] #[b] x: u8, y| x; }\n");
+    assert_eq!(count(&dumped, "outerAttribute"), 2, "{dumped}");
+    assert_eq!(count(&dumped, "closureParam"), 2, "{dumped}");
+    assert!(in_order(&dumped, &["closureParam", "outerAttribute", "outerAttribute", "patternNoTopAlt", "':'"]), "{dumped}");
+}
+
+#[test]
+fn attributes_rewritten_for_tree_sitter_do_not_remove_the_item_attributes() {
+    let dumped = tree(
+        "#[derive(Debug)]\nstruct S;\n#[cfg(test)]\nmod t {\n    #[test]\n    fn f() { let v = #[allow(unused)] 1; }\n}\n",
+    );
+    assert_eq!(count(&dumped, "outerAttribute"), 4, "{dumped}");
+}
+
+#[test]
+fn an_attribute_and_a_lifetime_first_dyn_in_one_file_both_parse() {
+    let dumped = tree(
+        "fn f(s: S) { let S { #[a] x } = s; let b: Box<dyn 'a + T> = g(); let v = #[b] 1; }\n",
+    );
+    assert_eq!(count(&dumped, "outerAttribute"), 2, "{dumped}");
+    assert_eq!(count(&dumped, "traitObjectType"), 1, "{dumped}");
+}
+
+#[test]
+fn the_comments_around_an_attribute_that_was_rewritten_are_kept() {
+    let dumped = tree("fn f() { let v = /* a */ #[x] /* b */ 1; }\n");
+    assert_eq!(count(&dumped, "comment"), 2, "{dumped}");
+    assert_eq!(count(&dumped, "outerAttribute"), 1, "{dumped}");
+}
+
+#[test]
+fn an_attribute_on_a_tuple_struct_pattern_item_is_a_syntax_error_at_the_attribute() {
+    // `tupleStructItems` of `RustParser.g4` is a list of patterns with no attributes.
+    assert_eq!(syntax_place("fn f() { let S(#[cfg(a)] x, y) = s; }\n"), (1, 16));
+}
+
+#[test]
+fn a_syntax_error_inside_a_pattern_is_at_the_token_that_is_not_accepted() {
+    assert_eq!(syntax_place("fn f(s: S) { let S { mut a, $ b } = s; }\n"), (1, 29));
+}
+
+#[test]
+fn a_syntax_error_in_a_let_value_is_at_the_token_that_is_not_accepted() {
+    assert_eq!(syntax_place("fn f() { let v = $ 1; }\n"), (1, 18));
+}
+
+#[test]
+fn the_place_of_a_bad_token_is_the_same_with_an_attribute_before_it() {
+    assert_eq!(syntax_place("fn f(s: S) { let S { mut a, #[x] b, $ c } = s; }\n"), (1, 37));
+    assert_eq!(syntax_place("fn f() { let v = #[x] $ 1; }\n"), (1, 23));
+}
+
+#[test]
+fn a_syntax_error_after_a_valid_statement_start_is_at_the_next_token() {
+    assert_eq!(syntax_place("fn f() {\n    let v = ? 1;\n}\n"), (2, 13));
+    assert_eq!(syntax_place("fn f() {\n    x = ? 3;\n}\n"), (2, 9));
+}
+
+#[test]
+fn a_missing_token_is_reported_where_tree_sitter_inserts_it() {
+    assert_eq!(syntax_place("fn f( {\n}\n"), (1, 6));
+    assert_eq!(syntax_place("fn f() { let a = 1 let b = 2; }\n"), (1, 19));
+}
+
+#[test]
+fn an_unclosed_block_is_reported_at_the_end_of_the_file() {
+    assert_eq!(syntax_place("fn f() {"), (1, 9));
+    assert_eq!(syntax_place("fn f() {\n    let x = 1;\n"), (3, 1));
+}
+
+#[test]
+fn a_skipped_keyword_in_a_block_is_reported_at_the_keyword() {
+    assert_eq!(syntax_place("fn f() { if x { 1 } else }\n"), (1, 21));
+}
+
 fn corpus_sources(folder: &Path, found: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(folder).unwrap().flatten() {
         let path = entry.path();

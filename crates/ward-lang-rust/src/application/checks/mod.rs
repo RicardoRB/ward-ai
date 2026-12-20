@@ -8,7 +8,7 @@ use crate::domain::lints;
 use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
-    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
+    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody, forbidden_node,
 };
 use ward_analysis_engine::domain::check::RuleCheck;
 
@@ -20,13 +20,35 @@ fn message_only(build: fn(String) -> Box<dyn RuleCheck>) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| Ok(BuiltCheck::Unit(build(body.required("message")?))))
 }
 
+/// A shape rule whose matches the type facts confirm (#1327): the body holds the shape of a
+/// `forbidden-node` rule, and `refine` keeps the matches the facts bear out. A refinement that
+/// reads no facts (`typed` false) runs on the file alone.
+fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(facts::refined(Box::new(inner), refine, typed)))
+    })
+}
+
+/// The checks of the rules that suggest a method of the standard library.
+fn receiver_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-unnecessary-get-then-check".to_owned(), refining(facts::GET_THEN_CHECK, true)),
+        ("rust-bool-assert-comparison".to_owned(), refining(facts::BOOL_ASSERT, true)),
+        ("rust-manual-instant-elapsed".to_owned(), refining(facts::INSTANT_ELAPSED, true)),
+        ("rust-unused-io-amount".to_owned(), refining(facts::IO_AMOUNT, true)),
+        ("rust-unused-peekable".to_owned(), refining(facts::PEEKABLE_BINDING, true)),
+        ("rust-manual-clamp".to_owned(), refining(facts::CLAMP_BOUNDS, false)),
+    ]
+}
+
 impl CheckProvider for RustCheckProvider {
     fn name(&self) -> &str {
         "rust"
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
     }
 }
 

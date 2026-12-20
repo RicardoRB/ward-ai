@@ -44,12 +44,12 @@ message = "the assertion tests a constant, so it always passes or always fails; 
 [[rules]]
 id = "ward:rust/bool-assert-comparison"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-bool-assert-comparison"
 kinds = ["macroInvocation", "macroInvocationSemi"]
 shape = [
   "(macroInvocationSemi #assert_eq|assert_ne|debug_assert_eq|debug_assert_ne '!' '(' _ ',' 'true'|'false' (| ')' ',') ..)",

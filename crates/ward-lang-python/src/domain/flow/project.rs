@@ -4,7 +4,7 @@
 //! a base the scan looks for, or a class it already found. Classes defined directly in a module are
 //! found; a class nested in a function or an `if` is not.
 
-use super::{Aliases, import_aliases, module_name, top_level_class_bases};
+use super::{Aliases, declared_never, import_aliases, module_name, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ProjectContext;
@@ -34,6 +34,48 @@ pub fn enums(project: &ProjectContext) -> BTreeSet<String> {
         .filter(|name| derives_enum(&classes, name, 0))
         .cloned()
         .collect()
+}
+
+const NEVER_ANNOTATION: &str =
+    "->\\s*['\"]?(?:\\w+\\.)*(?:NoReturn|Never)\\b|\\bimport\\b[^\\n]*\\b(?:NoReturn|Never)\\b";
+
+/// The dotted names (`module.function`) of the module-level functions of the project annotated
+/// `-> NoReturn` or `-> Never`, with the names through which other modules re-export them.
+#[must_use]
+pub fn never_returning(project: &ProjectContext) -> BTreeSet<String> {
+    let mut files = Files::new(project);
+    files.read(&Builtin::new(NEVER_ANNOTATION));
+    let mut names = BTreeSet::new();
+    for file in files.parsed.values() {
+        let declared = declared_never(&file.tree, &file.imports);
+        for module in &file.modules {
+            names.extend(declared.iter().map(|name| format!("{module}.{name}")));
+        }
+    }
+    loop {
+        files.read(&interesting_never(&names));
+        let known = names.len();
+        for file in files.parsed.values() {
+            for module in &file.modules {
+                for (alias, target) in &file.imports {
+                    if names.contains(target) {
+                        names.insert(format!("{module}.{alias}"));
+                    }
+                }
+            }
+        }
+        if names.len() == known {
+            return names;
+        }
+    }
+}
+
+fn interesting_never(names: &BTreeSet<String>) -> Builtin {
+    let alternatives = alternatives(names.iter());
+    if alternatives.is_empty() {
+        return Builtin::new(NOTHING);
+    }
+    Builtin::new(&importing(names.iter()))
 }
 
 fn derives_enum(classes: &ProjectClasses, id: &str, depth: usize) -> bool {

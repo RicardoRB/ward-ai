@@ -5,8 +5,8 @@ class Fine
         (string name, int age) kept = ("a", 1);
         sink.Equals(kept);
 
-        (string name, int age) viaItem = ("a", 1);
-        sink.Equals(viaItem.Item1 + viaItem.name);
+        (string, int) viaItem = ("a", 1);
+        sink.Equals(viaItem.Item1 + viaItem.Item2);
 
         (string name, int age) partial = ("a", 1);
         sink.Equals(partial.name);

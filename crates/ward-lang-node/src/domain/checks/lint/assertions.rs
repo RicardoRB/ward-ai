@@ -76,15 +76,38 @@ impl NonNullOptionalChainCheck {
             && Self::is_optional_chain(&operand.children[1])
     }
 
+    /// Whether the expression between the parentheses is one optional chain, not an operation that
+    /// has a chain as its left operand, such as `a?.b || c` or the comma expression `a?.b, c`.
     fn is_optional_chain(sequence: &SyntaxNode) -> bool {
-        let mut current = sequence.children.first();
+        sequence.children.len() == 1 && Self::ends_in_optional_chain(&sequence.children[0])
+    }
+
+    /// Whether `expression` is a chain that contains `?.`: it follows the object of each member,
+    /// index, call or assertion, and stops at any other operation.
+    fn ends_in_optional_chain(expression: &SyntaxNode) -> bool {
+        let mut current = Some(expression);
         while let Some(node) = current.filter(|node| node.kind == EXPRESSION) {
             if Self::has_optional_tokens(node) {
                 return true;
             }
-            current = node.children.first();
+            current = Self::chain_object(node);
         }
         false
+    }
+
+    /// The object a member access, index, call or assertion applies to.
+    fn chain_object(node: &SyntaxNode) -> Option<&SyntaxNode> {
+        node.children
+            .get(1)
+            .filter(|next| Self::continues_chain(next))
+            .and_then(|_| node.children.first())
+    }
+
+    fn continues_chain(next: &SyntaxNode) -> bool {
+        matches!(next.kind.as_str(), "arguments" | "typeArguments")
+            || [".", "[", ASSERTION]
+                .iter()
+                .any(|token| is_token(Some(next), token))
     }
 
     fn has_optional_tokens(node: &SyntaxNode) -> bool {
@@ -98,7 +121,7 @@ impl RuleCheck for NonNullOptionalChainCheck {
             .into_iter()
             .filter_map(asserted_operand)
             .filter(|operand| {
-                Self::is_parenthesized_chain(operand) || Self::has_optional_tokens(operand)
+                Self::is_parenthesized_chain(operand) || Self::ends_in_optional_chain(operand)
             })
             .map(|operand| RuleMatch::at(Self::reported_span(operand), self.message.clone()))
             .collect()

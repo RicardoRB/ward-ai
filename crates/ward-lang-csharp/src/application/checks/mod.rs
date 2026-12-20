@@ -3,6 +3,7 @@
 //! and the taint check over the bundled C# specifications. `forbidden-node` is the declarative
 //! matcher's own.
 
+mod sizes;
 pub mod taint;
 
 use crate::domain::scan::scan;
@@ -43,6 +44,8 @@ impl CheckProvider for CSharpCheckProvider {
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         BTreeMap::from([
+            ("csharp-nesting-depth".to_owned(), CheckFactory::new(sizes::nesting_depth)),
+            ("csharp-parameter-count".to_owned(), CheckFactory::new(sizes::parameter_count)),
             ("csharp-scan".to_owned(), CheckFactory::new(csharp_scan)),
             ("csharp-typed".to_owned(), CheckFactory::new(csharp_typed)),
         ])

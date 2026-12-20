@@ -60,8 +60,17 @@ pub(super) fn block_like(n: Node) -> bool {
 }
 
 impl B<'_, '_> {
-    /// `expression`.
+    /// `expression`, with the hidden attributes right before it.
     pub(super) fn expr(&self, n: Node) -> J {
+        let attrs = self.hidden_before(n.start_byte());
+        let mut tree = self.expr_plain(n);
+        if !attrs.is_empty() {
+            wrap_leftmost(self.src, &mut tree, attrs);
+        }
+        tree
+    }
+
+    fn expr_plain(&self, n: Node) -> J {
         let k = n.kind();
         if LITERALS.contains(&k) {
             return e(self.src, vec![r(self.src, "literalExpression", self.all(n))]);
@@ -497,7 +506,8 @@ impl B<'_, '_> {
                 "," => list.push(self.tok_at(c.start_byte())),
                 "attribute_item" => attrs.push(self.outer_attr(c)),
                 _ => {
-                    let mut param = std::mem::take(&mut attrs);
+                    let mut param = self.hidden_before(c.start_byte());
+                    param.append(&mut attrs);
                     param.extend(self.closure_param(c));
                     list.push(r(self.src, "closureParam", param));
                 }

@@ -31,3 +31,21 @@ public class Outer
         public int Read(Outer o) => o.shared;
     }
 }
+
+[InlineArray(32)]
+public struct Padding
+{
+    private long _element;
+}
+
+[System.Runtime.CompilerServices.InlineArray(4)]
+public struct Quad
+{
+    private int _quadFirst;
+}
+
+[InlineArrayAttribute(8)]
+public struct Octet
+{
+    private byte _octetFirst;
+}

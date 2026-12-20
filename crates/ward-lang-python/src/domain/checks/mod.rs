@@ -1,6 +1,9 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
 mod aliased_text;
+mod compare_digest;
+mod flag_parameter;
+mod hex_format_width;
 mod call_tokens;
 mod ancestor;
 mod assignment;
@@ -14,6 +17,7 @@ mod arithmetic_shapes;
 mod boolean_expressions;
 mod comparisons;
 mod duplicate_names;
+mod eager_key_lambdas;
 mod function_definitions;
 mod if_branches;
 mod loops_and_generators;
@@ -84,6 +88,9 @@ pub mod support;
 pub mod weak_digest;
 
 pub use aliased_text::aliased_text;
+pub use compare_digest::compare_digest_argument_not_bytes;
+pub use flag_parameter::flag_parameter_only_selects_branch;
+pub use hex_format_width::hex_format_width_without_zero_flag;
 pub use call_tokens::{dunder_call, subprocess_run_check};
 pub use ancestor::{Boundary, ancestor_check};
 pub use assignment::{

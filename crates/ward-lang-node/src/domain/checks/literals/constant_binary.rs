@@ -13,6 +13,7 @@ const UNDEFINED: &str = "undefined";
 const VOID: &str = "void";
 const NEW: &str = "new";
 const TEMPLATE: &str = "templateStringLiteral";
+const ATOM: &str = "templateStringAtom";
 const IDENTIFIER: &str = "identifier";
 const IDENTIFIER_NAME: &str = "identifierName";
 const ASSIGN: &str = "=";
@@ -172,7 +173,24 @@ fn truthiness_constant(expression: &SyntaxNode) -> bool {
     let [child] = inner.children.as_slice() else {
         return false;
     };
-    child.kind == LITERAL || CONTAINERS.contains(&child.kind.as_str())
+    if child.kind == LITERAL {
+        return !is_substituted_blank(child);
+    }
+    CONTAINERS.contains(&child.kind.as_str())
+}
+
+/// Whether a literal is a template whose truthiness depends on its substitutions: it has at
+/// least one and no text of its own outside them (`` `${a}${b}` `` can be empty).
+fn is_substituted_blank(literal: &SyntaxNode) -> bool {
+    let [template] = literal.children.as_slice() else {
+        return false;
+    };
+    if template.kind != TEMPLATE {
+        return false;
+    }
+    let atoms = || template.children.iter().filter(|atom| atom.kind == ATOM);
+    let substituted = atoms().any(|atom| atom.children.iter().any(|c| c.kind == SINGLE));
+    substituted && atoms().all(|atom| atom.children.iter().any(|c| c.kind == SINGLE))
 }
 
 fn is_parenthesized(expression: &SyntaxNode) -> bool {

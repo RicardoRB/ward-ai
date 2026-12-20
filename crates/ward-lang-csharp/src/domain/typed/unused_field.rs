@@ -16,7 +16,8 @@ pub fn private_field_never_used(root: &SyntaxNode) -> Vec<Span> {
     let all = type_declarations(root);
     let mut found = Vec::new();
     for decl in all.iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !partial_or_laid_out(d, &all)) {
-        for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && private_plain(&m.mods) && !m.attributed) {
+        let inline_array = is_inline_array(decl);
+        for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && private_plain(&m.mods) && !m.attributed && !(inline_array && !m.mods.contains("static"))) {
             let Some(declarators) = child(field.body, "variable_declarators") else { continue };
             for declarator in children(declarators, "variable_declarator") {
                 let name = child(declarator, "identifier").map(text).unwrap_or_default();
@@ -31,6 +32,15 @@ pub fn private_field_never_used(root: &SyntaxNode) -> Vec<Span> {
 
 fn private_plain(mods: &std::collections::BTreeSet<String>) -> bool {
     !["public", "protected", "internal", "const", "extern", "volatile"].iter().any(|m| mods.contains(*m))
+}
+
+/// A struct marked `[InlineArray(n)]`: the compiler requires its one instance field, which nothing reads.
+fn is_inline_array(decl: &TypeDecl<'_>) -> bool {
+    decl.node.kind == "struct_declaration"
+        && decl.attributes.iter().any(|c| {
+            let written = text(c);
+            mentions(&written, "InlineArray") || mentions(&written, "InlineArrayAttribute")
+        })
 }
 
 /// A type is partial, or lies inside one, or says how it is laid out in memory.

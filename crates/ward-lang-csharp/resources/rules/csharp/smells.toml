@@ -1,0 +1,85 @@
+# Style rules of C# for four smells that the other languages report: an empty catch block, a magic number, a TODO or FIXME
+# comment and a boolean flag parameter. Each is written from the C# language specification and matches nodes and tokens
+# (the TODO rule reads comment nodes), so the same characters in a string literal never report.
+
+[[rules]]
+id = "ward:csharp/empty-catch-block"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["block"]
+without-child = ["comment"]
+parent = ["general_catch_clause", "specific_catch_clause"]
+shape = [
+  "(block '{' '}')",
+  "(block '{' (statement_list (+ (statement (embedded_statement empty_statement)))) '}')",
+]
+message = "empty catch block hides the failure; handle it, log it or rethrow it"
+'''
+
+[[rules]]
+id = "ward:csharp/magic-number"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+sources = "main"
+shape = [
+  "(literal Integer_Literal|Real_Literal)",
+]
+not-shape = [
+  "(literal (| Integer_Literal/^(?:[012]|0[xX]0*[012]|0[bB]0*(?:[01]|10))[uUlL]{0,2}$/ Real_Literal/^[012](?:\\.0*)?[fFdDmM]?$/))",
+]
+every-ancestor-kinds = ["attributes", "global_attribute_section", "constant_declaration", "local_constant_declaration", "enum_member_declaration", "default_argument", "member_declaration", "type_declaration"]
+every-ancestor-not-shape = [
+  "(attributes ..)",
+  "(global_attribute_section ..)",
+  "(constant_declaration ..)",
+  "(local_constant_declaration ..)",
+  "(enum_member_declaration ..)",
+  "(default_argument ..)",
+  "(member_declaration .. (modifier 'readonly') .. (member_body (field_declaration ..)))",
+  "(member_declaration .. (member_body (method_declaration .. (member_name #GetHashCode) ..)))",
+  "(member_declaration (attributes .. (^ #Fact|Theory|Test|TestCase|TestCaseSource|TestMethod|DataTestMethod) ..) ..)",
+  "(type_declaration (attributes .. (^ #TestClass|TestFixture) ..) ..)",
+  "(type_declaration .. (^ (member_declaration (attributes .. (^ #Fact|Theory|Test|TestCase|TestCaseSource|TestMethod|DataTestMethod) ..) ..)) ..)",
+  "(type_declaration .. (^ (class_base .. (^ #Migration|ModelSnapshot) ..)) ..)",
+  "(type_declaration (attributes .. (^ #Migration|DbContext) ..) ..)",
+]
+message = "'{value}' is a magic number; declare it as a named constant"
+'''
+
+[[rules]]
+id = "ward:csharp/todo-comment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '\b(?:TODO|FIXME)\b'
+message = "resolve the TODO or FIXME comment before merging"
+'''
+
+[[rules]]
+id = "ward:csharp/flag-parameter-only-selects-branch"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "flag-parameter-only-selects-branch"
+message = "the bool parameter only picks a branch of the method and callers pass a literal; split the method in two"
+'''

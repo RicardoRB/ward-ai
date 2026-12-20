@@ -7,7 +7,7 @@
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 
 fn is_camel(word: &str) -> bool {
-    let mut chars = word.chars().peekable();
+    let mut chars = word.chars();
     let Some(first) = chars.next() else { return false };
     if !(first.is_ascii_lowercase() || first.is_ascii_digit()) {
         return false;

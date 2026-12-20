@@ -890,7 +890,7 @@ impl B<'_, '_> {
     /// The characters of template text between `s` and `e`, with the backticks at either end.
     fn template_text(&self, s: usize, e: usize, out: &mut Vec<J>) {
         let text = &self.src.text[s..e];
-        let mut chars = text.char_indices().peekable();
+        let mut chars = text.char_indices();
         while let Some((i, c)) = chars.next() {
             let at = s + i;
             if c == '`' {
