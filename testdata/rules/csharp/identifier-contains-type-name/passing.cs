@@ -58,6 +58,10 @@ public class Phrases
 
     public string GetLongName() => "";
 
+    public static string ProjectNameTooLong(int maxLength) => "";
+
+    public string EventTypeShortName => "";
+
     public void Show(bool isDoubleClick, string shortLabel, string charset)
     {
     }

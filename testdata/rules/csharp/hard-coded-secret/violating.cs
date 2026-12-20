@@ -23,3 +23,15 @@ public class Mixed
     private const string ApiKey = "AKIA1234ABCD5678";
     public const string SigningKey = "secret1";
 }
+
+public class PlaceholderValues
+{
+    private const string DefaultClientSecret = "secret";
+    private const string ClientApiKey = "ApiKey";
+
+    public void Fill(Client client)
+    {
+        client.ClientSecret = "Secret";
+        var other = new Client { ClientSecret = "secret" };
+    }
+}

@@ -27,10 +27,10 @@ public class Account
 public class Keys
 {
     public const string Password = "password";
-    private const string DbPassword = "Password";
+    private const string FormFieldPassword = "Password";
     private const string _password = "PASSWORD";
-    public const string UserPasswd = "passwd";
-    public string AdminPwd { get; set; } = "pwd";
+    public const string QueryPasswd = "passwd";
+    public string HeaderPwd { get; set; } = "pwd";
 
     public void Fill(Account account)
     {

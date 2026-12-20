@@ -45,7 +45,7 @@ const INDEPENDENT_TYPES: &[&str] = &[
 /// Type names that are also ordinary English words (`Long`, `Short`, `Signed`, `Single`, `Double`):
 /// they name a type only as the whole identifier, as the last word after a conversion or accessor verb (`ToLong`) or
 /// before the noun of a value (`longValue`), and not inside a phrase such as `HowLongItLasts`.
-const ENGLISH_TYPES: &[&str] = &["short", "long", "signed", "unsigned", "float", "single", "double", "char"];
+const ENGLISH_TYPES: &[&str] = &["short", "long", "signed", "unsigned", "single", "double", "char"];
 
 const TYPE_VERBS: &[&str] = &["to", "get", "set", "as", "read", "write", "parse", "from", "convert", "try", "cast", "box", "unbox"];
 
@@ -60,12 +60,13 @@ fn names_a_type(identifier: &str, parameter: bool) -> bool {
     })
 }
 
-/// Whether the English word at `index` is the data type: alone, last after a verb that converts to it, or
-/// before a noun that names a value of it.
+/// Whether the English word at `index` is the data type: alone, after the `U` of an unsigned type
+/// (`UShort`), last after a verb that converts to it, or before a noun that names a value of it.
 fn stands_for_type(words: &[String], index: usize) -> bool {
     let before = index.checked_sub(1).and_then(|i| words.get(i));
     let after = words.get(index + 1);
     words.len() == 1
+        || before.is_some_and(|w| w == "u")
         || (after.is_none() && before.is_some_and(|w| TYPE_VERBS.contains(&w.as_str())))
         || after.is_some_and(|w| VALUE_NOUNS.contains(&w.as_str()))
 }

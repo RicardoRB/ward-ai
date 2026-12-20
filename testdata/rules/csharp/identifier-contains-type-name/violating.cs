@@ -36,3 +36,12 @@ public class Conversions
     {
     }
 }
+
+public class Members
+{
+    public ushort UShort = ushort.MaxValue;
+
+    public int FloatFormatHandling { get; set; }
+
+    public float? NullableFloat { get; set; }
+}

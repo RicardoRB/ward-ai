@@ -34,14 +34,14 @@ public class KeyNames
 public class LabelValues
 {
     public const string Secret = "secret";
-    private const string ClientApiKey = "ApiKey";
+    private const string UriSecret = "secret";
+    private const string HeaderApiKey = "api-key";
     private const string _signingKey = "signing-key";
     public string AuthToken { get; set; } = "AUTHTOKEN";
 
     public void Fill(Client client)
     {
         string accessKey = "access_key";
-        client.ClientSecret = "Secret";
-        var other = new Client { ClientSecret = "secret" };
+        var other = new Client { ClientSecret = "ClientSecret" };
     }
 }
