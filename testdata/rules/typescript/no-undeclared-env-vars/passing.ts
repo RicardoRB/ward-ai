@@ -4,3 +4,6 @@ export const dynamic = process.env[name];
 export const other = config.process.env.UNKNOWN;
 export const bare = env.UNKNOWN;
 export const noTurboJsonAboveThisFile = process.env.ANY_NAME_AT_ALL;
+delete process.env.WRITTEN_ONLY;
+process.env.ASSIGNED = "1";
+process.env["BRACKET_ASSIGNED"] = "1";

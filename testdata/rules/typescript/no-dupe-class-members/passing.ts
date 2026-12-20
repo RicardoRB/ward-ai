@@ -17,3 +17,11 @@ class Overloaded {
   g(x: boolean): void;
   g(x: string | boolean) {}
 }
+class Factory {
+  static create(): Factory { return new Factory(); }
+  create(): Factory { return new Factory(); }
+  public static async build(): Promise<Factory> { return new Factory(); }
+  public async build(): Promise<Factory> { return new Factory(); }
+  static readonly kind = "a";
+  readonly kind = "b";
+}

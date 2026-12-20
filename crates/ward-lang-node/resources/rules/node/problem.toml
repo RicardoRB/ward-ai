@@ -333,6 +333,11 @@ shape = [
   "(singleExpression (arrayLiteral '[' (elementList .. (arrayElement _ ',') ',' ..) ']'))",
 ]
 not-parent-shape = ["(singleExpression (singleExpression (arrayLiteral ..)) '=' _)"]
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
 message = "unexpected comma in middle of array"
 '''
 

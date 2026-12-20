@@ -46,8 +46,17 @@ fn has_body(member: &SyntaxNode) -> bool {
         && member.children.iter().any(|c| text(c) == "{")
 }
 
+/// Whether the node has a `static` modifier, written directly or inside its `propertyMemberBase`
+/// (where `public static async` keeps its modifiers).
 fn is_static(node: &SyntaxNode) -> bool {
-    node.children.iter().any(|child| text(child) == "static")
+    node.children.iter().any(|child| {
+        text(child) == "static"
+            || child.kind == "propertyMemberBase" && child.children.iter().any(is_static_token)
+    })
+}
+
+fn is_static_token(node: &SyntaxNode) -> bool {
+    text(node) == "static" || node.children.iter().any(is_static_token)
 }
 
 fn name_of(node: &SyntaxNode, depth: usize) -> Option<&SyntaxNode> {

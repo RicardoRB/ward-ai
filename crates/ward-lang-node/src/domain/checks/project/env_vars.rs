@@ -117,24 +117,32 @@ fn matches(pattern: &str, name: &str) -> bool {
 /// The variable names the tokens of `tree` read, with the span of each name.
 fn reads(tree: &SyntaxNode) -> Vec<(String, Span)> {
     let tokens = Tokens::of(tree);
-    (0..signed(tokens.len())).filter_map(|i| read_at(&tokens, i)).collect()
+    (0..signed(tokens.len()))
+        .filter_map(|i| read_at(&tokens, i).filter(|(.., next)| !is_write(&tokens, i, *next)))
+        .map(|(name, span, _)| (name, span))
+        .collect()
 }
 
-/// The variable read by the access that starts at token `i`.
-fn read_at(tokens: &Tokens<'_>, i: isize) -> Option<(String, Span)> {
+/// Whether the access from token `i` to `next` is only written: deleted or assigned with `=`.
+fn is_write(tokens: &Tokens<'_>, i: isize, next: isize) -> bool {
+    tokens.text(i - 1) == "delete" || tokens.text(next) == "="
+}
+
+/// The variable read by the access that starts at token `i`, with the index after the access.
+fn read_at(tokens: &Tokens<'_>, i: isize) -> Option<(String, Span, isize)> {
     let after = env_object_end(tokens, i)?;
     if tokens.text(after) == DOT && tokens.text(after + 1) == "get" && tokens.text(after + 2) == "(" {
         return (tokens.text(i) == "Deno" && tokens.kind(after + 3) == STRING)
-            .then(|| (unquote(tokens.text(after + 3)), tokens.span(after + 3)));
+            .then(|| (unquote(tokens.text(after + 3)), tokens.span(after + 3), after + 4));
     }
     if tokens.text(i) == "Deno" {
         return None;
     }
     if tokens.text(after) == DOT && tokens.kind(after + 1) == IDENTIFIER {
-        return Some((tokens.text(after + 1).to_owned(), tokens.span(after + 1)));
+        return Some((tokens.text(after + 1).to_owned(), tokens.span(after + 1), after + 2));
     }
     (tokens.text(after) == "[" && tokens.kind(after + 1) == STRING && tokens.text(after + 2) == "]")
-        .then(|| (unquote(tokens.text(after + 1)), tokens.span(after + 1)))
+        .then(|| (unquote(tokens.text(after + 1)), tokens.span(after + 1), after + 3))
 }
 
 /// The index after `process.env`, `import.meta.env`, `Bun.env` or `Deno.env` when one starts at `i`.
