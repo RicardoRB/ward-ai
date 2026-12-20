@@ -203,7 +203,7 @@ impl Mapper<'_> {
             kind: self.grammar.rules[node.rule].kind.clone(),
             span: self.span(node),
             fields: ward_analysis_api::domain::ir::Fields::default(),
-            children,
+            children: children.into(),
         }
     }
 

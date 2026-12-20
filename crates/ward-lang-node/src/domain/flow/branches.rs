@@ -147,9 +147,9 @@ impl Lowering {
         let mut keyword = SyntaxNode::leaf("token", span);
         keyword.fields = [("text".to_owned(), "return".to_owned())].into();
         let mut value = SyntaxNode::leaf("expressionSequence", span);
-        value.children = vec![expression.clone()];
+        value.children = vec![expression.clone()].into();
         let mut statement = SyntaxNode::leaf("returnStatement", span);
-        statement.children = vec![keyword, value];
+        statement.children = vec![keyword, value].into();
         self.return_statement(&statement);
     }
 }

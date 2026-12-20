@@ -271,7 +271,7 @@ mod tests {
         }
         children.push(SyntaxNode::leaf(END_OF_FILE, Span::NOWHERE));
         let mut root = SyntaxNode::leaf("program", Span::NOWHERE);
-        root.children = children;
+        root.children = children.into();
         root
     }
 

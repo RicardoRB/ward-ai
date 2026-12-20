@@ -576,7 +576,7 @@ mod tests {
     fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
         let mut parent = token(kind, "");
         parent.fields.clear();
-        parent.children = children;
+        parent.children = children.into();
         parent
     }
 

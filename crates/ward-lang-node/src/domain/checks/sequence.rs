@@ -89,7 +89,7 @@ mod tests {
 
     fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
         let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
-        node.children = children;
+        node.children = children.into();
         node
     }
 

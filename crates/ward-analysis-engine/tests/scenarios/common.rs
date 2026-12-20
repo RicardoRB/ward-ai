@@ -41,7 +41,7 @@ pub fn branch(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
         kind: kind.to_owned(),
         span,
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children,
+        children: children.into(),
     }
 }
 

@@ -10,7 +10,7 @@ pub(super) fn scalar(kind: &str, span: Span, value: String) -> SyntaxNode {
         kind: kind.to_owned(),
         span,
         fields,
-        children: Vec::new(),
+        children: Vec::new().into(),
     }
 }
 
@@ -38,7 +38,7 @@ pub(super) fn entry(key: SyntaxNode, value: SyntaxNode) -> SyntaxNode {
         kind: syntax::ENTRY.to_owned(),
         span: cover(&key.span, &value.span),
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children: vec![key, value],
+        children: vec![key, value].into(),
     }
 }
 
@@ -57,7 +57,7 @@ fn collection(kind: &str, children: Vec<SyntaxNode>, whole: Span) -> SyntaxNode 
         kind: kind.to_owned(),
         span: whole,
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children,
+        children: children.into(),
     }
 }
 

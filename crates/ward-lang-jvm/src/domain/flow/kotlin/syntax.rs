@@ -141,7 +141,7 @@ pub(super) const fn contains(outer: Span, inner: Span) -> bool {
 /// A synthetic node of `kind` over `span`.
 pub(super) fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
     let mut made = SyntaxNode::leaf(kind, span);
-    made.children = children;
+    made.children = children.into();
     made
 }
 

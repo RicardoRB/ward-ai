@@ -393,7 +393,7 @@ impl LanguageFrontend for OnePerByte {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let leaf = SyntaxNode::leaf("x", Span::new(1, 1, 1, 1, 0, 0).expect("span"));
-        ParseResult { tree: SyntaxNode { children: vec![leaf.clone(); unit.text().len()], ..leaf }, diagnostics: Vec::new() }
+        ParseResult { tree: SyntaxNode { children: vec![leaf.clone(); unit.text().len()].into(), ..leaf }, diagnostics: Vec::new() }
     }
 }
 

@@ -55,7 +55,7 @@ impl BodyLowering {
                 kind: "for_header".to_owned(),
                 span: between(&pattern.span, &iterable.span),
                 fields: ward_analysis_api::domain::ir::Fields::default(),
-                children: vec![pattern.clone(), iterable.clone()],
+                children: vec![pattern.clone(), iterable.clone()].into(),
             };
             step(&mut self.flow, &binding);
         }

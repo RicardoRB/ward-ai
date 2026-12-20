@@ -3,6 +3,9 @@
 use super::span::Span;
 use std::borrow::Borrow;
 use std::collections::BTreeMap;
+use std::fmt;
+use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 
 /// One node of the syntax tree: a kind, the region it covers, named fields and children.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,7 +17,7 @@ pub struct SyntaxNode {
     /// Extra facts of the node by name.
     pub fields: Fields,
     /// The nodes below this one, in source order.
-    pub children: Vec<SyntaxNode>,
+    pub children: Children,
 }
 
 impl SyntaxNode {
@@ -25,7 +28,7 @@ impl SyntaxNode {
             kind: kind.into(),
             span,
             fields: Fields::default(),
-            children: Vec::new(),
+            children: Children::default(),
         }
     }
 
@@ -39,6 +42,134 @@ impl SyntaxNode {
             pending.extend(&node.children);
         }
         count
+    }
+}
+
+/// The nodes below a node. A clone shares them until one of the copies changes, so the graphs of a
+/// file, which hold the statements of its tree, cost one node each and not a copy of the subtree
+/// (#1300). It reads as a slice; a change to the nodes of a shared list copies the list first.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Children(Option<Arc<[SyntaxNode]>>);
+
+impl Children {
+    /// The nodes as a list that this value alone holds, to change in place.
+    fn listed(&mut self) -> Vec<SyntaxNode> {
+        std::mem::take(&mut self.0).map_or_else(Vec::new, |shared| shared.to_vec())
+    }
+
+    /// Changes the list of nodes with `change`. shortcut: the list is copied as a whole, so a loop
+    /// of changes to one list costs the square of its length; build a `Vec` and convert it with
+    /// `into()` instead.
+    pub fn change<T>(&mut self, change: impl FnOnce(&mut Vec<SyntaxNode>) -> T) -> T {
+        let mut nodes = self.listed();
+        let result = change(&mut nodes);
+        *self = nodes.into();
+        result
+    }
+
+    /// The nodes, in source order.
+    #[must_use]
+    pub fn as_slice(&self) -> &[SyntaxNode] {
+        self
+    }
+
+    /// Adds `node` after the others.
+    pub fn push(&mut self, node: SyntaxNode) {
+        self.change(|nodes| nodes.push(node));
+    }
+}
+
+impl Deref for Children {
+    type Target = [SyntaxNode];
+
+    fn deref(&self) -> &[SyntaxNode] {
+        self.0.as_deref().unwrap_or(&[])
+    }
+}
+
+impl DerefMut for Children {
+    fn deref_mut(&mut self) -> &mut [SyntaxNode] {
+        let Some(shared) = self.0.as_mut() else { return &mut [] };
+        if Arc::get_mut(shared).is_none() {
+            *shared = shared.iter().cloned().collect();
+        }
+        Arc::get_mut(shared).unwrap_or(&mut [])
+    }
+}
+
+impl fmt::Debug for Children {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, formatter)
+    }
+}
+
+impl From<Vec<SyntaxNode>> for Children {
+    fn from(nodes: Vec<SyntaxNode>) -> Self {
+        Self((!nodes.is_empty()).then(|| Arc::from(nodes)))
+    }
+}
+
+impl FromIterator<SyntaxNode> for Children {
+    fn from_iter<I: IntoIterator<Item = SyntaxNode>>(nodes: I) -> Self {
+        nodes.into_iter().collect::<Vec<_>>().into()
+    }
+}
+
+impl Extend<SyntaxNode> for Children {
+    fn extend<I: IntoIterator<Item = SyntaxNode>>(&mut self, nodes: I) {
+        self.change(|listed| listed.extend(nodes));
+    }
+}
+
+/// Drops the nodes below a node with a stack of its own, as deep as the tree is: the frames of a
+/// recursive drop of a tree thousands of levels deep overflow the stack of a worker.
+impl Drop for Children {
+    fn drop(&mut self) {
+        let mut pending = Vec::new();
+        take_below(self, &mut pending);
+        while let Some(mut lower) = pending.pop() {
+            take_below(&mut lower, &mut pending);
+        }
+    }
+}
+
+/// Moves the lists below the nodes of `children`, when nothing else holds them, into `pending`.
+fn take_below(children: &mut Children, pending: &mut Vec<Children>) {
+    if let Some(nodes) = children.0.as_mut().and_then(Arc::get_mut) {
+        pending.extend(nodes.iter_mut().filter(|node| !node.children.is_empty()).map(|node| std::mem::take(&mut node.children)));
+    }
+}
+
+impl IntoIterator for Children {
+    type Item = SyntaxNode;
+    type IntoIter = std::vec::IntoIter<SyntaxNode>;
+
+    fn into_iter(mut self) -> Self::IntoIter {
+        self.listed().into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a Children {
+    type Item = &'a SyntaxNode;
+    type IntoIter = std::slice::Iter<'a, SyntaxNode>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a mut Children {
+    type Item = &'a mut SyntaxNode;
+    type IntoIter = std::slice::IterMut<'a, SyntaxNode>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
+}
+
+impl PartialEq<Vec<SyntaxNode>> for Children {
+    fn eq(&self, other: &Vec<SyntaxNode>) -> bool {
+        **self == **other
     }
 }
 
@@ -205,7 +336,7 @@ mod tests {
     #[test]
     fn a_node_stays_small_because_a_project_holds_millions_of_them() {
         assert_eq!(std::mem::size_of::<Span>(), 24, "six 32-bit positions");
-        assert!(std::mem::size_of::<SyntaxNode>() <= 96, "kind, span, facts and children");
+        assert!(std::mem::size_of::<SyntaxNode>() <= 88, "kind, span, facts and children");
     }
 
     #[test]
@@ -216,13 +347,49 @@ mod tests {
     }
 
     #[test]
+    fn a_clone_shares_the_nodes_below_it_until_one_copy_changes() {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        let original = SyntaxNode { children: vec![SyntaxNode::leaf("a", span), SyntaxNode::leaf("b", span)].into(), ..SyntaxNode::leaf("root", span) };
+        let mut copy = original.clone();
+        assert!(std::ptr::eq(original.children.as_ptr(), copy.children.as_ptr()), "a clone costs no copy of the subtree");
+        copy.children.push(SyntaxNode::leaf("c", span));
+        assert_eq!(original.children.len(), 2, "the original keeps its nodes");
+        assert_eq!(copy.children.len(), 3);
+        assert!(!std::ptr::eq(original.children.as_ptr(), copy.children.as_ptr()));
+        assert_ne!(original, copy);
+    }
+
+    #[test]
+    fn a_node_without_children_holds_no_allocation_and_one_with_children_reads_like_a_list() {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        let leaf = SyntaxNode::leaf("a", span);
+        assert!(leaf.children.is_empty());
+        let parent = SyntaxNode { children: vec![leaf.clone()].into(), ..SyntaxNode::leaf("p", span) };
+        assert_eq!(parent.children.len(), 1);
+        assert_eq!((&parent.children).into_iter().count(), 1);
+        assert_eq!(parent.children.into_iter().map(|node| node.kind).collect::<Vec<_>>(), ["a"]);
+    }
+
+    #[test]
+    fn a_tree_far_deeper_than_the_stack_is_dropped_without_overflowing_it() {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        let mut deep = SyntaxNode::leaf("a", span);
+        for _ in 0..200_000 {
+            deep = SyntaxNode { children: vec![deep].into(), ..SyntaxNode::leaf("b", span) };
+        }
+        let shared = deep.clone();
+        drop(deep);
+        assert_eq!(shared.node_count(), 200_001, "the copy that is left still holds the whole tree");
+    }
+
+    #[test]
     fn the_node_count_includes_every_node_of_a_tree_as_deep_as_it_is_wide() {
         let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
         let mut deep = SyntaxNode::leaf("a", span);
         for _ in 0..5_000 {
-            deep = SyntaxNode { children: vec![deep], ..SyntaxNode::leaf("b", span) };
+            deep = SyntaxNode { children: vec![deep].into(), ..SyntaxNode::leaf("b", span) };
         }
-        let wide = SyntaxNode { children: vec![SyntaxNode::leaf("c", span), deep], ..SyntaxNode::leaf("d", span) };
+        let wide = SyntaxNode { children: vec![SyntaxNode::leaf("c", span), deep].into(), ..SyntaxNode::leaf("d", span) };
         assert_eq!(wide.node_count(), 5_003);
     }
 }

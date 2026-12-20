@@ -137,8 +137,8 @@ fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {
         return;
     };
     let hidden = if text(modifier) == "public" { 0 } else { Member::HIDDEN };
-    let list = SyntaxNode { kind: "formalParameterList".to_owned(), span: argument.span, fields: Default::default(), children: vec![argument.clone()] };
-    let holder = SyntaxNode { kind: "holder".to_owned(), span: argument.span, fields: Default::default(), children: vec![list] };
+    let list = SyntaxNode { kind: "formalParameterList".to_owned(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
+    let holder = SyntaxNode { kind: "holder".to_owned(), span: argument.span, fields: Default::default(), children: vec![list].into() };
     for param in sigs::params(&holder) {
         sink.add(Member::new(param.name, param.ty, Vec::new(), hidden, Vec::new()));
     }

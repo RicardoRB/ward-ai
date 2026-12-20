@@ -120,7 +120,7 @@ pub(super) mod tests {
 
     pub(crate) fn rule(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
         let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
-        node.children = children;
+        node.children = children.into();
         node
     }
 

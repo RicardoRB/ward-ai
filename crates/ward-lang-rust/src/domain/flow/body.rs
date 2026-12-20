@@ -311,7 +311,7 @@ impl BodyLowering<'_> {
             )
             .unwrap_or(pattern.span);
             let mut header_node = SyntaxNode::leaf("forHeader", span);
-            header_node.children = vec![pattern.clone(), iterable.clone()];
+            header_node.children = vec![pattern.clone(), iterable.clone()].into();
             self.flow.add(header_node, false);
         }
         self.loop_body(child(node, BLOCK), label, after, header);
@@ -421,7 +421,7 @@ fn head(node: &SyntaxNode) -> SyntaxNode {
         kind: node.kind.clone(),
         span,
         fields: node.fields.clone(),
-        children: kept.to_vec(),
+        children: kept.to_vec().into(),
     }
 }
 

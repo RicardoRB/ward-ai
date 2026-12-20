@@ -126,11 +126,20 @@ impl ScopeAnalysis for LastScopes {
     }
 }
 
-/// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds.
+/// The answers given for the file a thread asked about last.
+struct FileAnswers {
+    unit: String,
+    answers: HashMap<String, Arc<UnitTypeFacts>>,
+}
+
+/// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds, in a row on
+/// one thread: the rules of a file ask for it one after the other, and a file is never asked about
+/// again once its thread moves on, so the memory holds one file per thread, not every file of the
+/// run.
 pub struct CachedTypeFacts {
     delegate: Arc<dyn TypeFacts>,
     classpath_hash: String,
-    answers: Mutex<HashMap<String, Arc<UnitTypeFacts>>>,
+    last: Mutex<HashMap<std::thread::ThreadId, FileAnswers>>,
 }
 
 impl CachedTypeFacts {
@@ -140,8 +149,22 @@ impl CachedTypeFacts {
         Self {
             delegate,
             classpath_hash: classpath_hash.into(),
-            answers: Mutex::new(HashMap::new()),
+            last: Mutex::new(HashMap::new()),
         }
+    }
+
+    fn known(&self, thread: std::thread::ThreadId, unit: &str, key: &str) -> Option<Arc<UnitTypeFacts>> {
+        let held = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        held.get(&thread).filter(|file| file.unit == unit).and_then(|file| file.answers.get(key)).map(Arc::clone)
+    }
+
+    fn remember(&self, thread: std::thread::ThreadId, unit: String, key: String, answer: &Arc<UnitTypeFacts>) {
+        let mut held = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        let file = held.entry(thread).or_insert_with(|| FileAnswers { unit: unit.clone(), answers: HashMap::new() });
+        if file.unit != unit {
+            *file = FileAnswers { unit, answers: HashMap::new() };
+        }
+        file.answers.insert(key, Arc::clone(answer));
     }
 }
 
@@ -152,13 +175,15 @@ impl TypeFacts for CachedTypeFacts {
         spans: &[Span],
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {
-        let key = format!(
-            "{}|{}|{}|{spans:?}|{kinds:?}",
-            unit.path(),
-            sha256(unit.text()),
-            self.classpath_hash
-        );
-        remembered(&self.answers, key, || self.delegate.facts_of(unit, spans, kinds))
+        let file = format!("{}|{}|{}", unit.path(), sha256(unit.text()), self.classpath_hash);
+        let key = format!("{spans:?}|{kinds:?}");
+        let thread = std::thread::current().id();
+        if let Some(known) = self.known(thread, &file, &key) {
+            return known;
+        }
+        let fresh = self.delegate.facts_of(unit, spans, kinds);
+        self.remember(thread, file, key, &fresh);
+        fresh
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

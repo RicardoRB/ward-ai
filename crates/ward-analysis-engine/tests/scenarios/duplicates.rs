@@ -107,7 +107,7 @@ fn tokens_skip_comments_and_abstract_literals_and_identifiers_when_asked() {
         leaf("NAME", "total", 2),
         leaf("NUMBER", "42", 3),
         leaf("NEWLINE", "  ", 4),
-    ];
+    ].into();
     let plain = DuplicateCodeOptions::parse("").expect("options");
     let values: Vec<String> = tokens_of(&root, AnalysisLanguage::Python, &plain)
         .into_iter()
@@ -135,7 +135,7 @@ fn java_package_and_import_lines_are_never_tokens_and_its_literals_and_annotatio
     import.children.push(leaf("IDENTIFIER", "java", 0));
     let mut annotation = SyntaxNode::leaf("annotation", Span::new(1, 1, 1, 2, 0, 1).expect("span"));
     annotation.children.push(leaf("IDENTIFIER", "Deprecated", 1));
-    root.children = vec![import, annotation, leaf("IDENTIFIER", "total", 2), leaf("DECIMAL_LITERAL", "42", 3)];
+    root.children = vec![import, annotation, leaf("IDENTIFIER", "total", 2), leaf("DECIMAL_LITERAL", "42", 3)].into();
     let plain = DuplicateCodeOptions::parse("").expect("options");
     assert_eq!(tokens_of(&root, AnalysisLanguage::Java, &plain).len(), 3);
     let loose = DuplicateCodeOptions::parse("ignore-literals = true\nignore-identifiers = true\nignore-annotations = true").expect("options");

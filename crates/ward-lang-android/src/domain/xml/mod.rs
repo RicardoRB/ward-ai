@@ -66,7 +66,7 @@ pub fn parse(text: &str) -> XmlResult {
                     kind: syntax::DOCUMENT.to_owned(),
                     span: positions.span(0, 0),
                     fields: ward_analysis_api::domain::ir::Fields::default(),
-                    children: Vec::new(),
+                    children: Vec::new().into(),
                 },
                 diagnostics: vec![XmlDiagnostic {
                     message: problem.message,

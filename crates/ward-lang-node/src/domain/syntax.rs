@@ -102,7 +102,7 @@ mod tests {
             token("Identifier", "a"),
             token(COMMENT, "/* x */"),
             token("'+'", "+"),
-        ];
+        ].into();
         assert_eq!(text(&node), "a+");
         assert_eq!(parts(&node).len(), 2);
         assert_eq!(leaves(&node).len(), 2);

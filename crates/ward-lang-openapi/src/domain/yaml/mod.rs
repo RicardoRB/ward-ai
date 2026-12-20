@@ -75,7 +75,7 @@ fn failure(source: &Source, message: &str, offset: usize) -> YamlResult {
         kind: syntax::DOCUMENT.to_owned(),
         span: source.span(source.start, source.start),
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children: Vec::new(),
+        children: Vec::new().into(),
     };
     let problem = YamlDiagnostic {
         message: message.to_owned(),

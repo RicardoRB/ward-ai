@@ -127,7 +127,7 @@ mod tests {
     }
 
     fn branch(kind: &str, line: usize, children: Vec<SyntaxNode>) -> SyntaxNode {
-        SyntaxNode { children, ..SyntaxNode::leaf(kind, at(line)) }
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind, at(line)) }
     }
 
     fn name(text: &str, line: usize) -> SyntaxNode {

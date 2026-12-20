@@ -98,7 +98,7 @@ mod tests {
         node.children = vec![
             SyntaxNode::leaf("empty", Span::NOWHERE),
             token("Identifier", "a", 0),
-        ];
+        ].into();
         assert_eq!(raw_text(first_leaf(&node)), "a");
         assert!(first_identifier(&node).is_some());
         assert!(has_token(&node, "a"));
