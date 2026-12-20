@@ -49,11 +49,50 @@ fn reads_name(node: &SyntaxNode, name: &str) -> bool {
         let token = text(node);
         return token == name || formats(&token, name);
     }
+    if node.children.iter().any(|child| child.kind == "comp_for") {
+        return comprehension_reads(node, name);
+    }
     let skipped = attribute_or_keyword_len(node);
     node.children
         .iter()
         .skip(skipped)
         .any(|child| reads_name(child, name))
+}
+
+/// Whether a comprehension reads `name` from the scope around it. Its first iterable is evaluated
+/// there; the rest runs in a scope of its own, where the target of any `for` clause hides `name`.
+fn comprehension_reads(node: &SyntaxNode, name: &str) -> bool {
+    let Some(first) = node.children.iter().find(|child| child.kind == "comp_for") else {
+        return false;
+    };
+    let outermost = first
+        .children
+        .iter()
+        .skip_while(|child| text(child) != "in")
+        .nth(1);
+    if outermost.is_some_and(|iterable| reads_name(iterable, name)) {
+        return true;
+    }
+    !clause_targets(first).contains(&name.to_owned())
+        && node.children.iter().any(|child| reads_name(child, name))
+}
+
+/// The names the `for` clauses of a comprehension bind, through its chain of `comp_for`.
+fn clause_targets(clause: &SyntaxNode) -> Vec<String> {
+    let mut names: Vec<String> = clause
+        .children
+        .iter()
+        .skip(1)
+        .take_while(|child| text(child) != "in")
+        .flat_map(|target| leaves(target))
+        .map(text)
+        .collect();
+    for next in clause.children.iter().filter(|child| child.kind == "comp_iter") {
+        for inner in next.children.iter().filter(|child| child.kind == "comp_for") {
+            names.extend(clause_targets(inner));
+        }
+    }
+    names
 }
 
 /// How many leading children of `node` name no variable: the attribute of a `.name` trailer
