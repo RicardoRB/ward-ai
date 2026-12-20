@@ -40,3 +40,17 @@ class Queue {
     handler();
   }
 }
+
+// a value that replaces the failure is a fallback, not a dropped error
+task.catch(() => "default");
+task.catch(() => 0);
+task.catch(() => -1);
+task.catch(() => true);
+
+// a schema library whose catch supplies a fallback value
+
+schema.catch(() => null).safeParse(undefined);
+const name = schema.catch(() => "anonymous");
+const wrapped = makeSchema().catch(() => null).safeParse(undefined);
+const parsed = schema.catch(() => undefined).parse;
+

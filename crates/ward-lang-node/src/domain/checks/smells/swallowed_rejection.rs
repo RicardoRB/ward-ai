@@ -2,7 +2,7 @@
 
 use super::tree::{child, children_of, holds_comment, statements, words};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, leaf_text, leaves, visits};
+use ward_analysis_engine::domain::check::{RuleCheck, Visit, leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const EXPRESSION: &str = "singleExpression";
@@ -48,33 +48,23 @@ fn handler(argument: &SyntaxNode) -> Option<&SyntaxNode> {
     child(argument, "anonymousFunction")
 }
 
-/// Whether the tokens read as one constant: `undefined`, `null`, `void 0`, a boolean, a number
-/// or a string, an empty object or array, each with any parentheses around it.
-fn is_constant(tokens: &[&str], kinds: &[&str]) -> bool {
+/// Whether the tokens read as one of the constants a failed promise must not turn into:
+/// `undefined`, `null`, `false`, `void 0`, an empty object or an empty array, each with any
+/// parentheses around it. A string, a number or `true` is a fallback value, not a dropped error.
+fn is_constant(tokens: &[&str]) -> bool {
     let mut start = 0;
     let mut end = tokens.len();
     while end - start >= 2 && tokens[start] == "(" && tokens[end - 1] == ")" {
         start += 1;
         end -= 1;
     }
-    let (tokens, kinds) = (&tokens[start..end], &kinds[start..end]);
-    match tokens {
-        [word] => matches!(*word, "undefined" | "null") || is_literal(kinds[0]),
-        ["{", "}"] | ["[", "]"] | ["void", "0"] => true,
-        ["-" | "+", _] => is_literal(kinds[1]),
-        _ => false,
-    }
-}
-
-fn is_literal(kind: &str) -> bool {
-    kind.ends_with("Literal")
+    matches!(&tokens[start..end], ["undefined" | "null" | "false"] | ["{", "}"] | ["[", "]"] | ["void", "0"])
 }
 
 fn constant_node(node: &SyntaxNode) -> bool {
     let leaves = leaves(node);
     let tokens: Vec<&str> = leaves.iter().map(|leaf| leaf_text(leaf)).collect();
-    let kinds: Vec<&str> = leaves.iter().map(|leaf| leaf.kind.as_str()).collect();
-    !tokens.is_empty() && is_constant(&tokens, &kinds)
+    !tokens.is_empty() && is_constant(&tokens)
 }
 
 /// Whether the body of the function yields nothing but a constant.
@@ -102,12 +92,22 @@ fn swallows(call: &SyntaxNode) -> bool {
     !holds_comment(function) && yields_constant(function)
 }
 
+/// Whether the call is the object of a further member access that is not `then`, `catch` or
+/// `finally`: a library whose `catch` is a fallback API, such as `schema.catch(() => null).parse(x)`.
+fn is_chained(call: &Visit<'_>) -> bool {
+    let Some(parent) = call.parent().filter(|parent| parent.kind == EXPRESSION) else { return false };
+    let dotted = parent.children.iter().any(|node| matches!(node.kind.as_str(), "'.'" | "'?.'"));
+    let first = parent.children.first().is_some_and(|first| std::ptr::eq(first, call.node));
+    let property = child(parent, "identifierName").map(words);
+    dotted && first && !property.is_some_and(|word| matches!(word.as_slice(), ["then"] | ["catch"] | ["finally"]))
+}
+
 impl RuleCheck for SwallowedRejectionCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
-            .filter_map(|visit| called_property(visit.node).map(|name| (visit.node, name)))
-            .filter(|(call, _)| swallows(call))
+            .filter_map(|visit| called_property(visit.node).map(|name| (visit, name)))
+            .filter(|(visit, _)| swallows(visit.node) && !is_chained(visit))
             .map(|(_, name)| RuleMatch::at(name.span, self.message.clone()))
             .collect()
     }
@@ -118,15 +118,12 @@ mod tests {
     use super::is_constant;
 
     #[test]
-    fn constants_are_told_from_expressions() {
-        let words = |text: &str| -> Vec<String> { text.split(' ').map(str::to_owned).collect() };
-        for constant in ["void 0", "- 1", "( { } )", "[ ]", "null"] {
-            let tokens = words(constant);
-            let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
-            let kinds: Vec<&str> = tokens.iter().map(|token| if token.chars().all(|c| c.is_ascii_digit()) { "DecimalLiteral" } else { "'x'" }).collect();
-            assert!(is_constant(&tokens, &kinds), "{constant}");
+    fn only_the_listed_constants_count() {
+        for constant in [vec!["void", "0"], vec!["(", "{", "}", ")"], vec!["[", "]"], vec!["null"], vec!["false"], vec!["undefined"]] {
+            assert!(is_constant(&constant), "{constant:?}");
         }
-        assert!(!is_constant(&["a"], &["Identifier"]));
-        assert!(!is_constant(&["{", "a", "}"], &["'{'", "Identifier", "'}'"]));
+        for fallback in [vec!["true"], vec!["0"], vec!["\"x\""], vec!["-", "1"], vec!["a"], vec!["{", "a", "}"]] {
+            assert!(!is_constant(&fallback), "{fallback:?}");
+        }
     }
 }

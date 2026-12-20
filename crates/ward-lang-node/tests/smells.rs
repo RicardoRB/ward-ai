@@ -65,6 +65,17 @@ fn a_call_with_two_arguments_is_left_alone() {
 }
 
 #[test]
+fn a_fallback_value_is_not_a_dropped_error() {
+    assert!(found("a.ts", "p.catch(() => 'x');\np.catch(() => 0);\np.catch(() => true);").is_empty());
+}
+
+#[test]
+fn a_catch_that_a_member_access_continues_is_a_fallback_api_unless_it_is_a_promise_method() {
+    assert!(found("a.ts", "s.catch(() => null).safeParse(1);").is_empty());
+    assert_eq!(found("a.ts", "p.catch(() => null).then(f);\np.catch(() => null).finally(g);").len(), 2);
+}
+
+#[test]
 fn the_javascript_tree_is_read_the_same_way() {
     assert_eq!(found("a.js", "p.catch(function (_) { return; });\np.catch(e => e);"), vec![(1, 3)]);
 }
