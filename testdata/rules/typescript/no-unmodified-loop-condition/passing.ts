@@ -83,3 +83,17 @@ export function chain(id: string, other: { next: (id: string) => string }): stri
   while (kind(id) === "x") id = other.next(id);
   return id;
 }
+
+// One operand of an && chain never changes, but the other does, so the loop still ends.
+export function settle(mode: string | undefined, id: string): string {
+  while (mode === undefined && kind(id) === "x")
+    id = next(id);
+  return id;
+}
+
+export function countDown(enabled: boolean, left: number): number {
+  while (enabled && left > 0) {
+    left -= 1;
+  }
+  return left;
+}

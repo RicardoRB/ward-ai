@@ -85,6 +85,37 @@ fn groups<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
     }
 }
 
+/// The operands of the `&&` chain at the top of the condition.
+fn conjuncts<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    let parts: Vec<&SyntaxNode> = node.children.iter().filter(|part| part.kind != "comment").collect();
+    match parts.as_slice() {
+        [only] if node.kind == SEQUENCE || node.kind == SINGLE => conjuncts(only, found),
+        [left, op, right] if op.kind == "'&&'" => {
+            conjuncts(left, found);
+            conjuncts(right, found);
+        }
+        [open, inner, close] if open.kind == "'('" && close.kind == "')'" => conjuncts(inner, found),
+        _ => found.push(node),
+    }
+}
+
+/// Whether the part of the condition can take another value while the loop runs.
+fn changes(scopes: &UnitScopes, part: &SyntaxNode, loop_node: &SyntaxNode) -> bool {
+    is_dynamic(part)
+        || checked_reads(scopes, part)
+            .iter()
+            .filter_map(|reference| reference.resolved.as_ref())
+            .any(|binding| is_modified(scopes, binding, &loop_node.span))
+}
+
+/// Whether an operand of the top `&&` chain can change: an operand that stays the same can then
+/// only stop the loop, never keep it running, so the loop still ends.
+fn ends_through_another_operand(scopes: &UnitScopes, test: &SyntaxNode, loop_node: &SyntaxNode) -> bool {
+    let mut operands = Vec::new();
+    conjuncts(test, &mut operands);
+    operands.len() > 1 && operands.iter().any(|operand| changes(scopes, operand, loop_node))
+}
+
 /// The function or file scope that holds the scope.
 fn function_of(scopes: &UnitScopes, scope: usize) -> usize {
     let mut current = scopes.scopes().get(scope);
@@ -145,6 +176,7 @@ impl ViewedCheck for UnmodifiedLoopConditionCheck {
         let mut found: Vec<RuleMatch> = visits(root, &|kind| kind == "iterationStatement")
             .into_iter()
             .filter_map(|visit| condition(visit.node).map(|test| (visit.node, test)))
+            .filter(|(loop_node, test)| !ends_through_another_operand(scopes, test, loop_node))
             .flat_map(|(loop_node, test)| {
                 let mut parts = Vec::new();
                 groups(test, &mut parts);

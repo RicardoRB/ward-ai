@@ -17,3 +17,11 @@ export function spin(size: number): void {
     console.log(index);
   }
 }
+
+// With ||, an operand that stays true keeps the loop running whatever the other one does.
+export function forever(always: boolean, left: number): number {
+  while (always || left > 0) {
+    left -= 1;
+  }
+  return left;
+}
