@@ -16,7 +16,7 @@ language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "complexity"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.max = { type = "integer", min = 0 }
 body = ""
 
