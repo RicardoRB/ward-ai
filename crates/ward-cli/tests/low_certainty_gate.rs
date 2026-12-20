@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// `Option::is_some` after a `get`: severity `error`, certainty `low` (the receiver may not be a map).
-const LIBRARY: &str = "use std::collections::HashMap;\n\npub fn has(map: &HashMap<String, u32>, key: &str) -> bool {\n    map.get(key).is_some()\n}\n";
+/// `Vec::resize(0, ..)`: severity `error`, certainty `low` (the receiver may not be a vector).
+const LIBRARY: &str = "pub fn empty(items: &mut Vec<u32>) {\n    items.resize(0, 1);\n}\n";
 
 struct Project(PathBuf);
 
@@ -24,7 +24,7 @@ impl Project {
         let level = fail_on.map_or_else(String::new, |level| format!("fail-on = \"{level}\"\n"));
         let toml = format!("version = 2\n\n[checks.ward]\nenabled = true\nuses = \"ward\"\nprofiles = [\"default\"]\nrules-file = \"ward-rules.toml\"\n{level}");
         fs::write(dir.join("ward.toml"), toml).expect("ward.toml");
-        let rules = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"rust.unnecessary-get-then-check\"]\n";
+        let rules = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"rust.vec-resize-to-zero\"]\n";
         fs::write(dir.join("ward-rules.toml"), rules).expect("ward-rules.toml");
         Project(dir)
     }
@@ -50,7 +50,7 @@ fn assert_gate_passes_with_the_low_error_finding(project: &Project) {
     let json = String::from_utf8(out.stdout.clone()).expect("utf-8 stdout");
     assert_eq!(out.status.code(), Some(0), "{json}\n{}", String::from_utf8_lossy(&out.stderr));
     assert!(json.contains("\"name\":\"ward\"") && json.contains("\"status\":\"PASSED\""), "{json}");
-    assert!(json.contains("ward:rust/unnecessary-get-then-check"), "the finding is still reported: {json}");
+    assert!(json.contains("ward:rust/vec-resize-to-zero"), "the finding is still reported: {json}");
     assert!(json.contains("\"confidence\":\"low\""), "{json}");
     assert!(json.contains("\"severity\":\"error\""), "{json}");
 }
