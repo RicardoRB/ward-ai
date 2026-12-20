@@ -3,3 +3,8 @@ const named = values.sort(compare);
 const text = "values.sort()";
 const quoted = `values.sort()`;
 // values.sort();
+Float32Array.from(values).sort();
+new Float64Array(count).sort();
+Int32Array.from(values).toSorted();
+Uint8Array.of(3, 1, 2).sort();
+new BigInt64Array(8).toSorted();

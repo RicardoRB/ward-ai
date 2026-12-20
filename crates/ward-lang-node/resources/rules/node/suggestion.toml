@@ -143,7 +143,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "required-node"
 kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
-descendant = ["'yield'"]
+descendant = ["'yield'", "'yield*'"]
 skip = ["functionDeclaration", "anonymousFunction"]
 message = "generator function has no yield"
 '''
@@ -158,7 +158,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "required-node"
 kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
-descendant = ["'yield'"]
+descendant = ["'yield'", "YieldStar"]
 skip = ["functionDeclaration", "anonymousFunction"]
 empty-body = ["functionBody"]
 message = "generator function has no yield"
