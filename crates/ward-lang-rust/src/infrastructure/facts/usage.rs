@@ -15,6 +15,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// How many levels of macro expansion are followed when the traits a body calls are collected.
+const MAX_MACRO_DEPTH: usize = 8;
+
 /// The methods that only change a collection.
 pub(super) const WRITES: [&str; 17] = [
     "push", "push_back", "push_front", "insert", "extend", "clear", "sort", "sort_by", "sort_by_key", "sort_unstable", "sort_unstable_by",
@@ -227,9 +230,11 @@ impl Usage<'_> {
         self.needless_cast_of_let(function, statement, &pattern);
         self.readonly_write_lock(statement, &pattern);
     }
+}
 
+/// Clones.
+impl Usage<'_> {
     // --- redundant-clone
-
     /// The last `x.clone()` of a local `x` whose every other mention is another `x.clone()`: after
     /// it nothing reads `x`, so it could be moved.
     fn redundant_clone(&mut self, function: &ast::Fn, body: &ast::BlockExpr, name: &str) {
@@ -263,18 +268,61 @@ impl Usage<'_> {
         }
     }
 
-    fn used_mutably(&self, call: &ast::MethodCallExpr) -> bool {
-        used_mutably(self.sema, self.db, call)
-    }
-
     /// Whether `call` is `Clone::clone` of a value that is not a reference or `Copy`, giving a
     /// value of the same type.
     fn clones_owned_value(&self, call: &ast::MethodCallExpr) -> bool {
         owned_clone(self.sema, self.db, call)
     }
 
-    // --- collection-is-never-read
+    // --- redundant-iter-cloned
+    /// `.cloned()` of an iterator over references to non-`Copy` items, followed by `count()` or by
+    /// `map`, `for_each`, `all` or `any` with a closure that only calls `&self` methods of its item.
+    fn iterator_cloned(&mut self, outer: &ast::MethodCallExpr) {
+        let Some(ast::Expr::MethodCallExpr(cloned)) = outer.receiver() else { return };
+        if method_name(&cloned) != "cloned" || !no_arguments(&cloned) || !self.clones_references(&cloned) {
+            return;
+        }
+        let arguments: Vec<ast::Expr> = outer.arg_list().map(|list| list.args().collect()).unwrap_or_default();
+        let fine = match (method_name(outer).as_str(), arguments.as_slice()) {
+            ("count", []) => true,
+            ("map" | "for_each" | "all" | "any", [ast::Expr::ClosureExpr(closure)]) => self.item_only_borrowed(closure),
+            _ => false,
+        };
+        if fine && self.reaches_iterator(outer) {
+            self.note(outer.syntax().text_range(), REDUNDANT_ITER_CLONED);
+        }
+    }
 
+    fn reaches_iterator(&self, call: &ast::MethodCallExpr) -> bool {
+        let owner = |call: &ast::MethodCallExpr| self.sema.resolve_method_call(call).and_then(|function| function.as_assoc_item(self.db)).and_then(|item| item.container_or_implemented_trait(self.db));
+        let iterator = |call: &ast::MethodCallExpr| owner(call).is_some_and(|owner| Some(owner) == self.iterator);
+        iterator(call)
+    }
+
+    /// Whether `cloned` is `Iterator::cloned` of an iterator whose items are references to values
+    /// that are not `Copy`.
+    fn clones_references(&self, cloned: &ast::MethodCallExpr) -> bool {
+        let (Some(iterator), Some(receiver)) = (self.iterator, cloned.receiver()) else { return false };
+        if !self.reaches_iterator(cloned) {
+            return false;
+        }
+        let Some(ty) = self.sema.type_of_expr(&receiver).map(|info| info.original) else { return false };
+        let item = iterator.items(self.db).into_iter().find_map(|item| match item {
+            hir::AssocItem::TypeAlias(alias) if alias.name(self.db).as_str() == "Item" => Some(alias),
+            _ => None,
+        });
+        let Some(item) = item.and_then(|alias| ty.normalize_trait_assoc_type(self.db, &[], alias)) else { return false };
+        !item.contains_unknown() && item.is_reference() && !item.strip_references().is_copy(self.db) && !item.strip_references().contains_unknown()
+    }
+}
+
+/// Collections and locks.
+impl Usage<'_> {
+    fn used_mutably(&self, call: &ast::MethodCallExpr) -> bool {
+        used_mutably(self.sema, self.db, call)
+    }
+
+    // --- collection-is-never-read
     /// A collection that is only written: every mention of it is a method call that adds to it,
     /// sorts it or empties it, whose result is dropped.
     fn collection_never_read(&mut self, function: &ast::Fn, statement: &ast::LetStmt, pattern: &ast::IdentPat) {
@@ -300,8 +348,44 @@ impl Usage<'_> {
         COLLECTIONS.contains(&adt.name(self.db).as_str()) && is_library(self.db, adt.module(self.db).krate(self.db))
     }
 
-    // --- needless-type-cast
+    // --- readonly-write-lock
+    /// `let guard = lock.write().unwrap();` of a standard `RwLock` whose guard only calls methods
+    /// that take `&self`.
+    fn readonly_write_lock(&mut self, statement: &ast::LetStmt, pattern: &ast::IdentPat) {
+        let Some(ast::Expr::MethodCallExpr(unwrap)) = statement.initializer() else { return };
+        let arguments = unwrap.arg_list().map_or(0, |arguments| arguments.args().count());
+        let unwrapping = (method_name(&unwrap) == "unwrap" && arguments == 0) || (method_name(&unwrap) == "expect" && arguments == 1);
+        let Some(ast::Expr::MethodCallExpr(write)) = unwrap.receiver() else { return };
+        if !unwrapping || method_name(&write) != "write" || !no_arguments(&write) || !self.is_std_rw_lock(&write) {
+            return;
+        }
+        let name = name_of(pattern);
+        let Some(block) = statement.syntax().parent() else { return };
+        if bindings(&block, &name).len() != 1 || captured_in_text(&block, &name) {
+            return;
+        }
+        let uses = uses_of(&block, &name, pattern);
+        let reads = uses.iter().all(|token| local_path(token).and_then(|path| receiver_of(&path)).is_some_and(|call| self.takes_shared_self(&call)));
+        if reads && !uses.is_empty() {
+            self.note(write.syntax().text_range(), READONLY_WRITE_LOCK);
+        }
+    }
 
+    fn is_std_rw_lock(&self, write: &ast::MethodCallExpr) -> bool {
+        let Some(function) = self.sema.resolve_method_call(write) else { return false };
+        let Some(AssocItemContainer::Impl(block)) = function.as_assoc_item(self.db).map(|item| item.container(self.db)) else { return false };
+        let ty = block.self_ty(self.db);
+        ty.as_adt().is_some_and(|adt| adt.name(self.db).as_str() == "RwLock" && is_library(self.db, adt.module(self.db).krate(self.db)))
+    }
+
+    fn takes_shared_self(&self, call: &ast::MethodCallExpr) -> bool {
+        takes_shared_self(self.sema, self.db, call)
+    }
+}
+
+/// Casts.
+impl Usage<'_> {
+    // --- needless-type-cast
     fn needless_cast_of_let(&mut self, function: &ast::Fn, statement: &ast::LetStmt, pattern: &ast::IdentPat) {
         let Some(init) = statement.initializer() else { return };
         self.needless_cast(function.syntax(), pattern.name(), statement.ty(), Some(init), &name_of(pattern), Some(pattern));
@@ -354,84 +438,10 @@ impl Usage<'_> {
             self.note(own_range, NEEDLESS_TYPE_CAST);
         }
     }
+}
 
-    // --- readonly-write-lock
-
-    /// `let guard = lock.write().unwrap();` of a standard `RwLock` whose guard only calls methods
-    /// that take `&self`.
-    fn readonly_write_lock(&mut self, statement: &ast::LetStmt, pattern: &ast::IdentPat) {
-        let Some(ast::Expr::MethodCallExpr(unwrap)) = statement.initializer() else { return };
-        let arguments = unwrap.arg_list().map_or(0, |arguments| arguments.args().count());
-        let unwrapping = (method_name(&unwrap) == "unwrap" && arguments == 0) || (method_name(&unwrap) == "expect" && arguments == 1);
-        let Some(ast::Expr::MethodCallExpr(write)) = unwrap.receiver() else { return };
-        if !unwrapping || method_name(&write) != "write" || !no_arguments(&write) || !self.is_std_rw_lock(&write) {
-            return;
-        }
-        let name = name_of(pattern);
-        let Some(block) = statement.syntax().parent() else { return };
-        if bindings(&block, &name).len() != 1 || captured_in_text(&block, &name) {
-            return;
-        }
-        let uses = uses_of(&block, &name, pattern);
-        let reads = uses.iter().all(|token| local_path(token).and_then(|path| receiver_of(&path)).is_some_and(|call| self.takes_shared_self(&call)));
-        if reads && !uses.is_empty() {
-            self.note(write.syntax().text_range(), READONLY_WRITE_LOCK);
-        }
-    }
-
-    fn is_std_rw_lock(&self, write: &ast::MethodCallExpr) -> bool {
-        let Some(function) = self.sema.resolve_method_call(write) else { return false };
-        let Some(AssocItemContainer::Impl(block)) = function.as_assoc_item(self.db).map(|item| item.container(self.db)) else { return false };
-        let ty = block.self_ty(self.db);
-        ty.as_adt().is_some_and(|adt| adt.name(self.db).as_str() == "RwLock" && is_library(self.db, adt.module(self.db).krate(self.db)))
-    }
-
-    fn takes_shared_self(&self, call: &ast::MethodCallExpr) -> bool {
-        takes_shared_self(self.sema, self.db, call)
-    }
-
-    // --- redundant-iter-cloned
-
-    /// `.cloned()` of an iterator over references to non-`Copy` items, followed by `count()` or by
-    /// `map`, `for_each`, `all` or `any` with a closure that only calls `&self` methods of its item.
-    fn iterator_cloned(&mut self, outer: &ast::MethodCallExpr) {
-        let Some(ast::Expr::MethodCallExpr(cloned)) = outer.receiver() else { return };
-        if method_name(&cloned) != "cloned" || !no_arguments(&cloned) || !self.clones_references(&cloned) {
-            return;
-        }
-        let arguments: Vec<ast::Expr> = outer.arg_list().map(|list| list.args().collect()).unwrap_or_default();
-        let fine = match (method_name(outer).as_str(), arguments.as_slice()) {
-            ("count", []) => true,
-            ("map" | "for_each" | "all" | "any", [ast::Expr::ClosureExpr(closure)]) => self.item_only_borrowed(closure),
-            _ => false,
-        };
-        if fine && self.reaches_iterator(outer) {
-            self.note(outer.syntax().text_range(), REDUNDANT_ITER_CLONED);
-        }
-    }
-
-    fn reaches_iterator(&self, call: &ast::MethodCallExpr) -> bool {
-        let owner = |call: &ast::MethodCallExpr| self.sema.resolve_method_call(call).and_then(|function| function.as_assoc_item(self.db)).and_then(|item| item.container_or_implemented_trait(self.db));
-        let iterator = |call: &ast::MethodCallExpr| owner(call).is_some_and(|owner| Some(owner) == self.iterator);
-        iterator(call)
-    }
-
-    /// Whether `cloned` is `Iterator::cloned` of an iterator whose items are references to values
-    /// that are not `Copy`.
-    fn clones_references(&self, cloned: &ast::MethodCallExpr) -> bool {
-        let (Some(iterator), Some(receiver)) = (self.iterator, cloned.receiver()) else { return false };
-        if !self.reaches_iterator(cloned) {
-            return false;
-        }
-        let Some(ty) = self.sema.type_of_expr(&receiver).map(|info| info.original) else { return false };
-        let item = iterator.items(self.db).into_iter().find_map(|item| match item {
-            hir::AssocItem::TypeAlias(alias) if alias.name(self.db).as_str() == "Item" => Some(alias),
-            _ => None,
-        });
-        let Some(item) = item.and_then(|alias| ty.normalize_trait_assoc_type(self.db, &[], alias)) else { return false };
-        !item.contains_unknown() && item.is_reference() && !item.strip_references().is_copy(self.db) && !item.strip_references().contains_unknown()
-    }
-
+/// Traits that are imported, used or called.
+impl Usage<'_> {
     /// A closure of one plain parameter, with no type written, that uses it only as the receiver of
     /// methods that take `&self`.
     fn item_only_borrowed(&self, closure: &ast::ClosureExpr) -> bool {
@@ -455,7 +465,6 @@ impl Usage<'_> {
     }
 
     // --- unused-trait-names
-
     /// `use path::Trait;` of a private import whose name the file spells nowhere else, where the
     /// calls of the file reach a method of that trait.
     fn unused_trait_names(&mut self, item: &ast::Use) {
@@ -508,7 +517,7 @@ impl Usage<'_> {
             if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                 let owner = self.sema.resolve_method_call(&call).and_then(|function| function.as_assoc_item(self.db)).and_then(|item| item.container_or_implemented_trait(self.db));
                 found.extend(owner);
-            } else if let Some(call) = ast::MacroCall::cast(node) && depth < 8 && let Some(expanded) = self.sema.expand_macro_call(&call) {
+            } else if let Some(call) = ast::MacroCall::cast(node) && depth < MAX_MACRO_DEPTH && let Some(expanded) = self.sema.expand_macro_call(&call) {
                 self.collect_called(&expanded.value, depth + 1, found);
             }
         }
@@ -560,9 +569,9 @@ fn integer_fits(ty: &str, value: i128) -> bool {
         _ => {
             let Some((_, bits, signed)) = INTEGERS.iter().find(|(known, _, _)| *known == ty) else { return false };
             if *signed {
-                *bits >= 128 || (-(1_i128 << (bits - 1))..(1_i128 << (bits - 1))).contains(&value)
+                *bits >= u128::BITS || (-(1_i128 << (bits - 1))..(1_i128 << (bits - 1))).contains(&value)
             } else {
-                value >= 0 && (*bits >= 127 || value < (1_i128 << bits))
+                value >= 0 && (*bits >= u128::BITS - 1 || value < (1_i128 << bits))
             }
         }
     }

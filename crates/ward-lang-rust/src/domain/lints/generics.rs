@@ -3,6 +3,9 @@ use super::Found;
 use crate::domain::trees::{child, children, count_tokens, is_token, leaf, leaves, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// How often a lifetime that could be elided is written: in the generics, in the inputs and in the output.
+const LIFETIME_USES_WHEN_ELIDABLE: usize = 3;
+
 const LIFETIME: &str = "LIFETIME_OR_LABEL";
 const IDENTIFIER: &str = "NON_KEYWORD_IDENTIFIER";
 
@@ -191,7 +194,7 @@ fn needless_lifetime(function: &SyntaxNode, declared: &[(String, bool)]) -> Opti
     let output = child(function, "functionReturnType")?;
     let named = |node: &SyntaxNode, wanted: usize| count_tokens(node, LIFETIME, &spelled) == wanted;
     let elidable = child(function, "whereClause").is_none()
-        && named(function, 3)
+        && named(function, LIFETIME_USES_WHEN_ELIDABLE)
         && named(inputs, 1)
         && named(output, 1)
         && lifetime_arguments(output, &spelled) == 0

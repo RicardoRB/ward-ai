@@ -3,6 +3,9 @@ use super::Found;
 use super::operands::{binary, code, symbol};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of an `if` without `else`: `if`, the condition and the block.
+const PLAIN_IF_PARTS: usize = 3;
+
 /// Two `if` statements without an `else` that stand on one line, as `if a { } if b { }`.
 pub(super) fn possible_missing_else(root: &SyntaxNode) -> Vec<Found> {
     walk(root, &mut |node, found| {
@@ -10,7 +13,7 @@ pub(super) fn possible_missing_else(root: &SyntaxNode) -> Vec<Found> {
             return;
         }
         for pair in code(node).windows(2) {
-            let first = if_of(pair[0]).filter(|i| code(i).len() == 3);
+            let first = if_of(pair[0]).filter(|i| code(i).len() == PLAIN_IF_PARTS);
             if first.is_some() && if_of(pair[1]).is_some() && pair[0].span.end_line() == pair[1].span.start_line() {
                 found.push(Found::sure(pair[1].span));
             }

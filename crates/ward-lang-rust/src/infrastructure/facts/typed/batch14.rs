@@ -183,7 +183,10 @@ impl Reader<'_> {
         let owned = ty.as_adt().is_some_and(|adt| !(is_library(self.db, adt.module(self.db).krate(self.db)) && matches!(adt.name(self.db).as_str(), "Option" | "Result" | "Cow" | "Rc" | "Arc" | "Box" | "Pin")));
         owned && !ty.contains_unknown() && !expression_types::names_parameter(self.db, ty) && !ty.is_copy(self.db)
     }
+}
 
+/// Parameters that a function only reads.
+impl Reader<'_> {
     /// Whether the body mentions the binding, only to read what it holds, and nowhere the walk does
     /// not read (a macro, a closure, a shadowing binding, a path that is not a call).
     fn only_read(&self, function: &ast::Fn, declared: hir::Function, binding: &ast::IdentPat) -> bool {

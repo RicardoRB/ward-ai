@@ -3,6 +3,9 @@ use super::Found;
 use crate::domain::trees::{child, children, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The pieces of a method call: the dot, the method and its opening parenthesis.
+const METHOD_CALL_PARTS: usize = 3;
+
 /// Macros that panic.
 const PANIC_MACROS: [&str; 7] = ["panic", "unreachable", "todo", "unimplemented", "assert", "assert_eq", "assert_ne"];
 /// Methods that panic.
@@ -197,7 +200,7 @@ fn panics_in(node: &SyntaxNode) -> bool {
 /// A call `.unwrap(` or `.expect(` written as an expression of `node`.
 fn method_call(node: &SyntaxNode) -> bool {
     node.kind == "expression"
-        && node.children.windows(3).any(|w| {
+        && node.children.windows(METHOD_CALL_PARTS).any(|w| {
             w[0].kind == "'.'"
                 && w[1].kind == "pathExprSegment"
                 && PANIC_METHODS.contains(&text(&w[1]).as_str())

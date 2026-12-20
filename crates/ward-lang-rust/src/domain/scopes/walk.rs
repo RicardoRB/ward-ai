@@ -98,6 +98,27 @@ impl Walk {
             .for_each(|c| self.visit(c));
     }
 
+    fn expression(&mut self, node: &SyntaxNode) {
+        let parts = &node.children;
+        let Some(first) = parts.first() else {
+            return;
+        };
+        if is_token(first, "'let'") {
+            self.let_condition(node);
+        } else if parts.len() == OPERATION && is_token(&parts[1], "'='") {
+            self.assignment(parts, false);
+        } else if parts.len() == OPERATION && parts[1].kind == "compoundAssignOperator" {
+            self.assignment(parts, true);
+        } else if parts.len() >= OPERATION && is_token(&parts[1], "'.'") {
+            self.member(parts);
+        } else {
+            self.generic(node);
+        }
+    }
+}
+
+/// Opening and closing scopes.
+impl Walk {
     fn open(&mut self, kind: ScopeKind, span: Span) {
         self.depth += 1;
         self.builder.open(kind, span);
@@ -151,7 +172,10 @@ impl Walk {
         self.generic(node);
         self.close_to(depth);
     }
+}
 
+/// Declaring generics, parameters and bindings.
+impl Walk {
     fn generic_params(&mut self, node: &SyntaxNode) {
         for parameter in children(node, "genericParam") {
             for each in parameter
@@ -200,6 +224,30 @@ impl Walk {
         }
     }
 
+    fn let_statement(&mut self, node: &SyntaxNode) {
+        let pattern = child(node, "patternNoTopAlt");
+        self.visit_except(node, |c| pattern.is_some_and(|p| std::ptr::eq(c, p)));
+        if let Some(pattern) = pattern {
+            let initialized = node.children.iter().any(|c| is_token(c, "'='"));
+            self.open_after(node.span);
+            self.bind(pattern, BindingKind::Constant, initialized, silences_unused(node));
+        }
+    }
+
+    fn let_condition(&mut self, node: &SyntaxNode) {
+        let Some(value) = node.children.last() else {
+            return;
+        };
+        self.visit(value);
+        self.open_after(value.span);
+        if let Some(pattern) = child(node, "pattern") {
+            self.bind(pattern, BindingKind::Constant, true, false);
+        }
+    }
+}
+
+/// Blocks, branches, loops, assignments and members.
+impl Walk {
     fn block(&mut self, node: &SyntaxNode) {
         let depth = self.depth;
         self.open(ScopeKind::Block, node.span);
@@ -210,16 +258,6 @@ impl Walk {
         self.generic(node);
         self.reach.pop();
         self.close_to(depth);
-    }
-
-    fn let_statement(&mut self, node: &SyntaxNode) {
-        let pattern = child(node, "patternNoTopAlt");
-        self.visit_except(node, |c| pattern.is_some_and(|p| std::ptr::eq(c, p)));
-        if let Some(pattern) = pattern {
-            let initialized = node.children.iter().any(|c| is_token(c, "'='"));
-            self.open_after(node.span);
-            self.bind(pattern, BindingKind::Constant, initialized, silences_unused(node));
-        }
     }
 
     fn conditional(&mut self, node: &SyntaxNode) {
@@ -270,35 +308,6 @@ impl Walk {
             }
         }
         self.close_to(depth);
-    }
-
-    fn expression(&mut self, node: &SyntaxNode) {
-        let parts = &node.children;
-        let Some(first) = parts.first() else {
-            return;
-        };
-        if is_token(first, "'let'") {
-            self.let_condition(node);
-        } else if parts.len() == OPERATION && is_token(&parts[1], "'='") {
-            self.assignment(parts, false);
-        } else if parts.len() == OPERATION && parts[1].kind == "compoundAssignOperator" {
-            self.assignment(parts, true);
-        } else if parts.len() >= OPERATION && is_token(&parts[1], "'.'") {
-            self.member(parts);
-        } else {
-            self.generic(node);
-        }
-    }
-
-    fn let_condition(&mut self, node: &SyntaxNode) {
-        let Some(value) = node.children.last() else {
-            return;
-        };
-        self.visit(value);
-        self.open_after(value.span);
-        if let Some(pattern) = child(node, "pattern") {
-            self.bind(pattern, BindingKind::Constant, true, false);
-        }
     }
 
     fn assignment(&mut self, parts: &[SyntaxNode], compound: bool) {
