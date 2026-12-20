@@ -10,6 +10,7 @@ mod literals;
 mod project;
 mod restricted;
 mod scoped;
+mod smells;
 mod statements;
 mod style;
 mod symbols;
@@ -17,12 +18,23 @@ mod typescript_members;
 mod vue;
 pub mod taint;
 
+use crate::domain::checks::smells::commented_out_code::ParseFragment;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
 
 /// The checks of the Node module; each family adds its map to [`NodeCheckProvider::checks`].
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NodeCheckProvider;
+#[derive(Debug, Clone, Copy)]
+pub struct NodeCheckProvider {
+    parse: ParseFragment,
+}
+
+impl NodeCheckProvider {
+    /// The provider; `parse` reads the code of a comment for the commented-out-code check.
+    #[must_use]
+    pub const fn new(parse: ParseFragment) -> Self {
+        Self { parse }
+    }
+}
 
 impl CheckProvider for NodeCheckProvider {
     fn name(&self) -> &str {
@@ -41,6 +53,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(restricted::checks());
         all.extend(literals::checks());
         all.extend(scoped::checks());
+        all.extend(smells::checks(self.parse));
         all.extend(style::checks());
         all.extend(symbols::checks());
         all.extend(layout::checks());
@@ -53,6 +66,6 @@ impl CheckProvider for NodeCheckProvider {
 /// Every provider a run over TypeScript and JavaScript files registers: the shared checks, then
 /// the Node ones.
 #[must_use]
-pub fn node_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(NodeCheckProvider)]
+pub fn node_providers(parse: ParseFragment) -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(NodeCheckProvider::new(parse))]
 }

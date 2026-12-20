@@ -27,6 +27,7 @@ use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::infrastructure::fragment::parse_fragment;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 use ward_lang_jvm::application::checks::java_providers;
@@ -89,7 +90,7 @@ fn taint_specs() -> SpecSource {
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers(), node_providers()];
+    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers(), node_providers(parse_fragment)];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)

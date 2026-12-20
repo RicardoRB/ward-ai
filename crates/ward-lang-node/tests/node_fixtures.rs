@@ -22,6 +22,7 @@ use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFr
 use ward_frontend::infrastructure::vue::script_view;
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::application::checks::taint::node_spec_source;
+use ward_lang_node::infrastructure::fragment::parse_fragment;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, node_manifests, typescript_support};
 use ward_lang_node::application::NODE_RULE_FILES;
@@ -431,7 +432,7 @@ fn run_case(
 
 #[test]
 fn every_implemented_node_rule_matches_its_fixtures() {
-    let mut providers = node_providers();
+    let mut providers = node_providers(parse_fragment);
     providers.push(Box::new(TaintCheckProvider::new(node_spec_source())));
     let registry = CheckRegistry::new(providers).expect("registry");
     let known: Vec<String> = registry.names().iter().map(|n| (*n).to_owned()).collect();
@@ -504,7 +505,7 @@ fn unknown_type_case(directory: &Path) -> (PathBuf, String) {
 /// files from what the rules report now.
 #[test]
 fn a_node_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
-    let mut providers = node_providers();
+    let mut providers = node_providers(parse_fragment);
     providers.push(Box::new(TaintCheckProvider::new(node_spec_source())));
     let engine = engine(CheckRegistry::new(providers).expect("registry"));
     let write = std::env::var("WARD_UNKNOWN_TYPE_WRITE").is_ok_and(|value| value == "1");
