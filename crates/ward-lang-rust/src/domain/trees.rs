@@ -92,3 +92,30 @@ pub fn name(identifier: &SyntaxNode) -> String {
     let text = text(identifier);
     text.strip_prefix("r#").map_or_else(|| text.clone(), str::to_owned)
 }
+
+/// Whether `member` is test code: marked `#[test]` or `#[cfg(test...)]`.
+#[must_use]
+pub fn test_code(member: &SyntaxNode) -> bool {
+    children(member, "outerAttribute").any(|attribute| {
+        let spelled = text(attribute);
+        spelled.starts_with("#[cfg(test") || spelled == "#[test]"
+    })
+}
+
+/// A module without the `pub` keyword, whose items cannot be reached from outside.
+#[must_use]
+pub fn private_module(member: &SyntaxNode) -> bool {
+    child(member, "visItem").is_some_and(|visible| {
+        child(visible, "module").is_some() && child(visible, "visibility").is_none_or(|vis| text(vis) != "pub")
+    })
+}
+
+/// The function that `member` declares with the `pub` keyword.
+#[must_use]
+pub fn public_function(member: &SyntaxNode) -> Option<&SyntaxNode> {
+    let (visibility, function) = match child(member, "visItem") {
+        Some(visible) => (child(visible, "visibility")?, child(visible, "function_")?),
+        None => (child(member, "visibility")?, child(member, "function_")?),
+    };
+    (text(visibility) == "pub").then_some(function)
+}

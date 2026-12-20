@@ -34,7 +34,9 @@ fn has_project_file(dir: &Path) -> bool {
     dir.join("package.json").is_file() || dir.join("tsconfig.json").is_file()
 }
 
-fn patterns(root: &Path) -> Vec<String> {
+/// The workspace patterns of `root`: the `workspaces` field of `package.json` and
+/// `pnpm-workspace.yaml`, without the negations.
+pub fn patterns(root: &Path) -> Vec<String> {
     let manifest: Value = std::fs::read_to_string(root.join("package.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null);
     let workspaces = manifest.get("workspaces");
     let listed = workspaces.and_then(|value| value.get("packages")).or(workspaces);

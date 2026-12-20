@@ -197,13 +197,27 @@ fn rules_without_a_frontend_are_not_run_and_never_pass() {
     assert_eq!(result.summary.as_deref(), Some("1 rule(s) not run, 0 file(s) analysed, 0 read from the cache"));
 }
 
+/// A finding of `ward:python/a` at the start of `file`.
+fn finding_in(file: &str) -> AnalysisFinding {
+    let detail = FindingDetail { rule_id: "ward:python/a".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+    AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
+}
+
+/// The sources and rule files of a project with none.
+fn no_files() -> (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>) {
+    (Rc::new(Sources(Ok(Vec::new()))), Rc::new(Configuration(None)))
+}
+
+/// What `finding` leaves of a run once the project comments of `unit` are weighed under `settings`.
+fn honored(settings: AnalysisSettings, finding: &AnalysisFinding, unit: &SourceUnit) -> (RuleRunResult, Vec<crate::application::analysis::suppressed::Suppressed>) {
+    let run = RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
+    AnalysisGate::new("ward", settings, &[], toolkit(&[]), no_files()).honoring(run, std::slice::from_ref(unit))
+}
+
 #[test]
 fn focus_keeps_only_the_findings_in_the_edited_files() {
-    let finding = |file: &str| {
-        let detail = FindingDetail { rule_id: "ward:python/a".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
-        AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
-    };
-    let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let finding = finding_in;
+    let files = no_files();
     let focused = AnalysisGate::new("ward", settings(&[], &[]), &["a.py".to_owned()], toolkit(&[]), files);
     let kept = focused.focused(vec![finding("a.py"), finding("b.py")]);
     assert_eq!(kept.len(), 1);
@@ -218,7 +232,7 @@ fn skipped_of(focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Ve
 fn skipped_with(config: &str, focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Vec<String>, Vec<SkippedFile>) {
     let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{config}")), &[], &[]);
     assert_eq!(set.problems(), Vec::<String>::new());
-    let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let files = no_files();
     let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
     let gate = AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files);
     let units = units.iter().map(|(path, language, text)| SourceUnit::new(*path, *language, text.as_str()).expect("unit")).collect();
@@ -251,12 +265,10 @@ fn the_findings_a_project_comment_suppresses_leave_the_run_unless_the_check_turn
     let detail = FindingDetail { rule_id: "ward:javascript/no-eval".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
     let finding = AnalysisFinding::new(detail, Some("a.js".to_owned()), Some((2, 1))).expect("finding");
     let unit = SourceUnit::new("a.js", AnalysisLanguage::JavaScript, "// eslint-disable-next-line no-eval -- reviewed\neval(1);\n").expect("unit");
-    let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    let run = || RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
     let honoring = AnalysisSettings { honor_suppressions: true, ..settings(&[], &[]) };
-    let (kept, suppressed) = AnalysisGate::new("ward", honoring, &[], toolkit(&[]), files()).honoring(run(), std::slice::from_ref(&unit));
+    let (kept, suppressed) = honored(honoring, &finding, &unit);
     assert_eq!((kept.findings().len(), suppressed.len()), (0, 1));
-    let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
+    let (kept, suppressed) = honored(settings(&[], &[]), &finding, &unit);
     assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
     let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, ProjectSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
     assert_eq!((listed.suppressed.len(), listed.suppressed[0].reason.as_deref(), listed.suppressed[0].by.as_str()), (1, Some("reviewed"), "eslint-disable-next-line"));
@@ -267,12 +279,10 @@ fn a_python_noqa_is_listed_as_suppressed_and_reported_when_the_check_turns_honor
     let detail = FindingDetail { rule_id: "ward:python/unused-import".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
     let finding = AnalysisFinding::new(detail, Some("a.py".to_owned()), Some((1, 8))).expect("finding");
     let unit = SourceUnit::new("a.py", AnalysisLanguage::Python, "import os  # noqa: F401\n").expect("unit");
-    let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    let run = || RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
     let honoring = AnalysisSettings { honor_suppressions: true, ..settings(&[], &[]) };
-    let (kept, suppressed) = AnalysisGate::new("ward", honoring, &[], toolkit(&[]), files()).honoring(run(), std::slice::from_ref(&unit));
+    let (kept, suppressed) = honored(honoring, &finding, &unit);
     assert_eq!((kept.findings().len(), suppressed.len(), suppressed[0].1.directive), (0, 1, "noqa"));
-    let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
+    let (kept, suppressed) = honored(settings(&[], &[]), &finding, &unit);
     assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
 }
 
@@ -321,11 +331,8 @@ fn files_of_the_global_exclude_list_are_left_out_before_analysis_and_counted_as_
 
 #[test]
 fn scope_production_leaves_out_the_findings_in_test_files() {
-    let finding = |file: &str| {
-        let detail = FindingDetail { rule_id: "ward:python/a".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
-        AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
-    };
-    let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let finding = finding_in;
+    let files = no_files;
     let production = AnalysisSettings { production_only: true, ..settings(&[], &[]) };
     let all = vec![finding("src/a.py"), finding("tests/test_a.py")];
     let kept = AnalysisGate::new("ward", production, &[], toolkit(&[]), files()).in_scope(all.clone());
@@ -340,7 +347,7 @@ fn a_minified_script_that_path_names_is_analysed() {
 }
 
 fn gate_with_focus(focus: &[&str]) -> AnalysisGate {
-    let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let files = no_files();
     let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
     AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files)
 }
@@ -402,7 +409,7 @@ fn dense_gate(focus: &[&str]) -> AnalysisGate {
 }
 
 fn dense_gate_counting(focus: &[&str], parses: Arc<std::sync::atomic::AtomicUsize>) -> AnalysisGate {
-    let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+    let files = no_files();
     let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
     let mut toolkit = Rc::try_unwrap(toolkit(&[])).ok().expect("one owner");
     toolkit.frontends = vec![FrontendSupport::new(AnalysisLanguage::Python, Arc::new(OnePerByte(parses)))];

@@ -3544,6 +3544,29 @@
         }
       }
     },
+    "ward:csharp/file-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:csharp/file-name-first-type": {
       "type": "object",
       "additionalProperties": false,
@@ -5157,6 +5180,29 @@
         }
       }
     },
+    "ward:csharp/method-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:csharp/method-should-be-event": {
       "type": "object",
       "additionalProperties": false,
@@ -5382,6 +5428,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/nesting-depth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -5781,6 +5850,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/parameter-count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -8309,6 +8401,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -64654,6 +64769,25 @@
         }
       }
     },
+    "ward:python/compare-digest-argument-not-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/compare-to-empty-string": {
       "type": "object",
       "additionalProperties": false,
@@ -67396,6 +67530,25 @@
         }
       }
     },
+    "ward:python/flag-parameter-only-selects-branch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/flask-debug-true": {
       "type": "object",
       "additionalProperties": false,
@@ -68114,6 +68267,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:python/hex-format-width-without-zero-flag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -127365,6 +127537,7 @@
               "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
+              "csharp.file-length",
               "csharp.file-name-first-type",
               "csharp.file-program-directive-whitespace",
               "csharp.file-program-shebang-missing",
@@ -127447,6 +127620,7 @@
               "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-length",
               "csharp.method-should-be-event",
               "csharp.method-should-be-property",
               "csharp.missing-frame-protection",
@@ -127459,6 +127633,7 @@
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
+              "csharp.nesting-depth",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
               "csharp.non-serializable-field",
@@ -127479,6 +127654,7 @@
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
               "csharp.overridable-call-in-constructor",
+              "csharp.parameter-count",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -127609,6 +127785,7 @@
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
+              "csharp.too-many-methods",
               "csharp.top-level-statements-preferred",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
@@ -130453,6 +130630,7 @@
               "python.collections-named-tuple",
               "python.command-injection",
               "python.commented-out-code",
+              "python.compare-digest-argument-not-bytes",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -130595,6 +130773,7 @@
               "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
+              "python.flag-parameter-only-selects-branch",
               "python.flask-debug-true",
               "python.flask-insecure-config",
               "python.float-equality-comparison",
@@ -130632,6 +130811,7 @@
               "python.hashlib-digest-hex",
               "python.hashlib-insecure-hash-function",
               "python.header-injection",
+              "python.hex-format-width-without-zero-flag",
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
@@ -133821,6 +134001,7 @@
               "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
+              "csharp.file-length",
               "csharp.file-name-first-type",
               "csharp.file-program-directive-whitespace",
               "csharp.file-program-shebang-missing",
@@ -133903,6 +134084,7 @@
               "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-length",
               "csharp.method-should-be-event",
               "csharp.method-should-be-property",
               "csharp.missing-frame-protection",
@@ -133915,6 +134097,7 @@
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
+              "csharp.nesting-depth",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
               "csharp.non-serializable-field",
@@ -133935,6 +134118,7 @@
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
               "csharp.overridable-call-in-constructor",
+              "csharp.parameter-count",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -134065,6 +134249,7 @@
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
+              "csharp.too-many-methods",
               "csharp.top-level-statements-preferred",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
@@ -136909,6 +137094,7 @@
               "python.collections-named-tuple",
               "python.command-injection",
               "python.commented-out-code",
+              "python.compare-digest-argument-not-bytes",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -137051,6 +137237,7 @@
               "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
+              "python.flag-parameter-only-selects-branch",
               "python.flask-debug-true",
               "python.flask-insecure-config",
               "python.float-equality-comparison",
@@ -137088,6 +137275,7 @@
               "python.hashlib-digest-hex",
               "python.hashlib-insecure-hash-function",
               "python.header-injection",
+              "python.hex-format-width-without-zero-flag",
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
@@ -140727,6 +140915,9 @@
             "file-header-summary-required": {
               "$ref": "#/$defs/ward:csharp~1file-header-summary-required"
             },
+            "file-length": {
+              "$ref": "#/$defs/ward:csharp~1file-length"
+            },
             "file-name-first-type": {
               "$ref": "#/$defs/ward:csharp~1file-name-first-type"
             },
@@ -140973,6 +141164,9 @@
             "method-expression-body": {
               "$ref": "#/$defs/ward:csharp~1method-expression-body"
             },
+            "method-length": {
+              "$ref": "#/$defs/ward:csharp~1method-length"
+            },
             "method-should-be-event": {
               "$ref": "#/$defs/ward:csharp~1method-should-be-event"
             },
@@ -141008,6 +141202,9 @@
             },
             "negated-pattern-check": {
               "$ref": "#/$defs/ward:csharp~1negated-pattern-check"
+            },
+            "nesting-depth": {
+              "$ref": "#/$defs/ward:csharp~1nesting-depth"
             },
             "non-generic-collection-type": {
               "$ref": "#/$defs/ward:csharp~1non-generic-collection-type"
@@ -141068,6 +141265,9 @@
             },
             "overridable-call-in-constructor": {
               "$ref": "#/$defs/ward:csharp~1overridable-call-in-constructor"
+            },
+            "parameter-count": {
+              "$ref": "#/$defs/ward:csharp~1parameter-count"
             },
             "parameter-documentation-name-required": {
               "$ref": "#/$defs/ward:csharp~1parameter-documentation-name-required"
@@ -141458,6 +141658,9 @@
             },
             "token-validator-always-true": {
               "$ref": "#/$defs/ward:csharp~1token-validator-always-true"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:csharp~1too-many-methods"
             },
             "top-level-statements-preferred": {
               "$ref": "#/$defs/ward:csharp~1top-level-statements-preferred"
@@ -150021,6 +150224,9 @@
             "commented-out-code": {
               "$ref": "#/$defs/ward:python~1commented-out-code"
             },
+            "compare-digest-argument-not-bytes": {
+              "$ref": "#/$defs/ward:python~1compare-digest-argument-not-bytes"
+            },
             "compare-to-empty-string": {
               "$ref": "#/$defs/ward:python~1compare-to-empty-string"
             },
@@ -150447,6 +150653,9 @@
             "first-word-uncapitalized": {
               "$ref": "#/$defs/ward:python~1first-word-uncapitalized"
             },
+            "flag-parameter-only-selects-branch": {
+              "$ref": "#/$defs/ward:python~1flag-parameter-only-selects-branch"
+            },
             "flask-debug-true": {
               "$ref": "#/$defs/ward:python~1flask-debug-true"
             },
@@ -150557,6 +150766,9 @@
             },
             "header-injection": {
               "$ref": "#/$defs/ward:python~1header-injection"
+            },
+            "hex-format-width-without-zero-flag": {
+              "$ref": "#/$defs/ward:python~1hex-format-width-without-zero-flag"
             },
             "hex-literal-case": {
               "$ref": "#/$defs/ward:python~1hex-literal-case"

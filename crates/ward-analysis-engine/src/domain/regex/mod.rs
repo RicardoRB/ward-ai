@@ -9,7 +9,7 @@ mod builtin;
 mod java_compat;
 mod properties;
 
-pub use builtin::{Builtin, StdBuiltin, literal_arguments};
+pub use builtin::{Builtin, StdBuiltin, built_in_pattern_report, literal_arguments};
 pub use java_compat::java_compat;
 
 use fancy_regex::Regex;

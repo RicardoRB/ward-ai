@@ -1,6 +1,8 @@
 //! The factories of the module directive and module import checks.
 use super::typed::built;
-use crate::domain::checks::module_order::{module_directive_order, module_import_order};
+use crate::domain::checks::module_order::{
+    ModulePlacement, module_directive_order, module_import_order,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
@@ -28,11 +30,11 @@ fn directive_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let top = match body.string_or("option", "top")?.as_str() {
-        "top" => true,
-        "bottom" => false,
+    let placement = match body.string_or("option", "top")?.as_str() {
+        "top" => ModulePlacement::Top,
+        "bottom" => ModulePlacement::Bottom,
         other => return Err(BodyError::Invalid(format!("option: {other}"))),
     };
     let separated = body.boolean_or("separated", false)?;
-    built(body, module_import_order(top, separated))
+    built(body, module_import_order(placement, separated))
 }

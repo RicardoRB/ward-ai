@@ -10,9 +10,15 @@
 #![forbid(unsafe_code)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use copy_tree::copy_tree;
+use ward_run::{parse_report, run_check};
 
 /// One edit of the project.
 enum Edit {
@@ -72,15 +78,9 @@ impl Project {
 
     /// [`Self::check`], and what the run logged (`--verbose`).
     fn run(&self) -> (Vec<String>, usize, String) {
-        let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
-            .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
-            .current_dir(&self.0)
-            .env_remove("WARD_JOBS")
-            .output()
-            .expect("run ward");
-        let stdout = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("path"), "<ROOT>");
-        let stderr = String::from_utf8(out.stderr).expect("utf-8");
-        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{stderr}"));
+        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
+        let stdout = stdout.replace(self.0.to_str().expect("path"), "<ROOT>");
+        let report = parse_report(&stdout, &stderr);
         let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
         let analysed = stderr
             .lines()
@@ -95,22 +95,6 @@ impl Project {
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        if entry.file_name() == ".ward" {
-            continue;
-        }
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 

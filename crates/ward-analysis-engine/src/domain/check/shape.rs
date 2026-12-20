@@ -245,21 +245,26 @@ impl Parser {
         }
     }
 
-    /// The shapes of `(& ...)`, after its `(`: every one must fit the node.
-    fn all(&mut self) -> Result<Pattern, String> {
+    /// The shapes up to the `)` that closes the group, after its `(`.
+    fn group(&mut self) -> Result<Vec<Pattern>, String> {
         self.at += 1;
         let mut shapes = Vec::new();
         loop {
             self.skip_space();
             if self.peek() == Some(')') {
                 self.at += 1;
-                break;
+                return Ok(shapes);
             }
             if self.peek().is_none() {
                 return Err("a shape has an unclosed '('".to_owned());
             }
             shapes.push(self.pattern()?);
         }
+    }
+
+    /// The shapes of `(& ...)`, after its `(`: every one must fit the node.
+    fn all(&mut self) -> Result<Pattern, String> {
+        let shapes = self.group()?;
         if shapes.is_empty() {
             return Err("a shape '(&' needs a shape to hold".to_owned());
         }
@@ -268,19 +273,7 @@ impl Parser {
 
     /// The shapes of `(| ...)`, after its `(`.
     fn alternatives(&mut self) -> Result<Pattern, String> {
-        self.at += 1;
-        let mut shapes = Vec::new();
-        loop {
-            self.skip_space();
-            if self.peek() == Some(')') {
-                self.at += 1;
-                break;
-            }
-            if self.peek().is_none() {
-                return Err("a shape has an unclosed '('".to_owned());
-            }
-            shapes.push(self.pattern()?);
-        }
+        let shapes = self.group()?;
         if shapes.is_empty() {
             return Err("a shape '(|' needs a shape to choose".to_owned());
         }

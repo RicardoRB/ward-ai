@@ -2,11 +2,28 @@
 //! facts of each `types.json`, and again with the native Kotlin facts in their place.
 
 mod fixtures;
+#[path = "fixtures/run.rs"]
+mod fixture_run;
+#[path = "fixtures/unknown.rs"]
+mod fixture_unknown;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures.rs"]
+mod rule_fixtures;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures_case.rs"]
+mod rule_fixtures_case;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures_name.rs"]
+mod rule_fixtures_name;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures_rules.rs"]
+mod rule_fixtures_rules;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures_sweep.rs"]
+mod rule_fixtures_sweep;
+#[path = "../../ward-analysis-engine/tests/support/rule_fixtures_unknown.rs"]
+mod rule_fixtures_unknown;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_analysis_engine::domain::rule::RuleCapability;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::application::checks::kotlin_providers;
@@ -32,13 +49,23 @@ fn kotlin() -> fixtures::Language {
         providers: kotlin_providers,
         scopes: Some(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins)))),
         flow: Some(Arc::new(KotlinControlFlow)),
+        capabilities: &[RuleCapability::Dataflow, RuleCapability::Taint],
+    }
+}
+
+fn reading() -> fixture_run::Reading {
+    fixture_run::Reading {
         native: Some(native),
+        unported: &[],
+        whole_unit_views: false,
+        low_of_types_only: false,
+        native_by_default: false,
     }
 }
 
 #[test]
 fn every_implemented_kotlin_rule_matches_its_fixtures() {
-    fixtures::run(&kotlin());
+    fixture_run::run(&kotlin(), &reading());
 }
 
 /// The rules whose fixtures 0.12.4's native Kotlin facts do not type either, so the facts of the
@@ -56,7 +83,10 @@ const LIMITED_AS_IN_0_12: [(&str, &str); 8] = [
 
 #[test]
 fn every_kotlin_rule_with_a_types_json_matches_its_fixtures_from_native_facts() {
-    fixtures::run_native(&kotlin(), &LIMITED_AS_IN_0_12);
+    let failures = fixture_run::run_with(&kotlin(), &reading(), true);
+    let failing: Vec<&str> = failures.iter().filter_map(|failure| failure.split(": ").next()).collect();
+    let expected: Vec<&str> = LIMITED_AS_IN_0_12.iter().map(|(rule, _)| *rule).collect();
+    assert_eq!(failing, expected, "failing from native facts:\n{}", failures.join("\n"));
 }
 
 /// `Types` rules that decide on what the file says (a written annotation or a `!!`), not on a
@@ -65,5 +95,5 @@ const SOURCE_DECIDED: [&str; 0] = [];
 
 #[test]
 fn a_kotlin_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
-    fixtures::run_unknown_type(&kotlin(), &SOURCE_DECIDED);
+    fixture_unknown::run_unknown_type_of(&kotlin(), &SOURCE_DECIDED);
 }

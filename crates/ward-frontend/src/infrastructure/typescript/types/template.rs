@@ -30,24 +30,6 @@ impl B<'_, '_> {
     }
 
     pub(super) fn template_type_text(&self, s: usize, e: usize, out: &mut Vec<J>) {
-        let text = &self.src.text[s..e];
-        let mut chars = text.char_indices().peekable();
-        while let Some((i, c)) = chars.next() {
-            let at = s + i;
-            if c == '`' {
-                out.push(self.tk("BackTick", at, at + 1));
-            } else if c == '\\' {
-                let next = chars.next().map_or(at + 1, |(j, d)| s + j + d.len_utf8());
-                out.push(r(self.src,
-                    "templateStringTypeAtom",
-                    vec![self.tk("TemplateStringEscapeAtom", at, next)],
-                ));
-            } else {
-                out.push(r(self.src,
-                    "templateStringTypeAtom",
-                    vec![self.tk("TemplateStringAtom", at, at + c.len_utf8())],
-                ));
-            }
-        }
+        self.template_atoms(s, e, "templateStringTypeAtom", out);
     }
 }

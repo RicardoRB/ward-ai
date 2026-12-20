@@ -59,7 +59,7 @@ impl B<'_, '_> {
     pub(super) fn tok(&self, i: usize) -> J {
         match self.toks.get(i) {
             Some(t) => J::T(self.src.tok(t.kind.clone(), t.start, t.end)),
-            None => J::T(self.eof()),
+            None => J::T(self.src.eof()),
         }
     }
 
@@ -77,24 +77,11 @@ impl B<'_, '_> {
         self.toks(n.start_byte(), n.end_byte())
     }
 
-    pub(super) fn eof(&self) -> Tok {
-        let len = self.src.text.len();
-        let (line, col) = self.src.pos(len);
-        Tok {
-            kind: "EOF".into(),
-            line,
-            col,
-            start: self.src.u16[len],
-            stop: self.src.u16[len] - 1,
-            eof: true,
-        }
-    }
-
     /// An empty rule whose start token is the first token at or after `byte`.
     pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
         let tok = match self.toks.get(self.idx(byte)) {
             Some(t) => self.src.tok(String::new(), t.start, t.end),
-            None => self.eof(),
+            None => self.src.eof(),
         };
         // ANTLR's stop token of an empty rule is the token before it, so the span is empty.
         J::E(kind, Tok {

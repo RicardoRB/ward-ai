@@ -1,6 +1,6 @@
 //! Doc comments that lack a section the function needs, state one it does not need, or stand apart from their item.
 use super::Found;
-use crate::domain::trees::{child, children, find, text};
+use crate::domain::trees::{child, find, private_module, public_function, test_code, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Macros that panic.
@@ -110,28 +110,6 @@ fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, Vec<String
         }
         collect(member, found);
     }
-}
-
-/// A module without the `pub` keyword, whose items cannot be reached from outside.
-fn private_module(member: &SyntaxNode) -> bool {
-    child(member, "visItem").is_some_and(|v| {
-        child(v, "module").is_some() && child(v, "visibility").is_none_or(|vis| text(vis) != "pub")
-    })
-}
-
-fn public_function(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    let (visibility, function) = match child(member, "visItem") {
-        Some(visible) => (child(visible, "visibility")?, child(visible, "function_")?),
-        None => (child(member, "visibility")?, child(member, "function_")?),
-    };
-    (text(visibility) == "pub").then_some(function)
-}
-
-fn test_code(member: &SyntaxNode) -> bool {
-    children(member, "outerAttribute").any(|a| {
-        let spelled = text(a);
-        spelled.starts_with("#[cfg(test") || spelled == "#[test]"
-    })
 }
 
 /// The doc lines of the comments that stand right before the member at the end of `before`.

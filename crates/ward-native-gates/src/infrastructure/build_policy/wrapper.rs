@@ -36,7 +36,7 @@ mod tests {
         let path = properties("ok", "# c\nwrapperVersion=3\ndistributionUrl=https\\://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.8.8/apache-maven-3.8.8-bin.zip\n");
         let found = read(&path, ".mvn/wrapper/maven-wrapper.properties", "maven", "apache-maven-").unwrap_or_default();
         assert_eq!(found.map(|tool| (tool.version, tool.line)), Some(("3.8.8".to_owned(), 3)));
-        let _ = std::fs::remove_file(&path);
+        std::fs::remove_file(&path).expect("cleanup");
     }
 
     #[test]

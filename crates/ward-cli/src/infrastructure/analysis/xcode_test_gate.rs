@@ -1,6 +1,7 @@
 //! `xcodebuild-test`: run `xcodebuild test` on the platform of the check, booting an iPhone
 //! simulator first for the iOS Simulator, and write a fresh result bundle for `swift-coverage`.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::application::command_gate::CommandQualityGate;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
@@ -62,7 +63,7 @@ impl QualityGate for XcodeTestGate {
             return self.error(arguments, format!("Ward could not remove the earlier result bundle {RESULT_BUNDLE}."));
         }
         if let Some(parent) = bundle.parent() {
-            let _ = fs::create_dir_all(parent);
+            best_effort("result-directory-creation-failed", fs::create_dir_all(parent));
         }
         arguments.extend(["-resultBundlePath".to_owned(), RESULT_BUNDLE.to_owned()]);
         CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), arguments).execute(project)
@@ -176,7 +177,7 @@ mod tests {
         let result = XcodeTestGate::new(check("macOS", &["xcodebuild", "test"]), executor.clone()).execute(&project);
         assert_eq!(result.status, GateStatus::Passed);
         assert_eq!(executor.0.borrow()[0], ["xcodebuild", "test", "-destination", "platform=macOS", "-resultBundlePath", RESULT_BUNDLE]);
-        let _ = fs::remove_dir_all(project.root.join(".ward"));
+        fs::remove_dir_all(project.root.join(".ward")).ok();
     }
 
     #[test]

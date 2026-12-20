@@ -131,29 +131,6 @@ fn synchronized_in(member: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode, BTreeS
         .collect()
 }
 
-/// A `synchronized` block on a field that is not private, or that a non-private method returns
-/// or replaces.
-pub fn unsafe_lock_object() -> FindBoxed {
-    Box::new(|root, _| {
-        let mut hits = Vec::new();
-        for class in visits(root, &|k| k == "classDeclaration").into_iter().filter_map(|v| kid(v.node, "classBody")) {
-            let fields = fields_of(class);
-            let exposed = exposed_fields(class, &fields);
-            for member in kids(class, "classBodyDeclaration") {
-                for (statement, lock, locals) in synchronized_in(member) {
-                    let Some(name) = simple_lock(lock).filter(|n| !locals.contains(n)) else {
-                        continue;
-                    };
-                    if reachable(&name, &fields, &exposed) {
-                        hits.push(Hit::with(statement.span, name));
-                    }
-                }
-            }
-        }
-        hits
-    })
-}
-
 /// The collection a view call is made on, when the view is `name.keySet()` and its kin.
 fn backing_of_view(expression: &SyntaxNode) -> Option<String> {
     let [receiver, dot, call] = expression.children.as_slice() else {
@@ -183,25 +160,45 @@ fn backing_of_lock(lock: &SyntaxNode, fields: &BTreeMap<String, Field<'_>>, memb
     initializer.and_then(backing_of_view)
 }
 
-/// A `synchronized` block on a view of a collection that is a field other code can reach.
-pub fn unsafe_view_lock() -> FindBoxed {
-    Box::new(|root, _| {
-        let mut hits = Vec::new();
-        for class in visits(root, &|k| k == "classDeclaration").into_iter().filter_map(|v| kid(v.node, "classBody")) {
-            let fields = fields_of(class);
-            let exposed = exposed_fields(class, &fields);
-            for member in kids(class, "classBodyDeclaration") {
-                for (statement, lock, locals) in synchronized_in(member) {
-                    let backing = backing_of_lock(lock, &fields, member).filter(|b| !locals.contains(b));
-                    let Some(backing) = backing.filter(|b| fields.get(b).is_some_and(|f| f.collection)) else {
-                        continue;
-                    };
-                    if reachable(&backing, &fields, &exposed) {
-                        hits.push(Hit::with(statement.span, backing));
-                    }
+/// The field a lock names: a candidate field of the lock of a block, given the lock, the fields
+/// of its class, the member that holds it and the names the member declares locally.
+type LockedField = fn(&SyntaxNode, &BTreeMap<String, Field<'_>>, &SyntaxNode, &BTreeSet<String>) -> Option<String>;
+
+/// The `synchronized` blocks whose lock `locked` resolves to a field other code can reach.
+fn reachable_locks(root: &SyntaxNode, locked: LockedField) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for class in visits(root, &|k| k == "classDeclaration").into_iter().filter_map(|v| kid(v.node, "classBody")) {
+        let fields = fields_of(class);
+        let exposed = exposed_fields(class, &fields);
+        for member in kids(class, "classBodyDeclaration") {
+            for (statement, lock, locals) in synchronized_in(member) {
+                let Some(name) = locked(lock, &fields, member, &locals) else {
+                    continue;
+                };
+                if reachable(&name, &fields, &exposed) {
+                    hits.push(Hit::with(statement.span, name));
                 }
             }
         }
-        hits
+    }
+    hits
+}
+
+/// A `synchronized` block on a field that is not private, or that a non-private method returns
+/// or replaces.
+pub fn unsafe_lock_object() -> FindBoxed {
+    Box::new(|root, _| {
+        reachable_locks(root, |lock, _, _, locals| simple_lock(lock).filter(|n| !locals.contains(n)))
+    })
+}
+
+/// A `synchronized` block on a view of a collection that is a field other code can reach.
+pub fn unsafe_view_lock() -> FindBoxed {
+    Box::new(|root, _| {
+        reachable_locks(root, |lock, fields, member, locals| {
+            backing_of_lock(lock, fields, member)
+                .filter(|b| !locals.contains(b))
+                .filter(|b| fields.get(b).is_some_and(|f| f.collection))
+        })
     })
 }

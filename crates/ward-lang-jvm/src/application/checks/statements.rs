@@ -719,16 +719,16 @@ fn factories_7() -> Vec<(String, CheckFactory)> {
         (
             "member-named-after-class".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
-                let fields = match body.required("member")?.as_str() {
-                    "field" => true,
-                    "method" => false,
+                let find = match body.required("member")?.as_str() {
+                    "field" => members_misc::field_named_after_class(),
+                    "method" => members_misc::method_named_after_class(),
                     other => {
                         return Err(BodyError::Invalid(format!(
                             "member must be field or method: {other}"
                         )));
                     }
                 };
-                built(body, members_misc::member_named_after_class(fields))
+                built(body, find)
             }),
         ),
         (
@@ -768,12 +768,12 @@ fn factories_7() -> Vec<(String, CheckFactory)> {
         (
             "overload-methods-declaration-order".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
-                built(
-                    body,
-                    more3::overload_methods_declaration_order(
-                        body.boolean_or("order-by-increasing-parameter-count", false)?,
-                    ),
-                )
+                let order = if body.boolean_or("order-by-increasing-parameter-count", false)? {
+                    more3::OverloadOrder::ByArity
+                } else {
+                    more3::OverloadOrder::Grouped
+                };
+                built(body, more3::overload_methods_declaration_order(order))
             }),
         ),
     ]

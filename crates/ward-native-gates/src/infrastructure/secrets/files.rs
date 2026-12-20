@@ -94,7 +94,9 @@ mod tests {
 
     fn scratch(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-text-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).expect("clean");
+        }
         assert!(fs::create_dir_all(dir.join("src")).is_ok() && fs::create_dir_all(dir.join("node_modules/x")).is_ok());
         dir
     }
@@ -111,7 +113,7 @@ mod tests {
         assert_eq!(paths, ["src/a.txt", "src/latin.txt"]);
         assert_eq!(read.files[1].text, "é");
         assert!(read.errors.is_empty() && read.too_large.is_empty());
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 
     #[test]
@@ -125,6 +127,6 @@ mod tests {
         };
         assert_eq!(focus(&["src/a.txt", "node_modules/x/n.txt", "gone.txt"], &BTreeSet::new()), 1);
         assert_eq!(focus(&["src/a.txt"], &ignored), 0);
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

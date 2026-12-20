@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+use copy_tree::copy_tree;
+
 struct Project(PathBuf);
 
 impl Project {
@@ -16,7 +20,7 @@ impl Project {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/format");
         let dir = std::env::temp_dir().join(format!("ward-format-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        copy(&fixture, &dir);
+        copy_tree(&fixture, &dir);
         fs::create_dir(dir.join(".git")).expect("git folder");
         // Written here: git may rewrite the line endings or the mark of a committed fixture.
         fs::write(dir.join("crlf.py"), b"x=1\r\ny=2\r\n").expect("crlf fixture");
@@ -57,19 +61,6 @@ impl Run {
             stdout: String::from_utf8(out.stdout.clone()).expect("utf-8"),
             stderr: String::from_utf8(out.stderr.clone()).expect("utf-8"),
             code: out.status.code().expect("exit code"),
-        }
-    }
-}
-
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
         }
     }
 }

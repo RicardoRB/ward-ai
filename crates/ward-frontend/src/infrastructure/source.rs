@@ -182,6 +182,63 @@ impl<'a> Src<'a> {
         }
     }
 
+    /// The end-of-file token.
+    pub(crate) fn eof(&self) -> Tok {
+        let len = self.text.len();
+        let (line, col) = self.pos(len);
+        Tok {
+            kind: "EOF".into(),
+            line,
+            col,
+            start: self.u16[len],
+            stop: self.u16[len] - 1,
+            eof: true,
+        }
+    }
+
+    /// The token an empty rule starts on: the first of `leaves` (byte ranges) at or after `byte`,
+    /// or the end of the file.
+    pub(crate) fn token_from(&self, leaves: &[(usize, usize)], byte: usize) -> Tok {
+        let i = leaves.partition_point(|&(s, _)| s < byte);
+        match leaves.get(i) {
+            Some(&(s, e)) => self.tok("", s, e),
+            None => self.eof(),
+        }
+    }
+
+    /// The code-point start and the span of the comment `text` that begins at byte `s`, as
+    /// `SyntaxSpans.comment` computes them (the end column counts UTF-16 units, as Java's
+    /// `String.length` does).
+    pub(crate) fn comment_span(&self, s: usize, text: &str) -> (i64, Span) {
+        let (line, col) = self.pos(s);
+        let newlines = text.matches('\n').count();
+        let end_col = match text.rfind('\n') {
+            None => col + text.encode_utf16().count(),
+            Some(after) => text[after + 1..].encode_utf16().count().max(1),
+        };
+        let start = self.u16[s];
+        let end = start + i64::try_from(text.chars().count()).unwrap_or(0);
+        let span = Span::new(
+            line,
+            col + 1,
+            line + newlines,
+            end_col,
+            usize::try_from(start).unwrap_or(0),
+            usize::try_from(end).unwrap_or(0),
+        )
+        .unwrap_or(Span::NOWHERE);
+        (start, span)
+    }
+
+    /// The text of a token: `<EOF>` for the end of the file.
+    pub(crate) fn token_text(&self, token: &Tok) -> &'a str {
+        if token.eof {
+            "<EOF>"
+        } else {
+            self.slice(token.start, token.stop)
+        }
+    }
+
     /// The text of code points `start..=stop`, empty for an empty or out-of-range token.
     pub(crate) fn slice(&self, start: i64, stop: i64) -> &'a str {
         let last = self.cp_bytes.len() - 1;

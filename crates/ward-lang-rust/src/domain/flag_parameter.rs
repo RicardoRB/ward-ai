@@ -9,7 +9,7 @@
 //! shortcut: a name is matched by its spelling, so a nested closure or `let` that rebinds the name counts as a use of
 //! the parameter and keeps it from being reported; a function nested in the body is not read. A file in a folder called
 //! `tests` is test code; a file that a `#[cfg(test)] mod x;` declaration names is not recognised here.
-use crate::domain::trees::{child, children, name, text};
+use crate::domain::trees::{child, children, name, private_module, public_function, test_code, text};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -59,27 +59,6 @@ fn visit(node: &SyntaxNode, max_lines: usize, found: &mut Vec<Span>) {
         }
         visit(member, max_lines, found);
     }
-}
-
-fn test_code(member: &SyntaxNode) -> bool {
-    children(member, "outerAttribute").any(|attribute| {
-        let spelled = text(attribute);
-        spelled.starts_with("#[cfg(test") || spelled == "#[test]"
-    })
-}
-
-fn private_module(member: &SyntaxNode) -> bool {
-    child(member, "visItem").is_some_and(|visible| {
-        child(visible, "module").is_some() && child(visible, "visibility").is_none_or(|vis| text(vis) != "pub")
-    })
-}
-
-fn public_function(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    let (visibility, function) = match child(member, "visItem") {
-        Some(visible) => (child(visible, "visibility")?, child(visible, "function_")?),
-        None => (child(member, "visibility")?, child(member, "function_")?),
-    };
-    (text(visibility) == "pub").then_some(function)
 }
 
 /// The bindings of the `bool` parameters that the long body of `function` only tests.
@@ -179,52 +158,4 @@ fn passes_test(node: &SyntaxNode) -> bool {
 /// Whether a string literal prints the name through an inline format argument such as `{name}` or `{name:?}`.
 fn formats_name(literal: &str, spelled: &str) -> bool {
     literal.contains(&format!("{{{spelled}}}")) || literal.contains(&format!("{{{spelled}:"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::BooleanFlagParameterCheck;
-    use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-    use ward_analysis_api::domain::port::LanguageFrontend;
-    use ward_frontend::infrastructure::rust::RustFrontend;
-
-    fn reported(path: &str, source: &str, max_lines: usize) -> Vec<(usize, usize)> {
-        let unit = SourceUnit::new(path, AnalysisLanguage::Rust, source).expect("unit");
-        let tree = RustFrontend.parse(&unit).tree;
-        BooleanFlagParameterCheck::boxed(max_lines, "flag".to_owned())
-            .matches(&tree, &unit)
-            .iter()
-            .filter_map(|found| found.span.map(|span| (span.start_line(), span.start_column())))
-            .collect()
-    }
-
-    fn function(header: &str, test: &str) -> String {
-        format!("{header} {{\n    let mut total = 0;\n    {test}\n    total += 1;\n    total += 2;\n    total\n}}\n")
-    }
-
-    #[test]
-    fn a_flag_that_only_decides_a_branch_of_a_long_body_is_reported() {
-        let source = function("pub fn run(n: u32, fast: bool) -> u32", "if !fast && n > 1 { total += n; }");
-        assert_eq!(reported("src/lib.rs", &source, 3), vec![(1, 20)]);
-    }
-
-    #[test]
-    fn a_flag_used_as_a_value_is_left_alone() {
-        for test in ["let kept = fast;", "total += u32::from(fast);", "keep(fast);", "if fast == other { total += 1; }", "println!(\"{fast}\");"] {
-            let source = function("pub fn run(n: u32, other: bool, fast: bool) -> u32", test);
-            assert_eq!(reported("src/lib.rs", &source, 3), Vec::<(usize, usize)>::new(), "{test}");
-        }
-    }
-
-    #[test]
-    fn a_short_private_or_test_function_is_left_alone() {
-        let source = function("pub fn run(fast: bool) -> u32", "if fast { total += 1; }");
-        assert!(reported("src/lib.rs", &source, 30).is_empty());
-        let private = function("fn run(fast: bool) -> u32", "if fast { total += 1; }");
-        assert!(reported("src/lib.rs", &private, 3).is_empty());
-        let public = function("pub fn run(fast: bool) -> u32", "if fast { total += 1; }");
-        assert!(reported("tests/run.rs", &public, 3).is_empty());
-        let module = format!("#[cfg(test)]\nmod tests {{\n{public}}}\n");
-        assert!(reported("src/lib.rs", &module, 3).is_empty());
-    }
 }

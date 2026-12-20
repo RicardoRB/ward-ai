@@ -60,7 +60,7 @@ impl B<'_, '_> {
                         if has_heritage {
                             children.push(r(self.src, "classHeritage", std::mem::take(&mut heritage)));
                         } else {
-                            children.push(self.empty("classHeritage", c.start_byte()));
+                            children.push(J::empty(self.src, &self.leaves, "classHeritage", c.start_byte()));
                         }
                         children.push(self.class_tail(c, Vec::new()));
                     } else {
@@ -317,7 +317,7 @@ impl B<'_, '_> {
             tokens.push(r(self.src, "accessorModifier", vec![word]));
         }
         if tokens.is_empty() {
-            self.empty("propertyMemberBase", first_other)
+            J::empty(self.src, &self.leaves, "propertyMemberBase", first_other)
         } else {
             r(self.src, "propertyMemberBase", tokens)
         }
@@ -399,21 +399,23 @@ impl B<'_, '_> {
                         children.push(self.property_name(c));
                     }
                 }
-                _ if field(n, "value") == Some(c) => {
-                    let eq = ch(n).into_iter().find(|x| x.kind() == "=");
-                    let mut init = Vec::new();
-                    if let Some(eq) = eq {
-                        init.push(self.lit(eq));
-                    }
-                    init.push(self.expr(c));
-                    children.push(r(self.src, "initializer", init));
-                }
+                _ if field(n, "value") == Some(c) => children.push(self.initializer(n, c)),
                 _ => {}
             }
         }
         let (eos, used) = self.member_eos(n, semi);
         children.push(eos);
         (r(self.src, "propertyMemberDeclaration", children), used)
+    }
+
+    /// `initializer`: the `=` of `n`, when it has one, and the value `value`.
+    pub(super) fn initializer(&self, n: Node, value: Node) -> J {
+        let mut init = Vec::new();
+        if let Some(eq) = ch(n).into_iter().find(|x| x.kind() == "=") {
+            init.push(self.lit(eq));
+        }
+        init.push(self.expr(value));
+        r(self.src, "initializer", init)
     }
 
     fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {

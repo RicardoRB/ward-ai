@@ -2,23 +2,18 @@
 
 use super::layout::Layout;
 use crate::infrastructure::kotlin::format_parse::KotlinParse;
+use super::super::options::{INDENT_STYLE, INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, TAB, declared, outcome};
 use ward_analysis_api::domain::format::{
-    FormatOption, FormatOptionType, FormatOptions, FormatResult, SourceFormatter,
+    FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_engine::domain::format::{DocPrinter, EndOfLine, IndentStyle, PrintStyle};
 
-const LINE_WIDTH: &str = "line-width";
-const INDENT_STYLE: &str = "indent-style";
-const INDENT_WIDTH: &str = "indent-width";
-const MAX_BLANK_LINES: &str = "max-blank-lines";
 const CONTINUATION_INDENT: &str = "continuation-indent-size";
 const DEFAULT_LINE_WIDTH: i32 = 100;
 const DEFAULT_INDENT_WIDTH: i32 = 4;
 const DEFAULT_MAX_BLANK_LINES: i32 = 1;
 const DEFAULT_CONTINUATION: i32 = 8;
-const SPACE: &str = "space";
-const TAB: &str = "tab";
 
 /// Formats Kotlin in Ward's style: four-space indentation, eight-column continuation for argument
 /// and parameter lists, braces on the same line, and whitespace only. Ward's style is not ktlint's.
@@ -31,30 +26,12 @@ impl SourceFormatter for KotlinFormatter {
     }
 
     fn options(&self) -> Vec<FormatOption> {
-        let integer = |key: &str, default: i32| {
-            FormatOption::new(
-                key,
-                FormatOptionType::Integer,
-                default.to_string(),
-                Vec::new(),
-            )
-        };
-        let style = FormatOption::new(
-            INDENT_STYLE,
-            FormatOptionType::Text,
-            SPACE,
-            vec![SPACE.to_owned(), TAB.to_owned()],
-        );
-        [
-            integer(LINE_WIDTH, DEFAULT_LINE_WIDTH),
-            style,
-            integer(INDENT_WIDTH, DEFAULT_INDENT_WIDTH),
-            integer(MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES),
-            integer(CONTINUATION_INDENT, DEFAULT_CONTINUATION),
-        ]
-        .into_iter()
-        .filter_map(Result::ok)
-        .collect()
+        declared(&[
+            (LINE_WIDTH, DEFAULT_LINE_WIDTH),
+            (INDENT_WIDTH, DEFAULT_INDENT_WIDTH),
+            (MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES),
+            (CONTINUATION_INDENT, DEFAULT_CONTINUATION),
+        ])
     }
 
     fn format(&self, source: &str, options: &FormatOptions) -> FormatResult {
@@ -85,11 +62,6 @@ impl SourceFormatter for KotlinFormatter {
             indent_width: i64::from(indent_width),
             end_of_line: EndOfLine::Lf,
         };
-        let printed = DocPrinter::new(style).print(&document);
-        if printed == source {
-            FormatResult::Unchanged
-        } else {
-            FormatResult::Formatted(printed)
-        }
+        outcome(DocPrinter::new(style).print(&document), source)
     }
 }

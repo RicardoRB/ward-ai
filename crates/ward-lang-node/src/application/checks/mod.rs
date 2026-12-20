@@ -18,7 +18,13 @@ mod vue;
 pub mod taint;
 
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
+use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody};
+use ward_analysis_engine::domain::check::RuleCheck;
+
+/// A factory of a check whose only parameter is its message.
+fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?)))))
+}
 
 /// The checks of the Node module; each family adds its map to [`NodeCheckProvider::checks`].
 #[derive(Debug, Clone, Copy, Default)]

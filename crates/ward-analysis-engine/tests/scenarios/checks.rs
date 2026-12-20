@@ -9,6 +9,7 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::RuleRunResult;
 
 /// Lays tokens out on lines, one space apart, with offsets that grow through the file.
 struct Layout {
@@ -102,15 +103,19 @@ impl ModifierTables for Tables {
     }
 }
 
-fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+fn run_forbidden(path: &str, kinds: &[&str], extra: &str) -> RuleRunResult {
     let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
     let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
     let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
-    let result = RuleEngine::new(Arc::new(matcher)).run(
+    RuleEngine::new(Arc::new(matcher)).run(
         &[unit(path, Java, "x")],
         &[support],
         &[forbidden("ward:java/x", Java, kinds, extra)],
-    );
+    )
+}
+
+fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+    let result = run_forbidden(path, kinds, extra);
     assert!(
         result.execution_errors().is_empty(),
         "{:?}",
@@ -388,15 +393,7 @@ fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
 }
 
 fn messages(kinds: &[&str], extra: &str) -> Vec<String> {
-    let path = "A.java";
-    let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
-    let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
-    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
-    let result = RuleEngine::new(Arc::new(matcher)).run(
-        &[unit(path, Java, "x")],
-        &[support],
-        &[forbidden("ward:java/x", Java, kinds, extra)],
-    );
+    let result = run_forbidden("A.java", kinds, extra);
     result
         .findings()
         .iter()

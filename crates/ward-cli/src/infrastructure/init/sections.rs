@@ -22,16 +22,21 @@ impl InitFiles for FileConfigurationStorage {
     }
 
     fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
-        let restored = match original {
-            Some(text) => fs::write(file, text),
-            None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
-        };
-        restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
+        restore_file(file, original)
     }
 
     fn remove_tree(&self, directory: &Path) -> Result<(), String> {
         fs::remove_dir_all(directory).map_err(|error| format!("Could not remove {}: {error}", directory.display()))
     }
+}
+
+/// Puts `original` back in `file`, or removes the file the run created when there was none.
+pub(super) fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
+    let restored = match original {
+        Some(text) => fs::write(file, text),
+        None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
+    };
+    restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
 }
 
 #[derive(Default)]
@@ -97,7 +102,7 @@ mod tests {
     #[test]
     fn plans_applies_and_rolls_back() {
         let dir = std::env::temp_dir().join(format!("ward-sections-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
         let section = OwnedSection { file: dir.join("sub/f"), begin: "# b".to_owned(), end: "# e".to_owned(), body: "x\n".to_owned(), whole_file: false };
         let writer = OwnedSectionWriter;
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Create);
@@ -110,6 +115,6 @@ mod tests {
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Conflict);
         assert!(writer.apply(&section).is_err());
         assert_eq!(FileConfigurationStorage.read(&PathBuf::from("/nonexistent/ward.toml")), None);
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
     }
 }
