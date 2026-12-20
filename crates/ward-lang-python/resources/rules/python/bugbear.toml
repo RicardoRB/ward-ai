@@ -54,9 +54,12 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["parameters"]
+kinds = ["test"]
 shape = [
-  "(parameters '(' (typedargslist .. '=' (atom '['|'{' ..) ..) ..)",
+  "(test (atom '['|'{' ..))",
+]
+parent-shape = [
+  "(typedargslist ..)",
 ]
 message = "mutable default argument is shared between calls; default to None"
 '''
