@@ -56,6 +56,20 @@ enum Pattern {
     All(Vec<Pattern>),
 }
 
+impl Pattern {
+    fn has_captures(&self) -> bool {
+        match self {
+            Self::Node { items, .. } => items.iter().any(|item| match item {
+                Item::Gap => false,
+                Item::Pattern(pattern) | Item::Repeat(pattern) | Item::Repeated(pattern) => pattern.has_captures(),
+            }),
+            Self::Leaf { capture, .. } => capture.is_some(),
+            Self::Alternatives(patterns) | Self::All(patterns) => patterns.iter().any(Self::has_captures),
+            Self::Within(pattern) | Self::Not(pattern) => pattern.has_captures(),
+        }
+    }
+}
+
 /// A `$name` or `$"name` capture; the second form binds the value of a string literal without its
 /// quotes, or of a template reference without its `$`, so `$"a` repeated meets `a`, `"a"` and `$a`.
 #[derive(Debug, Clone)]
@@ -123,6 +137,12 @@ impl Shape {
     pub fn bindings(&self, node: &SyntaxNode) -> Option<Vec<(String, String)>> {
         let mut captures = Vec::new();
         self.0.matches(node, true, &mut captures).then_some(captures)
+    }
+
+    /// Whether the shape holds a `$name` capture, so that what it matches depends on `bound`.
+    #[must_use]
+    pub fn has_captures(&self) -> bool {
+        self.0.has_captures()
     }
 
     /// Whether `node` has this shape, a `$name` already bound in `bound` keeping its value.
