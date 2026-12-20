@@ -50,6 +50,9 @@ pub struct Finding {
     pub assumptions: Vec<String>,
     /// How sure Ward is of the finding; a `Low` one never fails a gate.
     pub certainty: Certainty,
+    /// The finding lies in test code that the source declares (a `#[cfg(test)]` module, a test
+    /// function), whatever its path.
+    pub test_code: bool,
 }
 
 /// Whether a finding is in production code or in test code (#973).
@@ -70,10 +73,12 @@ impl FindingScope {
 }
 
 impl Finding {
-    /// `Test` when the file is a test source by the recognition of the `sources = "test"` rule
-    /// parameter; a finding without a file is production.
+    /// `Test` when the analysis marked the finding as test code, or the file is a test source by
+    /// the recognition of the `sources = "test"` rule parameter; a finding without a file that
+    /// the analysis did not mark is production.
     pub fn scope(&self) -> FindingScope {
         match &self.file {
+            _ if self.test_code => FindingScope::Test,
             Some(file) if Sources::Test.admits(file) => FindingScope::Test,
             _ => FindingScope::Production,
         }
@@ -251,7 +256,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }
@@ -296,6 +301,15 @@ mod tests {
         let visible = all.visible(SeverityThreshold::Error);
         assert_eq!((visible.items.len(), visible.total, visible.hidden, visible.truncated, visible.low.len()), (1, 1, 0, false, 2));
         assert_eq!((all.confident().count(), all.low().count()), (1, 2));
+    }
+
+    #[test]
+    fn a_finding_marked_as_test_code_is_test_scope_on_any_path_and_an_unmarked_one_follows_its_path() {
+        let at = |file: Option<&str>, test_code: bool| Finding { file: file.map(str::to_owned), test_code, ..finding(FindingSeverity::Error) };
+        assert_eq!(at(Some("src/lib.rs"), true).scope(), FindingScope::Test);
+        assert_eq!(at(None, true).scope(), FindingScope::Test);
+        assert_eq!(at(Some("src/lib.rs"), false).scope(), FindingScope::Production);
+        assert_eq!(at(Some("tests/it.rs"), false).scope(), FindingScope::Test);
     }
 
     #[test]

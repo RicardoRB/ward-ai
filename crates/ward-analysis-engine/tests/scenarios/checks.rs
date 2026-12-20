@@ -9,6 +9,7 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::RuleMatcher;
 
 /// Lays tokens out on lines, one space apart, with offsets that grow through the file.
 struct Layout {
@@ -375,6 +376,25 @@ fn a_report_shape_moves_the_finding_to_the_first_node_below_that_has_it() {
     let at = |shape: &str| hits(&["methodDeclaration>block"], &format!("report-shape = [\"{shape}\"]\n"));
     assert_eq!(at("(call ..)"), [(4, 1)]);
     assert_eq!(at("(zzz ..)"), [(2, 15)]);
+}
+
+#[test]
+fn report_from_parent_searches_the_parent_of_the_matched_node_for_the_report_shape() {
+    let at = |from: &str, shape: &str| {
+        hits(&["call"], &format!("report-from = \"{from}\"\nreport-shape = [\"{shape}\"]\n"))
+    };
+    // The call holds no `if`; its parent, the block, does, before the call in document order.
+    assert_eq!(at("node", "(ifStatement ..)"), [(4, 1)]);
+    assert_eq!(at("parent", "(ifStatement ..)"), [(3, 1)], "the finding stands at the sibling of the call");
+    assert_eq!(at("parent", "(zzz ..)"), [(4, 1)], "a parent without the shape keeps the matched node");
+}
+
+#[test]
+fn a_report_from_other_than_node_or_parent_is_refused() {
+    let rule = forbidden("ward:java/x", Java, &["call"], "report-from = \"sibling\"\n");
+    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
+    let error = matcher.compile(&rule).err().expect("refused");
+    assert!(error.to_string().contains("report-from must be node or parent"), "{error}");
 }
 
 #[test]

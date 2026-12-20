@@ -2,6 +2,7 @@
 //! names a function binds are its parameters, its `let` patterns and its `match` arm patterns, kept for the block
 //! that holds them.
 use super::Found;
+use crate::domain::test_code;
 use crate::domain::trees::{child, children, text};
 use std::cmp::Ordering;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -37,7 +38,7 @@ pub(super) fn similar_names(root: &SyntaxNode) -> Vec<Found> {
 }
 
 fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>) {
-    let test = test || children(node, "outerAttribute").any(|a| text(a) == "#[test]");
+    let test = test || test_code::is_test_item(node);
     if node.kind == "function_" && !test {
         check_function(node, found);
     }
