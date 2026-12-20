@@ -10,6 +10,7 @@ mod literals;
 mod project;
 mod restricted;
 mod scoped;
+mod smells;
 mod statements;
 mod style;
 mod symbols;
@@ -41,6 +42,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(restricted::checks());
         all.extend(literals::checks());
         all.extend(scoped::checks());
+        all.extend(smells::checks());
         all.extend(style::checks());
         all.extend(symbols::checks());
         all.extend(layout::checks());
