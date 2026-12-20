@@ -23,3 +23,8 @@ struct Derived {
     length: u32,
     payload: [u8; 0],
 }
+
+pub struct Public {
+    pub length: u32,
+    pub(crate) payload: [u8; 0],
+}
