@@ -1,4 +1,4 @@
-declare const input: string;
+declare const input: string | number;
 
 export const first = input as unknown;
 
