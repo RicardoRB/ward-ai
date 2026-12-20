@@ -115,6 +115,7 @@ ward:csharp/duplicate-indexed-element-initialization
 ward:csharp/dynamic-interface-castable-implementation
 ward:csharp/ecb-mode
 ward:csharp/element-documentation-required
+ward:csharp/empty-catch-block
 ward:csharp/empty-finalizer-body
 ward:csharp/empty-interface
 ward:csharp/empty-single-line-comment
@@ -165,6 +166,7 @@ ward:csharp/file-name-first-type
 ward:csharp/file-program-directive-whitespace
 ward:csharp/file-program-shebang-missing
 ward:csharp/file-scoped-namespace
+ward:csharp/flag-parameter-only-selects-branch
 ward:csharp/format-argument-count-mismatch
 ward:csharp/general-exception-catch
 ward:csharp/generic-list-exposed
@@ -227,6 +229,7 @@ ward:csharp/log-forging
 ward:csharp/logger-message-delegate-preferred
 ward:csharp/logging-template-malformed
 ward:csharp/logging-template-not-static
+ward:csharp/magic-number
 ward:csharp/max-response-headers-length
 ward:csharp/member-access-order
 ward:csharp/member-access-this-qualification
@@ -389,6 +392,7 @@ ward:csharp/throw-expression-preferred
 ward:csharp/throw-if-null-value-type-argument
 ward:csharp/throw-in-finally
 ward:csharp/tls-verification-disabled
+ward:csharp/todo-comment
 ward:csharp/token-validation-disabled
 ward:csharp/token-validator-always-true
 ward:csharp/too-many-methods

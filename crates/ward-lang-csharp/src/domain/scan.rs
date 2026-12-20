@@ -82,6 +82,7 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("top-level-statements-preferred", super::idioms::top_level_statements_preferred),
     ("field-could-be-readonly", super::idioms::field_could_be_readonly),
     ("auto-property-preferred", super::idioms::auto_property_preferred),
+    ("flag-parameter-only-selects-branch", super::smells::flag_parameter_only_selects_branch),
 ];
 
 /// The locator of the rule called `name`, or `None` when the module has no such rule.
