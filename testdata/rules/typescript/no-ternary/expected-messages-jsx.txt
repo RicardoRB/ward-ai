@@ -1,0 +1,2 @@
+1:18 avoid the conditional operator in JSX; move the branch out of the JSX into a variable or a component
+2:16 avoid the conditional operator; write an if statement

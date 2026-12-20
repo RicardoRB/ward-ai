@@ -182,6 +182,16 @@ fn positions(
     rule: &RuleDefinition,
     file: &Path,
 ) -> Result<Vec<String>, String> {
+    reports(engine, rule, file, false)
+}
+
+/// The `line:column` of each finding, followed by its message when `with_message`.
+fn reports(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    rule: &RuleDefinition,
+    file: &Path,
+    with_message: bool,
+) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
     let text = if name.ends_with(".vue") {
@@ -241,7 +251,10 @@ fn positions(
             !f.file()
                 .is_some_and(|path| other_paths.iter().any(|o| o == path))
         })
-        .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
+        .map(|f| {
+            let at = format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0));
+            if with_message { format!("{at} {}", f.message()) } else { at }
+        })
         .collect())
 }
 
@@ -360,6 +373,24 @@ fn expected(directory: &Path, suffix: &str) -> Vec<String> {
         .collect()
 }
 
+/// A violating case with an `expected-messages<suffix>.txt` (`line:column message` per finding) must
+/// report those messages too; `None` when it has no such file or the messages match.
+fn message_difference(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    rule: &RuleDefinition,
+    directory: &Path,
+    suffix: &str,
+    violating: &Path,
+) -> Option<String> {
+    let wanted = fs::read_to_string(directory.join(format!("expected-messages{suffix}.txt"))).ok()?;
+    let wanted: Vec<&str> = wanted.lines().filter(|line| !line.trim().is_empty()).collect();
+    match reports(engine, rule, violating, true) {
+        Ok(found) if found == wanted => None,
+        Ok(found) => Some(format!("messages of violating{suffix}: {found:?} != {wanted:?}")),
+        Err(reason) => Some(reason),
+    }
+}
+
 /// `None` when the case passes, else what differed.
 fn run_case(
     engine: &(RuleEngine, Vec<FrontendSupport>),
@@ -385,6 +416,9 @@ fn run_case(
             ));
         }
         Ok(_) => {}
+    }
+    if let Some(difference) = message_difference(engine, &configured, directory, &suffix, &violating) {
+        return Some(difference);
     }
     if let Some(passing) = fixture(directory, &format!("passing{suffix}")) {
         return match positions(engine, &configured, &passing) {

@@ -590,7 +590,7 @@ biome = ["noProcessEnv"]
 [[rule]]
 name = "no-process-global"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 biome = ["noProcessGlobal"]
 
 [[rule]]
@@ -1163,7 +1163,7 @@ biome = ["useImageSize"]
 [[rule]]
 name = "use-import-extensions"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 biome = ["useImportExtensions"]
 
 [[rule]]

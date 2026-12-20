@@ -17,7 +17,7 @@ pub use position::{Implicit, Position};
 
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
-use super::walk::text;
+use super::walk::{Visit, text};
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
@@ -29,6 +29,16 @@ pub struct ForbiddenNodeCheck {
     condition: Condition,
     message: String,
     certainty: Certainty,
+    contextual: Option<ContextMessage>,
+}
+
+/// A message for the nodes that have an ancestor of one of the kinds.
+#[derive(Debug, Clone)]
+pub struct ContextMessage {
+    /// The ancestor kinds.
+    pub kinds: BTreeSet<String>,
+    /// The message in that context.
+    pub message: String,
 }
 
 impl ForbiddenNodeCheck {
@@ -40,7 +50,14 @@ impl ForbiddenNodeCheck {
             condition,
             message,
             certainty: Certainty::High,
+            contextual: None,
         }
+    }
+
+    /// The same check, giving `contextual` as the message where it applies.
+    #[must_use]
+    pub fn with_context_message(self, contextual: Option<ContextMessage>) -> Self {
+        Self { contextual, ..self }
     }
 
     /// The same check, reporting each match with `certainty`.
@@ -51,6 +68,13 @@ impl ForbiddenNodeCheck {
 }
 
 impl ForbiddenNodeCheck {
+    fn message_for(&self, visit: &Visit<'_>) -> &str {
+        match &self.contextual {
+            Some(context) if visit.ancestors.iter().any(|a| context.kinds.contains(&a.kind)) => &context.message,
+            _ => &self.message,
+        }
+    }
+
     fn certainty_of(&self, node: &SyntaxNode) -> Certainty {
         if self.condition.high_shapes.iter().any(|shape| shape.matches(node)) {
             Certainty::High
@@ -73,7 +97,7 @@ impl RuleCheck for ForbiddenNodeCheck {
             .map(|visit| {
                 RuleMatch::at(
                     self.condition.reported(visit.node).span,
-                    self.message
+                    self.message_for(&visit)
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),
                 )

@@ -1,6 +1,6 @@
 //! The declarative checks that every language shares.
 use super::body::{BodyError, RuleBody};
-use super::generic::{filter, position, regex};
+use super::generic::{filter, position, regex, shapes};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
     CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
@@ -143,6 +143,7 @@ fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyErr
         filter: filter(body, table.clone())?,
         ignore: body.optional_strings("ignore")?,
         ignore_contexts: body.optional_strings("ignore-contexts")?,
+        not_enclosing_shapes: shapes(body, "not-enclosing-shape")?,
         max_repeats,
         min_length: body.integer_or("min-length", 0)?,
         message: body.required("message")?,

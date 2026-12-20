@@ -14,6 +14,8 @@ shape = [
   "(singleExpression _ '?' _ ':' _)",
 ]
 message = "avoid the conditional operator; write an if statement"
+message-inside-kinds = ["jsxExpressionContainer"]
+message-inside = "avoid the conditional operator in JSX; move the branch out of the JSX into a variable or a component"
 '''
 
 [[rules]]
@@ -30,6 +32,8 @@ shape = [
   "(singleExpression _ '?' _ ':' _)",
 ]
 message = "avoid the conditional operator; write an if statement"
+message-inside-kinds = ["jsxExpressionContainer"]
+message-inside = "avoid the conditional operator in JSX; move the branch out of the JSX into a variable or a component"
 '''
 
 [[rules]]

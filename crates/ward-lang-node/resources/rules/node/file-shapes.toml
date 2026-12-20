@@ -42,6 +42,10 @@ check = "literal"
 kinds = ["StringLiteral"]
 ignore = ['""', "''"]
 ignore-contexts = ["importFrom", "importStatement", "exportFromBlock", "typeAnnotation", "type_", "typeArguments", "typeAliasDeclaration"]
+not-enclosing-shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral)",
+  "(singleExpression StringLiteral '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
 max-repeats = 3
 min-length = 3
 message = "string literal {value} is repeated {count} times; declare it as a constant"
@@ -61,6 +65,10 @@ check = "literal"
 kinds = ["StringLiteral"]
 ignore = ['""', "''"]
 ignore-contexts = ["importFrom", "importStatement", "exportFromBlock", "typeAnnotation", "type_", "typeArguments", "typeAliasDeclaration"]
+not-enclosing-shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral)",
+  "(singleExpression StringLiteral '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
 max-repeats = 3
 min-length = 3
 message = "string literal {value} is repeated {count} times; declare it as a constant"

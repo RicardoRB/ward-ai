@@ -1,7 +1,7 @@
 //! The generic check `forbidden-node`, built from a rule body.
 use super::body::{BodyError, RuleBody};
 use crate::domain::check::{
-    Condition, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    Condition, ContextMessage, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
     Sources,
 };
 use crate::domain::regex::JavaRegex;
@@ -24,7 +24,9 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 43] = [
+const PARAMETERS: [&str; 45] = [
+    "message-inside-kinds",
+    "message-inside",
     "without-directive-lines",
     "high-shape",
     "every-ancestor-shape",
@@ -99,7 +101,8 @@ pub fn forbidden_node(
         condition(body)?,
         body.required("message")?,
     )
-    .with_certainty(certainty))
+    .with_certainty(certainty)
+    .with_context_message(context_message(body)?))
 }
 
 pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
@@ -197,9 +200,15 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
     }))
 }
 
-fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
+pub(super) fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
     body.optional_strings(key)?
         .iter()
         .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
         .collect()
+}
+
+/// `message-inside` is the message of a node that has an ancestor of the `message-inside-kinds`.
+fn context_message(body: &RuleBody) -> Result<Option<ContextMessage>, BodyError> {
+    let kinds = body.optional_strings("message-inside-kinds")?;
+    Ok(body.string("message-inside")?.map(|message| ContextMessage { kinds, message }))
 }
