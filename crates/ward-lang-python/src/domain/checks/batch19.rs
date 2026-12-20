@@ -3,11 +3,13 @@
 use super::bodies::{child, own, own_scope, parameter_names};
 use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
+use super::resolved_calls::Names;
 use super::helpers::{bare_name, binding_targets, decorator_names, of_kinds, unwrap_any};
 use super::shapes::statements;
 use super::support::{FindBoxed, Hit};
+use crate::domain::syntax::is_identifier;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
 // ---- readers ----
@@ -219,11 +221,35 @@ fn plain_string(token: &str) -> Option<String> {
     (inner.chars().count() >= 3).then(|| token.to_owned())
 }
 
-fn multiple_string_literals(root: &SyntaxNode) -> Vec<Hit> {
+/// The start offsets of the string literals inside a `Literal[...]` subscript, where `Literal` is
+/// the name that the file's imports resolve to `typing.Literal` or `typing_extensions.Literal`
+/// (`import typing as t` then `t.Literal`, `from typing import Literal as L` then `L`).
+fn literal_subscript_strings(root: &SyntaxNode, unit: &SourceUnit) -> BTreeSet<usize> {
+    let names = Names::of(root, unit);
+    let mut inside = BTreeSet::new();
+    for visit in of_kinds(root, &["atom_expr"]) {
+        let parts = &visit.node.children;
+        let Some(open) = parts.iter().position(|part| leaves(part).first().is_some_and(|l| text(l) == "[")) else {
+            continue;
+        };
+        let head: Vec<String> = parts[..open].iter().flat_map(|part| leaves(part)).map(text).filter(|w| w != ".").collect();
+        if head.is_empty() || !head.iter().all(|word| is_identifier(word)) {
+            continue;
+        }
+        let literal = names.resolve(&head).is_some_and(|name| matches!(name.as_str(), "typing.Literal" | "typing_extensions.Literal" | "Literal"));
+        if literal {
+            inside.extend(leaves(&parts[open]).into_iter().filter(|l| l.kind == "STRING").map(|l| l.span.start_offset()));
+        }
+    }
+    inside
+}
+
+fn multiple_string_literals(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let documented: BTreeSet<usize> = docstrings(root).iter().map(|d| d.span.start_offset()).collect();
+    let in_literal = literal_subscript_strings(root, unit);
     let mut seen: BTreeMap<String, (usize, ward_analysis_api::domain::ir::Span)> = BTreeMap::new();
     for leaf in leaves(root).into_iter().filter(|l| l.kind == "STRING") {
-        if documented.contains(&leaf.span.start_offset()) {
+        if documented.contains(&leaf.span.start_offset()) || in_literal.contains(&leaf.span.start_offset()) {
             continue;
         }
         if let Some(token) = plain_string(&text(leaf)) {
@@ -536,7 +562,7 @@ pub fn source_check(problem: &str) -> Option<FindBoxed> {
         "unused-static-method-argument" => Box::new(|r, _| unused_parameters(r, Kind::StaticMethod)),
         "unused-lambda-argument" => Box::new(|r, _| unused_lambda_parameters(r)),
         "parameter-assignment" => Box::new(|r, _| parameter_assignment(r)),
-        "multiple-string-literals" => Box::new(|r, _| multiple_string_literals(r)),
+        "multiple-string-literals" => Box::new(multiple_string_literals),
         "implicit-class-var-in-dataclass" => Box::new(|r, _| implicit_class_var_in_dataclass(r)),
         "unused-async" => Box::new(|r, _| unused_async(r)),
         "cancel-scope-no-checkpoint" => Box::new(|r, _| cancel_scope_no_checkpoint(r)),

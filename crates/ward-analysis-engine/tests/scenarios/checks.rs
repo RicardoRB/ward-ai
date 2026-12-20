@@ -330,6 +330,28 @@ fn position_conditions_read_the_siblings_and_ancestors() {
 }
 
 #[test]
+fn previous_shape_needs_a_sibling_before_the_node_that_has_the_shape() {
+    let before = "previous-of = \"call\"\n";
+    assert_eq!(
+        hits(&["call"], &format!("{before}previous-shape = [\"(ifStatement ..)\"]\n")),
+        [(4, 1)]
+    );
+    assert_eq!(
+        hits(&["call"], &format!("{before}previous-shape = [\"(call ..)\"]\n")),
+        []
+    );
+    let first = "previous-of = \"ifStatement\"\n";
+    assert_eq!(
+        hits(&["ifStatement"], &format!("{first}previous-shape = [\"(ifStatement ..)\"]\n")),
+        []
+    );
+    assert_eq!(
+        hits(&["classDeclaration"], "previous-of = \"nothing\"\nprevious-shape = [\"(call ..)\"]\n"),
+        []
+    );
+}
+
+#[test]
 fn every_ancestor_of_a_kind_must_match_unless_it_is_an_implicit_member() {
     let kinds = "every-ancestor-kinds = [\"member\"]\n";
     assert_eq!(
