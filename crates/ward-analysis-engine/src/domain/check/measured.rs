@@ -48,8 +48,8 @@ impl CountCheck {
         node.children
             .iter()
             .map(|child| {
-                usize::from(self.counted.contains(&child.kind))
-                    + if self.skip.contains(&child.kind) {
+                usize::from(self.counted.contains(child.kind.as_str()))
+                    + if self.skip.contains(child.kind.as_str()) {
                         0
                     } else {
                         self.count(child)
@@ -115,7 +115,7 @@ impl DepthCheck {
         let mut depth = 0;
         for index in (0..visit.ancestors.len()).rev() {
             let outer = visit.ancestors[index];
-            if self.reset.contains(&outer.kind) {
+            if self.reset.contains(outer.kind.as_str()) {
                 break;
             }
             let inner = visit

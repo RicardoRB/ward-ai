@@ -34,7 +34,7 @@ const OF_A_TYPE: [&str; 3] = ["type", "shape", "members"];
 /// The kinds of each node of `node` and of the nodes around it, by span key.
 fn kinds(node: &SyntaxNode, around: &[String], out: &mut BTreeMap<String, BTreeSet<String>>) {
     let mut chain = around.to_vec();
-    chain.push(node.kind.clone());
+    chain.push(node.kind.to_string());
     out.entry(UnitTypeFacts::key(&node.span)).or_default().extend(chain.iter().cloned());
     node.children.iter().for_each(|part| kinds(part, &chain, out));
 }

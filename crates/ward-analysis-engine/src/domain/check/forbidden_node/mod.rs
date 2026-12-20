@@ -70,7 +70,7 @@ impl ForbiddenNodeCheck {
 impl ForbiddenNodeCheck {
     fn message_for(&self, visit: &Visit<'_>) -> &str {
         match &self.contextual {
-            Some(context) if visit.ancestors.iter().any(|a| context.kinds.contains(&a.kind)) => &context.message,
+            Some(context) if visit.ancestors.iter().any(|a| context.kinds.contains(a.kind.as_str())) => &context.message,
             _ => &self.message,
         }
     }

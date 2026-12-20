@@ -14,7 +14,7 @@ fn wrapped(text: &str) -> String {
 impl B<'_, '_> {
     fn part(&self, kind: &str, s: usize, e: usize) -> J {
         J::W(
-            self.src.tok(kind.to_string(), s, e),
+            self.src.tok(kind, s, e),
             wrapped(&self.src.text[s..e]),
         )
     }

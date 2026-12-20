@@ -72,7 +72,7 @@ pub fn parse(text: &str) -> YamlResult {
 fn failure(source: &Source, message: &str, offset: usize) -> YamlResult {
     let at = offset.min(source.chars.len());
     let tree = SyntaxNode {
-        kind: syntax::DOCUMENT.to_owned(),
+        kind: syntax::DOCUMENT.into(),
         span: source.span(source.start, source.start),
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: Vec::new().into(),

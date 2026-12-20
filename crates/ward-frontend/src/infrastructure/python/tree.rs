@@ -26,6 +26,6 @@ fn token_node(token: &Tok, src: &Src) -> SyntaxNode {
         src.slice(token.start, token.stop)
     };
     let mut leaf = SyntaxNode::leaf(token.kind.clone(), token_span(token));
-    leaf.fields.insert("text".to_string(), text.to_string());
+    leaf.fields.insert("text", text.to_string());
     leaf
 }

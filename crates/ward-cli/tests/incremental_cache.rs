@@ -141,7 +141,18 @@ fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], 
         if crosses && step.name == "summary" {
             assert_ne!(found, base, "{language}: the summary change changes the findings");
         }
+        unchanged_run_builds_nothing(&warm, &found, &format!("{language}, {}", step.name));
     }
+}
+
+/// #1300: a run after no edit reads every outcome through the entry of the whole run, so it parses
+/// no file for the graphs of the related files and reports what the run before it reported.
+fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str) {
+    let (again, analysed, log) = project.run();
+    assert_eq!(again, before, "{step}: an unchanged run reports the same");
+    assert_eq!(analysed, 0, "{step}: an unchanged run analyses nothing");
+    assert!(log.contains("event=run-entry outcome=hit"), "{step}: the run entry is read: {log}");
+    assert!(!log.contains("event=related-components"), "{step}: no graph of a related file is built: {log}");
 }
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's

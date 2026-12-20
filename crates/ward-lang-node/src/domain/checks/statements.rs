@@ -403,7 +403,7 @@ impl ElseAfterJumpCheck {
     }
 
     fn always_jumps(&self, statement: &SyntaxNode) -> bool {
-        if self.jumps.contains(&statement.kind) {
+        if self.jumps.contains(statement.kind.as_str()) {
             return true;
         }
         JUMP_WRAPPERS.contains(&statement.kind.as_str())
@@ -515,7 +515,7 @@ impl IllegalTokenCheck {
     fn illegal(&self, token: &SyntaxNode) -> Option<RuleMatch> {
         let value = leaf_text(token);
         (token.kind != COMMENT_KIND
-            && self.tokens.contains(&token.kind)
+            && self.tokens.contains(token.kind.as_str())
             && self.format.is_match(value))
             .then(|| RuleMatch::at(token.span, self.message.replace("{value}", value)))
     }

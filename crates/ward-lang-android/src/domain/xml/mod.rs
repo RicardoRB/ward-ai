@@ -63,7 +63,7 @@ pub fn parse(text: &str) -> XmlResult {
             let offset = problem.offset.min(chars.len());
             XmlResult {
                 tree: SyntaxNode {
-                    kind: syntax::DOCUMENT.to_owned(),
+                    kind: syntax::DOCUMENT.into(),
                     span: positions.span(0, 0),
                     fields: ward_analysis_api::domain::ir::Fields::default(),
                     children: Vec::new().into(),

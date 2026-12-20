@@ -7,6 +7,7 @@ use crate::domain::oversize::MAX_FILE_BYTES;
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
+use std::io::{self, Write};
 
 const SCHEMA_VERSION: u32 = 2;
 /// Lines of `output` kept per check.
@@ -14,22 +15,88 @@ const OUTPUT_TAIL_LINES: usize = 200;
 
 /// The report; `learning` adds the repeated failures and the `--learn-after` count that found them.
 pub fn render(report: &CheckReport, strict: bool, fail_fast: bool, threshold: SeverityThreshold, learning: Option<(&LearningOutcome, u32)>) -> String {
-    let mut root = Map::new();
-    root.insert("schemaVersion".to_owned(), json!(SCHEMA_VERSION));
-    root.insert("status".to_owned(), json!(report.status_name()));
-    root.insert("failFast".to_owned(), json!(fail_fast));
-    root.insert("severity".to_owned(), json!(threshold.id()));
-    root.insert("project".to_owned(), project(report));
-    root.insert("checks".to_owned(), Value::Array(report.results.iter().map(|r| check(r, threshold)).collect()));
-    root.insert("policies".to_owned(), json!([policy(report, strict)]));
+    let mut bytes = Vec::new();
+    // Writing to a vector fails only when serialization does, which these values never do.
+    let _ = write(&mut bytes, report, (strict, fail_fast, threshold), learning);
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
+/// Writes the report of [`render`] to `out` as it is built, one finding at a time, so the
+/// document of a large run is never held whole in memory (#1300). `options` are the strict policy
+/// flag, the fail-fast flag and the threshold.
+pub fn write(out: &mut dyn Write, report: &CheckReport, options: (bool, bool, SeverityThreshold), learning: Option<(&LearningOutcome, u32)>) -> io::Result<()> {
+    let (strict, fail_fast, threshold) = options;
+    let mut head = Map::new();
+    head.insert("schemaVersion".to_owned(), json!(SCHEMA_VERSION));
+    head.insert("status".to_owned(), json!(report.status_name()));
+    head.insert("failFast".to_owned(), json!(fail_fast));
+    head.insert("severity".to_owned(), json!(threshold.id()));
+    head.insert("project".to_owned(), project(report));
+    let mut tail = Map::new();
+    tail.insert("policies".to_owned(), json!([policy(report, strict)]));
     if let Some((outcome, threshold)) = learning {
         let prompts: Vec<Value> = outcome.prompts.iter().map(|prompt| json!({ "key": prompt.key, "gate": prompt.gate, "occurrences": prompt.occurrences, "summary": prompt.summary, "instruction": prompt.instruction() })).collect();
-        root.insert("learning".to_owned(), json!({ "threshold": threshold, "prompts": prompts }));
+        tail.insert("learning".to_owned(), json!({ "threshold": threshold, "prompts": prompts }));
     }
     if !report.partial_paths.is_empty() {
-        root.insert("partial".to_owned(), json!({ "paths": report.partial_paths }));
+        tail.insert("partial".to_owned(), json!({ "paths": report.partial_paths }));
     }
-    Value::Object(root).to_string()
+    object(out, (&head, &tail), "checks", |out| {
+        array(out, report.results.iter(), |out, result| {
+            let parts = check(result, threshold);
+            object(out, (&parts.head, &parts.tail), "findings", |out| array(out, parts.findings.into_iter(), |out, finding| value(out, &finding_json(finding))))
+        })
+    })
+}
+
+/// A check's fields before and after its findings, and the findings it lists.
+struct CheckParts<'a> {
+    head: Map<String, Value>,
+    findings: Vec<&'a Finding>,
+    tail: Map<String, Value>,
+}
+
+/// Writes an object of the entries of `fields.0`, then `key` with what `inner` writes, then the
+/// entries of `fields.1`: the compact text of a [`Map`] with `key` between them.
+fn object(out: &mut dyn Write, fields: (&Map<String, Value>, &Map<String, Value>), key: &str, inner: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::Result<()> {
+    let (head, tail) = fields;
+    out.write_all(b"{")?;
+    for (index, (name, item)) in head.iter().enumerate() {
+        entry(out, index == 0, name)?;
+        value(out, item)?;
+    }
+    entry(out, head.is_empty(), key)?;
+    inner(out)?;
+    for (name, item) in tail {
+        entry(out, false, name)?;
+        value(out, item)?;
+    }
+    out.write_all(b"}")
+}
+
+/// Writes an array of what `each` writes for every item.
+fn array<T>(out: &mut dyn Write, items: impl Iterator<Item = T>, mut each: impl FnMut(&mut dyn Write, T) -> io::Result<()>) -> io::Result<()> {
+    out.write_all(b"[")?;
+    for (index, item) in items.enumerate() {
+        if index > 0 {
+            out.write_all(b",")?;
+        }
+        each(out, item)?;
+    }
+    out.write_all(b"]")
+}
+
+/// Writes the name of an entry, after a comma unless it is the `first`.
+fn entry(out: &mut dyn Write, first: bool, name: &str) -> io::Result<()> {
+    if !first {
+        out.write_all(b",")?;
+    }
+    serde_json::to_writer(&mut *out, name).map_err(io::Error::from)?;
+    out.write_all(b":")
+}
+
+fn value(out: &mut dyn Write, item: &Value) -> io::Result<()> {
+    serde_json::to_writer(out, item).map_err(io::Error::from)
 }
 
 /// The document printed instead of a report when the check could not run.
@@ -55,7 +122,8 @@ fn policy(report: &CheckReport, strict: bool) -> Value {
     json!({ "name": if strict { "strict" } else { "all-gates-pass" }, "passed": report.passed(), "message": message })
 }
 
-fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
+/// A check: its fields, with its findings written one at a time.
+fn check(result: &GateResult, threshold: SeverityThreshold) -> CheckParts<'_> {
     let visibility = OutputVisibility::of(result, threshold);
     let mut map = Map::new();
     map.insert("name".to_owned(), json!(result.name));
@@ -81,7 +149,7 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         map.insert("warnings".to_owned(), json!(warnings));
     }
     let visible = result.visible_findings(threshold);
-    map.insert("findings".to_owned(), Value::Array(visible.items.iter().chain(&visible.low).map(|finding| finding_json(finding)).collect()));
+    let head = std::mem::take(&mut map);
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
@@ -110,7 +178,8 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         let dto = json!({ "kind": "executable", "executable": prerequisite.executable, "remediation": prerequisite.remediation });
         map.insert("prerequisite".to_owned(), dto);
     }
-    Value::Object(map)
+    let findings = visible.items.into_iter().chain(visible.low).collect();
+    CheckParts { head, findings, tail: map }
 }
 
 /// The files of a run: how many were analysed, read from the cache and skipped, and the skipped
@@ -319,6 +388,27 @@ mod tests {
         let listed: Vec<(&str, Option<&str>)> = check["findings"].as_array().expect("findings").iter().map(|f| (f["file"].as_str().expect("file"), f["confidence"].as_str())).collect();
         assert_eq!(listed, [("b.py", None), ("a.py", Some("low"))]);
         assert_eq!((check["findingsTotal"].as_u64(), check["findingsLow"].as_u64()), (Some(1), Some(1)));
+    }
+
+    /// #1300: the report written as it is built is the compact text of the document it parses
+    /// back to, field order included, with every optional part present.
+    #[test]
+    fn the_written_report_is_the_compact_text_of_its_own_document() {
+        use crate::domain::finding::GateFindings;
+        let skipped = SkippedFile { path: "big.py".to_owned(), reason: "too-large", bytes: Some(9), nodes_limit: None };
+        let failed = GateResult { errors: Some(1), warnings: Some(0), stdout: "out".to_owned(), findings: GateFindings::of(vec![finding_of("a.py"), finding_of("tests/b.py")]), files: Some(FileCounts { analysed: 1, from_cache: 1 }), skipped_files: vec![skipped], ..GateResult::new("ward", GateStatus::Failed) };
+        let empty = GateResult::new("tests", GateStatus::Passed);
+        let mut full = report(vec![failed, empty]);
+        full.partial_paths = vec!["a.py".to_owned()];
+        let outcome = LearningOutcome::default();
+        let mut written = Vec::new();
+        write(&mut written, &full, (true, true, SeverityThreshold::Info), Some((&outcome, 3))).expect("written");
+        let text = String::from_utf8(written).expect("utf-8");
+        let value: Value = serde_json::from_str(&text).expect("only JSON");
+        assert_eq!(value.to_string(), text);
+        assert_eq!(render(&full, true, true, SeverityThreshold::Info, Some((&outcome, 3))), text);
+        assert_eq!(value["checks"][0]["findings"].as_array().map(Vec::len), Some(2));
+        assert_eq!(value["checks"][1]["findings"], json!([]));
     }
 
     fn finding_of(file: &str) -> Finding {

@@ -156,14 +156,14 @@ impl B<'_, '_> {
     pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
         let i = self.leaves.partition_point(|&(s, _)| s < byte);
         let tok = match self.leaves.get(i) {
-            Some(&(s, e)) => self.src.tok(String::new(), s, e),
+            Some(&(s, e)) => self.src.tok("", s, e),
             None => self.eof(),
         };
         J::E(kind, tok)
     }
 
     pub(super) fn tk(&self, kind: &str, s: usize, e: usize) -> J {
-        J::T(self.src.tok(kind.to_string(), s, e))
+        J::T(self.src.tok(kind, s, e))
     }
 
     pub(super) fn text(&self, n: Node) -> &str {

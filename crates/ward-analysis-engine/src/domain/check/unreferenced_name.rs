@@ -121,13 +121,13 @@ mod tests {
     }
 
     fn token(kind: &str, text: &str, line: usize) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, at(line));
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), at(line));
+        node.fields.insert("text", text.to_owned());
         node
     }
 
     fn branch(kind: &str, line: usize, children: Vec<SyntaxNode>) -> SyntaxNode {
-        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind, at(line)) }
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind.to_owned(), at(line)) }
     }
 
     fn name(text: &str, line: usize) -> SyntaxNode {

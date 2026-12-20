@@ -420,7 +420,7 @@ impl Pattern {
                 let candidates = if exact { vec![node] } else { wrappers(node) };
                 candidates.into_iter().any(|candidate| {
                     let mark = captures.len();
-                    let fits = (kinds.is_empty() || kinds.contains(&candidate.kind))
+                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind))
                         && sequence(items, &code(candidate), captures);
                     if !fits {
                         captures.truncate(mark);
@@ -531,7 +531,7 @@ impl Test {
         match self {
             Self::Any => true,
             Self::Kinds(kinds, regex) => {
-                chain.iter().any(|n| kinds.contains(&n.kind))
+                chain.iter().any(|n| kinds.iter().any(|kind| n.kind == *kind))
                     && regex.as_ref().is_none_or(|re| {
                         bottom.children.is_empty() && re.is_match(leaf_text(bottom))
                     })
@@ -568,8 +568,8 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
 
     fn token(kind: &str, text: &str) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::new(1, 1, 1, 1, 0, 1).expect("span"));
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        node.fields.insert("text", text.to_owned());
         node
     }
 

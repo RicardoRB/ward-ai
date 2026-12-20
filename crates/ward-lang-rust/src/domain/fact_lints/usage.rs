@@ -30,7 +30,7 @@ impl RuleCheck for NoteCheck {
 }
 
 fn collect(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, note: &str, found: &mut Vec<Span>) {
-    if kinds.contains(&node.kind) && types.at(&node.span).annotations.iter().any(|known| known == note) {
+    if kinds.contains(node.kind.as_str()) && types.at(&node.span).annotations.iter().any(|known| known == note) {
         found.push(node.span);
     }
     node.children.iter().for_each(|child| collect(child, kinds, types, note, found));

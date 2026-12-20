@@ -243,7 +243,7 @@ mod tests {
 
     fn comment(text: &str) -> SyntaxNode {
         let mut node = SyntaxNode::leaf(COMMENT, Span::NOWHERE);
-        node.fields.insert("text".to_owned(), text.to_owned());
+        node.fields.insert("text", text.to_owned());
         node
     }
 

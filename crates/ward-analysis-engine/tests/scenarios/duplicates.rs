@@ -89,10 +89,10 @@ fn the_share_counts_each_covered_token_once() {
 
 fn leaf(kind: &str, text: &str, offset: usize) -> SyntaxNode {
     let mut node = SyntaxNode::leaf(
-        kind,
+        kind.to_owned(),
         Span::new(1, offset + 1, 1, offset + 2, offset, offset + 1).expect("span"),
     );
-    node.fields.insert("text".to_owned(), text.to_owned());
+    node.fields.insert("text", text.to_owned());
     node
 }
 

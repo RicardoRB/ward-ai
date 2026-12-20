@@ -20,7 +20,7 @@ impl Condition {
             .ancestors
             .iter()
             .rev()
-            .find(|a| self.ancestor_kinds.contains(&a.kind));
+            .find(|a| self.ancestor_kinds.contains(a.kind.as_str()));
         (self.parent_shapes.is_empty()
             || visit.parent().is_some_and(|p| any(&self.parent_shapes, p)))
             && (self.ancestor_shapes.is_empty()
@@ -64,18 +64,18 @@ impl Condition {
             || node
             .children
             .iter()
-            .any(|child| self.with_child.contains(&child.kind)))
+            .any(|child| self.with_child.contains(child.kind.as_str())))
             && !node
                 .children
                 .iter()
-                .any(|child| self.without_child.contains(&child.kind))
+                .any(|child| self.without_child.contains(child.kind.as_str()))
     }
 
     pub(super) fn parent_ok(&self, visit: &Visit<'_>) -> bool {
         self.parent.is_empty()
             || visit
                 .parent()
-                .is_some_and(|p| self.parent.contains(&p.kind))
+                .is_some_and(|p| self.parent.contains(p.kind.as_str()))
     }
 }
 

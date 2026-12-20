@@ -108,7 +108,7 @@ impl B<'_, '_> {
                 let chevron = kids(k[1]);
                 let word = N::Tok(
                     self.src
-                        .tok("NAME".into(), k[0].start_byte(), k[0].end_byte()),
+                        .tok("NAME", k[0].start_byte(), k[0].end_byte()),
                 );
                 let print = r(self.src,
                     "expr",
@@ -236,7 +236,7 @@ impl B<'_, '_> {
     pub(super) fn dotted_name(&self, n: Node) -> N {
         if n.child_count() == 0 {
             // `from __future__ import ...`: tree-sitter makes `__future__` a keyword token.
-            let tok = self.src.tok("NAME".into(), n.start_byte(), n.end_byte());
+            let tok = self.src.tok("NAME", n.start_byte(), n.end_byte());
             return r(self.src, "dotted_name", vec![r(self.src, "name", vec![N::Tok(tok)])]);
         }
         r(self.src, "dotted_name", self.names(&kids(n)))
@@ -299,13 +299,13 @@ impl B<'_, '_> {
         while i < text.len() {
             if text[i..].starts_with("...") {
                 out.push(N::Tok(self.src.tok(
-                    "'...'".into(),
+                    "'...'",
                     start + i,
                     start + i + 3,
                 )));
                 i += 3;
             } else if text[i..].starts_with('.') {
-                out.push(N::Tok(self.src.tok("'.'".into(), start + i, start + i + 1)));
+                out.push(N::Tok(self.src.tok("'.'", start + i, start + i + 1)));
                 i += 1;
             } else {
                 i += 1;
