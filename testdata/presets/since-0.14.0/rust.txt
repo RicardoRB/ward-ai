@@ -247,6 +247,7 @@ ward:rust/len-zero
 ward:rust/let-and-return
 ward:rust/let-underscore-future
 ward:rust/let-underscore-lock
+ward:rust/let-underscore-must-use
 ward:rust/let-unit-value
 ward:rust/let-with-type-underscore
 ward:rust/lines-filter-map-ok

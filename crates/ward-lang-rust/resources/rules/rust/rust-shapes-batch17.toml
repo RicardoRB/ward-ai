@@ -338,7 +338,7 @@ body = '''
 check = "depth"
 kinds = ["blockExpression"]
 reset = ["function_"]
-max = 0
+max = 5
 unlimited-at-zero = true
 message = "the block is nested {value} deep; the limit is {max}"
 '''
