@@ -2,6 +2,7 @@
 
 use crate::domain::checks::scoped::block_var::BlockScopedVarCheck;
 use crate::domain::checks::scoped::distance::VariableDistanceCheck;
+use crate::domain::checks::scoped::focused_tests::FocusedTestCheck;
 use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
 use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
 use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
@@ -123,6 +124,14 @@ fn unused_parameter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))
 }
 
+fn focused_tests(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(FocusedTestCheck::new(
+        body.required("member")?,
+        body.required("prefix")?,
+        body.required("message")?,
+    ))
+}
+
 fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(VariableDistanceCheck::new(
         body.integer("max")?,
@@ -133,6 +142,7 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        ("node-focused-tests".to_owned(), CheckFactory::new(focused_tests)),
         (
             "node-no-module-state".to_owned(),
             message_only(ModuleStateCheck::new),
