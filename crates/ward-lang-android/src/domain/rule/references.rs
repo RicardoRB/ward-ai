@@ -17,6 +17,11 @@ const ANDROID: &str = "android";
 const DOT: &str = ".";
 /// `R`, `.`, type, `.`, name.
 const R_ACCESS_TOKENS: usize = 5;
+/// Offsets from the `R` token of `R.kind.name`: the dot after `R`, the kind, the dot after it and the name.
+const R_KIND_DOT: usize = 1;
+const R_KIND: usize = 2;
+const R_NAME_DOT: usize = 3;
+const R_NAME: usize = 4;
 
 #[derive(Default)]
 pub struct ResourceReferences {
@@ -77,10 +82,10 @@ impl ResourceReferences {
         if token.chars().count() > BINDING.len() && token.ends_with(BINDING) {
             self.bindings.insert(token.to_owned());
         }
-        let access = token == "R" && index + R_ACCESS_TOKENS <= tokens.len() && tokens[index + 1] == DOT && tokens[index + 3] == DOT;
+        let access = token == "R" && index + R_ACCESS_TOKENS <= tokens.len() && tokens[index + R_KIND_DOT] == DOT && tokens[index + R_NAME_DOT] == DOT;
         let framework = index >= 2 && tokens[index - 1] == DOT && tokens[index - 2] == ANDROID;
         if access && !framework {
-            self.use_key(&ResourceKey::of(tokens[index + 2], tokens[index + 4]));
+            self.use_key(&ResourceKey::of(tokens[index + R_KIND], tokens[index + R_NAME]));
         }
     }
 
