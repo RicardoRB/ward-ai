@@ -1977,9 +1977,6 @@ ward:typescript/prefer-readonly-parameter-types | test/https.ts:5520 | tp | a pa
 ward:typescript/prefer-readonly-parameter-types | test/pagination.ts:331 | tp | a parameter has a mutable object, array or collection type
 ward:typescript/prefer-readonly-parameter-types | test/pagination.ts:855 | tp | a parameter has a mutable object, array or collection type
 ward:typescript/no-unsafe-type-assertion | source/as-promise/index.ts:307 | tp | a value of type unknown or any is asserted to a specific type with no check
-ward:typescript/no-unsafe-type-assertion | source/core/errors.ts:18 | fp | the value is an object narrowed by a guard and the target is a type of optional members only, to which object is assignable, so the assertion widens
-ward:typescript/no-unsafe-type-assertion | source/core/index.ts:2242 | tp | a node stream is asserted to a subtype with an added member
-ward:typescript/no-unsafe-type-assertion | source/core/utils/is-non-replayable-body.ts:9 | fp | the value is an object narrowed by a guard and the target is a type of optional members only, to which object is assignable, so the assertion widens
 ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:21 | tp | a value of type unknown or any is asserted to a specific type with no check
 ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:623 | tp | a value of type unknown or any is asserted to a specific type with no check
 ward:typescript/no-unsafe-type-assertion | test/diagnostics-channel.ts:814 | tp | a value of type unknown or any is asserted to a specific type with no check
@@ -1993,7 +1990,6 @@ ward:typescript/strict-boolean-expressions | source/core/index.ts:1343 | tp | th
 ward:typescript/strict-boolean-expressions | source/core/index.ts:1654 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | source/core/index.ts:2167 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | source/core/index.ts:2966 | tp | the condition is a nullable boolean, string or number tested by truthiness
-ward:typescript/strict-boolean-expressions | source/core/index.ts:307 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | source/core/index.ts:397 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | source/core/index.ts:608 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | source/core/index.ts:766 | tp | the condition is a nullable boolean, string or number tested by truthiness

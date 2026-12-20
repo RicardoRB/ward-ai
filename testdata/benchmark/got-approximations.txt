@@ -1,4 +1,2 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails the corpus test unless it is listed here.
-ward:typescript/no-unsafe-type-assertion | source/core/errors.ts:18 | an object narrowed by a type guard is asserted to a type of optional members only, to which an object is assignable, so the assertion widens; the rule does not test assignability of the asserted type from the guarded one | #1218
-ward:typescript/no-unsafe-type-assertion | source/core/utils/is-non-replayable-body.ts:9 | an object narrowed by a type guard is asserted to a type of optional members only, to which an object is assignable, so the assertion widens; the rule does not test assignability of the asserted type from the guarded one | #1218
 ward:typescript/strict-boolean-expressions | source/core/utils/dns-cache.ts:172 | the optional boolean is narrowed to boolean by the enclosing !== undefined check; the rule reads the declared type, not the narrowed one | #1218

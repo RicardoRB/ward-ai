@@ -3034,7 +3034,6 @@ ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/ka.ts:7
 ward:typescript/require-unicode-regexp | zod/scripts/triage-signal.ts:84 | tp | keyword regex has only the i flag
 ward:typescript/require-unicode-regexp | zod/scripts/update-iso-4217.ts:11 | tp | source-matching regex has only the m flag
 ward:typescript/restrict-template-expressions | hono/src/utils/jwt/types.ts:111 | tp | aud is string | string[] and is interpolated straight into the template, so an array is stringified implicitly
-ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/classic/from-json-schema.ts:802 | tp | type is never in the exhaustive default branch and is interpolated into the message
 ward:typescript/return-count | hono/src/helper/handler/define-handler.ts:258 | tp | toResponse has three return statements (reported at the body start), over the limit of 2
 ward:typescript/return-count | hono/src/jsx/components.ts:132 | tp | catchCallback has three returns, over the limit of 2
 ward:typescript/return-count | hono/src/jsx/jsx-runtime.ts:26 | tp | the attribute helper has four returns, over the limit of 2
