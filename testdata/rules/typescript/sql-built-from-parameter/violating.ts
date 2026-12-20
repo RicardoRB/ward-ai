@@ -28,3 +28,20 @@ function clean(data: any) {
 export function throughHelper(db: any, token: any) {
   db.query(`SELECT * FROM users WHERE token = '${clean(token)}'`);
 }
+
+export function rawUnsafeConcatenation(prisma: any, id: any) {
+  return prisma.$queryRawUnsafe('SELECT * FROM users WHERE id = ' + id);
+}
+
+export function rawSplice(sql: any, id: any) {
+  return sql.raw(`SELECT * FROM users WHERE id = ${id}`);
+}
+
+export function unsafeSplice(sql: any, id: any) {
+  return sql.unsafe(`DELETE FROM users WHERE id = ${id}`);
+}
+
+export function untaggedBesideTag(db: any, id: any, name: any) {
+  const safe = db.sql<number>`SELECT * FROM users WHERE id = ${id}`;
+  return db.query(`SELECT * FROM users WHERE name = '${name}'`);
+}

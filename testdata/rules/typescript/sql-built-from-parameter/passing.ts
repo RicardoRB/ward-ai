@@ -64,3 +64,59 @@ export function callee(db: any) {
 export function calleeOfRequest(req: any, db: any) {
   db.query(`SELECT * FROM users WHERE token = '${digest(req.query.x)}'`);
 }
+
+export function memberTag(db: any, id: any) {
+  return db.sql`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function clientTag(prisma: any, id: any) {
+  return prisma.$queryRaw`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function multilineTag(db: any, id: any, name: any) {
+  return db.sql`
+    SELECT * FROM users
+    WHERE id = ${id} AND name = ${name}
+  `;
+}
+
+export function tagInsideCall(db: any, id: any) {
+  return db.execute(db.sql`SELECT * FROM users WHERE id = ${id}`);
+}
+
+export function updating(tx: any, name: any, id: any) {
+  return tx.sql`UPDATE users SET name = ${name} WHERE id = ${id}`;
+}
+
+type Row = { id: number };
+
+export function typedTag(db: any, id: any) {
+  return db.sql<Row>`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function typedTagTwoArguments(db: any, id: any) {
+  return db.sql<Row, number>`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function typedTagMultiline(db: any, id: any) {
+  return db.sql<Row>`
+    SELECT * FROM users
+    WHERE id = ${id}
+  `;
+}
+
+function runsSafeQuery(db: any, id: any) {
+  return db.sql<Row>`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function callsSafeQuery(db: any, id: any) {
+  return runsSafeQuery(db, id);
+}
+
+export function typedTagArray(db: any, id: any) {
+  return db.query<Row[]>`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function typedTagObjectArray(db: any, id: any) {
+  return db.query<{ id: string }[]>`SELECT id FROM users WHERE id = ${id}`;
+}

@@ -64,3 +64,26 @@ export function calleeOfFixedText(db) {
 export function calleeOfRequest(req, db) {
   db.query(`SELECT * FROM users WHERE token = '${digest(req.query.x)}'`);
 }
+
+export function memberTag(db, id) {
+  return db.sql`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function clientTag(prisma, id) {
+  return prisma.$queryRaw`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function multilineTag(db, id, name) {
+  return db.sql`
+    SELECT * FROM users
+    WHERE id = ${id} AND name = ${name}
+  `;
+}
+
+function runsSafeQuery(db, id) {
+  return db.sql`SELECT * FROM users WHERE id = ${id}`;
+}
+
+export function callsSafeQuery(db, id) {
+  return runsSafeQuery(db, id);
+}
