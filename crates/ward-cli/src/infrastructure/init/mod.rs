@@ -1,5 +1,10 @@
 //! The adapters of `ward init`: the files it reads and writes.
 
+use crate::domain::init::ToolchainSetup;
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::Toolchain;
+use std::rc::Rc;
+
 mod dotnet;
 mod environment;
 mod hooks;
@@ -20,6 +25,18 @@ pub use rust::RustSetup;
 pub use python::PythonSetup;
 pub use sections::{FileConfigurationStorage, OwnedSectionWriter};
 pub use swift::SwiftSetup;
+
+/// The setup of each toolchain `ward init` configures.
+pub fn toolchain_setups(executor: &Rc<dyn CommandExecutor>) -> Vec<(Toolchain, Box<dyn ToolchainSetup>)> {
+    vec![
+        (Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))),
+        (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))),
+        (Toolchain::Rust, Box::new(RustSetup)),
+        (Toolchain::Dotnet, Box::new(DotnetSetup)),
+        (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))),
+        (Toolchain::Node, Box::new(NodeSetup::new(executor.clone()))),
+    ]
+}
 
 /// Whether `executable` is a file the shell would run from PATH.
 fn on_path(executable: &str) -> bool {

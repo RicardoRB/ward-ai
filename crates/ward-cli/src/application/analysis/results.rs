@@ -182,6 +182,7 @@ fn to_finding(finding: &AnalysisFinding) -> Finding {
         flow_confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
         assumptions: finding.assumptions().to_vec(),
         certainty: finding.certainty(),
+        test_code: finding.is_test_code(),
     }
 }
 
@@ -244,6 +245,16 @@ mod tests {
 
     fn run(findings: Vec<AnalysisFinding>) -> RuleRunResult {
         RuleRunResult::new(findings, Vec::new(), Vec::new())
+    }
+
+    #[test]
+    fn the_test_code_mark_of_an_analysis_finding_reaches_the_gate_finding_and_its_scope() {
+        let rules = [rule("ward:python/a", "naming")];
+        let marked = finding("ward:python/a", AnalysisSeverity::Error, "src/lib.py", 1).with_test_code(true);
+        let plain = finding("ward:python/a", AnalysisSeverity::Error, "src/lib.py", 2);
+        let result = result("ward", &run(vec![marked, plain]), &rules);
+        let scopes: Vec<_> = result.findings.items().iter().map(|f| f.scope()).collect();
+        assert_eq!(scopes, [crate::domain::finding::FindingScope::Test, crate::domain::finding::FindingScope::Production]);
     }
 
     #[test]

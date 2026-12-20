@@ -28,7 +28,6 @@ ward:rust/rest-pattern-accessible-field
 ward:rust/multiple-unsafe-ops-per-block
 ward:rust/non-zero-suggestions
 ward:rust/unused-async-trait-impl
-ward:rust/let-underscore-must-use
 ward:rust/unused-trait-names
 ward:rust/volatile-composites
 ward:rust/coerce-container-to-any

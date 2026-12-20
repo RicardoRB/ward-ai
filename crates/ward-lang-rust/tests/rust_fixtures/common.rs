@@ -1,15 +1,16 @@
 //! What the Rust rule tests share: the bundled rule files and an engine with every view.
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use toml::Value;
+use crate::rule_fixtures_rules::{read_rules, rule_paths};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
 };
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::infrastructure::support::rust_support;
 use ward_lang_rust::application::RUST_RULE_FILES;
+use ward_lang_rust::application::checks::rust_providers;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -18,36 +19,28 @@ pub fn repository() -> PathBuf {
 }
 
 pub fn rule_files() -> Vec<PathBuf> {
-    RUST_RULE_FILES
-        .iter()
-        .map(|(name, _)| *name)
-        .map(|name| repository().join("crates/ward-lang-rust/resources").join(name))
-        .collect()
+    rule_paths(
+        &repository().join("crates/ward-lang-rust/resources"),
+        RUST_RULE_FILES.iter().map(|(name, _)| *name),
+    )
 }
 
 pub fn rules() -> Vec<RuleDefinition> {
-    rule_files()
-        .iter()
-        .flat_map(|file| {
-            let text = fs::read_to_string(file).expect("rule file");
-            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
-        })
-        .collect()
-}
-
-pub fn check_of(rule: &RuleDefinition) -> String {
-    // A one-line body (`measure=lines; ...`) belongs to the measure matcher, not to a check.
-    let Ok(body) = rule.body().parse::<toml::Table>() else {
-        return String::new();
-    };
-    body.get("check")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+    read_rules(&rule_files())
 }
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let support = rust_support(Arc::new(RustFrontend));
     (engine, vec![support])
+}
+
+/// What `read` makes of each finding that the bundled rule `rule` reports on the file `path` with the text `source`.
+pub fn findings_of<T>(rule: &str, path: &str, source: &str, read: impl Fn(&AnalysisFinding) -> T) -> Vec<T> {
+    let engine = engine(CheckRegistry::new(rust_providers()).expect("registry"));
+    let units = vec![SourceUnit::new(path, AnalysisLanguage::Rust, source).expect("unit")];
+    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default(), &Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
+    let definition: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:rust/{rule}")).collect();
+    assert_eq!(definition.len(), 1, "{rule} is a bundled rule");
+    engine.0.run(&units, &frontends, &definition).findings().iter().map(read).collect()
 }

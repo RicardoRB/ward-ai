@@ -13,7 +13,7 @@
 //!         | "(&" shape+ ")"          the node has every one of the shapes
 //! item    = ".." | "(+" shape ")" | (node | atom) ["*"]   ".." stands for any number of children;
 //!                                    "(+ p)" is one or more children, a trailing "*" zero or more
-//! atom    = ["$" ["\""] name [":"]] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
+//! atom    = ["$" ["~" | "\""] name [":"]] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -23,7 +23,8 @@
 //! (`a`, `self.b.0`), and `kind/regex/` applies the regex to a single token of that kind, never to
 //! the text of a larger node. The node a check visits is matched as it is, without looking through
 //! wrappers, so a wrapper and the node inside it are not both reported. `$x` binds what the atom matches, and a later `$x` must match the same
-//! tokens.
+//! tokens. `$~x` binds a folded spelling: the text without quotes, a leading `@`, `_` or `-`, in lower
+//! case, so a later `$~x` meets a name and a string that spell the same words in another case.
 use super::walk::{COMMENT_KIND, leaf_text, leaves, spaced_text};
 use crate::domain::regex::JavaRegex;
 use std::collections::BTreeSet;
@@ -76,6 +77,8 @@ impl Pattern {
 struct Capture {
     name: String,
     unquote: bool,
+    /// The `$~name` form: the value is folded (see [`fold`]) before it is bound or compared.
+    folded: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -245,21 +248,26 @@ impl Parser {
         }
     }
 
-    /// The shapes of `(& ...)`, after its `(`: every one must fit the node.
-    fn all(&mut self) -> Result<Pattern, String> {
+    /// The shapes up to the `)` that closes the group, after its `(`.
+    fn group(&mut self) -> Result<Vec<Pattern>, String> {
         self.at += 1;
         let mut shapes = Vec::new();
         loop {
             self.skip_space();
             if self.peek() == Some(')') {
                 self.at += 1;
-                break;
+                return Ok(shapes);
             }
             if self.peek().is_none() {
                 return Err("a shape has an unclosed '('".to_owned());
             }
             shapes.push(self.pattern()?);
         }
+    }
+
+    /// The shapes of `(& ...)`, after its `(`: every one must fit the node.
+    fn all(&mut self) -> Result<Pattern, String> {
+        let shapes = self.group()?;
         if shapes.is_empty() {
             return Err("a shape '(&' needs a shape to hold".to_owned());
         }
@@ -268,19 +276,7 @@ impl Parser {
 
     /// The shapes of `(| ...)`, after its `(`.
     fn alternatives(&mut self) -> Result<Pattern, String> {
-        self.at += 1;
-        let mut shapes = Vec::new();
-        loop {
-            self.skip_space();
-            if self.peek() == Some(')') {
-                self.at += 1;
-                break;
-            }
-            if self.peek().is_none() {
-                return Err("a shape has an unclosed '('".to_owned());
-            }
-            shapes.push(self.pattern()?);
-        }
+        let shapes = self.group()?;
         if shapes.is_empty() {
             return Err("a shape '(|' needs a shape to choose".to_owned());
         }
@@ -290,8 +286,9 @@ impl Parser {
     fn leaf(&mut self) -> Result<Pattern, String> {
         let capture = if self.peek() == Some('$') {
             self.at += 1;
+            let folded = self.peek() == Some('~');
             let unquote = self.peek() == Some('"');
-            if unquote {
+            if unquote || folded {
                 self.at += 1;
             }
             let name = self.take_while(|c| c.is_ascii_alphanumeric() || c == '_');
@@ -302,7 +299,7 @@ impl Parser {
             if self.peek() == Some(':') {
                 self.at += 1;
             }
-            Some(Capture { name, unquote })
+            Some(Capture { name, unquote, folded })
         } else {
             None
         };
@@ -489,10 +486,23 @@ fn plain(text: &str) -> String {
     unquoted.or_else(|| text.strip_prefix('$')).unwrap_or(text).to_owned()
 }
 
+/// The words of a name or string literal in one spelling: no verbatim `@`, no quotes, no `_` or
+/// `-`, lower case.
+fn fold(text: &str) -> String {
+    let text = text.strip_prefix('@').unwrap_or(text);
+    plain(text)
+        .chars()
+        .filter(|c| !matches!(c, '_' | '-' | '@'))
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 fn bind(capture: Option<&Capture>, node: &SyntaxNode, captures: &mut Captures) -> bool {
-    let Some(Capture { name, unquote }) = capture else { return true };
+    let Some(Capture { name, unquote, folded }) = capture else { return true };
     let mut text = spaced_text(node);
-    if *unquote {
+    if *folded {
+        text = fold(&text);
+    } else if *unquote {
         text = plain(&text);
     }
     match captures.iter().find(|(bound, _)| bound == name) {
@@ -683,6 +693,16 @@ mod tests {
         assert!(!holds("(case $x $x)", &pair(token("NAME", "a"), text())));
         let reference = node("expression", vec![token("LineStrRef", "$a")]);
         assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
+    }
+
+    #[test]
+    fn a_folded_capture_meets_the_same_words_in_another_spelling() {
+        let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, right]);
+        let text = |value: &str| token("STRING", value);
+        assert!(holds("(case $~x $~x)", &pair(token("NAME", "_Pass_Word"), text("\"pass-word\""))));
+        assert!(holds("(case $~x $~x)", &pair(token("NAME", "@Key"), text("@\"KEY\""))));
+        assert!(!holds("(case $~x $~x)", &pair(token("NAME", "Key"), text("\"keys\""))));
+        assert!(!holds("(case $x $x)", &pair(token("NAME", "Key"), text("\"key\""))));
     }
 
     #[test]

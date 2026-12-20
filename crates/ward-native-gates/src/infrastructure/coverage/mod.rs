@@ -60,6 +60,6 @@ mod tests {
         assert_eq!(read_report(&write("d.xml", cobertura)).map(|hits| hits.entries.len()), Ok(1));
         assert_eq!(read_report(&write("c.json", "{}")).unwrap_err(), "c.json is neither a JaCoCo XML report nor an lcov report");
         assert_eq!(read_report(&dir.join("gone")).unwrap_err(), "Cannot read gone");
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

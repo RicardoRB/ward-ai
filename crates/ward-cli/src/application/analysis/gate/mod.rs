@@ -86,7 +86,7 @@ impl QualityGate for AnalysisGate {
         };
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.runs(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
-        let typed = match self.toolkit.engine.phase("type facts", || self.type_facts(&project.root)) {
+        let typed = match self.toolkit.engine.phase("type facts", || self.type_facts(&project.root, &rules)) {
             Ok(typed) => typed,
             Err(problem) => return results::configuration_error(&self.name, &[problem]),
         };

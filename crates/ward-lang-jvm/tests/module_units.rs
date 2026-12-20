@@ -3,7 +3,9 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::module_order::{module_directive_order, module_import_order};
+use ward_lang_jvm::domain::checks::module_order::{
+    ModulePlacement, module_directive_order, module_import_order,
+};
 use ward_lang_jvm::domain::checks::support::FindBoxed;
 
 fn run(find: FindBoxed, source: &str) -> Vec<(usize, String)> {
@@ -49,17 +51,17 @@ fn a_repeated_block_is_reported_and_unlisted_kinds_are_ignored() {
 fn module_imports_follow_the_configured_side_and_sort_by_name() {
     let low = "import java.util.List;\nimport module java.base;\nclass A {}";
     assert_eq!(
-        run(module_import_order(true, false), low),
+        run(module_import_order(ModulePlacement::Top, false), low),
         [(2, "java.base".to_owned())]
     );
-    assert!(run(module_import_order(false, false), low).is_empty());
+    assert!(run(module_import_order(ModulePlacement::Bottom, false), low).is_empty());
     let unsorted = "import module b.x;\nimport module a.x;\nclass A {}";
-    assert_eq!(run(module_import_order(true, false), unsorted).len(), 1);
+    assert_eq!(run(module_import_order(ModulePlacement::Top, false), unsorted).len(), 1);
 }
 
 #[test]
 fn separation_between_module_and_other_imports_is_checked_when_asked() {
     let glued = "import module java.base;\nimport java.util.List;\nclass A {}";
-    assert_eq!(run(module_import_order(true, true), glued).len(), 1);
-    assert!(run(module_import_order(true, false), glued).is_empty());
+    assert_eq!(run(module_import_order(ModulePlacement::Top, true), glued).len(), 1);
+    assert!(run(module_import_order(ModulePlacement::Top, false), glued).is_empty());
 }

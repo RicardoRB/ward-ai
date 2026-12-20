@@ -14,9 +14,12 @@ use ward_lang_csharp::domain::types::CSharpTypeFacts;
 pub struct CSharpTypeFactsAdapters;
 
 impl TypeFactsAdapters for CSharpTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::CSharp]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         let settings = dotnet_project_settings(root);
-        log::debug!("event=csharp-types projects={}", settings.len());
         let key = format!("{settings:?}");
         vec![(AnalysisLanguage::CSharp, Arc::new(CachedTypeFacts::new(Arc::new(CSharpTypeFacts::with_settings(settings)), key)))]
     }

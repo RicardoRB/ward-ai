@@ -47,3 +47,73 @@ mod other_builds {
     #![cfg_attr(all(unix, not(loom)), expect(dead_code, reason = "used by other builds"))]
     fn helper() {}
 }
+
+fn open(path: &str) -> usize {
+    path.len()
+}
+
+fn copy(from: &str, to: &str) -> usize {
+    from.len() + to.len()
+}
+
+const FLAG: u8 = 1;
+
+static NAME: &str = "n";
+
+struct Hooks {
+    open: fn(&str) -> usize,
+    copy: fn(&str, &str) -> usize,
+    flag: u8,
+    name: &'static str,
+}
+
+pub fn hooks() -> Hooks {
+    Hooks { open, copy, flag: FLAG, name: NAME }
+}
+
+mod nested {
+    fn close(fd: u8) -> u8 {
+        fd
+    }
+
+    const LEVEL: u8 = 2;
+
+    pub struct Table {
+        pub close: fn(u8) -> u8,
+        pub level: u8,
+    }
+
+    pub fn table() -> Table {
+        let level = LEVEL;
+        Table { close, level }
+    }
+}
+
+enum Event {
+    Read { read: fn() -> u8 },
+}
+
+fn read() -> u8 {
+    0
+}
+
+pub fn event() -> Event {
+    Event::Read { read }
+}
+
+fn flush() {}
+
+struct Sink {
+    flush: fn(),
+}
+
+pub fn sink() -> impl Fn() -> Sink {
+    || {
+        fn seek() {}
+        struct Inner {
+            seek: fn(),
+        }
+        let _ = Inner { seek };
+        Sink { flush }
+    }
+}

@@ -78,7 +78,9 @@ mod tests {
     #[test]
     fn reports_are_summed_over_modules_and_each_problem_is_named() {
         let root = std::env::temp_dir().join(format!("ward-android-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         assert!(std::fs::create_dir_all(&root).is_ok());
         assert!(read(&root).unwrap_err().starts_with("No JaCoCo XML report was found under build/reports."));
         for module in ["app", "lib"] {
@@ -89,6 +91,6 @@ mod tests {
         assert_eq!(read(&root), Ok(LineCoverage { covered: 8, executable: 20 }));
         assert!(std::fs::write(root.join("app/build/reports/coverage/test/debug/report.xml"), "<report><a></report>").is_ok());
         assert_eq!(read(&root).unwrap_err(), "report.xml cannot be parsed as a JaCoCo report.");
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 }

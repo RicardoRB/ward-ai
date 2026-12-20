@@ -137,7 +137,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
+  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
 ]
 certainty = "low"
 message = "the closure always returns Some, so nothing is filtered; call map"
@@ -154,7 +154,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
+  "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
 ]
 certainty = "low"
 message = "the closure always returns Some, so it finds the first element; call next after map"

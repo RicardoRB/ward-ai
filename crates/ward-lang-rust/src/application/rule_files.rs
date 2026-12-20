@@ -13,6 +13,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/clippy-standard.toml", include_str!("../../resources/rules/rust/clippy-standard.toml")),
     ("rules/rust/clippy-strict.toml", include_str!("../../resources/rules/rust/clippy-strict.toml")),
     ("rules/rust/clippy-type-shapes.toml", include_str!("../../resources/rules/rust/clippy-type-shapes.toml")),
+    ("rules/rust/duplication-rust.toml", include_str!("../../resources/rules/rust/duplication-rust.toml")),
     ("rules/rust/rust-bugs.toml", include_str!("../../resources/rules/rust/rust-bugs.toml")),
     ("rules/rust/rust-comment-shapes.toml", include_str!("../../resources/rules/rust/rust-comment-shapes.toml")),
     ("rules/rust/rust-facts-681.toml", include_str!("../../resources/rules/rust/rust-facts-681.toml")),
@@ -23,6 +24,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-facts-w1248-7.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-7.toml")),
     ("rules/rust/rust-facts-w1248-8.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-8.toml")),
     ("rules/rust/rust-facts-w1248-9.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-9.toml")),
+    ("rules/rust/rust-flag-parameter.toml", include_str!("../../resources/rules/rust/rust-flag-parameter.toml")),
     ("rules/rust/rust-idioms-strict.toml", include_str!("../../resources/rules/rust/rust-idioms-strict.toml")),
     ("rules/rust/rust-idioms.toml", include_str!("../../resources/rules/rust/rust-idioms.toml")),
     ("rules/rust/rust-item-shapes.toml", include_str!("../../resources/rules/rust/rust-item-shapes.toml")),
@@ -55,6 +57,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-shapes-paths.toml", include_str!("../../resources/rules/rust/rust-shapes-paths.toml")),
     ("rules/rust/rust-shapes-signatures.toml", include_str!("../../resources/rules/rust/rust-shapes-signatures.toml")),
     ("rules/rust/rust-shapes-structure.toml", include_str!("../../resources/rules/rust/rust-shapes-structure.toml")),
+    ("rules/rust/rust-sizes.toml", include_str!("../../resources/rules/rust/rust-sizes.toml")),
     ("rules/rust/rustc.toml", include_str!("../../resources/rules/rust/rustc.toml")),
     ("rules/rust/security.toml", include_str!("../../resources/rules/rust/security.toml")),
 ];

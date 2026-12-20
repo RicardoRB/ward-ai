@@ -1,5 +1,6 @@
 //! The factories of the flow checks.
 
+use super::message_only;
 use crate::domain::checks::flow::{
     ArrayCallbackOptions, BiomeUnreachableSuperCheck, GetterReturnCheck,
     NodeArrayCallbackReturnCheck, NodeConstructorSuperCheck, NodeThisBeforeSuperCheck,
@@ -8,15 +9,7 @@ use crate::domain::checks::flow::{
 use crate::domain::flow::SafeMode;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::JavaRegex;
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?))))
-    })
-}
 
 fn getter_return(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(GetterReturnCheck::new(

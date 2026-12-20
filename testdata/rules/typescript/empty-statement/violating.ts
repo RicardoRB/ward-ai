@@ -6,3 +6,5 @@ function stray(): void {
   ;
   run();
 }
+declare module 'x';;
+class Stray { x = 1;; }

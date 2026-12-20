@@ -100,7 +100,9 @@ impl BodyLowering {
     pub(super) fn yield_statement(&mut self, node: &SyntaxNode) {
         self.flow.add(node.clone(), may_throw(node));
         // A yield outside a switch has no block to jump to; the flow just ends there.
-        let _ = self.flow.jumps().yield_to();
+        if let Err(error) = self.flow.jumps().yield_to() {
+            log::debug!("event=yield_without_switch error={error}");
+        }
     }
 
     pub(super) fn plain_statement(&mut self, node: &SyntaxNode) {

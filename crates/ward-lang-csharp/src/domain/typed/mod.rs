@@ -129,7 +129,7 @@ pub(crate) use serialization::serializable_interface_without_attribute;
 pub(crate) use token_order::cancellation_token_not_last;
 pub(crate) use suppress_message::invalid_global_suppression;
 pub(crate) use tuple_names::{deconstructed, explicit_name};
-pub(crate) use unused_field::{count, mentions, private_field_never_used};
+pub(crate) use unused_field::{Uses, classes_and_structs, private_field_never_used};
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -157,11 +157,15 @@ impl RuleCheck for Typed {
     }
 
     fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let mut spans = (self.find)(root, types);
-        spans.sort_by_key(|span| (span.start_line(), span.start_column()));
-        spans.dedup();
-        spans.into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+        in_source_order((self.find)(root, types), &self.message)
     }
+}
+
+/// The matches at `spans`, in source order and each place once.
+fn in_source_order(mut spans: Vec<Span>, message: &str) -> Vec<RuleMatch> {
+    spans.sort_by_key(|span| (span.start_line(), span.start_column()));
+    spans.dedup();
+    spans.into_iter().map(|span| RuleMatch::at(span, message.to_owned())).collect()
 }
 
 /// What a typed rule reads: the node kinds whose facts it asks for, the facts, and its finder.

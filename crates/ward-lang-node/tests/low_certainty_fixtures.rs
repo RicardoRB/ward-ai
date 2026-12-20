@@ -15,6 +15,7 @@ use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::NODE_RULE_FILES;
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::infrastructure::fragment::parse_fragment;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 
@@ -51,7 +52,7 @@ fn rules() -> Vec<RuleDefinition> {
 }
 
 fn engine() -> RuleEngine {
-    let registry = CheckRegistry::new(node_providers()).expect("registry");
+    let registry = CheckRegistry::new(node_providers(parse_fragment)).expect("registry");
     let modifiers = Modifiers { typescript: modifier_table("typescript.toml"), javascript: modifier_table("javascript.toml") };
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(modifiers));
     RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(matcher))))

@@ -137,7 +137,9 @@ mod tests {
     #[test]
     fn reads_the_checkout_license_file_of_a_package() {
         let root = std::env::temp_dir().join(format!("ward-swift-license-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         for (name, file) in [("Alpha", Some(MIT)), ("beta", Some("unknown text")), ("gamma", None)] {
             let dir = root.join(".build/checkouts").join(name);
             fs::create_dir_all(&dir).unwrap();
@@ -152,7 +154,7 @@ mod tests {
         assert_eq!(look("github.com/x/beta").reason, Some(Reason::Unrecognized));
         assert_eq!(look("github.com/x/gamma").reason, Some(Reason::NoLicenseDeclared));
         assert_eq!(look("github.com/x/delta").reason, Some(Reason::NotInstalled));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
         assert!(BundledLicenseTexts.ids().len() > 3);
     }
 }

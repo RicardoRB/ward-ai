@@ -45,6 +45,7 @@ pub const PYTHON_RULE_FILES: &[(&str, &str)] = &[
     ("rules/python/python-patterns.toml", include_str!("../../resources/rules/python/python-patterns.toml")),
     ("rules/python/python-shapes-b12.toml", include_str!("../../resources/rules/python/python-shapes-b12.toml")),
     ("rules/python/python-shapes.toml", include_str!("../../resources/rules/python/python-shapes.toml")),
+    ("rules/python/python-smells.toml", include_str!("../../resources/rules/python/python-smells.toml")),
     ("rules/python/python-source-b12.toml", include_str!("../../resources/rules/python/python-source-b12.toml")),
     ("rules/python/python-statements.toml", include_str!("../../resources/rules/python/python-statements.toml")),
     ("rules/python/python-structure.toml", include_str!("../../resources/rules/python/python-structure.toml")),

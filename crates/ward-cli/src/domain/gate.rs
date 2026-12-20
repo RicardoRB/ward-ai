@@ -368,7 +368,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
             assumptions: Vec::new(),
         };
         let failed = GateResult { findings: GateFindings::of(vec![note.clone()]), ..GateResult::new("g", GateStatus::Failed) };

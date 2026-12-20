@@ -25,6 +25,7 @@ pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 use read::Declared;
 use resolve::Index;
+pub use resolve::IndexCounts;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
@@ -90,6 +91,15 @@ impl CSharpTypeFacts {
     }
 }
 
+impl CSharpTypeFacts {
+    /// What the facts hold once they know the project: none before. References are resolved a file
+    /// at a time when its facts are asked for, so they are not counted here.
+    #[must_use]
+    pub fn holds(&self) -> Option<IndexCounts> {
+        self.project.as_ref().map(|project| project.index.counts())
+    }
+}
+
 impl Project {
     fn table(&self, unit: &SourceUnit) -> Option<Table> {
         let path = unit.path();
@@ -132,7 +142,18 @@ impl TypeFacts for CSharpTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        Some(Arc::new(Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone())))
+        let known = Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone());
+        let held = known.holds().unwrap_or_default();
+        log::debug!(
+            "event=csharp-types projects={} files={} types={} library_types={} parts={} unresolved_bases={}",
+            known.settings.len(),
+            held.files,
+            held.types,
+            held.library_types,
+            held.parts,
+            held.unresolved_bases
+        );
+        Some(Arc::new(known))
     }
 
     fn project_digest(&self) -> String {

@@ -2,18 +2,13 @@
 
 use super::builder::Builder;
 use super::source::Source;
+use super::super::options::{LINE_WIDTH, INDENT_WIDTH, MAX_BLANK_LINES, declared, one_final_newline, print_style};
 use ward_analysis_api::domain::format::{
-    FormatOption, FormatOptionType, FormatOptions, FormatResult, SourceFormatter,
+    FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_engine::domain::format::{DocPrinter, EndOfLine, IndentStyle, PrintStyle};
+use ward_analysis_engine::domain::format::DocPrinter;
 
-const LINE_WIDTH: &str = "line-width";
-const INDENT_STYLE: &str = "indent-style";
-const INDENT_WIDTH: &str = "indent-width";
-const MAX_BLANK_LINES: &str = "max-blank-lines";
-const SPACE: &str = "space";
-const TAB: &str = "tab";
 const DEFAULT_LINE_WIDTH: i32 = 100;
 const DEFAULT_INDENT_WIDTH: i32 = 4;
 const DEFAULT_MAX_BLANK_LINES: i32 = 1;
@@ -30,24 +25,11 @@ impl SourceFormatter for SwiftFormatter {
     }
 
     fn options(&self) -> Vec<FormatOption> {
-        let integer = |key: &str, default: i32| {
-            FormatOption::new(key, FormatOptionType::Integer, default.to_string(), Vec::new())
-        };
-        let style = FormatOption::new(
-            INDENT_STYLE,
-            FormatOptionType::Text,
-            SPACE,
-            vec![SPACE.to_owned(), TAB.to_owned()],
-        );
-        [
-            integer(LINE_WIDTH, DEFAULT_LINE_WIDTH),
-            style,
-            integer(INDENT_WIDTH, DEFAULT_INDENT_WIDTH),
-            integer(MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES),
-        ]
-        .into_iter()
-        .filter_map(Result::ok)
-        .collect()
+        declared(&[
+            (LINE_WIDTH, DEFAULT_LINE_WIDTH),
+            (INDENT_WIDTH, DEFAULT_INDENT_WIDTH),
+            (MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES),
+        ])
     }
 
     fn format(&self, source: &str, options: &FormatOptions) -> FormatResult {
@@ -72,21 +54,7 @@ fn layout(source: &str, options: &FormatOptions) -> String {
     let src = Source::new(source);
     let max_blank = integer(MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES);
     let document = Builder::new(&src, usize::try_from(max_blank).unwrap_or(0)).build();
-    let style = PrintStyle {
-        line_width: integer(LINE_WIDTH, DEFAULT_LINE_WIDTH),
-        indent_style: if options.get(INDENT_STYLE).is_ok_and(|s| s == TAB) {
-            IndentStyle::Tab
-        } else {
-            IndentStyle::Space
-        },
-        indent_width: integer(INDENT_WIDTH, DEFAULT_INDENT_WIDTH),
-        end_of_line: EndOfLine::Lf,
-    };
+    let style = print_style(options, DEFAULT_LINE_WIDTH, DEFAULT_INDENT_WIDTH);
     let printed = DocPrinter::new(style).print(&document);
-    let body = printed.trim_end_matches('\n');
-    if body.is_empty() {
-        String::new()
-    } else {
-        format!("{body}\n")
-    }
+    one_final_newline(&printed)
 }

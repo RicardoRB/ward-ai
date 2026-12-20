@@ -17,7 +17,7 @@ const OUTPUT_TAIL_LINES: usize = 200;
 pub fn render(report: &CheckReport, strict: bool, fail_fast: bool, threshold: SeverityThreshold, learning: Option<(&LearningOutcome, u32)>) -> String {
     let mut bytes = Vec::new();
     // Writing to a vector fails only when serialization does, which these values never do.
-    let _ = write(&mut bytes, report, (strict, fail_fast, threshold), learning);
+    write(&mut bytes, report, (strict, fail_fast, threshold), learning).ok();
     String::from_utf8(bytes).unwrap_or_default()
 }
 
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn the_findings_the_project_suppressed_are_listed_apart_with_their_reason() {
-        let finding = Finding { tool: "ward".to_owned(), rule_id: "ward:javascript/no-eval".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some("src/a.js".to_owned()), line: Some(3), column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High };
+        let finding = Finding { tool: "ward".to_owned(), rule_id: "ward:javascript/no-eval".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some("src/a.js".to_owned()), line: Some(3), column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High, test_code: false };
         let suppressed = vec![SuppressedFinding { finding: finding.clone(), by: "eslint-disable-next-line".to_owned(), reason: Some("reviewed".to_owned()) }, SuppressedFinding { finding, by: "eslint-disable-line".to_owned(), reason: None }];
         let result = GateResult { suppressed, ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
@@ -320,9 +320,16 @@ mod tests {
 
     #[test]
     fn every_finding_has_a_scope() {
-        let at = |file: &str| Finding { tool: "ward".to_owned(), rule_id: "ward:x/y".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some(file.to_owned()), line: None, column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High };
+        let at = |file: &str| Finding { tool: "ward".to_owned(), rule_id: "ward:x/y".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some(file.to_owned()), line: None, column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High, test_code: false };
         assert!(finding_json(&at("src/a.js")).to_string().ends_with("\"scope\":\"production\"}"));
         assert!(finding_json(&at("tests/a.test.js")).to_string().ends_with("\"scope\":\"test\"}"));
+    }
+
+    #[test]
+    fn a_finding_marked_as_test_code_has_the_test_scope_on_a_production_path() {
+        let marked = Finding { test_code: true, ..finding_of("src/lib.rs") };
+        assert!(finding_json(&marked).to_string().ends_with("\"scope\":\"test\"}"));
+        assert!(finding_json(&finding_of("src/lib.rs")).to_string().ends_with("\"scope\":\"production\"}"));
     }
 
     #[test]
@@ -354,7 +361,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         };
         let flow = Finding {
@@ -422,7 +429,7 @@ mod tests {
             column: Some(1),
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }

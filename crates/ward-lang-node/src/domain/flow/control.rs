@@ -4,7 +4,8 @@
 use super::lowering::{Failure, Lowered, Lowering};
 use super::syntax::may_throw;
 use crate::domain::syntax::{all_of, first_of, parts, text};
-use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowEdgeKind, SyntaxNode};
+use ward_analysis_engine::domain::flow::branches::{BranchLowering, LoopBlocks, LoopLowering, loop_body, stepped_loop};
 
 impl Lowering {
     pub(super) fn if_statement(&mut self, inner: &[&SyntaxNode]) -> Lowered {
@@ -152,14 +153,18 @@ impl Lowering {
                 .edge(header_block, body_block, FlowEdgeKind::Normal),
             Some(condition) => self.condition(condition, body_block, after),
         }
-        self.loop_body(label, body, body_block, after, step)?;
-        self.flow.move_to(step);
-        if let Some(update) = clauses[2].last() {
-            self.step(update, may_throw(update));
-        }
-        self.flow.edge(step, header_block, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-        Ok(())
+        let blocks = LoopBlocks {
+            body: body_block,
+            after,
+            continue_to: step,
+        };
+        stepped_loop(
+            self,
+            label,
+            body,
+            blocks,
+            (header_block, clauses[2].last().copied()),
+        )
     }
 
     fn loop_body(
@@ -170,15 +175,12 @@ impl Lowering {
         after: usize,
         continue_block: usize,
     ) -> Lowered {
-        self.flow.jumps().push_loop(label, after, continue_block);
-        self.flow.move_to(body_block);
-        let lowered = self.statement(body, None);
-        self.flow.jumps().pop_frame();
-        lowered?;
-        self.flow
-            .edge(self.flow.current(), continue_block, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-        Ok(())
+        let blocks = LoopBlocks {
+            body: body_block,
+            after,
+            continue_to: continue_block,
+        };
+        loop_body(self, label, body, blocks)
     }
 
     pub(super) fn labelled(&mut self, node: &SyntaxNode) -> Lowered {
@@ -312,4 +314,20 @@ fn clauses_of(case_block: &SyntaxNode) -> Vec<&SyntaxNode> {
 fn catch_parameter(catch_clause: &SyntaxNode) -> Option<&SyntaxNode> {
     let inner = parts(catch_clause);
     first_of(&inner, "identifier").or_else(|| first_of(&inner, "assignable"))
+}
+
+impl LoopLowering for Lowering {
+    type Failure = Failure;
+
+    fn flow(&mut self) -> &mut ControlFlowBuilder {
+        &mut self.flow
+    }
+
+    fn lower_body(&mut self, body: &SyntaxNode) -> Lowered {
+        self.statement(body, None)
+    }
+
+    fn lower_update(&mut self, update: &SyntaxNode) {
+        self.step(update, may_throw(update));
+    }
 }

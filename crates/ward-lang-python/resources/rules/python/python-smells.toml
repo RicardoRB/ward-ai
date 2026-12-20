@@ -1,0 +1,35 @@
+[[rules]]
+id = "ward:python/swallowed-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "python-swallowed-exception"
+message = "the handler drops the error and {value}; log it, re-raise it or use it"
+'''
+
+[[rules]]
+id = "ward:python/empty-if-block"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-empty-if-block"
+message = "this if or elif branch has no statement but pass or ...; remove it or write the code"
+'''
+
+[[rules]]
+id = "ward:python/empty-else-block"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-empty-else-block"
+message = "this else branch has no statement but pass or ...; remove it"
+'''

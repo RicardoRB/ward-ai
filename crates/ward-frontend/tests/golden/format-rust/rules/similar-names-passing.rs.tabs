@@ -22,3 +22,10 @@ fn totals(left: u32, right: u32) -> u32 {
 	let _unusad = 17;
 	lhs + rhs + tx + rx + get + set + abc + abd + first_x + first_y + item + iter + name + rename + names
 }
+#[cfg(test)]
+mod checks {
+	fn compares(orange: u32) -> u32 {
+		let ornange = orange + 1;
+		ornange + orange
+	}
+}

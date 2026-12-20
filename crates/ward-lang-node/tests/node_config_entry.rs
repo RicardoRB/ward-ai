@@ -1,11 +1,10 @@
 //! A tool config file that only a script, a gate command or its tool's convention names.
 
+mod project_support;
+
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectFiles;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::project::unused_exports::UnusedExportCheck;
 use ward_lang_node::domain::checks::project::unused_files::UnusedFileCheck;
 
@@ -16,28 +15,18 @@ const LISTED: &str = r#"{"name":"app","devDependencies":{"dependency-cruiser":"^
 const UNLISTED: &str = r#"{"name":"app"}"#;
 
 fn trees() -> BTreeMap<String, SyntaxNode> {
-    [("src/index.ts", "export const a = 1;"), (CONFIG, "export default {};")]
-        .iter()
-        .map(|(path, text)| {
-            let unit = SourceUnit::new(*path, AnalysisLanguage::TypeScript, *text).expect("unit");
-            ((*path).to_owned(), TypeScriptFrontend.parse(&unit).tree)
-        })
-        .collect()
-}
-
-fn files(manifests: &[(&str, &str)]) -> ProjectFiles {
-    ProjectFiles::new(manifests.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect())
+    project_support::trees(&[("src/index.ts", "export const a = 1;"), (CONFIG, "export default {};")])
 }
 
 fn unused_files(manifests: &[(&str, &str)]) -> Vec<String> {
     let check = UnusedFileCheck::new("unused".to_owned());
-    check.project_with_files(&trees(), &files(manifests)).into_iter().map(|m| m.path).collect()
+    check.project_with_files(&trees(), &project_support::files(manifests)).into_iter().map(|m| m.path).collect()
 }
 
 fn unused_exports(manifests: &[(&str, &str)]) -> Vec<String> {
     let check = UnusedExportCheck::new("unused {value}".to_owned(), false);
     check
-        .project_with_files(&trees(), &files(manifests))
+        .project_with_files(&trees(), &project_support::files(manifests))
         .into_iter()
         .map(|m| m.path)
         .filter(|path| path == CONFIG)

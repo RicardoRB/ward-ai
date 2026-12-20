@@ -19,6 +19,20 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 /// The body key that leaves out files whose leading comments declare them generated.
 const SKIP_GENERATED: &str = "skip-generated";
 
+/// The body key that sets what the rule does with a match in test code: `skip` drops it, `keep`
+/// (the default) reports it, labelled as test scope. The language's own `is_test_code` decides
+/// what test code is, so every rule of a language shares one definition (#1349).
+const TEST_CODE: &str = "test-code";
+
+/// Reads the `test-code` key of `body` and removes it; whether matches in test code are dropped.
+fn skips_test_code(body: &mut RuleBody) -> Result<bool, RuleConfigurationError> {
+    match body.take_string(TEST_CODE).as_deref() {
+        None | Some("keep") => Ok(false),
+        Some("skip") => Ok(true),
+        Some(other) => Err(RuleConfigurationError::new(format!("{TEST_CODE} must be keep or skip, not '{other}'"))),
+    }
+}
+
 /// Compiles rules whose body is `check = "<name>"` and that check's parameters. The body format is
 /// owned here, so the engine never reads it.
 pub struct DeclarativeRuleMatcher {
@@ -55,6 +69,7 @@ impl DeclarativeRuleMatcher {
     fn declarative(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
         let mut body = RuleBody::parse(definition.body())?;
         body.take_flag(SKIP_GENERATED);
+        skips_test_code(&mut body)?;
         let name = body.required("check").map_err(|e| e.for_check(""))?;
         if name == FORBIDDEN_NODE {
             let table = self.table_of(definition);
@@ -90,10 +105,12 @@ impl RuleMatcher for DeclarativeRuleMatcher {
             .map_err(|error| AnalysisFailed::new(error.to_string()))?;
         let skip_generated = RuleBody::parse(definition.body())
             .is_ok_and(|mut body| body.take_flag(SKIP_GENERATED));
+        let skip_test_code = RuleBody::parse(definition.body()).is_ok_and(|mut body| skips_test_code(&mut body).unwrap_or(false));
         Ok(Box::new(CheckedRule {
             definition: definition.clone(),
             check,
             skip_generated,
+            skip_test_code,
         }))
     }
 }
@@ -103,6 +120,7 @@ struct CheckedRule {
     definition: RuleDefinition,
     check: BuiltCheck,
     skip_generated: bool,
+    skip_test_code: bool,
 }
 
 impl CheckedRule {
@@ -127,6 +145,10 @@ impl CompiledRule for CheckedRule {
             BuiltCheck::Unit(check) => check.matches(root, unit),
             BuiltCheck::Project(_) => Vec::new(),
         })
+    }
+
+    fn skips_test_code(&self) -> bool {
+        self.skip_test_code
     }
 
     fn needs(&self) -> FactNeed {

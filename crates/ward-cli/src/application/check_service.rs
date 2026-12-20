@@ -341,7 +341,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
             assumptions: Vec::new(),
         };
         let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };

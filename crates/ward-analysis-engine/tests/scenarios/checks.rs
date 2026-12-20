@@ -9,6 +9,8 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::RuleMatcher;
+use ward_analysis_engine::domain::rule::RuleRunResult;
 
 /// Lays tokens out on lines, one space apart, with offsets that grow through the file.
 struct Layout {
@@ -102,15 +104,19 @@ impl ModifierTables for Tables {
     }
 }
 
-fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+fn run_forbidden(path: &str, kinds: &[&str], extra: &str) -> RuleRunResult {
     let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
     let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
     let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
-    let result = RuleEngine::new(Arc::new(matcher)).run(
+    RuleEngine::new(Arc::new(matcher)).run(
         &[unit(path, Java, "x")],
         &[support],
         &[forbidden("ward:java/x", Java, kinds, extra)],
-    );
+    )
+}
+
+fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+    let result = run_forbidden(path, kinds, extra);
     assert!(
         result.execution_errors().is_empty(),
         "{:?}",
@@ -378,6 +384,25 @@ fn a_report_shape_moves_the_finding_to_the_first_node_below_that_has_it() {
 }
 
 #[test]
+fn report_from_parent_searches_the_parent_of_the_matched_node_for_the_report_shape() {
+    let at = |from: &str, shape: &str| {
+        hits(&["call"], &format!("report-from = \"{from}\"\nreport-shape = [\"{shape}\"]\n"))
+    };
+    // The call holds no `if`; its parent, the block, does, before the call in document order.
+    assert_eq!(at("node", "(ifStatement ..)"), [(4, 1)]);
+    assert_eq!(at("parent", "(ifStatement ..)"), [(3, 1)], "the finding stands at the sibling of the call");
+    assert_eq!(at("parent", "(zzz ..)"), [(4, 1)], "a parent without the shape keeps the matched node");
+}
+
+#[test]
+fn a_report_from_other_than_node_or_parent_is_refused() {
+    let rule = forbidden("ward:java/x", Java, &["call"], "report-from = \"sibling\"\n");
+    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
+    let error = matcher.compile(&rule).err().expect("refused");
+    assert!(error.to_string().contains("report-from must be node or parent"), "{error}");
+}
+
+#[test]
 fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
     // The call starts with the word `x.y`; the scope (the method) has a node with the same words.
@@ -405,15 +430,7 @@ fn scope_shapes_apply_only_to_the_kinds_named_by_scope_shape_for() {
 }
 
 fn messages(kinds: &[&str], extra: &str) -> Vec<String> {
-    let path = "A.java";
-    let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
-    let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
-    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
-    let result = RuleEngine::new(Arc::new(matcher)).run(
-        &[unit(path, Java, "x")],
-        &[support],
-        &[forbidden("ward:java/x", Java, kinds, extra)],
-    );
+    let result = run_forbidden("A.java", kinds, extra);
     result
         .findings()
         .iter()
