@@ -1,7 +1,7 @@
 # Security rules for Rust, written for Ward from the std::process, std::fs, std::env and std::path documentation, the
 # documentation of the rusqlite, postgres, sqlx, reqwest, native-tls and rustls crates, and the MITRE CWE entries named
 # in the catalog rows. The injection rules follow the taint specifications taint/rust/ward-<weakness>.toml and
-# taint/rust/sources.toml within one body and through the functions of one file.
+# taint/rust/sources.toml and taint/rust/ward-process-input.toml within one body and through the functions of one file.
 
 [[rules]]
 id = "ward:rust/command-injection"
@@ -14,7 +14,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-command-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-command-injection.toml"]
 message = "untrusted data from {source} reaches {sink}, which decides the program or the arguments of a process; run a fixed program and check the value against a list"
 '''
 
@@ -29,7 +29,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-sql-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-sql-injection.toml"]
 message = "untrusted data from {source} is part of the SQL text that {sink} runs, for instance built with format!; bind it as a parameter instead"
 '''
 
@@ -44,7 +44,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-path-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input-assumed.toml", "taint/rust/ward-path-injection.toml"]
 message = "untrusted data from {source} is part of the file path that {sink} opens; keep the last path component only and join it to a fixed directory"
 '''
 
@@ -94,7 +94,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-regex-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-regex-injection.toml"]
 message = "untrusted data from {source} is part of the pattern that {sink} compiles, so the sender chooses what it matches and how large it grows; escape the text with regex::escape"
 '''
 
@@ -109,7 +109,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-ssrf.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-ssrf.toml"]
 message = "untrusted data from {source} is the URL that {sink} requests, so the sender picks the server the program calls, including internal ones; check the host against a list"
 '''
 
@@ -124,6 +124,6 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-redirect.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-redirect.toml"]
 message = "untrusted data from {source} is the target that {sink} sends the browser to, so a link can lead visitors to any site; redirect only to paths of this site or to a list of hosts"
 '''

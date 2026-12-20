@@ -190,7 +190,22 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
         }
         used
     });
-    (!used && !hidden.contains(spelled)).then(|| name.syntax().text_range())
+    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definition, spelled)).then(|| name.syntax().text_range())
+}
+
+/// Whether a struct literal anywhere names the item as a field shorthand (`Hooks { open }`). The
+/// analyzer reads that name as the field only and reports no use of the function, constant or
+/// static that gives the field its value, so the files that spell the name are read for it.
+fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definition: &Definition<'_>, name: &str) -> bool {
+    hidden.context.surfaces.spelling(name).any(|path| {
+        let Some(editioned) = hidden.context.files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return false };
+        let tree = sema.parse(editioned);
+        tree.syntax().descendants().filter_map(ast::RecordExprField::cast).filter(|field| field.colon_token().is_none()).any(|field| {
+            let Some(ast::Expr::PathExpr(expr)) = field.expr() else { return false };
+            let Some(path) = expr.path().filter(|path| path.qualifier().is_none() && path.segment().and_then(|s| s.name_ref()).is_some_and(|n| n.text() == name)) else { return false };
+            matches!(sema.resolve_path(&path), Some(PathResolution::Def(def)) if Definition::from(def) == *definition)
+        })
+    })
 }
 
 fn restricted(visibility: Option<ast::Visibility>) -> bool {

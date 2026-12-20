@@ -160,7 +160,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-ldap-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-ldap-injection.toml"]
 message = "untrusted data from {source} is part of the filter that {sink} sends, so the sender rewrites the query; escape the value for an LDAP filter, or check it against a list, before it enters the filter"
 '''
 
@@ -175,7 +175,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-xpath-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-xpath-injection.toml"]
 message = "untrusted data from {source} is part of the expression that {sink} evaluates, so the sender changes which nodes it selects; build the expression from fixed text and check the value against a list"
 '''
 
@@ -190,7 +190,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-environment-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-environment-injection.toml"]
 message = "untrusted data from {source} names or fills an environment variable that {sink} sets, so the sender changes how this program and its children behave; set only variables the program names itself"
 '''
 
@@ -205,7 +205,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-code-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-code-injection.toml"]
 message = "untrusted data from {source} is the script that {sink} runs, so the sender runs code of their choice; run only scripts the program ships"
 '''
 
@@ -220,6 +220,6 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-expression-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-expression-injection.toml"]
 message = "untrusted data from {source} is the expression that {sink} evaluates, so the sender computes what the engine can reach; pass values as variables of the scope and keep the expression fixed"
 '''
