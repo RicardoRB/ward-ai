@@ -96,6 +96,14 @@ fn a_syntax_error_is_reported() {
 }
 
 #[test]
+fn a_syntax_error_is_reported_at_the_token_the_parser_could_not_accept() {
+    let text = "public class C {\n    int a;\n    42;\n}\n";
+    let unit = SourceUnit::new("a.cs", AnalysisLanguage::CSharp, text).expect("unit");
+    let failed = CSharpApiSurfaceReader.read(&[unit], &CSharpFrontend, &|_| false).expect_err("syntax error");
+    assert!(failed.message.starts_with("syntax error at line 3"), "{}", failed.message);
+}
+
+#[test]
 fn the_reader_reads_csharp() {
     assert_eq!(CSharpApiSurfaceReader.language(), AnalysisLanguage::CSharp);
 }
