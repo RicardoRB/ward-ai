@@ -10,7 +10,7 @@ ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 734 | not run (need type facts) 0 | findings 5499
+rules 734 | not run (need type facts) 0 | findings 5484
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -230,7 +230,7 @@ ward:rust/iter-cloned-collect | findings 0
 ward:rust/iter-count | findings 7
 ward:rust/iter-filter-is-ok | findings 0
 ward:rust/iter-filter-is-some | findings 0
-ward:rust/iter-kv-map | findings 10
+ward:rust/iter-kv-map | findings 0
 ward:rust/iter-next-loop | findings 0
 ward:rust/iter-next-slice | findings 0
 ward:rust/iter-not-returning-iterator | findings 0
@@ -466,7 +466,7 @@ ward:rust/partialeq-ne-impl | findings 0
 ward:rust/partialeq-to-none | findings 0
 ward:rust/path-buf-push-overwrite | findings 0
 ward:rust/path-ends-with-ext | findings 0
-ward:rust/path-injection | findings 5
+ward:rust/path-injection | findings 0
 ward:rust/path-statements | findings 0
 ward:rust/permissions-set-readonly-false | findings 0
 ward:rust/permissive-cors | findings 0

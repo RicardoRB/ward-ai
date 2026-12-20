@@ -392,9 +392,6 @@ ward:rust/panic | tokio/tokio/src/runtime/time_alt/timer.rs:37 | tp | panic! whe
 ward:rust/panic | tokio/tokio/src/runtime/time_alt/timer.rs:65 | tp | panic! when the rt feature is off in the no-runtime branch of the wheel access; a panic! call
 ward:rust/panic | tokio/tokio/src/signal/windows/stub.rs:8 | tp | bare panic!() in the non-windows stub that only exists so rustdoc links resolve; still a panic! call the rule reports
 ward:rust/panic | tokio/tokio/src/sync/broadcast.rs:1625 | tp | panic! on an impossible Empty broadcast state; a panic! call
-ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:609 | tp | GIT_CONFIG_GLOBAL read from the environment becomes the path given to File::open, the env-to-open flow the rule's source list names; the invoking user owns that variable, so the risk is low but the flow is real
-ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:622 | tp | GIT_CONFIG_SYSTEM from the environment (or a fixed fallback) is opened as a file, an env-to-File::open flow the rule names; invoker-controlled, low risk
-ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:644 | tp | XDG_CONFIG_HOME from the environment joined with git/config is opened, an env-to-File::open flow the rule names; invoker-controlled, low risk
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:16 | tp | eprintln! of the error in an example binary's main; the rule reports eprintln! wherever it appears
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:51 | tp | eprintln! of an error in the simplegrep example; reported like any eprintln!
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:64 | tp | eprintln! of a per-file search error in the simplegrep example; reported like any eprintln!
@@ -759,8 +756,6 @@ ward:rust/missing-docs | zoxide/src/util.rs:19 | tp | `pub const DAY` has no doc
 ward:rust/missing-docs | zoxide/src/util.rs:250 | tp | `pub fn current_dir` has no doc comment
 ward:rust/option-option | fd/src/cli.rs:698 | tp | field typed Option<Option<StripCwdWhen>> (doubt: clap derive's way of an optional-value flag)
 ward:rust/option-option | fd/src/cli.rs:710 | tp | field typed Option<Option<Shell>> (doubt: clap derive's optional-value flag form)
-ward:rust/path-injection | zoxide/src/import/z_lua.rs:18 | tp | path from the _ZL_DATA environment variable via data_path reaches File::open, the flow the rule names; invoker-owned variable, so no privilege boundary is crossed
-ward:rust/path-injection | zoxide/src/import/zsh_z.rs:17 | tp | path from ZSHZ_DATA/_Z_DATA via data_path reaches File::open, the flow the rule names; invoker-owned variable, so no privilege boundary is crossed
 ward:rust/print-stderr | fd/src/main.rs:77 | tp | eprintln! of the fd error in main; the code comment says it is deliberate but the rule still reports eprintln!
 ward:rust/ref-patterns | fd/src/main.rs:477 | tp | if let Some(ref t) on a field; if let Some(t) = &opts.changed_before does the same
 ward:rust/too-many-lines | fd/src/main.rs:252 | tp | construct_config body is about 102 lines, just over the limit
@@ -967,16 +962,6 @@ ward:rust/io-other-error | ripgrep/crates/searcher/src/sink.rs:44 | tp | `io::Er
 ward:rust/ip-constant | tokio/tokio-util/src/udp/frame.rs:188 | tp | `Ipv4Addr::new(0, 0, 0, 0)` is Ipv4Addr::UNSPECIFIED
 ward:rust/ip-constant | tokio/tokio/tests/net_lookup_host.rs:45 | tp | `Ipv4Addr::new(127, 0, 0, 1)` is Ipv4Addr::LOCALHOST
 ward:rust/ip-constant | tokio/tokio/tests/net_lookup_host.rs:47 | tp | `Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1)` is Ipv6Addr::LOCALHOST
-ward:rust/iter-kv-map | ripgrep/crates/core/flags/hiargs.rs:814 | fp | maps a Vec of (path, timestamp) pairs with into_iter, a plain vector of tuples, not a map with into_keys
-ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:311 | fp | this is the body of StreamMap::keys itself, mapping its own pair iterator; no keys() call is available to substitute
-ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:334 | fp | body of StreamMap::values itself, mapping its own pair iterator
-ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:357 | fp | body of StreamMap::values_mut itself, mapping its own pair iterator
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:467 | fp | buffer is a Vec of (key, value) pairs filled by poll_next_many, not a map, so values() is not available
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:477 | fp | same Vec of pairs from poll_next_many in a test
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:487 | fp | same Vec of pairs from poll_next_many in a test
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:602 | fp | same Vec of pairs from poll_next_many in a test
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:612 | fp | same Vec of pairs from poll_next_many in a test
-ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:622 | fp | same Vec of pairs from poll_next_many in a test
 ward:rust/iter-on-single-items | tokio/tests-build/tests/pass/impl_trait.rs:10 | tp | `[()].into_iter()` on a one-element array is std::iter::once(())
 ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:404 | tp | `iter([0usize].into_iter())` single-item array iterator, once() states it
 ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:405 | tp | `[1usize].into_iter()` single-item array iterator
