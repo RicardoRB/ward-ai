@@ -18,7 +18,7 @@ pub fn swallowed_exception(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         let kids = &visit.node.children;
         for (at, clause) in kids.iter().enumerate() {
             let body = kids.get(at + 2).filter(|b| b.kind == "block");
-            let exit = body.and_then(|b| sole_exit(b));
+            let exit = body.and_then(sole_exit);
             if let (true, Some(body), Some(exit)) = (clause.kind == "except_clause", body, exit)
                 && catches_broadly(clause)
                 && !reads_exception(clause, body)
@@ -105,7 +105,7 @@ pub fn empty_if_block(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         for (at, keyword) in kids.iter().enumerate() {
             let branch = matches!(keyword.kind.as_str(), "'if'" | "'elif'");
             let body = kids.get(at + 3).filter(|b| b.kind == "block");
-            let empty = body.is_some_and(|b| is_empty_body(b));
+            let empty = body.is_some_and(is_empty_body);
             let guard = kids.get(at + 1).is_some_and(is_type_checking);
             if branch && empty && !guard {
                 found.push(Hit::at(keyword.span));
@@ -123,7 +123,7 @@ pub fn empty_else_block(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         let kids = &visit.node.children;
         for (at, keyword) in kids.iter().enumerate() {
             let body = kids.get(at + 2).filter(|b| b.kind == "block");
-            if keyword.kind == "'else'" && body.is_some_and(|b| is_empty_body(b)) {
+            if keyword.kind == "'else'" && body.is_some_and(is_empty_body) {
                 found.push(Hit::at(keyword.span));
             }
         }
