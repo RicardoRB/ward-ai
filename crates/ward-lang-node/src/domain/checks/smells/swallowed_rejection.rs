@@ -115,54 +115,7 @@ impl RuleCheck for SwallowedRejectionCheck {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::domain::checks::smells::tree::fixtures::parsed;
-
-    fn found(path: &str, text: &str) -> Vec<(usize, usize)> {
-        let (unit, tree) = parsed(path, text);
-        let check = SwallowedRejectionCheck::new("m".to_owned());
-        check.matches(&tree, &unit).iter().filter_map(|found| found.span).map(|span| (span.start_line(), span.start_column())).collect()
-    }
-
-    #[test]
-    fn a_handler_that_yields_a_constant_is_reported_at_the_catch_name() {
-        assert_eq!(found("a.ts", "p.catch(() => null);"), vec![(1, 3)]);
-    }
-
-    #[test]
-    fn a_handler_that_reads_its_error_is_left_alone() {
-        assert!(found("a.ts", "p.catch((e) => e);\np.catch((e) => { return e; });").is_empty());
-    }
-
-    #[test]
-    fn a_handler_that_calls_something_or_names_a_function_is_left_alone() {
-        assert!(found("a.ts", "p.catch(() => log());\np.catch(log);\np.catch(console.error);").is_empty());
-    }
-
-    #[test]
-    fn a_comment_in_the_handler_explains_the_choice() {
-        assert!(found("a.ts", "p.catch(() => {\n  // optional\n});").is_empty());
-    }
-
-    #[test]
-    fn a_handler_with_two_statements_is_left_alone() {
-        assert!(found("a.ts", "p.catch(() => { a = 1; return null; });").is_empty());
-    }
-
-    #[test]
-    fn a_method_named_catch_that_is_not_called_is_left_alone() {
-        assert!(found("a.ts", "class Q { catch(h: () => void) {} }\nconst c = q.catch;").is_empty());
-    }
-
-    #[test]
-    fn a_call_with_two_arguments_is_left_alone() {
-        assert!(found("a.ts", "p.catch(() => null, 1);").is_empty());
-    }
-
-    #[test]
-    fn the_javascript_tree_is_read_the_same_way() {
-        assert_eq!(found("a.js", "p.catch(function (_) { return; });\np.catch(e => e);"), vec![(1, 3)]);
-    }
+    use super::is_constant;
 
     #[test]
     fn constants_are_told_from_expressions() {

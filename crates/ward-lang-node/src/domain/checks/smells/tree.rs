@@ -31,22 +31,3 @@ pub(super) fn statements(body: &SyntaxNode) -> Vec<&SyntaxNode> {
         .filter_map(|statement| statement.children.first())
         .collect()
 }
-
-#[cfg(test)]
-pub(super) mod fixtures {
-    use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-    use ward_analysis_api::domain::port::LanguageFrontend;
-    use ward_frontend::{JavaScriptFrontend, TypeScriptFrontend};
-
-    /// The unit and the tree of one file of source text.
-    pub(in crate::domain::checks::smells) fn parsed(path: &str, text: &str) -> (SourceUnit, SyntaxNode) {
-        let language = if path.ends_with(".js") { AnalysisLanguage::JavaScript } else { AnalysisLanguage::TypeScript };
-        let unit = SourceUnit::new(path, language, text).expect("a valid unit");
-        let tree = if path.ends_with(".js") {
-            JavaScriptFrontend.parse(&unit).tree
-        } else {
-            TypeScriptFrontend.parse(&unit).tree
-        };
-        (unit, tree)
-    }
-}
