@@ -1,5 +1,6 @@
 //! Checks over the scopes of a unit: unused imports and annotations, star imports, exports and
 //! names that hide an outer one.
+use crate::domain::syntax::BINARY_PARTS;
 use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
 use std::collections::{BTreeSet, HashSet};
@@ -51,7 +52,7 @@ fn is_redundant_alias(node: &SyntaxNode) -> bool {
         return false;
     }
     let parts = &node.children;
-    parts.len() == 3 && text(&parts[1]) == "as" && text(&parts[0]) == text(&parts[2])
+    parts.len() == BINARY_PARTS && text(&parts[1]) == "as" && text(&parts[0]) == text(&parts[2])
 }
 
 fn annotation_words(node: &SyntaxNode, words: &mut HashSet<String>) {

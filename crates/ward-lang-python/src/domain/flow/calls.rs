@@ -1,5 +1,6 @@
 //! Call arguments and the extra sites a call can carry.
 
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::super::syntax::{
     THREE_PARTS, children, first_of_kind, first_text, index_of_token, is_token, text, tokens,
 };
@@ -153,7 +154,7 @@ fn literal_body(token: &str) -> Option<&str> {
         return None;
     }
     let literal = &token[quote..];
-    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { 3 } else { 1 };
+    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { TRIPLE_QUOTE_LEN } else { 1 };
     literal.get(width..literal.len().checked_sub(width)?)
 }
 

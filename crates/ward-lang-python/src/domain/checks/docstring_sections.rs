@@ -1,5 +1,6 @@
 //! The sections of a docstring (`Args:`, or `Parameters` over a dashed line): their headers, their
 //! layout and what they say about the parameters, returns, yields and exceptions of the function.
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::bodies::{own_scope, parameter_names};
 use super::docstring::{body, docstring};
 use super::helpers::{decorator_names, of_kinds};
@@ -313,7 +314,7 @@ fn layout(problem: &str) -> Option<Layout> {
 fn hit(leaf: &SyntaxNode, parsed: &Parsed, (line, column, length): Place) -> Hit {
     let token = text(leaf);
     let prefix = token.chars().take_while(|c| "rRuUbB".contains(*c)).count();
-    let quote = if token[prefix..].starts_with("\"\"\"") || token[prefix..].starts_with("'''") { 3 } else { 1 };
+    let quote = if token[prefix..].starts_with("\"\"\"") || token[prefix..].starts_with("'''") { TRIPLE_QUOTE_LEN } else { 1 };
     let before: usize = parsed.lines[..line].iter().map(|l| l.chars().count() + 1).sum();
     let span = leaf.span;
     let start = span.start_offset() + prefix + quote + before + column;

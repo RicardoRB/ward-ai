@@ -1,4 +1,5 @@
 //! Checks of `and` / `or` operands: repeated `isinstance` calls, constant operands and a name beside its negation.
+use crate::domain::syntax::BINARY_PARTS;
 use super::batch14::parse_call;
 use super::helpers::{is_token, of_kinds, unwrap_any};
 use super::resolved_calls::no_splat;
@@ -9,7 +10,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 fn operands<'t>(node: &'t SyntaxNode, operator: &str) -> Vec<&'t SyntaxNode> {
-    if node.children.len() < 3 {
+    if node.children.len() < BINARY_PARTS {
         return Vec::new();
     }
     node.children.iter().filter(|c| !is_token(c, operator)).collect()

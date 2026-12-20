@@ -1,4 +1,5 @@
 //! Exception handlers by body, and comparison operators.
+use crate::domain::syntax::BINARY_PARTS;
 use super::exceptions::Scope;
 use super::helpers::of_kinds;
 use super::shapes::{blocks, has_keyword, statements};
@@ -146,7 +147,7 @@ fn negated_test(node: &SyntaxNode, operator: &str) -> bool {
     }
     let operand = unwrap_comparison(&node.children[1]);
     operand.kind == "comparison"
-        && operand.children.len() == 3
+        && operand.children.len() == BINARY_PARTS
         && text(&operand.children[1]) == operator
 }
 
@@ -162,7 +163,7 @@ fn literal(source: &str) -> bool {
 
 fn is_literal(node: &SyntaxNode) -> bool {
     node.kind == "comparison"
-        && node.children.len() == 3
+        && node.children.len() == BINARY_PARTS
         && matches!(text(&node.children[1]).as_str(), "is" | "isnot")
         && literal(&text(&node.children[2]))
 }

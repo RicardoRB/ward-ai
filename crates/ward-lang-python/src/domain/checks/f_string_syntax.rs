@@ -1,5 +1,6 @@
 //! A string written like an f-string, with `{name}` fields of variables in scope, but without
 //! the `f` prefix.
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::support::Hit;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -65,7 +66,7 @@ fn plain_body(token: &str) -> Option<&str> {
         return None;
     }
     let literal = &token[quote..];
-    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { 3 } else { 1 };
+    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { TRIPLE_QUOTE_LEN } else { 1 };
     literal.get(width..literal.len().checked_sub(width)?)
 }
 

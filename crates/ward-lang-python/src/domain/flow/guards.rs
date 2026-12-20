@@ -7,6 +7,33 @@ use super::tokens::{self, Range};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The tokens of `has_property(name)`: the function, the parenthesis, the name and the closing parenthesis.
+const HAS_PROPERTY_TOKENS: usize = 4;
+/// The offset of the closing parenthesis from `has_property`.
+const HAS_PROPERTY_CLOSE: usize = 3;
+/// The tokens before the collection in `name in collection` and in `name not in collection`.
+const MEMBERSHIP_TOKENS: usize = 2;
+const NEGATED_MEMBERSHIP_TOKENS: usize = 3;
+/// The tokens of a call without arguments, such as `name()`.
+const EMPTY_CALL_TOKENS: usize = 3;
+/// The tokens of a subscript such as `config[KEY]`: the bracket, the key and the closing bracket.
+const SUBSCRIPT_TOKENS: usize = 3;
+/// The index of the opening parenthesis in a call written `name.method(`.
+const METHOD_OPEN_INDEX: usize = 3;
+/// The tokens of `name.parents` at the end of a membership test.
+const PARENTS_TAIL_TOKENS: usize = 3;
+/// The fewest tokens of `str(name).startswith(...)`, and of `name.startswith(...)`.
+const WRAPPED_RECEIVER_MIN_TOKENS: usize = 6;
+const PLAIN_RECEIVER_MIN_TOKENS: usize = 3;
+/// The index of the dot after the receiver in `str(name).startswith(`.
+const WRAPPED_RECEIVER_OPEN: usize = 4;
+/// The tokens of `.startswith(` after the receiver.
+const STARTSWITH_TOKENS: usize = 3;
+/// The fewest tokens of `name.relative_to(...)` and of `name.is_relative_to(...)`.
+const RELATIVE_CALL_MIN_TOKENS: usize = 5;
+/// The tokens that open a `commonpath([` call.
+const COMMONPATH_HEAD: [&str; 7] = ["os", ".", "path", ".", "commonpath", "(", "["];
+
 const COMPARISONS: [&str; 4] = ["==", "!=", "<=", ">="];
 const REQUEST_WORDS: [&str; 9] = [
     "request", "args", "form", "json", "GET", "POST", "environ", "argv", "headers",
@@ -107,9 +134,9 @@ pub fn mapped_property_inside(condition: &SyntaxNode) -> Option<String> {
     if all.iter().any(|word| word == "not" || word == "or") {
         return None;
     }
-    let call = all.len().checked_sub(4).filter(|&at| all[at] == "has_property" && all[at + 1] == "(")?;
+    let call = all.len().checked_sub(HAS_PROPERTY_TOKENS).filter(|&at| all[at] == "has_property" && all[at + 1] == "(")?;
     let name = &all[call + 2];
-    (all[call + 3] == ")" && call > 0 && all[call - 1] == "." && is_identifier(name)).then(|| name.clone())
+    (all[call + HAS_PROPERTY_CLOSE] == ")" && call > 0 && all[call - 1] == "." && is_identifier(name)).then(|| name.clone())
 }
 
 fn membership_test(
@@ -118,7 +145,7 @@ fn membership_test(
     fixed: &HashSet<String>,
     bound: &HashSet<String>,
 ) -> Option<String> {
-    let operator = if negated { 3 } else { 2 };
+    let operator = if negated { NEGATED_MEMBERSHIP_TOKENS } else { MEMBERSHIP_TOKENS };
     if all.len() <= operator
         || !is_identifier(&all[0])
         || all[0] == "not"
@@ -129,7 +156,7 @@ fn membership_test(
     }
     let collection = &all[operator..];
     let named = collection.len() == 1 && fixed.contains(&collection[0]);
-    let called = collection.len() == 3
+    let called = collection.len() == EMPTY_CALL_TOKENS
         && collection[1] == "("
         && collection[2] == ")"
         && fixed.contains(&format!("{}()", collection[0]));
@@ -144,7 +171,7 @@ fn is_configured(collection: &[String], bound: &HashSet<String>) -> bool {
     let end = key.unwrap_or(collection.len());
     let literal_key = key.is_none_or(|at| {
         collection.last().is_some_and(|last| last == "]")
-            && collection.len() == at + 3
+            && collection.len() == at + SUBSCRIPT_TOKENS
             && is_constant(&collection[at + 1])
     });
     literal_key && is_dotted_name(&collection[..end], bound) && collection[..end].len() > 1
@@ -172,7 +199,7 @@ pub fn fixed_lookup_target(statement: &SyntaxNode, fixed: &HashSet<String>) -> O
 }
 
 fn is_lookup(value: &[String], fixed: &HashSet<String>) -> bool {
-    if value.len() <= 3 || !fixed.contains(&value[0]) {
+    if value.len() <= METHOD_OPEN_INDEX || !fixed.contains(&value[0]) {
         return false;
     }
     let last = &value[value.len() - 1];
@@ -183,13 +210,13 @@ fn is_lookup(value: &[String], fixed: &HashSet<String>) -> bool {
         && value[2] == "get"
         && value[3] == "("
         && last == ")"
-        && closes_at_end(value, 3, "(", ")")
+        && closes_at_end(value, METHOD_OPEN_INDEX, "(", ")")
         && !has_default(value)
 }
 
 fn has_default(value: &[String]) -> bool {
     let mut depth = 0;
-    for token in &value[3..] {
+    for token in &value[METHOD_OPEN_INDEX..] {
         let single = token.chars().count() == 1;
         depth += i32::from(single && "([{".contains(token.as_str()));
         depth -= i32::from(single && ")]}".contains(token.as_str()));
@@ -343,10 +370,10 @@ fn contained_other(all: &[String], negated: bool, resolved: &HashSet<String>) ->
 /// `<base> in name.parents`, or `<base> not in name.parents` when `negated`.
 fn is_parents_test(all: &[String], negated: bool) -> bool {
     let operator = if negated { 2 } else { 1 };
-    let Some(at) = all.len().checked_sub(3 + operator) else {
+    let Some(at) = all.len().checked_sub(PARENTS_TAIL_TOKENS + operator) else {
         return false;
     };
-    let tail = &all[all.len() - 3..];
+    let tail = &all[all.len() - PARENTS_TAIL_TOKENS..];
     let words_ok = if negated {
         all[at] == "not" && all[at + 1] == "in"
     } else {
@@ -363,14 +390,14 @@ fn is_parents_test(all: &[String], negated: bool) -> bool {
 /// The name of `str(name).startswith(<base> + os.sep)` (or `name.startswith(...)`), when the
 /// prefix ends with a path separator.
 fn separated_prefix(all: &[String]) -> Option<String> {
-    let (name, open) = if all.len() > 6 && all[0] == "str" && all[1] == "(" && all[3] == ")" {
-        (all[2].clone(), 4)
-    } else if all.len() > 3 {
+    let (name, open) = if all.len() > WRAPPED_RECEIVER_MIN_TOKENS && all[0] == "str" && all[1] == "(" && all[3] == ")" {
+        (all[2].clone(), WRAPPED_RECEIVER_OPEN)
+    } else if all.len() > PLAIN_RECEIVER_MIN_TOKENS {
         (all[0].clone(), 1)
     } else {
         return None;
     };
-    let call = all.get(open..open + 3)?;
+    let call = all.get(open..open + STARTSWITH_TOKENS)?;
     let separated = ends_with_separator(all);
     (is_identifier(&name)
         && call == [".", "startswith", "("]
@@ -400,12 +427,12 @@ pub fn relative_to_try(
         return None;
     };
     let all = words(statement);
-    let shaped = all.len() > 5
+    let shaped = all.len() > RELATIVE_CALL_MIN_TOKENS
         && is_identifier(&all[0])
         && all[1] == "."
         && all[2] == "relative_to"
         && all[3] == "("
-        && closes_at_end(&all, 3, "(", ")");
+        && closes_at_end(&all, METHOD_OPEN_INDEX, "(", ")");
     (shaped && resolved.contains(&all[0]) && !handlers.is_empty() && handlers.iter().all(|handler| exits(handler, facts)))
         .then(|| all[0].clone())
 }
@@ -439,12 +466,12 @@ fn contained(all: &[String], negated: bool, resolved: &HashSet<String>) -> Vec<S
 }
 
 fn relative_name(all: &[String]) -> Vec<String> {
-    let shaped = all.len() > 5
+    let shaped = all.len() > RELATIVE_CALL_MIN_TOKENS
         && is_identifier(&all[0])
         && all[1] == "."
         && all[2] == "is_relative_to"
         && all[3] == "("
-        && closes_at_end(all, 3, "(", ")");
+        && closes_at_end(all, METHOD_OPEN_INDEX, "(", ")");
     if shaped {
         vec![all[0].clone()]
     } else {
@@ -453,7 +480,7 @@ fn relative_name(all: &[String]) -> Vec<String> {
 }
 
 fn is_commonpath(all: &[String]) -> bool {
-    let head = ["os", ".", "path", ".", "commonpath", "(", "["];
+    let head = COMMONPATH_HEAD;
     all.len() > head.len() && all.iter().zip(head).all(|(word, want)| word == want)
 }
 
@@ -462,7 +489,7 @@ fn listed_names(all: &[String]) -> Vec<String> {
     let Some(end) = all.iter().position(|word| word == "]") else {
         return Vec::new();
     };
-    all[7..end]
+    all[COMMONPATH_HEAD.len()..end]
         .split(|word| word == ",")
         .filter(|item| item.len() == 1 && is_identifier(&item[0]))
         .map(|item| item[0].clone())

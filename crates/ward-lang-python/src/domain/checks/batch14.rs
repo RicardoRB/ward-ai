@@ -1,5 +1,6 @@
 //! Calls resolved through the imports of a file, and the statement shapes of the assert, boolean
 //! argument, builtin shadowing and format rules.
+use crate::domain::syntax::DUNDER_MARKERS_LEN;
 use super::bodies::{assigned_names, parameter_names};
 use super::helpers::{
     MethodSignature, bare_name, binding_targets, binding_value, module_definitions, of_kinds, unwrap_any,
@@ -10,6 +11,11 @@ use crate::domain::syntax::{identifier, is_identifier};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, callback_names, leaves, text};
+
+/// The children of `assert condition, message`: the keyword, the condition, the comma and the message.
+const ASSERT_MESSAGE_PARTS: usize = 4;
+/// The children that end an `else` clause: the keyword, the colon and the block.
+const ELSE_CLAUSE_PARTS: usize = 3;
 
 // ---- calls ----
 
@@ -240,7 +246,7 @@ pub fn assert_print_message(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     asserts(root)
         .into_iter()
         .filter(|v| {
-            v.node.children.len() == 4
+            v.node.children.len() == ASSERT_MESSAGE_PARTS
                 && tokens(&v.node.children[3]).starts_with(&["print".to_owned(), "(".to_owned()])
         })
         .map(|v| Hit::at(v.node.span))
@@ -298,7 +304,7 @@ pub fn collapsible_else_if(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter_map(|v| {
             let parts = &v.node.children;
             let last = parts.last().filter(|b| b.kind == "block")?;
-            let keyword = parts.get(parts.len().checked_sub(3)?)?;
+            let keyword = parts.get(parts.len().checked_sub(ELSE_CLAUSE_PARTS)?)?;
             (keyword.children.is_empty() && text(keyword) == "else").then_some(())?;
             let inner = super::shapes::sole_if(last)?;
             Some(Hit::at(inner.span))
@@ -605,7 +611,7 @@ pub fn bad_dunder_method_name(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit>
         .filter_map(|v| {
             let name = identifier(v.node.children.iter().find(|c| c.kind == "name")?);
             let in_class = nearest(&v, &["funcdef", "classdef"]).is_some_and(|(_, a)| a.kind == "classdef");
-            let dunder = name.len() > 4 && name.starts_with("__") && name.ends_with("__");
+            let dunder = name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__");
             (in_class && dunder && !DUNDERS.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str()))
                 .then(|| Hit::at(v.node.span))
         })

@@ -1,4 +1,5 @@
 //! Returns, handlers, argument lists and boolean conditions.
+use crate::domain::syntax::BINARY_PARTS;
 use super::bodies::{child, own_scope};
 use super::helpers::{MethodSignature, decorated_with, module_definitions, of_kinds, split_list};
 use super::shapes::{matching_close, statements, top_level_arguments};
@@ -6,6 +7,11 @@ use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
+
+/// The children of a loop target `key, group`: the key, the comma and the group.
+const LOOP_TARGET_TOKENS: usize = 3;
+/// The keyword that opens a lambda; its parameters start right after it.
+const LAMBDA_KEYWORD: &str = "lambda";
 
 const RETURN: &str = "return_stmt";
 const DESCEND: [&str; 5] = ["block", "stmt", "simple_stmts", "simple_stmt", "flow_stmt"];
@@ -58,7 +64,7 @@ fn bare_assignment_expression(node: &SyntaxNode) -> bool {
         }
         current = operands[0];
     }
-    current.children.len() == 3
+    current.children.len() == BINARY_PARTS
 }
 
 /// An assignment expression used as a whole statement.
@@ -234,7 +240,7 @@ fn second_use(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let iterates = (1..kids.len().saturating_sub(1))
         .find(|&i| text(&kids[i]) == "in")
         .is_some_and(|i| GROUPBY.is_match(&text(&kids[i + 1])));
-    if target.len() != 3 || !iterates {
+    if target.len() != LOOP_TARGET_TOKENS || !iterates {
         return None;
     }
     let group = text(target[2]);
@@ -245,7 +251,7 @@ fn second_use(node: &SyntaxNode) -> Option<&SyntaxNode> {
 fn parameter_items(function: &SyntaxNode) -> Vec<String> {
     let source = text(function);
     let lambda = function.kind == "lambdef";
-    let open = if lambda { Some(5) } else { source.find('(') };
+    let open = if lambda { Some(LAMBDA_KEYWORD.len() - 1) } else { source.find('(') };
     let close = if lambda {
         source.find(':')
     } else {
@@ -365,7 +371,7 @@ fn is_strip_access(trailer: &SyntaxNode) -> bool {
 
 fn repeats_character(call: &SyntaxNode) -> bool {
     let l = leaves(call);
-    if l.len() != 3 || l[1].kind != "STRING" {
+    if l.len() != BINARY_PARTS || l[1].kind != "STRING" {
         return false;
     }
     let literal = text(l[1]);

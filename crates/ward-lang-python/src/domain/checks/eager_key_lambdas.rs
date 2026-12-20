@@ -4,6 +4,7 @@
 //!
 //! `heapq.merge` and `itertools.groupby` call their key while the caller consumes the result, so
 //! their lambdas are not listed.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use crate::domain::summary::origins::Origins;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text, visits};
@@ -74,7 +75,7 @@ fn key_lambda(call: &SyntaxNode, position: Option<usize>) -> Option<Span> {
     let mut positional = 0;
     for argument in arguments {
         let parts = &argument.children;
-        if parts.len() == 3 && text(&parts[1]) == "=" {
+        if parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" {
             if text(&parts[0]) == "key" {
                 return lambda_of(&parts[2]);
             }

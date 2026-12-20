@@ -6,6 +6,13 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The regular expression groups of `IF_ASSIGN`: the operands, the operator and the assignment.
+const LEFT_GROUP: usize = 1;
+const OPERATOR_GROUP: usize = 2;
+const RIGHT_GROUP: usize = 3;
+const TARGET_GROUP: usize = 4;
+const VALUE_GROUP: usize = 5;
+
 // ---- strict-call ----
 
 /// A call matching `call` that gives no `strict=`, when the target Python has the parameter.
@@ -107,8 +114,8 @@ static IF_ASSIGN: Pattern =
 
 fn reduced_builtin(source: &str) -> Option<&'static str> {
     let found = IF_ASSIGN.whole_captures(source)?;
-    let (left, mut operator, right) = (found.text(1), found.text(2), found.text(3));
-    let (target, value) = (found.text(4), found.text(5));
+    let (left, mut operator, right) = (found.text(LEFT_GROUP), found.text(OPERATOR_GROUP), found.text(RIGHT_GROUP));
+    let (target, value) = (found.text(TARGET_GROUP), found.text(VALUE_GROUP));
     if right == target {
         operator = match operator {
             "<" => ">",
