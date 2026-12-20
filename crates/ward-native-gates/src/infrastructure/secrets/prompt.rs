@@ -35,7 +35,9 @@ mod tests {
     #[test]
     fn a_referenced_file_is_read_and_the_message_is_scanned_without_a_path() {
         let root = std::env::temp_dir().join(format!("ward-prompt-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         assert!(std::fs::create_dir_all(&root).is_ok());
         // Built at run time so this file holds no token-shaped literal.
         let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
@@ -49,6 +51,6 @@ mod tests {
         assert!(inline.iter().all(|hit| hit.file.is_none()) && !inline.is_empty());
         let excluded = scan_prompt(&root, &PromptInput::message("@leak.txt"), rules, &none, &|path| path == "leak.txt").expect("scans");
         assert!(excluded.is_empty());
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 }

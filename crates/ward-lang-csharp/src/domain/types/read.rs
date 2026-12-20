@@ -5,7 +5,7 @@ use super::consts;
 use super::expr::TypeExpr;
 use super::usage::Usage;
 use super::model::{Conversion, Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
-use crate::domain::syntax::{child, children, has_token, name, name_text, text};
+use crate::domain::syntax::{attribute_names, child, children, has_token, name, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -110,7 +110,7 @@ impl Declared {
             type_params: params.clone(),
             bases: child(shape, "class_base").into_iter().flat_map(|base| children(base, "base_type")).map(TypeExpr::of).collect(),
             members: self.members(shape, kind),
-            attributes: attributes(declaration),
+            attributes: attribute_names(declaration),
             primary: primary(shape),
             converts: !conversions.is_empty(),
             conversions,
@@ -216,16 +216,6 @@ fn primary(shape: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-/// The attribute names written on a declaration, without the `Attribute` suffix.
-fn attributes(declaration: &SyntaxNode) -> Vec<String> {
-    children(declaration, "attributes")
-        .flat_map(|attributes| children(attributes, "attribute_section"))
-        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
-        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
-        .map(|written| written.strip_suffix("Attribute").filter(|rest| !rest.is_empty()).map_or(written.clone(), str::to_owned))
-        .collect()
-}
-
 fn property(name: &str, ty: Option<TypeExpr>, mods: BTreeSet<String>) -> Member {
     Member { kind: MemberKind::Property, name: name.to_owned(), mods, ty, params: Vec::new(), type_params: Vec::new(), attributes: Vec::new(), bodyless: false, value: None }
 }
@@ -236,7 +226,7 @@ fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<M
     if interface && !mods.iter().any(|word| ACCESS.contains(&word.as_str())) {
         mods.insert("public".to_owned());
     }
-    let attributes = attributes(declaration);
+    let attributes = attribute_names(declaration);
     let base = |kind, name: String, ty| Member { kind, name, mods: mods.clone(), ty, params: Vec::new(), type_params: Vec::new(), attributes: attributes.clone(), bodyless: false, value: None };
     match body.kind.as_str() {
         "method_declaration" => method(body, base(MemberKind::Method, String::new(), None)).into_iter().collect(),
@@ -299,7 +289,7 @@ fn parameters(list: Option<&SyntaxNode>) -> Vec<Param> {
             ty: child(parameter, "type_").and_then(TypeExpr::of),
             is_this: children(parameter, "parameter_modifier").any(|word| text(word) == "this"),
             optional: child(parameter, "default_argument").is_some(),
-            attributes: attributes(parameter),
+            attributes: attribute_names(parameter),
             modifier: children(parameter, "parameter_modifier").map(text).find_map(|word| match word.as_str() {
                 "ref" => Some(ParameterModifier::Ref),
                 "out" => Some(ParameterModifier::Out),

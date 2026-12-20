@@ -186,15 +186,6 @@ impl OverloadGroupingCheck {
         Self { message }
     }
 
-    fn collect(&self, node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
-        if node.kind == "classTail" {
-            self.misplaced(node, matches);
-        }
-        for child in &node.children {
-            self.collect(child, matches);
-        }
-    }
-
     fn misplaced(&self, body: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
         let mut declared = BTreeSet::new();
         let mut previous = String::new();
@@ -215,9 +206,7 @@ impl OverloadGroupingCheck {
 
 impl RuleCheck for OverloadGroupingCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        let mut matches = Vec::new();
-        self.collect(root, &mut matches);
-        matches
+        super::modules::in_class_tails(root, |body, matches| self.misplaced(body, matches))
     }
 }
 

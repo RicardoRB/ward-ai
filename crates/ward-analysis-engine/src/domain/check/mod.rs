@@ -32,7 +32,7 @@ mod walk;
 
 pub use cognitive::CognitiveComplexityCheck;
 pub use counted::CountedKinds;
-pub use declaration::previous_siblings;
+pub use declaration::{only_modifiers_before, previous_siblings};
 pub use duplicate::DuplicateCheck;
 pub use flow_checks::UnreachableCodeCheck;
 pub use forbidden_node::{Condition, ContextMessage, ForbiddenNodeCheck, Implicit, Position};

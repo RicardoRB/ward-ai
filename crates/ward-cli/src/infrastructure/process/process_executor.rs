@@ -3,6 +3,7 @@
 //! configured command safe: whoever controls `ward.toml` controls what runs with the user's
 //! privileges.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::process::{CommandExecutor, CommandResult};
 use std::io::Read;
 use std::path::Path;
@@ -100,7 +101,7 @@ fn reader<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<Str
     thread::spawn(move || {
         let mut bytes = Vec::new();
         if let Some(mut stream) = stream {
-            let _ = stream.read_to_end(&mut bytes);
+            best_effort("stream-read-failed", stream.read_to_end(&mut bytes));
         }
         String::from_utf8_lossy(&bytes).into_owned()
     })

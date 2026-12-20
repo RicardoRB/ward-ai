@@ -13,3 +13,4 @@ mod yarn_classic;
 mod bun;
 
 pub use source::NodeDependencySource;
+pub use workspaces::patterns as workspace_patterns;

@@ -8,7 +8,8 @@ use ward_analysis_api::domain::api::{ApiMemberKind, ApiSurfaceReader, ApiType, A
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
-use ward_native_gates::domain::api_compat::compare;
+#[path = "../../ward-native-gates/tests/support/api_fixtures.rs"]
+mod api_fixtures;
 
 fn read_units(units: &[SourceUnit]) -> Vec<ApiType> {
     CSharpApiSurfaceReader.read(units, &CSharpFrontend, &|_| false).expect("readable")
@@ -128,18 +129,7 @@ fn side(dir: &Path) -> Vec<ApiType> {
 
 #[test]
 fn every_fixture_matches_its_expected_changes() {
-    let mut dirs: Vec<PathBuf> = fs::read_dir(fixtures()).expect("fixtures").flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
-    dirs.sort();
-    assert_eq!(dirs.len(), 21);
-    for dir in dirs {
-        let changes = compare(&side(&dir.join("baseline")), &side(&dir.join("revision")), &|_| true);
-        let actual: Vec<String> = changes
-            .iter()
-            .map(|c| format!("{}:{}:{} api-compat:{} {}", c.location.path, c.location.line, c.location.column, c.kind, c.message()))
-            .collect();
-        let expected = fs::read_to_string(dir.join("expected.txt")).expect("expected.txt");
-        assert_eq!(actual, expected.lines().collect::<Vec<_>>(), "fixture {}", dir.display());
-    }
+    assert_eq!(api_fixtures::check_fixtures(&fixtures(), side), 21);
 }
 
 /// One line per type and one per member: what the reader keeps of each declaration shape.

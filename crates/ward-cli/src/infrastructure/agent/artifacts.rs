@@ -1,6 +1,7 @@
 //! Ownership-marked integration files: a file is Ward's when it carries the marker, and Ward never
 //! overwrites or removes one that does not.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::agent::{FileAction, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
@@ -124,7 +125,7 @@ fn atomic_write(target: &Path, content: &str) -> Result<(), String> {
     let parent = target.parent().unwrap_or(Path::new("."));
     let temporary = parent.join(format!(".ward-{}-{}.tmp", std::process::id(), unique()));
     let written = create_private(&temporary).and_then(|mut file| file.write_all(content.as_bytes())).and_then(|()| fs::rename(&temporary, target));
-    let _ = fs::remove_file(&temporary);
+    best_effort("temporary-file-removal-failed", fs::remove_file(&temporary));
     written.map_err(|error| format!("{}: {error}", target.display()))
 }
 
@@ -148,7 +149,7 @@ pub fn delete_empty(directory: Option<&Path>) -> Result<(), String> {
     let Some(directory) = directory.filter(|dir| dir.is_dir()) else { return Ok(()) };
     let empty = fs::read_dir(directory).map_err(|error| format!("{}: {error}", directory.display()))?.next().is_none();
     if empty {
-        let _ = fs::remove_dir(directory);
+        best_effort("empty-directory-removal-failed", fs::remove_dir(directory));
     }
     Ok(())
 }
@@ -237,7 +238,7 @@ mod tests {
 
     fn dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-artifacts-{label}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -265,7 +266,7 @@ mod tests {
         assert_eq!(remove(&file, "m", "gone").unwrap().status, IntegrationStatus::NotFound);
         delete_empty(file.parent()).unwrap();
         assert!(!root.join("a").exists());
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -284,6 +285,6 @@ mod tests {
         fs::write(root.join("new"), "x").unwrap();
         snapshot.rollback();
         assert!(root.join("ward-pre-guard").exists() && !root.join("new").exists());
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 }

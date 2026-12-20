@@ -8,6 +8,7 @@ mod members;
 mod types;
 
 use super::jtype::TypeRefs;
+use super::reader::{Parsed, parse_all};
 use super::scope::{TypeScope, qualified};
 use super::syntax::{children, find};
 use classes::{TypeReader, declarations, is_type, name_of};
@@ -27,11 +28,6 @@ const TOP_LEVEL: &str = "<top-level>";
 #[derive(Debug, Clone, Copy, Default)]
 pub struct KotlinApiSurfaceReader;
 
-struct Parsed {
-    path: String,
-    tree: SyntaxNode,
-}
-
 impl ApiSurfaceReader for KotlinApiSurfaceReader {
     fn language(&self) -> AnalysisLanguage {
         AnalysisLanguage::Kotlin
@@ -43,10 +39,7 @@ impl ApiSurfaceReader for KotlinApiSurfaceReader {
         frontend: &dyn LanguageFrontend,
         library_exists: LibraryExists<'_>,
     ) -> Result<Vec<ApiType>, ApiSurfaceError> {
-        let parsed: Vec<Parsed> = units
-            .iter()
-            .map(|unit| parse(unit, frontend))
-            .collect::<Result<_, _>>()?;
+        let parsed = parse_all(units, frontend)?;
         let mut project = HashSet::new();
         parsed.iter().for_each(|unit| declared_names(&unit.tree, &mut project));
         let exists = |name: &str| project.contains(name) || library_exists(name);
@@ -59,23 +52,6 @@ impl ApiSurfaceReader for KotlinApiSurfaceReader {
         found.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(found)
     }
-}
-
-fn parse(unit: &SourceUnit, frontend: &dyn LanguageFrontend) -> Result<Parsed, ApiSurfaceError> {
-    let result = frontend.parse(unit);
-    if let Some(first) = result.diagnostics.first() {
-        let at = first
-            .line()
-            .map_or_else(String::new, |line| format!(" at line {line}"));
-        return Err(ApiSurfaceError {
-            path: unit.path().to_owned(),
-            message: format!("syntax error{at}"),
-        });
-    }
-    Ok(Parsed {
-        path: unit.path().to_owned(),
-        tree: result.tree,
-    })
 }
 
 /// The declarations at the top level of a file.

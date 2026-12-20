@@ -40,7 +40,9 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new(kind: &str) -> io::Result<Scratch> {
         let dir = std::env::temp_dir().join(format!("ward-openapi-{kind}-{}-{:x}", std::process::id(), std::ptr::addr_of!(kind) as usize));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).map_err(|e| at(&dir, &e))?;
+        }
         fs::create_dir_all(&dir).map_err(|e| at(&dir, &e))?;
         Ok(Scratch(dir))
     }
@@ -58,7 +60,9 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        if let Err(error) = fs::remove_dir_all(&self.0) {
+            log::debug!("event=scratch-clean result=failed error={error}");
+        }
     }
 }
 

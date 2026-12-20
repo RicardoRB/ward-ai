@@ -1,6 +1,7 @@
 //! Runs the agent of `ward loop` as a child process with a deadline, and asks Git whether the
 //! working tree is clean.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::application::quality_loop::{AgentOutcome, AgentRunner, AgentRunners, WorkingTree};
 use crate::domain::process::CommandExecutor;
 use std::path::{Path, PathBuf};
@@ -59,8 +60,8 @@ fn wait(child: &mut Child, timeout: Duration) -> AgentOutcome {
             Ok(Some(status)) if status.success() => return AgentOutcome::Succeeded,
             Ok(Some(_)) | Err(_) => return AgentOutcome::Failed("Agent failed.".to_owned()),
             Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
+                best_effort("agent-kill-failed", child.kill());
+                best_effort("agent-wait-failed", child.wait());
                 return AgentOutcome::TimedOut;
             }
             Ok(None) => thread::sleep(POLL),

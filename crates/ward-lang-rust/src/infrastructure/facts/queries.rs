@@ -257,12 +257,15 @@ fn hidden_in(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId
     names
 }
 
+/// The syntax tree of the file at `path`, unless it is not a file of the project or `visited`
+/// holds it already.
+fn parse_once(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, visited: &mut BTreeSet<String>) -> Option<ast::SourceFile> {
+    let editioned = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file))?;
+    visited.insert(path.to_owned()).then(|| sema.parse(editioned))
+}
+
 fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
-    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
-    if !visited.insert(path.to_owned()) {
-        return;
-    }
-    let tree = sema.parse(editioned);
+    let Some(tree) = parse_once(sema, files, path, visited) else { return };
     for node in tree.syntax().descendants() {
         let call = ast::MacroCall::cast(node.clone());
         let hides = if ast::Attr::can_cast(node.kind()) {
@@ -283,11 +286,7 @@ fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId
 
 /// Every name of the file at `path` and of the files it includes in turn.
 fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
-    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
-    if !visited.insert(path.to_owned()) {
-        return;
-    }
-    let tree = sema.parse(editioned);
+    let Some(tree) = parse_once(sema, files, path, visited) else { return };
     names.extend(idents(tree.syntax()));
     for call in tree.syntax().descendants().filter_map(ast::MacroCall::cast) {
         if let Some(included) = included_path(&call, path) {

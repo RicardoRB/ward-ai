@@ -104,7 +104,9 @@ mod tests {
 
     fn temp(label: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ward-name-{label}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         fs::create_dir_all(&root).unwrap();
         root
     }
@@ -121,7 +123,7 @@ mod tests {
         assert_eq!(BuildFileProjectName.read(&project(&root, BuildTool::Gradle)).as_deref(), Some("lib"));
         fs::write(root.join("settings.gradle"), "rootProject.name = \n rootProject.name=\"x\"").unwrap();
         assert_eq!(BuildFileProjectName.read(&project(&root, BuildTool::Gradle)).as_deref(), Some("x"));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]
@@ -139,6 +141,6 @@ mod tests {
         fs::write(root.join("pyproject.toml"), "[project]\nname = \"pep\"\n").unwrap();
         assert_eq!(name(BuildTool::Pip).as_deref(), Some("pep"));
         assert_eq!(name(BuildTool::Xcode).as_deref(), Some("Kit"));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 }

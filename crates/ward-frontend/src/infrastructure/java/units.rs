@@ -7,7 +7,7 @@ use tree_sitter::Node;
 impl B<'_, '_> {
     pub(super) fn program(&self, root: Node) -> J {
         let k = ch(root);
-        let eof = J::T(self.eof());
+        let eof = J::T(self.src.eof());
         if k.iter().any(|n| n.kind() == "module_declaration") {
             return r(self.src, "compilationunit", vec![r(self.src, "modularCompulationUnit", self.modular_items(&k)), eof]);
         }

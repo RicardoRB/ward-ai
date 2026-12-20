@@ -229,6 +229,6 @@ mod tests {
         assert_eq!(found[0].line, 4);
         assert!(std::fs::write(&path, "= broken").is_ok());
         assert!(read_catalog(&path, "x", false).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

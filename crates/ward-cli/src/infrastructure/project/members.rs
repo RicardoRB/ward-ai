@@ -36,7 +36,7 @@ mod tests {
 
     fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ward-members-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
         for (file, text) in files {
             let path = root.join(file);
             fs::create_dir_all(path.parent().expect("parent")).expect("dir");
@@ -57,15 +57,15 @@ mod tests {
         assert_eq!(relative(&root, build_members(&root)), ["crates/a"]);
         let single = project("cargo-single", &[("Cargo.toml", "[package]\nname = \"solo\"\n")]);
         assert_eq!(relative(&single, build_members(&single)), [""]);
-        let _ = fs::remove_dir_all(&root);
-        let _ = fs::remove_dir_all(&single);
+        fs::remove_dir_all(&root).ok();
+        fs::remove_dir_all(&single).ok();
     }
 
     #[test]
     fn a_maven_build_has_its_modules_recursively() {
         let root = project("maven", &[("pom.xml", "<project><modules><module>core</module></modules></project>"), ("core/pom.xml", "<project><modules><module>deep</module></modules></project>"), ("core/deep/pom.xml", "<project/>"), ("other/pom.xml", "<project/>")]);
         assert_eq!(relative(&root, build_members(&root)), ["", "core", "core/deep"]);
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -79,7 +79,7 @@ mod tests {
         let none = project("none", &[("a.py", "")]);
         assert_eq!(build_members(&none), None);
         for dir in [gradle, dotnet, loose, none] {
-            let _ = fs::remove_dir_all(dir);
+            fs::remove_dir_all(dir).ok();
         }
     }
 }

@@ -64,7 +64,9 @@ mod tests {
     #[test]
     fn folders_skip_build_output_and_globs_match_relative_paths() {
         let dir = std::env::temp_dir().join(format!("ward-covfiles-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).expect("clean");
+        }
         for folder in ["a/b", "target/x", ".hidden/y"] {
             assert!(fs::create_dir_all(dir.join(folder)).is_ok());
         }
@@ -75,6 +77,6 @@ mod tests {
         assert_eq!(matching(&dir, "**/*.lcov").len(), 2);
         assert!(matching(&dir, "[").is_empty());
         assert!(modified(&dir.join("a/c.lcov")) > SystemTime::UNIX_EPOCH && modified(&dir.join("none")) == SystemTime::UNIX_EPOCH);
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

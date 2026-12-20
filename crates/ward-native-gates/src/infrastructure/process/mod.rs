@@ -74,7 +74,9 @@ fn drain<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<Stri
     thread::spawn(move || {
         let mut bytes = Vec::new();
         if let Some(mut stream) = stream {
-            let _ = stream.read_to_end(&mut bytes);
+            if let Err(error) = stream.read_to_end(&mut bytes) {
+                log::debug!("event=process-drain result=read-failed error={error}");
+            }
         }
         String::from_utf8_lossy(&bytes).into_owned()
     })
@@ -88,8 +90,12 @@ fn wait(mut child: std::process::Child, limit: Duration) -> CommandOutput {
             Ok(Some(status)) => break Some(status),
             Ok(None) if started.elapsed() < limit => thread::sleep(Duration::from_millis(20)),
             _ => {
-                let _ = child.kill();
-                let _ = child.wait();
+                if let Err(error) = child.kill() {
+                    log::debug!("event=process-kill result=failed error={error}");
+                }
+                if let Err(error) = child.wait() {
+                    log::debug!("event=process-wait result=failed error={error}");
+                }
                 break None;
             }
         }
