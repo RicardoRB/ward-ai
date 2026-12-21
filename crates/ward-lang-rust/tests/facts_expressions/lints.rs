@@ -417,13 +417,15 @@ fn a_transmute_of_a_library_type_with_no_promised_layout_is_marked_and_of_a_type
 }
 
 #[test]
-fn a_shadowed_name_in_a_format_string_names_no_path() {
+fn a_shadowed_name_in_a_format_string_is_the_local_in_sight() {
     let source = "use std::path::PathBuf;\n\
         fn f(p: PathBuf) { let p = 1; println!(\"{p}\"); }\n\
-        fn g(q: PathBuf) { println!(\"{q}\"); }";
+        fn g(q: PathBuf) { println!(\"{q}\"); }\n\
+        fn h(r: PathBuf) { let r = PathBuf::new(); println!(\"{r}\"); }";
     let probe = Probe::new(source);
     assert!(probe.notes_with("println!(\"{p}\");", "captured-path:").is_empty());
     assert!(!probe.notes_with("println!(\"{q}\");", "captured-path:").is_empty());
+    assert!(!probe.notes_with("println!(\"{r}\");", "captured-path:").is_empty(), "the local in sight is the path");
 }
 
 #[test]
