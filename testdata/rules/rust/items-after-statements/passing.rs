@@ -47,3 +47,21 @@ pub fn items_first_in_each_block(flag: bool) -> u32 {
     }
     0
 }
+
+pub fn braced_macro_then_item() -> u32 {
+    use std::cell::Cell;
+    thread_local! {
+        static COUNT: Cell<u32> = Cell::new(0);
+    }
+    struct Holder(u32);
+    COUNT.with(|c| Holder(c.get()).0)
+}
+
+pub fn braced_custom_macro_then_fn() -> u32 {
+    use std::cmp::max;
+    declare_items! { alpha, beta }
+    fn tail(a: u32) -> u32 {
+        max(a, 1)
+    }
+    tail(2)
+}

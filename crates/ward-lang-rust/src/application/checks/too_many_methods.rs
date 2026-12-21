@@ -1,8 +1,9 @@
 //! `rust-too-many-methods`: an inherent `impl` block with more functions than the limit, not counting simple accessors.
 //!
-//! A simple accessor is a getter whose body is one field of `self` (`self.x`, `&self.x`, `&mut self.x`,
-//! `self.x.as_ref()`, `self.x.as_deref()`), a setter whose body only assigns one field of `self` from a parameter
-//! (`self.x = v;`), or a builder setter that does that and returns `self`. Trait impls are never counted, and neither
+//! A simple accessor is a getter whose body is one field of `self`, directly or through nested fields (`self.x`,
+//! `&self.x`, `&mut self.x`, `self.a.b`, `self.x.as_ref()`, `self.a.x.as_deref()`), a setter whose body only assigns one
+//! such field from a parameter (`self.x = v;`, `self.a.x = v;`), or a builder setter that does that and returns `self`.
+//! A call in the chain (`self.io.local_addr()`) makes the function a real method. Trait impls are never counted, and neither
 //! are consts, types and macro calls of the impl. Each `impl` block is counted on its own.
 use crate::domain::trees::{child, children, text};
 use std::collections::BTreeMap;
@@ -90,17 +91,32 @@ fn is_getter(tokens: &[&str]) -> bool {
             rest = tail;
         }
     }
-    matches!(rest, ["self", ".", field] if is_field(field))
-        || matches!(rest, ["self", ".", field, ".", "as_ref" | "as_deref", "(", ")"] if is_field(field))
+    let Some((fields, tail)) = self_fields(rest) else { return false };
+    matches!((fields.as_slice(), tail.as_slice()), (_, []) | ([_, .., "as_ref" | "as_deref"], ["(", ")"]))
 }
 
 fn is_setter(tokens: &[&str], parameters: &[String]) -> bool {
-    match tokens {
-        ["self", ".", field, "=", value, ";", tail @ ..] => {
-            is_field(field) && parameters.iter().any(|name| name == value) && matches!(tail, [] | ["self"])
-        }
+    let Some((_, tail)) = self_fields(tokens) else { return false };
+    match tail.as_slice() {
+        ["=", value, ";", tail @ ..] => parameters.iter().any(|name| name == value) && matches!(tail, [] | ["self"]),
         _ => false,
     }
+}
+
+/// The names of `self . a . b ...` at the start of `tokens` and the tokens after the chain; `None` without `self . name`.
+/// A method call in the chain leaves its name among the names and `(` first in the rest.
+fn self_fields<'a>(tokens: &[&'a str]) -> Option<(Vec<&'a str>, Vec<&'a str>)> {
+    let ["self", rest @ ..] = tokens else { return None };
+    let mut names = Vec::new();
+    let mut at = 0;
+    while let [".", name, ..] = &rest[at..] {
+        if !is_field(name) {
+            break;
+        }
+        names.push(*name);
+        at += 2;
+    }
+    (!names.is_empty()).then(|| (names, rest[at..].to_vec()))
 }
 
 fn is_field(token: &str) -> bool {
@@ -117,10 +133,10 @@ mod tests {
 
     #[test]
     fn a_getter_is_one_field_of_self_possibly_borrowed() {
-        for body in ["self . x", "& self . x", "& mut self . x", "self . 0", "self . x . as_ref ( )", "self . x . as_deref ( )"] {
+        for body in ["self . x", "& self . x", "& mut self . x", "self . 0", "self . x . as_ref ( )", "self . x . as_deref ( )", "self . a . b", "& self . a . b . c", "& mut self . a . b", "self . a . b . as_ref ( )"] {
             assert!(is_getter(&tokens(body)), "{body}");
         }
-        for body in ["self . x + 1", "self . x . len ( )", "self . x . y", "x", "self . x . clone ( )"] {
+        for body in ["self . x + 1", "self . x . len ( )", "x", "self . x . clone ( )", "self . io . local_addr ( )", "self . a . b . len ( )"] {
             assert!(!is_getter(&tokens(body)), "{body}");
         }
     }
@@ -133,5 +149,9 @@ mod tests {
         assert!(!is_setter(&tokens("self . x = w ;"), &parameters));
         assert!(!is_setter(&tokens("self . x = v ; self . y = v ;"), &parameters));
         assert!(!is_setter(&tokens("self . x = v ; other"), &parameters));
+        assert!(is_setter(&tokens("self . a . x = v ; self"), &parameters));
+        assert!(is_setter(&tokens("self . a . b . x = v ;"), &parameters));
+        assert!(!is_setter(&tokens("self . a . x = Arc :: new ( v ) ;"), &parameters));
+        assert!(!is_setter(&tokens("self . a . set ( v ) ;"), &parameters));
     }
 }
