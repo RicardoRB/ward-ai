@@ -58,3 +58,21 @@ fn an_empty_else_is_found_after_if_for_while_and_try() {
     assert_eq!(run(empty_else_block, source).len(), 4);
     assert!(run(empty_else_block, "if a:\n    pass\nelse:\n    f()\n").is_empty());
 }
+
+#[test]
+fn a_broad_type_is_found_in_any_part_of_a_tuple() {
+    assert_eq!(values("try:\n    f()\nexcept (Exception, KeyError):\n    return 1\n").len(), 1);
+    assert_eq!(values("try:\n    f()\nexcept (KeyError, Exception):\n    return 1\n").len(), 1);
+}
+
+#[test]
+fn a_part_that_calls_something_names_no_type() {
+    assert!(values("try:\n    f()\nexcept pick(Exception):\n    return 1\n").is_empty());
+    assert!(values("try:\n    f()\nexcept (pick(Exception), KeyError):\n    return 1\n").is_empty());
+}
+
+#[test]
+fn a_bound_name_is_read_only_by_its_own_name_or_a_braced_f_string() {
+    assert_eq!(values("try:\n    f()\nexcept Exception as e:\n    return g()\n").len(), 1);
+    assert_eq!(values("try:\n    f()\nexcept Exception as e:\n    return \"{e}\"\n").len(), 1);
+}

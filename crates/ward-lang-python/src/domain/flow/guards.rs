@@ -165,7 +165,7 @@ fn membership_test(
 }
 
 /// A dotted name of the program's configuration, such as `settings.ALLOWED`, or one key of it
-/// written with a literal, such as `config["ALLOWED"]`.
+/// written with a literal, such as `app.config["ALLOWED"]`.
 fn is_configured(collection: &[String], bound: &HashSet<String>) -> bool {
     let key = collection.iter().position(|token| token == "[");
     let end = key.unwrap_or(collection.len());
