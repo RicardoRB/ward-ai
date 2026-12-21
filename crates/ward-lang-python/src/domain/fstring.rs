@@ -194,7 +194,7 @@ fn choice(token: &[char], from: usize, to: usize) -> Option<(usize, usize)> {
         before -= 1;
     }
     let ends_there = skip_blanks(skip_string(token, literal)) == to;
-    let else_word = before >= condition_start + ELSE_WORD.len() + 1
+    let else_word = before > condition_start + ELSE_WORD.len()
         && token[before - ELSE_WORD.len()..before] == ELSE_WORD
         && token[before - (ELSE_WORD.len() + 1)].is_whitespace();
     (ends_there && else_word).then_some((condition_start, before - ELSE_WORD.len()))

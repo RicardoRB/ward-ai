@@ -92,11 +92,7 @@ fn is_getter(tokens: &[&str]) -> bool {
         }
     }
     let Some((fields, tail)) = self_fields(rest) else { return false };
-    match (fields.as_slice(), tail.as_slice()) {
-        (_, []) => true,
-        ([_, .., "as_ref" | "as_deref"], ["(", ")"]) => true,
-        _ => false,
-    }
+    matches!((fields.as_slice(), tail.as_slice()), (_, []) | ([_, .., "as_ref" | "as_deref"], ["(", ")"]))
 }
 
 fn is_setter(tokens: &[&str], parameters: &[String]) -> bool {
