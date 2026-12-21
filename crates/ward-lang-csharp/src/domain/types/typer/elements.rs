@@ -115,7 +115,7 @@ pub(super) fn lambda_parameters(node: &SyntaxNode) -> Vec<String> {
     if !named || text(open) != "(" || list.kind != "argument_list" || text(close) != ")" {
         return Vec::new();
     }
-    children(list, "argument").filter_map(|argument| lambda_of(argument)).collect()
+    children(list, "argument").filter_map(lambda_of).collect()
 }
 
 /// The parameter of the lambda that an argument is, when it has the one parameter and no type.

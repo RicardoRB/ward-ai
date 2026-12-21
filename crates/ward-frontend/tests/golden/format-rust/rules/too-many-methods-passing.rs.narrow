@@ -202,3 +202,60 @@ impl Generated {
   many!();
   many!();
 }
+
+struct Settings {
+  binary: String,
+  nested: Inner,
+  flag: bool,
+}
+
+struct Inner {
+  name: Option<String>,
+  depth: u8,
+  deeper: Deeper,
+}
+
+struct Deeper {
+  level: u8,
+}
+
+impl Settings {
+  fn binary(&self) -> &String {
+    &self.binary
+  }
+  fn name(&self) -> Option<&str> {
+    self.nested.name.as_deref()
+  }
+  fn name_ref(&self) -> Option<&String> {
+    self.nested.name.as_ref()
+  }
+  fn depth(&self) -> u8 {
+    self.nested.depth
+  }
+  fn level(&self) -> &u8 {
+    &self.nested.deeper.level
+  }
+  fn level_mut(&mut self) -> &mut u8 {
+    &mut self.nested.deeper.level
+  }
+  fn set_depth(&mut self, depth: u8) {
+    self.nested.depth = depth;
+  }
+  fn depth_of(&mut self, depth: u8) -> &mut Self {
+    self.nested.depth = depth;
+    self
+  }
+  fn level_of(&mut self, level: u8) -> &mut Self {
+    self.nested.deeper.level = level;
+    self
+  }
+  fn flag(&self) -> bool {
+    self.flag
+  }
+  fn name_of(&mut self, name: Option<String>) {
+    self.nested.name = name;
+  }
+  fn deepest(&self) -> u8 {
+    self.nested.deeper.level
+  }
+}

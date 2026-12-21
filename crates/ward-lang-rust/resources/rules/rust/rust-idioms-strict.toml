@@ -201,7 +201,11 @@ shape = [
 parent = ["statements"]
 previous-of = "statement"
 previous-shape = [
-  "(| (letStatement ..) (expressionStatement ..) (macroInvocationSemi ..))",
+  "(| (letStatement ..) (expressionStatement ..) (macroInvocationSemi .. ';'))",
+]
+# A braced macro call with no `;` expands to items, so the check looks past it to the statement before.
+previous-skip-shape = [
+  "(& (macroInvocationSemi .. '{' ..) (! (macroInvocationSemi .. ';')))",
 ]
 message = "an item is declared after statements in the block; put items at the top of the block"
 '''

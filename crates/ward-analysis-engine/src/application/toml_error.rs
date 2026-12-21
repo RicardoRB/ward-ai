@@ -225,7 +225,7 @@ fn month_day(text: &str, at: usize) -> Option<(String, usize)> {
 
 /// Where the time of a date-time or of a local time starts in the value at `at`.
 fn time_offset(text: &str, at: usize) -> usize {
-    if text[at..].as_bytes().get(YEAR_LEN) == Some(&b'-') { TIME_AT } else { 0 }
+    if text.as_bytes().get(at + YEAR_LEN) == Some(&b'-') { TIME_AT } else { 0 }
 }
 
 /// A zone offset out of range, at its sign.

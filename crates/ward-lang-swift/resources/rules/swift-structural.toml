@@ -49,7 +49,7 @@ severity = "error"
 category = "complexity"
 presets = ["standard", "strict"]
 options.max = { type = "integer", min = 1 }
-body = "measure=lines; node=struct_declaration,class_declaration,protocol_declaration,extension_declaration,union_style_enum,raw_value_style_enum; max=300; name=struct_name|class_name|protocol_name|enum_name|type_identifier; message=type {name} body spans {value} lines, the limit is {max}"
+body = "measure=lines; node=struct_declaration,class_declaration,protocol_declaration,extension_declaration,union_style_enum,raw_value_style_enum; max=300; name=struct_name|class_name|protocol_name|enum_name|type_identifier; labels=struct_declaration:struct|class_declaration:class|protocol_declaration:protocol|extension_declaration:extension|union_style_enum:enum|raw_value_style_enum:enum; message={kind} {name} body spans {value} lines, the limit is {max}"
 
 [[rules]]
 id = "ward:swift/naming"

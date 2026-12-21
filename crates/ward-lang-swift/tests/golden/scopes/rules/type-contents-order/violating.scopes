@@ -3,6 +3,7 @@ module
   class Mode @8:6
   class Source @13:10
   class Box @18:8
+  class Table @25:8
   class @1:1
     function refresh @2:10
     variable title @3:9
@@ -24,9 +25,17 @@ module
     constant height @22:9
     function @19:5
       block @19:38
+  class @25:1
+    variable rows @26:9
+    variable columns @27:9
+    class Axis @28:10
+    class @28:5
+      constant row @28:22
 references
   3:9 title write -> class variable title @3:9
   4:16 identifier write -> class constant identifier @4:16
   19:40 Box read -> module class Box @18:8
   20:9 width write -> class variable width @20:9
   22:9 height write -> class constant height @22:9
+  26:9 rows write -> class variable rows @26:9
+  27:9 columns write -> class variable columns @27:9

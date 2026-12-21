@@ -108,8 +108,10 @@ ward:python/truncated-format-string | ward:python/percent-format-invalid-format
 ward:python/try-except-pass | ward:python/empty-catch-block
 ward:python/untrusted-request-url | ward:python/server-side-request-forgery
 ward:swift/explicit-top-level-acl | ward:swift/explicit-acl
+ward:swift/expression-over-block-lambda | ward:swift/implicit-return
 ward:swift/generic-type-name | ward:swift/class-type-parameter-name
 ward:swift/identifier-name | ward:swift/google-non-constant-field-name
+ward:swift/magic-number | ward:swift/no-magic-numbers
 ward:swift/member-name | ward:swift/google-non-constant-field-name
 ward:swift/method-name | ward:swift/google-method-name
 ward:swift/method-type-parameter-name | ward:swift/class-type-parameter-name

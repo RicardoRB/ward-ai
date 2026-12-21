@@ -1,0 +1,38 @@
+# Strict rules for three smells: a run of statements pasted again and again, commented-out code and
+# a Bool parameter that only picks a branch (#1358).
+
+[[rules]]
+id = "ward:swift/repeated-statement-block"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "duplication"
+presets = ["strict"]
+body = '''
+check = "swift-repeated-statement-block"
+message = "these statements repeat a block of four or more that the file already holds twice before, with other literals; move the block into a function that takes what differs"
+'''
+
+[[rules]]
+id = "ward:swift/commented-out-code"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-commented-out-code"
+message = "these comment lines hold code that is switched off; delete it, since version control keeps it, or turn it into a test or a real branch"
+'''
+
+[[rules]]
+id = "ward:swift/flag-parameter-only-selects-branch"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-flag-parameter"
+message = "the parameter '{value}' only chooses a branch and callers pass it as a literal, so one name hides two functions; split the function in two"
+'''

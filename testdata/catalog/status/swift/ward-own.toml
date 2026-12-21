@@ -2,5 +2,6 @@
 
 command-injection = "implemented"
 naming = "implemented"
+repeated-statement-block = "implemented"
 sql-injection = "implemented"
 type-body-length = "implemented"

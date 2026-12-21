@@ -5,6 +5,9 @@ module
   function selectorTarget @6:12
   class Drawable @7:10
   class Canvas @10:8
+  class Config @13:6
+  constant summary @20:5
+  constant multiline @21:5
   function @1:1
     block @1:20
   function @5:1
@@ -16,6 +19,33 @@ module
     function draw @11:10
     function @11:5
       block @11:17
+  class @13:1
+    function baseURL @14:17
+    function timeout @15:17
+    function retries @16:17
+    function label @17:17
+    function detail @18:17
+    function @14:5
+      block @14:37
+    function @15:5
+      block @15:34
+    function @16:5
+      block @16:34
+    function @17:5
+      parameter name @17:27
+      block @17:51
+    function @18:5
+      block @18:36
 references
   4:5 value write -> module constant value @4:5
   4:13 used read -> module function used @1:6
+  17:53 name read -> function parameter name @17:27
+  20:5 summary write -> module constant summary @20:5
+  20:15 Config read -> module class Config @13:6
+  20:15 Config read -> module class Config @13:6
+  21:5 multiline write -> module constant multiline @21:5
+  21:17 Config read -> module class Config @13:6
+  21:17 Config read -> module class Config @13:6
+  21:17 a read -> unresolved
+  21:17 x read -> unresolved
+  21:17 Config read -> module class Config @13:6

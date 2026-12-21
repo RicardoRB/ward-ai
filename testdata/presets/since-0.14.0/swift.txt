@@ -21,6 +21,7 @@ ward:swift/closure-parameter-position
 ward:swift/comma-inheritance
 ward:swift/command-injection
 ward:swift/comment-spacing
+ward:swift/commented-out-code
 ward:swift/compiler-protocol-init
 ward:swift/complexity
 ward:swift/computed-accessors-order
@@ -71,7 +72,6 @@ ward:swift/explicit-enum-raw-value
 ward:swift/explicit-init
 ward:swift/explicit-initialization
 ward:swift/expression-injection
-ward:swift/expression-over-block-lambda
 ward:swift/fallthrough
 ward:swift/fatal-error-message
 ward:swift/file-length
@@ -80,6 +80,7 @@ ward:swift/file-name-no-space
 ward:swift/file-types-order
 ward:swift/final-test-case
 ward:swift/first-where
+ward:swift/flag-parameter-only-selects-branch
 ward:swift/flatmap-over-map-reduce
 ward:swift/for-where
 ward:swift/force-cast
@@ -137,7 +138,6 @@ ward:swift/local-final-variable-name
 ward:swift/local-variable-name
 ward:swift/log-forging
 ward:swift/lower-acl-than-parent
-ward:swift/magic-number
 ward:swift/mark
 ward:swift/method-count
 ward:swift/missing-docs
@@ -223,6 +223,7 @@ ward:swift/redundant-type-annotation
 ward:swift/redundant-void-return
 ward:swift/regex-injection
 ward:swift/regexp-singleline
+ward:swift/repeated-statement-block
 ward:swift/return-count
 ward:swift/return-value-from-void-function
 ward:swift/rsa-without-padding

@@ -28,6 +28,9 @@ pub struct Position {
     /// Shapes of which the sibling before the `previous_of` node must have one (`previous-shape`);
     /// a node with no sibling before it fails.
     pub previous_shapes: Vec<Shape>,
+    /// Shapes of siblings that `previous-shape` and `not-previous-shape` look past (`previous-skip-shape`),
+    /// such as a braced macro call that expands to items.
+    pub previous_skip_shapes: Vec<Shape>,
     /// The kind whose previous sibling `not_previous_text` is tested on.
     pub previous_of: String,
     /// Shapes of which the sibling before the `previous_of` node must have none.
@@ -107,6 +110,19 @@ impl Position {
             })
     }
 
+    /// The count of siblings before the node once the skipped ones directly before it are left out.
+    fn before_skipped(&self, siblings: &[SyntaxNode], mut n: usize) -> usize {
+        while n > 0
+            && self
+                .previous_skip_shapes
+                .iter()
+                .any(|shape| shape.matches_through_wrappers(&siblings[n - 1]))
+        {
+            n -= 1;
+        }
+        n
+    }
+
     fn previous_ok(&self, visit: &Visit<'_>) -> bool {
         let chain = visit.chain();
         let Some(at) = index_of(&chain, &self.previous_of).filter(|at| *at > 0) else {
@@ -116,6 +132,7 @@ impl Position {
         let own = siblings
             .iter()
             .position(|s| std::ptr::eq(s, chain[at]))
+            .map(|n| self.before_skipped(siblings, n))
             .filter(|n| *n > 0);
         if !self.previous_shapes.is_empty() {
             let has_shape = own.is_some_and(|n| {

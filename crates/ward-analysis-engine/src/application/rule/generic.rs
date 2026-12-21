@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 48] = [
+const PARAMETERS: [&str; 49] = [
     "message-inside-kinds",
     "message-inside",
     "without-directive-lines",
@@ -36,6 +36,7 @@ const PARAMETERS: [&str; 48] = [
     "not-parent-shape",
     "not-previous-shape",
     "previous-shape",
+    "previous-skip-shape",
     "scope-shape",
     "not-scope-shape",
     "scope-shape-for",
@@ -206,6 +207,7 @@ pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
         previous_of: body.string_or("previous-of", "")?,
         not_previous_shapes: shapes(body, "not-previous-shape")?,
         previous_shapes: shapes(body, "previous-shape")?,
+        previous_skip_shapes: shapes(body, "previous-skip-shape")?,
         next_of: body.string_or("next-of", "")?,
         not_next_tokens: body.optional_strings("not-next-token")?,
         not_next_shapes: shapes(body, "not-next-shape")?,

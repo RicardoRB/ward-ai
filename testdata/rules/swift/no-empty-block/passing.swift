@@ -12,3 +12,10 @@ func check(flag: Bool) {
 protocol Task {
     func run()
 }
+func ignoring(stream: Stream) {
+    let a = stream.map { _ in }
+    let b = { _, _ in }
+    let c = { (_: Int) in }
+    let d = { (_: Int, _: String) in }
+    stream.forEach { _ in }
+}

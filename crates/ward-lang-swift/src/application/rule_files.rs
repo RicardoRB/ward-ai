@@ -23,6 +23,7 @@ pub const SWIFT_RULE_FILES: &[(&str, &str)] = &[
     ("rules/swift/security-more.toml", include_str!("../../resources/rules/swift/security-more.toml")),
     ("rules/swift/security-taint.toml", include_str!("../../resources/rules/swift/security-taint.toml")),
     ("rules/swift/security.toml", include_str!("../../resources/rules/swift/security.toml")),
+    ("rules/swift/strict-smells.toml", include_str!("../../resources/rules/swift/strict-smells.toml")),
     ("rules/swift/style.toml", include_str!("../../resources/rules/swift/style.toml")),
     ("rules/swift/swiftlint-more.toml", include_str!("../../resources/rules/swift/swiftlint-more.toml")),
     ("rules/swift/tree-shapes-more.toml", include_str!("../../resources/rules/swift/tree-shapes-more.toml")),

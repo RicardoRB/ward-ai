@@ -7,6 +7,7 @@ module
   function tracked @40:6
   function resetAll @51:6
   class Menu @58:8
+  class Loader @65:13
   function @1:1
     block @1:23
       constant used @2:9
@@ -48,6 +49,26 @@ module
     variable body @59:9
     block @59:25
       variable model @60:23
+  class @65:1
+    function load @66:10
+    function reload @73:10
+    function again @81:10
+    function @66:5
+      block @66:17
+        lambda @67:15
+          constant self @68:23
+          block @68:42
+    function @73:5
+      block @73:19
+        lambda @74:15
+          block @75:13
+            constant self @75:20
+            block @75:34
+    function @81:5
+      block @81:18
+        lambda @82:15
+          constant self @83:23
+          block @83:42
 references
   2:9 used write -> block constant used @2:9
   3:12 used read -> block constant used @2:9
@@ -97,3 +118,18 @@ references
   60:31 Model read -> unresolved
   61:16 Toggle read -> unresolved
   61:35 model read -> block variable model @60:23
+  67:9 fetch read -> unresolved
+  68:23 self write -> lambda constant self @68:23
+  69:13 self read -> lambda constant self @68:23
+  74:9 fetch read -> unresolved
+  74:23 self read -> unresolved
+  75:20 self write -> block constant self @75:20
+  75:29 self read -> block constant self @75:20
+  76:17 print read -> unresolved
+  76:23 self read -> block constant self @75:20
+  82:9 fetch read -> unresolved
+  82:23 self read -> lambda constant self @83:23 before-declaration
+  83:23 self write -> lambda constant self @83:23
+  83:32 self read -> lambda constant self @83:23
+  84:13 print read -> unresolved
+  84:19 self read -> lambda constant self @83:23

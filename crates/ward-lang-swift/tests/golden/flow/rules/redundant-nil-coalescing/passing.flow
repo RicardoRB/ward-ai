@@ -1,0 +1,15 @@
+== doubles(3)
+graph doubles(3)
+B0 [declaration@5, declaration@6, declaration@7] -> B1
+  p:settings p:once p:name r:settings w:a r:once w:b r:name w:c
+  s:param settings @#parameter(0)
+  s:param once @#parameter(0)
+  s:param name @#parameter(0)
+B1 [exit]
+== Store#read(1)
+graph Store#read(1)
+B0 [declaration@13, declaration@14, declaration@15, return_statement@16] -> B1
+  p:key r:key w:first r:key w:second w:third r:first r:second r:third
+  s:param key @#parameter(0)
+  s:member values@this(1)
+B1 [exit]
