@@ -441,6 +441,12 @@ T System.IConvertible interface open
 T System.IFormatProvider interface all :
   m GetFormat(System.Type) -> object
 T System.Reflection.MemberInfo class abstract open : System.Object
+  p Name -> string [abstract]
+T System.Reflection.MethodBase class abstract open : System.Reflection.MemberInfo
+T System.Reflection.MethodInfo class abstract open : System.Reflection.MethodBase
+T System.Reflection.ConstructorInfo class abstract open : System.Reflection.MethodBase
+T System.Reflection.FieldInfo class abstract open : System.Reflection.MemberInfo
+T System.Reflection.PropertyInfo class abstract open : System.Reflection.MemberInfo
 T System.Type class abstract open : System.Reflection.MemberInfo
   c () [protected]
   p Assembly -> System.Reflection.Assembly [abstract]
@@ -524,7 +530,7 @@ T System.Type class abstract open : System.Reflection.MemberInfo
   m GetConstructor(System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo
   m GetConstructor(System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo
   m GetConstructorImpl(System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo [abstract protected]
-  m GetConstructors() -> System.Reflection.ConstructorInfo
+  m GetConstructors() -> System.Reflection.ConstructorInfo[]
   m GetConstructors(System.Reflection.BindingFlags) -> System.Reflection.ConstructorInfo[] [abstract]
   m GetDefaultMembers() -> System.Reflection.MemberInfo[] [virtual]
   m GetElementType() -> System.Type [abstract]
@@ -539,7 +545,7 @@ T System.Type class abstract open : System.Reflection.MemberInfo
   m GetEvents(System.Reflection.BindingFlags) -> System.Reflection.EventInfo[] [abstract]
   m GetField(string) -> System.Reflection.FieldInfo
   m GetField(string, System.Reflection.BindingFlags) -> System.Reflection.FieldInfo [abstract]
-  m GetFields() -> System.Reflection.FieldInfo
+  m GetFields() -> System.Reflection.FieldInfo[]
   m GetFields(System.Reflection.BindingFlags) -> System.Reflection.FieldInfo[] [abstract]
   m GetFunctionPointerCallingConventions() -> System.Type[] [virtual]
   m GetFunctionPointerParameterTypes() -> System.Type[] [virtual]
@@ -555,7 +561,7 @@ T System.Type class abstract open : System.Reflection.MemberInfo
   m GetMember(string) -> System.Reflection.MemberInfo
   m GetMember(string, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
   m GetMember(string, System.Reflection.MemberTypes, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
-  m GetMembers() -> System.Reflection.MemberInfo
+  m GetMembers() -> System.Reflection.MemberInfo[]
   m GetMembers(System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [abstract]
   m GetMemberWithSameMetadataDefinitionAs(System.Reflection.MemberInfo) -> System.Reflection.MemberInfo [virtual]
   m GetMethod(string) -> System.Reflection.MethodInfo
@@ -572,15 +578,15 @@ T System.Type class abstract open : System.Reflection.MemberInfo
   m GetMethod(string, int, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [since=3]
   m GetMethodImpl(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [abstract protected]
   m GetMethodImpl(string, int, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [virtual protected since=3]
-  m GetMethods() -> System.Reflection.MethodInfo
+  m GetMethods() -> System.Reflection.MethodInfo[]
   m GetMethods(System.Reflection.BindingFlags) -> System.Reflection.MethodInfo[] [abstract]
   m GetNestedType(string) -> System.Type
   m GetNestedType(string, System.Reflection.BindingFlags) -> System.Type [abstract]
-  m GetNestedTypes() -> System.Type
+  m GetNestedTypes() -> System.Type[]
   m GetNestedTypes(System.Reflection.BindingFlags) -> System.Type[] [abstract]
   m GetNullableUnderlyingType() -> System.Type [virtual since=11]
   m GetOptionalCustomModifiers() -> System.Type[] [virtual]
-  m GetProperties() -> System.Reflection.PropertyInfo
+  m GetProperties() -> System.Reflection.PropertyInfo[]
   m GetProperties(System.Reflection.BindingFlags) -> System.Reflection.PropertyInfo[] [abstract]
   m GetProperty(string) -> System.Reflection.PropertyInfo
   m GetProperty(string, System.Reflection.BindingFlags) -> System.Reflection.PropertyInfo
@@ -1586,8 +1592,8 @@ T System.Text.RegularExpressions.Regex class : System.Object, System.Runtime.Ser
   m EnumerateSplits(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [static since=9]
   m EnumerateSplits(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [static since=9]
   m Escape(string) -> string [static]
-  m GetGroupNames() -> string
-  m GetGroupNumbers() -> int
+  m GetGroupNames() -> string[]
+  m GetGroupNumbers() -> int[]
   m GroupNameFromNumber(int) -> string
   m GroupNumberFromName(string) -> int
   m InitializeReferences() -> void [protected]
@@ -2425,7 +2431,7 @@ T System.Data.DataTable class open : System.Object
   m GetChanges() -> System.Data.DataTable
   m GetChanges(System.Data.DataRowState) -> System.Data.DataTable
   m GetDataTableSchema(System.Xml.Schema.XmlSchemaSet) -> System.Xml.Schema.XmlSchemaComplexType [static]
-  m GetErrors() -> System.Data.DataRow
+  m GetErrors() -> System.Data.DataRow[]
   m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
   m GetRowType() -> System.Type [virtual protected]
   m GetSchema() -> System.Xml.Schema.XmlSchema [virtual protected]
@@ -5467,15 +5473,15 @@ T System.IO.DirectoryInfo class sealed all : System.IO.FileSystemInfo
   m EnumerateFileSystemInfos(string) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
   m EnumerateFileSystemInfos(string, System.IO.EnumerationOptions) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo> [since=3]
   m EnumerateFileSystemInfos(string, System.IO.SearchOption) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
-  m GetDirectories() -> System.IO.DirectoryInfo
+  m GetDirectories() -> System.IO.DirectoryInfo[]
   m GetDirectories(string) -> System.IO.DirectoryInfo
   m GetDirectories(string, System.IO.EnumerationOptions) -> System.IO.DirectoryInfo[] [since=3]
   m GetDirectories(string, System.IO.SearchOption) -> System.IO.DirectoryInfo
-  m GetFiles() -> System.IO.FileInfo
+  m GetFiles() -> System.IO.FileInfo[]
   m GetFiles(string) -> System.IO.FileInfo
   m GetFiles(string, System.IO.EnumerationOptions) -> System.IO.FileInfo[] [since=3]
   m GetFiles(string, System.IO.SearchOption) -> System.IO.FileInfo
-  m GetFileSystemInfos() -> System.IO.FileSystemInfo
+  m GetFileSystemInfos() -> System.IO.FileSystemInfo[]
   m GetFileSystemInfos(string) -> System.IO.FileSystemInfo
   m GetFileSystemInfos(string, System.IO.EnumerationOptions) -> System.IO.FileSystemInfo[] [since=3]
   m GetFileSystemInfos(string, System.IO.SearchOption) -> System.IO.FileSystemInfo
@@ -5569,14 +5575,14 @@ T System.Reflection.Assembly class abstract open : System.Object, System.Runtime
   m GetFiles(bool) -> System.IO.FileStream[] [virtual]
   m GetForwardedTypes() -> System.Type[] [virtual since=3]
   m GetHashCode() -> int [override]
-  m GetLoadedModules() -> System.Reflection.Module
+  m GetLoadedModules() -> System.Reflection.Module[]
   m GetLoadedModules(bool) -> System.Reflection.Module[] [virtual]
   m GetManifestResourceInfo(string) -> System.Reflection.ManifestResourceInfo [virtual]
   m GetManifestResourceNames() -> string[] [virtual]
   m GetManifestResourceStream(string) -> System.IO.Stream [virtual]
   m GetManifestResourceStream(System.Type, string) -> System.IO.Stream [virtual]
   m GetModule(string) -> System.Reflection.Module [virtual]
-  m GetModules() -> System.Reflection.Module
+  m GetModules() -> System.Reflection.Module[]
   m GetModules(bool) -> System.Reflection.Module[] [virtual]
   m GetName() -> System.Reflection.AssemblyName [virtual]
   m GetName(bool) -> System.Reflection.AssemblyName [virtual]

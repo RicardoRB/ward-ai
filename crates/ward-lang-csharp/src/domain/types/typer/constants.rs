@@ -81,7 +81,7 @@ impl Typer<'_> {
         }
         let key = key_of(decl);
         let empty = MemberCtx::empty();
-        let at = Ctx { ty: Some(TypeCtx { key: &key, part }), member: Some(&empty) };
+        let at = Ctx { ty: Some(TypeCtx { key: &key, part }), member: Some(&empty), setter: false };
         coerce(self.eval(member.value.as_ref()?, at, depth)?, member.ty.as_ref()?)
     }
 

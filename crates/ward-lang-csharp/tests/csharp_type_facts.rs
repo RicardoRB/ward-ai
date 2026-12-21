@@ -201,9 +201,9 @@ fn the_digest_follows_what_other_files_read_and_not_the_bodies() {
 
 #[test]
 fn value_in_a_setter_and_a_primary_constructor_parameter_are_not_the_field_of_that_name() {
-    let source = "namespace N { class Order {} class K(int amount) { Order value; Order amount2; Order P { set { var x = value; } } void M() { var y = amount; } } }";
+    let source = "namespace N { class Order {} class K(int amount) { string value; Order amount2; Order P { set { var x = value; } } void M() { var y = amount; } } }";
     let p = project(&[("K.cs", source)]);
-    assert_eq!(p.facts_at_declarator("K.cs", "x"), None);
+    assert_eq!(p.facts_at_declarator("K.cs", "x").as_deref(), Some("N.Order"));
     assert_eq!(p.facts_at_declarator("K.cs", "y"), None);
 }
 
@@ -762,4 +762,40 @@ fn the_known_library_types_do_not_grow_with_the_types_the_project_declares() {
     assert_eq!((large.files, large.types), (2, 3));
     assert!(small.library_types > 0);
     assert_eq!(small.library_types, large.library_types);
+}
+
+const ELEMENTS: &str = "using System; using System.Collections.Generic; using System.Linq; using System.Reflection; namespace N { class Rec { public string Message; } class Bag : List<string> { } class K { string P { get { var g = value; return null; } set { var s = value; } } void M(IList<string> list, Dictionary<string, Rec> map, string[][] grid, Type t, string[] many, Bag bag) { var a = list[0]; var b = map[\"k\"].Message; var c = grid[1]; var d = grid[1][2]; var e = bag[0]; var r = list[1..]; var l = list.Where(w => w.Trim() != \"\"); try { } catch (InvalidOperationException ex) { var m = ex.Message; } foreach (var item in many) { var f = item; } foreach (MethodInfo mi in t.GetMethods()) { var n = mi.Name; } foreach (var each in bag) { var h = each; } } void Twice(string[] words, int[] counts) { foreach (var x in words) { var u = x; } foreach (var x in counts) { var v = x; } } }}";
+
+#[test]
+fn an_indexer_a_foreach_variable_a_catch_variable_and_value_in_a_setter_have_the_type_the_library_gives_them() {
+    let p = project_with(&[("K.cs", ELEMENTS)], net8());
+    locals(
+        &p,
+        &[
+            ("a", Some("System.String")),
+            ("b", Some("System.String")),
+            ("c", Some("System.String[]")),
+            ("d", Some("System.String")),
+            ("m", Some("System.String")),
+            ("f", Some("System.String")),
+            ("n", Some("System.String")),
+            ("s", Some("System.String")),
+            // `value` of a getter is no setter value; a type the project declares indexes as it likes; a range slices.
+            ("g", None),
+            ("e", None),
+            ("r", None),
+            ("h", None),
+            // The one name is a string in one loop and an int in the other.
+            ("u", None),
+            ("v", None),
+        ],
+    );
+    assert_eq!(p.type_at("K.cs", "primary_expression", "w.Trim()").as_deref(), Some("System.String"));
+}
+
+#[test]
+fn an_array_returned_without_flags_by_the_library_table_is_an_array() {
+    let source = "using System; using System.Reflection; using System.Security.Cryptography; class K { void M(Type t, SHA256 h, byte[] data) { var all = t.GetMethods(); var hash = h.ComputeHash(data); } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    locals(&p, &[("all", Some("System.Reflection.MethodInfo[]")), ("hash", Some("System.Byte[]"))]);
 }
