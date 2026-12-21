@@ -61,3 +61,27 @@ struct Menu {
         return Toggle("on", isOn: $model.enabled)
     }
 }
+
+final class Loader {
+    func load() {
+        fetch { [weak self] in
+            guard let `self` = self else { return }
+            self.finish()
+        }
+    }
+
+    func reload() {
+        fetch { [weak self] in
+            if let `self` = self {
+                print("\(self.name)")
+            }
+        }
+    }
+
+    func again() {
+        fetch { [weak self] in
+            guard let `self` = self else { return }
+            print(self)
+        }
+    }
+}

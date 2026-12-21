@@ -71,31 +71,45 @@ pub(super) const NAMED: [&str; 7] = [
 ];
 
 /// `swift-file-name`: a file that declares types at its top level, none of them named like the
-/// file; the part of the name after a `+` names an extension and is ignored.
+/// file; the part of the name after a `+` names an extension and is ignored. The value is the
+/// message: a file of only extensions is told it declares no type and which types it extends.
 #[must_use]
-pub fn file_name(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Span> {
+pub fn file_name(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(Span, String)> {
     let name = unit.path().rsplit('/').next().unwrap_or_default();
     let stem = name.strip_suffix(".swift").unwrap_or(name);
     let wanted = stem.split('+').next().unwrap_or(stem);
     let declared = declared_names(root);
     let exempt = matches!(wanted, "main" | "LinuxMain" | "Package");
-    if declared.is_empty() || exempt || declared.iter().any(|declared| declared == wanted) {
+    if declared.is_empty() || exempt || declared.iter().any(|declared| declared.name == wanted) {
         return Vec::new();
     }
-    point(1, 1, 0).into_iter().collect()
+    let extended: Vec<&str> = declared.iter().filter(|d| d.extension).map(|d| d.name.as_str()).collect();
+    let text = if extended.len() == declared.len() {
+        format!("it declares no type, only extensions of {}; name the file after the extended type", extended.join(", "))
+    } else {
+        "no type it declares at its top level is named like the file".to_owned()
+    };
+    point(1, 1, 0).into_iter().map(|span| (span, text.clone())).collect()
 }
 
-fn declared_names(root: &SyntaxNode) -> Vec<String> {
+/// A top-level declaration a file may be named after.
+struct Declared {
+    name: String,
+    extension: bool,
+}
+
+fn declared_names(root: &SyntaxNode) -> Vec<Declared> {
     let mut names = Vec::new();
     collect_names(root, &mut names);
     names
 }
 
-fn collect_names(node: &SyntaxNode, names: &mut Vec<String>) {
+fn collect_names(node: &SyntaxNode, names: &mut Vec<Declared>) {
     for part in &node.children {
         match part.kind.as_str() {
             "statement" => {
-                names.extend(child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str())).and_then(declared_name));
+                let declaration = child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str()));
+                names.extend(declaration.and_then(|d| declared_name(d).map(|name| Declared { name, extension: d.kind == "extension_declaration" })));
                 collect_names(part, names);
             }
             "statements" | "statements_impl" | "compiler_control_statement" | "conditional_compilation_block" | "if_directive_clause" | "elseif_directive_clauses" | "elseif_directive_clause" | "else_directive_clause" => collect_names(part, names),

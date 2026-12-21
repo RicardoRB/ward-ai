@@ -439,12 +439,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["binary_expression"]
-shape = [
-  "(binary_expression (operator_ '?' '?') 'nil')",
-]
+check = "swift-redundant-nil-coalescing"
 message = "the nil-coalescing operator with nil on the right is redundant"
 '''
 

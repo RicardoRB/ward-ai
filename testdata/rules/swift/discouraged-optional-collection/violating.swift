@@ -12,3 +12,14 @@ func free(items: Array<Int>?) {}
 struct Loader: Fetching {
   init(tags: Set<String>?) {}
 }
+class Base {
+  func assignments() -> [Frame]? { nil }
+  var tags: [String]?
+}
+final class Layout: Base {
+  override func assignments() -> [Frame]? {
+    let local: [Int]? = nil
+    return nil
+  }
+  func extra(items: [Frame]?) -> [Frame]? { nil }
+}

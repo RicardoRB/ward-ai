@@ -86,19 +86,24 @@ pub fn javadoc_method(root: &SyntaxNode) -> Vec<(Span, String)> {
         comments.reverse();
         let comment = lines(&comments).join("\n");
         for signature in visit.node.children.iter().filter(|child| child.kind == "function_signature") {
-            found.extend(missing_tags(signature, &comment).into_iter().map(|tag| (visit.node.span, tag)));
+            found.extend(missing_tags(signature, &comment, is_operator(visit.node)).into_iter().map(|tag| (visit.node.span, tag)));
         }
     }
     found
 }
 
-fn missing_tags(signature: &SyntaxNode, comment: &str) -> Vec<String> {
-    let mut missing: Vec<String> = visits(signature, &|kind| kind == "parameter")
+/// Whether the function is an operator, whose operands (`lhs`, `rhs`) need no parameter tags.
+fn is_operator(function: &SyntaxNode) -> bool {
+    function.children.iter().any(|child| child.kind == "function_name" && child.children.iter().any(|name| name.kind == "operator_"))
+}
+
+fn missing_tags(signature: &SyntaxNode, comment: &str, operator: bool) -> Vec<String> {
+    let parameters = visits(signature, &|kind| kind == "parameter")
         .into_iter()
         .flat_map(|parameter| parameter.node.children.iter().filter(|c| c.kind == "local_parameter_name").map(text).collect::<Vec<_>>())
-        .filter(|name| !has_parameter(comment, name))
-        .map(|name| format!("- Parameter {name}:"))
-        .collect();
+        .filter(|name| !operator && !has_parameter(comment, name))
+        .map(|name| format!("- Parameter {name}:"));
+    let mut missing: Vec<String> = parameters.collect();
     for (kind, tag) in [("function_result", "Returns"), ("throws_clause", "Throws")] {
         // A `throws` inside a parameter or the result type belongs to a function type, not to the function.
         let own = visits(signature, &|k| k == kind)

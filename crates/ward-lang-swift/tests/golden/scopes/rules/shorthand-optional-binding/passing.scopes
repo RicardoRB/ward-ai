@@ -1,15 +1,37 @@
 module
   function show @1:6
   constant ward1032_0 @5:5
+  class Page @6:13
   function @1:1
     parameter name @1:11
     block @1:26
       block @2:5
         constant title @2:12
         block @2:25
+  class @6:1
+    variable title @7:9
+    variable owner @8:9
+    function show @9:10
+    function @9:5
+      block @9:17
+        constant title @10:19
+        block @10:30
+        block @11:9
+          constant owner @11:16
+          block @11:22
 references
   2:12 title write -> block constant title @2:12
   2:20 name read -> function parameter name @1:11
   2:27 print read -> unresolved
   2:33 title read -> block constant title @2:12
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  10:15 title read -> block constant title @10:19 before-declaration
+  10:15 title read -> class variable title @7:9
+  10:19 title write -> block constant title @10:19
+  11:12 owner read -> block constant owner @11:16 before-declaration
+  11:12 owner read -> class variable owner @8:9
+  11:16 owner write -> block constant owner @11:16
+  11:24 print read -> unresolved
+  11:30 owner read -> block constant owner @11:16
+  12:9 print read -> unresolved
+  12:15 title read -> block constant title @10:19

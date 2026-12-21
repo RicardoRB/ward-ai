@@ -1,8 +1,16 @@
 module
   constant bar @1:5
   constant baz @2:5
+  constant qux @3:5
+  constant nested @6:5
+  constant inner @10:5
   lambda @1:32 open
   lambda @2:29 open
+  lambda @4:10 open
+  lambda @5:17 open
+  lambda @9:17 open
+  lambda @10:31 open
+    lambda @10:53 open
 references
   1:5 bar write -> module constant bar @1:5
   1:11 values read -> unresolved
@@ -11,3 +19,20 @@ references
   2:11 values read -> unresolved
   2:31 $0 read -> unresolved open
   2:37 $1 read -> unresolved open
+  3:5 qux write -> module constant qux @3:5
+  3:11 values read -> unresolved
+  4:12 $0 read -> unresolved open
+  5:19 $0 read -> unresolved open
+  5:25 $1 read -> unresolved open
+  6:5 nested write -> module constant nested @6:5
+  6:14 counts read -> unresolved
+  9:19 $0 read -> unresolved open
+  9:24 String read -> unresolved open
+  9:31 $1 read -> unresolved open
+  10:5 inner write -> module constant inner @10:5
+  10:13 values read -> unresolved
+  10:33 $0 read -> unresolved open
+  10:39 $1 read -> unresolved open
+  10:55 $0 read -> unresolved open
+  10:60 String read -> unresolved open
+  10:67 $1 read -> unresolved open

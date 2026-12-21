@@ -1,7 +1,7 @@
 //! The Swift checks that read the scopes, as `SwiftUnusedParameterCheck`,
 //! `SwiftUnusedClosureParameterCheck`, `SwiftHiddenFieldCheck` and `SwiftCaptureVariableCheck` find
 //! them. The patterns spell out Java's ASCII `\s` and `\w`.
-use super::trees::{descendants, has_token, leaves, token, utf8_offset};
+use super::trees::{child, descendants, has_token, leaves, token, utf8_offset};
 use regex::Regex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -14,7 +14,7 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 static PLAIN_FUNCTION: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(r"^(?:(?:private|fileprivate|internal|static|final|mutating|nonmutating)\s+)*func\s"));
 /// An initializer declaration, after any attributes and modifiers.
-static INITIALIZER: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r"^(?:@?\w+(?:\([^)]*\))?\s+)*init[?!]?\s*[(<]"));
+static INITIALIZER: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r#"^(?:@?\w+(?:\((?:[^)"]|"[^"]*")*\))?\s+)*init[?!]?\s*[(<]"#));
 
 /// The pattern, or none if it does not compile (it is a constant that does).
 fn compile(pattern: &str) -> Option<Regex> {
@@ -84,17 +84,44 @@ impl RuleCheck for HiddenField {
         };
         let scopes = view.scopes();
         let statics = static_members(root);
+        let rebound = same_name_bindings(root);
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
             .flat_map(|scope| scope.bindings.iter().filter(move |binding| hides(binding, scope, scopes, unit)))
             .filter(|binding| !statics.iter().any(|(start, end)| (*start..*end).contains(&binding.declaration.start_offset())))
+            .filter(|binding| !rebound.contains(&binding.declaration.start_offset()))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
         found
     }
+}
+
+/// The offsets of the names that an optional binding rebinds to what it unwraps under the same name:
+/// `if let x = x`, `guard let x = self.x` and the shorthand `if let x`. The shorthand rule asks for
+/// that spelling, so the binding is no hidden field.
+fn same_name_bindings(root: &SyntaxNode) -> HashSet<usize> {
+    descendants(root, "optional_binding_condition")
+        .into_iter()
+        .filter_map(|condition| {
+            let name = child(condition, "pattern").and_then(|pattern| descendants(pattern, "declaration_identifier").into_iter().next())?;
+            let text = token_text(name);
+            let unwrapped = child(condition, "initializer").is_none_or(|initializer| unwraps(initializer, &text));
+            unwrapped.then(|| name.span.start_offset())
+        })
+        .collect()
+}
+
+fn token_text(node: &SyntaxNode) -> String {
+    leaves(node).into_iter().filter_map(token).collect()
+}
+
+/// Whether `initializer` (`= name` or `= self.name`) reads the property `name`.
+fn unwraps(initializer: &SyntaxNode, name: &str) -> bool {
+    let tokens: Vec<&str> = leaves(initializer).into_iter().filter_map(token).collect();
+    matches!(tokens.as_slice(), ["=", only] | ["=", "self", ".", only] if *only == name)
 }
 
 /// The offsets of the `static` and `class` members: no instance property is in scope there, so
@@ -194,6 +221,7 @@ mod tests {
         assert!(!found(&PLAIN_FUNCTION, "@objc func f()"));
         assert!(found(&INITIALIZER, "@available(iOS 13, *) public init?(x: Int)"));
         assert!(found(&INITIALIZER, "convenience init<T>(x: T)"));
+        assert!(found(&INITIALIZER, "@available(*, deprecated, message: \"Use init(_:) instead.\")\n public init(x: Int)"));
         assert!(!found(&INITIALIZER, "func initialize()"));
     }
 }

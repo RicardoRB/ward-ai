@@ -5,3 +5,9 @@ func run() {
         if var holder = self { holder.done() }
     }
 }
+func backtickedOther() {
+    fetch { [weak self] in
+        guard let `me` = self else { return }
+        me.done()
+    }
+}

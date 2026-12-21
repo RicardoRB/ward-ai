@@ -1,0 +1,14 @@
+== known(3)
+graph known(3)
+B0 [declaration@3, declaration@4, declaration@5] -> B1
+  p:name p:tags p:items r:name w:a r:tags w:b r:items w:c
+  s:param name @#parameter(0)
+  s:param tags @#parameter(0)
+  s:param items @#parameter(0)
+B1 [exit]
+== unknown(0)
+graph unknown(0)
+B0 [declaration@8, declaration@9] -> B1
+  w:d w:e
+  s:call fetch(0)
+B1 [exit]

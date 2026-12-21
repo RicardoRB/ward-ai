@@ -7,3 +7,11 @@ func wait() {
     queue.async(execute: { print("y") })
     items.forEach({ print($0) })
 }
+func chain() {
+    items
+        .filter { $0 > 1 }
+        .map({ $0 * 2 })
+    items
+        .sorted()
+        .forEach({ print($0) })
+}

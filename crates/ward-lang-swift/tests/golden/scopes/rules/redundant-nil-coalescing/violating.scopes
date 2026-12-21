@@ -1,5 +1,31 @@
 module
   constant value @1:5
+  function known @2:6
+  function unknown @7:6
+  function @2:1
+    parameter name @2:12
+    parameter tags @2:27
+    parameter items @2:48
+    block @2:63
+      constant a @3:9
+      constant b @4:9
+      constant c @5:9
+  function @7:1
+    block @7:16
+      constant d @8:9
+      constant e @9:9
 references
   1:5 value write -> module constant value @1:5
-  1:13 name read -> unresolved
+  1:13 lookup read -> unresolved
+  3:9 a write -> block constant a @3:9
+  3:13 name read -> function parameter name @2:12
+  4:9 b write -> block constant b @4:9
+  4:13 tags read -> function parameter tags @2:27
+  4:18 key read -> unresolved
+  5:9 c write -> block constant c @5:9
+  5:13 items read -> function parameter items @2:48
+  8:9 d write -> block constant d @8:9
+  8:13 remote read -> unresolved
+  8:20 key read -> unresolved
+  9:9 e write -> block constant e @9:9
+  9:13 fetch read -> unresolved

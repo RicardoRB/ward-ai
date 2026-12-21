@@ -93,11 +93,13 @@ struct Keys {
     exempt_names: BTreeSet<String>,
     exempt_type_aliases: bool,
     exempt_callbacks: bool,
+    labels: BTreeMap<String, String>,
 }
 
 /// What a measurement found at a node.
 struct Violation {
     span: Span,
+    kind: String,
     name: String,
     value: usize,
     expected: String,
@@ -198,10 +200,17 @@ impl MetricCheck {
     fn violation(&self, node: &SyntaxNode, value: usize) -> Violation {
         Violation {
             span: node.span,
+            kind: self.label_of(node),
             name: name_of(node, &self.keys.name),
             value,
             expected: String::new(),
         }
+    }
+
+    /// What the message calls the node: the label the `labels` key gives its kind, else the kind.
+    fn label_of(&self, node: &SyntaxNode) -> String {
+        let kind = node.kind.as_str();
+        self.keys.labels.get(kind).map_or_else(|| kind.to_owned(), Clone::clone)
     }
 
     fn lines(&self, node: &SyntaxNode) -> Option<Violation> {
@@ -265,6 +274,7 @@ impl MetricCheck {
         }
         Some(Violation {
             span: node.span,
+            kind: self.label_of(node),
             name: declared,
             value: 0,
             expected: style.description().to_owned(),
@@ -292,6 +302,7 @@ impl MetricCheck {
         RuleMatch::at(
             violation.span,
             self.message
+                .replace("{kind}", &violation.kind)
                 .replace("{name}", &violation.name)
                 .replace("{value}", &violation.value.to_string())
                 .replace("{max}", &self.max.to_string())
@@ -353,7 +364,17 @@ fn keys_of(pairs: &BTreeMap<String, String>) -> Keys {
         exempt_names: set(get("exempt-names")),
         exempt_type_aliases: get("exempt-type-aliases") == "true",
         exempt_callbacks: get("exempt-callbacks") == "true",
+        labels: labels(get("labels")),
     }
+}
+
+/// The `kind:label` pairs of a `labels` key, separated by `|`.
+fn labels(value: &str) -> BTreeMap<String, String> {
+    value
+        .split('|')
+        .filter_map(|pair| pair.split_once(':'))
+        .map(|(kind, label)| (kind.trim().to_owned(), label.trim().to_owned()))
+        .collect()
 }
 
 fn paths(value: &str) -> Vec<Vec<String>> {

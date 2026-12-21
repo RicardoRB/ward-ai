@@ -16,3 +16,6 @@ func convert(value: Double, clamped: Bool) -> Double { value }
 ///
 /// - Parameter closure: The closure to run.
 func around(_ closure: () throws -> Void) rethrows { try closure() }
+
+/// Adds two points.
+func + (lhs: Point, rhs: Point) -> Point { lhs }

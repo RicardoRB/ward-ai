@@ -8,3 +8,12 @@ func onlyInOneBranch() {
     let flag = 1
     #endif
 }
+
+final class Loader {
+    func load() {
+        fetch { [weak self] in
+            guard let `self` = self else { return }
+            print(1)
+        }
+    }
+}
