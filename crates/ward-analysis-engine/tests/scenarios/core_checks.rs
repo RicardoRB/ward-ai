@@ -171,6 +171,18 @@ fn count_reports_nodes_with_too_many_counted_descendants() {
 }
 
 #[test]
+fn count_reports_only_above_the_limit_and_can_report_at_the_first_excess_node() {
+    let body = "check = \"count\"\nkinds = [\"funcdef\"]\ncounted = [\"if_stmt\"]\nmax = 4\nmessage = \"{value} > {max}\"\n";
+    assert!(reported(body, "a.py", "x", funcs()).is_empty(), "four counted is not above four");
+    let excess = body.replace("max = 4", "max = 2\nreport-at = \"first-excess\"");
+    assert_eq!(reported(&excess, "a.py", "x", funcs()), vec!["5:5:4 > 2"]);
+    let node = excess.replace("first-excess", "node");
+    assert_eq!(reported(&node, "a.py", "x", funcs()), vec!["2:5:4 > 2"]);
+    let unknown = excess.replace("first-excess", "middle");
+    assert!(failure(&unknown).contains("first-excess"));
+}
+
+#[test]
 fn depth_counts_nesting_and_does_not_count_an_elif_chain() {
     let body = "check = \"depth\"\nkinds = [\"if_stmt\"]\nreset = [\"lambdef\"]\nmax = 1\nmessage = \"{value} deep, max {max}\"\n";
     assert!(reported(body, "a.py", "x", funcs()).is_empty());

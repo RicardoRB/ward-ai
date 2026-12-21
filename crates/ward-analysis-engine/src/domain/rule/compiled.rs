@@ -104,3 +104,30 @@ pub trait RuleMatcher: Send + Sync {
     fn compile(&self, definition: &RuleDefinition)
         -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::rule::RuleCapability;
+    use ward_analysis_api::domain::ir::AnalysisLanguage::Java;
+    use ward_analysis_api::domain::ir::AnalysisSeverity;
+
+    struct Plain(RuleDefinition);
+
+    impl CompiledRule for Plain {
+        fn definition(&self) -> &RuleDefinition {
+            &self.0
+        }
+
+        fn matches(&self, _: &SyntaxNode, _: &SourceUnit) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+            Ok(Vec::new())
+        }
+    }
+
+    #[test]
+    fn a_rule_keeps_its_matches_in_test_code_unless_it_says_otherwise() {
+        let definition = RuleDefinition::new("ward:java/x", [Java], RuleCapability::Syntax, AnalysisSeverity::Warning, "")
+            .expect("rule");
+        assert!(!Plain(definition).skips_test_code());
+    }
+}
