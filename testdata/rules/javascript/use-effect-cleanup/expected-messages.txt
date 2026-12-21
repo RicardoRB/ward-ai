@@ -1,0 +1,10 @@
+5:5 the effect calls addEventListener and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+8:16 the effect calls setInterval and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+12:5 the effect calls setTimeout and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+15:5 the effect calls subscribe and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+19:5 the effect calls observe and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+22:5 the effect calls observe and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+24:19 the effect calls addEventListener and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+26:5 the effect calls setTimeout and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+29:5 the effect calls addEventListener and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it
+34:7 the effect calls addEventListener and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it

@@ -8,26 +8,25 @@
 //! import). A hook call without a second argument is not reported. The values that count are the
 //! parameters and locals of the functions around the call; imports, module-level names, the results
 //! of `useRef`, `useEffectEvent` and the setters of `useState`, `useReducer` and `useTransition`,
-//! and `const` bindings of a literal never need listing.
+//! and `const` bindings of a literal never need listing; neither does a `useCallback` whose own
+//! dependency array lists only such values. A listed value built from values the callback reads (a
+//! memo key) is not reported as unnecessary.
 //!
 //! shortcut: a dependency counts as covering a value when its first name is that value (`props.a`
 //! covers `props`), and no missing value is reported when the array holds an entry that is not a
 //! plain name or dotted name; upgrade by comparing the member paths the callback reads.
 
+use super::stability::{Declared, Imports, declared, hook_of as react_hook, react_imports};
 use super::tree::{Call, calls, dotted_name, function_of};
 use crate::domain::checks::scoped::support::{ViewedCheck, covers, fill, sort_by_start};
-use crate::domain::project::imports::imported_names;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::scope::{BindingKind, ScopeKind};
-use ward_analysis_engine::domain::check::{ScopeView, first_leaf, leaf_text, text, visits};
+use ward_analysis_api::domain::scope::{Binding, BindingKind, ScopeKind, UnitScopes};
+use ward_analysis_engine::domain::check::{ScopeView, first_leaf, leaf_text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
-const REACT: &str = "react";
 const HOOKS: [&str; 5] = ["useEffect", "useLayoutEffect", "useInsertionEffect", "useCallback", "useMemo"];
 const IMPERATIVE: &str = "useImperativeHandle";
-const SETTER_HOOKS: [&str; 3] = ["useState", "useReducer", "useTransition"];
-const REF_HOOKS: [&str; 2] = ["useRef", "useEffectEvent"];
 
 /// The check; the messages carry `{value}`, the name of the dependency.
 #[derive(Debug, Clone)]
@@ -46,85 +45,9 @@ impl ExhaustiveDependenciesCheck {
     }
 }
 
-/// How the file calls the hooks of React.
-struct Imports {
-    named: BTreeSet<String>,
-    namespaces: BTreeSet<String>,
-}
-
-fn react_imports(root: &SyntaxNode) -> Imports {
-    let mut found = Imports { named: BTreeSet::new(), namespaces: BTreeSet::new() };
-    for import in imported_names(root).into_iter().filter(|import| import.specifier == REACT) {
-        match import.member.as_str() {
-            "*" | "default" => {
-                found.namespaces.insert(import.local);
-            }
-            member if member == import.local => {
-                found.named.insert(import.local);
-            }
-            _ => {}
-        }
-    }
-    found
-}
-
-/// The hook a call is, when it names one of the hooks of React.
+/// The hook a call is, when it names one of the hooks this check reads.
 fn hook_of<'a>(call: &'a Call<'_>, imports: &Imports) -> Option<&'a str> {
-    let hook = match call.callee.split_once('.') {
-        Some((namespace, member)) if imports.namespaces.contains(namespace) => member,
-        Some(_) => return None,
-        None if imports.named.contains(&call.callee) => call.callee.as_str(),
-        None => return None,
-    };
-    (HOOKS.contains(&hook) || hook == IMPERATIVE).then_some(hook)
-}
-
-/// What the declaration of a binding makes of it.
-#[derive(Default)]
-struct Declared {
-    /// Declaration offsets of the bindings that never change between renders.
-    stable: BTreeSet<usize>,
-    /// Declaration offsets of the `const` bindings of a literal.
-    literal: BTreeSet<usize>,
-}
-
-fn declared(root: &SyntaxNode, imports: &Imports) -> Declared {
-    let mut found = Declared::default();
-    for visit in visits(root, &|kind| kind == "variableDeclaration") {
-        let node = visit.node;
-        let Some(equals) = node.children.iter().position(|child| child.kind == "'='") else { continue };
-        let Some(init) = node.children.get(equals + 1) else { continue };
-        let pattern: Vec<&SyntaxNode> = node.children[..equals].iter().filter(|child| child.kind != "typeAnnotation").collect();
-        let leaves: Vec<usize> = pattern
-            .iter()
-            .flat_map(|part| ward_analysis_engine::domain::check::leaves(part))
-            .filter(|leaf| leaf.kind == "Identifier")
-            .map(|leaf| leaf.span.start_offset())
-            .collect();
-        let hook = init_hook(init, imports);
-        match hook.as_deref() {
-            Some(name) if SETTER_HOOKS.contains(&name) => found.stable.extend(leaves.get(1)),
-            Some(name) if REF_HOOKS.contains(&name) => found.stable.extend(leaves.first()),
-            _ => {}
-        }
-        let constant = visit.ancestors.iter().rev().take(2).any(|ancestor| {
-            ancestor.children.iter().any(|child| child.kind == "varModifier" && text(child) == "const")
-        });
-        if constant && init.children.first().is_some_and(|first| first.kind == "literal") {
-            found.literal.extend(leaves.first());
-        }
-    }
-    found
-}
-
-fn init_hook(init: &SyntaxNode, imports: &Imports) -> Option<String> {
-    let callee = dotted_name(init.children.first()?)?;
-    let name = match callee.split_once('.') {
-        Some((namespace, member)) if imports.namespaces.contains(namespace) => member.to_owned(),
-        None => callee,
-        Some(_) => return None,
-    };
-    Some(name)
+    react_hook(call, imports).filter(|hook| HOOKS.contains(hook) || *hook == IMPERATIVE)
 }
 
 /// The dependencies an array literal lists: the name of each entry, or none when an entry is not a
@@ -144,7 +67,7 @@ impl ViewedCheck for ExhaustiveDependenciesCheck {
         if imports.named.is_empty() && imports.namespaces.is_empty() {
             return Vec::new();
         }
-        let facts = declared(root, &imports);
+        let facts = declared(root, &imports, view.scopes());
         let mut found = Vec::new();
         for call in calls(root) {
             let Some(hook) = hook_of(&call, &imports) else { continue };
@@ -174,9 +97,7 @@ impl ExhaustiveDependenciesCheck {
         for reference in scopes.references().iter().filter(|r| inside(&r.span)) {
             read.insert(reference.name.as_str());
             let Some(binding) = &reference.resolved else { continue };
-            let scope = &scopes.scopes()[binding.scope];
-            let local = !matches!(scope.kind, ScopeKind::Module | ScopeKind::Builtin)
-                && matches!(binding.kind, BindingKind::Variable | BindingKind::Constant | BindingKind::Parameter | BindingKind::Function | BindingKind::Class);
+            let local = is_local(binding, scopes);
             let offset = binding.declaration.start_offset();
             if local && !inside(&binding.declaration) && !facts.stable.contains(&offset) && !facts.literal.contains(&offset) {
                 captured.entry(reference.name.clone()).or_insert(reference.span);
@@ -199,7 +120,8 @@ impl ExhaustiveDependenciesCheck {
                 .and_then(|r| r.resolved.as_ref())
                 .filter(|binding| !matches!(scopes.scopes()[binding.scope].kind, ScopeKind::Module | ScopeKind::Builtin))
                 .map(|binding| facts.stable.contains(&binding.declaration.start_offset()));
-            if (stable == Some(true) || (stable == Some(false) && !read.contains(name.as_str())))
+            let unread = stable == Some(false) && !read.contains(name.as_str()) && !derived_from_reads(expression, scopes, facts, &read);
+            if (stable == Some(true) || unread)
                 && let Some(leaf) = first_leaf(expression)
             {
                 found.push(RuleMatch::at(leaf.span, fill(&self.unnecessary, name)));
@@ -207,4 +129,24 @@ impl ExhaustiveDependenciesCheck {
         }
         found
     }
+}
+
+/// Whether a binding is a value of the component: declared in a scope below the module, as a
+/// variable, constant, parameter, function or class.
+fn is_local(binding: &Binding, scopes: &UnitScopes) -> bool {
+    !matches!(scopes.scopes()[binding.scope].kind, ScopeKind::Module | ScopeKind::Builtin)
+        && matches!(binding.kind, BindingKind::Variable | BindingKind::Constant | BindingKind::Parameter | BindingKind::Function | BindingKind::Class)
+}
+
+/// Whether a listed dependency is a value built from names the callback reads (a key made with
+/// `const key = a + b`, or with a `useMemo` over `a` and `b`, while the callback reads `a` and `b`):
+/// such a key changes when they do, so it is not called unnecessary, while the values it is built
+/// from are still reported when the array leaves them out.
+fn derived_from_reads(expression: &SyntaxNode, scopes: &UnitScopes, facts: &Declared, read: &BTreeSet<&str>) -> bool {
+    let Some(leaf) = first_leaf(expression) else { return false };
+    let Some(binding) = scopes.references().iter().find(|r| r.span == leaf.span).and_then(|r| r.resolved.as_ref()) else { return false };
+    let Some(init) = facts.initializers.get(&binding.declaration.start_offset()) else { return false };
+    scopes.references().iter().filter(|r| covers(init, &r.span)).any(|r| {
+        r.name != binding.name && read.contains(r.name.as_str()) && r.resolved.as_ref().is_some_and(|source| is_local(source, scopes))
+    })
 }

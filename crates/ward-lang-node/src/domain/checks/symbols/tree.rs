@@ -53,13 +53,19 @@ fn first_leaf_span(node: &SyntaxNode) -> Option<Span> {
 
 /// `a` or `a.b.c` when `node` is exactly that.
 pub fn dotted_name(node: &SyntaxNode) -> Option<String> {
-    // `useState<string>` is the callee with its type arguments beside it
-    if let [inner, arguments] = node.children.as_slice()
-        && arguments.kind == "typeArguments"
+    // `useState<string>` and `React.useState<string>` are the callee with its type arguments beside it
+    if let Some((last, rest)) = node.children.split_last()
+        && matches!(last.kind.as_str(), "typeArguments" | "typeGeneric")
     {
-        return dotted_name(inner);
+        if let [inner] = rest {
+            return dotted_name(inner);
+        }
+        return dotted_text(rest.iter().map(ward_analysis_engine::domain::check::text).collect());
     }
-    let text = ward_analysis_engine::domain::check::text(node);
+    dotted_text(ward_analysis_engine::domain::check::text(node))
+}
+
+fn dotted_text(text: String) -> Option<String> {
     let valid = !text.is_empty()
         && text.split('.').all(|part| {
             let mut chars = part.chars();

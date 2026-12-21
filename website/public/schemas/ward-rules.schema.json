@@ -43698,6 +43698,29 @@
         }
       }
     },
+    "ward:javascript/max-component-props": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:javascript/max-nested-callbacks": {
       "type": "object",
       "additionalProperties": false,
@@ -44364,6 +44387,25 @@
       }
     },
     "ward:javascript/no-assign-in-expressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-async-effect-callback": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -46719,6 +46761,25 @@
         }
       }
     },
+    "ward:javascript/no-mutated-state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-namespace-import": {
       "type": "object",
       "additionalProperties": false,
@@ -47517,6 +47578,25 @@
         }
       }
     },
+    "ward:javascript/no-random-key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-re-export-all": {
       "type": "object",
       "additionalProperties": false,
@@ -47996,6 +48076,25 @@
       }
     },
     "ward:javascript/no-sequences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-set-state-in-render": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -51644,6 +51743,25 @@
       }
     },
     "ward:javascript/use-dom-query-selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-effect-cleanup": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -115300,6 +115418,29 @@
         }
       }
     },
+    "ward:typescript/max-component-props": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:typescript/max-nested-callbacks": {
       "type": "object",
       "additionalProperties": false,
@@ -116023,6 +116164,25 @@
       }
     },
     "ward:typescript/no-assign-in-expressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-async-effect-callback": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119168,6 +119328,25 @@
         }
       }
     },
+    "ward:typescript/no-mutated-state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-namespace": {
       "type": "object",
       "additionalProperties": false,
@@ -120143,6 +120322,25 @@
         }
       }
     },
+    "ward:typescript/no-random-key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-re-export-all": {
       "type": "object",
       "additionalProperties": false,
@@ -120660,6 +120858,25 @@
       }
     },
     "ward:typescript/no-sequences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-set-state-in-render": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -125792,6 +126009,25 @@
         }
       }
     },
+    "ward:typescript/use-effect-cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-error-message": {
       "type": "object",
       "additionalProperties": false,
@@ -129985,6 +130221,7 @@
               "javascript.logical-assignment-operators",
               "javascript.magic-number",
               "javascript.max-classes-per-file",
+              "javascript.max-component-props",
               "javascript.max-nested-callbacks",
               "javascript.member-name",
               "javascript.method-count",
@@ -130019,6 +130256,7 @@
               "javascript.no-array-index-key",
               "javascript.no-array-trailing-comma",
               "javascript.no-assign-in-expressions",
+              "javascript.no-async-effect-callback",
               "javascript.no-async-promise-executor",
               "javascript.no-autofocus",
               "javascript.no-await-in-loop",
@@ -130138,6 +130376,7 @@
               "javascript.no-multi-assign",
               "javascript.no-multi-str",
               "javascript.no-multiline-string",
+              "javascript.no-mutated-state",
               "javascript.no-namespace-import",
               "javascript.no-negated-condition",
               "javascript.no-negation-in-equality-check",
@@ -130180,6 +130419,7 @@
               "javascript.no-proto",
               "javascript.no-prototype-builtins",
               "javascript.no-qwik-use-visible-task",
+              "javascript.no-random-key",
               "javascript.no-re-export-all",
               "javascript.no-react-forward-ref",
               "javascript.no-react-native-deep-imports",
@@ -130204,6 +130444,7 @@
               "javascript.no-self-compare",
               "javascript.no-self-import",
               "javascript.no-sequences",
+              "javascript.no-set-state-in-render",
               "javascript.no-setter-return",
               "javascript.no-shadow",
               "javascript.no-shadow-restricted-names",
@@ -130386,6 +130627,7 @@
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
+              "javascript.use-effect-cleanup",
               "javascript.use-error-message",
               "javascript.use-exhaustive-dependencies",
               "javascript.use-expect",
@@ -133622,6 +133864,7 @@
               "typescript.logical-assignment-operators",
               "typescript.magic-number",
               "typescript.max-classes-per-file",
+              "typescript.max-component-props",
               "typescript.max-nested-callbacks",
               "typescript.member-name",
               "typescript.method-count",
@@ -133659,6 +133902,7 @@
               "typescript.no-array-index-key",
               "typescript.no-array-trailing-comma",
               "typescript.no-assign-in-expressions",
+              "typescript.no-async-effect-callback",
               "typescript.no-async-lifecycle-method",
               "typescript.no-async-promise-executor",
               "typescript.no-attribute-decorator",
@@ -133818,6 +134062,7 @@
               "typescript.no-multi-assign",
               "typescript.no-multi-str",
               "typescript.no-multiline-string",
+              "typescript.no-mutated-state",
               "typescript.no-namespace",
               "typescript.no-namespace-import",
               "typescript.no-negated-condition",
@@ -133869,6 +134114,7 @@
               "typescript.no-prototype-builtins",
               "typescript.no-queries-metadata-property",
               "typescript.no-qwik-use-visible-task",
+              "typescript.no-random-key",
               "typescript.no-re-export-all",
               "typescript.no-react-forward-ref",
               "typescript.no-react-native-deep-imports",
@@ -133895,6 +134141,7 @@
               "typescript.no-self-compare",
               "typescript.no-self-import",
               "typescript.no-sequences",
+              "typescript.no-set-state-in-render",
               "typescript.no-setter-return",
               "typescript.no-shadow",
               "typescript.no-shadow-restricted-names",
@@ -134148,6 +134395,7 @@
               "typescript.use-disposables",
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
+              "typescript.use-effect-cleanup",
               "typescript.use-error-message",
               "typescript.use-exhaustive-dependencies",
               "typescript.use-expect",
@@ -136470,6 +136718,7 @@
               "javascript.logical-assignment-operators",
               "javascript.magic-number",
               "javascript.max-classes-per-file",
+              "javascript.max-component-props",
               "javascript.max-nested-callbacks",
               "javascript.member-name",
               "javascript.method-count",
@@ -136504,6 +136753,7 @@
               "javascript.no-array-index-key",
               "javascript.no-array-trailing-comma",
               "javascript.no-assign-in-expressions",
+              "javascript.no-async-effect-callback",
               "javascript.no-async-promise-executor",
               "javascript.no-autofocus",
               "javascript.no-await-in-loop",
@@ -136623,6 +136873,7 @@
               "javascript.no-multi-assign",
               "javascript.no-multi-str",
               "javascript.no-multiline-string",
+              "javascript.no-mutated-state",
               "javascript.no-namespace-import",
               "javascript.no-negated-condition",
               "javascript.no-negation-in-equality-check",
@@ -136665,6 +136916,7 @@
               "javascript.no-proto",
               "javascript.no-prototype-builtins",
               "javascript.no-qwik-use-visible-task",
+              "javascript.no-random-key",
               "javascript.no-re-export-all",
               "javascript.no-react-forward-ref",
               "javascript.no-react-native-deep-imports",
@@ -136689,6 +136941,7 @@
               "javascript.no-self-compare",
               "javascript.no-self-import",
               "javascript.no-sequences",
+              "javascript.no-set-state-in-render",
               "javascript.no-setter-return",
               "javascript.no-shadow",
               "javascript.no-shadow-restricted-names",
@@ -136871,6 +137124,7 @@
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
+              "javascript.use-effect-cleanup",
               "javascript.use-error-message",
               "javascript.use-exhaustive-dependencies",
               "javascript.use-expect",
@@ -140107,6 +140361,7 @@
               "typescript.logical-assignment-operators",
               "typescript.magic-number",
               "typescript.max-classes-per-file",
+              "typescript.max-component-props",
               "typescript.max-nested-callbacks",
               "typescript.member-name",
               "typescript.method-count",
@@ -140144,6 +140399,7 @@
               "typescript.no-array-index-key",
               "typescript.no-array-trailing-comma",
               "typescript.no-assign-in-expressions",
+              "typescript.no-async-effect-callback",
               "typescript.no-async-lifecycle-method",
               "typescript.no-async-promise-executor",
               "typescript.no-attribute-decorator",
@@ -140303,6 +140559,7 @@
               "typescript.no-multi-assign",
               "typescript.no-multi-str",
               "typescript.no-multiline-string",
+              "typescript.no-mutated-state",
               "typescript.no-namespace",
               "typescript.no-namespace-import",
               "typescript.no-negated-condition",
@@ -140354,6 +140611,7 @@
               "typescript.no-prototype-builtins",
               "typescript.no-queries-metadata-property",
               "typescript.no-qwik-use-visible-task",
+              "typescript.no-random-key",
               "typescript.no-re-export-all",
               "typescript.no-react-forward-ref",
               "typescript.no-react-native-deep-imports",
@@ -140380,6 +140638,7 @@
               "typescript.no-self-compare",
               "typescript.no-self-import",
               "typescript.no-sequences",
+              "typescript.no-set-state-in-render",
               "typescript.no-setter-return",
               "typescript.no-shadow",
               "typescript.no-shadow-restricted-names",
@@ -140633,6 +140892,7 @@
               "typescript.use-disposables",
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
+              "typescript.use-effect-cleanup",
               "typescript.use-error-message",
               "typescript.use-exhaustive-dependencies",
               "typescript.use-expect",
@@ -147483,6 +147743,9 @@
             "max-classes-per-file": {
               "$ref": "#/$defs/ward:javascript~1max-classes-per-file"
             },
+            "max-component-props": {
+              "$ref": "#/$defs/ward:javascript~1max-component-props"
+            },
             "max-nested-callbacks": {
               "$ref": "#/$defs/ward:javascript~1max-nested-callbacks"
             },
@@ -147584,6 +147847,9 @@
             },
             "no-assign-in-expressions": {
               "$ref": "#/$defs/ward:javascript~1no-assign-in-expressions"
+            },
+            "no-async-effect-callback": {
+              "$ref": "#/$defs/ward:javascript~1no-async-effect-callback"
             },
             "no-async-promise-executor": {
               "$ref": "#/$defs/ward:javascript~1no-async-promise-executor"
@@ -147942,6 +148208,9 @@
             "no-multiline-string": {
               "$ref": "#/$defs/ward:javascript~1no-multiline-string"
             },
+            "no-mutated-state": {
+              "$ref": "#/$defs/ward:javascript~1no-mutated-state"
+            },
             "no-namespace-import": {
               "$ref": "#/$defs/ward:javascript~1no-namespace-import"
             },
@@ -148068,6 +148337,9 @@
             "no-qwik-use-visible-task": {
               "$ref": "#/$defs/ward:javascript~1no-qwik-use-visible-task"
             },
+            "no-random-key": {
+              "$ref": "#/$defs/ward:javascript~1no-random-key"
+            },
             "no-re-export-all": {
               "$ref": "#/$defs/ward:javascript~1no-re-export-all"
             },
@@ -148139,6 +148411,9 @@
             },
             "no-sequences": {
               "$ref": "#/$defs/ward:javascript~1no-sequences"
+            },
+            "no-set-state-in-render": {
+              "$ref": "#/$defs/ward:javascript~1no-set-state-in-render"
             },
             "no-setter-return": {
               "$ref": "#/$defs/ward:javascript~1no-setter-return"
@@ -148685,6 +148960,9 @@
             },
             "use-dom-query-selector": {
               "$ref": "#/$defs/ward:javascript~1use-dom-query-selector"
+            },
+            "use-effect-cleanup": {
+              "$ref": "#/$defs/ward:javascript~1use-effect-cleanup"
             },
             "use-error-message": {
               "$ref": "#/$defs/ward:javascript~1use-error-message"
@@ -158436,6 +158714,9 @@
             "max-classes-per-file": {
               "$ref": "#/$defs/ward:typescript~1max-classes-per-file"
             },
+            "max-component-props": {
+              "$ref": "#/$defs/ward:typescript~1max-component-props"
+            },
             "max-nested-callbacks": {
               "$ref": "#/$defs/ward:typescript~1max-nested-callbacks"
             },
@@ -158546,6 +158827,9 @@
             },
             "no-assign-in-expressions": {
               "$ref": "#/$defs/ward:typescript~1no-assign-in-expressions"
+            },
+            "no-async-effect-callback": {
+              "$ref": "#/$defs/ward:typescript~1no-async-effect-callback"
             },
             "no-async-lifecycle-method": {
               "$ref": "#/$defs/ward:typescript~1no-async-lifecycle-method"
@@ -159024,6 +159308,9 @@
             "no-multiline-string": {
               "$ref": "#/$defs/ward:typescript~1no-multiline-string"
             },
+            "no-mutated-state": {
+              "$ref": "#/$defs/ward:typescript~1no-mutated-state"
+            },
             "no-namespace": {
               "$ref": "#/$defs/ward:typescript~1no-namespace"
             },
@@ -159177,6 +159464,9 @@
             "no-qwik-use-visible-task": {
               "$ref": "#/$defs/ward:typescript~1no-qwik-use-visible-task"
             },
+            "no-random-key": {
+              "$ref": "#/$defs/ward:typescript~1no-random-key"
+            },
             "no-re-export-all": {
               "$ref": "#/$defs/ward:typescript~1no-re-export-all"
             },
@@ -159254,6 +159544,9 @@
             },
             "no-sequences": {
               "$ref": "#/$defs/ward:typescript~1no-sequences"
+            },
+            "no-set-state-in-render": {
+              "$ref": "#/$defs/ward:typescript~1no-set-state-in-render"
             },
             "no-setter-return": {
               "$ref": "#/$defs/ward:typescript~1no-setter-return"
@@ -160013,6 +160306,9 @@
             },
             "use-dom-query-selector": {
               "$ref": "#/$defs/ward:typescript~1use-dom-query-selector"
+            },
+            "use-effect-cleanup": {
+              "$ref": "#/$defs/ward:typescript~1use-effect-cleanup"
             },
             "use-error-message": {
               "$ref": "#/$defs/ward:typescript~1use-error-message"

@@ -142,6 +142,7 @@ ward:typescript/log-forging
 ward:typescript/logical-assignment-operators
 ward:typescript/magic-number
 ward:typescript/max-classes-per-file
+ward:typescript/max-component-props
 ward:typescript/max-nested-callbacks
 ward:typescript/member-name
 ward:typescript/method-count
@@ -177,6 +178,7 @@ ward:typescript/no-array-constructor
 ward:typescript/no-array-delete
 ward:typescript/no-array-index-key
 ward:typescript/no-assign-in-expressions
+ward:typescript/no-async-effect-callback
 ward:typescript/no-async-lifecycle-method
 ward:typescript/no-async-promise-executor
 ward:typescript/no-attribute-decorator
@@ -322,6 +324,7 @@ ward:typescript/no-mixed-enums
 ward:typescript/no-multi-assign
 ward:typescript/no-multi-str
 ward:typescript/no-multiline-string
+ward:typescript/no-mutated-state
 ward:typescript/no-namespace
 ward:typescript/no-namespace-import
 ward:typescript/no-negated-condition
@@ -371,6 +374,7 @@ ward:typescript/no-promise-executor-return
 ward:typescript/no-prototype-builtins
 ward:typescript/no-queries-metadata-property
 ward:typescript/no-qwik-use-visible-task
+ward:typescript/no-random-key
 ward:typescript/no-re-export-all
 ward:typescript/no-react-forward-ref
 ward:typescript/no-react-native-deep-imports
@@ -394,6 +398,7 @@ ward:typescript/no-self-assign
 ward:typescript/no-self-compare
 ward:typescript/no-self-import
 ward:typescript/no-sequences
+ward:typescript/no-set-state-in-render
 ward:typescript/no-setter-return
 ward:typescript/no-shadow
 ward:typescript/no-shadow-restricted-names
@@ -631,6 +636,7 @@ ward:typescript/use-date-now
 ward:typescript/use-default-switch-clause-last
 ward:typescript/use-dom-node-text-content
 ward:typescript/use-dom-query-selector
+ward:typescript/use-effect-cleanup
 ward:typescript/use-error-message
 ward:typescript/use-exhaustive-dependencies
 ward:typescript/use-explicit-length-check

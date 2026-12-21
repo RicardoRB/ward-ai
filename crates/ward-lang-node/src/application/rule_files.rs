@@ -43,6 +43,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/nesting-shapes.toml", include_str!("../../resources/rules/node/nesting-shapes.toml")),
     ("rules/node/problem.toml", include_str!("../../resources/rules/node/problem.toml")),
     ("rules/node/react-idioms.toml", include_str!("../../resources/rules/node/react-idioms.toml")),
+    ("rules/node/react-render.toml", include_str!("../../resources/rules/node/react-render.toml")),
     ("rules/node/react-shapes.toml", include_str!("../../resources/rules/node/react-shapes.toml")),
     ("rules/node/regexp.toml", include_str!("../../resources/rules/node/regexp.toml")),
     ("rules/node/security-aws-cdk-javascript.toml", include_str!("../../resources/rules/node/security-aws-cdk-javascript.toml")),
