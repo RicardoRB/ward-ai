@@ -1269,26 +1269,6 @@ ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/JsonTextReaderTests/UnmanagedResourceFakingJsonReader.cs:32 | tp | a public static non-readonly field (public static int DisposalCalls) in a publicly visible type can be reassigned from anywhere
 ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:205 | tp | a public static non-readonly field (public static string StringField) in a publicly visible type can be reassigned from anywhere
 ward:csharp/non-generic-event-handler-delegate | newtonsoft-json/Src/Newtonsoft.Json/Schema/ValidationEventHandler.cs:41 | tp | public non-generic delegate returning void with (object, EventArgs-derived) parameters
-ward:csharp/one-class-per-file | eshop/src/Basket.API/Extensions/Extensions.cs:1 | tp | Extensions.cs declares the static Extensions class and the partial IntegrationEventContext class
-ward:csharp/one-class-per-file | eshop/src/Identity.API/Quickstart/Grants/GrantsViewModel.cs:5 | tp | GrantsViewModel.cs declares GrantsViewModel and GrantViewModel
-ward:csharp/one-class-per-file | eshop/src/OrderProcessor/Services/GracePeriodOrdersRepository.cs:1 | tp | file declares IGracePeriodOrdersRepository and the repository class
-ward:csharp/one-class-per-file | eshop/src/Ordering.API/Application/Commands/SetPaidOrderStatusCommandHandler.cs:1 | tp | file declares two command handler classes
-ward:csharp/one-class-per-file | eshop/src/Ordering.API/Application/Commands/SetStockRejectedOrderStatusCommandHandler.cs:1 | tp | file declares two command handler classes
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/JavaScriptDateTimeConverterTests.cs:26 | tp | the file declares more than one top-level type (the test fixture plus ConverterList, ConverterDictionary, ConverterObject, DateIntConverter)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/ConditionalPropertiesTests.cs:27 | tp | the file declares more than one top-level type (Employee, ShouldSerializeContractResolver and the test fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonReader.cs:26 | tp | the file declares more than one top-level type (XmlJsonReader and the CustomJsonReader fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonWriter.cs:26 | tp | the file declares more than one top-level type (XmlJsonWriter and the CustomJsonWriter fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1837.cs:26 | tp | the file declares more than one top-level type (Issue1837 and TestData)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ContractResolverTests.cs:26 | tp | the file declares more than one top-level type (six top-level classes, resolvers and the fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicTests.cs:27 | tp | the file declares more than one top-level type (the fixture and three dynamic object classes)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/BaseDataContract.cs:26 | tp | the file declares more than one top-level type (BaseDataContract and ChildDataContract)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Foo1.cs:51 | tp | the file declares more than one top-level type (Foo1 and Foo1<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Shortie.cs:26 | tp | the file declares more than one top-level type (Shortie and ShortieException)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/EnumUtilsTests.cs:27 | tp | the file declares more than one top-level type (the fixture plus nine enums)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/JsonConverter.cs:26 | tp | the file declares more than one top-level type (JsonConverter and JsonConverter<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/CollectionWrapper.cs:26 | tp | the file declares more than one top-level type (IWrappedCollection and CollectionWrapper<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionObject.cs:26 | tp | the file declares more than one top-level type (ReflectionMember and ReflectionObject)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringReference.cs:26 | tp | the file declares more than one top-level type (StringReference struct and StringReferenceExtensions)
 ward:csharp/one-namespace-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:31 | tp | LinqBridge.cs declares namespaces Newtonsoft.Json.Utilities.LinqBridge, Newtonsoft.Json.Serialization and System.Runtime.CompilerServices
 ward:csharp/out-parameter | newtonsoft-json/Src/Newtonsoft.Json/Schema/Extensions.cs:87 | tp | public extension method of a public static class that returns its error list through an out parameter
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:605 | tp | docs list value, settings, type but the signature is value, type, settings
@@ -2316,34 +2296,6 @@ ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Seria
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:405 | tp | the members are assigned right after new, in statements that an object initializer could hold
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:170 | tp | the members are assigned right after new, in statements that an object initializer could hold
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaBuilder.cs:220 | tp | the members are assigned right after new, in statements that an object initializer could hold
-ward:csharp/one-class-per-file | eshop/src/Basket.API/Extensions/Extensions.cs:1 | tp | Extensions.cs declares the static Extensions class and the partial IntegrationEventContext class
-ward:csharp/one-class-per-file | eshop/src/Identity.API/Quickstart/Grants/GrantsViewModel.cs:5 | tp | GrantsViewModel.cs declares GrantsViewModel and GrantViewModel
-ward:csharp/one-class-per-file | eshop/src/OrderProcessor/Services/GracePeriodOrdersRepository.cs:1 | tp | file declares IGracePeriodOrdersRepository and the repository class
-ward:csharp/one-class-per-file | eshop/src/Ordering.API/Application/Commands/SetPaidOrderStatusCommandHandler.cs:1 | tp | file declares two command handler classes
-ward:csharp/one-class-per-file | eshop/src/Ordering.API/Application/Commands/SetStockRejectedOrderStatusCommandHandler.cs:1 | tp | file declares two command handler classes
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/JavaScriptDateTimeConverterTests.cs:26 | tp | the file declares more than one top-level type (the test fixture plus ConverterList, ConverterDictionary, ConverterObject, DateIntConverter)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/ConditionalPropertiesTests.cs:27 | tp | the file declares more than one top-level type (Employee, ShouldSerializeContractResolver and the test fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonReader.cs:26 | tp | the file declares more than one top-level type (XmlJsonReader and the CustomJsonReader fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonWriter.cs:26 | tp | the file declares more than one top-level type (XmlJsonWriter and the CustomJsonWriter fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1837.cs:26 | tp | the file declares more than one top-level type (Issue1837 and TestData)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ContractResolverTests.cs:26 | tp | the file declares more than one top-level type (six top-level classes, resolvers and the fixture)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicTests.cs:27 | tp | the file declares more than one top-level type (the fixture and three dynamic object classes)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/BaseDataContract.cs:26 | tp | the file declares more than one top-level type (BaseDataContract and ChildDataContract)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Foo1.cs:51 | tp | the file declares more than one top-level type (Foo1 and Foo1<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Shortie.cs:26 | tp | the file declares more than one top-level type (Shortie and ShortieException)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/EnumUtilsTests.cs:27 | tp | the file declares more than one top-level type (the fixture plus nine enums)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/JsonConverter.cs:26 | tp | the file declares more than one top-level type (JsonConverter and JsonConverter<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/CollectionWrapper.cs:26 | tp | the file declares more than one top-level type (IWrappedCollection and CollectionWrapper<T>)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionObject.cs:26 | tp | the file declares more than one top-level type (ReflectionMember and ReflectionObject)
-ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringReference.cs:26 | tp | the file declares more than one top-level type (StringReference struct and StringReferenceExtensions)
-ward:csharp/one-class-per-file | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/CartFeatures/AddToCart/AddToCartEndpoint.cs:1 | tp | the file declares more than one top-level type (request, endpoint, validator and mapper classes)
-ward:csharp/one-class-per-file | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Domain/CartAggregate/CartId.cs:1 | tp | the file declares more than one top-level type (two structs, CartId and TestId)
-ward:csharp/one-class-per-file | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/ProductFeatures/List/ListEndpoint.cs:1 | tp | the file declares more than one top-level type (request, response record, endpoint, validator and mapper)
-ward:csharp/one-class-per-file | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/ProductFeatures/List/ListProductsHandler.cs:1 | tp | the file declares more than one top-level type (ListProductsQuery record and ListProductsHandler)
-ward:csharp/one-class-per-file | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/Update.cs:1 | tp | the file declares more than one top-level type (the Update endpoint and UpdateProjectMapper)
-ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Internal/IRuleComponent.cs:21 | tp | the file declares more than one top-level type (two IRuleComponent interfaces)
-ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/PredicateValidator.cs:19 | tp | the file declares more than one top-level type (PredicateValidator and IPredicateValidator)
-ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation.Tests.Benchmarks/Models.cs:21 | tp | location: reported at the namespace line; the file declares more than one class (FullModel and NestedModel)
 ward:csharp/one-namespace-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:31 | tp | LinqBridge.cs declares namespaces Newtonsoft.Json.Utilities.LinqBridge, Newtonsoft.Json.Serialization and System.Runtime.CompilerServices
 ward:csharp/operator-overload-without-named-alternate | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ClassWithImplicitOperator.cs:32 | tp | the public conversion operator has neither a To nor a From method of the type in the class or its bases
 ward:csharp/operator-overload-without-named-alternate | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/DictionaryKey.cs:37 | tp | the public conversion operator has neither a To nor a From method of the type in the class or its bases
@@ -2706,14 +2658,7 @@ ward:csharp/readonly-field-order | fluentvalidation/src/FluentValidation/Interna
 ward:csharp/readonly-field-order | fluentvalidation/src/FluentValidation/Internal/RuleComponent.cs:38 | tp | private readonly _propertyValidator follows private non-readonly fields _condition and _asyncCondition
 ward:csharp/readonly-field-order | fluentvalidation/src/FluentValidation/Validators/PolymorphicValidator.cs:119 | tp | private readonly _factory follows private non-readonly _innerValidator
 ward:csharp/redundant-boolean-comparison | eshop/src/Identity.API/Quickstart/Account/AccountController.cs:152 | tp | ShowLogoutPrompt is a plain bool, == false is redundant
-ward:csharp/redundant-boolean-comparison | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:39 | tp | IsLocalUrl(...) and IsValidReturnUrl(...) return bool, == false is redundant
 ward:csharp/redundant-boolean-comparison | eshop/src/Identity.API/Quickstart/Account/LoginViewModel.cs:15 | tp | EnableLocalLogin is a plain bool, == false is redundant
-ward:csharp/redundant-boolean-comparison | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:107 | tp | ConsentOptions.EnableOfflineAccess is a plain static bool, == false is redundant
-ward:csharp/redundant-boolean-comparison | eshop/src/Identity.API/Quickstart/Device/DeviceController.cs:87 | tp | ConsentOptions.EnableOfflineAccess is a plain static bool, == false is redundant
-ward:csharp/redundant-boolean-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/CustomerDataSet.cs:65 | tp | the boolean is compared with a literal, which the rule names
-ward:csharp/redundant-boolean-comparison | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaGenerator.cs:270 | fp | Required is bool?, so != true differs from a negation
-ward:csharp/redundant-boolean-comparison | fluentvalidation/src/FluentValidation.Tests/SharedConditionTests.cs:119 | tp | the boolean expression is compared with a literal true or false, which the rule names
-ward:csharp/redundant-boolean-comparison | fluentvalidation/src/FluentValidation.Tests/SharedConditionTests.cs:134 | tp | the boolean expression is compared with a literal true or false, which the rule names
 ward:csharp/redundant-boolean-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/CustomerDataSet.cs:220 | tp | the boolean expression is compared with a literal true or false, which the rule names
 ward:csharp/redundant-lambda | fluentvalidation/src/FluentValidation/DefaultValidatorExtensions.cs:737 | tp | x => func(x) wraps a Func<T,TProperty> that already matches the constructor parameter; pass func
 ward:csharp/redundant-lambda | fluentvalidation/src/FluentValidation/DefaultValidatorExtensions.cs:878 | tp | x => func(x) wraps a Func<T,TProperty> that already matches the constructor parameter; pass func
@@ -3112,25 +3057,11 @@ ward:csharp/string-format-without-provider | newtonsoft-json/Src/Newtonsoft.Json
 ward:csharp/string-format-without-provider | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/PosConverter.cs:38 | tp | formats the int properties X and Y of Pos with the current culture
 ward:csharp/string-format-without-provider | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Vector.cs:36 | tp | formats the float fields X, Y and Z with the current culture, where the decimal separator matters
 ward:csharp/string-search-without-comparison | fluentvalidation/src/FluentValidation.Tests/StreetNumberComparer.cs:28 | tp | `s.IndexOf(" ")` on a string with no StringComparison; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2735.cs:88 | tp | `ex.Message.StartsWith(...)` on a string with no StringComparison; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicConcreteTests.cs:193 | tp | `methodInfo.Name.StartsWith("set_")` is culture-sensitive; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicConcreteTests.cs:198 | tp | `methodInfo.Name.StartsWith("get_")` is culture-sensitive; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:2761 | tp | `ex.Message.StartsWith(...)` on a string with no StringComparison; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:2796 | tp | `ex.Message.StartsWith(...)` on a string with no StringComparison; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:6190 | tp | `errors[0].StartsWith(...)` where errors is an IList<string>; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:6191 | tp | `errors[1].StartsWith(...)` where errors is an IList<string>; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:511 | tp | `errors[1].StartsWith(...)` where errors is a List<string>; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:396 | tp | `traceMessages.First().EndsWith(" 6")` where traceMessages is an IList<string>; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:553 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:556 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:616 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:619 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:862 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:865 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:921 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
-ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:950 | tp | `Message.StartsWith(...)` on a trace record string; culture-sensitive search
 ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:171 | tp | `s.StartsWith(".")` on a string with no StringComparison; culture-sensitive search
 ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:173 | tp | `s.StartsWith("0")` on a string with no StringComparison; culture-sensitive search
+ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DefaultValueHandlingTests.cs:104 | tp | _data is a string; StartsWith("Other") without StringComparison is culture-sensitive
+ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:172 | tp | s is a string; EndsWith(".") without StringComparison is culture-sensitive
+ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:174 | tp | s is a string; StartsWith("-0") without StringComparison is culture-sensitive
 ward:csharp/struct-or-member-could-be-readonly | fluentvalidation/src/FluentValidation.Tests/NotEqualValidatorTests.cs:149 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
 ward:csharp/struct-or-member-could-be-readonly | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:644 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
 ward:csharp/struct-or-member-could-be-readonly | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2382 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
@@ -4170,7 +4101,6 @@ ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Seria
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:405 | tp | the members are assigned right after new, in statements that an object initializer could hold
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:170 | tp | the members are assigned right after new, in statements that an object initializer could hold
 ward:csharp/object-initializer | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaBuilder.cs:220 | tp | the members are assigned right after new, in statements that an object initializer could hold
-ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation.Tests.Benchmarks/Models.cs:21 | tp | location: reported at the namespace line; the file declares more than one class (FullModel and NestedModel)
 ward:csharp/operator-overload-without-named-alternate | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ClassWithImplicitOperator.cs:32 | tp | the public conversion operator has neither a To nor a From method of the type in the class or its bases
 ward:csharp/operator-overload-without-named-alternate | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/DictionaryKey.cs:37 | tp | the public conversion operator has neither a To nor a From method of the type in the class or its bases
 ward:csharp/parentheses-precedence | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:927 | tp | mixed + and * without grouping
@@ -4306,8 +4236,6 @@ ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/
 ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MiscellaneousUtils.cs:147 | tp | a Substring on a string that a range expresses
 ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MiscellaneousUtils.cs:148 | tp | a Substring on a string that a range expresses
 ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:369 | tp | a Substring on a string that a range expresses
-ward:csharp/redundant-boolean-comparison | fluentvalidation/src/FluentValidation.Tests/SharedConditionTests.cs:119 | tp | the boolean expression is compared with a literal true or false, which the rule names
-ward:csharp/redundant-boolean-comparison | fluentvalidation/src/FluentValidation.Tests/SharedConditionTests.cs:134 | tp | the boolean expression is compared with a literal true or false, which the rule names
 ward:csharp/redundant-boolean-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/CustomerDataSet.cs:220 | tp | the boolean expression is compared with a literal true or false, which the rule names
 ward:csharp/redundant-parentheses | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonWriter.cs:250 | tp | the parentheses around the whole initializer expression are not needed, which the rule names
 ward:csharp/serialization-attribute-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ISerializableWithoutAttributeTestObject.cs:31 | tp | a public class whose only base is ISerializable and that has no [Serializable]
@@ -4545,3 +4473,171 @@ ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:493 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:175 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:506 | tp | the declared type repeats the constructor or cast type
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2444 | tp | if inside foreach inside if inside if inside try reaches depth 5, over the limit 4
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2207 | tp | if in else block of if inside else of if chain under switch: switch, if, if, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2220 | tp | if in else of float-handling if, under else chain inside switch case: depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2303 | tp | if in if in switch case inside while: while, switch, if, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Linq/JContainer.cs:1251 | tp | switch, foreach, if, if, then if in its else block reaches depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:276 | tp | while, if, if(indexes) chain, if(length), if(colonCount) is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:133 | tp | using, if, do, foreach, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/ScanMultipleFilter.cs:34 | tp | foreach, while, if, foreach, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaBuilder.cs:122 | tp | if, if, if, foreach, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaBuilder.cs:138 | tp | if, if, if, foreach, if (sibling of line 122) is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultContractResolver.cs:272 | tp | if, foreach, if, if with else, then if in else block is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultContractResolver.cs:647 | tp | if, if, if, foreach, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultSerializationBinder.cs:153 | tp | if, if, for, switch, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:1571 | tp | do, if, try, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2071 | tp | foreach, if, if, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2292 | tp | do, switch, if, if(Ignored) with else, if(Read) in else is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2428 | tp | do, switch, try, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2449 | tp | do, switch, try, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2617 | tp | if, try, switch, if, if is depth 5
+ward:csharp/nesting-depth | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:1442 | tp | for, switch, if, if, if is depth 5
+ward:csharp/magic-number | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/CartFeatures/GetById/GetByIdEndpoint.cs:45 | tp | 404 status code in a response map, no named constant; rule has no HTTP-code exemption
+ward:csharp/magic-number | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Data/Config/ProductConfiguration.cs:17 | tp | 100 as a max length in a method call, not a named constant
+ward:csharp/magic-number | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/ProductFeatures/List/ListEndpoint.cs:38 | tp | 10 as page size in an object initializer, not named
+ward:csharp/magic-number | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Data/Queries/FakeListContributorsQueryService.cs:13 | tp | 25 as loop bound in a method body, not named
+ward:csharp/magic-number | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Contributors/Create.cs:36 | tp | 500 status code in a response map, no named constant
+ward:csharp/magic-number | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/Create.cs:35 | tp | 201 status code argument in a call, no named constant
+ward:csharp/magic-number | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/CreateToDoItem.cs:48 | tp | 400 status code argument in a call, no named constant
+ward:csharp/magic-number | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/List.cs:36 | tp | 400 status code in a response map, no named constant
+ward:csharp/magic-number | clean-architecture/src/Clean.Architecture.Web/Contributors/GetById.cs:31 | tp | 404 status code in a response map, no named constant
+ward:csharp/magic-number | clean-architecture/src/Clean.Architecture.Web/Contributors/Update.cs:45 | tp | 400 status code argument in a call, no named constant
+ward:csharp/magic-number | eshop/src/ClientApp/Animations/FadeToAnimation.cs:151 | tp | 50 as animation offset in an expression, not a named constant
+ward:csharp/magic-number | eshop/src/Ordering.API/Apis/OrdersApi.cs:45 | tp | 500 status code argument in a call, no named constant
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/JsonTextWriter.cs:933 | tp | 10 as radix divisor in a method body, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:129 | tp | 60 as minute bound in a comparison, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:247 | tp | 10 as radix multiplier in a digit-combining expression, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:692 | tp | 4 as digit width argument in a method body, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/JavaScriptUtils.cs:623 | tp | 3 (and 4,5,6) array indexes into date args in a method body, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MathUtils.cs:101 | tp | large literal 10000000000000000 as a threshold in a comparison, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MathUtils.cs:36 | tp | literal 10000000000 as a threshold in a comparison, not named
+ward:csharp/magic-number | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MathUtils.cs:54 | tp | 100000 as a threshold in a comparison, not named
+ward:csharp/file-length | fluentvalidation/src/FluentValidation.Tests/ValidatorTesterTester.cs:21 | tp | file spans 1047 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderAsyncTests.cs:28 | tp | file spans 1313 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:27 | tp | file spans 1755 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/XmlNodeConverterTest.cs:27 | tp | file spans 3417 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ExceptionHandlingAsyncTests.cs:28 | tp | file spans 1079 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/MiscAsyncTests.cs:28 | tp | file spans 1025 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JObjectTests.cs:26 | tp | file spans 2119 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:26 | tp | file spans 1326 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:26 | tp | file spans 1568 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:26 | tp | file spans 1065 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:26 | tp | file spans 8192 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:26 | tp | file spans 1327 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:26 | tp | file spans 1139 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:1 | tp | file spans 1422 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:26 | tp | file spans 1130 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:26 | tp | file spans 1253 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/Linq/JContainer.cs:26 | tp | file spans 1249 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:26 | tp | file spans 2825 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultContractResolver.cs:26 | tp | file spans 1716 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/file-length | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:26 | tp | file spans 1134 lines from first token, over the limit of 1000; reported at the first token
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderAsyncTests.cs:199 | tp | ReadValuesAsync body has 68 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/XmlNodeConverterTest.cs:201 | tp | XmlNode_EncodeSpecialCharacters body has 73 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Json/CustomJsonWriter.cs:330 | tp | Example body has 73 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/FloatAsyncTests.cs:264 | tp | ReadFloatingPointNumberAsync body has 63 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterTest.cs:1497 | tp | WriteEscapedJavaScriptStringOld body has 107 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs:1477 | tp | DuplicateErrorsTest body has 106 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenReaderAsyncTests.cs:201 | tp | ReadLineInfoAsync body has 82 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:1268 | tp | ChildrenExtension body has 62 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:1399 | tp | DeserializeArray3DWithConverter body has 62 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1096 | tp | JsonSerializerSettingsProperties body has 83 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:1250 | tp | TraceJsonReaderTest body has 82 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:461 | tp | ReadType body has 100 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializer.cs:919 | tp | SetupReader body has 61 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:498 | tp | ReadAsBytes body has 95 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:501 | tp | ValidateCurrentToken body has 108 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:2014 | tp | ToObject body has 108 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Linq/JValue.cs:733 | tp | WriteTo body has 97 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultContractResolver.cs:1478 | tp | SetPropertySettingsFromAttributes body has 141 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2391 | tp | PopulateObject body has 105 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/method-length | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MathUtils.cs:35 | tp | IntLength body has 80 code lines, over the limit of 60; reported at its opening brace
+ward:csharp/parameter-count | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:233 | tp | method TransitionTo<TElement> takes 8 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:262 | tp | method TransitionTo<TElement> takes 8 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:291 | tp | method TransitionTo<TElement> takes 8 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:319 | tp | method TransitionTo<TElement> takes 8 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/ClientApp/Services/AppEnvironment/AppEnvironmentService.cs:22 | tp | constructor AppEnvironmentService takes 8 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/Ordering.API/Application/Commands/CreateOrderCommand.cs:66 | tp | constructor CreateOrderCommand takes 13 parameters, over the limit of 7
+ward:csharp/parameter-count | eshop/src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:52 | tp | constructor Order takes 10 parameters, over the limit of 7
+ward:csharp/parameter-count | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2176.cs:308 | tp | constructor Dummy takes 257 parameters, over the limit of 7
+ward:csharp/parameter-count | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:1100 | tp | method CalculatePropertyDetails takes 11 parameters, over the limit of 7
+ward:csharp/parameter-count | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:613 | tp | method ReadMetadataPropertiesToken takes 9 parameters, over the limit of 7
+ward:csharp/parameter-count | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:702 | tp | method ReadMetadataProperties takes 9 parameters, over the limit of 7
+ward:csharp/parameter-count | newtonsoft-json/Src/Newtonsoft.Json/Utilities/JavaScriptUtils.cs:147 | tp | method WriteEscapedJavaScriptString takes 8 parameters, over the limit of 7
+ward:csharp/too-many-methods | eshop/tests/ClientApp.UnitTests/ViewModels/CatalogViewModelTests.cs:7 | tp | type CatalogViewModelTests declares 13 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation.Tests/LanguageManagerTests.cs:11 | tp | type LanguageManagerTests declares 21 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation.Tests/PropertyChainTests.cs:26 | tp | type PropertyChainTests declares 13 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation.Tests/RuleDependencyTests.cs:25 | tp | type RuleDependencyTests declares 17 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation.Tests/ValidatorSelectorTests.cs:25 | tp | type ValidatorSelectorTests declares 16 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation/Internal/RuleBase.cs:31 | tp | type RuleBase declares 15 methods, over the limit of 10
+ward:csharp/too-many-methods | fluentvalidation/src/FluentValidation/TestHelper/ValidatorTestExtensions.cs:34 | tp | type ValidationTestExtension declares 20 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/JavaScriptDateTimeConverterTests.cs:42 | tp | type JavaScriptDateTimeConverterTests declares 14 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonConvertTest.cs:61 | tp | type JsonConvertTest declares 60 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ParseTests.cs:62 | tp | type ParseTests declares 18 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JObjectTests.cs:59 | tp | type JObjectTests declares 121 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenReaderTest.cs:48 | tp | type JTokenReaderTest declares 49 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenWriterTest.cs:52 | tp | type JTokenWriterTest declares 14 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:48 | tp | type CustomDictionary declares 11 methods, over the limit of 10 (nested class counted alone)
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:50 | tp | type TraceWriterTests declares 36 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/DateTimeUtilsTests.cs:43 | tp | type DateTimeUtilsTests declares 12 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:41 | tp | type JsonReader declares 41 methods, over the limit of 10 (this file part of a partial type)
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonTypeReflector.cs:48 | tp | type JsonTypeReflector declares 12 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:33 | tp | type DateTimeUtils declares 26 methods, over the limit of 10
+ward:csharp/too-many-methods | newtonsoft-json/Src/Newtonsoft.Json/Utilities/TypeExtensions.cs:39 | tp | type TypeExtensions declares 19 methods, over the limit of 10
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Animations/Base/AnimationBase.cs:75 | tp | catch (TaskCanceledException) with an empty body and no comment; swallows cancellation silently
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:144 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:191 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:227 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:256 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:285 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:313 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:341 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:50 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | eshop/src/ClientApp/Extensions/VisualElementExtensions.cs:97 | tp | catch (InvalidOperationException) with an empty body and no comment hides the failure
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/DeserializeMetadataPropertyHandling.cs:71 | tp | bare catch with an empty body and no comment in a documentation sample
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ExceptionHandlingAsyncTests.cs:546 | tp | catch (FormatException) empty body, no comment; test expects the throw but rule defines it as empty
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ExceptionHandlingTests.cs:570 | tp | catch (FormatException) empty body, no comment; test expects the throw but rule defines it as empty
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/MiscAsyncTests.cs:568 | tp | bare catch after Assert.Fail has an empty body and no comment; test idiom, still an empty catch by the rule
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/MiscTests.cs:602 | tp | bare catch after Assert.Fail has an empty body and no comment; test idiom, still an empty catch by the rule
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:304 | tp | bare catch after Assert.Fail has an empty body and no comment; test idiom, still an empty catch by the rule
+ward:csharp/empty-catch-block | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterTest.cs:132 | tp | bare catch after Assert.Fail has an empty body and no comment; test idiom, still an empty catch by the rule
+ward:csharp/todo-comment | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Services/ToDoItemSearchService.cs:31 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Services/ToDoItemSearchService.cs:46 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | clean-architecture/sample/src/NimblePros.SampleToDo.UseCases/ICacheable.cs:5 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/CreateToDoItem.CreateToDoItemValidator.cs:20 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/MarkItemComplete.cs:44 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | clean-architecture/sample/tests/NimblePros.SampleToDo.FunctionalTests/Projects/ProjectItemMarkComplete.cs:30 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/ClientApp/Services/Location/LocationService.cs:26 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/ClientApp/ViewModels/CheckoutViewModel.cs:72 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/Identity.API/Program.cs:28 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/Identity.API/Program.cs:36 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/WebApp/Services/BasketState.cs:141 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/src/eShop.ServiceDefaults/OpenApiOptionsExtensions.cs:176 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | eshop/tests/Ordering.FunctionalTests/OrderingApiTests.cs:232 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | fluentvalidation/src/FluentValidation/TestHelper/ValidatorTestExtensions.cs:37 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | newtonsoft-json/Src/Newtonsoft.Json/Linq/Extensions.cs:218 | tp | real TODO inside a code comment
+ward:csharp/todo-comment | newtonsoft-json/Src/Newtonsoft.Json/Linq/Extensions.cs:301 | tp | real TODO inside a code comment
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Linq/JContainer.cs:306 | tp | bool self only gates an if; callers pass literal true and false
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Linq/JContainer.cs:331 | tp | copyAnnotations only feeds a ternary and one caller passes literal true
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:307 | tp | bool self only picks the loop start (ternary); callers pass literal true and false
+ward:csharp/one-class-per-file | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/ProductFeatures/Create/CreateEndpoint.cs:15 | tp | second top-level type here: CreateProductRequest then CreateEndpoint
+ward:csharp/one-class-per-file | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Contributors/List.cs:86 | tp | second top-level type here: List then ListContributorsRequest
+ward:csharp/one-class-per-file | eshop/src/Ordering.API/Application/Commands/SetPaidOrderStatusCommandHandler.cs:37 | tp | second top-level type here: SetPaidOrderStatusCommandHandler then SetPaidIdentifiedOrderStatusCommandHandler
+ward:csharp/one-class-per-file | eshop/src/WebApp/Services/OrderingService.cs:21 | tp | second top-level type here: OrderingService then record OrderRecord
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation.Tests.Benchmarks/Models.cs:57 | tp | second top-level type here: FullModel then NestedModel
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/IValidationRuleInternal.cs:33 | tp | second top-level type here: two interfaces; second at this line
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Internal/MessageBuilderContext.cs:17 | tp | second top-level type here: IMessageBuilderContext then MessageBuilderContext
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/ValidatorOptions.cs:140 | tp | second top-level type here: ValidatorConfiguration then ValidatorOptions
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/ChildValidatorAdaptor.cs:18 | tp | second top-level type here: IChildValidatorAdaptor then ChildValidatorAdaptor
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/EmailValidator.cs:42 | tp | second top-level type here: EmailValidationMode enum then EmailValidator
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/InclusiveBetweenValidator.cs:39 | tp | second top-level type here: InclusiveBetweenValidator then interface IInclusiveBetweenValidator
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/NotNullValidator.cs:34 | tp | second top-level type here: NotNullValidator then interface INotNullValidator
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/PredicateValidator.cs:47 | tp | second top-level type here: PredicateValidator then interface IPredicateValidator
+ward:csharp/one-class-per-file | fluentvalidation/src/FluentValidation/Validators/RegularExpressionValidator.cs:84 | tp | second top-level type here: RegularExpressionValidator then interface IRegularExpressionValidator
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/StringEnumConverterTests.cs:1050 | tp | second top-level type here: StringEnumConverterTests then DuplicateEnumNameTestClass (top-level)
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/ConditionalPropertiesTests.cs:61 | tp | second top-level type here: Employee then ShouldSerializeContractResolver
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/PerformanceTests.cs:68 | tp | second top-level type here: Person then ConverterContractResolver
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2289 | tp | second top-level type here: test class then top-level CASResponce
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Shortie.cs:36 | tp | second top-level type here: Shortie then ShortieException
+ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:97 | tp | second top-level type here: PrimitiveTypeCode enum then TypeInformation
