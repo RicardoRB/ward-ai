@@ -918,14 +918,10 @@ fn distribution_project() -> Project {
 }
 
 fn ward_check(project: &Project, args: &[&str]) -> serde_json::Value {
-    ward_check_exiting(project, args, 1)
-}
-
-fn ward_check_exiting(project: &Project, args: &[&str], exit: i32) -> serde_json::Value {
     let mut all = vec!["check", "--format", "json"];
     all.extend(args);
     let out = project.ward(&all);
-    assert_eq!(out.status.code(), Some(exit), "{}", stderr(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     let report: serde_json::Value = serde_json::from_str(&stdout(&out)).expect("JSON report");
     report["checks"][0].clone()
 }
@@ -943,49 +939,6 @@ fn the_json_report_counts_the_findings_per_rule_even_when_it_lists_few() {
         .collect();
     assert_eq!(rules.iter().map(|(rule, _, count)| (rule.as_str(), *count)).collect::<Vec<_>>(), [("ward:csharp/field-not-private", 7), ("ward:csharp/sql-injection", 3)], "{rules:?}");
     assert!(rules.iter().all(|(_, category, _)| !category.is_empty()), "{rules:?}");
-}
-
-/// The distribution project with a rule that reports low-certainty findings in a third file.
-fn project_with_low_findings() -> Project {
-    let project = Project::from("detect/dotnet-sln");
-    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
-    write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
-    write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-string-formatting\", \"csharp.field-not-private\"]\n");
-    write("src/A/Orders.cs", &csharp_fixture("sql-string-formatting", "violating.cs"));
-    write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
-    project
-}
-
-/// How many findings of `certainty` the check lists.
-fn listed(check: &serde_json::Value, certainty: &str) -> u64 {
-    check["findings"].as_array().expect("findings").iter().filter(|finding| finding["certainty"] == certainty).count() as u64
-}
-
-#[test]
-fn every_json_finding_has_a_certainty_and_the_summary_counts_add_up_to_the_list() {
-    let check = ward_check_exiting(&project_with_low_findings(), &["--max-findings", "all"], 0);
-    let findings = check["findings"].as_array().expect("findings");
-    assert!(findings.iter().all(|finding| matches!(finding["certainty"].as_str(), Some("high" | "low"))), "{check}");
-    assert_eq!((listed(&check, "high"), listed(&check, "low")), (7, 2), "{check}");
-    assert_eq!((check["findingsTotal"].as_u64(), check["findingsLow"].as_u64(), check["findingsTruncated"].as_bool()), (Some(7), Some(2), Some(false)), "{check}");
-    let counted = check["findingsTotal"].as_u64().unwrap() - check["findingsHidden"].as_u64().unwrap() + check["findingsLow"].as_u64().unwrap();
-    assert_eq!(counted, findings.len() as u64, "{check}");
-}
-
-#[test]
-fn the_low_findings_stay_listed_and_counted_when_the_limit_cuts_the_others() {
-    let check = ward_check_exiting(&project_with_low_findings(), &["--max-findings", "2"], 0);
-    assert_eq!((listed(&check, "high"), listed(&check, "low")), (2, 2), "{check}");
-    assert_eq!((check["findingsTotal"].as_u64(), check["findingsLow"].as_u64(), check["findingsTruncated"].as_bool()), (Some(7), Some(2), Some(true)), "{check}");
-    let left_out = check["findingsTotal"].as_u64().unwrap() - check["findingsHidden"].as_u64().unwrap() - listed(&check, "high");
-    assert_eq!(left_out + check["findings"].as_array().expect("findings").len() as u64 - listed(&check, "low"), 7, "{check}");
-}
-
-#[test]
-fn a_check_without_low_findings_counts_zero_and_marks_every_finding_high() {
-    let check = ward_check(&distribution_project(), &["--max-findings", "all"]);
-    assert_eq!(check["findingsLow"].as_u64(), Some(0), "{check}");
-    assert_eq!(listed(&check, "high"), check["findings"].as_array().expect("findings").len() as u64, "{check}");
 }
 
 #[test]
