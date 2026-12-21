@@ -79,10 +79,10 @@ fn flat_tokens_add_one_each_and_a_childless_node_adds_nothing() {
 
 /// A child of kind `kind` under a parent that holds `siblings` and then the child, which holds `first`.
 fn counts(rules: &CountedKinds, kind: &str, siblings: &[&str], first: Option<&str>) -> bool {
-    let mut child = leaf(kind, "t", 1, 1);
-    if let Some(first) = first {
-        child = branch(kind, vec![leaf(first, "t", 1, 1)]);
-    }
+    let child = match first {
+        Some(first) => branch(kind, vec![leaf(first, "t", 1, 1)]),
+        None => leaf(kind, "t", 1, 1),
+    };
     let mut parts: Vec<SyntaxNode> = siblings.iter().map(|sibling| leaf(sibling, "t", 1, 1)).collect();
     parts.push(child.clone());
     let parent = branch("parent", parts);
