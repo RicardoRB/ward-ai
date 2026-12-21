@@ -187,7 +187,6 @@ ward:python/collapsible-if | hc/accounts/views.py:688 | tp | an if whose only st
 ward:python/collapsible-if | hc/front/views.py:1063 | tp | an if whose only statement is another if without else
 ward:python/collapsible-if | hc/integrations/webhook/forms.py:75 | tp | an if whose only statement is another if without else
 ward:python/collection-literal-concatenation | hc/accounts/models.py:604 | tp | one-element list literal plus member_emails list
-ward:python/compare-digest-argument-not-bytes | hc/accounts/models.py:599 | fp | compare_digest of digest.hex() and a stored hash: both are server-made ASCII str, never a crafted value, so no TypeError path; the check cannot tell hex() output is ASCII
 ward:python/compare-to-empty-string | hc/accounts/management/commands/createsuperuser.py:33 | tp | stripped password string compared with the empty literal to reject blanks
 ward:python/compare-to-empty-string | hc/api/models.py:952 | tp | self.site compared with the empty string before falling back to the bot email domain
 ward:python/compare-to-empty-string | hc/api/views.py:324 | tp | spec.channels compared with an empty literal in an elif that means an empty list

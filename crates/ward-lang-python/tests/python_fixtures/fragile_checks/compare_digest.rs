@@ -95,3 +95,30 @@ fn a_cycle_of_assignments_ends_with_an_unknown_argument() {
     let source = "import hmac\ndef f():\n    a = b\n    b = a\n    hmac.compare_digest(a, b'')\n";
     assert_eq!(lines(source), [5]);
 }
+
+#[test]
+fn a_hex_digest_argument_makes_the_call_a_hex_comparison() {
+    let compared = [
+        "x.hex(), b",
+        "a, x.hexdigest()",
+        "self.signer.digest(x).hex(), b",
+        "hashlib.sha256(x).hexdigest(), 'y'",
+    ];
+    for arguments in compared {
+        let source = format!("import hmac\nhmac.compare_digest({arguments})\n");
+        assert!(lines(&source).is_empty(), "{arguments}");
+    }
+    let source = "import hmac\ndef f(x, y: bytes):\n    a = x.hexdigest()\n    hmac.compare_digest(a, y)\n    hmac.compare_digest(y, a)\n";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn only_a_call_of_a_hex_method_counts_as_hex_text() {
+    let compared = ["x.hex, b", "x.hex[0], b", "hex(x), b", "x.upper(), b", "x.hex(1).y, b"];
+    for arguments in compared {
+        let source = format!("import hmac\nhmac.compare_digest({arguments})\n");
+        assert_eq!(lines(&source), [2], "{arguments}");
+    }
+    let mixed = "import hmac\ndef f(x):\n    a = x.hex()\n    a = x\n    hmac.compare_digest(a, b'')\n";
+    assert_eq!(lines(mixed), [5]);
+}

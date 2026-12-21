@@ -5,6 +5,8 @@
 //! crafted header or form value turns a refused request into a server error. An argument is
 //! known to be `bytes` when it is a bytes literal, the result of `encode`, `digest` or `bytes(...)`,
 //! a parameter annotated `bytes`, or a name that the enclosing function only assigns such values.
+//! A call with a hex-digest argument (the result of `hex` or `hexdigest`, or a name only assigned
+//! such a result) is a documented hex comparison of ASCII text and is not reported.
 
 use super::helpers::{of_kinds, unwrap_any};
 use super::support::Hit;
@@ -27,6 +29,7 @@ const BYTES_METHODS: [&str; 11] = [
     "token_bytes",
     "urandom",
 ];
+const HEX_METHODS: [&str; 2] = ["hex", "hexdigest"];
 const DEPTH_LIMIT: usize = 4;
 
 /// The calls of `compare_digest` that have an argument not known to be `bytes`.
@@ -38,8 +41,9 @@ pub fn compare_digest_argument_not_bytes(root: &SyntaxNode, _unit: &SourceUnit) 
         .filter_map(|visit| {
             let arguments = compare_arguments(visit.node, imported)?;
             let scope = enclosing_scope(&visit, root);
+            let hex_comparison = arguments.iter().any(|argument| known_hex_text(argument, scope, 0));
             let unknown = arguments.iter().any(|argument| !known_bytes(argument, scope, 0));
-            unknown.then(|| Hit::at(visit.node.span))
+            (unknown && !hex_comparison).then(|| Hit::at(visit.node.span))
         })
         .collect()
 }
@@ -113,6 +117,32 @@ fn known_bytes(expression: &SyntaxNode, scope: &SyntaxNode, depth: usize) -> boo
         "atom_expr" => call_returns_bytes(node),
         _ => false,
     }
+}
+
+/// Whether `expression` is the result of a `hex` or `hexdigest` call, or a name that the
+/// enclosing function only assigns such results.
+fn known_hex_text(expression: &SyntaxNode, scope: &SyntaxNode, depth: usize) -> bool {
+    let node = unwrap_any(expression);
+    match node.kind.as_str() {
+        "NAME" => depth < DEPTH_LIMIT && name_is_hex_text(&text(node), scope, depth),
+        "atom_expr" => call_returns_hex_text(node),
+        _ => false,
+    }
+}
+
+fn call_returns_hex_text(call: &SyntaxNode) -> bool {
+    match call.children.as_slice() {
+        [_, .., method, last] => call_arguments(last).is_some() && attribute_name(method).is_some_and(|name| HEX_METHODS.contains(&name.as_str())),
+        _ => false,
+    }
+}
+
+fn name_is_hex_text(name: &str, scope: &SyntaxNode, depth: usize) -> bool {
+    if parameter_is_bytes(scope, name).is_some() {
+        return false;
+    }
+    let values = assigned_values(scope, name);
+    !values.is_empty() && values.iter().all(|value| known_hex_text(value, scope, depth + 1))
 }
 
 fn bytes_literal(token: &str) -> bool {

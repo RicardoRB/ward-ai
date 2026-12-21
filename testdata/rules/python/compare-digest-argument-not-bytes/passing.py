@@ -53,3 +53,27 @@ def keyword_form(token, expected):
 
 def one_argument(token):
     return hmac.compare_digest(token)
+
+
+def check_hex_digest(data, expected):
+    digest = hashlib.sha256(data).hexdigest()
+    return hmac.compare_digest(digest, expected)
+
+
+class SignedValue:
+    def matches(self, supplied, secret_key):
+        _, stored_hash = self.stored.split(".", maxsplit=1)
+        mac = hmac.digest(secret_key.encode(), supplied.encode(), "sha256")
+        return hmac.compare_digest(mac.hex(), stored_hash)
+
+
+def check_both_hexdigests(first, second):
+    return hmac.compare_digest(hashlib.sha256(first).hexdigest(), hashlib.sha256(second).hexdigest())
+
+
+def check_hex_on_the_right(expected, data):
+    return hmac.compare_digest(expected, data.hex())
+
+
+def check_hex_on_an_attribute_chain(self, data, expected):
+    return hmac.compare_digest(self.signer.digest(data).hex(), expected)
