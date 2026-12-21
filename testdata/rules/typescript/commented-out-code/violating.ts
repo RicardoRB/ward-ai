@@ -50,3 +50,11 @@ class Box {
 // x.onattach = (i) => {
 //   total = i;
 // };
+
+// load(config);
+
+// cache.clear();
+
+// stream.pipe(res);
+
+// t.assert.deepStrictEqual(a, b);
