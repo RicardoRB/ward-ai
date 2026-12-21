@@ -11,6 +11,18 @@ name = "naming"
 eslint = ["camelcase"]
 
 [[rule]]
+name = "blocking-queue-call-in-async-function"
+
+[[rule]]
+name = "get-event-loop-in-coroutine"
+
+[[rule]]
+name = "isinstance-number-accepts-bool"
+
+[[rule]]
+name = "repeated-block"
+
+[[rule]]
 name = "nesting-depth"
 detekt = ["NestedBlockDepth"]
 eslint = ["max-depth"]

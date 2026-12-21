@@ -58,3 +58,14 @@ SAMPLE = """Check.
 
     """
 # Raises:
+def raises(x):
+    """Check.
+
+    Raises:
+        ValueError: when bad.
+        KeyError: when absent.
+
+    """
+    if x:
+        raise ValueError(x)
+    raise KeyError(x)

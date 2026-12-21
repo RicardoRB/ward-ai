@@ -300,3 +300,53 @@ callees = ["self.assertRaises", "self.assertRaisesRegex"]
 in-class-base = "TestCase"
 message = "unittest raises assertion; use pytest.raises()"
 '''
+
+[[rules]]
+id = "ward:python/blocking-queue-call-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "python-blocking-queue-call"
+message = "this call waits on a thread queue or threading primitive and blocks the event loop; use an asyncio primitive or run it with asyncio.to_thread()"
+'''
+
+[[rules]]
+id = "ward:python/get-event-loop-in-coroutine"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["asyncio.get_event_loop"]
+in-async = true
+message = "asyncio.get_event_loop() inside a coroutine; use asyncio.get_running_loop(), which returns the running loop or raises"
+'''
+
+[[rules]]
+id = "ward:python/isinstance-number-accepts-bool"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-isinstance-number-accepts-bool"
+message = "this isinstance() check accepts True and False as numbers because bool is a subclass of int; reject bool first, or check type(value) instead"
+'''
+
+[[rules]]
+id = "ward:python/repeated-block"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "duplication"
+presets = ["strict"]
+body = '''
+check = "python-repeated-block"
+message = "this if statement repeats the shape of three or more others in the block; table-drive the checks or move the shared block into a function"
+'''

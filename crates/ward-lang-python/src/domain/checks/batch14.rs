@@ -142,7 +142,7 @@ fn nearest<'t>(visit: &Visit<'t>, kinds: &[&str]) -> Option<(usize, &'t SyntaxNo
         .map(|(at, a)| (at, *a))
 }
 
-fn in_async_function(visit: &Visit<'_>) -> bool {
+pub(super) fn in_async_function(visit: &Visit<'_>) -> bool {
     nearest(visit, &["funcdef", "lambdef"]).is_some_and(|(at, function)| {
         function.kind == "funcdef"
             && at > 0

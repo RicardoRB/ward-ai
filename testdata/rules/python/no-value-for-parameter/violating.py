@@ -12,3 +12,10 @@ def make(factory):
 
 def other():
     return f(1)
+
+
+def send(a, b, c, d):
+    return a
+
+
+send(1, 'it\'s', 3)

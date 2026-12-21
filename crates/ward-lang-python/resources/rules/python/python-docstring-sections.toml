@@ -257,7 +257,7 @@ presets = ["strict"]
 body = '''
 check = "docstring"
 problem = "exception-extraneous"
-message = "the Raises section documents an exception that the function does not raise"
+message = "the Raises section documents {value}, which the function does not raise"
 certainty = "low"
 '''
 

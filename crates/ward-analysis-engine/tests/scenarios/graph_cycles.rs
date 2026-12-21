@@ -9,7 +9,7 @@ fn edge(from: &str, to: &str) -> DependencyEdge {
         reference: Reference {
             specifier: to.to_owned(),
             span: Span::new(1, 1, 1, 2, 0, 1).expect("span"),
-            type_checking: false,
+            deferred: false,
         },
     }
 }

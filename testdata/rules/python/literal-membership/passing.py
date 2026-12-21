@@ -12,3 +12,14 @@ def check(value, other):
     note = "value in [1, 2, 3]"
     # value in [1, 2, 3]
     return note
+
+
+def multi_line(value, other):
+    return (
+        value
+        in other
+    )
+
+
+def chained(value):
+    return 0 < value in [1, 2, 3]

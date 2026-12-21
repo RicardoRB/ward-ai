@@ -2164,3 +2164,9 @@ ward:python/commented-out-code | tests/utils/test_events.py:246 | tp | an import
 ward:python/commented-out-code | tests/utils/test_events.py:247 | tp | an import switched off
 ward:python/commented-out-code | tests/utils/test_events.py:249 | tp | a call switched off
 ward:python/commented-out-code | tests/utils/test_events.py:250 | tp | a call switched off
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:75 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:77 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:79 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:137 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:139 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:141 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once

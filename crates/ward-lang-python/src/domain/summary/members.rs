@@ -164,6 +164,8 @@ fn collect_attributes(node: &SyntaxNode, origins: &Origins, found: &mut Vec<Symb
             attribute.detail = origins
                 .module_of(&root)
                 .map_or_else(|| FOREIGN.to_owned(), |module| format!("{IMPORTED_PREFIX}{module}"));
+        } else if let Some(module) = held_module(&node.children[0], origins) {
+            attribute.detail = format!("{IMPORTED_PREFIX}{module}");
         }
         found.push(attribute);
     }
@@ -183,6 +185,18 @@ fn foreign_root(target: &SyntaxNode) -> Option<String> {
             if at % 2 == 1 { text(word) == "." } else { is_identifier(text(word)) }
         });
     (dotted && !OWN_ROOTS.contains(&text(words[0]))).then(|| text(words[0]).to_owned())
+}
+
+/// The module that supplies the object `self.holder` when `target` is `self.holder.name`: an
+/// attribute of an object that a library built is read by the library, not by this project.
+fn held_module(target: &SyntaxNode, origins: &Origins) -> Option<String> {
+    let words = tokens(target);
+    let [owner, first_dot, holder, last_dot, _] = words[..] else {
+        return None;
+    };
+    (text(owner) == "self" && text(first_dot) == "." && text(last_dot) == ".")
+        .then(|| origins.module_held_by(text(holder)))
+        .flatten()
 }
 
 /// The name token of `node` when it is an assignment to a `target.name`.

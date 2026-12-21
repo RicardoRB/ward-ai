@@ -93,8 +93,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["if_stmt", "while_stmt"]
 shape = [
-  "(if_stmt 'if' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')') ..) ..)",
-  "(while_stmt 'while' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')') ..) ..)",
+  "(if_stmt 'if' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')')) ..)",
+  "(while_stmt 'while' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')')) ..)",
 ]
 certainty = "low"
 message = "get() returns None for a missing key already, and the condition reads a falsy fallback the same way; drop the second argument"
@@ -146,8 +146,8 @@ category = "correctness"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["comparison"]
-shape = [
+kinds = ["comp_op"]
+parent-shape = [
   "(comparison _ (| (comp_op 'in') (comp_op 'not' 'in')) (atom '[' (testlist_comp (| NUMBER STRING 'True' 'False' 'None') ',' (| NUMBER STRING 'True' 'False' 'None') (| ',' (| NUMBER STRING 'True' 'False' 'None'))*) ']'))",
   "(comparison _ (| (comp_op 'in') (comp_op 'not' 'in')) (atom '(' (testlist_comp (| NUMBER STRING 'True' 'False' 'None') ',' (| NUMBER STRING 'True' 'False' 'None') (| ',' (| NUMBER STRING 'True' 'False' 'None'))*) ')'))",
 ]

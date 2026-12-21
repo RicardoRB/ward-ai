@@ -76,6 +76,20 @@ pub fn lines(rule: &str, source: &str) -> Vec<usize> {
         .collect()
 }
 
+/// The messages `ward:python/<rule>` reports on `source`.
+pub fn messages(rule: &str, source: &str) -> Vec<String> {
+    let registry = CheckRegistry::new(python_providers()).expect("registry");
+    let (runner, frontends) = engine(registry);
+    let units = [SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit")];
+    let chosen: Vec<_> = rules()
+        .into_iter()
+        .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))
+        .collect();
+    let result = runner.run(&units, &frontends, &chosen);
+    assert!(result.execution_errors().is_empty());
+    result.findings().iter().map(|finding| finding.message().to_owned()).collect()
+}
+
 /// The `path:line` places `ward:python/<rule>` reports over the Python `sources` (path, text) with
 /// the other project `files`, through the whole-run symbols pass.
 pub fn symbol_places(rule: &str, sources: &[(&str, &str)], files: &[(&str, &str)]) -> Vec<String> {
