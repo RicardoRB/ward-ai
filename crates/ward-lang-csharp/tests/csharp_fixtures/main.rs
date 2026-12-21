@@ -1,10 +1,11 @@
 //! Every implemented C# rule runs on its `violating` and `passing` fixtures (the files under
 //! `testdata/rules/csharp/<rule>/`) and reports exactly the positions of `expected.txt`, as
 //! `RuleCatalogFixturesTest` checks them on the Java side. `common` holds the engine and the rule
-//! files, `project` the settings a fixture is built in, `fixtures` the fixture run and `corpus`
-//! the corpora run.
+//! files, `project` the settings a fixture is built in, `fixtures` the fixture run, `corpus` the
+//! corpora run and `size_checks` the messages and the `else` handling of the size checks.
 
 mod common;
 mod corpus;
 mod fixtures;
 mod project;
+mod size_checks;

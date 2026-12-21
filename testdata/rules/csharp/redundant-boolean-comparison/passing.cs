@@ -7,6 +7,10 @@ public class Check
         if (flag) { return false; }
         if (!flag) { return true; }
         if (count == 1) { return true; }
+        // a logical or bitwise operator with a literal is not a comparison
+        if (flag & true) { return false; }
+        if (flag | false) { return false; }
+        if (flag ^ true) { return false; }
         // if (flag == true) { return false; }
         var text = "flag == true";
         // a null-conditional access is a bool?, so the comparison is needed
