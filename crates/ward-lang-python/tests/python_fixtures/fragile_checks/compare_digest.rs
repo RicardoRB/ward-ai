@@ -95,3 +95,11 @@ fn a_cycle_of_assignments_ends_with_an_unknown_argument() {
     let source = "import hmac\ndef f():\n    a = b\n    b = a\n    hmac.compare_digest(a, b'')\n";
     assert_eq!(lines(source), [5]);
 }
+
+#[test]
+fn an_awaited_name_is_no_call_of_compare_digest() {
+    assert!(lines("import hmac\nasync def f():\n    await hmac.compare_digest\n").is_empty());
+    assert!(lines("from hmac import compare_digest\nasync def f():\n    await compare_digest\n").is_empty());
+    assert!(lines("import hmac\nasync def f():\n    return await g(a, b)\n").is_empty());
+    assert_eq!(lines("import hmac\nasync def f():\n    return hmac.compare_digest(await g(), b)\n"), [3]);
+}
