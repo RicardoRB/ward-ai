@@ -12,3 +12,8 @@ class Account(UserMixin, db.Model):
 class Plain:
     def get_id(self):
         return 1
+
+
+class Other(Base):
+    def get_id(self):
+        return 2

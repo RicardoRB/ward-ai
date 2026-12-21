@@ -15,3 +15,9 @@ class Plain:
     @property
     def is_active(self):
         return True
+
+
+class Other(Base):
+    @property
+    def is_active(self):
+        return False
