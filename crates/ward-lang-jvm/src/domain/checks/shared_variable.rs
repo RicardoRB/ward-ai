@@ -91,7 +91,7 @@ pub fn shared_variable(mode: Mode) -> FindBoxed {
             if not_thread_safe(&modifiers(&visit)) || !multi_threaded(visit.node, &imports) {
                 continue;
             }
-            let scan = FieldAccessScan::new(visit.node, true);
+            let scan = FieldAccessScan::new(visit.node);
             hits.extend(
                 scan.accesses
                     .iter()
@@ -216,7 +216,7 @@ fn unsafe_accesses(accesses: &[&Access<'_>]) -> bool {
 }
 
 fn report(class: &SyntaxNode, imports: &BTreeSet<String>) -> Vec<Hit> {
-    let mut scan = FieldAccessScan::new(class, false);
+    let mut scan = FieldAccessScan::fields_only(class);
     let methods = methods_of(class);
     let mut queue: std::collections::VecDeque<Region<'_>> = seeds(class, &methods).into();
     let mut seen = BTreeSet::new();

@@ -1,0 +1,5 @@
+# Status of the ward-python-fragile rows in python: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
+
+compare-digest-argument-not-bytes = "implemented"
+flag-parameter-only-selects-branch = "implemented"
+hex-format-width-without-zero-flag = "implemented"

@@ -176,7 +176,7 @@ impl RunTimings {
     pub fn finish(&self, code: i32, err: &mut dyn Write) -> i32 {
         let written = self.trace.as_deref().map_or(Ok(()), |path| write_file(&self.work, path));
         if self.table {
-            let _ = err.write_all(self.work.summary().as_bytes());
+            err.write_all(self.work.summary().as_bytes()).ok();
         }
         match written {
             Ok(()) => code,

@@ -2,20 +2,15 @@
 //! report a broken file once.
 
 use super::builder::{B, is_comment, is_leaf_kind};
-use super::node::{Comment, J, convert, place, r};
+use super::names;
+use super::node::{Comment, J, r};
 use super::preprocess::prepare;
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
-use tree_sitter::{Node, Parser};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use tree_sitter::{Node, Parser, Tree};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-pub const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
+use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
+use crate::infrastructure::syntax_error::{parse_result, position};
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 
 /// Parses C# with tree-sitter-c-sharp and rebuilds the `CSharpParser.g4` tree.
 ///
@@ -38,24 +33,9 @@ impl CSharpFrontend {
     /// stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let prepared = prepare(text);
-        let mut parser = Parser::new();
-        if parser
-            .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-            .is_err()
-        {
-            return Err((1, 1));
-        }
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
         let parsed = prepared.text.replace('\0', "\u{1}");
-        let Some(mut tree) = parser.parse(&parsed, None) else {
-            return Err((1, 1));
-        };
-        if tree.root_node().has_error()
-            && let Some(swapped) = swap_allows_ref_struct(&parsed)
-            && let Some(retry) = parser.parse(&swapped, None)
-        {
-            tree = retry;
-        }
+        let tree = parse_tree(&parsed).ok_or((1, 1))?;
         let root = tree.root_node();
         if let Some(error) = first_error(root) {
             return Err(position(error, text));
@@ -78,14 +58,10 @@ impl CSharpFrontend {
             .collect();
         hidden.sort_by_key(|c| c.start);
         let unit = b.compilation_unit(root);
-        let program = r(&src, "prog", vec![unit, J::T(b.eof())]);
-        src.budget.spend(hidden.len() as u64);
-        let placed = place(program, &mut hidden.into_iter(), &mut None);
+        let program = r(&src, "prog", vec![unit, J::T(b.src.eof())]);
+        let placed = place_comments(&src, program, hidden);
         drop(tree);
-        if counting || src.budget.exceeded() {
-            return Ok((None, src.budget.made()));
-        }
-        Ok((Some(convert(&placed, &src)), src.budget.made()))
+        Ok(finished(&placed, &src, counting, on_token))
     }
 }
 
@@ -107,6 +83,39 @@ fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usi
     for child in node.children(&mut cursor) {
         collect(child, leaves, comments);
     }
+}
+
+/// The tree of `text`; a file that does not parse is parsed again with the C# 13 `allows ref
+/// struct` anti-constraint and the contextual keywords used as names rewritten to forms
+/// tree-sitter accepts, and the retry replaces the first tree when it has no error or its first
+/// error comes later in the file.
+fn parse_tree(text: &str) -> Option<Tree> {
+    let mut parser = Parser::new();
+    parser.set_language(&tree_sitter_c_sharp::LANGUAGE.into()).ok()?;
+    let tree = parser.parse(text, None)?;
+    let Some(failed_at) = error_start(tree.root_node()) else {
+        return Some(tree);
+    };
+    let Some(retried) = rewritten(text).and_then(|rewrite| parser.parse(&rewrite, None)) else {
+        return Some(tree);
+    };
+    match error_start(retried.root_node()) {
+        Some(at) if at <= failed_at => Some(tree),
+        _ => Some(retried),
+    }
+}
+
+/// The text with the rewrites of the constructs tree-sitter-c-sharp does not parse, or none when
+/// no rewrite applies.
+fn rewritten(text: &str) -> Option<String> {
+    let swapped = swap_allows_ref_struct(text);
+    let base = swapped.as_deref().unwrap_or(text);
+    names::rename(base).or(swapped)
+}
+
+/// The byte where the first syntax error of `root` is reported, or none for a clean tree.
+fn error_start(root: Node) -> Option<usize> {
+    first_error(root).map(|error| error.start_byte())
 }
 
 /// The text with each C# 13 `allows ref struct` anti-constraint joined by `_` into one
@@ -144,13 +153,22 @@ fn line_end(text: &str, start: usize, end: usize) -> usize {
     }
 }
 
-/// The first `ERROR` or `MISSING` node under `node`.
+/// The node where the first syntax error is reported.
+///
+/// That is the first `ERROR` or `MISSING` node in tree order. A `MISSING` node sits where the
+/// parser expected the token. An `ERROR` node starts at the first token it skipped, which is the
+/// token the parser could not accept when the error is tight; when the parser recovered a
+/// well-formed prefix inside the error (a named node before a nested error), the error only wraps
+/// that prefix, so the first nested error is the place of the token it could not accept.
 fn first_error(node: Node) -> Option<Node> {
     if !node.has_error() {
         return None;
     }
-    if node.is_error() || node.is_missing() {
+    if node.is_missing() {
         return Some(node);
+    }
+    if node.is_error() {
+        return Some(nested_after_prefix(node).unwrap_or(node));
     }
     let mut cursor = node.walk();
     node.children(&mut cursor)
@@ -159,11 +177,17 @@ fn first_error(node: Node) -> Option<Node> {
         .find_map(first_error)
 }
 
-fn position(node: Node, text: &str) -> (usize, usize) {
-    let start = node.start_position();
-    let line = text.split('\n').nth(start.row).unwrap_or("");
-    let before = line.get(..start.column.min(line.len())).unwrap_or("");
-    (start.row + 1, before.chars().count() + 1)
+/// The first nested `ERROR` or `MISSING` child of an `ERROR` that wraps a recovered prefix.
+fn nested_after_prefix(error: Node) -> Option<Node> {
+    let mut cursor = error.walk();
+    let mut prefix = false;
+    for child in error.children(&mut cursor) {
+        if child.is_error() || child.is_missing() {
+            return prefix.then_some(child);
+        }
+        prefix |= child.is_named() && !child.is_extra();
+    }
+    None
 }
 
 impl LanguageFrontend for CSharpFrontend {
@@ -172,28 +196,8 @@ impl LanguageFrontend for CSharpFrontend {
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
-        match Self::shape_text(unit.text()) {
-            Ok(tree) => ParseResult {
-                tree,
-                diagnostics: Vec::new(),
-            },
-            Err((line, column)) => ParseResult {
-                tree: SyntaxNode::leaf("prog", Span::NOWHERE),
-                diagnostics: syntax_finding(unit.path(), line, column)
-                    .into_iter()
-                    .collect(),
-            },
-        }
+        parse_result(unit.path(), "prog", Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

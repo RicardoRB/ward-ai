@@ -18,7 +18,7 @@ pub enum Sources {
     Vue,
 }
 
-const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
+const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(^|/)[^/]+\.(Tests|UnitTests|IntegrationTests|FunctionalTests|Benchmarks)(\.[^/]+)?/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
 const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$|(^|/)app/(.+/)?(page|layout|not-found|loading|error|global-error|template|default|route)\.[jt]sx?$|(^|/)(pages|routes)/|\.stories\.[jt]sx?$";
 
 static TEST: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TEST_PATH).ok());
@@ -111,6 +111,24 @@ mod tests {
         assert_eq!(Sources::parse("vue"), Ok(Sources::Vue));
         assert!(Sources::Vue.admits("src/App.vue") && Sources::Vue.admits("src/App.VUE"));
         assert!(!Sources::Vue.admits("src/app.ts") && !Sources::Vue.admits("src/vue.js"));
+    }
+
+    #[test]
+    fn a_dotnet_test_or_benchmark_project_folder_holds_test_sources() {
+        for path in [
+            "src/App.Tests/ModelTests.cs",
+            "Src/Lib.Tests/TestObjects/Store.cs",
+            "src/Lib.Tests.Benchmarks/DataSet.cs",
+            "tests/App.UnitTests/Core/A.cs",
+            "App.IntegrationTests/B.cs",
+            "src/App.FunctionalTests/C.cs",
+            "src/App.Benchmarks/D.cs",
+        ] {
+            assert!(Sources::Test.admits(path) && !Sources::Main.admits(path), "{path}");
+        }
+        for path in ["src/App.Testing/A.cs", "src/Tests.cs", "src/App/Benchmarks.cs", "src/AppTests.Core/A.cs"] {
+            assert!(Sources::Main.admits(path), "{path}");
+        }
     }
 
     #[test]

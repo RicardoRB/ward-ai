@@ -3,6 +3,7 @@
 use crate::infrastructure::source::{N, Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
+use ward_analysis_api::domain::ir::Kind;
 
 pub(super) const SIMPLE: &[&str] = &[
     "expression_statement",
@@ -28,9 +29,9 @@ pub(super) const SIMPLE: &[&str] = &[
 pub(super) fn r(src: &Src, kind: &str, children: Vec<N>) -> N {
     let tokens = children.iter().filter(|c| matches!(c, N::Tok(_))).count() as u64;
     if src.budget.hold(1 + tokens) {
-        N::Rule(kind.to_string(), children)
+        N::Rule(src.kind(kind), children)
     } else {
-        N::Rule(String::new(), Vec::new())
+        N::Rule(Kind::default(), Vec::new())
     }
 }
 
@@ -118,14 +119,14 @@ impl B<'_, '_> {
         }
         let at = self.layout.front().cloned();
         let mut missing = at.unwrap_or(Tok {
-            kind: String::new(),
+            kind: ward_analysis_api::domain::ir::Kind::default(),
             line: 0,
             col: 0,
             start: 0,
             stop: -1,
             eof: false,
         });
-        missing.kind = format!("<missing {kind}>");
+        missing.kind = format!("<missing {kind}>").into();
         N::Tok(missing)
     }
 

@@ -2,14 +2,14 @@
 //! property `Name` and a visible method `GetName`, declared in the type or inherited. The report
 //! is on the property. `GetType` is left out, as every type has it.
 
-use super::tree::{Member, TypeDecl, type_declarations};
+use super::tree::{Member, TypeDecl, class_and_struct_declarations};
 use crate::domain::syntax::{child, name_text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, UnitTypeFacts};
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && d.externally_visible) {
+    for decl in class_and_struct_declarations(root).iter().filter(|d| d.externally_visible) {
         let Some(members) = types.members_of(&decl.node.span) else { continue };
         let inherited: Vec<&str> = members
             .inherited_methods

@@ -35,18 +35,18 @@ impl AnalysisGate {
             (files, frontends, dependencies)
         });
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
-        let cached = engine.phase("rule run", || engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends)));
+        let version = project_version(&toolkit.version, &frontends);
+        // What the run reads besides the units: manifests, project files and the layout each language resolves files with.
+        let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
+        let extra = sha256(&format!("{files:?}{project:?}{layout}"));
+        let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+        let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
-        let version = project_version(&toolkit.version, &frontends);
         let (findings, architecture_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            // What the stages read besides the units: manifests, project files and the layout each language resolves files with.
-            let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
-            let extra = sha256(&format!("{files:?}{project:?}{layout}"));
-            let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
             findings.extend(engine.run_project_cached(&inputs, rules, project));
             let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);
@@ -64,9 +64,14 @@ impl AnalysisGate {
 
     /// The native type facts of the project; those of Java also read the classes of the check's
     /// `java-classpath` file, which must be readable.
-    pub(super) fn type_facts(&self, root: &Path) -> Result<Vec<LanguageTypeFacts>, String> {
+    ///
+    /// Only the adapters of a language whose types a rule of `rules` reads are built: a run of
+    /// other languages does no work for the rest, such as opening the JDK image for a C# project.
+    /// A check that names a `java-classpath` file builds them all, so the file is always read.
+    pub(super) fn type_facts(&self, root: &Path, rules: &[RuleDefinition]) -> Result<Vec<LanguageTypeFacts>, String> {
         let mut typed = Vec::new();
-        for adapters in &self.toolkit.type_facts {
+        let configured = self.settings.java_classpath.is_some();
+        for adapters in self.toolkit.type_facts.iter().filter(|adapters| configured || asks_types(rules, adapters.languages())) {
             match &self.settings.java_classpath {
                 Some(file) => typed.extend(adapters.for_classpath(root, file).map_err(|error| format!("[checks.{}] {}", self.name, error.0))?),
                 None => typed.extend(adapters.for_project(root)),
@@ -81,11 +86,15 @@ impl AnalysisGate {
     }
 }
 
+/// Whether a rule of `rules` reads the types of one of `languages`.
+pub(super) fn asks_types(rules: &[RuleDefinition], languages: &[AnalysisLanguage]) -> bool {
+    rules.iter().any(|rule| rule.capability() == RuleCapability::Types && languages.iter().any(|language| rule.languages().contains(language)))
+}
+
 /// The type facts of the languages that a rule of `rules` reads types of: the others get none, so
 /// a project read for facts that no rule asks for costs nothing.
 pub(super) fn typed_by_rules(typed: &[LanguageTypeFacts], rules: &[RuleDefinition]) -> Vec<LanguageTypeFacts> {
-    let asks = |language: AnalysisLanguage| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
-    typed.iter().filter(|(language, _)| asks(*language)).cloned().collect()
+    typed.iter().filter(|(language, _)| asks_types(rules, std::slice::from_ref(language))).cloned().collect()
 }
 
 /// The frontend with the native type facts of its language, when the project has some.

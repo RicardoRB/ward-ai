@@ -4,28 +4,30 @@
 
 use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, text};
-use crate::domain::typed::{Member, TypeDecl, count, mentions, type_declarations};
-use std::collections::HashMap;
+use crate::domain::typed::{Member, TypeDecl, Uses, classes_and_structs, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 #[must_use]
 pub fn auto_property_preferred(root: &SyntaxNode) -> Vec<Span> {
-    let mut names: HashMap<String, usize> = HashMap::new();
-    let mut interpolated = Vec::new();
-    count(root, &mut names, &mut interpolated);
+    let names = Uses::of(root);
     let all = type_declarations(root);
     let mut found = Vec::new();
-    for decl in all.iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !all.iter().any(|o| o.mods.contains("partial") && o.node.span.start_offset() <= d.node.span.start_offset() && d.node.span.end_offset() <= o.node.span.end_offset())) {
+    for decl in classes_and_structs(&all, |d| inside_partial(d, &all)) {
         for property in decl.members.iter().filter(|m| m.body.kind == "property_declaration" && !m.attributed && !m.mods.contains("abstract") && !m.mods.contains("extern")) {
             let Some(field) = backing_field(property.body) else { continue };
             let uses = property_uses(property.body, &field);
-            let alone = names.get(&field).copied() == Some(1 + uses) && !interpolated.iter().any(|s| mentions(s, &field));
-            if alone && matching_field(decl, property, &field) {
+            if names.exactly(&field, 1 + uses) && matching_field(decl, property, &field) {
                 found.extend(child(property.body, "member_name").map(|n| n.span));
             }
         }
     }
     found
+}
+
+/// Whether a partial type holds `decl`, or `decl` itself is partial.
+fn inside_partial(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>]) -> bool {
+    let (start, end) = (decl.node.span.start_offset(), decl.node.span.end_offset());
+    all.iter().any(|o| o.mods.contains("partial") && o.node.span.start_offset() <= start && end <= o.node.span.end_offset())
 }
 
 /// The field a property reads in its getter and assigns from `value` in its setter.
@@ -57,9 +59,7 @@ fn write_field(set: &[String]) -> Option<String> {
 }
 
 fn property_uses(property: &SyntaxNode, field: &str) -> usize {
-    let mut names = HashMap::new();
-    count(property, &mut names, &mut Vec::new());
-    names.get(field).copied().unwrap_or(0)
+    Uses::of(property).written(field)
 }
 
 /// The field is the type's own, private, with no attribute, no initializer, no sibling declarator

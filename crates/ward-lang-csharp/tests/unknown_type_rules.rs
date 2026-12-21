@@ -12,7 +12,7 @@ use ward_analysis_engine::application::rule::{
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleRunResult};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
 use ward_lang_csharp::application::checks::csharp_providers;
@@ -70,15 +70,20 @@ fn reported(engine: &(RuleEngine, Vec<FrontendSupport>), rule: &RuleDefinition, 
     let unit = SourceUnit::new("violating.cs", AnalysisLanguage::CSharp, &text).expect("unit");
     let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, std::slice::from_ref(rule));
     assert!(result.execution_errors().is_empty() && result.not_run().is_empty(), "{} did not run", rule.id());
-    let mut lines: Vec<String> = result
+    sorted_keys(&result, rule.id())
+}
+
+/// The `line:column:certainty` of each finding of `rule_id`, sorted, each once.
+fn sorted_keys(result: &RuleRunResult, rule_id: &str) -> Vec<String> {
+    let mut keys: Vec<String> = result
         .findings()
         .iter()
-        .filter(|finding| finding.rule_id() == rule.id())
+        .filter(|finding| finding.rule_id() == rule_id)
         .map(|finding| format!("{}:{}:{}", finding.line().unwrap_or(0), finding.column().unwrap_or(0), finding.certainty().key()))
         .collect();
-    lines.sort();
-    lines.dedup();
-    lines
+    keys.sort();
+    keys.dedup();
+    keys
 }
 
 #[test]

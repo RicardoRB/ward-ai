@@ -132,13 +132,17 @@ impl Index {
         Some(part.type_params.iter().zip(&typed.ty.arguments).map(|(name, arg)| (name.clone(), self.typed_of(arg))).collect())
     }
 
-    /// The type of the field or property `name` of the type or of one it inherits from.
-    pub fn member_of(&self, owner: &Typed, name: &str) -> Option<Typed> {
+    /// The type of the field or property `name` of the type or of one it inherits from; through a
+    /// type name (`static_only`) it is a static one, a constant or an enum member.
+    pub fn member_of(&self, owner: &Typed, name: &str, static_only: bool) -> Option<Typed> {
         for entry in self.chain(owner)? {
             let decl_key = entry.decl.as_deref()?;
             let decl = self.types.get(decl_key)?;
             for part in &decl.parts {
                 let Some(member) = part.members.iter().find(|m| m.name == name && matches!(m.kind, MemberKind::Field | MemberKind::Property)) else { continue };
+                if static_only && !member.mods.contains("static") {
+                    return None;
+                }
                 let bindings = self.part_bindings(decl, part, &entry)?;
                 let at = Where { levels: &part.levels, outer: &part.outer, own: Some(decl_key), type_params: &part.type_params, method_params: &[] };
                 return self.resolve_with(member.ty.as_ref()?, &at, &bindings);

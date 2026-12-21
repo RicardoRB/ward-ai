@@ -16,6 +16,10 @@ use ward_lang_jvm::infrastructure::types::{jdk_for_release, ClasspathLibrary};
 pub struct JvmTypeFactsAdapters;
 
 impl TypeFactsAdapters for JvmTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::Java, AnalysisLanguage::Kotlin]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         facts(root, |image| image)
     }

@@ -42,11 +42,33 @@ const INDEPENDENT_TYPES: &[&str] = &[
     "intptr", "ptr", "pointer", "uinptr", "uptr", "upointer", "single", "double", "decimal", "guid",
 ];
 
+/// Type names that are also ordinary English words (`Long`, `Short`, `Signed`, `Single`, `Double`):
+/// they name a type only as the whole identifier, as the last word after a conversion or accessor verb (`ToLong`) or
+/// before the noun of a value (`longValue`), and not inside a phrase such as `HowLongItLasts`.
+const ENGLISH_TYPES: &[&str] = &["short", "long", "signed", "unsigned", "single", "double", "char"];
+
+const TYPE_VERBS: &[&str] = &["to", "get", "set", "as", "read", "write", "parse", "from", "convert", "try", "cast", "box", "unbox"];
+
+const VALUE_NOUNS: &[&str] = &["value", "values", "array", "number", "count", "key", "id", "index", "size", "list", "data", "var", "type"];
+
 fn names_a_type(identifier: &str, parameter: bool) -> bool {
-    words(identifier).iter().any(|w| {
-        let lower = w.to_lowercase();
-        LANGUAGE_TYPES.contains(&lower.as_str()) || (parameter && INDEPENDENT_TYPES.contains(&lower.as_str()))
+    let lower: Vec<String> = words(identifier).iter().map(|w| w.to_lowercase()).collect();
+    lower.iter().enumerate().any(|(i, w)| {
+        let word = w.as_str();
+        let known = LANGUAGE_TYPES.contains(&word) || (parameter && INDEPENDENT_TYPES.contains(&word));
+        known && (!ENGLISH_TYPES.contains(&word) || stands_for_type(&lower, i))
     })
+}
+
+/// Whether the English word at `index` is the data type: alone, after the `U` of an unsigned type
+/// (`UShort`), last after a verb that converts to it, or before a noun that names a value of it.
+fn stands_for_type(words: &[String], index: usize) -> bool {
+    let before = index.checked_sub(1).and_then(|i| words.get(i));
+    let after = words.get(index + 1);
+    words.len() == 1
+        || before.is_some_and(|w| w == "u")
+        || (after.is_none() && before.is_some_and(|w| TYPE_VERBS.contains(&w.as_str())))
+        || after.is_some_and(|w| VALUE_NOUNS.contains(&w.as_str()))
 }
 
 fn is_uri_word(word: &str) -> bool {

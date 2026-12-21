@@ -245,7 +245,7 @@ fn only_modifiers_before(
     in_modifier: bool,
     kinds: &BTreeSet<String>,
 ) -> bool {
-    let inside = in_modifier || kinds.contains(&candidate.kind);
+    let inside = in_modifier || kinds.contains(candidate.kind.as_str());
     if !candidate.children.is_empty() {
         return candidate
             .children
@@ -289,7 +289,7 @@ impl<'a> Declaration<'a> {
             .map(|leaf| leaf_text(leaf).to_owned())
             .collect();
         for child in &node.children {
-            if !kinds.contains(&child.kind) {
+            if !kinds.contains(child.kind.as_str()) {
                 break;
             }
             texts.extend(

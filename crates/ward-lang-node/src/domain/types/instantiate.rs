@@ -37,7 +37,7 @@ fn named(name: &str, args: &[TsType], reference: Option<&Arc<NameRef>>, subst: &
 }
 
 fn is_reference(name: &str) -> bool {
-    name.chars().next().is_some_and(|first| first != '"' && !first.is_ascii_digit() && first != '-') && !PRIMITIVES.contains(&name)
+    name.chars().next().is_some_and(|first| first != '"' && !first.is_ascii_digit() && first != '-') && !super::literals::starts_number(name) && !PRIMITIVES.contains(&name)
 }
 
 fn all(types: &[TsType], subst: &Subst, scope: Option<&Lookup>) -> Vec<TsType> {

@@ -1,0 +1,16 @@
+# Size rules for Rust: the length of a source file.
+
+[[rules]]
+id = "ward:rust/file-length"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["crate"]
+max = 1000
+message = "file has {value} lines; the limit is {max}"
+'''

@@ -127,12 +127,19 @@ impl B<'_, '_> {
             "lifetime" => self.lifetime(n.start_byte()),
             "use_bounds" => self.use_bound(n),
             "dynamic_type" | "abstract_type" => match field(n, "trait") {
+                // `dyn 'a + T`: the text tree-sitter read has a type name where the lifetime is.
+                Some(t) if self.is_lifetime(t.start_byte()) => self.lifetime(t.start_byte()),
                 Some(t) => self.trait_bound(t),
                 None => self.trait_bound(n),
             },
             _ => self.trait_bound(n),
         };
         r(self.src, "typeParamBound", vec![inner])
+    }
+
+    fn is_lifetime(&self, byte: usize) -> bool {
+        let kind = self.kind_at(byte);
+        kind.starts_with("''") || kind == "LIFETIME_OR_LABEL"
     }
 
     fn use_bound(&self, n: Node) -> J {

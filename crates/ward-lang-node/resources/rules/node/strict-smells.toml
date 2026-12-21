@@ -1,0 +1,89 @@
+# Strict rules for four smells: promise rejections that vanish, classes with many methods, boolean flag parameters and commented-out code (#1343).
+
+[[rules]]
+id = "ward:typescript/commented-out-code"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-commented-out-code"
+message = "these comment lines hold code that is switched off; delete it, since version control keeps it, or turn it into a test or a real branch"
+'''
+
+[[rules]]
+id = "ward:javascript/commented-out-code"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-commented-out-code"
+message = "these comment lines hold code that is switched off; delete it, since version control keeps it, or turn it into a test or a real branch"
+'''
+
+[[rules]]
+id = "ward:typescript/boolean-flag-parameter"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-boolean-flag-parameter"
+message = "'{value}' is a boolean that only picks a branch, and callers pass true or false; split the function in two or pass a named option"
+'''
+
+[[rules]]
+id = "ward:typescript/swallowed-rejection"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-swallowed-rejection"
+message = "this rejection handler drops the error and returns a constant, so a failure looks like success; log it, rethrow it, or handle the specific error"
+'''
+
+[[rules]]
+id = "ward:javascript/swallowed-rejection"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-swallowed-rejection"
+message = "this rejection handler drops the error and returns a constant, so a failure looks like success; log it, rethrow it, or handle the specific error"
+'''
+
+[[rules]]
+id = "ward:typescript/too-many-methods"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max-methods = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "node-method-limit"
+max = 10
+message = "class declares {value} methods that are not accessors; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/too-many-methods"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max-methods = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "node-method-limit"
+max = 10
+message = "class declares {value} methods that are not accessors; the limit is {max}"
+'''

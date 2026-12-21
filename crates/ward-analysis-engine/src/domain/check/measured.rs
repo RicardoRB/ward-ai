@@ -15,6 +15,16 @@ fn report(node: &SyntaxNode, message: &str, value: usize, max: usize) -> RuleMat
     )
 }
 
+/// Where a [`CountCheck`] puts its finding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CountPlace {
+    /// At the selected node.
+    #[default]
+    Node,
+    /// At the first counted descendant beyond the limit, in source order.
+    FirstExcess,
+}
+
 /// Reports each selected node that has more than `max` descendants of the counted kinds.
 #[derive(Debug, Clone)]
 pub struct CountCheck {
@@ -23,6 +33,7 @@ pub struct CountCheck {
     skip: BTreeSet<String>,
     max: usize,
     message: String,
+    place: CountPlace,
 }
 
 impl CountCheck {
@@ -41,21 +52,34 @@ impl CountCheck {
             skip,
             max,
             message,
+            place: CountPlace::Node,
         }
     }
 
-    fn count(&self, node: &SyntaxNode) -> usize {
-        node.children
-            .iter()
-            .map(|child| {
-                usize::from(self.counted.contains(&child.kind))
-                    + if self.skip.contains(&child.kind) {
-                        0
-                    } else {
-                        self.count(child)
-                    }
-            })
-            .sum()
+    /// The same check, reporting at `place`.
+    #[must_use]
+    pub const fn placed(mut self, place: CountPlace) -> Self {
+        self.place = place;
+        self
+    }
+
+    /// The counted descendants of `node` in source order, not entering a `skip` kind.
+    fn counted_nodes<'a>(&self, node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+        for child in &node.children {
+            if self.counted.contains(child.kind.as_str()) {
+                found.push(child);
+            }
+            if !self.skip.contains(child.kind.as_str()) {
+                self.counted_nodes(child, found);
+            }
+        }
+    }
+
+    fn reported_at<'a>(&self, node: &'a SyntaxNode, counted: &[&'a SyntaxNode]) -> &'a SyntaxNode {
+        match self.place {
+            CountPlace::Node => node,
+            CountPlace::FirstExcess => counted[self.max],
+        }
     }
 }
 
@@ -69,8 +93,11 @@ impl RuleCheck for CountCheck {
             .select(root, unit.path())
             .into_iter()
             .filter_map(|visit| {
-                let count = self.count(visit.node);
-                (count > self.max).then(|| report(visit.node, &self.message, count, self.max))
+                let mut counted = Vec::new();
+                self.counted_nodes(visit.node, &mut counted);
+                (counted.len() > self.max).then(|| {
+                    report(self.reported_at(visit.node, &counted), &self.message, counted.len(), self.max)
+                })
             })
             .collect()
     }
@@ -115,7 +142,7 @@ impl DepthCheck {
         let mut depth = 0;
         for index in (0..visit.ancestors.len()).rev() {
             let outer = visit.ancestors[index];
-            if self.reset.contains(&outer.kind) {
+            if self.reset.contains(outer.kind.as_str()) {
                 break;
             }
             let inner = visit

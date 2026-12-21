@@ -79,3 +79,8 @@ name = "host"
 kind = "validated"
 name = "host:url_has_allowed_host_and_scheme@0"
 receiver = "django.utils.http"
+
+# A lookup in a collection of fixed values gives one of them, whatever the key is.
+[[sanitizers]]
+kind = "validated"
+name = "fixed-lookup"

@@ -1,5 +1,6 @@
 # Status of the ward-own rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+boolean-flag-parameter = "not-applicable"
 boolean-flag-parameters = "not-applicable"
 command-injection = "implemented"
 double-type-assertion = "not-applicable"
@@ -9,5 +10,6 @@ naming = "implemented"
 nesting-depth = "implemented"
 path-traversal = "implemented"
 sql-injection = "implemented"
+swallowed-rejection = "implemented"
 unused-assignment = "implemented"
 xss = "implemented"

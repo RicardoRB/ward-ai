@@ -1,6 +1,7 @@
 //! Reports array method callbacks that do not return a value, like ESLint
 //! `array-callback-return`.
 
+use super::completion::{completes, has_try};
 use super::support::{falls_off_end, first_leaf, graph_of, graphs_of, leaf_text, returns_in};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
@@ -87,7 +88,7 @@ impl NodeArrayCallbackReturnCheck {
     ) {
         let mut returns = Vec::new();
         returns_in(&function.children, &mut returns);
-        let end_reachable = graph_of(graphs, function).map_or(returns.is_empty(), falls_off_end);
+        let end_reachable = reaches_end(function, graphs, returns.is_empty());
         if !for_each && end_reachable {
             found.push(RuleMatch::at(report_span(function), self.message.clone()));
         }
@@ -162,6 +163,27 @@ fn function_of(expression: &SyntaxNode) -> Option<&SyntaxNode> {
         }
     }
     None
+}
+
+/// Whether the end of a block-bodied callback can be reached. A body with a `try` is read from
+/// its statements, since its graph joins the paths of the `try`, `catch` and `finally`.
+fn reaches_end(function: &SyntaxNode, graphs: &[ControlFlowGraph], no_returns: bool) -> bool {
+    match function_body(function) {
+        Some(body) if has_try(body) => completes(body),
+        _ => graph_of(graphs, function).map_or(no_returns, falls_off_end),
+    }
+}
+
+fn function_body(function: &SyntaxNode) -> Option<&SyntaxNode> {
+    function.children.iter().find_map(|child| {
+        if child.kind == "functionBody" {
+            return Some(child);
+        }
+        child
+            .children
+            .iter()
+            .find(|inner| inner.kind == "functionBody")
+    })
 }
 
 fn is_expression_body(function: &SyntaxNode) -> bool {

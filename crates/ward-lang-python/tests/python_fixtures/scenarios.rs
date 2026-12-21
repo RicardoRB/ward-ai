@@ -144,3 +144,150 @@ fn a_file_of_a_library_that_reads_annotations_while_running_is_left_alone() {
     ];
     assert_eq!(project_lines("typing-only-third-party-import", &sources), Vec::<String>::new());
 }
+
+#[test]
+fn a_test_case_class_is_not_unused_even_when_its_base_is_declared_in_another_file() {
+    let sources = [
+        ("tests/base.py", "import unittest\n\n\nclass BaseTests(unittest.TestCase):\n    pass\n"),
+        ("tests/cases.py", "from tests.base import BaseTests\n\n\nclass ParserTests(BaseTests):\n    pass\n\n\nclass Helper:\n    pass\n"),
+    ];
+    assert_eq!(
+        symbol_certainties("unused-class", &sources, &[])
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect::<Vec<_>>(),
+        vec!["tests/cases.py:8".to_owned()]
+    );
+}
+
+#[test]
+fn an_attribute_of_an_object_from_a_module_of_the_project_is_still_reported() {
+    use ward_analysis_api::domain::ir::Certainty;
+    let sources = [
+        ("app/__init__.py", "class Settings:\n    pass\n\n\nsettings = Settings()\n"),
+        ("app/boot.py", "from app import settings\nfrom flask import Flask\n\nsettings.debug_mode = True\napplication = Flask(__name__)\napplication.url_map = None\n"),
+    ];
+    assert_eq!(
+        symbol_certainties("unused-attribute", &sources, &[]),
+        vec![("app/boot.py:4".to_owned(), Certainty::Low)]
+    );
+}
+
+fn asserts(count: usize) -> String {
+    let mut source = String::from("def check():\n");
+    for index in 0..count {
+        source.push_str(&format!("    assert {index} == {index}\n"));
+    }
+    source
+}
+
+fn fastest(source: &str, rounds: usize) -> std::time::Duration {
+    (0..rounds)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            assert!(!lines("assert", source).is_empty());
+            start.elapsed()
+        })
+        .min()
+        .expect("one round")
+}
+
+/// A file with thousands of `assert` statements took 30 s (#1325): the rule's `not-root-shape`
+/// scanned the whole tree again for each statement. Four times the statements must cost about four
+/// times as much (a quadratic rule costs sixteen times), with room for a noisy machine.
+#[test]
+fn the_assert_rule_takes_time_in_proportion_to_the_statements() {
+    let (small, large) = (asserts(1_000), asserts(4_000));
+    assert_eq!(lines("assert", &large).len(), 4_000);
+    let (short, long) = (fastest(&small, 3), fastest(&large, 3));
+    assert!(long < short * 10, "1000 asserts took {short:?} and 4000 took {long:?}");
+}
+
+const NEVER_USER: &str = "def pick(kind):\n    if kind == \"a\":\n        value = 1\n    elif kind == \"b\":\n        value = 2\n    else:\n        CALL\n    return value\n";
+const NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
+const PLAIN_HOME: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
+
+fn never_case(imports: &str, call: &str, files: &[(&str, &str)]) -> Vec<String> {
+    let user = format!("{imports}\n\n{}", NEVER_USER.replace("CALL", call));
+    let mut sources = files.to_vec();
+    sources.push(("app.py", &user));
+    project_lines("possibly-used-before-assignment", &sources)
+}
+
+#[test]
+fn a_no_return_function_of_another_file_ends_the_branch() {
+    let home = [("util.py", NEVER_HOME)];
+    assert!(never_case("from util import fail", "fail(\"bad\")", &home).is_empty());
+    assert!(never_case("import util", "util.fail(\"bad\")", &home).is_empty());
+    assert!(never_case("from util import fail as die", "die(\"bad\")", &home).is_empty());
+    let nested = [("pkg/__init__.py", ""), ("pkg/util.py", NEVER_HOME)];
+    assert!(never_case("from pkg.util import fail as die", "die(\"bad\")", &nested).is_empty());
+    assert!(never_case("import pkg.util", "pkg.util.fail(\"bad\")", &nested).is_empty());
+}
+
+#[test]
+fn a_no_return_function_re_exported_by_a_package_ends_the_branch() {
+    let files = [
+        ("pkg/__init__.py", "from .util import fail\n"),
+        ("pkg/util.py", NEVER_HOME),
+    ];
+    assert!(never_case("from pkg import fail", "fail(\"bad\")", &files).is_empty());
+}
+
+#[test]
+fn a_function_of_another_file_that_may_return_keeps_the_finding() {
+    let plain = [("util.py", PLAIN_HOME)];
+    assert_eq!(
+        never_case("from util import fail", "fail(\"bad\")", &plain),
+        vec!["app.py:10"]
+    );
+    let other = [("util.py", NEVER_HOME), ("other.py", PLAIN_HOME)];
+    assert_eq!(
+        never_case("from other import fail", "fail(\"bad\")", &other),
+        vec!["app.py:10"]
+    );
+    let missing = [("util.py", NEVER_HOME)];
+    assert_eq!(
+        never_case("from elsewhere import fail", "fail(\"bad\")", &missing),
+        vec!["app.py:10"]
+    );
+}
+
+#[test]
+fn a_no_return_name_from_the_typing_extensions_module_counts() {
+    let home = [(
+        "util.py",
+        "import typing_extensions as te\n\n\ndef fail(msg) -> te.Never:\n    raise SystemExit(msg)\n",
+    )];
+    assert!(never_case("from util import fail", "fail(\"bad\")", &home).is_empty());
+}
+
+const MODEL_BASE: &str = "from pydantic import BaseModel\n\n\nclass AppModel(BaseModel):\n    pass\n";
+
+#[test]
+fn a_model_base_class_of_another_file_copies_the_defaults_of_its_subclasses() {
+    let absolute = "from pkg.base import AppModel\n\n\nclass Settings(AppModel):\n    tags: list[str] = []\n";
+    let relative = "from .base import AppModel\n\n\nclass Options(AppModel):\n    names = {}\n";
+    let sources = [
+        ("pkg/__init__.py", ""),
+        ("pkg/base.py", MODEL_BASE),
+        ("pkg/settings.py", absolute),
+        ("pkg/options.py", relative),
+    ];
+    assert!(project_lines("mutable-class-default", &sources).is_empty());
+}
+
+#[test]
+fn a_plain_base_class_of_another_file_leaves_the_defaults_reported() {
+    let plain = "class Plain:\n    pass\n";
+    let holder = "from pkg.plain import Plain\n\n\nclass Holder(Plain):\n    tags = []\n";
+    let sources = [("pkg/__init__.py", ""), ("pkg/plain.py", plain), ("pkg/holder.py", holder)];
+    assert_eq!(project_lines("mutable-class-default", &sources), vec!["pkg/holder.py:5"]);
+}
+
+#[test]
+fn a_model_base_class_below_a_source_folder_is_found_by_its_imported_name() {
+    let derived = "from pkg.base import AppModel\n\n\nclass Settings(AppModel):\n    tags: list[str] = []\n";
+    let sources = [("src/pkg/base.py", MODEL_BASE), ("src/pkg/settings.py", derived)];
+    assert!(project_lines("mutable-class-default", &sources).is_empty());
+}

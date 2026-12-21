@@ -161,7 +161,7 @@ impl Lexer<'_, '_> {
         });
     }
 
-    fn push(&mut self, kind: &str, line: usize, col: usize, start: i64, stop: i64) {
+    fn push(&mut self, kind: &'static str, line: usize, col: usize, start: i64, stop: i64) {
         self.out.push_back(Tok {
             kind: kind.into(),
             line,

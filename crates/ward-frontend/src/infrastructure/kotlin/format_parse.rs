@@ -128,7 +128,7 @@ fn offset(tok: &Tok) -> usize {
 /// The first and last token of a node, when it has one.
 fn first_token(node: &J) -> Option<&Tok> {
     match node {
-        J::T(tok) | J::E(_, tok) => Some(tok),
+        J::T(tok) | J::W(tok, _) | J::E(_, tok) => Some(tok),
         J::R(_, children) => children.iter().find_map(first_token),
         J::C(_) => None,
     }
@@ -136,7 +136,7 @@ fn first_token(node: &J) -> Option<&Tok> {
 
 fn last_token(node: &J) -> Option<&Tok> {
     match node {
-        J::T(tok) => Some(tok),
+        J::T(tok) | J::W(tok, _) => Some(tok),
         J::R(_, children) => children.iter().rev().find_map(last_token),
         J::E(..) | J::C(_) => None,
     }
@@ -156,7 +156,7 @@ impl Walk {
         let (kind, children): (&'static str, &[J]) = match node {
             J::R(kind, children) => (kind, children),
             J::E(kind, _) => (kind, &[]),
-            J::T(_) | J::C(_) => return,
+            J::T(_) | J::W(..) | J::C(_) => return,
         };
         let start = first_token(node);
         if kind != WHITESPACE_RULE {

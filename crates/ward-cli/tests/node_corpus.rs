@@ -13,82 +13,27 @@
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
 
+#[path = "support/node_sources.rs"]
+mod node_sources;
+
 use precision::{found_places, label_problems, limit, read_corpus, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
-use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
-use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
-
-const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
+use ward_cli::application::analysis::DependencyAdapters;
+use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
 
 fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn walk(folder: &Path, files: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(&path, files),
-            Ok(kind) if kind.is_file() => files.push(path),
-            _ => {}
-        }
-    }
-}
-
-fn language(name: &str) -> Option<AnalysisLanguage> {
-    let extension = name.rsplit('.').next()?;
-    match extension {
-        "ts" | "tsx" | "mts" | "cts" => Some(AnalysisLanguage::TypeScript),
-        "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
-        _ => None,
-    }
-}
-
-/// The sources of `NodeCorpus.units`, with root-relative paths, in path order.
-fn units(root: &Path) -> Vec<SourceUnit> {
-    let mut files = Vec::new();
-    walk(root, &mut files);
-    files.sort();
-    files
-        .iter()
-        .filter_map(|path| {
-            let relative = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
-            let name = path.file_name()?.to_string_lossy().into_owned();
-            let folders: Vec<&str> = relative.split('/').collect();
-            let skipped = relative.contains("node_modules")
-                || name.ends_with(".d.ts")
-                || [".min.js", ".min.mjs", ".min.cjs"].iter().any(|end| name.ends_with(end))
-                || folders[..folders.len() - 1].iter().any(|folder| SKIPPED_FOLDERS.contains(folder));
-            let language = language(&name).filter(|_| !skipped)?;
-            let text = fs::read_to_string(path).ok()?;
-            if is_generated_source(&relative, &text) {
-                return None;
-            }
-            SourceUnit::new(&relative, language, &text).ok()
-        })
-        .collect()
-}
-
 /// The places per rule of `rules` over the corpus at `root`, after the labels of `<prefix>-labels.txt` are checked.
 fn counts(root: &Path, rules: &[RuleDefinition], prefix: &str) -> BTreeMap<String, usize> {
-    let units = units(root);
+    let units = node_sources::units(root, &|_| true);
     let toolkit = bundled_toolkit();
     let dependencies = NodeDependencyAdapters.for_project(root, &units);
-    // The gate gives each frontend the native type facts of the project; without them every typed rule is unknown.
-    let typed = NodeTypeFactsAdapters.for_project(root);
-    let frontends: Vec<_> = toolkit
-        .frontends
-        .iter()
-        .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
-        .collect();
+    let frontends = node_sources::typed_frontends(&toolkit.frontends, root);
     let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     let places: BTreeSet<(String, String, usize)> = result
         .findings()

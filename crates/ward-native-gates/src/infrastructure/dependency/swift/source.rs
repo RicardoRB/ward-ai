@@ -99,20 +99,9 @@ fn children(root: &Path, suffix: &str) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     fn read(tool: BuildTool, files: &[(&str, &str)]) -> Result<DependencyInventory, InventoryError> {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-swift-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
-        for (name, content) in files {
-            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
-            fs::write(root.join(name), content).unwrap();
-        }
-        let result = SwiftDependencySource.read(&Project::new(root.clone(), tool, false));
-        let _ = fs::remove_dir_all(&root);
-        result
+        crate::infrastructure::dependency::scratch_project::read_scratch("swift", tool, files, |project| SwiftDependencySource.read(project))
     }
 
     const MANIFEST: (&str, &str) = (PACKAGE_SWIFT, ".package(url: \"https://github.com/a/b.git\", from: \"1\")");

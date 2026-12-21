@@ -8,4 +8,5 @@ publish = false
 description = "Parity harness: says whether a Ward binary behaves like the 0.12.x jar (#1039)"
 
 [dependencies]
+log = "0.4"
 serde_json = { version = "1", features = ["preserve_order"] }

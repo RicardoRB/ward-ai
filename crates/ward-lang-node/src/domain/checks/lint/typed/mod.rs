@@ -155,11 +155,11 @@ fn is_literal(name: &str) -> bool {
 /// The characters Java's `.` does not match.
 const LINE_TERMINATORS: [char; 5] = ['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}'];
 
-/// Whether `name` reads as a number, as Java's `-?[0-9].*` matches it.
+/// Whether `name` reads as a number: an optional `-`, then a digit or a `.` and a digit (`.5`), then
+/// anything but a line terminator.
 pub(super) fn is_number_text(name: &str) -> bool {
     let digits = name.strip_prefix('-').unwrap_or(name);
-    let mut chars = digits.chars();
-    chars.next().is_some_and(|c| c.is_ascii_digit()) && !chars.as_str().contains(LINE_TERMINATORS)
+    crate::domain::types::starts_number(digits) && !digits.contains(LINE_TERMINATORS)
 }
 
 /// The kinds of value that the restrict-* rules tell apart, from a known type.

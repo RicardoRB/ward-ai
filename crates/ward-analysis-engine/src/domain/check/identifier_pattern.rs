@@ -74,7 +74,7 @@ pub fn first_descendant<'a>(
         if kind.split('|').any(|one| one == child.kind) {
             return Some(child);
         }
-        if !skip.contains(&child.kind)
+        if !skip.contains(child.kind.as_str())
             && let Some(found) = first_descendant(child, kind, skip)
         {
             return Some(found);

@@ -2,7 +2,8 @@
 
 use super::lowering::{BodyLowering, Lowered};
 use super::syntax::{child_of, first_of, may_throw, parts};
-use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowEdgeKind, SyntaxNode};
+use ward_analysis_engine::domain::flow::branches::{BranchLowering, LoopBlocks, LoopLowering, loop_body, stepped_loop};
 
 const DO_BODY_INDEX: usize = 1;
 const CONDITION_INDEX: usize = 2;
@@ -93,14 +94,12 @@ impl BodyLowering {
             None => self.flow.edge(header, body_block, FlowEdgeKind::Normal),
             Some(condition) => self.condition(condition, body_block, after),
         }
-        self.loop_body(label, body, body_block, after, step)?;
-        self.flow.move_to(step);
-        if let Some(update) = update {
-            self.flow.add(update.clone(), may_throw(update));
-        }
-        self.flow.edge(step, header, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-        Ok(())
+        let blocks = LoopBlocks {
+            body: body_block,
+            after,
+            continue_to: step,
+        };
+        stepped_loop(self, label, body, blocks, (header, update))
     }
 
     fn loop_body(
@@ -111,14 +110,27 @@ impl BodyLowering {
         after: usize,
         continue_block: usize,
     ) -> Lowered {
-        self.flow.jumps().push_loop(label, after, continue_block);
-        self.flow.move_to(body_block);
-        let lowered = self.statement(body, None);
-        self.flow.jumps().pop_frame();
-        lowered?;
-        self.flow
-            .edge(self.flow.current(), continue_block, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-        Ok(())
+        let blocks = LoopBlocks {
+            body: body_block,
+            after,
+            continue_to: continue_block,
+        };
+        loop_body(self, label, body, blocks)
+    }
+}
+
+impl LoopLowering for BodyLowering {
+    type Failure = String;
+
+    fn flow(&mut self) -> &mut ControlFlowBuilder {
+        &mut self.flow
+    }
+
+    fn lower_body(&mut self, body: &SyntaxNode) -> Lowered {
+        self.statement(body, None)
+    }
+
+    fn lower_update(&mut self, update: &SyntaxNode) {
+        self.flow.add(update.clone(), may_throw(update));
     }
 }

@@ -1,8 +1,9 @@
 declare const input: string;
+declare const raw: unknown;
 
 export const first = input as unknown;
 
-export const second = input as string;
+export const second = raw as string;
 
 export const third = ['a', 'b'] as const;
 

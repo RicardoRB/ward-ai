@@ -165,10 +165,7 @@ kinds = ["item"]
 shape = [
   "(item .. (| (module 'mod' _ '{' .. '}') (visItem _ (module 'mod' _ '{' .. '}'))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #test ')')) ']') ..)",
-  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #all (delimTokenTree '(' .. (tokenTree .. #test ..) .. ')') ')')) ']') ..)",
-]
+test-code = "skip"
 message = "the module is written inside its parent file; put it in a file of its own (test modules are exempt)"
 '''
 

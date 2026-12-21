@@ -3,6 +3,7 @@
 mod definitions;
 mod imports;
 mod members;
+pub mod origins;
 
 use super::exports;
 use ward_analysis_api::domain::ir::{FileSummary, SourceUnit, SyntaxNode};

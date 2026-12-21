@@ -23,6 +23,7 @@ pub mod recursion;
 pub mod restricted;
 pub mod scoped;
 pub mod sequence;
+pub mod smells;
 pub mod statements;
 pub mod swallowed_error;
 pub mod typescript_members;

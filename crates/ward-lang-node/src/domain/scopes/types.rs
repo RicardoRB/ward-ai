@@ -147,7 +147,7 @@ impl Walk {
         // a dotted name `ns.Type` is a `namespaceName`: its first identifier is the one read
         let first = first.and_then(|part| if part.kind == "namespaceName" { parts(part).first().copied() } else { Some(part) });
         if let Some(name) = first.and_then(name_of) {
-            self.read(name);
+            self.builder.type_reference(&text(name), name.span);
         }
     }
 

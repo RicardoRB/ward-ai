@@ -90,7 +90,7 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
 
     fn token(kind: &str, value: &str) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::NOWHERE);
         node.fields.insert(TEXT.to_owned(), value.to_owned());
         node
     }

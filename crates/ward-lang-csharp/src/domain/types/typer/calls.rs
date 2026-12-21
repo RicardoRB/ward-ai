@@ -11,7 +11,7 @@ use crate::domain::types::resolve::Typed;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
 
-enum Receiver {
+pub(super) enum Receiver {
     Value(Typed),
     Type(Typed),
 }
@@ -133,7 +133,7 @@ impl Typer<'_> {
         usings.chain(self.index.global_usings()).any(|using| matches!(using, Using::Static(_)))
     }
 
-    fn receiver(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Receiver> {
+    pub(super) fn receiver(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Receiver> {
         let node = unwrapped(node);
         let value = || self.expression(node, ctx, depth).filter(|typed| typed.decl.is_some()).map(Receiver::Value);
         let as_type = || {
@@ -149,7 +149,7 @@ impl Typer<'_> {
             },
             "primary_expression" if is_dotted(node) => match self.name_kind(&name_text(leftmost(node)), ctx) {
                 NameKind::Variable => value(),
-                NameKind::NotVariable => as_type(),
+                NameKind::NotVariable => as_type().or_else(value),
                 NameKind::Unknown => None,
             },
             _ => value(),

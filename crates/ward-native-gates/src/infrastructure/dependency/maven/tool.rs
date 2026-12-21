@@ -131,7 +131,9 @@ mod tests {
     #[test]
     fn the_files_that_can_change_the_graph_are_every_pom_and_everything_below_mvn() {
         let root = std::env::temp_dir().join(format!("ward-maven-buildfiles-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         std::fs::create_dir_all(root.join(".mvn/nested")).unwrap();
         std::fs::write(root.join("pom.xml"), "<project><artifactId>a</artifactId></project>").unwrap();
         std::fs::write(root.join(".mvn/jvm.config"), "").unwrap();
@@ -139,7 +141,7 @@ mod tests {
         let found = build_files(&Project::new(root.clone(), BuildTool::Maven, false)).unwrap();
         let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         relative.sort();
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(relative, [".mvn/jvm.config", ".mvn/nested/extensions.xml", "pom.xml"]);
     }
 }

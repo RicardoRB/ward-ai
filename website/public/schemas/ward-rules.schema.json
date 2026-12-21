@@ -2602,6 +2602,25 @@
         }
       }
     },
+    "ward:csharp/empty-catch-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/empty-finalizer-body": {
       "type": "object",
       "additionalProperties": false,
@@ -3544,6 +3563,29 @@
         }
       }
     },
+    "ward:csharp/file-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:csharp/file-name-first-type": {
       "type": "object",
       "additionalProperties": false,
@@ -3602,6 +3644,25 @@
       }
     },
     "ward:csharp/file-scoped-namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/flag-parameter-only-selects-branch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5001,6 +5062,25 @@
         }
       }
     },
+    "ward:csharp/magic-number": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/max-response-headers-length": {
       "type": "object",
       "additionalProperties": false,
@@ -5154,6 +5234,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/method-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -5382,6 +5485,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/nesting-depth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -5781,6 +5907,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/parameter-count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -8274,6 +8423,25 @@
         }
       }
     },
+    "ward:csharp/todo-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/token-validation-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -8309,6 +8477,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -41538,6 +41729,25 @@
         }
       }
     },
+    "ward:javascript/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/complexity": {
       "type": "object",
       "additionalProperties": false,
@@ -50670,6 +50880,25 @@
         }
       }
     },
+    "ward:javascript/swallowed-rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/symbol-description": {
       "type": "object",
       "additionalProperties": false,
@@ -50769,6 +50998,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-methods": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -64654,6 +64906,25 @@
         }
       }
     },
+    "ward:python/compare-digest-argument-not-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/compare-to-empty-string": {
       "type": "object",
       "additionalProperties": false,
@@ -66675,6 +66946,44 @@
         }
       }
     },
+    "ward:python/empty-else-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/empty-if-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/empty-method-without-abstract-decorator": {
       "type": "object",
       "additionalProperties": false,
@@ -67378,6 +67687,25 @@
       }
     },
     "ward:python/first-word-uncapitalized": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/flag-parameter-only-selects-branch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68114,6 +68442,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:python/hex-format-width-without-zero-flag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -78632,6 +78979,25 @@
         }
       }
     },
+    "ward:python/swallowed-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/sys-exit-alias": {
       "type": "object",
       "additionalProperties": false,
@@ -83665,6 +84031,29 @@
         }
       }
     },
+    "ward:rust/boolean-flag-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-lines": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:rust/borrow-as-ptr": {
       "type": "object",
       "additionalProperties": false,
@@ -85678,6 +86067,43 @@
         }
       }
     },
+    "ward:rust/duplicate-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ignore-literals": {
+          "type": "boolean"
+        },
+        "ignore-identifiers": {
+          "type": "boolean"
+        },
+        "ignore-annotations": {
+          "type": "boolean"
+        },
+        "max-duplicated-percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
     "ward:rust/duplicate-macro-attributes": {
       "type": "object",
       "additionalProperties": false,
@@ -86624,6 +87050,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:rust/file-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -111974,6 +112423,25 @@
         }
       }
     },
+    "ward:typescript/boolean-flag-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/boolean-flag-parameters": {
       "type": "object",
       "additionalProperties": false,
@@ -112225,6 +112693,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:typescript/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -124202,6 +124689,25 @@
         }
       }
     },
+    "ward:typescript/swallowed-rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/switch-exhaustiveness-check": {
       "type": "object",
       "additionalProperties": false,
@@ -124320,6 +124826,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:typescript/too-many-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-methods": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -127234,6 +127763,7 @@
               "csharp.dynamic-interface-castable-implementation",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
+              "csharp.empty-catch-block",
               "csharp.empty-finalizer-body",
               "csharp.empty-interface",
               "csharp.empty-single-line-comment",
@@ -127282,10 +127812,12 @@
               "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
+              "csharp.file-length",
               "csharp.file-name-first-type",
               "csharp.file-program-directive-whitespace",
               "csharp.file-program-shebang-missing",
               "csharp.file-scoped-namespace",
+              "csharp.flag-parameter-only-selects-branch",
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.generic-list-exposed",
@@ -127356,6 +127888,7 @@
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
+              "csharp.magic-number",
               "csharp.max-response-headers-length",
               "csharp.member-access-order",
               "csharp.member-access-this-qualification",
@@ -127364,6 +127897,7 @@
               "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-length",
               "csharp.method-should-be-event",
               "csharp.method-should-be-property",
               "csharp.missing-frame-protection",
@@ -127376,6 +127910,7 @@
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
+              "csharp.nesting-depth",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
               "csharp.non-serializable-field",
@@ -127396,6 +127931,7 @@
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
               "csharp.overridable-call-in-constructor",
+              "csharp.parameter-count",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -127524,8 +128060,10 @@
               "csharp.throw-if-null-value-type-argument",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
+              "csharp.todo-comment",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
+              "csharp.too-many-methods",
               "csharp.top-level-statements-preferred",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
@@ -129210,6 +129748,7 @@
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
               "javascript.command-injection",
+              "javascript.commented-out-code",
               "javascript.complexity",
               "javascript.consistent-return",
               "javascript.consistent-this",
@@ -129667,11 +130206,13 @@
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.swallowed-exception",
+              "javascript.swallowed-rejection",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
+              "javascript.too-many-methods",
               "javascript.trailing-comment",
               "javascript.type-name",
               "javascript.unauthenticated-cbc",
@@ -130370,6 +130911,7 @@
               "python.collections-named-tuple",
               "python.command-injection",
               "python.commented-out-code",
+              "python.compare-digest-argument-not-bytes",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -130475,6 +131017,8 @@
               "python.empty-comment",
               "python.empty-docstring",
               "python.empty-docstring-section",
+              "python.empty-else-block",
+              "python.empty-if-block",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -130512,6 +131056,7 @@
               "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
+              "python.flag-parameter-only-selects-branch",
               "python.flask-debug-true",
               "python.flask-insecure-config",
               "python.float-equality-comparison",
@@ -130549,6 +131094,7 @@
               "python.hashlib-digest-hex",
               "python.hashlib-insecure-hash-function",
               "python.header-injection",
+              "python.hex-format-width-without-zero-flag",
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
@@ -131097,6 +131643,7 @@
               "python.suspicious-xml-sax-usage",
               "python.suspicious-xmlc-element-tree-usage",
               "python.suspicious-xmlrpc-import",
+              "python.swallowed-exception",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -131357,6 +131904,7 @@
               "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.boolean-flag-parameter",
               "rust.borrow-as-ptr",
               "rust.borrow-deref-ref",
               "rust.borrow-interior-mutable-const",
@@ -131462,6 +132010,7 @@
               "rust.drain-collect",
               "rust.drop-non-drop",
               "rust.dsa-signature-algorithm",
+              "rust.duplicate-code",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -131511,6 +132060,7 @@
               "rust.fallible-impl-from",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.file-length",
               "rust.filetype-is-file",
               "rust.filter-map-bool-then",
               "rust.filter-map-identity",
@@ -132788,6 +133338,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameter",
               "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
@@ -132801,6 +133352,7 @@
               "typescript.cleartext-transport",
               "typescript.cleartext-url",
               "typescript.command-injection",
+              "typescript.commented-out-code",
               "typescript.complexity",
               "typescript.component-class-suffix",
               "typescript.component-max-inline-declarations",
@@ -133400,12 +133952,14 @@
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
               "typescript.swallowed-exception",
+              "typescript.swallowed-rejection",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
               "typescript.template-injection",
               "typescript.tls-verification-disabled",
               "typescript.todo-comment",
+              "typescript.too-many-methods",
               "typescript.trailing-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
@@ -133687,6 +134241,7 @@
               "csharp.dynamic-interface-castable-implementation",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
+              "csharp.empty-catch-block",
               "csharp.empty-finalizer-body",
               "csharp.empty-interface",
               "csharp.empty-single-line-comment",
@@ -133735,10 +134290,12 @@
               "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
+              "csharp.file-length",
               "csharp.file-name-first-type",
               "csharp.file-program-directive-whitespace",
               "csharp.file-program-shebang-missing",
               "csharp.file-scoped-namespace",
+              "csharp.flag-parameter-only-selects-branch",
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.generic-list-exposed",
@@ -133809,6 +134366,7 @@
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
+              "csharp.magic-number",
               "csharp.max-response-headers-length",
               "csharp.member-access-order",
               "csharp.member-access-this-qualification",
@@ -133817,6 +134375,7 @@
               "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-length",
               "csharp.method-should-be-event",
               "csharp.method-should-be-property",
               "csharp.missing-frame-protection",
@@ -133829,6 +134388,7 @@
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
+              "csharp.nesting-depth",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
               "csharp.non-serializable-field",
@@ -133849,6 +134409,7 @@
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
               "csharp.overridable-call-in-constructor",
+              "csharp.parameter-count",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -133977,8 +134538,10 @@
               "csharp.throw-if-null-value-type-argument",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
+              "csharp.todo-comment",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
+              "csharp.too-many-methods",
               "csharp.top-level-statements-preferred",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
@@ -135663,6 +136226,7 @@
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
               "javascript.command-injection",
+              "javascript.commented-out-code",
               "javascript.complexity",
               "javascript.consistent-return",
               "javascript.consistent-this",
@@ -136120,11 +136684,13 @@
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.swallowed-exception",
+              "javascript.swallowed-rejection",
               "javascript.symbol-description",
               "javascript.template-autoescape-disabled",
               "javascript.template-injection",
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
+              "javascript.too-many-methods",
               "javascript.trailing-comment",
               "javascript.type-name",
               "javascript.unauthenticated-cbc",
@@ -136823,6 +137389,7 @@
               "python.collections-named-tuple",
               "python.command-injection",
               "python.commented-out-code",
+              "python.compare-digest-argument-not-bytes",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -136928,6 +137495,8 @@
               "python.empty-comment",
               "python.empty-docstring",
               "python.empty-docstring-section",
+              "python.empty-else-block",
+              "python.empty-if-block",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -136965,6 +137534,7 @@
               "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
+              "python.flag-parameter-only-selects-branch",
               "python.flask-debug-true",
               "python.flask-insecure-config",
               "python.float-equality-comparison",
@@ -137002,6 +137572,7 @@
               "python.hashlib-digest-hex",
               "python.hashlib-insecure-hash-function",
               "python.header-injection",
+              "python.hex-format-width-without-zero-flag",
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
@@ -137550,6 +138121,7 @@
               "python.suspicious-xml-sax-usage",
               "python.suspicious-xmlc-element-tree-usage",
               "python.suspicious-xmlrpc-import",
+              "python.swallowed-exception",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -137810,6 +138382,7 @@
               "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.boolean-flag-parameter",
               "rust.borrow-as-ptr",
               "rust.borrow-deref-ref",
               "rust.borrow-interior-mutable-const",
@@ -137915,6 +138488,7 @@
               "rust.drain-collect",
               "rust.drop-non-drop",
               "rust.dsa-signature-algorithm",
+              "rust.duplicate-code",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -137964,6 +138538,7 @@
               "rust.fallible-impl-from",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.file-length",
               "rust.filetype-is-file",
               "rust.filter-map-bool-then",
               "rust.filter-map-identity",
@@ -139241,6 +139816,7 @@
               "typescript.ban-tslint-comment",
               "typescript.block-scoped-var",
               "typescript.boolean-expression-complexity",
+              "typescript.boolean-flag-parameter",
               "typescript.boolean-flag-parameters",
               "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
@@ -139254,6 +139830,7 @@
               "typescript.cleartext-transport",
               "typescript.cleartext-url",
               "typescript.command-injection",
+              "typescript.commented-out-code",
               "typescript.complexity",
               "typescript.component-class-suffix",
               "typescript.component-max-inline-declarations",
@@ -139853,12 +140430,14 @@
               "typescript.strict-void-return",
               "typescript.summary-javadoc",
               "typescript.swallowed-exception",
+              "typescript.swallowed-rejection",
               "typescript.switch-exhaustiveness-check",
               "typescript.symbol-description",
               "typescript.template-autoescape-disabled",
               "typescript.template-injection",
               "typescript.tls-verification-disabled",
               "typescript.todo-comment",
+              "typescript.too-many-methods",
               "typescript.trailing-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
@@ -140494,6 +141073,9 @@
             "element-documentation-required": {
               "$ref": "#/$defs/ward:csharp~1element-documentation-required"
             },
+            "empty-catch-block": {
+              "$ref": "#/$defs/ward:csharp~1empty-catch-block"
+            },
             "empty-finalizer-body": {
               "$ref": "#/$defs/ward:csharp~1empty-finalizer-body"
             },
@@ -140638,6 +141220,9 @@
             "file-header-summary-required": {
               "$ref": "#/$defs/ward:csharp~1file-header-summary-required"
             },
+            "file-length": {
+              "$ref": "#/$defs/ward:csharp~1file-length"
+            },
             "file-name-first-type": {
               "$ref": "#/$defs/ward:csharp~1file-name-first-type"
             },
@@ -140649,6 +141234,9 @@
             },
             "file-scoped-namespace": {
               "$ref": "#/$defs/ward:csharp~1file-scoped-namespace"
+            },
+            "flag-parameter-only-selects-branch": {
+              "$ref": "#/$defs/ward:csharp~1flag-parameter-only-selects-branch"
             },
             "format-argument-count-mismatch": {
               "$ref": "#/$defs/ward:csharp~1format-argument-count-mismatch"
@@ -140860,6 +141448,9 @@
             "lowercase-normalization": {
               "$ref": "#/$defs/ward:csharp~1lowercase-normalization"
             },
+            "magic-number": {
+              "$ref": "#/$defs/ward:csharp~1magic-number"
+            },
             "max-response-headers-length": {
               "$ref": "#/$defs/ward:csharp~1max-response-headers-length"
             },
@@ -140883,6 +141474,9 @@
             },
             "method-expression-body": {
               "$ref": "#/$defs/ward:csharp~1method-expression-body"
+            },
+            "method-length": {
+              "$ref": "#/$defs/ward:csharp~1method-length"
             },
             "method-should-be-event": {
               "$ref": "#/$defs/ward:csharp~1method-should-be-event"
@@ -140919,6 +141513,9 @@
             },
             "negated-pattern-check": {
               "$ref": "#/$defs/ward:csharp~1negated-pattern-check"
+            },
+            "nesting-depth": {
+              "$ref": "#/$defs/ward:csharp~1nesting-depth"
             },
             "non-generic-collection-type": {
               "$ref": "#/$defs/ward:csharp~1non-generic-collection-type"
@@ -140979,6 +141576,9 @@
             },
             "overridable-call-in-constructor": {
               "$ref": "#/$defs/ward:csharp~1overridable-call-in-constructor"
+            },
+            "parameter-count": {
+              "$ref": "#/$defs/ward:csharp~1parameter-count"
             },
             "parameter-documentation-name-required": {
               "$ref": "#/$defs/ward:csharp~1parameter-documentation-name-required"
@@ -141364,11 +141964,17 @@
             "tls-verification-disabled": {
               "$ref": "#/$defs/ward:csharp~1tls-verification-disabled"
             },
+            "todo-comment": {
+              "$ref": "#/$defs/ward:csharp~1todo-comment"
+            },
             "token-validation-disabled": {
               "$ref": "#/$defs/ward:csharp~1token-validation-disabled"
             },
             "token-validator-always-true": {
               "$ref": "#/$defs/ward:csharp~1token-validator-always-true"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:csharp~1too-many-methods"
             },
             "top-level-statements-preferred": {
               "$ref": "#/$defs/ward:csharp~1top-level-statements-preferred"
@@ -146434,6 +147040,9 @@
             "command-injection": {
               "$ref": "#/$defs/ward:javascript~1command-injection"
             },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:javascript~1commented-out-code"
+            },
             "complexity": {
               "$ref": "#/$defs/ward:javascript~1complexity"
             },
@@ -147805,6 +148414,9 @@
             "swallowed-exception": {
               "$ref": "#/$defs/ward:javascript~1swallowed-exception"
             },
+            "swallowed-rejection": {
+              "$ref": "#/$defs/ward:javascript~1swallowed-rejection"
+            },
             "symbol-description": {
               "$ref": "#/$defs/ward:javascript~1symbol-description"
             },
@@ -147819,6 +148431,9 @@
             },
             "todo-comment": {
               "$ref": "#/$defs/ward:javascript~1todo-comment"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:javascript~1too-many-methods"
             },
             "trailing-comment": {
               "$ref": "#/$defs/ward:javascript~1trailing-comment"
@@ -149932,6 +150547,9 @@
             "commented-out-code": {
               "$ref": "#/$defs/ward:python~1commented-out-code"
             },
+            "compare-digest-argument-not-bytes": {
+              "$ref": "#/$defs/ward:python~1compare-digest-argument-not-bytes"
+            },
             "compare-to-empty-string": {
               "$ref": "#/$defs/ward:python~1compare-to-empty-string"
             },
@@ -150247,6 +150865,12 @@
             "empty-docstring-section": {
               "$ref": "#/$defs/ward:python~1empty-docstring-section"
             },
+            "empty-else-block": {
+              "$ref": "#/$defs/ward:python~1empty-else-block"
+            },
+            "empty-if-block": {
+              "$ref": "#/$defs/ward:python~1empty-if-block"
+            },
             "empty-method-without-abstract-decorator": {
               "$ref": "#/$defs/ward:python~1empty-method-without-abstract-decorator"
             },
@@ -150358,6 +150982,9 @@
             "first-word-uncapitalized": {
               "$ref": "#/$defs/ward:python~1first-word-uncapitalized"
             },
+            "flag-parameter-only-selects-branch": {
+              "$ref": "#/$defs/ward:python~1flag-parameter-only-selects-branch"
+            },
             "flask-debug-true": {
               "$ref": "#/$defs/ward:python~1flask-debug-true"
             },
@@ -150468,6 +151095,9 @@
             },
             "header-injection": {
               "$ref": "#/$defs/ward:python~1header-injection"
+            },
+            "hex-format-width-without-zero-flag": {
+              "$ref": "#/$defs/ward:python~1hex-format-width-without-zero-flag"
             },
             "hex-literal-case": {
               "$ref": "#/$defs/ward:python~1hex-literal-case"
@@ -152113,6 +152743,9 @@
             "suspicious-xmlrpc-import": {
               "$ref": "#/$defs/ward:python~1suspicious-xmlrpc-import"
             },
+            "swallowed-exception": {
+              "$ref": "#/$defs/ward:python~1swallowed-exception"
+            },
             "sys-exit-alias": {
               "$ref": "#/$defs/ward:python~1sys-exit-alias"
             },
@@ -152899,6 +153532,9 @@
             "bool-to-int-with-if": {
               "$ref": "#/$defs/ward:rust~1bool-to-int-with-if"
             },
+            "boolean-flag-parameter": {
+              "$ref": "#/$defs/ward:rust~1boolean-flag-parameter"
+            },
             "borrow-as-ptr": {
               "$ref": "#/$defs/ward:rust~1borrow-as-ptr"
             },
@@ -153214,6 +153850,9 @@
             "dsa-signature-algorithm": {
               "$ref": "#/$defs/ward:rust~1dsa-signature-algorithm"
             },
+            "duplicate-code": {
+              "$ref": "#/$defs/ward:rust~1duplicate-code"
+            },
             "duplicate-macro-attributes": {
               "$ref": "#/$defs/ward:rust~1duplicate-macro-attributes"
             },
@@ -153360,6 +153999,9 @@
             },
             "field-scoped-visibility-modifiers": {
               "$ref": "#/$defs/ward:rust~1field-scoped-visibility-modifiers"
+            },
+            "file-length": {
+              "$ref": "#/$defs/ward:rust~1file-length"
             },
             "filetype-is-file": {
               "$ref": "#/$defs/ward:rust~1filetype-is-file"
@@ -157210,6 +157852,9 @@
             "boolean-expression-complexity": {
               "$ref": "#/$defs/ward:typescript~1boolean-expression-complexity"
             },
+            "boolean-flag-parameter": {
+              "$ref": "#/$defs/ward:typescript~1boolean-flag-parameter"
+            },
             "boolean-flag-parameters": {
               "$ref": "#/$defs/ward:typescript~1boolean-flag-parameters"
             },
@@ -157248,6 +157893,9 @@
             },
             "command-injection": {
               "$ref": "#/$defs/ward:typescript~1command-injection"
+            },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:typescript~1commented-out-code"
             },
             "complexity": {
               "$ref": "#/$defs/ward:typescript~1complexity"
@@ -159046,6 +159694,9 @@
             "swallowed-exception": {
               "$ref": "#/$defs/ward:typescript~1swallowed-exception"
             },
+            "swallowed-rejection": {
+              "$ref": "#/$defs/ward:typescript~1swallowed-rejection"
+            },
             "switch-exhaustiveness-check": {
               "$ref": "#/$defs/ward:typescript~1switch-exhaustiveness-check"
             },
@@ -159063,6 +159714,9 @@
             },
             "todo-comment": {
               "$ref": "#/$defs/ward:typescript~1todo-comment"
+            },
+            "too-many-methods": {
+              "$ref": "#/$defs/ward:typescript~1too-many-methods"
             },
             "trailing-comment": {
               "$ref": "#/$defs/ward:typescript~1trailing-comment"

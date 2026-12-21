@@ -237,18 +237,23 @@ fn super_init(child_class: &SyntaxNode, base: &SyntaxNode) -> Option<Hit> {
         .then(|| Hit::at(init.span))
 }
 
+/// Methods that no caller reaches through the base's interface, so a different signature is no
+/// substitution problem.
+const CONSTRUCTORS: [&str; 4] = ["__init__", "__new__", "__init_subclass__", "__post_init__"];
+
 fn signature_differs(child_class: &SyntaxNode, base: &SyntaxNode) -> Vec<Hit> {
     visits(child_class, &|k| k == "funcdef")
         .into_iter()
         .filter(|v| !v.ancestors.iter().any(|a| a.kind == "funcdef"))
         .filter(|v| {
             let name = defined_name(v.node).unwrap_or_default();
-            method(base, &name).is_some_and(|overridden| {
-                let (mine, theirs) = (parameters_of(v.node), parameters_of(overridden));
-                mine.positional == theirs.positional
-                    && !mine.varargs
-                    && mine.defaults < theirs.defaults
-            })
+            !CONSTRUCTORS.contains(&name.as_str())
+                && method(base, &name).is_some_and(|overridden| {
+                    let (mine, theirs) = (parameters_of(v.node), parameters_of(overridden));
+                    mine.positional == theirs.positional
+                        && !mine.varargs
+                        && mine.defaults < theirs.defaults
+                })
         })
         .map(|v| Hit::at(v.node.span))
         .collect()

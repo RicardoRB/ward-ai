@@ -3,3 +3,9 @@
 [1].forEach((x) => x);
 [1].map((x) => { return; });
 [1].map((x) => { x; });
+xs.map((x) => { try { if (c) return x; } finally { done(); } });
+xs.map((x) => { try { return x; } catch { log(); } });
+xs.map((x) => { try { risky(); } finally { done(); } });
+xs.map((x) => { try { try { risky(); } finally { one(); } return x; } catch { log(); } });
+xs.map((x) => { try { risky(); } finally { done(); } log(); });
+xs.map((x) => { try { return a(x); } catch (e) { log(e); } finally { done(); } });

@@ -108,7 +108,7 @@ impl B<'_, '_> {
                 let chevron = kids(k[1]);
                 let word = N::Tok(
                     self.src
-                        .tok("NAME".into(), k[0].start_byte(), k[0].end_byte()),
+                        .tok("NAME", k[0].start_byte(), k[0].end_byte()),
                 );
                 let print = r(self.src,
                     "expr",
@@ -236,7 +236,7 @@ impl B<'_, '_> {
     pub(super) fn dotted_name(&self, n: Node) -> N {
         if n.child_count() == 0 {
             // `from __future__ import ...`: tree-sitter makes `__future__` a keyword token.
-            let tok = self.src.tok("NAME".into(), n.start_byte(), n.end_byte());
+            let tok = self.src.tok("NAME", n.start_byte(), n.end_byte());
             return r(self.src, "dotted_name", vec![r(self.src, "name", vec![N::Tok(tok)])]);
         }
         r(self.src, "dotted_name", self.names(&kids(n)))
@@ -299,13 +299,13 @@ impl B<'_, '_> {
         while i < text.len() {
             if text[i..].starts_with("...") {
                 out.push(N::Tok(self.src.tok(
-                    "'...'".into(),
+                    "'...'",
                     start + i,
                     start + i + 3,
                 )));
                 i += 3;
             } else if text[i..].starts_with('.') {
-                out.push(N::Tok(self.src.tok("'.'".into(), start + i, start + i + 1)));
+                out.push(N::Tok(self.src.tok("'.'", start + i, start + i + 1)));
                 i += 1;
             } else {
                 i += 1;
@@ -445,15 +445,35 @@ impl B<'_, '_> {
     pub(super) fn with_stmt(&mut self, k: &[Node]) -> N {
         let mut c = vec![self.t(k[0])];
         for x in kids(k[1]) {
-            c.push(if x.kind() == "with_item" {
-                self.with_item(x)
-            } else {
-                self.t(x)
-            });
+            match parenthesized_item(x) {
+                Some(parts) => c.extend(self.parenthesized_with_items(&parts)),
+                None if x.kind() == "with_item" => c.push(self.with_item(x)),
+                None => c.push(self.t(x)),
+            }
         }
         c.push(self.t(k[2]));
         c.push(self.block(k[3], k[2]));
         r(self.src, "with_stmt", c)
+    }
+
+    /// The tokens and items of a parenthesized `with` that tree-sitter reads as one parenthesized
+    /// expression or tuple of `as` patterns, as the grammar's multi-item form gives them.
+    fn parenthesized_with_items(&self, parts: &[Node]) -> Vec<N> {
+        parts
+            .iter()
+            .map(|part| {
+                if part.kind() == "as_pattern" {
+                    let a = kids(*part);
+                    r(
+                        self.src,
+                        "with_item",
+                        vec![self.test(a[0]), self.t(a[1]), self.expr(unwrap(a[2]))],
+                    )
+                } else {
+                    self.t(*part)
+                }
+            })
+            .collect()
     }
 
     pub(super) fn with_item(&self, n: Node) -> N {
@@ -546,4 +566,24 @@ impl B<'_, '_> {
         c.push(self.take("DEDENT"));
         r(self.src, "block", c)
     }
+}
+
+/// The `(`, the `as` patterns, the commas and the `)` of a `with` item that tree-sitter reads as
+/// one parenthesized expression (`with (open() as handle):`) or a tuple (`with (a as x,):`), when
+/// every element is an `as` pattern: that is a parenthesized clause of items, not a value.
+fn parenthesized_item(item: Node) -> Option<Vec<Node>> {
+    if item.kind() != "with_item" {
+        return None;
+    }
+    let value = *kids(item).first()?;
+    if !matches!(value.kind(), "parenthesized_expression" | "tuple") {
+        return None;
+    }
+    let parts = kids(value);
+    let patterns = parts.iter().filter(|part| part.kind() == "as_pattern");
+    let others = parts
+        .iter()
+        .filter(|part| !matches!(part.kind(), "as_pattern" | "(" | ")" | ","));
+    let shaped = patterns.clone().all(|pattern| kids(*pattern).len() == 3);
+    (patterns.count() > 0 && others.count() == 0 && shaped).then_some(parts)
 }

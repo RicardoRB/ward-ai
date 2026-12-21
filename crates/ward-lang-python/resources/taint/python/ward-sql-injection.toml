@@ -265,3 +265,9 @@ qualifier = "self"
 [[sanitizers]]
 kind = "validated"
 name = "comparison"
+
+# The condition of `'a' if condition else 'b'` with two string literals only chooses between
+# them: what it reads never becomes SQL text.
+[[sanitizers]]
+kind = "validated"
+name = "literal-choice"

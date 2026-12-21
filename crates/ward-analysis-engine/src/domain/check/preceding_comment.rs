@@ -32,7 +32,7 @@ impl PrecedingCommentCheck {
             .ancestors
             .iter()
             .rev()
-            .find(|ancestor| self.kinds.contains(&ancestor.kind))
+            .find(|ancestor| self.kinds.contains(ancestor.kind.as_str()))
             .is_some_and(|parent| IMPLICITLY_PUBLIC_PARENTS.contains(&parent.kind.as_str()));
         if in_interface {
             found.push("public".to_owned());
@@ -58,7 +58,7 @@ impl PrecedingCommentCheck {
         };
         visit.ancestors.iter().enumerate().any(|(index, ancestor)| {
             let outer = Visit { node: ancestor, ancestors: visit.ancestors[..index].to_vec() };
-            self.kinds.contains(&ancestor.kind) && !self.effective(&outer).contains(required)
+            self.kinds.contains(ancestor.kind.as_str()) && !self.effective(&outer).contains(required)
         })
     }
 }

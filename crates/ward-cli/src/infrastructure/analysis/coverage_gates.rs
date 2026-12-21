@@ -1,6 +1,7 @@
 //! The `coverage` and `crap` gates over the file system and the Python, Java, Kotlin, Swift, Rust and C#
 //! frontends.
 
+use super::function_measure::measure_functions;
 use crate::application::analysis::SourceUnits;
 use crate::application::command_gate::CommandQualityGate;
 use crate::application::gates::NativeGates;
@@ -167,11 +168,7 @@ fn decisions(node: &SyntaxNode) -> u32 {
 }
 
 fn measure(node: &SyntaxNode, found: &mut Vec<Function>) {
-    if node.kind == "funcdef" {
-        let place = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
-        found.push(Function { start_line: place(node.span.start_line()), end_line: place(node.span.end_line()), start_column: place(node.span.start_column()), complexity: 1 + decisions(node) });
-    }
-    node.children.iter().for_each(|child| measure(child, found));
+    measure_functions(node, found, &|node| node.kind == "funcdef", &|node| 1 + decisions(node));
 }
 
 pub struct CoverageNativeGates {
@@ -355,7 +352,7 @@ mod tests {
     fn project(name: &str) -> (Project, PathBuf) {
         use crate::domain::project::{Framework, Language};
         let dir = std::env::temp_dir().join(format!("ward-covgate-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
         assert!(std::fs::create_dir_all(&dir).is_ok());
         (Project::new(dir.clone(), Language::Python, BuildTool::Pip, Framework::None), dir)
     }
@@ -391,8 +388,8 @@ mod tests {
         assert_eq!(scored.summary.as_deref(), Some("3 function(s) scored, 1 above 10"));
         let (empty, empty_dir) = self::project("none");
         assert_eq!(gates().create(&strict_none(), &[]).execute(&empty).status, GateStatus::ExecutionError);
-        let _ = std::fs::remove_dir_all(&dir);
-        let _ = std::fs::remove_dir_all(&empty_dir);
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::remove_dir_all(&empty_dir).ok();
     }
 
     #[test]
@@ -408,7 +405,7 @@ mod tests {
         let configuration = ward_config(coverage);
         let results: Vec<GateResult> = gate.create(&configuration, &[]).iter().map(|gate| gate.execute(&project)).collect();
         assert_eq!((results[0].status, results[0].summary.as_deref()), (GateStatus::Passed, Some("Line coverage 50% meets the minimum of 50%.")));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     fn ward_config(check: GateConfiguration) -> crate::domain::config::WardConfiguration {
@@ -429,7 +426,7 @@ mod tests {
         crap.coverage.crap_max = Some(5);
         let scored = gates().create(&crap, &[]).execute(&project);
         assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("1 function(s) scored, 1 above 5")));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -446,7 +443,7 @@ mod tests {
         assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("3 function(s) scored, 1 above 5")));
         let found: Vec<_> = scored.findings.items().iter().map(|finding| (finding.file.as_deref(), finding.line, finding.message.as_str())).collect();
         assert_eq!(found, [(Some("a.rs"), Some(1), "CRAP score 12 is above 5 (complexity 3, coverage 0%)")]);
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -469,7 +466,7 @@ mod tests {
         let places: Vec<_> = scored.findings.items().iter().map(|found| (found.file.as_deref(), found.line, found.message.as_str())).collect();
         let message = "CRAP score 6 is above 5 (complexity 2, coverage 0%)";
         assert_eq!(places, [(Some("A.cs"), Some(2), message), (Some("A.cs"), Some(6), message), (Some("A.cs"), Some(9), message)]);
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -477,6 +474,6 @@ mod tests {
         let (project, dir) = project("other");
         let odd = GateConfiguration { gate_type: "crap".to_owned(), minimum: Some(5), ..GateConfiguration::simple("crap", true, &[]) };
         assert_eq!(gates().create(&odd, &[]).execute(&project).status, GateStatus::Unavailable);
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

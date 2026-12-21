@@ -4,6 +4,7 @@
 //! operators and expression-bodied members are measured too.
 
 use ward_analysis_api::domain::ir::SyntaxNode;
+use super::function_measure::measure_functions;
 use ward_native_gates::domain::coverage::Function;
 
 const FUNCTIONS: [&str; 9] = [
@@ -31,29 +32,20 @@ fn expression_bodied(node: &SyntaxNode) -> bool {
 
 /// Every function of the tree, in document order.
 pub fn measure(node: &SyntaxNode, found: &mut Vec<Function>) {
-    if FUNCTIONS.contains(&node.kind.as_str()) || expression_bodied(node) {
-        let place = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
-        found.push(Function { start_line: place(node.span.start_line()), end_line: place(node.span.end_line()), start_column: place(node.span.start_column()), complexity: 1 + decisions(node) });
-    }
-    node.children.iter().for_each(|child| measure(child, found));
+    measure_functions(node, found, &|node| FUNCTIONS.contains(&node.kind.as_str()) || expression_bodied(node), &|node| 1 + decisions(node));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-    use ward_analysis_api::domain::port::LanguageFrontend;
+    use crate::infrastructure::analysis::function_measure::summary_of;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
     use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
     const SOURCE: &str = "class A {\n    A(int x) { if (x > 0) { } }\n    int P { get { if (f) { return 1; } return 0; } set { } }\n    int Q => 1;\n    static A operator +(A a, A b) { foreach (var i in a) { } return a; }\n    int Risky(int a) {\n        if (a > 0) { }\n        while (a > 0) { a--; }\n        for (;;) { }\n        try { } catch (Exception e) { }\n        switch (a) { case 1: break; default: break; }\n        Func<int> g = () => { if (a > 0) { } return 1; };\n        int Inner() { if (a > 0) { } return 1; }\n        return a;\n    }\n}\n";
 
     fn summary() -> Vec<(u32, u32)> {
-        let unit = SourceUnit::new("A.cs", AnalysisLanguage::CSharp, SOURCE).expect("unit");
-        let parsed = CSharpFrontend.parse(&unit);
-        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-        let mut found = Vec::new();
-        measure(&parsed.tree, &mut found);
-        found.iter().map(|function| (function.start_line, function.complexity)).collect()
+        summary_of(&CSharpFrontend, ("A.cs", AnalysisLanguage::CSharp), SOURCE, measure)
     }
 
     #[test]

@@ -6,3 +6,12 @@ public class Person
         var count = 2;
     }
 }
+
+public class Underscored
+{
+    public void Run()
+    {
+        var _Total = 1;
+        int Count_ = 2;
+    }
+}

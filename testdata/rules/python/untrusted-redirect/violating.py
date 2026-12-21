@@ -284,3 +284,60 @@ def go_group_or_guard_that_is_not_negated(request):
     if (target or request.accepts("text/html")) or url_has_allowed_host_and_scheme(url=target, allowed_hosts=set()):
         target = "/"
     return redirect(target)
+
+
+from flask import abort
+
+ALLOWED_TARGETS = ("/home", "/mail")
+MENU = {"home": "/home", "mail": "/mail"}
+
+
+def mixed_targets(extra):
+    return ("/inbox", extra)
+
+
+def go_member_of_a_list_from_the_request():
+    allowed = request.args.getlist("allowed")
+    target = request.args.get("next")
+    if target in allowed:
+        return redirect(target)  # <-
+    return redirect("/")
+
+
+def go_member_of_a_function_that_returns_its_argument():
+    target = request.args.get("next")
+    if target in mixed_targets(target):
+        return redirect(target)  # <-
+    return redirect("/")
+
+
+def go_member_or_anything():
+    target = request.args.get("next")
+    if target in ALLOWED_TARGETS or target:
+        return redirect(target)  # <-
+    return redirect("/")
+
+
+def go_rejected_only_when_both_hold():
+    target = request.args.get("next")
+    if target not in ALLOWED_TARGETS and request.args.get("strict"):
+        abort(400)
+    return redirect(target)  # <-
+
+
+def go_rejected_without_leaving():
+    target = request.args.get("next")
+    if target not in ALLOWED_TARGETS:
+        print("unknown target")
+    return redirect(target)  # <-
+
+
+def go_lookup_with_a_default_from_the_request():
+    page = request.args.get("page")
+    fallback = request.args.get("fallback")
+    return redirect(MENU.get(page, fallback))  # <-
+
+
+def go_lookup_of_the_request_itself():
+    page = request.args.get("page")
+    return redirect(request.args.get("back", MENU.get(page)))  # <-

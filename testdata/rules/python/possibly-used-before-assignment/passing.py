@@ -237,3 +237,142 @@ def last_of_filled_list():
     for route in routes:
         print(route)
     return route
+
+
+def handlers_return(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        return None
+    return token.strip()
+
+
+def handlers_return_with_cleanup(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        return None
+    finally:
+        store.close()
+    return token.strip()
+
+
+def handlers_raise(store, key):
+    try:
+        token = store.read(key)
+    except KeyError as error:
+        raise ValueError(key) from error
+    finally:
+        store.close()
+    return token
+
+
+def handlers_continue(store, keys):
+    for key in keys:
+        try:
+            token = store.read(key)
+        except KeyError:
+            continue
+        finally:
+            store.close()
+        print(token)
+
+
+def handlers_mix_exits(store, keys):
+    for key in keys:
+        try:
+            token = store.read(key)
+        except KeyError:
+            continue
+        except OSError:
+            return None
+        print(token)
+
+
+def handlers_leave_after_if_else(store, key, flag):
+    try:
+        if flag:
+            token = store.read(key)
+        else:
+            token = store.other(key)
+    except KeyError:
+        return None
+    finally:
+        store.close()
+    return token
+
+
+def handlers_leave_after_with(store, key):
+    try:
+        with store.open(key) as handle:
+            token = handle.read()
+    except KeyError:
+        return None
+    finally:
+        store.close()
+    return token
+
+
+def handlers_leave_after_elif_chain(store, key, mode):
+    try:
+        if mode == 1:
+            token = store.one(key)
+        elif mode == 2:
+            token = store.two(key)
+        else:
+            raise ValueError(mode)
+    except KeyError:
+        return None
+    finally:
+        store.close()
+    return token
+
+
+def handlers_continue_after_if_else(store, keys):
+    for key in keys:
+        try:
+            if key:
+                token = store.read(key)
+            else:
+                token = store.other()
+        except KeyError:
+            continue
+        finally:
+            store.close()
+        print(token)
+
+
+def guarded_by_the_name_set_with_it(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    if name is not None:
+        return secret
+    return None
+
+
+def guarded_by_truthiness_of_the_partner(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    if name and len(name) > 1:
+        return secret
+    return None
+
+
+def guarded_with_a_handler_that_leaves(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    except OSError:
+        return None
+    if name is not None:
+        print(secret)
+    return name

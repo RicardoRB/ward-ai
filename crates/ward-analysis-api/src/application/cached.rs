@@ -24,6 +24,33 @@ fn remembered<T>(
     fresh
 }
 
+/// The members of a [`ScopeAnalysis`] that a memory in front of `self.delegate` hands on as they
+/// are; `for_project` puts a fresh memory of the same kind in front of the project's analysis.
+macro_rules! delegate_project_queries {
+    () => {
+        fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
+            self.delegate.builtins(environments)
+        }
+
+        fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+            let scoped = self.delegate.for_project(project)?;
+            Some(Arc::new(Self::new(scoped)))
+        }
+
+        fn project_digest(&self) -> String {
+            self.delegate.project_digest()
+        }
+
+        fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+            self.delegate.project_class_bases()
+        }
+
+        fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+            self.delegate.project_modules()
+        }
+    };
+}
+
 /// A [`ScopeAnalysis`] that builds the scopes of a file once, for the same language, path and text.
 pub struct CachedScopes {
     delegate: Arc<dyn ScopeAnalysis>,
@@ -47,26 +74,7 @@ impl ScopeAnalysis for CachedScopes {
         remembered(&self.built, key, || self.delegate.analyze(unit, tree))
     }
 
-    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
-        self.delegate.builtins(environments)
-    }
-
-    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
-        let scoped = self.delegate.for_project(project)?;
-        Some(Arc::new(Self::new(scoped)))
-    }
-
-    fn project_digest(&self) -> String {
-        self.delegate.project_digest()
-    }
-
-    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
-        self.delegate.project_class_bases()
-    }
-
-    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
-        self.delegate.project_modules()
-    }
+    delegate_project_queries!();
 }
 
 /// A [`ScopeAnalysis`] that remembers the scopes it built last on each thread, so two analyses of
@@ -104,26 +112,7 @@ impl ScopeAnalysis for LastScopes {
         fresh
     }
 
-    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
-        self.delegate.builtins(environments)
-    }
-
-    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
-        let scoped = self.delegate.for_project(project)?;
-        Some(Arc::new(Self::new(scoped)))
-    }
-
-    fn project_digest(&self) -> String {
-        self.delegate.project_digest()
-    }
-
-    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
-        self.delegate.project_class_bases()
-    }
-
-    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
-        self.delegate.project_modules()
-    }
+    delegate_project_queries!();
 }
 
 /// The answers given for the file a thread asked about last.

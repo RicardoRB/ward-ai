@@ -16,30 +16,38 @@ const TYPE_KINDS: [&str; 5] = ["classDeclaration", "interfaceDeclaration", "enum
 
 /// A declaration with its modifiers: `outer` is the node whose span includes the modifiers.
 #[derive(Clone)]
-pub(super) struct Entry<'a> {
+pub(crate) struct Entry<'a> {
     pub outer: &'a SyntaxNode,
     pub modifiers: Vec<&'a SyntaxNode>,
     pub declaration: &'a SyntaxNode,
 }
 
 impl Entry<'_> {
-    pub(super) fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         child(self.declaration, "identifier").map(text).unwrap_or_default()
+    }
+
+    /// Whether the modifiers hold the keyword `word` (an annotation is not a keyword).
+    pub(crate) fn has(&self, word: &str) -> bool {
+        self.modifiers
+            .iter()
+            .filter(|m| find(m, "annotation").is_none())
+            .any(|m| text(m) == word)
     }
 }
 
-pub(super) fn is_type(node: &SyntaxNode) -> bool {
+pub(crate) fn is_type(node: &SyntaxNode) -> bool {
     TYPE_KINDS.contains(&node.kind.as_str())
 }
 
 /// The entry of a top-level `typeDeclaration`.
-pub(super) fn top_level(holder: &SyntaxNode) -> Option<Entry<'_>> {
+pub(crate) fn top_level(holder: &SyntaxNode) -> Option<Entry<'_>> {
     let declaration = holder.children.iter().find(|c| is_type(c))?;
     Some(Entry { outer: holder, modifiers: children(holder, "classOrInterfaceModifier"), declaration })
 }
 
 /// The entries of the body of a type declaration.
-pub(super) fn body_entries(type_node: &SyntaxNode) -> Vec<Entry<'_>> {
+pub(crate) fn body_entries(type_node: &SyntaxNode) -> Vec<Entry<'_>> {
     type_node
         .children
         .iter()

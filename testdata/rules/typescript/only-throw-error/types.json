@@ -47,6 +47,451 @@
       "primitive": true
     }
   },
+  "200:14-200:24": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "200:28-200:33": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": true
+    }
+  },
+  "200:7-200:33": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | \"text\"",
+      "primitive": false
+    }
+  },
+  "201:14-201:14": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1",
+      "primitive": true
+    }
+  },
+  "201:18-201:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1",
+      "primitive": true
+    }
+  },
+  "201:7-201:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1 | 2",
+      "primitive": false
+    }
+  },
+  "202:14-202:27": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "202:31-202:44": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
+  "202:7-202:44": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | Plain",
+      "primitive": false
+    }
+  },
+  "203:14-203:29": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "203:33-203:40": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": true
+    }
+  },
+  "203:34-203:39": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": true
+    }
+  },
+  "203:7-203:40": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | \"text\"",
+      "primitive": false
+    }
+  },
+  "204:14-204:27": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "204:39-204:56": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "TypeError",
+      "primitive": false
+    }
+  },
+  "204:60-204:65": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": true
+    }
+  },
+  "204:7-204:65": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | TypeError | \"text\"",
+      "primitive": false
+    }
+  },
+  "205:14-205:19": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": true
+    }
+  },
+  "205:7-205:31": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"text\"",
+      "primitive": false
+    }
+  },
+  "206:7-206:27": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
+    }
+  },
+  "220:16-220:32": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError",
+      "primitive": false
+    }
+  },
+  "220:36-220:51": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "ResetError",
+      "primitive": false
+    }
+  },
+  "220:7-220:51": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError | ResetError",
+      "primitive": false
+    }
+  },
+  "221:16-221:29": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "221:33-221:50": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "TypeError",
+      "primitive": false
+    }
+  },
+  "221:7-221:50": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | TypeError",
+      "primitive": false
+    }
+  },
+  "222:16-222:34": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError",
+      "primitive": false
+    }
+  },
+  "222:17-222:33": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError",
+      "primitive": false
+    }
+  },
+  "222:38-222:55": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "ResetError",
+      "primitive": false
+    }
+  },
+  "222:39-222:54": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "ResetError",
+      "primitive": false
+    }
+  },
+  "222:7-222:55": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError | ResetError",
+      "primitive": false
+    }
+  },
+  "223:16-223:29": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "223:41-223:58": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "TypeError",
+      "primitive": false
+    }
+  },
+  "223:62-223:80": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "RangeError",
+      "primitive": false
+    }
+  },
+  "223:7-223:80": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | TypeError | RangeError",
+      "primitive": false
+    }
+  },
+  "224:16-224:22": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "224:26-224:39": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "224:7-224:39": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "225:17-225:33": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError",
+      "primitive": false
+    }
+  },
+  "225:37-225:52": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "ResetError",
+      "primitive": false
+    }
+  },
+  "225:7-225:53": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "SchemaError | ResetError",
+      "primitive": false
+    }
+  },
+  "226:16-226:29": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "226:7-226:41": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
   "2:7-2:20": {
     "members": {
       "ancestors": [],

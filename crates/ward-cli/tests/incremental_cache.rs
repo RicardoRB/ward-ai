@@ -10,9 +10,15 @@
 #![forbid(unsafe_code)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use copy_tree::copy_tree;
+use ward_run::{parse_report, run_check};
 
 /// One edit of the project.
 enum Edit {
@@ -72,15 +78,9 @@ impl Project {
 
     /// [`Self::check`], and what the run logged (`--verbose`).
     fn run(&self) -> (Vec<String>, usize, String) {
-        let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
-            .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
-            .current_dir(&self.0)
-            .env_remove("WARD_JOBS")
-            .output()
-            .expect("run ward");
-        let stdout = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("path"), "<ROOT>");
-        let stderr = String::from_utf8(out.stderr).expect("utf-8");
-        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{stderr}"));
+        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
+        let stdout = stdout.replace(self.0.to_str().expect("path"), "<ROOT>");
+        let report = parse_report(&stdout, &stderr);
         let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
         let analysed = stderr
             .lines()
@@ -95,22 +95,6 @@ impl Project {
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        if entry.file_name() == ".ward" {
-            continue;
-        }
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 
@@ -141,7 +125,18 @@ fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], 
         if crosses && step.name == "summary" {
             assert_ne!(found, base, "{language}: the summary change changes the findings");
         }
+        unchanged_run_builds_nothing(&warm, &found, &format!("{language}, {}", step.name));
     }
+}
+
+/// #1300: a run after no edit reads every outcome through the entry of the whole run, so it parses
+/// no file for the graphs of the related files and reports what the run before it reported.
+fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str) {
+    let (again, analysed, log) = project.run();
+    assert_eq!(again, before, "{step}: an unchanged run reports the same");
+    assert_eq!(analysed, 0, "{step}: an unchanged run analyses nothing");
+    assert!(log.contains("event=run-entry outcome=hit"), "{step}: the run entry is read: {log}");
+    assert!(!log.contains("event=related-components"), "{step}: no graph of a related file is built: {log}");
 }
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's
@@ -218,6 +213,27 @@ fn python_enum_declared_in_another_file_is_part_of_the_cache_key() {
         let (cold, _) = warm.cold().check();
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(found.len(), if text == PYTHON_KINDS_ENUM { 1 } else { 2 }, "{name}: {found:?}");
+    }
+}
+
+const PYTHON_NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_PLAIN: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_USER: &str = "from util import fail\n\n\ndef pick(kind):\n    if kind == \"a\":\n        value = 1\n    else:\n        fail(\"bad kind\")\n    return value\n";
+
+#[test]
+fn python_no_return_function_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[("util.py", PYTHON_NEVER_HOME), ("app.py", PYTHON_NEVER_USER)]);
+    for (path, text) in &configuration("**/*.py", "python.possibly-used-before-assignment") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "the call ends the branch: {base:?}");
+    for (name, text) in [("annotation removed", PYTHON_NEVER_PLAIN), ("annotation again", PYTHON_NEVER_HOME)] {
+        warm.write("util.py", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), usize::from(text == PYTHON_NEVER_PLAIN), "{name}: {found:?}");
     }
 }
 

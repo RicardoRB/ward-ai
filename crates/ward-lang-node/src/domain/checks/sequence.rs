@@ -88,7 +88,7 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
 
     fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::NOWHERE);
         node.children = children.into();
         node
     }
@@ -103,7 +103,7 @@ mod tests {
     }
 
     fn reported(check: &SiblingSequenceCheck, block: &SyntaxNode) -> Vec<String> {
-        check.pairs(block).iter().map(|node| node.kind.clone()).collect()
+        check.pairs(block).iter().map(|node| node.kind.to_string()).collect()
     }
 
     #[test]

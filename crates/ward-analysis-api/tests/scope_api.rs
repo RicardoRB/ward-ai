@@ -88,3 +88,45 @@ fn only_open_scopes_make_a_reference_open() {
     assert!(unit.is_open(&unit.references()[0]));
     assert!(!unit.is_open(&unit.references()[1]));
 }
+
+#[test]
+fn a_type_reference_skips_a_value_of_the_same_name_for_an_outer_type() {
+    let mut b = builder();
+    let imported = b.declare("Item", BindingKind::Import, at(1), BTreeSet::from([BindingFlag::TypeOnly]));
+    b.open(ScopeKind::Function, at(2));
+    b.declare("Item", BindingKind::Variable, at(3), BTreeSet::new());
+    b.type_reference("Item", at(5));
+    b.reference("Item", at(7), ReferenceAccess::Read);
+    b.close();
+    let unit = b.build();
+    let uses: Vec<usize> = unit.uses_of(&imported).iter().map(|use_| use_.span.start_offset()).collect();
+    assert_eq!(uses, [5], "only the type position reads the import");
+}
+
+#[test]
+fn a_type_reference_to_a_value_without_a_type_reads_the_value() {
+    let mut b = builder();
+    let declared = b.declare("fetch", BindingKind::Variable, at(1), BTreeSet::new());
+    b.type_reference("fetch", at(5));
+    b.type_reference("Missing", at(9));
+    let unit = b.build();
+    assert_eq!(unit.uses_of(&declared).len(), 1);
+    assert_eq!(unit.unresolved().len(), 1);
+}
+
+#[test]
+fn a_type_reference_resolves_to_each_kind_that_can_be_a_type() {
+    for kind in [BindingKind::Class, BindingKind::Type, BindingKind::Import] {
+        let mut b = builder();
+        b.open(ScopeKind::Function, at(1));
+        b.declare("Shape", BindingKind::Parameter, at(2), BTreeSet::new());
+        b.close();
+        let declared = b.declare("Shape", kind, at(3), BTreeSet::new());
+        b.open(ScopeKind::Function, at(4));
+        b.declare("Shape", BindingKind::Function, at(5), BTreeSet::new());
+        b.type_reference("Shape", at(6));
+        b.close();
+        let unit = b.build();
+        assert_eq!(unit.uses_of(&declared).len(), 1, "{kind:?}");
+    }
+}

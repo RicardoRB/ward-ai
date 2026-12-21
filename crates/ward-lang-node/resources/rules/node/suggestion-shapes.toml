@@ -93,6 +93,10 @@ shape = [
 high-shape = [
   "(singleExpression (singleExpression (arrayLiteral '[' (elementList (arrayElement (singleExpression DecimalLiteral)) ..) ']') '.' #sort|toSorted) (arguments '(' ')'))",
 ]
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Int8Array|Uint8Array|Uint8ClampedArray|Int16Array|Uint16Array|Int32Array|Uint32Array|Float16Array|Float32Array|Float64Array|BigInt64Array|BigUint64Array arguments) '.' #sort|toSorted) (arguments '(' ')'))",
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Int8Array|Uint8Array|Uint8ClampedArray|Int16Array|Uint16Array|Int32Array|Uint32Array|Float16Array|Float32Array|Float64Array|BigInt64Array|BigUint64Array '.' 'from'|'of') arguments) '.' #sort|toSorted) (arguments '(' ')'))",
+]
 message = "sort() without a compare function orders the elements as strings; pass a compare function"
 '''
 
@@ -112,6 +116,10 @@ shape = [
 ]
 high-shape = [
   "(singleExpression (singleExpression (arrayLiteral '[' (elementList (arrayElement (singleExpression DecimalLiteral)) ..) ']') '.' #sort|toSorted) (arguments '(' ')'))",
+]
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Int8Array|Uint8Array|Uint8ClampedArray|Int16Array|Uint16Array|Int32Array|Uint32Array|Float16Array|Float32Array|Float64Array|BigInt64Array|BigUint64Array arguments) '.' #sort|toSorted) (arguments '(' ')'))",
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Int8Array|Uint8Array|Uint8ClampedArray|Int16Array|Uint16Array|Int32Array|Uint32Array|Float16Array|Float32Array|Float64Array|BigInt64Array|BigUint64Array '.' 'from'|'of') arguments) '.' #sort|toSorted) (arguments '(' ')'))",
 ]
 message = "sort() without a compare function orders the elements as strings; pass a compare function"
 '''

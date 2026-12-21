@@ -6,11 +6,12 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, UnitScopes};
 use ward_analysis_engine::domain::check::{ScopeView, text, visits};
 
-/// Calls whose string argument is a template that the callee fills in itself.
-const TEMPLATE_CALLEES: [&str; 25] = [
+/// Calls whose string argument is a template that the callee fills in itself, or text that the
+/// callee searches for or puts in (`replace`), so braces in it are not fields of the string.
+const TEMPLATE_CALLEES: [&str; 26] = [
     "debug", "info", "warning", "warn", "error", "critical", "fatal", "exception", "log", "_",
     "gettext", "ngettext", "pgettext", "npgettext", "gettext_lazy", "ugettext", "format",
-    "get", "post", "put", "delete", "patch", "head", "options", "trace",
+    "get", "post", "put", "delete", "patch", "head", "options", "trace", "replace",
 ];
 
 /// The names that the `{...}` fields of `body` read, or none when a field is not a plain name,
@@ -95,7 +96,7 @@ fn callee_name(call: &SyntaxNode) -> String {
 
 /// Whether the string sits where it is not an f-string by intent: a docstring, the receiver of
 /// a method call, the template argument of a call that fills templates, or a string kept in a
-/// variable that the file formats with `.format`.
+/// variable that the file formats with `.format` or fills with `.replace`.
 fn intended(chain: &[&SyntaxNode], unit_text: &str, names: &[String]) -> bool {
     let statement = chain.iter().rposition(|n| n.kind == "simple_stmt" || n.kind == "stmt");
     if let (Some(index), Some(string)) = (statement, chain.last())
@@ -111,15 +112,27 @@ fn intended(chain: &[&SyntaxNode], unit_text: &str, names: &[String]) -> bool {
     }) || chain.iter().rev().any(|n| {
         n.kind == "atom_expr" && TEMPLATE_CALLEES.contains(&callee_name(n).as_str()) && text(n).contains('(')
             && !chain.last().is_some_and(|s| std::ptr::eq(*n, *s))
-    }) || assigned_then_formatted(chain, unit_text)
+    }) || assigned_then_formatted(chain, unit_text, names)
 }
 
-fn assigned_then_formatted(chain: &[&SyntaxNode], unit_text: &str) -> bool {
+fn assigned_then_formatted(chain: &[&SyntaxNode], unit_text: &str, names: &[String]) -> bool {
     let Some(statement) = chain.iter().rev().find(|n| n.kind == "expr_stmt") else { return false };
     let source = text(statement);
     let target = source.split(['=', ':']).next().unwrap_or_default().trim();
     !target.is_empty()
-        && (unit_text.contains(&format!("{target}.format")) || unit_text.contains(&format!("{target} % ")) || unit_text.contains(&format!("{target}.substitute")))
+        && (unit_text.contains(&format!("{target}.format"))
+            || unit_text.contains(&format!("{target} % "))
+            || unit_text.contains(&format!("{target}.substitute"))
+            || fills_by_replace(unit_text, target, names))
+}
+
+/// Whether the file fills a placeholder of `target` with `target.replace("{name}", ...)`.
+fn fills_by_replace(unit_text: &str, target: &str, names: &[String]) -> bool {
+    names.iter().any(|name| {
+        ["\"", "'"]
+            .iter()
+            .any(|quote| unit_text.contains(&format!("{target}.replace({quote}{{{name}")))
+    })
 }
 
 /// A plain string whose `{name}` fields all name variables in scope.

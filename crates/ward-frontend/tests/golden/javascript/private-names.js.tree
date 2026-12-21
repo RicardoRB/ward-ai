@@ -8,7 +8,7 @@ program 1:1-24:1
             Identifier 1:7-1:13
           classTail 1:15-24:1
             '{' 1:15-1:15
-            classElement 2:3-2:12
+            classElement 2:3-2:13
               fieldDefinition 2:3-2:12
                 classElementName 2:3-2:8
                   privateIdentifier 2:3-2:8
@@ -22,10 +22,8 @@ program 1:1-24:1
                     literal 2:12-2:12
                       numericLiteral 2:12-2:12
                         DecimalLiteral 2:12-2:12
-            classElement 2:13-2:13
-              emptyStatement_ 2:13-2:13
-                ';' 2:13-2:13
-            classElement 3:3-3:23
+              ';' 2:13-2:13
+            classElement 3:3-3:24
               identifier 3:3-3:8
                 Identifier 3:3-3:8
               fieldDefinition 3:10-3:23
@@ -41,9 +39,7 @@ program 1:1-24:1
                     literal 3:23-3:23
                       numericLiteral 3:23-3:23
                         DecimalLiteral 3:23-3:23
-            classElement 3:24-3:24
-              emptyStatement_ 3:24-3:24
-                ';' 3:24-3:24
+              ';' 3:24-3:24
             classElement 4:3-6:3
               methodDefinition 4:3-6:3
                 getter 4:3-4:12

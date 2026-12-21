@@ -257,7 +257,9 @@ pub fn compare(
 
 fn run_one(ward: &Ward, project: &Project, work: &Path) -> Result<String, String> {
     let dir = work.join(RUN_DIR).join(&project.name);
-    let _ = fs::remove_dir_all(&dir);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
     copy_tree(
         &project.source,
         &dir,
