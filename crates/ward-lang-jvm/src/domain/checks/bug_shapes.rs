@@ -484,9 +484,8 @@ fn redundant_in_member<'a>(
     let locals: BTreeSet<String> = nodes
         .iter()
         .flat_map(|n| match n.kind.as_str() {
-            VARIABLE_ID => kid(n, "identifier").into_iter().collect(),
+            VARIABLE_ID | "catchClause" => kid(n, "identifier").into_iter().collect(),
             "lambdaParameters" | "pattern" => all_descendants(n).into_iter().filter(|d| d.kind == "identifier").collect(),
-            "catchClause" => kid(n, "identifier").into_iter().collect(),
             _ => Vec::new(),
         })
         .map(text)

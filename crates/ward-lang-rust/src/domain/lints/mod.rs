@@ -1,5 +1,6 @@
 //! Rust checks that the shape language cannot state: they compare a name or a line with other parts of the same
 //! file. Each one is a function of the syntax tree that lists the places to report.
+mod arm_types;
 mod arms;
 mod array_commas;
 mod bindings;

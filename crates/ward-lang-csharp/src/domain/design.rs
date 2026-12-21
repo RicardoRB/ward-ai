@@ -327,9 +327,7 @@ pub fn equality_operator_missing_on_value_type(root: &SyntaxNode) -> Vec<Span> {
 fn is_static_member(member: &Member<'_>) -> bool {
     match member.body.kind.as_str() {
         "constant_declaration" => true,
-        "field_declaration" | "method_declaration" | "property_declaration" | "event_declaration" => member.has("static"),
-        "constructor_declaration" => member.has("static"),
-        "type_declaration_body" => member.has("static"),
+        "field_declaration" | "method_declaration" | "property_declaration" | "event_declaration" | "constructor_declaration" | "type_declaration_body" => member.has("static"),
         _ => false,
     }
 }

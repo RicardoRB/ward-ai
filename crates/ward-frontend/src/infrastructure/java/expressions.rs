@@ -74,14 +74,7 @@ impl B<'_, '_> {
                 c.push(self.ex(k[2]));
                 r(self.src, "expression", c)
             }
-            "assignment_expression" | "ternary_expression" => {
-                let c = k
-                    .iter()
-                    .map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) })
-                    .collect();
-                r(self.src, "expression", c)
-            }
-            "unary_expression" | "update_expression" => {
+            "assignment_expression" | "ternary_expression" | "unary_expression" | "update_expression" => {
                 let c = k
                     .iter()
                     .map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) })

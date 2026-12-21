@@ -572,10 +572,8 @@ fn first_adjusted(pattern: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
 /// function or closure parameter, and the arms of a match, of which only the first that reports does.
 fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     match node.kind.as_str() {
-        "letStatement" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
-        "iteratorLoopExpression" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
-        "closureParam" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
-        "functionParamPattern" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
+        "letStatement" | "closureParam" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
+        "iteratorLoopExpression" | "functionParamPattern" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "matchArms" => found.extend(children(node, "matchArm").find_map(|arm| child(arm, "pattern").and_then(|p| first_adjusted(p, types)))),
         _ => {}

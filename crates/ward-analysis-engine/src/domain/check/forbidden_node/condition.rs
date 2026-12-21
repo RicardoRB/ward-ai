@@ -15,6 +15,9 @@ pub struct ScopeFilter {
     pub not_shapes: Vec<Shape>,
     /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
     pub shape_for: BTreeSet<String>,
+    /// The kinds of node that form the scope of the scope shapes and scope texts; empty means the
+    /// function kinds of the other languages (`scope-kinds`).
+    pub kinds: BTreeSet<String>,
     /// A pattern that the text of the nearest enclosing function, or of the file, must not match;
     /// `%name%` stands for the dotted name that starts the node's text.
     pub not_text: String,

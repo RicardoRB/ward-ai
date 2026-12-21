@@ -53,11 +53,9 @@ fn written_types(node: &SyntaxNode, in_trait_impl: bool) -> Vec<&SyntaxNode> {
 fn score(node: &SyntaxNode, nest: u64, in_bound: bool) -> u64 {
     let (add, deeper, bound) = match node.kind.as_str() {
         "type_" | "typeNoBounds" | "genericArgs" | "genericArgsTypes" => (0, 0, false),
-        "referenceType" | "rawPointerType" => (1, 0, false),
-        "inferredType" => (1, 0, false),
+        "referenceType" | "rawPointerType" | "inferredType" => (1, 0, false),
         "typePath" if in_bound => (0, 0, false),
-        "typePath" | "qualifiedPathInType" => (10 * nest, 1, false),
-        "tupleType" | "sliceType" | "arrayType" => (10 * nest, 1, false),
+        "typePath" | "qualifiedPathInType" | "tupleType" | "sliceType" | "arrayType" => (10 * nest, 1, false),
         "bareFunctionType" => bare_function(node, nest),
         "traitObjectTypeOneBound" if child(node, "'dyn'").is_some() => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
         "traitObjectTypeOneBound" => (0, 0, false),
