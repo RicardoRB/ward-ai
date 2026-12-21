@@ -320,6 +320,30 @@
       "primitive": false
     }
   },
+  "216:10-216:10": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "216:13-216:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "216:7-216:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
+    }
+  },
   "220:16-220:32": {
     "members": {
       "ancestors": [
@@ -630,6 +654,14 @@
       "array": 0,
       "name": "TypeError",
       "primitive": false
+    }
+  },
+  "243:11-243:11": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
     }
   },
   "2:7-2:20": {

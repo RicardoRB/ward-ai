@@ -213,3 +213,4 @@ throw cond ? (new Plain('a')) : (2);
 throw (new Plain('x'));
 throw cond ? first : new Plain('b');
 throw cond ? new Plain('b') : first;
+throw a, b, c;
