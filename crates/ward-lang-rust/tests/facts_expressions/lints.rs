@@ -8,13 +8,12 @@ use super::support::Probe;
 fn a_step_over_a_pointer_to_a_zero_sized_type_is_marked() {
     let source = "use std::ptr::NonNull;\n\
         fn f(a: *const (), b: *mut (), c: *const u8, d: NonNull<()>, e: NonNull<u8>, h: *const [u8; 0]) {\n\
-        a.add(1); a.sub(1); a.offset(1); a.wrapping_add(1); a.wrapping_sub(1); a.wrapping_offset(1); b.add(2); c.add(3); d.add(4); e.add(5); h.add(7); a.is_null(); }";
+        a.add(1); a.sub(1); a.offset(1); a.wrapping_add(1); a.wrapping_sub(1); a.wrapping_offset(1); b.add(2); c.add(3); d.add(4); e.add(5); a.byte_add(1); a.eq(&a); h.add(7); a.is_null(); }";
     let probe = Probe::new(source);
-    assert!(probe.facts("g.add(6)").is_empty());
     for marked in ["a.add(1)", "a.sub(1)", "a.offset(1)", "a.wrapping_add(1)", "a.wrapping_sub(1)", "a.wrapping_offset(1)", "b.add(2)", "d.add(4)", "h.add(7)"] {
         assert!(probe.has(marked, "zst-pointee"), "{marked}");
     }
-    for silent in ["c.add(3)", "e.add(5)", "g.add(6)", "a.is_null()"] {
+    for silent in ["c.add(3)", "e.add(5)", "a.is_null()", "a.byte_add(1)", "a.eq(&a)"] {
         assert!(!probe.has(silent, "zst-pointee"), "{silent}");
     }
 }
@@ -436,4 +435,12 @@ fn a_parameter_a_format_string_captures_is_not_only_read() {
     let probe = Probe::new(source);
     assert!(pass(&probe, "c1:Owned").is_empty());
     assert_eq!(pass(&probe, "c2:Owned"), ["needless-pass:by-value"]);
+}
+
+#[test]
+fn a_conversion_from_a_value_the_analyzer_cannot_type_is_not_marked() {
+    let source = "fn g() { let _ = u64::try_from(frob()); let _: Result<u64, _> = frob().try_into(); }";
+    let probe = Probe::new(source);
+    assert!(!probe.has("u64::try_from(frob())", "infallible-conversion"));
+    assert!(!probe.has("frob().try_into()", "infallible-conversion"));
 }
