@@ -35,3 +35,28 @@ public class Receivers
         return comment || unknown ? total : 0;
     }
 }
+
+public class NotStrings
+{
+    public class Token
+    {
+        public bool StartsWith(string text) => text.Length > 0;
+    }
+
+    public Token Current { set { var seen = value.StartsWith("t"); } }
+
+    public bool Check(IList<Token> tokens, List<string> list, string[] names)
+    {
+        var a = tokens[0].StartsWith("a");
+        foreach (var token in tokens)
+        {
+            a = token.StartsWith("b");
+        }
+        foreach (var word in list)
+        {
+            a = word.StartsWith("c", StringComparison.Ordinal);
+        }
+        var slice = list[1..].IndexOf("x");
+        return a || names.Length > slice;
+    }
+}

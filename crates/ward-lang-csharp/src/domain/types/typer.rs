@@ -5,6 +5,7 @@
 
 mod calls;
 mod constants;
+mod elements;
 mod exprs;
 mod operators;
 
@@ -61,6 +62,10 @@ struct TypeCtx<'a> {
 enum Written {
     Var,
     Type(Option<TypeExpr>),
+    /// The variable of a `foreach` over a collection that `init` is.
+    Element,
+    /// The parameter of a lambda that `init`, a call of an `Enumerable` method, takes.
+    Lambda,
 }
 
 struct Local<'a> {
@@ -79,12 +84,16 @@ struct MemberCtx<'a> {
     declared: HashMap<String, usize>,
     method_params: Vec<String>,
     in_accessor: bool,
+    /// The type a property declares, which `value` has in its `set` and `init` accessors.
+    value_type: Option<TypeExpr>,
 }
 
 #[derive(Clone, Copy)]
 struct Ctx<'a> {
     ty: Option<TypeCtx<'a>>,
     member: Option<&'a MemberCtx<'a>>,
+    /// Whether the code is in the `set` or `init` accessor of a property.
+    setter: bool,
 }
 
 /// Computes the facts of every node of a file that has one.
@@ -104,7 +113,7 @@ pub(super) struct Typer<'a> {
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
     let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
-    typer.visit(tree, Ctx { ty: None, member: None });
+    typer.visit(tree, Ctx { ty: None, member: None, setter: false });
     typer.out
 }
 
@@ -133,9 +142,10 @@ impl Typer<'_> {
         }
         if kind == "member_declaration" && ctx.ty.is_some() && ctx.member.is_none() {
             let member = MemberCtx::of(node);
-            let inner = Ctx { ty: ctx.ty, member: Some(&member) };
+            let inner = Ctx { ty: ctx.ty, member: Some(&member), setter: false };
             return node.children.iter().for_each(|c| self.visit(c, inner));
         }
+        let ctx = if is_setter(node) && ctx.member.is_some() { Ctx { setter: true, ..ctx } } else { ctx };
         self.at_node(node, ctx);
         node.children.iter().for_each(|c| self.visit(c, ctx));
     }
@@ -144,7 +154,7 @@ impl Typer<'_> {
         let Some((key, _, part)) = self.index.site(self.path, node.span.start_offset()) else {
             return node.children.iter().for_each(|c| self.visit(c, ctx));
         };
-        let inner = Ctx { ty: Some(TypeCtx { key, part }), member: None };
+        let inner = Ctx { ty: Some(TypeCtx { key, part }), member: None, setter: false };
         let facts = SpanFacts { shape: shape(self.index, key), members: self.members_of(key), reach: self.index.reach(key), ..SpanFacts::default() };
         self.put(node, facts);
         node.children.iter().for_each(|c| self.visit(c, inner));
@@ -286,6 +296,7 @@ impl Typer<'_> {
             "object_creation_expression" => self.written(child(node, "type_")?, ctx),
             "primary_expression" if Self::is_nameof(node) => self.keyword("string"),
             "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.invocation(node, ctx, depth)?.returns,
+            "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "[") => self.element_access(node, ctx, depth),
             "primary_expression" => self.member_access(node, ctx, depth),
             "literal" => self.literal(node),
             _ => self.composite(node, ctx, depth),
@@ -319,14 +330,18 @@ impl Typer<'_> {
             return None;
         }
         if params.is_empty() && locals.is_empty() {
-            let hidden = ty.part.primary.contains(&name.to_owned()) || name == "value" && member.in_accessor;
-            return if hidden { None } else { self.field(ty.key, name) };
+            if name == "value" && member.in_accessor {
+                return self.setter_value(member, ctx);
+            }
+            return if ty.part.primary.contains(&name.to_owned()) { None } else { self.field(ty.key, name) };
         }
         let depth = depth.checked_sub(1)?;
         let at = Self::at(ctx)?;
         let mut types = params.iter().map(|(_, written)| self.index.resolve(written.as_ref()?, &at)).chain(locals.iter().map(|local| match &local.written {
             Written::Type(written) => self.index.resolve(written.as_ref()?, &at),
             Written::Var => self.expression(local.init?, ctx, depth),
+            Written::Element => self.enumerated(&self.expression(local.init?, ctx, depth)?),
+            Written::Lambda => self.lambda_parameter(local.init?, ctx, depth),
         }));
         let first = types.next()??;
         types.all(|other| other.as_ref() == Some(&first)).then_some(first)
@@ -336,11 +351,11 @@ impl Typer<'_> {
 impl<'a> MemberCtx<'a> {
     /// The names of no member: what a field initialiser sees.
     fn empty() -> Self {
-        Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false }
+        Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false, value_type: None }
     }
 
     fn of(declaration: &'a SyntaxNode) -> Self {
-        let mut found = Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false };
+        let mut found = Self::empty();
         if let Some(body) = child(declaration, "member_body").and_then(|b| b.children.first()) {
             for list in children(body, "parameter_list") {
                 for parameter in children(list, "parameter") {
@@ -349,6 +364,9 @@ impl<'a> MemberCtx<'a> {
             }
             found.method_params = method_type_parameters(body);
             found.in_accessor = matches!(body.kind.as_str(), "property_declaration" | "indexer_declaration" | "event_declaration");
+            if body.kind == "property_declaration" {
+                found.value_type = child(body, "type_").and_then(TypeExpr::of);
+            }
         }
         found.scan(declaration, declaration);
         found
@@ -374,8 +392,35 @@ impl<'a> MemberCtx<'a> {
         if node.kind == "local_constant_declaration" {
             self.scan_constants(node);
         }
+        match node.kind.as_str() {
+            "exception_specifier" => self.scan_catch(node),
+            "foreach_statement" => self.scan_foreach(node),
+            "primary_expression" => self.scan_lambdas(node),
+            _ => {}
+        }
         for c in &node.children {
             self.scan(c, node);
+        }
+    }
+
+    /// The variable of `catch (Type name)`.
+    fn scan_catch(&mut self, node: &'a SyntaxNode) {
+        if let (Some(ty), Some(name)) = (child(node, "type_"), child(node, "identifier")) {
+            self.locals.push(Local { name: text(name), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
+        }
+    }
+
+    /// The variable of `foreach (var name in collection)` or `foreach (Type name in collection)`.
+    fn scan_foreach(&mut self, node: &'a SyntaxNode) {
+        let (Some(declared), Some(name), Some(collection)) = (child(node, "local_variable_type"), child(node, "identifier"), child(node, "expression")) else { return };
+        let written = if text(declared) == "var" { Written::Element } else { Written::Type(child(declared, "type_").and_then(TypeExpr::of)) };
+        self.locals.push(Local { name: text(name), written, init: Some(collection), constant: false });
+    }
+
+    /// The parameters of the lambdas that a call of an `Enumerable` method takes.
+    fn scan_lambdas(&mut self, node: &'a SyntaxNode) {
+        for name in elements::lambda_parameters(node) {
+            self.locals.push(Local { name, written: Written::Lambda, init: Some(node), constant: false });
         }
     }
 
@@ -385,6 +430,11 @@ impl<'a> MemberCtx<'a> {
             self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
+}
+
+/// Whether the node is the `set` or `init` accessor of a property.
+fn is_setter(node: &SyntaxNode) -> bool {
+    node.kind == "accessor_declaration" && child(node, "accessor_keyword").is_some_and(|keyword| matches!(text(keyword).as_str(), "set" | "init"))
 }
 
 fn method_type_parameters(body: &SyntaxNode) -> Vec<String> {

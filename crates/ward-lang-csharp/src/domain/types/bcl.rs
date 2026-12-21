@@ -234,7 +234,8 @@ fn declaration(rest: &str) -> Option<((String, Decl), Option<u32>)> {
 }
 
 fn member(line: &str, interface: bool) -> Option<(Member, Option<u32>)> {
-    let (body, flag_text) = match line.rsplit_once('[') {
+    // The flags stand after a space; an array rank (`byte[]`) ends the line without one.
+    let (body, flag_text) = match line.rsplit_once(" [") {
         Some((body, tail)) if tail.ends_with(']') => (body.trim(), tail.trim_end_matches(']')),
         _ => (line, ""),
     };
