@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn plans_applies_and_rolls_back() {
         let dir = std::env::temp_dir().join(format!("ward-sections-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         let section = OwnedSection { file: dir.join("sub/f"), begin: "# b".to_owned(), end: "# e".to_owned(), body: "x\n".to_owned(), whole_file: false };
         let writer = OwnedSectionWriter;
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Create);
@@ -115,6 +115,6 @@ mod tests {
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Conflict);
         assert!(writer.apply(&section).is_err());
         assert_eq!(FileConfigurationStorage.read(&PathBuf::from("/nonexistent/ward.toml")), None);
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 }

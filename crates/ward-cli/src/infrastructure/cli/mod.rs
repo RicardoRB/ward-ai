@@ -33,6 +33,6 @@ use std::io::Write;
 /// Writes `text` to a stream of the process. A stream that cannot be written (a closed pipe)
 /// has no reader left to tell, so the error is dropped, as `System.out` does in the Java CLI.
 pub(crate) fn emit(stream: &mut dyn Write, text: &str) {
-    stream.write_all(text.as_bytes()).ok();
-    stream.flush().ok();
+    stream.write_all(text.as_bytes()).unwrap_or_default();
+    stream.flush().unwrap_or_default();
 }

@@ -581,7 +581,7 @@ mod package_contract_tests {
     #[test]
     fn declared_tools_are_not_added_again() {
         let root = std::env::temp_dir().join(format!("ward-python-declared-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join(PYPROJECT), "[project]\nname = \"x\"\ndependencies = [\"mypy>=2\"]\n").expect("pyproject");
         let project = Project::new(root.clone(), Language::Python, BuildTool::Uv, Framework::None);
@@ -621,7 +621,7 @@ mod missing_venv_tests {
 
     fn pip_project(name: &str) -> Project {
         let root = std::env::temp_dir().join(format!("ward-python-venv-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join("requirements.txt"), "requests==2.32.3\n").expect("requirements");
         Project::new(root, Language::Python, BuildTool::Pip, Framework::None)

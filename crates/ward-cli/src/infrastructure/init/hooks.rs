@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn a_rollback_restores_the_hooks_path_and_each_hook_file() {
         let root = std::env::temp_dir().join(format!("ward-hooks-rollback-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         let created = root.join("created");
         fs::write(&created, "new").expect("created");
@@ -268,6 +268,6 @@ mod tests {
         let commands = executor.commands.borrow();
         assert_eq!(commands[0][1..], ["config", "--local", "core.hooksPath", "shared"]);
         assert_eq!(commands[1][1..], ["config", "--local", "--unset", "core.hooksPath"]);
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

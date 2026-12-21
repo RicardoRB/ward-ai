@@ -213,7 +213,7 @@ mod tests {
 
     fn scratch(name: &str, files: &[(&str, &str)]) -> (Project, PathBuf) {
         let dir = std::env::temp_dir().join(format!("ward-depgate-{name}-{}", std::process::id()));
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(std::fs::create_dir_all(&dir).is_ok());
         for (file, content) in files {
             assert!(std::fs::write(dir.join(file), content).is_ok());
@@ -248,7 +248,7 @@ mod tests {
     fn the_build_policy_gate_runs_the_strict_rules_without_a_rules_file() {
         let (project, dir) = scratch("bp", &[("requirements.txt", "")]);
         let result = run(&gates(false), &check("build-policy"), &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("4 rule(s), 0 finding(s)")));
     }
 
@@ -260,7 +260,7 @@ mod tests {
         assert!(broken.stderr.contains("unknown rule \"build.nope\""));
         assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n").is_ok());
         let none = run(&gates(false), &check("build-policy"), &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((none.status, none.warnings), (GateStatus::Passed, Some(1)));
     }
 
@@ -271,7 +271,7 @@ mod tests {
         let mut lenient = check("license");
         lenient.dependencies.license.unknown_fails = false;
         let warned = run(&gates(true), &lenient, &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((strict.status, strict.errors), (GateStatus::Failed, Some(1)));
         assert_eq!((warned.status, warned.warnings), (GateStatus::Passed, Some(1)));
     }
@@ -286,7 +286,7 @@ mod tests {
         let mut severe = check("vulnerabilities");
         severe.dependencies.vulnerabilities.minimum_severity = "huge".to_owned();
         let invalid = run(&gates(true), &severe, &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!(missing.status, GateStatus::ExecutionError);
         assert_eq!(invalid.status, GateStatus::ExecutionError);
     }
@@ -298,7 +298,7 @@ mod tests {
         assert!(std::fs::create_dir_all(dir.join("sub")).is_ok());
         assert!(std::fs::write(dir.join("sub/pyproject.toml"), manifest).is_ok());
         let result = run(&gates(true), &check("vulnerabilities"), &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
         assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
         assert!(result.stderr.starts_with("warning: sub/uv.lock: the project declares dependencies and has no lockfile"));
@@ -324,7 +324,7 @@ mod tests {
         with_command.command = vec!["x".to_owned()];
         let behind = run(&gates(true), &with_command, &project);
         let other = run(&gates(true), &check("crap"), &project);
-        std::fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((behind.status, other.status), (GateStatus::Unavailable, GateStatus::Unavailable));
     }
 

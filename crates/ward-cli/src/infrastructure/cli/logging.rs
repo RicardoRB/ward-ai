@@ -16,12 +16,12 @@ impl log::Log for StderrLog {
     fn log(&self, record: &log::Record) {
         if self.enabled(record.metadata()) {
             // The log cannot report its own failure; a closed stderr has no reader.
-            std::io::stderr().write_all(line(record.level(), record.target(), &record.args().to_string()).as_bytes()).ok();
+            std::io::stderr().write_all(line(record.level(), record.target(), &record.args().to_string()).as_bytes()).unwrap_or_default();
         }
     }
 
     fn flush(&self) {
-        std::io::stderr().flush().ok();
+        std::io::stderr().flush().unwrap_or_default();
     }
 }
 

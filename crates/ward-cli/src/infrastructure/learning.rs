@@ -115,7 +115,7 @@ mod tests {
 
     fn root(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-learning-{label}-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -129,7 +129,7 @@ mod tests {
         JsonLearningStore.save(&dir, &ledger).unwrap();
         assert_eq!(JsonLearningStore.load(&dir), Ok(Some(ledger)));
         assert!(fs::read_to_string(dir.join(".ward/learning.json")).unwrap().starts_with("{\"formatVersion\":2,\"records\":{\"ward:a\":{\"key\":\"ward:a\""));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 
     #[test]
@@ -151,6 +151,6 @@ mod tests {
         fs::write(dir.join(".ward/learning.json"), "not json").unwrap();
         assert!(JsonLearningStore.load(&dir).unwrap_err().starts_with("Could not read learning store "));
         assert!(system_instant().ends_with('Z'));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 }

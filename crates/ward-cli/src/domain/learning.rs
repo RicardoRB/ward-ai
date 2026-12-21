@@ -1,7 +1,7 @@
 //! Learning from repeated failures: a rule that failed in `threshold` separate occurrences and is
 //! fixed again prompts the agent once to record how to avoid it.
 
-use crate::domain::calendar::{DAYS_FROM_ERA_START_TO_EPOCH, DAYS_PER_CENTURY, DAYS_PER_COMMON_YEAR, DAYS_PER_ERA, DAYS_PER_FIVE_MONTHS, DAYS_PER_FOUR_YEARS, DAY_FIELD, HOUR_FIELD, LEAP_YEAR_CYCLE, MARCH, MINUTE_FIELD, MONTHS_PER_FIVE_MONTH_GROUP, MONTHS_PER_YEAR, MONTH_FIELD, NANOS_PER_MICRO, NANOS_PER_MILLI, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECOND_FIELD, YEARS_PER_ERA, YEAR_FIELD};
+use crate::domain::calendar::{civil_from_days, DAY_FIELD, HOUR_FIELD, MINUTE_FIELD, MONTH_FIELD, NANOS_PER_MICRO, NANOS_PER_MILLI, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECOND_FIELD, YEAR_FIELD};
 use crate::domain::gate::{CheckReport, GateResult, GateStatus};
 use crate::domain::gate_definitions;
 use std::collections::BTreeMap;
@@ -197,7 +197,7 @@ fn truncate(value: &str) -> String {
 pub fn instant(seconds: u64, nanos: u32) -> String {
     let days = seconds / SECONDS_PER_DAY;
     let rest = seconds % SECONDS_PER_DAY;
-    let (year, month, day) = civil(days);
+    let (year, month, day) = civil_from_days(days);
     let fraction = match nanos {
         0 => String::new(),
         n if n % NANOS_PER_MILLI == 0 => format!(".{:03}", n / NANOS_PER_MILLI),
@@ -205,20 +205,6 @@ pub fn instant(seconds: u64, nanos: u32) -> String {
         n => format!(".{n:09}"),
     };
     format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}{fraction}Z", rest / SECONDS_PER_HOUR, rest % SECONDS_PER_HOUR / SECONDS_PER_MINUTE, rest % SECONDS_PER_MINUTE)
-}
-
-/// The proleptic Gregorian date of a day count since 1970-01-01 (Howard Hinnant's algorithm).
-fn civil(days: u64) -> (u64, u64, u64) {
-    let shifted = days + DAYS_FROM_ERA_START_TO_EPOCH;
-    let era = shifted / DAYS_PER_ERA;
-    let day_of_era = shifted % DAYS_PER_ERA;
-    let year_of_era = (day_of_era - day_of_era / DAYS_PER_FOUR_YEARS + day_of_era / DAYS_PER_CENTURY - day_of_era / (DAYS_PER_ERA - 1)) / DAYS_PER_COMMON_YEAR;
-    let day_of_year = day_of_era - (DAYS_PER_COMMON_YEAR * year_of_era + year_of_era / LEAP_YEAR_CYCLE - year_of_era / 100);
-    let month_index = (MONTHS_PER_FIVE_MONTH_GROUP * day_of_year + 2) / DAYS_PER_FIVE_MONTHS;
-    let day = day_of_year - (DAYS_PER_FIVE_MONTHS * month_index + 2) / MONTHS_PER_FIVE_MONTH_GROUP + 1;
-    let month = if month_index < 10 { month_index + MARCH } else { month_index + MARCH - MONTHS_PER_YEAR };
-    let year = year_of_era + era * YEARS_PER_ERA + u64::from(month <= 2);
-    (year, month, day)
 }
 
 /// Whether `text` has the shape of an instant [`instant`] writes.

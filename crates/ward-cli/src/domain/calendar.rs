@@ -34,3 +34,17 @@ pub const DAY_FIELD: Range<usize> = 8..10;
 pub const HOUR_FIELD: Range<usize> = 11..13;
 pub const MINUTE_FIELD: Range<usize> = 14..16;
 pub const SECOND_FIELD: Range<usize> = 17..19;
+
+/// The proleptic Gregorian date of a day count since 1970-01-01 (Howard Hinnant's algorithm).
+pub fn civil_from_days(days: u64) -> (u64, u64, u64) {
+    let shifted = days + DAYS_FROM_ERA_START_TO_EPOCH;
+    let era = shifted / DAYS_PER_ERA;
+    let day_of_era = shifted % DAYS_PER_ERA;
+    let year_of_era = (day_of_era - day_of_era / DAYS_PER_FOUR_YEARS + day_of_era / DAYS_PER_CENTURY - day_of_era / (DAYS_PER_ERA - 1)) / DAYS_PER_COMMON_YEAR;
+    let day_of_year = day_of_era - (DAYS_PER_COMMON_YEAR * year_of_era + year_of_era / LEAP_YEAR_CYCLE - year_of_era / 100);
+    let month_index = (MONTHS_PER_FIVE_MONTH_GROUP * day_of_year + 2) / DAYS_PER_FIVE_MONTHS;
+    let day = day_of_year - (DAYS_PER_FIVE_MONTHS * month_index + 2) / MONTHS_PER_FIVE_MONTH_GROUP + 1;
+    let month = if month_index < 10 { month_index + MARCH } else { month_index + MARCH - MONTHS_PER_YEAR };
+    let year = year_of_era + era * YEARS_PER_ERA + u64::from(month <= 2);
+    (year, month, day)
+}

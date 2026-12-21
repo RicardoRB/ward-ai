@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn the_update_cache_keeps_the_last_lookup_in_the_user_cache_directory() {
         let home = std::env::temp_dir().join(format!("ward-update-cache-{}", std::process::id()));
-        fs::remove_dir_all(&home).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&home));
         let cache = FileUpdateCheckCache::for_user(None, &home);
         assert_eq!(cache.read(), None);
         let check = CachedCheck { checked_at: 1_765_101_330, latest: "0.13.1".to_owned() };
@@ -294,13 +294,13 @@ mod tests {
         assert_eq!(cache.read().map(|check| check.checked_at), Some(1_765_101_330));
         fs::write(&file, "checkedAt=yesterday\nlatest=0.13.1\n").unwrap();
         assert_eq!(cache.read(), None);
-        fs::remove_dir_all(&home).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&home));
     }
 
     #[test]
     fn reads_the_android_plugin_and_gradle_versions() {
         let root = std::env::temp_dir().join(format!("ward-doctor-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(root.join("app")).unwrap();
         fs::create_dir_all(root.join("gradle/wrapper")).unwrap();
         fs::write(root.join("gradle/wrapper/gradle-wrapper.properties"), "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-bin.zip\n").unwrap();
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!((gradle_wrapper_version(&root), android_plugin_version(&root)), (Some("8.10.2".to_owned()), Some("8.9.1".to_owned())));
         fs::write(root.join("app/build.gradle.kts"), "plugins { id(\"com.android.library\") version \"8.7.0\" }\n").unwrap();
         assert_eq!(android_plugin_version(&root), Some("8.7.0".to_owned()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     struct VersionOutput(i32, &'static str);

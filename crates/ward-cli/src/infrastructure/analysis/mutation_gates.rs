@@ -370,7 +370,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-mutation-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).expect("dir");
         dir
     }
@@ -393,7 +393,7 @@ mod tests {
         assert_eq!((met.status, met.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 66% meets the minimum of 66%.")));
         let low = gate("mutation", 67, 0).execute(&project(&root, BuildTool::Maven));
         assert_eq!(low.status, GateStatus::Failed);
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -405,7 +405,7 @@ mod tests {
         fs::write(root.join("mutants/pkg/a.py.meta"), r#"{"exit_code_by_key":{"a":1,"b":0,"c":null,"d":33,"e":3}}"#).expect("meta");
         let result = gate("mutmut", 50, 0).execute(&project(&root, BuildTool::Uv));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 50% meets the minimum of 50%.")));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     struct Scored;
@@ -428,7 +428,7 @@ mod tests {
         let configuration = crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50, cache: Default::default() };
         let result = factory.create(&configuration, &[])[0].execute(&project(&root, BuildTool::Npm));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 100% meets the minimum of 80%.")));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -443,7 +443,7 @@ mod tests {
         outcomes(&root, &[("p", "a", "CaughtMutant"), ("p", "b", "CaughtMutant"), ("p", "c", "MissedMutant")]);
         let cargo = gate("cargo-mutants", 60, 2).execute(&project(&root, BuildTool::Cargo));
         assert_eq!(cargo.status, GateStatus::Passed);
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     fn outcomes(root: &Path, mutants: &[(&str, &str, &str)]) {
@@ -481,7 +481,7 @@ mod tests {
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Failed, Some("Packages below their minimum: b 50% (minimum 75%).")));
         let met = per_package(&[("a", 75)], 2).execute(&project(&root, BuildTool::Cargo));
         assert_eq!((met.status, met.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 83% meets the minimum of 60%.")));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(result.status, GateStatus::Passed);
         let strict = MutationScoreGate::new(GateConfiguration { minimum: Some(84), ..per_package(&[], 2).check }, Rc::new(Exits(2))).execute(&project(&root, BuildTool::Cargo));
         assert_eq!((strict.status, strict.summary.as_deref()), (GateStatus::Failed, Some("Mutation score 83% is below the minimum of 84%. Surviving mutants: a.rs:9: missed, b.rs:2: missed.")));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -502,7 +502,7 @@ mod tests {
         fs::write(root.join("mutants-equivalent.txt"), "# why each one cannot be told apart\nb.rs:2: missed -- the replaced value is never read\n").expect("list");
         let result = per_package(&[("b", 100)], 2).execute(&project(&root, BuildTool::Cargo));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 91% meets the minimum of 60%.")));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -513,6 +513,6 @@ mod tests {
         let result = per_package(&[], 2).execute(&project(&root, BuildTool::Cargo));
         let expected = "mutants-equivalent.txt: line 1 has no reason after '--'; line 2 names a mutant the run does not have (gone.rs:1: replace x with y).";
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Failed, Some(expected)));
-        fs::remove_dir_all(root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 }
