@@ -67,6 +67,7 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("global-suppress-message-invalid", super::typed::invalid_global_suppression),
     ("explicit-tuple-name", super::typed::explicit_name),
     ("deconstructed-variable-declaration", super::typed::deconstructed),
+    ("cancellation-token-not-last", super::typed::cancellation_token_not_last),
     ("private-field-never-used", super::typed::private_field_never_used),
     ("serialization-attribute-missing", super::typed::serializable_interface_without_attribute),
     ("excessive-class-coupling", super::typed::excessive_coupling),
@@ -81,6 +82,7 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("top-level-statements-preferred", super::idioms::top_level_statements_preferred),
     ("field-could-be-readonly", super::idioms::field_could_be_readonly),
     ("auto-property-preferred", super::idioms::auto_property_preferred),
+    ("flag-parameter-only-selects-branch", super::smells::flag_parameter_only_selects_branch),
 ];
 
 /// The locator of the rule called `name`, or `None` when the module has no such rule.

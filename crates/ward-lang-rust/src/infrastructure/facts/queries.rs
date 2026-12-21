@@ -182,16 +182,33 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
     if entry || kept || !restricted || !is_active(sema, node) {
         return None;
     }
-    let own_range = node.text_range();
+    let used = used_elsewhere(sema, &definition, editioned, node.text_range());
+    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definition, spelled)).then(|| name.syntax().text_range())
+}
+
+/// Whether the analyzer finds a use of the item outside its own text.
+fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, definition: &Definition<'db>, editioned: ra_ap_ide_db::base_db::EditionedFileId, own_range: TextRange) -> bool {
     let mut used = false;
     definition.usages(sema).search(&mut |file, reference| {
-        let own = file == editioned && reference.range.start() >= own_range.start() && reference.range.end() <= own_range.end();
-        if !own {
-            used = true;
-        }
+        used = file != editioned || reference.range.start() < own_range.start() || reference.range.end() > own_range.end();
         used
     });
-    (!used && !hidden.contains(spelled)).then(|| name.syntax().text_range())
+    used
+}
+
+/// Whether a struct literal anywhere names the item as a field shorthand (`Hooks { open }`). The
+/// analyzer reads that name as the field only and reports no use of the function, constant or
+/// static that gives the field its value, so the files that spell the name are read for it.
+fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definition: &Definition<'_>, name: &str) -> bool {
+    hidden.context.surfaces.spelling(name).any(|path| {
+        let Some(editioned) = hidden.context.files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return false };
+        let tree = sema.parse(editioned);
+        tree.syntax().descendants().filter_map(ast::RecordExprField::cast).filter(|field| field.colon_token().is_none()).any(|field| {
+            let Some(ast::Expr::PathExpr(expr)) = field.expr() else { return false };
+            let Some(path) = expr.path().filter(|path| path.qualifier().is_none() && path.segment().and_then(|s| s.name_ref()).is_some_and(|n| n.text() == name)) else { return false };
+            matches!(sema.resolve_path(&path), Some(PathResolution::Def(def)) if Definition::from(def) == *definition)
+        })
+    })
 }
 
 fn restricted(visibility: Option<ast::Visibility>) -> bool {
@@ -241,12 +258,15 @@ fn hidden_in(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId
     names
 }
 
+/// The syntax tree of the file at `path`, unless it is not a file of the project or `visited`
+/// holds it already.
+fn parse_once(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, visited: &mut BTreeSet<String>) -> Option<ast::SourceFile> {
+    let editioned = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file))?;
+    visited.insert(path.to_owned()).then(|| sema.parse(editioned))
+}
+
 fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
-    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
-    if !visited.insert(path.to_owned()) {
-        return;
-    }
-    let tree = sema.parse(editioned);
+    let Some(tree) = parse_once(sema, files, path, visited) else { return };
     for node in tree.syntax().descendants() {
         let call = ast::MacroCall::cast(node.clone());
         let hides = if ast::Attr::can_cast(node.kind()) {
@@ -272,11 +292,7 @@ fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId
 
 /// Every name of the file at `path` and of the files it includes in turn.
 fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
-    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
-    if !visited.insert(path.to_owned()) {
-        return;
-    }
-    let tree = sema.parse(editioned);
+    let Some(tree) = parse_once(sema, files, path, visited) else { return };
     names.extend(idents(tree.syntax()));
     for call in tree.syntax().descendants().filter_map(ast::MacroCall::cast) {
         if let Some(included) = included_path(&call, path) {

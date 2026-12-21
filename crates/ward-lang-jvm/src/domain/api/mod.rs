@@ -7,7 +7,7 @@ mod kotlin;
 mod members;
 mod reader;
 mod scope;
-mod syntax;
+use crate::domain::types::syntax;
 mod types;
 
 pub use jdk::JdkClasses;

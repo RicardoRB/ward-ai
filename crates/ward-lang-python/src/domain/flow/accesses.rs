@@ -15,7 +15,7 @@ const NOTHING: [&str; 3] = ["global_stmt", "nonlocal_stmt", "pass_stmt"];
 type Planned = (String, Span);
 
 fn key(node: &SyntaxNode) -> Planned {
-    (node.kind.clone(), node.span)
+    (node.kind.to_string(), node.span)
 }
 
 /// Classifies the accesses of nodes and remembers where each name was first seen.

@@ -5,6 +5,8 @@ mod blocks_and_numbers;
 mod expression_types;
 mod expressions;
 mod gate;
+mod receivers;
+mod refined;
 mod resolution;
 mod shapes;
 mod slicing;
@@ -12,6 +14,8 @@ mod typed;
 mod uninhabited;
 mod usage;
 
+pub use receivers::{BOOL_ASSERT, CLAMP_BOUNDS, GET_THEN_CHECK, INSTANT_ELAPSED, IO_AMOUNT, PEEKABLE_BINDING};
+pub use refined::{Refine, Verdict, refined};
 pub use batch14::{needless_pass_by_ref_mut, needless_pass_by_value, transmute_undefined_repr};
 pub use expression_types::{
     cast_enum_truncation, cast_lossless, cast_ptr_alignment, cast_slice_different_sizes, cloned_instead_of_copied, drop_non_drop,
@@ -108,7 +112,7 @@ impl RuleCheck for ResolvedCheck {
 }
 
 fn collect_resolved(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, fact: Resolved, found: &mut Vec<Span>) {
-    if kinds.contains(&node.kind) && types.at(&node.span).resolved.contains(&fact) {
+    if kinds.contains(node.kind.as_str()) && types.at(&node.span).resolved.contains(&fact) {
         found.push(node.span);
     }
     node.children.iter().for_each(|child| collect_resolved(child, kinds, types, fact, found));

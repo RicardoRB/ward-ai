@@ -2,11 +2,11 @@
 //! JVM types they compile to, as 0.12.x `KotlinTypes` does.
 use crate::domain::types::jtype::{JType, OBJECT, STRING};
 use crate::domain::types::scope::{Exists, Imports, TypeScope};
-use crate::domain::types::syntax::{child, children, find, text};
+use crate::domain::types::syntax::{child, children, find, segments, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-const PRIMITIVES: [(&str, &str); 9] = [
+pub(crate) const PRIMITIVES: [(&str, &str); 9] = [
     ("Int", "int"),
     ("Long", "long"),
     ("Short", "short"),
@@ -18,7 +18,7 @@ const PRIMITIVES: [(&str, &str); 9] = [
     ("Unit", "void"),
 ];
 
-const CLASSES: [(&str, &str); 19] = [
+pub(crate) const CLASSES: [(&str, &str); 19] = [
     ("String", STRING),
     ("Any", OBJECT),
     ("Number", "java.lang.Number"),
@@ -39,22 +39,6 @@ const CLASSES: [(&str, &str); 19] = [
     ("Exception", "java.lang.Exception"),
     ("RuntimeException", "java.lang.RuntimeException"),
 ];
-
-/// The leaf tokens under `node`, comments left out.
-pub(super) fn tokens(node: &SyntaxNode) -> Vec<String> {
-    if node.kind == "comment" {
-        return Vec::new();
-    }
-    if node.children.is_empty() {
-        return vec![crate::domain::types::syntax::token(node).to_owned()];
-    }
-    node.children.iter().flat_map(tokens).collect()
-}
-
-/// The dotted names of an `identifier` node.
-fn segments(identifier: &SyntaxNode) -> Vec<String> {
-    tokens(identifier).into_iter().filter(|token| token != ".").collect()
-}
 
 /// The imports and package of a Kotlin file; an alias is not read, as in 0.12.x.
 pub(super) fn imports(root: &SyntaxNode) -> Imports {

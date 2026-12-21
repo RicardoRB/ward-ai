@@ -9,7 +9,7 @@ program 2:1-27:1
             Identifier 2:7-2:13
           classTail 2:15-21:1
             '{' 2:15-2:15
-            classElement 3:3-3:19
+            classElement 3:3-3:20
               fieldDefinition 3:3-3:19
                 classElementName 3:3-3:7
                   propertyName 3:3-3:7
@@ -22,30 +22,24 @@ program 2:1-27:1
                     literal 3:19-3:19
                       numericLiteral 3:19-3:19
                         DecimalLiteral 3:19-3:19
-            classElement 3:20-3:20
-              emptyStatement_ 3:20-3:20
-                ';' 3:20-3:20
-            classElement 4:4-4:11
+              ';' 3:20-3:20
+            classElement 4:4-4:20
               fieldDefinition 4:4-4:11
                 classElementName 4:4-4:11
                   propertyName 4:4-4:11
                     identifierName 4:4-4:11
                       identifier 4:4-4:11
                         Identifier 4:4-4:11
-            classElement 4:20-4:20
-              emptyStatement_ 4:20-4:20
-                ';' 4:20-4:20
-            classElement 5:4-5:12
+              ';' 4:20-4:20
+            classElement 5:4-5:21
               fieldDefinition 5:4-5:12
                 classElementName 5:4-5:12
                   propertyName 5:4-5:12
                     identifierName 5:4-5:12
                       identifier 5:4-5:12
                         Identifier 5:4-5:12
-            classElement 5:21-5:21
-              emptyStatement_ 5:21-5:21
-                ';' 5:21-5:21
-            classElement 6:3-6:30
+              ';' 5:21-5:21
+            classElement 6:3-6:31
               identifier 6:3-6:8
                 Identifier 6:3-6:8
               fieldDefinition 6:10-6:30
@@ -60,10 +54,8 @@ program 2:1-27:1
                     literal 6:30-6:30
                       numericLiteral 6:30-6:30
                         DecimalLiteral 6:30-6:30
-            classElement 6:31-6:31
-              emptyStatement_ 6:31-6:31
-                ';' 6:31-6:31
-            classElement 7:3-7:16
+              ';' 6:31-6:31
+            classElement 7:3-7:38
               identifier 7:3-7:8
                 Identifier 7:3-7:8
               fieldDefinition 7:11-7:16
@@ -72,20 +64,16 @@ program 2:1-27:1
                     identifierName 7:11-7:16
                       identifier 7:11-7:16
                         Identifier 7:11-7:16
-            classElement 7:38-7:38
-              emptyStatement_ 7:38-7:38
-                ';' 7:38-7:38
-            classElement 8:3-8:9
+              ';' 7:38-7:38
+            classElement 8:3-8:34
               fieldDefinition 8:3-8:9
                 classElementName 8:3-8:9
                   propertyName 8:3-8:9
                     identifierName 8:3-8:9
                       identifier 8:3-8:9
                         Identifier 8:3-8:9
-            classElement 8:34-8:34
-              emptyStatement_ 8:34-8:34
-                ';' 8:34-8:34
-            classElement 9:3-9:21
+              ';' 8:34-8:34
+            classElement 9:3-9:22
               fieldDefinition 9:3-9:21
                 classElementName 9:3-9:9
                   privateIdentifier 9:3-9:9
@@ -99,9 +87,7 @@ program 2:1-27:1
                     literal 9:21-9:21
                       numericLiteral 9:21-9:21
                         DecimalLiteral 9:21-9:21
-            classElement 9:22-9:22
-              emptyStatement_ 9:22-9:22
-                ';' 9:22-9:22
+              ';' 9:22-9:22
             classElement 10:3-13:3
               methodDefinition 10:3-13:3
                 classElementName 10:3-10:11
@@ -239,7 +225,7 @@ program 2:1-27:1
             Identifier 22:7-22:11
           classTail 22:13-27:1
             '{' 22:13-22:13
-            classElement 23:3-23:12
+            classElement 23:3-23:13
               fieldDefinition 23:3-23:12
                 classElementName 23:3-23:6
                   propertyName 23:3-23:6
@@ -251,9 +237,7 @@ program 2:1-27:1
                   singleExpression 23:10-23:12
                     literal 23:10-23:12
                       StringLiteral 23:10-23:12
-            classElement 23:13-23:13
-              emptyStatement_ 23:13-23:13
-                ';' 23:13-23:13
+              ';' 23:13-23:13
             classElement 24:3-26:3
               methodDefinition 24:3-26:3
                 classElementName 24:3-24:5

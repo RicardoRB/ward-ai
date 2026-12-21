@@ -101,7 +101,9 @@ mod tests {
 
     fn scratch() -> std::path::PathBuf {
         let root = std::env::temp_dir().join(format!("ward-llvm-{}-{:?}", std::process::id(), std::thread::current().id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         assert!(std::fs::create_dir_all(&root).is_ok());
         root
     }
@@ -114,7 +116,7 @@ mod tests {
         let file = |name: &str, covered: u32, count: u32| format!("{{\"filename\":\"{name}\",\"summary\":{{\"lines\":{{\"count\":{count},\"covered\":{covered}}}}}}}");
         export(&root, &[file(&format!("{shown}/Sources/A.swift"), 3, 4), file(&format!("{shown}/Tests/ATests/T.swift"), 5, 5), file(&format!("{shown}/.build/checkouts/X.swift"), 5, 5), file("Sources/B.swift", 1, 2), file(&format!("{shown}/Sources/FooTests/H.swift"), 9, 9)].join(","));
         assert_eq!(read(&root, "log\nexport.json\n"), Ok(LineCoverage { covered: 4, executable: 6 }));
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]
@@ -126,6 +128,6 @@ mod tests {
         assert_eq!(read(&root, "export.json").unwrap_err(), "The llvm-cov export cannot be parsed.");
         export(&root, "");
         assert_eq!(read(&root, "export.json").unwrap_err(), "The llvm-cov export has no executable production lines.");
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 }

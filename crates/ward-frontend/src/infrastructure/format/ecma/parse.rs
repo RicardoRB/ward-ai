@@ -178,7 +178,7 @@ fn gap(text: &SourceText, from: usize, to: usize, collector: &mut Collector) -> 
 fn walk(node: &SyntaxNode, rules: &mut Vec<FormatRule>, leaves: &mut Vec<Leaf>) {
     let Some(text) = node.fields.get(TEXT_FIELD) else {
         rules.push(FormatRule {
-            kind: node.kind.clone(),
+            kind: node.kind.to_string(),
             line: node.span.start_line(),
         });
         for child in &node.children {
@@ -190,7 +190,7 @@ fn walk(node: &SyntaxNode, rules: &mut Vec<FormatRule>, leaves: &mut Vec<Leaf>) 
         return;
     }
     leaves.push(Leaf {
-        kind: node.kind.clone(),
+        kind: node.kind.to_string(),
         text: text.clone(),
         start: node.span.start_offset(),
         end: node.span.end_offset(),

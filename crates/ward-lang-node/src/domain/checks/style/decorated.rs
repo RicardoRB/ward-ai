@@ -165,7 +165,7 @@ fn has_child_of(node: Option<&SyntaxNode>, kinds: &BTreeSet<String>) -> bool {
     node.is_some_and(|node| {
         node.children
             .iter()
-            .any(|child| kinds.contains(&child.kind))
+            .any(|child| kinds.contains(child.kind.as_str()))
     })
 }
 
@@ -275,12 +275,12 @@ impl DecoratedFilters {
             || site
                 .ancestors
                 .iter()
-                .any(|ancestor| condition.inside.contains(&ancestor.kind));
+                .any(|ancestor| condition.inside.contains(ancestor.kind.as_str()));
         let parent = condition.parent.is_empty()
             || site
                 .ancestors
                 .last()
-                .is_some_and(|parent| condition.parent.contains(&parent.kind));
+                .is_some_and(|parent| condition.parent.contains(parent.kind.as_str()));
         let no_child =
             condition.not_child.is_empty() || !has_child_of(Some(site.node), &condition.not_child);
         inside && parent && no_child

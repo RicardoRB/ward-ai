@@ -1,0 +1,13 @@
+# Strict rule for a flag parameter that only picks a branch and that callers pass as a literal (#1319).
+
+[[rules]]
+id = "ward:python/flag-parameter-only-selects-branch"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "flag-parameter-only-selects-branch"
+message = "the parameter '{value}' only chooses a branch and callers pass it as a literal, so one name hides two functions; split the function in two"
+'''

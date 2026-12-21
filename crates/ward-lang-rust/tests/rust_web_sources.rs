@@ -2,18 +2,11 @@
 //! whole in a file that uses axum or actix-web, a text parameter of a rocket route. The specification
 //! is written for the test; the shipped one lives in `resources/taint/rust/sources.toml`.
 
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FlowSiteKind, SourceUnit};
-use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
-use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
-use ward_frontend::infrastructure::rust::RustFrontend;
-use ward_lang_rust::domain::flow::RustControlFlow;
+mod flow_support;
 
-fn graphs(source: &str) -> Vec<ControlFlowGraph> {
-    let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, source).unwrap();
-    let parsed = RustFrontend.parse(&unit);
-    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    RustControlFlow::default().lower(&unit, &parsed.tree).graphs
-}
+use ward_analysis_api::domain::ir::FlowSiteKind;
+use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
+use flow_support::graphs;
 
 fn found(source: &str) -> usize {
     let sources = ["Query", "Path", "HeaderMap", "#body", "#route-parameter"]

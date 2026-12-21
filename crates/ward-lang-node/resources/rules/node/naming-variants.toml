@@ -52,7 +52,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDefinition"]
 parent-shape = [
-  "(classElement (identifier Identifier/^static$/) fieldDefinition)",
+  "(classElement (identifier Identifier/^static$/) fieldDefinition ..)",
 ]
 shape = [
   "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier)))) ..)",
@@ -95,7 +95,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDefinition"]
 not-parent-shape = [
-  "(classElement (identifier Identifier/^static$/) fieldDefinition)",
+  "(classElement (identifier Identifier/^static$/) fieldDefinition ..)",
 ]
 shape = [
   "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier)))) ..)",

@@ -200,12 +200,13 @@ shape = [
 not-shape = [
   "(item .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
   "(associatedItem .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
-  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
   "(^ (referenceType '&' 'mut' ..))",
   "(^ (shorthandSelf .. 'mut' ..))",
   "(^ (functionReturnType '->' (type_ (^ #Result|Future|Self))))",
   "(^ (functionReturnType '->' (type_ (^ 'impl'))))",
 ]
+test-code = "skip"
 every-ancestor-kinds = ["traitImpl"]
 every-ancestor-not-shape = [
   "(traitImpl ..)",
@@ -349,12 +350,12 @@ message = "the text names a format argument in braces, but it is not the format 
 [[rules]]
 id = "ward:rust/unused-peekable"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unused-peekable"
 kinds = ["letStatement"]
 shape = [
   "(& (letStatement 'let' (identifierPattern $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
@@ -367,6 +368,5 @@ not-scope-shape = [
   "(^ (expression 'return' $p))",
   "(^ (statements .. $p))",
 ]
-certainty = "low"
 message = "the iterator is made peekable, but the code never peeks at it; drop the call to peekable"
 '''

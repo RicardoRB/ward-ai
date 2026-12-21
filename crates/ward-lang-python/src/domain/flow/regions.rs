@@ -75,6 +75,9 @@ impl GuardRegions {
     }
 
     fn uses_of(&self, call: &Call, all: &[String]) -> Vec<GuardUse> {
+        if let Some(used) = self.sites.charset_use(call, all) {
+            return vec![used];
+        }
         let positional = validated::positional(all, call);
         let mut uses = Vec::new();
         for position in 0..call.arguments.len() {

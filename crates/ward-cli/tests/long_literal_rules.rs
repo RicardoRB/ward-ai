@@ -146,7 +146,8 @@ fn every_csharp_rule_reads_a_very_long_string_literal_and_a_very_long_raw_litera
     assert!(!rules.is_empty());
     assert!(result.execution_errors().is_empty(), "{:?}", result.execution_errors());
     let findings: Vec<&str> = result.findings().iter().map(|finding| finding.rule_id()).collect();
-    assert!(findings.is_empty(), "{findings:?}");
+    // The raw literal spans 100,000 lines, so the file and the method that hold it are long.
+    assert_eq!(findings, ["ward:csharp/file-length", "ward:csharp/method-length"]);
 }
 
 #[test]

@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_cli::application::init::service::InitService;
 use ward_cli::domain::agent::{FileAction, PlannedFileChange};
 use ward_cli::domain::init::hooks::{HookPlacement, QualityHooks};
@@ -17,28 +16,13 @@ use ward_cli::infrastructure::init::{FileConfigurationStorage, GitQualityHooks, 
 use ward_cli::infrastructure::process::ProcessCommandExecutor;
 use ward_cli::infrastructure::project::FileSystemProjectDiscovery;
 
-/// A temporary directory, removed when dropped.
-struct Directory(PathBuf);
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 impl Directory {
     fn new() -> Directory {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-init-plan-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("create");
-        Directory(fs::canonicalize(dir).expect("temp dir"))
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        Directory::create("ward-init-plan")
     }
 }
 

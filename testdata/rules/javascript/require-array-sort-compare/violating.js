@@ -1,3 +1,7 @@
 const sorted = [10, 9, 1].sort();
 const copy = [3, 2].toSorted();
 const unknown = values.sort();
+const mixed = Array.from(values).sort();
+const wrapped = new Array(count).sort();
+const other = Buffer.from(values).sort();
+const named = new Float32List(4).sort();

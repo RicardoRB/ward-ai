@@ -147,3 +147,95 @@ async def plain(name: Plain):
 @api.get("/annotated/{name}")
 async def annotated_str(name: Annotated[str, "path"]):
     return FileResponse(BASE.joinpath(name))
+
+
+import re
+from flask import abort
+from pathlib import Path
+
+TASKS = Path("/srv/tasks")
+WIDE = re.compile(r"[\w./-]+")
+
+
+def outside_by_bare_prefix(base, name):
+    target = os.path.abspath(os.path.join(base, name))
+    if not target.startswith(base):
+        abort(404)
+    return target
+
+
+@app.route("/tasks/prefix-match")
+def task_by_match():
+    task_id = request.args.get("id")
+    if not re.match(r"[a-z0-9-]{1,64}", task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/dotted")
+def task_with_a_dot_in_the_set():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r"[a-z0-9.-]+", task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/any")
+def task_with_a_wildcard():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r".+", task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/wide")
+def task_with_a_wide_compiled_pattern():
+    task_id = request.args.get("id")
+    if not WIDE.fullmatch(task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/range")
+def task_with_a_range_over_the_separators():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r"[ -~]+", task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/negated")
+def task_with_a_negated_set():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r"[^a-z]+", task_id):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/other")
+def task_checked_through_another_value():
+    task_id = request.args.get("id")
+    label = "tasks"
+    if not re.fullmatch(r"[a-z]+", label):
+        abort(400)
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/no-exit")
+def task_checked_without_leaving():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r"[a-z0-9-]{1,64}", task_id):
+        print("unexpected id")
+    return open(TASKS / task_id)  # <-
+
+
+@app.route("/tasks/bare-prefix")
+def task_by_a_prefix_helper():
+    name = request.args.get("name")
+    return open(outside_by_bare_prefix(TASKS, name))  # <-
+
+
+@app.route("/tasks/unchecked")
+def task_unchecked():
+    task_id = request.args.get("id")
+    return open(TASKS / task_id)  # <-

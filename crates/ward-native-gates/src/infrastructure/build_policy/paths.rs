@@ -98,6 +98,6 @@ mod tests {
         let patterns = ["pkgs/*", "single", "absent", "gone/*"].map(str::to_owned);
         assert_eq!(workspace_members(&root, "", &patterns, "package.json"), ["pkgs/a", "pkgs/b", "single"]);
         assert_eq!(workspace_members(&root, "pkgs", &["a".to_owned()], "package.json"), ["pkgs/a"]);
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 }

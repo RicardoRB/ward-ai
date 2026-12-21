@@ -101,7 +101,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-api-compat-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
         assert!(std::fs::create_dir_all(&dir).is_ok());
         dir
     }
@@ -118,7 +118,7 @@ mod tests {
         let result = gates.create(&check(&[]), &[]).execute(&project);
         assert_eq!(result.status, GateStatus::ExecutionError);
         assert!(result.summary.is_some_and(|text| text.contains("Git repository")));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

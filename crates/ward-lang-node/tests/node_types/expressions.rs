@@ -316,3 +316,16 @@ fn a_name_counts_as_tested_only_under_a_condition_a_ternary_a_logical_or_compari
         assert_eq!(type_of(&project(unit), "pid"), expected, "{unit}");
     }
 }
+
+#[test]
+fn a_number_written_without_a_leading_zero_is_a_number_type() {
+    let unit = "const half = .25;\nlet widened = .75;\nconst held = [widened];\nconst neg = -.5;\nconst sum = half + 1;\nconst exp = .5e3;\nconst limit = 3 <= 2 + .125;\nconst boxed = .5.toFixed(1);\n";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "half"), ".25");
+    assert_eq!(type_of(&p, "[widened]"), "number[]");
+    assert_eq!(type_of(&p, "-.5"), "-.5");
+    assert_eq!(type_of(&p, "half + 1"), NUMBER);
+    assert_eq!(type_of(&p, ".5e3"), ".5e3");
+    assert_eq!(type_of(&p, "2 + .125"), NUMBER);
+    assert_eq!(type_of(&p, ".5.toFixed(1)"), "string");
+}

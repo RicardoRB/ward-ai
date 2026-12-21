@@ -3,7 +3,7 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex, shapes};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    CognitiveComplexityCheck, CountCheck, CountPlace, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
@@ -194,14 +194,23 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     regex(body, key)?.ok_or_else(|| body.required(key).err().unwrap_or(BodyError::WrongType))
 }
 
+fn count_place(body: &RuleBody) -> Result<CountPlace, BodyError> {
+    match body.string_or("report-at", "node")?.as_str() {
+        "node" => Ok(CountPlace::Node),
+        "first-excess" => Ok(CountPlace::FirstExcess),
+        _ => Err(BodyError::Invalid("report-at must be node or first-excess".to_owned())),
+    }
+}
+
 fn count(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(CountCheck::new(
+    let check = CountCheck::new(
         filter(body, table.clone())?,
         body.strings("counted")?,
         body.optional_strings("skip")?,
         body.integer("max")?,
         body.required("message")?,
-    )))
+    );
+    Ok(unit(check.placed(count_place(body)?)))
 }
 
 fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

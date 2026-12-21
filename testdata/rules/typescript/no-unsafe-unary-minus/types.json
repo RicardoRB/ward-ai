@@ -22,5 +22,45 @@
       "name": "any",
       "primitive": false
     }
+  },
+  "36:12-36:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5",
+      "primitive": false
+    }
+  },
+  "36:22-36:25": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".045",
+      "primitive": false
+    }
+  },
+  "37:12-37:15": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5e3",
+      "primitive": false
+    }
+  },
+  "4:14-4:17": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
+    }
+  },
+  "4:22-4:23": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": ".5",
+      "primitive": false
+    }
   }
 }

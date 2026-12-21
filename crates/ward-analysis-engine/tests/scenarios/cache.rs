@@ -22,15 +22,15 @@ fn the_second_run_reads_the_cache_parses_nothing_and_gives_the_same_result() {
     let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let supports = [support(Python, &frontend)];
-    let first = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let first = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((first.analyzed, first.cached), (2, 0));
     assert_eq!(frontend.parses(), 2);
-    let second = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let second = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((second.analyzed, second.cached), (0, 2));
     assert_eq!(frontend.parses(), 2, "a cached run analyses nothing");
     assert_eq!(second.result, first.result);
     assert_eq!(first.result.findings().len(), 2);
-    assert_eq!(cache.len(), 2);
+    assert_eq!(cache.len(), 3, "an outcome for each unit and the entry that lists their keys");
 }
 
 #[test]
@@ -40,11 +40,10 @@ fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
     let supports = [support(Python, &frontend)];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let units = [unit("a.py", Python, "x")];
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0"));
     let edited = [unit("a.py", Python, "x ")];
     assert_eq!(
-        engine()
-            .run_cached(&edited, &supports, &rules, &cache, "0.13.0")
+        super::common::run_cached(&engine(), &edited, &supports, &rules, &cache, "0.13.0")
             .analyzed,
         1
     );
@@ -55,14 +54,12 @@ fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
         "text = \"y\"\n",
     )];
     assert_eq!(
-        engine()
-            .run_cached(&units, &supports, &other, &cache, "0.13.0")
+        super::common::run_cached(&engine(), &units, &supports, &other, &cache, "0.13.0")
             .analyzed,
         1
     );
     assert_eq!(
-        engine()
-            .run_cached(&units, &supports, &rules, &cache, "0.13.1")
+        super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.1")
             .analyzed,
         1
     );
@@ -89,9 +86,9 @@ fn a_corrupt_entry_is_analysed_again() {
     let supports = [support(Python, &frontend)];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let units = [unit("a.py", Python, "x")];
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0"));
     cache.corrupt_all();
-    let again = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let again = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((again.analyzed, again.cached), (1, 0));
     assert_eq!(again.result.findings().len(), 1);
 }
@@ -126,10 +123,10 @@ fn the_shared_fact_work_starts_on_a_cache_miss_and_never_on_a_fully_cached_run()
     let rules = [ward_analysis_engine::domain::rule::RuleDefinition::new("ward:python/names", [Python], RuleCapability::Types, ward_analysis_api::domain::ir::AnalysisSeverity::Error, body).expect("rule")];
     let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
     let count = || facts.0.load(std::sync::atomic::Ordering::SeqCst);
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0"));
     assert_eq!(count(), 1, "the first run misses, so the facts prefetch before the rules ask");
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0"));
     assert_eq!(count(), 1, "a fully cached run loads nothing");
-    drop(engine().run_cached(&[unit("a.py", Python, "x "), unit("b.py", Python, "x")], &supports, &rules, &cache, "0"));
+    drop(super::common::run_cached(&engine(), &[unit("a.py", Python, "x "), unit("b.py", Python, "x")], &supports, &rules, &cache, "0"));
     assert_eq!(count(), 2, "one edited file misses and starts the facts");
 }

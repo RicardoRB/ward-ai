@@ -84,7 +84,7 @@ impl Condition {
                 .ancestors
                 .iter()
                 .rev()
-                .find(|a| self.ancestor_kinds.contains(&a.kind))
+                .find(|a| self.ancestor_kinds.contains(a.kind.as_str()))
                 .is_none_or(|a| !found(self.not_ancestor_text.as_ref(), &text(a)))
     }
 }

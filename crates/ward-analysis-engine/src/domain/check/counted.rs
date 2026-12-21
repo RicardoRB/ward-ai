@@ -21,9 +21,9 @@ impl CountedKinds {
     #[must_use]
     pub fn counts(&self, parent: &SyntaxNode, child: &SyntaxNode) -> bool {
         let has = |kind: &String| parent.children.iter().any(|c| &c.kind == kind);
-        self.kinds.contains(&child.kind)
-            && self.requires_sibling.get(&child.kind).is_none_or(has)
-            && !self.cancelled_by.get(&child.kind).is_some_and(has)
-            && !self.except_first_child.get(&child.kind).is_some_and(|first| child.children.first().is_some_and(|c| &c.kind == first))
+        self.kinds.contains(child.kind.as_str())
+            && self.requires_sibling.get(child.kind.as_str()).is_none_or(has)
+            && !self.cancelled_by.get(child.kind.as_str()).is_some_and(has)
+            && !self.except_first_child.get(child.kind.as_str()).is_some_and(|first| child.children.first().is_some_and(|c| c.kind.as_str() == first))
     }
 }

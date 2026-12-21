@@ -6,7 +6,7 @@
 //! not know are not decided.
 
 use super::serialized::has_attribute;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::{child, children, descendants_of, text};
 use super::library::{call_parts, core, string_literal, type_of};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
@@ -195,19 +195,6 @@ fn non_constant_arguments(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
 
 fn parameter_name(parameter: &SyntaxNode) -> Option<String> {
     child(parameter, "identifier").map(text)
-}
-
-fn descendants_of<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
-    let mut found = Vec::new();
-    collect(node, kind, &mut found);
-    found
-}
-
-fn collect<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) {
-    if node.kind == kind {
-        found.push(node);
-    }
-    node.children.iter().for_each(|c| collect(c, kind, found));
 }
 
 fn calls<'a>(node: &'a SyntaxNode, visit: &mut impl FnMut(&'a SyntaxNode, Vec<&'a SyntaxNode>)) {

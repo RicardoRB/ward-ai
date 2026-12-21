@@ -17,22 +17,26 @@
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
 
+#[path = "support/node_sources.rs"]
+mod node_sources;
+
 use precision::{Place, changed, found_places, label_problems, limit, read_corpus, rule_line};
 #[path = "../../ward-analysis-engine/tests/support/report_rows.rs"]
 mod report_rows;
+#[path = "../../ward-analysis-engine/tests/support/report_compare.rs"]
+mod report_compare;
+use report_compare::{committed_rows, differing_rows};
 use report_rows::rule_rows;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
-use ward_analysis_engine::domain::check::is_generated_source;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty};
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RulePreset, is_wanted};
-use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
-use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
+use ward_cli::application::analysis::DependencyAdapters;
+use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
 
-const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 const SECURITY: &str = "security";
 const SYNTAX: &str = "syntax";
 const BENCHMARK: &str = "testdata/benchmark";
@@ -66,53 +70,6 @@ fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn walk(folder: &Path, files: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(&path, files),
-            Ok(kind) if kind.is_file() => files.push(path),
-            _ => {}
-        }
-    }
-}
-
-fn language(name: &str) -> Option<AnalysisLanguage> {
-    match name.rsplit('.').next()? {
-        "ts" | "tsx" | "mts" | "cts" => Some(AnalysisLanguage::TypeScript),
-        "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
-        _ => None,
-    }
-}
-
-/// The sources of the corpus language below `root`, with root-relative paths, in path order.
-fn units(root: &Path, wanted: AnalysisLanguage) -> Vec<SourceUnit> {
-    let mut files = Vec::new();
-    walk(root, &mut files);
-    files.sort();
-    files
-        .iter()
-        .filter_map(|path| {
-            let relative = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
-            let name = path.file_name()?.to_string_lossy().into_owned();
-            let folders: Vec<&str> = relative.split('/').collect();
-            let skipped = relative.contains("node_modules")
-                || name.ends_with(".d.ts")
-                || [".min.js", ".min.mjs", ".min.cjs"].iter().any(|end| name.ends_with(end))
-                || folders[..folders.len() - 1].iter().any(|folder| SKIPPED_FOLDERS.contains(folder));
-            let language = language(&name).filter(|found| !skipped && *found == wanted)?;
-            let text = fs::read_to_string(path).ok()?;
-            if is_generated_source(&relative, &text) {
-                return None;
-            }
-            SourceUnit::new(&relative, language, &text).ok()
-        })
-        .collect()
-}
-
 /// The rules of the corpus language in the strict preset, and its security rules, in id order.
 fn selected(corpus: &Corpus) -> Vec<RuleDefinition> {
     let only: Vec<String> = std::env::var("WARD_CORPUS_RULE").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default();
@@ -137,16 +94,10 @@ struct Run {
 }
 
 fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Run {
-    let units = units(root, corpus.language);
+    let units = node_sources::units(root, &|found| found == corpus.language);
     let toolkit = bundled_toolkit();
     let dependencies = NodeDependencyAdapters.for_project(root, &units);
-    // The gate gives each frontend the native type facts of the project; without them every typed rule is unknown.
-    let typed = NodeTypeFactsAdapters.for_project(root);
-    let frontends: Vec<_> = toolkit
-        .frontends
-        .iter()
-        .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
-        .collect();
+    let frontends = node_sources::typed_frontends(&toolkit.frontends, root);
     // The gate gives each frontend the manifests of the project too, as the runtime globals a config declares.
     let files = manifests(root);
     let texts: BTreeMap<String, String> = files.paths().filter_map(|path| files.text(path).map(|text| (path.to_owned(), text.to_owned()))).collect();
@@ -156,7 +107,7 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
     // The project stage of the gate also reads the JavaScript files of a TypeScript project.
     let mut project_units = units.clone();
     if corpus.language == AnalysisLanguage::TypeScript {
-        project_units.extend(self::units(root, AnalysisLanguage::JavaScript));
+        project_units.extend(node_sources::units(root, &|found| found == AnalysisLanguage::JavaScript));
     }
     let project = toolkit.engine.run_project_with_files(&project_units, &frontends, rules, &files);
     let prefix = |(rule, place): Place| (rule, format!("{name}/{place}"));
@@ -200,7 +151,7 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
 fn manifests(root: &Path) -> ProjectFiles {
     let names = ward_lang_node::infrastructure::support::node_manifests();
     let mut files = Vec::new();
-    walk(root, &mut files);
+    node_sources::walk(root, &mut files);
     let mut texts = BTreeMap::new();
     let mut existing = BTreeSet::new();
     for path in &files {
@@ -252,7 +203,7 @@ fn corpus_gives_the_committed_report(corpus: &Corpus) {
     // A run limited by `WARD_CORPUS_CHANGED` compares only the rows of its rules.
     let partial = changed().is_some();
     let report = if partial { rule_rows(report) } else { report };
-    let committed: Vec<String> = benchmark(&format!("{}-report.txt", corpus.prefix)).lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
+    let committed = committed_rows(&benchmark(&format!("{}-report.txt", corpus.prefix)));
     fs::write(repository().join(format!("target/{}-report.txt", corpus.prefix)), report.join("\n") + "\n").expect("write the report");
     // a security row is `security | <rule> | ...`: the rule names it, the first field is the same for all
     let key = |line: &str| {
@@ -260,13 +211,7 @@ fn corpus_gives_the_committed_report(corpus: &Corpus) {
         let first = fields.next().unwrap_or_default();
         if first == "security" { format!("{first} | {}", fields.next().unwrap_or_default()) } else { first.to_owned() }
     };
-    let theirs: BTreeMap<String, &String> = committed.iter().map(|line| (key(line), line)).collect();
-    let differing: Vec<String> = report
-        .iter()
-        .filter(|ours| theirs.get(&key(ours)).is_none_or(|committed| committed != ours))
-        .map(|ours| format!("ours {ours} | committed {}", theirs.get(&key(ours)).map_or("-", |line| line.as_str())))
-        .collect();
-    differing.iter().for_each(|line| eprintln!("  differs: {line}"));
+    let differing = differing_rows(&report, &committed, key);
     let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |_| true);
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");

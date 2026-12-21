@@ -12,3 +12,14 @@ def login():
     logger.info("login attempt by " + user)
     logging.warning("failed login %s", user)
     return "ok"
+
+
+@app.route("/signin")
+def signin():
+    user = request.args.get("user")
+    logger.info(f"login failed for {user}")  # <-
+    logger.info(f"login failed for {user!s}")  # <-
+    logger.info("login failed for %s and %r", user, "constant")  # <-
+    logger.info("seen %r from %s", "constant", user)  # <-
+    logger.info("login failed for %(who)s", {"who": user})  # <-
+    return "ok"

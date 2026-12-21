@@ -8,10 +8,10 @@ mod classfile;
 mod facts;
 mod hierarchy;
 mod infer;
-mod jtype;
-mod kotlin;
+pub(crate) mod jtype;
+pub(crate) mod kotlin;
 mod literals;
-mod members;
+pub(crate) mod members;
 mod model;
 mod modifiers;
 mod overload;
@@ -19,7 +19,7 @@ mod refs;
 mod scope;
 mod signature;
 mod source;
-mod syntax;
+pub(crate) mod syntax;
 mod typer;
 mod written;
 
@@ -170,21 +170,29 @@ fn source_rank(path: &str, name: &str) -> SourceRank {
     (true, path.to_owned(), 0)
 }
 
+/// The tree of `unit` when facts are asked for some spans and kinds of it.
+fn asked_tree<'a>(trees: &'a BTreeMap<String, SyntaxNode>, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Option<&'a SyntaxNode> {
+    if spans.is_empty() || kinds.is_empty() {
+        return None;
+    }
+    trees.get(unit.path())
+}
+
+/// The trees of the project's units written in `language`, parsed by `frontend`.
+fn parsed_trees(project: &ProjectContext, language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>) -> BTreeMap<String, SyntaxNode> {
+    project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
+}
+
 impl TypeFacts for JavaTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let Some(tree) = project.trees.get(unit.path()) else { return Arc::new(UnitTypeFacts::default()) };
-        if spans.is_empty() || kinds.is_empty() {
-            return Arc::new(UnitTypeFacts::default());
-        }
+        let Some(tree) = asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
         let typer = self.typed(project, unit, tree);
         Arc::new(FactTable { typer: &typer, class_declaration_types: true, members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| -> BTreeMap<String, SyntaxNode> {
-            project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
-        };
+        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| parsed_trees(project, language, frontend);
         let kotlin_trees = parsed(AnalysisLanguage::Kotlin, &self.kotlin);
         Some(Arc::new(self.of(parsed(AnalysisLanguage::Java, &project.frontend), &kotlin_trees)))
     }

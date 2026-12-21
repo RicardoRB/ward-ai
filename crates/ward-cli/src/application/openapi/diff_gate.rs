@@ -108,7 +108,7 @@ impl OpenApiDiffGate {
             column: u32::try_from(anchor.start_column()).ok(),
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }

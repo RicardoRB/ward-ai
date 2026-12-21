@@ -13,7 +13,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-template-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-template-injection.toml"]
 message = "untrusted data from {source} is the template that {sink} compiles, so the sender runs what the template language can reach; render only templates the program ships and pass the data as context"
 '''
 

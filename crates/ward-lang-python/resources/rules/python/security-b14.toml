@@ -17,6 +17,7 @@ shape = [
 not-shape = [
   "(^ (argument #secure '=' (! 'False')))",
   "(^ (argument '**' _))",
+  "(^ (argument #expires|max_age '=' NUMBER/^0+$/))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug|starlette|fastapi)) (import_from 'from' (| #flask|django|werkzeug|starlette|fastapi (dotted_name #flask|django|werkzeug|starlette|fastapi '.' ..)) 'import' ..))))",
@@ -40,6 +41,7 @@ shape = [
 not-shape = [
   "(^ (argument #httponly '=' (! 'False')))",
   "(^ (argument '**' _))",
+  "(^ (argument #expires|max_age '=' NUMBER/^0+$/))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug|starlette|fastapi)) (import_from 'from' (| #flask|django|werkzeug|starlette|fastapi (dotted_name #flask|django|werkzeug|starlette|fastapi '.' ..)) 'import' ..))))",

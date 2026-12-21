@@ -6,6 +6,7 @@
 //! renamed, so a reader never sees a partial one. A read sets the entry's modification time, and the
 //! end of a run removes the least recently used entries beyond `[cache] max-size-mib`.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::application::analysis::AnalysisCaches;
 use crate::domain::config::CacheSettings;
 use std::fs;
@@ -95,7 +96,7 @@ impl AnalysisCache for FileAnalysisCache {
         let path = self.entry(key);
         // Opened for writing too, so the hit can set the modification time the pruning orders by.
         if let Ok(mut file) = fs::OpenOptions::new().read(true).write(true).open(&path) {
-            let _ = file.set_modified(SystemTime::now());
+            best_effort("cache-touch-failed", file.set_modified(SystemTime::now()));
             let mut text = String::new();
             return file.read_to_string(&mut text).ok().map(|_| text);
         }
@@ -112,7 +113,7 @@ impl AnalysisCache for FileAnalysisCache {
             let temporary = self.directory.join(format!("{key}{TEMPORARY}-{}-{number}", std::process::id()));
             fs::write(&temporary, value)?;
             fs::rename(&temporary, self.entry(key)).inspect_err(|_| {
-                let _ = fs::remove_file(&temporary);
+                best_effort("cache-temporary-removal-failed", fs::remove_file(&temporary));
             })
         });
         if stored.is_err() {
@@ -139,12 +140,12 @@ mod tests {
         cache.write("k", "{\"a\":1}");
         assert_eq!(cache.read("k").as_deref(), Some("{\"a\":1}"));
         assert!(root.join(".ward/cache/analysis/k.json").is_file());
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 
     fn scratch(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ward-cache-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
         fs::create_dir_all(&root).expect("create");
         root
     }
@@ -160,8 +161,8 @@ mod tests {
         let absolute = scratch("absolute-target");
         FileAnalysisCaches::new(Some(absolute.to_string_lossy().into_owned())).open(&root, &file).write("c", "3");
         assert!(absolute.join("analysis/c.json").is_file());
-        let _ = fs::remove_dir_all(&root);
-        let _ = fs::remove_dir_all(&absolute);
+        fs::remove_dir_all(&root).ok();
+        fs::remove_dir_all(&absolute).ok();
     }
 
     #[test]
@@ -170,8 +171,8 @@ mod tests {
         let settings = CacheSettings { base: repository.clone(), directory: Some("shared".to_owned()), ..CacheSettings::default() };
         FileAnalysisCaches::default().open(&member, &settings).write("k", "v");
         assert!(repository.join("shared/analysis/k.json").is_file() && !member.join(".ward").exists());
-        let _ = fs::remove_dir_all(&repository);
-        let _ = fs::remove_dir_all(&member);
+        fs::remove_dir_all(&repository).ok();
+        fs::remove_dir_all(&member).ok();
     }
 
     #[test]
@@ -181,7 +182,7 @@ mod tests {
         caches.open(&first, &CacheSettings::default()).write("k", "from the first");
         assert_eq!(caches.open(&second, &CacheSettings::default()).read("k").as_deref(), Some("from the first"));
         for root in [first, second, shared] {
-            let _ = fs::remove_dir_all(root);
+            fs::remove_dir_all(root).ok();
         }
     }
 
@@ -199,7 +200,7 @@ mod tests {
         assert_eq!(cache.read("same").as_deref(), Some(value.as_str()));
         let leftovers = fs::read_dir(root.join(".ward/cache/analysis")).expect("list").filter_map(Result::ok).filter(|entry| entry.file_name().to_string_lossy().contains(TEMPORARY)).count();
         assert_eq!(leftovers, 0);
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -216,6 +217,6 @@ mod tests {
         cache.finish();
         assert!(cache.contains("old"), "the entry read last stays");
         assert!(!cache.contains("middle") && !cache.contains("new"), "the least recently used entries go until the rest fits");
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).ok();
     }
 }

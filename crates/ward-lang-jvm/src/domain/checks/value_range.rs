@@ -191,7 +191,7 @@ impl Walker {
         if self.tracked.contains(&left) && literal(&right) {
             return Some(Comparison {
                 variable: left,
-                op: op.kind.clone(),
+                op: op.kind.to_string(),
                 constant: right.parse().ok()?,
             });
         }

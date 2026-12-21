@@ -1,11 +1,9 @@
 //! The knip checks over imports written through the `paths` and `baseUrl` aliases of a tsconfig.
 
-use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
+mod project_support;
+
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_analysis_engine::domain::rule::ProjectMatch;
 use ward_lang_node::domain::checks::project::unlisted::UnlistedImportCheck;
 use ward_lang_node::domain::checks::project::unresolved::UnresolvedImportCheck;
 use ward_lang_node::domain::checks::project::unused_files::UnusedFileCheck;
@@ -19,26 +17,12 @@ const LIB: &str = "src/lib/b.ts";
 const EXPORT_B: &str = "export const b = 1;";
 const LEFT_PAD: &str = "left-pad";
 
-fn trees(sources: &[(&str, &str)]) -> BTreeMap<String, SyntaxNode> {
-    sources
-        .iter()
-        .map(|(path, text)| {
-            let unit = SourceUnit::new(*path, AnalysisLanguage::TypeScript, *text).expect("unit");
-            ((*path).to_owned(), TypeScriptFrontend.parse(&unit).tree)
-        })
-        .collect()
-}
-
-fn files(manifests: &[(&str, &str)]) -> ProjectFiles {
-    ProjectFiles::new(manifests.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect())
-}
-
 fn run(
     check: &dyn ProjectCheck,
     sources: &[(&str, &str)],
     manifests: &[(&str, &str)],
 ) -> Vec<ProjectMatch> {
-    check.project_with_files(&trees(sources), &files(manifests))
+    check.project_with_files(&project_support::trees(sources), &project_support::files(manifests))
 }
 
 fn unlisted(sources: &[(&str, &str)], manifests: &[(&str, &str)]) -> Vec<String> {

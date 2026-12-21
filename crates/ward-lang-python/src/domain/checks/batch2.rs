@@ -70,7 +70,7 @@ pub fn confusing_with(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     found
 }
 
-/// The same import statement twice at module level.
+/// The same import statement twice at module level, or `import package` after `import package.sub`.
 #[must_use]
 pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     const WRAPPERS: [&str; 7] = [
@@ -83,17 +83,42 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         "import_stmt",
     ];
     let mut seen = HashSet::new();
+    let mut bound_by_submodule = HashSet::new();
     let mut found = Vec::new();
     for visit in of_kinds(root, &["import_name", "import_from"]) {
         let top = visit
             .ancestors
             .iter()
             .all(|a| WRAPPERS.contains(&a.kind.as_str()));
-        if top && !seen.insert(text(visit.node)) {
-            found.push(Hit::at(visit.node.span));
+        if !top {
+            continue;
+        }
+        let statement = text(visit.node);
+        let repeated = !seen.insert(statement.clone());
+        // `import pkg.sub` already binds `pkg`, so a later `import pkg` adds nothing.
+        let package = plain_import(&statement);
+        let implied = package.is_some_and(|name| bound_by_submodule.contains(name));
+        if let Some(name) = submodule_import(&statement) {
+            bound_by_submodule.insert(name.to_owned());
+        }
+        if repeated || implied {
+            found.push(Hit::with(visit.node.span, statement));
         }
     }
     found
+}
+
+/// The module of `import module`, a single name with no alias.
+fn plain_import(statement: &str) -> Option<&str> {
+    let name = statement.strip_prefix("import")?.trim();
+    (!name.is_empty() && !name.contains([',', ' ', '.', '('])).then_some(name)
+}
+
+/// The package that `import package.sub` binds, a dotted name with no alias.
+fn submodule_import(statement: &str) -> Option<&str> {
+    let name = statement.strip_prefix("import")?.trim();
+    let (package, _) = name.split_once('.')?;
+    (!name.contains([',', ' ', '(']) && !package.is_empty()).then_some(package)
 }
 
 static METHOD_NAME: Pattern = Pattern::new(|| java_pattern("^def(\\w+)"));

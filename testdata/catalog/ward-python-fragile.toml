@@ -1,0 +1,10 @@
+# Rule catalog rows of the strict Python rules for fragile code (#1319): a `compare_digest` argument that may be a `str`, a hexadecimal width padded with spaces and a flag parameter that picks a branch. No other tool has a counterpart.
+
+[[rule]]
+name = "compare-digest-argument-not-bytes"
+
+[[rule]]
+name = "flag-parameter-only-selects-branch"
+
+[[rule]]
+name = "hex-format-width-without-zero-flag"

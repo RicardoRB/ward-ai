@@ -202,7 +202,10 @@ fn one(
     let expected = match reference {
         Some(jar) => {
             let counts = counts(&jar.check_json(scratch.path(), &args)?)?;
-            let _ = fs::remove_dir_all(scratch.path().join(".ward"));
+            let cache = scratch.path().join(".ward");
+            if cache.exists() {
+                fs::remove_dir_all(&cache).map_err(|e| e.to_string())?;
+            }
             counts
         }
         None => report.counts,

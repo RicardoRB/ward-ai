@@ -188,3 +188,75 @@ async def through_module(color: passing_peer.Color):
 @api.get("/annotated/{item_id}")
 async def annotated(item_id: Annotated[UUID, PathParam(title="id")]):
     return FileResponse(BASE.joinpath(str(item_id)))
+
+
+import re
+from flask import abort
+
+TASKS = Path("/srv/tasks")
+SLUG = re.compile(r"[a-z0-9_-]{1,64}")
+
+
+def inside_by_relative_to(base, name):
+    target = (base / name).resolve()
+    try:
+        target.relative_to(base)
+    except ValueError:
+        raise
+    return target
+
+
+def inside_by_parents(base, name):
+    target = (base / name).resolve()
+    if base not in target.parents:
+        raise ValueError("outside")
+    return target
+
+
+def inside_by_prefix(base, name):
+    target = os.path.realpath(os.path.join(base, name))
+    if not target.startswith(str(base) + os.sep):
+        raise ValueError("outside")
+    return target
+
+
+@app.route("/tasks/<task_id>")
+def task_by_full_match():
+    task_id = request.args.get("id")
+    if not re.fullmatch(r"[a-z0-9-]{1,64}", task_id):
+        abort(400)
+    return open(TASKS / task_id)
+
+
+@app.route("/tasks/compiled")
+def task_by_compiled_pattern():
+    task_id = request.args.get("id")
+    if not SLUG.fullmatch(task_id):
+        abort(400)
+    return open(TASKS / task_id)
+
+
+@app.route("/tasks/digits")
+def task_by_digits():
+    task_id = request.args.get("id")
+    if re.fullmatch(r"\d+", task_id):
+        return open(TASKS / task_id)
+    return "missing", 404
+
+
+@app.route("/tasks/joined/<name>")
+def task_by_helper():
+    name = request.args.get("name")
+    return open(inside_by_relative_to(TASKS, name))
+
+
+@app.route("/tasks/parents")
+def task_by_parents_helper():
+    name = request.args.get("name")
+    return open(inside_by_parents(TASKS, name))
+
+
+@app.route("/tasks/prefix")
+def task_by_prefix_helper():
+    name = request.args.get("name")
+    return open(inside_by_prefix(TASKS, name))

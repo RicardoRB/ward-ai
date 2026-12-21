@@ -25,8 +25,8 @@ pub struct Limits {
 fn tally(node: &SyntaxNode, depth: usize, limits: &Limits, counts: &mut BTreeMap<String, usize>) {
     for child in &node.children {
         let level = depth + 1;
-        if level >= limits.minimum_depth && level <= limits.maximum_depth && limits.limited.contains(&child.kind) {
-            *counts.entry(child.kind.clone()).or_default() += 1;
+        if level >= limits.minimum_depth && level <= limits.maximum_depth && limits.limited.iter().any(|kind| child.kind == *kind) {
+            *counts.entry(child.kind.to_string()).or_default() += 1;
         }
         if level < limits.maximum_depth {
             tally(child, level, limits, counts);
@@ -52,7 +52,7 @@ fn check(node: &SyntaxNode, limits: &Limits, hits: &mut Vec<Hit>) {
 }
 
 fn walk(node: &SyntaxNode, limits: &Limits, hits: &mut Vec<Hit>) {
-    if limits.parents.contains(&node.kind) {
+    if limits.parents.iter().any(|kind| node.kind == *kind) {
         check(node, limits, hits);
     }
     for child in &node.children {

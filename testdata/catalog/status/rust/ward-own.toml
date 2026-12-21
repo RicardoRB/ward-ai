@@ -1,4 +1,5 @@
 # Status of the ward-own rows in rust: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+boolean-flag-parameter = "implemented"
 command-injection = "implemented"
 sql-injection = "implemented"

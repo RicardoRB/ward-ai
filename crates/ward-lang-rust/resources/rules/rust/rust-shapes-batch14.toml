@@ -221,9 +221,10 @@ shape = [
 ]
 not-shape = [
   "(item .. (visItem (visibility ..) ..))",
-  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|cfg ..) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #no_mangle|cfg ..) ']') ..)",
   "(item .. (visItem (function_ _ 'fn' #main '(' ..)))",
 ]
+test-code = "skip"
 previous-of = "item"
 not-previous-shape = [
   "comment/^\\/\\/\\/(?:[^\\/]|$)/",

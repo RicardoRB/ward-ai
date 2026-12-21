@@ -41,7 +41,7 @@ fn member(wrapper: &SyntaxNode) -> Option<Member> {
         _ => 5,
     };
     Some(Member {
-        kind: core.kind.clone(),
+        kind: core.kind.to_string(),
         access,
         is_static: has("static"),
         is_readonly: has("readonly"),

@@ -5,3 +5,14 @@
 [1].map(async function (x) { await f(x); });
 [1].map(async (x) => { if (x) { return x; } });
 Promise.all([1].map(async (x) => { await Promise.resolve(x); }));
+xs.flatMap((x) => { try { return [x]; } finally { done(); } });
+xs.map((x) => { try { return a(x); } catch { return b; } });
+xs.map((x) => { try { return a(x); } catch (e) { throw e; } finally { done(); } });
+xs.map((x) => { try { risky(); } finally { done(); } return x; });
+xs.map((x) => { try { try { return a(x); } finally { one(); } } finally { two(); } });
+xs.map((x) => { try { risky(); } finally { return x; } });
+xs.map((x) => { try { return a(x); } catch (e) { log(e); } finally { return x; } });
+xs.map((x) => { try { return a(x); } catch (e) { return b; } finally { done(); } });
+xs.map((x) => { try { return a(x); } finally { done(); } });
+xs.map((x) => { switch (x) { case 1: try { return 1; } finally { done(); } default: return 2; } });
+xs.map((x) => { try { if (x) { return 1; } else { return 2; } } finally { done(); } });

@@ -160,3 +160,29 @@ fn jsx_character_references_stay_one_reference_beside_bare_ampersands() {
         rejected(name, "export const A = () => <div className=\"x&w=2&fit=crop\" ;\n");
     }
 }
+
+#[test]
+fn the_semicolon_after_a_class_field_ends_the_field_and_is_no_empty_statement() {
+    let text = "class Pointer { mouse = { click: () => {} }; x = 1; static y = () => {}; m() {} ; }\n";
+    assert_eq!(nodes("a.js", text, "emptyStatement_").len(), 1, "only the `;` after the method is empty");
+    let elements = nodes("a.js", text, "classElement");
+    let fields: Vec<&SyntaxNode> = elements.iter().filter(|e| e.children.iter().any(|c| c.kind == "fieldDefinition")).collect();
+    assert_eq!(fields.len(), 3);
+    assert!(fields.iter().all(|e| e.children.last().is_some_and(|c| c.kind == "';'")), "the `;` closes each field");
+    let doubled = "class A { x = 1;; }\n";
+    assert_eq!(nodes("a.js", doubled, "emptyStatement_").len(), 1, "a second `;` stays empty");
+}
+
+#[test]
+fn a_leading_dot_number_is_one_decimal_literal() {
+    for (text, literal) in [("const a = .5;\n", ".5"), ("const a = -.045;\n", ".045"), ("const a = .5e3;\n", ".5e3"), ("const a = 1e-3;\n", "1e-3")] {
+        let (tree, findings) = parse("a.js", text);
+        assert_eq!(findings, 0, "{text}");
+        let mut found = Vec::new();
+        collect(&tree, "numericLiteral", &mut found);
+        assert_eq!(found.len(), 1, "{text}");
+        assert_eq!(found[0].children.len(), 1, "{text}");
+        assert_eq!(found[0].children[0].kind, "DecimalLiteral", "{text}");
+        assert_eq!(found[0].children[0].fields.get("text").map(String::as_str), Some(literal), "{text}");
+    }
+}

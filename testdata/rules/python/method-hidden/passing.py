@@ -30,3 +30,26 @@ class Meter:
     @reading.deleter
     def reading(self):
         del self._reading
+
+
+class Address(Base):
+    @declared_attr
+    def owner_id(cls):
+        owner_id = Column(ForeignKey("owner.id"))
+        return owner_id
+
+    def link(cls_self, owner):
+        cls_self.owner_cache = owner
+
+
+def build():
+    class Tagged(Base):
+        @declared_attr
+        def kind(cls):
+            return Column(String)
+
+    return Tagged
+
+
+class Tagged(Base):
+    kind = Column(String)

@@ -1,6 +1,7 @@
 //! Lowers a Python file to one control-flow graph for the module and one for each definition.
 
 use super::super::syntax::{children, first_of_kind, text, tokens};
+use super::charset;
 use super::declarations::{declared_names, has_star_import};
 use super::facts::{
     FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, imported_enums,
@@ -28,13 +29,14 @@ const SELF_NEVER: [&str; 2] = ["self.fail", "self.skipTest"];
 #[derive(Clone, Debug, Default)]
 pub struct PythonControlFlow {
     project_enums: BTreeSet<String>,
+    project_never: BTreeSet<String>,
 }
 
 impl ControlFlowLowering for PythonControlFlow {
     fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
         let mut graphs = Vec::new();
         let mut failures = Vec::new();
-        let facts = file_facts(unit, tree, &self.project_enums);
+        let facts = file_facts(unit, tree, &self.project_enums, &self.project_never);
         let module = body(MODULE, tree, &Parameters::default(), tree.span, &facts);
         keep(module, &mut graphs, &mut failures);
         let mut definitions = Vec::new();
@@ -48,15 +50,14 @@ impl ControlFlowLowering for PythonControlFlow {
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
         Some(Arc::new(Self {
             project_enums: project::enums(project),
+            project_never: project::never_returning(project),
         }))
     }
 
     fn project_digest(&self) -> String {
-        self.project_enums
-            .iter()
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("\n")
+        let enums = self.project_enums.iter().cloned().collect::<Vec<_>>();
+        let never = self.project_never.iter().cloned().collect::<Vec<_>>();
+        format!("{}\nnever\n{}", enums.join("\n"), never.join("\n"))
     }
 }
 
@@ -79,24 +80,33 @@ fn keep(
     }
 }
 
-fn file_facts(unit: &SourceUnit, tree: &SyntaxNode, project_enums: &BTreeSet<String>) -> FileFacts {
+fn file_facts(
+    unit: &SourceUnit,
+    tree: &SyntaxNode,
+    project_enums: &BTreeSet<String>,
+    project_never: &BTreeSet<String>,
+) -> FileFacts {
     let imports = imports::of(tree, None);
+    let patterns = charset::compiled(tree, &imports);
     let project_imports = imports::of(tree, Some(unit.path()));
     let enums = imported_enums(&project_imports, project_enums, enum_classes(tree));
     let owner = module_name(unit.path()).map_or_else(String::new, |module| format!("{module}#"));
+    let mut collections = literals::of(tree);
+    collections.extend(literals::fixed_calls(tree, &collections));
     FileFacts {
         imports,
-        collections: literals::of(tree),
+        collections,
         owner,
         functions: top_level_functions(tree),
         never: NeverFacts {
             local: declared_never(tree, &project_imports),
-            callables: HashSet::new(),
+            callables: project_never.iter().cloned().collect(),
             test_cases: test_cases(tree, &project_imports, &HashSet::new()),
             imports: project_imports,
         },
         aliases: callee_aliases(tree),
         enums,
+        patterns,
     }
 }
 

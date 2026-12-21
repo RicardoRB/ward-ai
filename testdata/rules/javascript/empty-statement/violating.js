@@ -6,3 +6,4 @@ function stray() {
   ;
   run();
 }
+class Stray { x = 1;; }

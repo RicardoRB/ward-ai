@@ -23,10 +23,10 @@ use crate::application::rules::RulesService;
 use crate::application::agent::{AgentIntegration, HookScope, IntegrationService};
 use crate::application::init::prompt_hook::PromptHookConfiguration;
 use crate::application::learning::LearningService;
-use crate::domain::init::ToolchainSetup;
-use crate::domain::project::{ProjectInspection, Toolchain};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::ProjectInspection;
 use super::agent::integrations;
-use super::init::{BuildFilePins, FileConfigurationStorage, DotnetSetup, GitInitEnvironment, GitQualityHooks, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
+use super::init::{toolchain_setups, BuildFilePins, FileConfigurationStorage, GitInitEnvironment, GitQualityHooks, OwnedSectionWriter};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
@@ -142,7 +142,8 @@ fn work_limit(args: &[String], environment: &Environment) -> WorkLimit {
 
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
-    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))), (Toolchain::Node, Box::new(NodeSetup::new(executor.clone())))];
+    let shared: Rc<dyn CommandExecutor> = executor.clone();
+    let setups = toolchain_setups(&shared);
     InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor.clone())), Rc::new(FileSystemProjectDiscovery)).with_version(env!("CARGO_PKG_VERSION")).with_configurations(Box::new(TomlConfigurationReader))
 }
 

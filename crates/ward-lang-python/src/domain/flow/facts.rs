@@ -58,6 +58,8 @@ pub struct FileFacts {
     pub aliases: Aliases,
     /// The classes of the file that are enums.
     pub enums: HashSet<String>,
+    /// The names bound to `re.compile` of a pattern that no separator or dot can match.
+    pub patterns: HashSet<String>,
 }
 
 impl FileFacts {

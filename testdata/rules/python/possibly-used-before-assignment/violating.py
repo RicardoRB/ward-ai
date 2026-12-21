@@ -133,3 +133,82 @@ def nested_same_test(ready, items):
             first = items[0]
         return first
     return None
+
+
+def handler_falls_through(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        print("missing")
+    return token
+
+
+def handler_falls_through_with_cleanup(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        print("missing")
+    finally:
+        store.close()
+    return token
+
+
+def one_handler_falls_through(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    except OSError:
+        print("io")
+    finally:
+        store.close()
+    return token
+
+
+def used_in_finally(store, key):
+    try:
+        token = store.read(key)
+    except KeyError:
+        return None
+    finally:
+        print(token)
+
+
+def one_branch_binds_in_the_try(store, key, flag):
+    try:
+        if flag:
+            token = store.read(key)
+    except KeyError:
+        return None
+    finally:
+        store.close()
+    return token
+
+
+def handler_resets_the_partner_to_a_value(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = "x"
+    if name is not None:
+        return secret
+    return None
+
+
+def use_is_not_under_the_guard(value):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    print(secret)
+    return name
+
+
+def guard_is_a_different_name(value, other):
+    try:
+        name, secret = value.split(":")
+    except ValueError:
+        name = None
+    if other is not None:
+        return secret
+    return name

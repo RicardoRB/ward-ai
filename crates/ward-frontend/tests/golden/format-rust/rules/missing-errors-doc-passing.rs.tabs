@@ -28,3 +28,11 @@ pub fn text() -> &'static str {
 	// pub fn open() -> Result<u8, String>
 	"pub fn open() -> Result<u8, String>"
 }
+#[cfg(all(test, unix))]
+pub fn open_in_test() -> Result<u8, String> {
+	Ok(1)
+}
+#[tokio::test]
+pub fn opens_in_an_async_test() -> Result<u8, String> {
+	Ok(1)
+}

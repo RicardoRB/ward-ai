@@ -13,7 +13,8 @@ pub use types::{local_types, simple};
 
 use crate::domain::scopes::CSharpScopes;
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
-use accesses::{CSharpAccesses, write_ends};
+use accesses::write_ends;
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
@@ -90,10 +91,10 @@ fn lower_body(
     let parameters = child(owner, "parameter_list");
     let mut found = Vec::new();
     nested(block, &mut found);
-    let accesses = CSharpAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
+    let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
     let sites = CSharpFlowSites::new(local_types(parameters, block));
     let entry = parameters
-        .map(|list| CSharpAccesses::parameters(&flow.scopes, &list.span))
+        .map(|list| ScopedAccesses::parameters(&flow.scopes, &list.span))
         .unwrap_or_default();
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(name, entry, block, owner.span)
 }

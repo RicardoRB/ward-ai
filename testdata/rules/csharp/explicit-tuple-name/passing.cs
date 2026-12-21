@@ -6,6 +6,7 @@ class Fine
     {
         (string name, int age) customer = ("a", 1);
         var first = customer.name;
+        System.Console.WriteLine(customer);
         (string, int) plain = ("a", 1);
         var plainFirst = plain.Item1;
         var unnamed = (1, 2);
