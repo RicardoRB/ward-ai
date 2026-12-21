@@ -63980,6 +63980,25 @@
         }
       }
     },
+    "ward:python/blocking-queue-call-in-async-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/blocking-sleep-in-async-function": {
       "type": "object",
       "additionalProperties": false,
@@ -68127,6 +68146,25 @@
         }
       }
     },
+    "ward:python/get-event-loop-in-coroutine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/glob": {
       "type": "object",
       "additionalProperties": false,
@@ -70055,6 +70093,25 @@
       }
     },
     "ward:python/is-literal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/isinstance-number-accepts-bool": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -76694,6 +76751,25 @@
       }
     },
     "ward:python/repeated-append": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/repeated-block": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -130928,6 +131004,7 @@
               "python.blocking-input-in-async-function",
               "python.blocking-open-call-in-async-function",
               "python.blocking-path-method-in-async-function",
+              "python.blocking-queue-call-in-async-function",
               "python.blocking-sleep-in-async-function",
               "python.boolean-default-value-positional-argument",
               "python.boolean-positional-value-in-call",
@@ -131143,6 +131220,7 @@
               "python.generator-return-from-iter-method",
               "python.generic-not-last-base-class",
               "python.get-attr-with-constant",
+              "python.get-event-loop-in-coroutine",
               "python.glob",
               "python.global-at-module-level",
               "python.global-statement",
@@ -131244,6 +131322,7 @@
               "python.invalid-unary-operand-type",
               "python.invalid-unicode-codec",
               "python.is-literal",
+              "python.isinstance-number-accepts-bool",
               "python.isinstance-second-argument-not-valid-type",
               "python.isinstance-type-none",
               "python.iter-method-return-iterable",
@@ -131590,6 +131669,7 @@
               "python.reimported",
               "python.relative-imports",
               "python.repeated-append",
+              "python.repeated-block",
               "python.repeated-global",
               "python.repeated-keyword",
               "python.replace-stdout-stderr",
@@ -137409,6 +137489,7 @@
               "python.blocking-input-in-async-function",
               "python.blocking-open-call-in-async-function",
               "python.blocking-path-method-in-async-function",
+              "python.blocking-queue-call-in-async-function",
               "python.blocking-sleep-in-async-function",
               "python.boolean-default-value-positional-argument",
               "python.boolean-positional-value-in-call",
@@ -137624,6 +137705,7 @@
               "python.generator-return-from-iter-method",
               "python.generic-not-last-base-class",
               "python.get-attr-with-constant",
+              "python.get-event-loop-in-coroutine",
               "python.glob",
               "python.global-at-module-level",
               "python.global-statement",
@@ -137725,6 +137807,7 @@
               "python.invalid-unary-operand-type",
               "python.invalid-unicode-codec",
               "python.is-literal",
+              "python.isinstance-number-accepts-bool",
               "python.isinstance-second-argument-not-valid-type",
               "python.isinstance-type-none",
               "python.iter-method-return-iterable",
@@ -138071,6 +138154,7 @@
               "python.reimported",
               "python.relative-imports",
               "python.repeated-append",
+              "python.repeated-block",
               "python.repeated-global",
               "python.repeated-keyword",
               "python.replace-stdout-stderr",
@@ -150474,6 +150558,9 @@
             "blocking-path-method-in-async-function": {
               "$ref": "#/$defs/ward:python~1blocking-path-method-in-async-function"
             },
+            "blocking-queue-call-in-async-function": {
+              "$ref": "#/$defs/ward:python~1blocking-queue-call-in-async-function"
+            },
             "blocking-sleep-in-async-function": {
               "$ref": "#/$defs/ward:python~1blocking-sleep-in-async-function"
             },
@@ -151119,6 +151206,9 @@
             "get-attr-with-constant": {
               "$ref": "#/$defs/ward:python~1get-attr-with-constant"
             },
+            "get-event-loop-in-coroutine": {
+              "$ref": "#/$defs/ward:python~1get-event-loop-in-coroutine"
+            },
             "glob": {
               "$ref": "#/$defs/ward:python~1glob"
             },
@@ -151421,6 +151511,9 @@
             },
             "is-literal": {
               "$ref": "#/$defs/ward:python~1is-literal"
+            },
+            "isinstance-number-accepts-bool": {
+              "$ref": "#/$defs/ward:python~1isinstance-number-accepts-bool"
             },
             "isinstance-second-argument-not-valid-type": {
               "$ref": "#/$defs/ward:python~1isinstance-second-argument-not-valid-type"
@@ -152459,6 +152552,9 @@
             },
             "repeated-append": {
               "$ref": "#/$defs/ward:python~1repeated-append"
+            },
+            "repeated-block": {
+              "$ref": "#/$defs/ward:python~1repeated-block"
             },
             "repeated-global": {
               "$ref": "#/$defs/ward:python~1repeated-global"
