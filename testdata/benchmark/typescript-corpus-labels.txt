@@ -3753,3 +3753,39 @@ ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:411 | tp | a
 ward:typescript/no-loop-func | zod/packages/bench/moltar-libs.ts:291 | tp | a function in a loop assigns the outer sink and escaped
 ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:258 | tp | a callback in a loop assigns the outer isAborted and asyncResult
 ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | a callback in a loop reads the counter i, which the loop increments
+ward:typescript/commented-out-code | zod/packages/docs/components/scroller.tsx:17 | tp | a commented-out assignment to firstRender.current is switched-off code
+ward:typescript/commented-out-code | zod/packages/docs/pages/api/_og.tsx:27 | tp | a whole commented-out loadImage helper (declaration, body and closing)
+ward:typescript/commented-out-code | zod/packages/tsc/generate.ts:148 | tp | commented-out for loop that pushes generated lines into the file
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/async-parsing.test.ts:384 | tp | commented-out await/then block with assertions
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/deepmasking.test.ts:178 | tp | commented-out test case with its body
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/language-server.test.ts:202 | tp | commented-out helper body (if, fail call, return)
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/recursive.test.ts:92 | tp | commented-out schema declaration using z.late.object
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/async-refinements.test.ts:34 | tp | commented-out expect.assertions call
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/enum.test.ts:231 | tp | commented-out assertion on an issue message
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:22 | tp | commented-out schema constants for number variants
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:316 | tp | commented-out parse calls for Infinity cases
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:341 | tp | commented-out parse call for a negative bigint
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:355 | tp | commented-out parse calls for Infinity cases
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:3226 | tp | commented-out type alias declaration for record input
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4086 | tp | commented-out property assignment on inst._zod
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4247 | tp | commented-out coalesce schema implementation (functions and constant)
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/util.ts:357 | tp | commented-out assignment inside a property descriptor
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/index.test.ts:569 | tp | commented-out expect calls on enum members
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/number.test.ts:93 | tp | commented-out duplicate of the two expect calls above; the trailing words are only notes on code
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/prototypes.test.ts:19 | tp | commented-out expectTypeOf assertion
+ward:typescript/swallowed-rejection | hono/runtime-tests/bun/index.test.tsx:254 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/bun/index.test.tsx:278 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/deno/stream.test.ts:26 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/deno/stream.test.ts:82 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/node/index.test.ts:140 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/node/index.test.ts:193 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/src/jsx/dom/hooks/index.ts:109 | fp | catch on a private copy that only keeps the action queue alive; the original promise is returned to the caller, who still sees the rejection
+ward:typescript/swallowed-rejection | hono/src/jsx/dom/intrinsic-element/components.ts:220 | un | trailing no-op catch after an optional user onError; whether a resource load failure without onError should surface is the library's choice
+ward:typescript/swallowed-rejection | hono/src/middleware/cache/index.ts:127 | un | best-effort reader.cancel() cleanup whose failure is not actionable, documented by the comment above it; matches the shape but loses nothing the caller needs
+ward:typescript/swallowed-rejection | hono/src/utils/stream.ts:100 | un | abort-subscriber rejection is deliberately ignored, matching the adjacent comment on synchronous listener errors; a project convention, not a hidden failure
+ward:typescript/too-many-methods | hono/src/request.ts:37 | tp | HonoRequest declares about 24 distinct non-accessor methods (param, query, queries, header, parseBody, json, text, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:1369 | tp | ZodNumber declares about 14 non-accessor methods (gte, gt, lte, lt, int, positive, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:158 | tp | ZodType declares about 40 non-accessor methods (parse, refine, optional, transform, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:1635 | tp | ZodBigInt declares about 13 non-accessor methods (gte, gt, lte, lt, positive, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:2452 | tp | ZodObject declares about 15 non-accessor methods (strict, strip, extend, merge, partial, required, keyof, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:731 | tp | ZodString declares about 30 non-accessor methods (email, url, uuid, regex, min, max, ...), above the limit of 10
