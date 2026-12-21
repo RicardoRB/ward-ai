@@ -423,10 +423,9 @@ impl B<'_, '_> {
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "new" => out.push(self.t(c)),
+                "new" | "[" | "]" | "," => out.push(self.t(c)),
                 "initializer_expression" => out.push(self.array_initializer(c)),
                 "array_type" => self.sized_array_type(c, &mut out),
-                "[" | "]" | "," => out.push(self.t(c)),
                 _ => {}
             }
         }

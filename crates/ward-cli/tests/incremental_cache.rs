@@ -689,7 +689,7 @@ fn rust_file_included_by_another_is_part_of_the_cache_key() {
 
 /// A `#[macro_export]` macro written inside a function body is visible to the other files, so its
 /// text is part of every key, whether or not the analyzer expands it (`surface.rs` has the key
-/// tests).
+/// tests). The names its body spells count as used (#1328), so the edit changes the findings too.
 #[test]
 fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
     let main = "use std::rc::Rc;\n\nmod user;\nmod setup;\n\nfn main() {\n    user::go();\n}\n";
@@ -701,7 +701,7 @@ fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
         &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/setup.rs", uses_rc.as_str()), ("src/user.rs", user)],
         &[("macro without the name", "src/setup.rs", no_rc.as_str()), ("macro with the name again", "src/setup.rs", uses_rc.as_str())],
     );
-    assert_eq!(counts, [2, 2], "the analyzer does not expand the macro, so only the key reflects the edit");
+    assert_eq!(counts, [2, 1], "a name a macro body spells counts as used, so the import is unused only while the body does not name it");
 }
 
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";

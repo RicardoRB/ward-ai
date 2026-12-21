@@ -408,8 +408,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["structFields"]
 shape = [
-  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')))",
-  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')) ',')",
+  "(structFields .. (structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')))",
+  "(structFields .. (structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')) ',')",
+]
+report-shape = [
+  "(structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']'))",
 ]
 ancestor-kinds = ["item"]
 not-ancestor-shape = [

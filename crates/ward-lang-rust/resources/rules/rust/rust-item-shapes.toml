@@ -200,6 +200,9 @@ shape = [
 not-shape = [
   "(function_ .. (functionReturnType '->' (typePathSegment #Result (genericArgs '<' (genericArgsTypes _) '>'))) ..)",
 ]
+report-shape = [
+  "(expression (expression #Some|Ok) '(' (callParams (expression (expression ..) '?')) ')')",
+]
 certainty = "low"
 message = "the value is unwrapped with ? and wrapped again at once; return it as it is"
 '''

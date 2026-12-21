@@ -13,3 +13,9 @@ pub fn escaped(value: u8) -> String {
     m!($dollar);
     format!("{value:3$}")
 }
+
+pub fn unread_contextual_keywords() {
+    let union = 1;
+    let auto = 2;
+    let default = 3;
+}

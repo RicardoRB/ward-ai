@@ -18,3 +18,11 @@ pub const TEXT: &str = "Some(parse()?)";
 pub fn convert(text: &str) -> Result<Parsed> {
   Ok(Parsed::new(text)?)
 }
+
+pub fn mapped() -> Option<u8> {
+  Some(parse()?.min(3))
+}
+
+pub fn several_args() -> Result<(u8, u8), Error> {
+  Ok((parse_result()?, 1))
+}

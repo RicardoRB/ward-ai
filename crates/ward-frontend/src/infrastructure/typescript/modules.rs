@@ -379,7 +379,7 @@ impl B<'_, '_> {
         children.extend(export.map(|e| self.lit(e)));
         for c in ch(n) {
             match c.kind() {
-                "declare" | "interface" => children.push(self.lit(c)),
+                "declare" | "interface" | ";" => children.push(self.lit(c)),
                 "type_parameters" => children.push(self.type_parameters(c)),
                 "extends_type_clause" => {
                     let mut ext = Vec::new();
@@ -395,7 +395,6 @@ impl B<'_, '_> {
                     children.push(r(self.src, "interfaceExtendsClause", ext));
                 }
                 "interface_body" | "object_type" => children.push(self.object_type(c)),
-                ";" => children.push(self.lit(c)),
                 _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
                 _ => {}
             }

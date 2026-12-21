@@ -3,4 +3,5 @@
 mod declarations;
 mod expressions;
 mod members;
+mod number_literals;
 mod scenarios;

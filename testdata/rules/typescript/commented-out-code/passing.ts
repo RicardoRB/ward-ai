@@ -118,3 +118,15 @@ export const y7 = 7;
 
 // e.g. client().path.toString()
 export const x1 = 1;
+
+// Upload as UTF-8 (default)
+export const p1 = 1;
+
+// see the guide (chapter two)
+export const p2 = 2;
+
+// Retry later (once)
+export const p3 = 3;
+
+// Size in bytes (approx.)
+export const p4 = 4;

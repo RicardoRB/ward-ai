@@ -146,9 +146,15 @@ shape = [
   "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
   "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
 ]
+not-shape = [
+  "(^ (expression _ '.' #kill_on_drop '(' (callParams (expression 'true')) ')'))",
+]
+scope-kinds = ["function_"]
 not-scope-shape = [
   "(^ (expression $c '.' #wait|try_wait|wait_with_output ..))",
   "(^ (callParams .. $c ..))",
+  "(^ (structExprField .. $c))",
+  "(^ (expression _ '=' $c))",
   "(^ (expression 'return' $c))",
   "(^ (statements .. $c))",
 ]

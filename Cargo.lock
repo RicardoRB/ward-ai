@@ -2148,6 +2148,7 @@ name = "ward-analysis-api"
 version = "0.13.1"
 dependencies = [
  "flate2",
+ "log",
  "sha2",
 ]
 
