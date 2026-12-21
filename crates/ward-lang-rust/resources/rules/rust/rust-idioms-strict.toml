@@ -194,9 +194,14 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["statements"]
+kinds = ["statement"]
 shape = [
-  "(statements .. (| (letStatement ..) (expressionStatement ..)) .. (item .. visItem ..) ..)",
+  "(statement (item .. visItem ..))",
+]
+parent = ["statements"]
+previous-of = "statement"
+previous-shape = [
+  "(| (letStatement ..) (expressionStatement ..) (macroInvocationSemi ..))",
 ]
 message = "an item is declared after statements in the block; put items at the top of the block"
 '''

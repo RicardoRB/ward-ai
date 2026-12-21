@@ -6,6 +6,9 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::ReferenceAccess;
 
 const IDENTIFIERS: [&str; 3] = ["NON_KEYWORD_IDENTIFIER", "RAW_IDENTIFIER", "'self'"];
+/// The words the lexer reads as keywords that are names too: `union` and `macro_rules` are keywords
+/// only where an item starts, and `dyn`, `async`, `await` and `try` only from the 2018 edition on.
+const CONTEXTUAL: [&str; 6] = ["'union'", "'macro_rules'", "'dyn'", "'async'", "'await'", "'try'"];
 const STRINGS: [&str; 2] = ["STRING_LITERAL", "RAW_STRING_LITERAL"];
 const NOT_A_NAME: [&str; 3] = [".", "::", "$"];
 
@@ -14,6 +17,15 @@ fn leaves<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
         out.push(node);
     }
     node.children.iter().for_each(|c| leaves(c, out));
+}
+
+/// A contextual keyword is a name unless it starts an item: `macro_rules!` or `union Name`.
+fn contextual_name(leaf: &SyntaxNode, next: Option<&&SyntaxNode>) -> bool {
+    let item_start = next.is_some_and(|n| {
+        let text = leaf_text(n);
+        text == "!" || (leaf.kind == "'union'" && IDENTIFIERS.contains(&n.kind.as_str()) && text != "self")
+    });
+    CONTEXTUAL.contains(&leaf.kind.as_str()) && !item_start
 }
 
 fn leaf_text(node: &SyntaxNode) -> &str {
@@ -28,7 +40,8 @@ impl Walk {
             .filter(|c| c.kind != "simplePath")
             .for_each(|c| leaves(c, &mut found));
         for (index, leaf) in found.iter().enumerate() {
-            let named = IDENTIFIERS.contains(&leaf.kind.as_str())
+            let named = (IDENTIFIERS.contains(&leaf.kind.as_str())
+                || contextual_name(leaf, found.get(index + 1)))
                 && (index == 0 || !NOT_A_NAME.contains(&leaf_text(found[index - 1])));
             if named {
                 self.builder

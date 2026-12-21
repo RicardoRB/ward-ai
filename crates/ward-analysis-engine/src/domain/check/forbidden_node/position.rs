@@ -25,6 +25,9 @@ pub struct Position {
     pub last_in: String,
     /// A pattern that the text of the sibling before the `previous_of` node must not match.
     pub not_previous_text: Option<JavaRegex>,
+    /// Shapes of which the sibling before the `previous_of` node must have one (`previous-shape`);
+    /// a node with no sibling before it fails.
+    pub previous_shapes: Vec<Shape>,
     /// The kind whose previous sibling `not_previous_text` is tested on.
     pub previous_of: String,
     /// Shapes of which the sibling before the `previous_of` node must have none.
@@ -107,11 +110,24 @@ impl Position {
     fn previous_ok(&self, visit: &Visit<'_>) -> bool {
         let chain = visit.chain();
         let Some(at) = index_of(&chain, &self.previous_of).filter(|at| *at > 0) else {
-            return true;
+            return self.previous_shapes.is_empty();
         };
         let siblings = &chain[at - 1].children;
-        let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
-        own.filter(|n| *n > 0).is_none_or(|n| {
+        let own = siblings
+            .iter()
+            .position(|s| std::ptr::eq(s, chain[at]))
+            .filter(|n| *n > 0);
+        if !self.previous_shapes.is_empty() {
+            let has_shape = own.is_some_and(|n| {
+                self.previous_shapes
+                    .iter()
+                    .any(|shape| shape.matches_through_wrappers(&siblings[n - 1]))
+            });
+            if !has_shape {
+                return false;
+            }
+        }
+        own.is_none_or(|n| {
             let before = &siblings[n - 1];
             !found(self.not_previous_text.as_ref(), &text(before))
                 && !self

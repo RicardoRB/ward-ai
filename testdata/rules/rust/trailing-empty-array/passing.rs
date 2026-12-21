@@ -16,3 +16,8 @@ struct Sized {
 
 // struct Comment { length: u32, payload: [u8; 0] }
 const TEXT: &str = "struct Text { length: u32, payload: [u8; 0] }";
+
+pub struct PublicMiddle {
+    pub empty: [u8; 0],
+    pub length: u32,
+}

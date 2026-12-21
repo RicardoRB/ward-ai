@@ -7,3 +7,7 @@ const i = (b?.c.d)!;
 const j = (b?.c())!;
 const k = b?.c.d!;
 const l = b?.c<T>()!;
+const m = b?.c!.d!;
+const n = (b?.c!)!;
+const o = b?.c[0]!;
+const p = (b?.c!.d)!;

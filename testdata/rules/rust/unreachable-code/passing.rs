@@ -105,3 +105,193 @@ pub fn early() -> u8 {
         }
     }
 }
+
+pub fn first_ready() -> u32 {
+    let found = loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    };
+    found
+}
+
+pub fn first_ready_then_more() -> u32 {
+    let found = loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    };
+    cleanup();
+    found + 1
+}
+
+pub fn first_ready_tail() -> u32 {
+    loop {
+        if ready() {
+            break 7;
+        }
+        step();
+    }
+}
+
+pub fn first_matching() -> u32 {
+    let found = loop {
+        match next() {
+            Some(x) if x > 1 => break x,
+            Some(_) => continue,
+            None => {}
+        }
+        if let Some(y) = next() {
+            break y;
+        }
+    };
+    cleanup();
+    found
+}
+
+pub fn labelled() -> u32 {
+    let found = 'outer: loop {
+        for item in items() {
+            if item > 1 {
+                break 'outer item;
+            }
+        }
+    };
+    cleanup();
+    found
+}
+
+pub fn shapes() -> u32 {
+    let a = loop {
+        if ready() {
+            break 1;
+        } else if let Some(x) = next() {
+            break x;
+        } else {
+            step();
+        }
+    };
+    let Some(b) = loop {
+        match next() {
+            Some(x) => {
+                break Some(x);
+            }
+            None => {}
+        }
+    } else {
+        return 0;
+    };
+    let c = Some(loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    });
+    let d = loop {
+        unsafe {
+            if let Some(x) = next() {
+                break x;
+            }
+        }
+    };
+    let mut e = 0;
+    e = loop {
+        while let Some(x) = next() {
+            if x > 1 {
+                break;
+            }
+        }
+        if ready() {
+            break 3;
+        }
+    };
+    let f = async {
+        loop {
+            if let Some(x) = next().await {
+                break x;
+            }
+        }
+    };
+    let g = || loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    };
+    let h = loop {
+        let Some(x) = next() else {
+            continue;
+        };
+        if x > 1 {
+            break x;
+        }
+    };
+    cleanup();
+    return loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    };
+}
+
+pub fn method_on_loop() -> u32 {
+    let n = loop {
+        if let Some(x) = next() {
+            break x;
+        }
+    }
+    .max(1);
+    cleanup();
+    n
+}
+
+impl Reader {
+    pub fn read(&mut self) -> Result<Frame, Error> {
+        let frame = loop {
+            if let Some(Frame { id, .. }) = self.queue.pop_front() {
+                break id;
+            }
+            if let Some(x) = &mut self.slot {
+                break x.take();
+            }
+            if let Some(x) = *self.flag {
+                break x;
+            }
+            if let Ok(x) | Err(x) = self.poll() {
+                break x;
+            }
+            if let Some(x) = self.next()? {
+                break x;
+            }
+            if let [first, .. ] = self.buf[..] {
+                break first;
+            }
+            if let Some(x) = self.next().await? && x > 1 {
+                break x;
+            }
+            if let Some(x) = self.map.get(&key).copied().filter(|v| *v > 1) {
+                break x;
+            }
+            if let Some(x) = self.next() { break x }
+            self.wait().await?;
+        };
+        self.done(frame)
+    }
+}
+
+pub fn signed_values(a: &i32) -> i32 {
+    let found = loop {
+        if ready() {
+            break -1;
+        }
+        if let Some(x) = next() {
+            break *x;
+        }
+        if ready() {
+            break -*a * 2;
+        }
+        if ready() {
+            break &x;
+        }
+    };
+    cleanup();
+    found
+}

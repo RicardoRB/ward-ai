@@ -288,3 +288,37 @@ fn a_fragment_that_the_frontend_repaired_by_dropping_text_is_not_code() {
     assert!(commented("a.ts", "// e.g. client().path.toString()").is_empty());
     assert_eq!(commented("a.js", "// server.start(0, done);").len(), 1);
 }
+
+#[test]
+fn a_caught_local_that_is_returned_awaited_or_passed_on_is_still_observed() {
+    for tail in ["return r;", "await r;", "use(r);", "return await r;"] {
+        let text = format!("async function f() {{ const r = go(); q = r.catch(() => {{}}); {tail} }}");
+        assert!(found("a.ts", &text).is_empty(), "{tail}");
+    }
+}
+
+#[test]
+fn a_caught_local_that_nothing_observes_is_reported() {
+    for tail in ["return s;", "use(s);", ""] {
+        let text = format!("function f() {{ const r = go(); q = r.catch(() => {{}}); {tail} }}");
+        assert_eq!(found("a.ts", &text).len(), 1, "{tail}");
+    }
+}
+
+#[test]
+fn a_member_awaited_in_another_method_of_the_class_is_observed() {
+    let kept = "class A { stop() { void this.p?.catch(() => {}); } async run() { await this.p; } }";
+    assert!(found("a.ts", kept).is_empty());
+    let lost = "class A { stop() { void this.p?.catch(() => {}); } run() { this.p = go(); } }";
+    assert_eq!(found("a.ts", lost).len(), 1);
+}
+
+#[test]
+fn a_member_assigned_from_an_observed_local_is_observed() {
+    let kept = "class A { stop() { void this.p?.catch(() => {}); } async go() { const j = go(); this.p = j; await j; } }";
+    assert!(found("a.ts", kept).is_empty());
+    let lost = "class A { stop() { void this.p?.catch(() => {}); } go() { const j = go(); this.p = j; } }";
+    assert_eq!(found("a.ts", lost).len(), 1);
+    let chain = "class A { stop() { void this.p?.catch(() => {}); } go() { const j = go(); const k = j; this.p = k; await j; } }";
+    assert_eq!(found("a.ts", chain).len(), 1);
+}

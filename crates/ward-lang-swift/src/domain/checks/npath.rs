@@ -28,8 +28,7 @@ fn paths(node: &SyntaxNode) -> u64 {
     match node.kind.as_str() {
         "closure_expression" | "function_declaration" | "initializer_declaration" => 1,
         "if_statement" => conditional(node) + branch(node, "code_block") + branch(node, "else_clause"),
-        "guard_statement" => conditional(node) + branch(node, "code_block") + 1,
-        "while_statement" | "for_in_statement" | "repeat_while_statement" => conditional(node) + branch(node, "code_block") + 1,
+        "guard_statement" | "while_statement" | "for_in_statement" | "repeat_while_statement" => conditional(node) + branch(node, "code_block") + 1,
         "switch_statement" => switch_cases(node).into_iter().map(paths_of_children).sum::<u64>().max(1),
         "do_statement" => branch(node, "code_block") + child(node, "catch_clauses").map_or(0, catch_paths),
         "conditional_operator" => 2,

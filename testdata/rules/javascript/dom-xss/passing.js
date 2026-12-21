@@ -122,3 +122,14 @@ export function finiteEarlyReturn(r, element) {
   if (!Number.isFinite(r)) return;
   element.innerHTML = '<i>' + r + '</i>';
 }
+
+export function orGuard(r, element) {
+  typeof r !== 'number' || (element.innerHTML = '<i>' + r + '</i>');
+}
+
+export function compoundArithmetic(a, element) {
+  let n = 1;
+  n *= a;
+  n |= a;
+  element.innerHTML = '<b>' + n + '</b>';
+}

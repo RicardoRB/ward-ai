@@ -12,3 +12,5 @@ publish = false
 sha2 = "0.10"
 # Inflates the deflated entries of jars and OSV archives (`infrastructure::zip`).
 flate2 = "1.1.11"
+# The stage timing events of `phase`; the CLI installs the stderr logger.
+log = "0.4"

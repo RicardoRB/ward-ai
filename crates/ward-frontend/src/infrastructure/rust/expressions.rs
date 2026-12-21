@@ -89,8 +89,7 @@ impl B<'_, '_> {
             "_" => e(self.src, self.all(n)),
             "call_expression" => self.call(n),
             "field_expression" => self.field_access(n),
-            "await_expression" => self.postfix(n),
-            "try_expression" => self.postfix(n),
+            "await_expression" | "try_expression" => self.postfix(n),
             "index_expression" => self.index(n),
             "reference_expression" => self.borrow(n),
             "unary_expression" => self.prefix(n),
@@ -207,10 +206,13 @@ impl B<'_, '_> {
         let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
             return e(self.src, self.all(n));
         };
-        let ops = self.toks(l.end_byte(), rt.start_byte());
+        if let Some(innermost) = self.jump_before_prefix(n) {
+            return self.jump_with_prefixed_value(n, innermost);
+        }
         let op_kind = self.kind_at(l.end_byte()).to_string();
         if self.open_range(l) {
             // tree-sitter reads `a..*b` as `(a..) * b`; ANTLR's range takes the prefix operator.
+            let ops = self.toks(l.end_byte(), rt.start_byte());
             let start = named(l).into_iter().next();
             let mut out: Vec<J> = start.map(|s| self.expr(s)).into_iter().collect();
             out.extend(self.toks(start.map_or(l.start_byte(), |s| s.end_byte()), l.end_byte()));
@@ -219,14 +221,60 @@ impl B<'_, '_> {
             out.push(e(self.src, operand));
             return e(self.src, out);
         }
-        let op = match op_kind.as_str() {
-            "'<'" | "'>'" if ops.len() == 2 => {
-                r(self.src, if op_kind == "'<'" { "shl" } else { "shr" }, ops)
-            }
+        e(self.src, vec![self.expr(l), self.operator(l, rt, &op_kind), self.expr(rt)])
+    }
+
+    /// The operator between `l` and `rt`.
+    fn operator(&self, l: Node, rt: Node, op_kind: &str) -> J {
+        let ops = self.toks(l.end_byte(), rt.start_byte());
+        match op_kind {
+            "'<'" | "'>'" if ops.len() == 2 => r(self.src, if op_kind == "'<'" { "shl" } else { "shr" }, ops),
             "'=='" | "'!='" | "'<'" | "'>'" | "'<='" | "'>='" => r(self.src, "comparisonOperator", ops),
             _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
+        }
+    }
+}
+
+// A `break` or `return` whose value starts with an operator, and the infix forms around it.
+impl B<'_, '_> {
+    /// The innermost binary expression of the chain `n` when it starts with a `break` or `return` that has no value and
+    /// an operator that can also start one: tree-sitter reads `break -1` as `(break) - 1`, `break *x` as `(break) * x`
+    /// and `break &x` as `(break) & x`, where the operator belongs to the value of the jump.
+    fn jump_before_prefix<'a>(&self, n: Node<'a>) -> Option<Node<'a>> {
+        let mut at = n;
+        loop {
+            let l = field(at, "left")?;
+            if l.kind() == "binary_expression" {
+                at = l;
+                continue;
+            }
+            let jump = matches!(l.kind(), "break_expression" | "return_expression") && named(l).iter().all(|c| c.kind() == "label");
+            return (jump && matches!(self.kind_at(l.end_byte()), "'-'" | "'*'" | "'&'")).then_some(at);
+        }
+    }
+
+    /// The jump of the chain `n` with the value that the chain, read from its innermost operator as a prefix, makes.
+    fn jump_with_prefixed_value(&self, n: Node, innermost: Node) -> J {
+        let Some(jump) = field(innermost, "left") else {
+            return e(self.src, self.all(n));
         };
-        e(self.src, vec![self.expr(l), op, self.expr(rt)])
+        let mut out = self.toks(jump.start_byte(), jump.end_byte());
+        out.push(self.prefixed_chain(n, innermost));
+        e(self.src, out)
+    }
+
+    /// `n` with the left operand of `innermost` replaced by the prefix operator that follows it.
+    fn prefixed_chain(&self, n: Node, innermost: Node) -> J {
+        let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
+            return e(self.src, self.all(n));
+        };
+        if n.id() == innermost.id() {
+            let mut out = self.toks(l.end_byte(), rt.start_byte());
+            out.push(self.expr(rt));
+            return e(self.src, out);
+        }
+        let op_kind = self.kind_at(l.end_byte()).to_string();
+        e(self.src, vec![self.prefixed_chain(l, innermost), self.operator(l, rt, &op_kind), self.expr(rt)])
     }
 
     fn infix(&self, n: Node, wrap: Option<&'static str>) -> J {

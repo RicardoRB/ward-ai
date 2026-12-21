@@ -29,3 +29,39 @@ task.catch(() => null).finally(() => {});
 async function wait(): Promise<void> {
   await task.catch(() => {});
 }
+
+// the rejection of the caught promise is seen by nobody
+declare const sink: { queue: Promise<unknown> };
+declare function begin(): Promise<number>;
+declare function other(): Promise<number>;
+function differentOne(): Promise<number> {
+  const first = begin();
+  const second = other();
+  sink.queue = first.catch(() => {});
+  return second;
+}
+function onlyCaught(): void {
+  const job = begin();
+  sink.queue = job.catch(() => undefined);
+}
+class Holder {
+  private job?: Promise<void>;
+  open(): void {
+    this.job = Promise.resolve();
+  }
+  close(): void {
+    void this.job?.catch(() => {});
+  }
+}
+
+// the member is assigned from a local that nothing awaits, returns or passes on
+class Drifter {
+  private active?: Promise<string>;
+  cancel(): void {
+    void this.active?.catch(() => undefined);
+  }
+  process(): void {
+    const attempt = load();
+    this.active = attempt;
+  }
+}

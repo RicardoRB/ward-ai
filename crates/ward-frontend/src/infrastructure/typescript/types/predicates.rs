@@ -20,8 +20,7 @@ impl B<'_, '_> {
         let mut children = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "is" => children.push(self.lit(c)),
-                "this" => children.push(self.lit(c)),
+                "is" | "this" => children.push(self.lit(c)),
                 _ if field(n, "name") == Some(c) => {
                     let name = self.src.text(c);
                     if name == "this" || name == "module" {

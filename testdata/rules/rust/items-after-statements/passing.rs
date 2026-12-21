@@ -17,3 +17,33 @@ pub fn checked(value: u8) -> u8 {
     assert_eq!(doubled / 2, value);
     doubled
 }
+
+pub fn only_items() -> u32 {
+    fn a() -> u32 {
+        1
+    }
+    struct B;
+    const C: u32 = 2;
+    a() + C
+}
+
+pub fn items_in_a_closure_body() -> u32 {
+    let make = || {
+        fn inside() -> u32 {
+            4
+        }
+        inside()
+    };
+    make()
+}
+
+pub fn items_first_in_each_block(flag: bool) -> u32 {
+    if flag {
+        fn yes() -> u32 {
+            1
+        }
+        let n = yes();
+        return n;
+    }
+    0
+}

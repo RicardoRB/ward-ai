@@ -121,12 +121,20 @@ fn calls<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     node.children.iter().for_each(|part| calls(part, found));
 }
 
-/// Whether the statement has a call, an assignment, an arrow, `new` or `await`, or its own `;`:
-/// something a sentence does not have. A literal, a comma, a dot or an operator alone is not enough.
-fn is_certain(statement: &SyntaxNode) -> bool {
+/// Whether the `(` of a call follows the callee with nothing between them. Prose such as
+/// `Retry later (once)` parses as a call too, but code is written `retry(once)`.
+fn is_attached(arguments: &SyntaxNode, chars: &[char]) -> bool {
+    let start = arguments.span.start_offset();
+    start > 0 && chars.get(start - 1).is_some_and(|before| !before.is_whitespace())
+}
+
+/// Whether the statement has a call written with its `(` attached to the callee, an assignment, an
+/// arrow, `new` or `await`, or its own `;`: something a sentence does not have. A literal, a comma, a
+/// dot, an operator or a name followed by a space and a parenthesis is not enough.
+fn is_certain(statement: &SyntaxNode, chars: &[char]) -> bool {
     let mut found = Vec::new();
     calls(statement, &mut found);
-    !found.is_empty() || has_operation(statement) || has_semicolon(statement)
+    found.iter().any(|arguments| is_attached(arguments, chars)) || has_operation(statement) || has_semicolon(statement)
 }
 
 /// Whether the run is one line that is a chain of calls with no `;` whose arguments are all bare names, a
@@ -163,9 +171,9 @@ fn is_trivial(statement: &SyntaxNode) -> bool {
         })
 }
 
-fn is_code(statements: &[&SyntaxNode]) -> bool {
+fn is_code(statements: &[&SyntaxNode], chars: &[char]) -> bool {
     statements.iter().any(|statement| DECLARATIONS.contains(&statement.kind.as_str()))
-        || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && !is_trivial(statement) && is_certain(statement))
+        || statements.iter().any(|statement| SIMPLE.contains(&statement.kind.as_str()) && !is_trivial(statement) && is_certain(statement, chars))
 }
 
 /// Marks the code points that the leaves of the tree cover.
@@ -201,7 +209,8 @@ impl CommentedOutCodeCheck {
             return false;
         }
         let statements = program_statements(&tree);
-        !statements.is_empty() && is_code(&statements) && !is_usage_note(run.len(), &statements)
+        let chars: Vec<char> = text.chars().collect();
+        !statements.is_empty() && is_code(&statements, &chars) && !is_usage_note(run.len(), &statements)
     }
 }
 

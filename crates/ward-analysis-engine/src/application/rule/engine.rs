@@ -162,11 +162,12 @@ impl RuleEngine {
         let StageInputs { cache, version, extra, units, frontends } = *inputs;
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
-        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
-        let rules_key = cache::rules_digest(rules);
+        let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
+        let rules_key = phase(self.file_work.as_ref(), "rules digest", || cache::rules_digest(rules));
         let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
-        let run_key = cache::run_key(version, &rules_key, extra, units, &digests);
-        let outcomes = self.whole_run_from_cache(cache, &run_key, units).unwrap_or_else(|| {
+        let run_key = phase(self.file_work.as_ref(), "run key", || cache::run_key(version, &rules_key, extra, units, &digests));
+        let whole = phase(self.file_work.as_ref(), "whole run cache", || self.whole_run_from_cache(cache, &run_key, units));
+        let outcomes = whole.unwrap_or_else(|| {
             let run = UnitRun { units, frontends, rules, support: &support, prepared: &prepared };
             let (outcomes, keys) = self.analysed_run(&run, cache, (version, &rules_key), &digests);
             cache.write(&run_key, &cache::encode_run(&keys));
@@ -211,18 +212,19 @@ impl RuleEngine {
     /// surface changed is analysed again; building that surface parses every related file.
     fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, cache: &dyn AnalysisCache, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
         let (version, rules_key) = keys;
-        let related = self.related(run.units, run.frontends, run.rules);
-        self.prepare_project(run.prepared, &related);
-        let reads = self.read_keys(run.prepared, &related);
-        let keys: BTreeMap<&str, String> = run
-            .units
-            .iter()
-            .map(|unit| {
-                let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
-                (unit.path(), cache::unit_key(version, rules_key, unit, &read))
-            })
-            .collect();
-        prefetch_facts(&keys, cache, run.support, run.rules, run.units);
+        let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules));
+        phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related));
+        let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related));
+        let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
+            run.units
+                .iter()
+                .map(|unit| {
+                    let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
+                    (unit.path(), cache::unit_key(version, rules_key, unit, &read))
+                })
+                .collect()
+        });
+        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&keys, cache, run.support, run.rules, run.units));
         self.file_work.begin(run.units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(run.units, |unit| {
             let started = Instant::now();
