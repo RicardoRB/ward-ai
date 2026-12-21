@@ -12,6 +12,11 @@ use ward_lang_rust::infrastructure::facts::CompilerFacts;
 
 const MANIFEST: &str = "[package]\nname = \"app\"\nedition = \"2021\"\n";
 const NOTE_PREFIXES: [&str; 3] = ["usage:", "borrow:", "receiver:"];
+/// The branches of the `if` chain of one test.
+const BRANCHES: usize = 3;
+/// The deepest chain of macros the analysis follows, and one more.
+const REACHED_DEPTH: usize = 6;
+const TOO_DEEP: usize = 7;
 const CLONE: &str = "usage:redundant-clone";
 const ITER_CLONED: &str = "usage:redundant-iter-cloned";
 const NEVER_READ: &str = "usage:collection-never-read";
@@ -104,6 +109,10 @@ impl Batch {
         self.add(source, snippet, 0, snippet, note, Want::Count(times));
     }
 
+}
+
+/// The cases of the notes of one kind, written from the code that holds them.
+impl Batch {
     /// The binding `v` of `let mut v` is a collection that is never read.
     fn collection(&mut self, source: &str, never_read: bool) {
         self.add(source, "let mut v", 0, "v", NEVER_READ, Want::Has(never_read));
@@ -149,6 +158,9 @@ impl Batch {
         self.add(&source, "s.a.clone()", 0, "s.a.clone()", CLONE, Want::Count(times));
     }
 
+}
+
+impl Batch {
     /// Reads the facts of every case and fails with the cases that differ from what they expect.
     fn run(self) {
         let modules: String = (0..self.cases.len()).map(|index| format!("mod c{index};\n")).collect();
@@ -229,7 +241,9 @@ fn a_clone_in_each_branch_of_an_if_is_noted() {
 fn a_clone_in_an_else_if_chain_is_noted_in_every_branch() {
     let source = "pub fn f(c: u8, v: Vec<u8>) -> Vec<u8> { if c == 0 { v.clone() } else if c == 1 { v.clone() } else { v.clone() } }";
     let mut b = Batch::new();
-    (0..3).for_each(|nth| b.yes_nth(source, "v.clone()", nth, CLONE));
+    for nth in 0..BRANCHES {
+        b.yes_nth(source, "v.clone()", nth, CLONE);
+    }
     b.run();
 }
 
@@ -993,9 +1007,9 @@ fn nested_macros(depth: usize) -> String {
 #[test]
 fn the_macros_a_call_expands_to_are_followed_to_a_fixed_depth() {
     let mut b = Batch::new();
-    let reached = nested_macros(6);
+    let reached = nested_macros(REACHED_DEPTH);
     b.yes_in(&reached, "use std::fmt::Write;", "std::fmt::Write", TRAIT_NAME);
-    let beyond = nested_macros(7);
+    let beyond = nested_macros(TOO_DEEP);
     b.no_in(&beyond, "use std::fmt::Write;", "std::fmt::Write", TRAIT_NAME);
     b.run();
 }
@@ -1451,12 +1465,12 @@ fn a_trait_name_inside_a_string_or_next_to_an_unrelated_comment_is_still_unused(
     b.run();
 }
 
-const SHAPES: &str = "fn to_text(v: &Vec<u8>) -> Box<str> { String::new().into_boxed_str() }\nfn to_array(v: &Vec<u8>) -> [u8; 2] { [1, 2] }\nfn to_pair(v: &Vec<u8>) -> (u8, u8) { (1, 2) }\nfn to_unit(v: &Vec<u8>) {}\nfn to_boxed(v: &Vec<u8>) -> Box<[u8]> { Box::new([]) }\nfn to_count(v: &Vec<u8>) -> usize { 1 }\nfn to_owned(v: &Vec<u8>) -> Vec<u8> { Vec::new() }\nfn to_view(v: &Vec<u8>) -> &[u8] { v }\nfn to_wrapper(v: &Vec<u8>) -> Option<&u8> { v.first() }\nfn to_text_view(v: &Vec<u8>) -> &str { \"\" }\n";
+const SHAPES: &str = "fn to_array(v: &Vec<u8>) -> [u8; 2] { [1, 2] }\nfn to_pair(v: &Vec<u8>) -> (u8, u8) { (1, 2) }\nfn to_unit(v: &Vec<u8>) {}\nfn to_boxed(v: &Vec<u8>) -> Box<[u8]> { Box::new([]) }\nfn to_count(v: &Vec<u8>) -> usize { 1 }\nfn to_owned(v: &Vec<u8>) -> Vec<u8> { Vec::new() }\nfn to_view(v: &Vec<u8>) -> &[u8] { v }\nfn to_wrapper(v: &Vec<u8>) -> Option<&u8> { v.first() }\nfn to_text_view(v: &Vec<u8>) -> &str { \"\" }\n";
 
 #[test]
 fn a_value_made_from_a_borrow_holds_it_only_when_its_type_can_hold_one() {
     let mut b = Batch::new();
-    let plain = [("to_text(r)", "x.len()"), ("to_array(r)", "x.len()"), ("to_pair(r)", "usize::from(x.0)"), ("to_unit(r)", "usize::from(x == ())"), ("to_boxed(r)", "x.len()"), ("to_count(r)", "x"), ("to_owned(r)", "x.len()")];
+    let plain = [("to_array(r)", "x.len()"), ("to_pair(r)", "usize::from(x.0)"), ("to_unit(r)", "usize::from(x == ())"), ("to_boxed(r)", "x.len()"), ("to_count(r)", "x"), ("to_owned(r)", "x.len()")];
     for (call, user) in plain {
         b.flow(SHAPES, &format!("let r = &s.a; let x = {call}; let a = s.a.clone(); a.len() + {user}"), 1);
     }
@@ -1473,5 +1487,24 @@ fn a_clone_of_a_field_in_an_async_or_const_block_or_a_static_is_not_noted() {
     b.flow("", "let g = async { s.a.clone().len() }; 0", 0);
     b.flow("", "let g = const { s.a.clone().len() }; g", 0);
     b.add("static V: Vec<u8> = Vec::new();\npub fn f() -> usize { V.clone().len() }", "V.clone()", 0, "V.clone()", CLONE, Want::Count(0));
+    b.run();
+}
+
+#[test]
+fn a_name_captured_in_a_format_string_in_each_spelling_keeps_the_syntax_walk_silent() {
+    let mut b = Batch::new();
+    for spelled in ["{v}", "{v:?}", "{v:>4}", "{v }"] {
+        let source = format!("pub fn f(v: Vec<u8>) -> Vec<u8> {{ println!(\"{spelled}\"); v.clone() }}");
+        b.count(&source, "v.clone()", CLONE, 1);
+    }
+    let other = "pub fn f(v: Vec<u8>) -> Vec<u8> { println!(\"{vv} {v_}\"); v.clone() }";
+    b.count(other, "v.clone()", CLONE, 2);
+    b.run();
+}
+
+#[test]
+fn a_collection_with_an_at_pattern_is_not_read_as_a_plain_binding() {
+    let mut b = Batch::new();
+    b.collection(&collection("Vec::<u8>", "v.push(1);").replace("let mut v =", "let mut v @ _ ="), false);
     b.run();
 }

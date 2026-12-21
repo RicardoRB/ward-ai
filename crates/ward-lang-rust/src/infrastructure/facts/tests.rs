@@ -171,6 +171,9 @@ fn a_project_without_rust_files_has_no_digest_and_reads_no_declarations() {
     assert!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
 }
 
+/// The length of a sha-256 digest written in hex.
+const SHA256_HEX_DIGITS: usize = 64;
+
 fn toolchain_one() -> Option<(PathBuf, PathBuf)> {
     Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library")))
 }
@@ -192,7 +195,7 @@ fn stored_key_of(library: Library, unit: &SourceUnit, part: Part) -> String {
 fn the_stored_key_of_a_part_is_a_digest_that_follows_each_input() {
     let lib = unit("src/lib.rs", "pub fn run() {}\n");
     let key = stored_key_of(toolchain_one, &lib, Part::Typed);
-    assert_eq!(key.len(), 64, "a sha-256 digest in hex");
+    assert_eq!(key.len(), SHA256_HEX_DIGITS, "a sha-256 digest in hex");
     assert!(key.chars().all(|digit| digit.is_ascii_hexdigit()));
     assert_eq!(key, stored_key_of(toolchain_one, &lib, Part::Typed), "the same inputs, the same key");
     assert_ne!(key, stored_key_of(toolchain_one, &lib, Part::Resolution), "the part");
