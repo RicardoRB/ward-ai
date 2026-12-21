@@ -115,3 +115,53 @@ impl Doing {
         self.0 = 5;
     }
 }
+
+struct Gateway {
+    link: Link,
+}
+
+struct Link {
+    open: bool,
+}
+
+impl Link {
+    fn is_open(&self) -> bool {
+        self.open
+    }
+}
+
+impl Gateway {
+    fn m0(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m1(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m2(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m3(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m4(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m5(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m6(&self) -> bool {
+        self.link.is_open()
+    }
+    fn m7(&mut self, open: bool) {
+        self.link.open = !open;
+    }
+    fn m8(&mut self, open: bool) {
+        self.link.open = Some(open).is_some();
+    }
+    fn m9(&self) -> bool {
+        self.link.open && true
+    }
+    fn m10(&self) -> bool {
+        self.link.open.clone()
+    }
+}
