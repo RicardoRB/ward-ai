@@ -66,6 +66,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_adapter_answers_for_java_and_kotlin() {
+        assert_eq!(JvmTypeFactsAdapters.languages(), [AnalysisLanguage::Java, AnalysisLanguage::Kotlin]);
+    }
+
+    #[test]
     fn entries_split_on_newlines_and_the_path_separator_and_resolve_against_the_root() {
         let separator = if cfg!(windows) { ';' } else { ':' };
         let text = format!("a.jar{separator}b.jar\n\n  c\n");

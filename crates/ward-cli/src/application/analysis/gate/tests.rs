@@ -550,8 +550,8 @@ impl crate::application::analysis::TypeFactsAdapters for CountingAdapters {
     }
 }
 
-#[test]
-fn the_type_facts_of_a_language_are_built_only_when_a_rule_reads_its_types() {
+/// A gate whose C# and Python adapters count how often their facts are built.
+fn counting_gate(settings: AnalysisSettings) -> (AnalysisGate, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicUsize>) {
     let (csharp_built, python_built) = (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
     let toolkit = Rc::new(RuleToolkit {
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(CheckRegistry::empty()))),
@@ -565,12 +565,36 @@ fn the_type_facts_of_a_language_are_built_only_when_a_rule_reads_its_types() {
         targets: Box::new(NoTargets),
     });
     let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    let gate = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit, files);
+    (AnalysisGate::new("ward", settings, &[], toolkit, files), csharp_built, python_built)
+}
+
+fn built_counts(csharp: &std::sync::atomic::AtomicUsize, python: &std::sync::atomic::AtomicUsize) -> (usize, usize) {
+    (csharp.load(std::sync::atomic::Ordering::SeqCst), python.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+fn counted_rules() -> (RuleDefinition, RuleDefinition) {
     let typed = RuleDefinition::new("ward:csharp/t", [AnalysisLanguage::CSharp], RuleCapability::Types, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
     let syntax = RuleDefinition::new("ward:python/s", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+    (typed, syntax)
+}
+
+#[test]
+fn the_type_facts_of_a_language_are_built_only_when_a_rule_reads_its_types() {
+    let (gate, csharp_built, python_built) = counting_gate(settings(&[], &[]));
+    let (typed, syntax) = counted_rules();
     assert!(gate.type_facts(Path::new("/p"), std::slice::from_ref(&syntax)).expect("facts").is_empty());
-    assert_eq!((csharp_built.load(std::sync::atomic::Ordering::SeqCst), python_built.load(std::sync::atomic::Ordering::SeqCst)), (0, 0));
+    assert_eq!(built_counts(&csharp_built, &python_built), (0, 0));
     let built = gate.type_facts(Path::new("/p"), &[typed, syntax]).expect("facts");
     assert_eq!(built.iter().map(|(language, _)| *language).collect::<Vec<_>>(), vec![AnalysisLanguage::CSharp]);
-    assert_eq!((csharp_built.load(std::sync::atomic::Ordering::SeqCst), python_built.load(std::sync::atomic::Ordering::SeqCst)), (1, 0));
+    assert_eq!(built_counts(&csharp_built, &python_built), (1, 0));
+}
+
+#[test]
+fn a_java_classpath_builds_the_type_facts_of_every_language_whatever_the_rules_read() {
+    let configured = AnalysisSettings { java_classpath: Some("classpath.txt".to_owned()), ..settings(&[], &[]) };
+    let (gate, csharp_built, python_built) = counting_gate(configured);
+    let (_, syntax) = counted_rules();
+    let built = gate.type_facts(Path::new("/p"), &[syntax]).expect("facts");
+    assert_eq!(built.len(), 2);
+    assert_eq!(built_counts(&csharp_built, &python_built), (1, 1));
 }

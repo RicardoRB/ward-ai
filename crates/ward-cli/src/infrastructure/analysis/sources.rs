@@ -268,4 +268,51 @@ mod tests {
         assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["app/mail.txt", "page.html"]);
         fs::remove_dir_all(root).unwrap();
     }
+
+    /// Git reports these paths as ignored.
+    struct IgnoringGit;
+
+    impl CommandExecutor for IgnoringGit {
+        fn execute(&self, _: &[String], _: &Path) -> CommandResult {
+            CommandResult::finished(0, "gen/\0ignored.py\0docs/data.txt\0", "", std::time::Duration::ZERO)
+        }
+    }
+
+    fn write_tree(prefix: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("{prefix}-{}", std::process::id()));
+        for (file, text) in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        root
+    }
+
+    fn unit_paths(found: &SourceFiles) -> Vec<&str> {
+        found.units.iter().map(|unit| unit.path()).collect()
+    }
+
+    #[test]
+    fn only_the_requested_languages_outside_ignored_paths_and_jvm_resources_are_read() {
+        let script = "<script lang=\"ts\">const a: number = 1;</script>\n";
+        let root = write_tree(
+            "ward-requested",
+            &[("kept.py", "x = 1\n"), ("gen/inner.py", "x = 1\n"), ("ignored.py", "x = 1\n"), ("src/App.java", "class App {}\n"), ("src/main/resources/Res.java", "class Res {}\n"), ("docs/page.md", script)],
+        );
+        let reader = FileSystemSourceUnits::new(Rc::new(IgnoringGit));
+        let all = reader.read_files(&root, &[AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::TypeScript]).unwrap();
+        assert_eq!(unit_paths(&all), ["kept.py", "src/App.java"]);
+        let java = reader.read_files(&root, &[AnalysisLanguage::Java]).unwrap();
+        assert_eq!(unit_paths(&java), ["src/App.java"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn manifests_leave_out_ignored_files_and_folders() {
+        let root = write_tree("ward-ignored-manifests", &[("docs/keep.txt", "keep"), ("docs/data.txt", "ignored file"), ("gen/x.txt", "ignored folder")]);
+        let names: BTreeSet<String> = ["*.txt".to_owned()].into();
+        let found = FileSystemSourceUnits::new(Rc::new(IgnoringGit)).manifests(&root, &names);
+        assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["docs/keep.txt"]);
+        fs::remove_dir_all(root).unwrap();
+    }
 }
