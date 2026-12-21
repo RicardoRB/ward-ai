@@ -133,3 +133,97 @@ pub fn compiled(tree: &SyntaxNode, imports: &Aliases) -> HashSet<String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_needs_a_quote_and_only_string_prefixes_that_keep_the_text() {
+        assert!(is_plain_pattern("\"abc\""));
+        assert!(is_plain_pattern("u'abc'"));
+        assert!(is_plain_pattern("Ur\"abc\""));
+        assert!(!is_plain_pattern("abc"));
+        assert!(!is_plain_pattern("f\"abc\""));
+        assert!(!is_plain_pattern("b\"abc\""));
+    }
+
+    #[test]
+    fn a_triple_quoted_pattern_is_read_without_its_quotes_and_an_empty_one_is_no_pattern() {
+        assert!(is_plain_pattern("'''abc'''"));
+        assert!(is_plain_pattern("\"\"\"abc\"\"\""));
+        assert!(!is_plain_pattern("\"\"\"\"\"\""));
+        assert!(!is_plain_pattern("''''''"));
+        assert!(!is_plain_pattern("\"\""));
+        assert!(!is_plain_pattern("\"\"\"a.b\"\"\""));
+    }
+
+    #[test]
+    fn a_dot_or_a_slash_outside_a_set_names_a_separator() {
+        assert!(!is_plain_pattern("\"a.b\""));
+        assert!(!is_plain_pattern("\"a/b\""));
+        assert!(is_plain_pattern("\"a+b*\""));
+    }
+
+    #[test]
+    fn a_backslash_is_a_separator_unless_a_raw_pattern_writes_a_digit_or_word_class() {
+        assert!(!is_plain_pattern("\"\\d+\""));
+        assert!(!is_plain_pattern("\"a\\wb\""));
+        assert!(is_plain_pattern("r\"\\d+\""));
+        assert!(is_plain_pattern("R'a\\wb'"));
+        assert!(!is_plain_pattern("r\"\\.\""));
+        assert!(!is_plain_pattern("r\"a\\\\b\""));
+        assert!(!is_plain_pattern("r\"\\"));
+    }
+
+    #[test]
+    fn a_group_must_be_plain_or_non_capturing() {
+        assert!(is_plain_pattern("\"(abc)\""));
+        assert!(is_plain_pattern("\"(a)(b)\""));
+        assert!(is_plain_pattern("\"(?:abc)\""));
+        assert!(is_plain_pattern("\"ab(?:c)d\""));
+        assert!(is_plain_pattern("\"abc(d)\""));
+        assert!(!is_plain_pattern("\"(?P<name>abc)\""));
+        assert!(!is_plain_pattern("\"ab(?P<name>c)\""));
+        assert!(!is_plain_pattern("\"(?=abc)\""));
+        assert!(!is_plain_pattern("\"(?\""));
+    }
+
+    #[test]
+    fn a_set_of_plain_members_is_plain_and_one_with_a_separator_is_not() {
+        assert!(is_plain_pattern("\"[a-z]+\""));
+        assert!(is_plain_pattern("\"ab[cd]e\""));
+        assert!(is_plain_pattern("\"[]a]\""));
+        assert!(is_plain_pattern("\"[[]\""));
+        assert!(!is_plain_pattern("\"[a.]\""));
+        assert!(!is_plain_pattern("\"[a/]\""));
+        assert!(!is_plain_pattern("\"[a\\]\""));
+        assert!(!is_plain_pattern("\"[^a]\""));
+        assert!(!is_plain_pattern("\"[abc\""));
+        assert!(!is_plain_pattern("\"[\""));
+    }
+
+    #[test]
+    fn a_range_that_spans_a_separator_is_no_plain_set() {
+        assert!(is_plain_pattern("\"[a-z0-9_-]\""));
+        assert!(is_plain_pattern("\"[-a]\""));
+        assert!(!is_plain_pattern("\"[+-0]\""));
+        assert!(!is_plain_pattern("\"[ -~]\""));
+        assert!(!is_plain_pattern("\"[--/]\""));
+        assert!(!is_plain_pattern("\"[.-a]\""));
+    }
+
+    #[test]
+    fn a_raw_set_may_hold_a_class_shorthand_or_an_escaped_dash_and_a_plain_one_may_not() {
+        assert!(is_plain_pattern("r\"[\\d]\""));
+        assert!(is_plain_pattern("r\"ab[\\w_]\""));
+        assert!(is_plain_pattern("r\"[\\-]\""));
+        assert!(is_plain_pattern("r\"ab[\\-]\""));
+        assert!(!is_plain_pattern("\"[\\d]\""));
+        assert!(!is_plain_pattern("\"[\\-]\""));
+        assert!(!is_plain_pattern("r\"[\\.]\""));
+        assert!(!is_plain_pattern("r\"ab[\\d/]\""));
+        assert!(!is_plain_pattern("r\"ab[\\-/]\""));
+        assert!(!is_plain_pattern("r\"[\\d.]\""));
+    }
+}

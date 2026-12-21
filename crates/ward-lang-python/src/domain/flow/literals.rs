@@ -252,3 +252,88 @@ fn is_configured_key(value: &[String], bound: &HashSet<String>) -> bool {
     let key = value[at + 1..value.len().saturating_sub(1)].iter().all(|token| is_constant(token));
     closed && key && at + 2 < value.len() && fixed_value(&value[..at], bound)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tokens_of(text: &str) -> Vec<String> {
+        text.split(' ').map(str::to_owned).collect()
+    }
+
+    fn names(list: &[&str]) -> HashSet<String> {
+        list.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    fn fixed_value_of(text: &str, bound: &[&str], fixed: &[&str]) -> bool {
+        is_fixed_value(&tokens_of(text), &names(bound), &names(fixed))
+    }
+
+    #[test]
+    fn a_value_with_no_tokens_is_not_fixed() {
+        assert!(!is_fixed_value(&[], &names(&[]), &names(&[])));
+    }
+
+    #[test]
+    fn a_literal_a_collection_or_a_dotted_name_is_fixed() {
+        assert!(fixed_value_of("\"text\"", &[], &[]));
+        assert!(fixed_value_of("( \"a\" , \"b\" )", &[], &[]));
+        assert!(fixed_value_of("settings . ROOT", &[], &[]));
+    }
+
+    #[test]
+    fn a_name_that_holds_a_fixed_collection_is_fixed_even_when_it_is_named_like_a_request_part() {
+        assert!(fixed_value_of("args", &[], &["args"]));
+        assert!(!fixed_value_of("args", &["args"], &["args"]));
+        assert!(!fixed_value_of("args", &[], &[]));
+    }
+
+    #[test]
+    fn a_sum_of_names_is_not_fixed_whatever_its_first_name_is() {
+        assert!(!fixed_value_of("x + y", &[], &["x"]));
+        assert!(!fixed_value_of("x + y", &[], &[]));
+        assert!(!fixed_value_of("request . args", &[], &[]));
+    }
+
+    #[test]
+    fn a_key_of_the_configuration_given_by_a_literal_is_fixed() {
+        assert!(fixed_value_of("settings . files [ \"ROOT\" ]", &[], &[]));
+        assert!(!fixed_value_of("settings . files [ name ]", &[], &[]));
+        assert!(!fixed_value_of("settings . files [ \"ROOT\" ]", &["settings"], &[]));
+    }
+
+    fn configured(text: &str, bound: &[&str]) -> bool {
+        is_configured_key(&tokens_of(text), &names(bound))
+    }
+
+    #[test]
+    fn an_index_with_a_literal_key_on_a_dotted_name_is_a_configured_key() {
+        assert!(configured("a . b [ \"KEY\" ]", &[]));
+        assert!(configured("a . b [ 3 ]", &[]));
+    }
+
+    #[test]
+    fn a_value_with_no_index_is_no_configured_key() {
+        assert!(!configured("a . b", &[]));
+        assert!(!configured("a . b ( \"KEY\" )", &[]));
+    }
+
+    #[test]
+    fn an_index_that_is_not_closed_at_the_end_is_no_configured_key() {
+        assert!(!configured("a . b [ \"KEY\" )", &[]));
+        assert!(!configured("a . b [ \"KEY\" ] . c", &[]));
+    }
+
+    #[test]
+    fn an_index_with_a_name_or_no_key_is_no_configured_key() {
+        assert!(!configured("a . b [ key ]", &[]));
+        assert!(!configured("a . b [ ]", &[]));
+        assert!(!configured("a . b [ \"KEY\" , key ]", &[]));
+    }
+
+    #[test]
+    fn an_index_on_a_name_the_function_binds_is_no_configured_key() {
+        assert!(!configured("a . b [ \"KEY\" ]", &["a"]));
+        assert!(!configured("a . b ( ) [ \"KEY\" ]", &[]));
+    }
+}
