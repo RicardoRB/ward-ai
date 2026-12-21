@@ -99,8 +99,8 @@ pub(super) fn follows(path: &str, visit: &Visit<'_>) -> bool {
 }
 
 impl Condition {
-    /// The node the finding stands at: the first node below the matched one (below its parent
-    /// with `report-from = "parent"`), in document order, that has a `report-shape`, or the matched
+    /// The node the finding stands at: the nearest node below the matched one (below its parent
+    /// with `report-from = "parent"`), level by level and in document order within a level, that has a `report-shape`, or the matched
     /// node itself.
     pub(super) fn reported<'a>(&self, visit: &Visit<'a>) -> &'a SyntaxNode {
         if self.report_shapes.is_empty() {
@@ -110,13 +110,17 @@ impl Condition {
         self.first_reported(from).unwrap_or(visit.node)
     }
 
+    /// The nearest node below `node` with a report shape: level by level, in document order inside
+    /// a level, so a match that belongs to the node itself wins over one deeper in its receiver or
+    /// arguments.
     fn first_reported<'a>(&self, node: &'a SyntaxNode) -> Option<&'a SyntaxNode> {
-        node.children.iter().find_map(|child| {
-            if self.report_shapes.iter().any(|shape| shape.matches(child)) {
-                Some(child)
-            } else {
-                self.first_reported(child)
+        let mut level: Vec<&'a SyntaxNode> = node.children.iter().collect();
+        while !level.is_empty() {
+            if let Some(found) = level.iter().find(|child| self.report_shapes.iter().any(|shape| shape.matches(child))) {
+                return Some(found);
             }
-        })
+            level = level.iter().flat_map(|child| child.children.iter()).collect();
+        }
+        None
     }
 }
