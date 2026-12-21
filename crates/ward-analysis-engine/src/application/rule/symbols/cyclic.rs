@@ -18,7 +18,7 @@ pub(super) fn findings(rule: &RuleDefinition, edges: &[DependencyEdge]) -> Vec<A
     let runtime: Vec<DependencyEdge> = edges
         .iter()
         .filter(|edge| {
-            !edge.reference.type_checking
+            !edge.reference.deferred
                 && edge.from.ends_with(PYTHON_SUFFIX)
                 && edge.to.ends_with(PYTHON_SUFFIX)
         })

@@ -1,6 +1,6 @@
 //! The scenarios of the Java `PythonWebFrameworkScenariosTest`, and the whole-run symbols rules.
 
-use super::common::{lines, project_lines, repository, symbol_certainties, symbol_places};
+use super::common::{lines, messages, project_lines, repository, symbol_certainties, symbol_places};
 use std::fs;
 
 #[test]
@@ -49,6 +49,23 @@ fn an_import_under_type_checking_is_no_cycle() {
         symbol_places("cyclic-import", &ring, &[]),
         vec!["first.py:1"]
     );
+}
+
+#[test]
+fn an_import_in_a_function_body_breaks_a_cycle() {
+    let first = "import second\n\n\ndef run():\n    return second\n";
+    let deferred = "def later():\n    import first\n    return first\n";
+    let from_import = "def later():\n    from first import run\n    return run\n";
+    for second in [deferred, from_import] {
+        let sources = [("first.py", first), ("second.py", second)];
+        assert!(symbol_places("cyclic-import", &sources, &[]).is_empty(), "{second}");
+    }
+    let class_body = "class Late:\n    import first\n";
+    let ring = [("first.py", first), ("second.py", class_body)];
+    assert_eq!(symbol_places("cyclic-import", &ring, &[]), vec!["first.py:1"]);
+    let top_level = "import first\n\n\ndef later():\n    import first\n";
+    let both = [("first.py", first), ("second.py", top_level)];
+    assert_eq!(symbol_places("cyclic-import", &both, &[]), vec!["first.py:1"]);
 }
 
 const CHECKS: &str = "from urllib.parse import urljoin, urlparse\nfrom flask import request\n\n\ndef _same_host(target):\n    ref = urlparse(request.host_url)\n    test = urlparse(urljoin(request.host_url, target))\n    return ref.netloc == test.netloc\n\n\ndef is_safe_url(target):\n    if not target:\n        return False\n    return _same_host(target)\n";
@@ -290,4 +307,22 @@ fn a_model_base_class_below_a_source_folder_is_found_by_its_imported_name() {
     let derived = "from pkg.base import AppModel\n\n\nclass Settings(AppModel):\n    tags: list[str] = []\n";
     let sources = [("src/pkg/base.py", MODEL_BASE), ("src/pkg/settings.py", derived)];
     assert!(project_lines("mutable-class-default", &sources).is_empty());
+}
+
+#[test]
+fn the_extraneous_exception_message_names_the_exception() {
+    let source = "def a(x):\n    \"\"\"Check.\n\n    Raises:\n        ValueError: when bad.\n        KeyError: when absent.\n\n    \"\"\"\n    raise ValueError(x)\n";
+    let found = messages("docstring-extraneous-exception", source);
+    assert_eq!(found, vec!["the Raises section documents KeyError, which the function does not raise"]);
+}
+
+#[test]
+fn the_two_method_count_rules_say_what_each_counts() {
+    let methods: String = (0..21).map(|n| format!("    def m{n}(self):\n        return {n}\n")).collect();
+    let source = format!("class Many:\n{methods}    def _hidden(self):\n        return 0\n");
+    assert_eq!(
+        messages("too-many-public-methods", &source),
+        vec!["class has 21 public method names (names that do not start with an underscore, a property counted once); the limit is 20"]
+    );
+    assert!(messages("method-count", &source).is_empty());
 }

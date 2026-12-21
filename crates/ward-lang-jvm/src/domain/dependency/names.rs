@@ -68,7 +68,7 @@ pub(super) fn add_external_candidates(references: &mut Vec<Reference>, locals: &
         if own(first) {
             continue;
         }
-        let candidate = |specifier: String| Reference { specifier, span: reference.span, type_checking: false };
+        let candidate = |specifier: String| Reference { specifier, span: reference.span, deferred: false };
         if value.contains('.') {
             added.push(candidate(format!("fqn:{value}")));
         }

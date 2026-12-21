@@ -62,7 +62,7 @@ mod tests {
         let unit = SourceUnit::new("src/main.rs", AnalysisLanguage::Rust, "").expect("unit");
         let support = RustDependencyAdapters.for_project(root.as_path(), &[unit]);
         assert_eq!(support.len(), 1);
-        let reference = Reference { specifier: "util::f".to_owned(), span: Span::NOWHERE, type_checking: false };
+        let reference = Reference { specifier: "util::f".to_owned(), span: Span::NOWHERE, deferred: false };
         let summaries = [
             FileSummary::declarations("src/main.rs", vec![], vec![reference], vec![]),
             FileSummary::declarations("util/src/lib.rs", vec![], vec![], vec![]),

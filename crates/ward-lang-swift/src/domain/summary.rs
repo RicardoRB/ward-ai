@@ -65,7 +65,7 @@ fn symbol(name: String, span: Span, kind: &str) -> Symbol {
 }
 
 fn reference(specifier: String, span: Span) -> Reference {
-    Reference { specifier, span, type_checking: false }
+    Reference { specifier, span, deferred: false }
 }
 
 /// The summarizer of Swift files.

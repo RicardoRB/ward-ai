@@ -523,8 +523,13 @@ fn extraneous_exception(root: &SyntaxNode) -> Vec<Hit> {
             continue;
         }
         for section in item.parsed.sections.iter().filter(|s| s.canonical == "Raises") {
-            if entries(&item.parsed, section).iter().any(|n| !names.contains(last_segment(n))) {
-                found.push(hit(item.doc, &item.parsed, at_header(section)));
+            let unraised: Vec<String> = entries(&item.parsed, section)
+                .into_iter()
+                .filter(|n| !names.contains(last_segment(n)))
+                .collect();
+            if !unraised.is_empty() {
+                let place = hit(item.doc, &item.parsed, at_header(section));
+                found.push(Hit::with(place.span, unraised.join(", ")));
             }
         }
     }

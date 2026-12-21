@@ -29,5 +29,5 @@ fn symbol(found: &modules::Symbol) -> Symbol {
 
 /// The reference as the resolver reads it back: `<kind>:<specifier>`.
 fn reference(found: &ModuleSpecifier) -> Reference {
-    Reference { specifier: format!("{}:{}", found.kind, found.specifier), span: found.span, type_checking: false }
+    Reference { specifier: format!("{}:{}", found.kind, found.specifier), span: found.span, deferred: false }
 }

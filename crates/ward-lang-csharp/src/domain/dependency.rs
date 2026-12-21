@@ -59,7 +59,7 @@ fn using(node: &SyntaxNode, usings: &mut Vec<Reference>) {
         return;
     }
     if let Some(name) = child(node, "namespace_or_type_name").map(text).filter(|name| !name.contains('<')) {
-        usings.push(Reference { specifier: name, span: node.span, type_checking: false });
+        usings.push(Reference { specifier: name, span: node.span, deferred: false });
     }
 }
 

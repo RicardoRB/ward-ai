@@ -81,7 +81,7 @@ fn encode_symbol(symbol: &Symbol) -> Value {
 }
 
 fn encode_reference(reference: &Reference) -> Value {
-    json!({ "specifier": reference.specifier, "span": encode_span(&reference.span), "typeChecking": reference.type_checking })
+    json!({ "specifier": reference.specifier, "span": encode_span(&reference.span), "deferred": reference.deferred })
 }
 
 /// What the cache holds for a file: its summary, or none for a file that has no summary.
@@ -130,6 +130,6 @@ fn decode_reference(value: &Value) -> Option<Reference> {
     Some(Reference {
         specifier: value.get("specifier")?.as_str()?.to_owned(),
         span: decode_span(value.get("span")?)?,
-        type_checking: value.get("typeChecking")?.as_bool()?,
+        deferred: value.get("deferred")?.as_bool()?,
     })
 }

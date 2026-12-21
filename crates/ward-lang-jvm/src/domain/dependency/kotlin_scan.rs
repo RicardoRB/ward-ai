@@ -26,7 +26,7 @@ impl FileSummarizer for KotlinFileSummarizer {
 }
 
 fn reference(specifier: String, span: Span) -> Reference {
-    Reference { specifier, span, type_checking: false }
+    Reference { specifier, span, deferred: false }
 }
 
 fn symbol(name: String, span: Span) -> Symbol {

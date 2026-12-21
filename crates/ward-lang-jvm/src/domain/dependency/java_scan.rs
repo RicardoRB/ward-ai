@@ -51,7 +51,7 @@ fn reference(specifier: String, span: Span) -> Reference {
     Reference {
         specifier,
         span,
-        type_checking: false,
+        deferred: false,
     }
 }
 

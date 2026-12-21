@@ -642,5 +642,5 @@ options.max-public-methods = { type = "integer", min = 1 }
 body = '''
 check = "too-many-public-methods"
 max-public-methods = 20
-message = "class has {value} public methods; the limit is {max}"
+message = "class has {value} public method names (names that do not start with an underscore, a property counted once); the limit is {max}"
 '''

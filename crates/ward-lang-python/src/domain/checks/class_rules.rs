@@ -3,13 +3,12 @@ use super::bodies::child;
 use super::class_index::class_assignments;
 use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
 use crate::domain::summary::origins::Origins;
-use super::shapes::{class_name_of, matching_close};
+use super::shapes::class_name_of;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
-static CALL_HEAD: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\("));
 static KEYWORD: Pattern = Pattern::new(|| java_pattern("^(\\w+)=(?!=)(?s:(.*))$"));
 static FUNCTION_NAME: Pattern = Pattern::new(|| java_pattern("^def\\s*(\\w+)"));
 static INIT_CALL: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\.__init__\\(self"));
@@ -194,6 +193,24 @@ fn violates(problem: &str, sig: &Signature, arguments: &[String]) -> bool {
     }
 }
 
+/// The name and the written arguments of `name(...)`, read from the syntax tree so a quote or a
+/// bracket inside a string argument never changes the count; `None` for any other expression.
+fn plain_call(call: &SyntaxNode) -> Option<(String, Vec<String>)> {
+    let [callee, trailer] = call.children.as_slice() else {
+        return None;
+    };
+    let parts = trailer.children.as_slice();
+    if callee.kind != "atom" || callee.children.len() != 1 || callee.children[0].kind != "name" || trailer.kind != "trailer" || parts.first().map(text).as_deref() != Some("(") {
+        return None;
+    }
+    let inside: Vec<&SyntaxNode> = parts[1..parts.len().saturating_sub(1)].iter().collect();
+    let arguments: Vec<&SyntaxNode> = match inside.as_slice() {
+        [list] if list.kind == "arglist" => list.children.iter().filter(|part| text(part) != ",").collect(),
+        other => other.to_vec(),
+    };
+    Some((text(callee), arguments.into_iter().map(text).collect()))
+}
+
 /// A call of a module-level function that breaks the way `problem` names, or `None` when the
 /// problem is unknown.
 pub fn same_module_call(problem: &str) -> Option<FindBoxed> {
@@ -210,21 +227,13 @@ pub fn same_module_call(problem: &str) -> Option<FindBoxed> {
             let functions = top_level_functions(root);
             let mut found = Vec::new();
             for visit in of_kinds(root, &["atom_expr"]) {
-                let source = text(visit.node);
-                let Some(head) = CALL_HEAD.captures(&source) else {
+                let Some((name, arguments)) = plain_call(visit.node) else {
                     continue;
                 };
-                let open = head.range(0).map_or(0, |r| r.1) - 1;
-                let name = head.text(1);
-                if matching_close(&source, open) != Some(source.len() - 1) {
-                    continue;
-                }
-                let Some(sig) = functions.get(name) else {
+                let Some(sig) = functions.get(&name) else {
                     continue;
                 };
-                let inside = &source[open + 1..source.len() - 1];
-                if !shadowed(&visit.ancestors, name) && violates(&problem, sig, &split_list(inside))
-                {
+                if !shadowed(&visit.ancestors, &name) && violates(&problem, sig, &arguments) {
                     found.push(Hit::at(visit.node.span));
                 }
             }
