@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 46] = [
+const PARAMETERS: [&str; 47] = [
     "message-inside-kinds",
     "message-inside",
     "without-directive-lines",
