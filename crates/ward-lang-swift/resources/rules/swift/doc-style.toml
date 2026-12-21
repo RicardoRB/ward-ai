@@ -10,7 +10,7 @@ category = "docs"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-javadoc-method"
-message = "documentation of the function has no {value} tag"
+message = "the documentation comment of the function has no `{value}` field"
 '''
 
 [[rules]]

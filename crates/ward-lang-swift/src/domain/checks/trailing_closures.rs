@@ -55,7 +55,7 @@ impl ProjectCheck for TrailingClosure {
             collect_calls(tree, None, false, &mut calls);
             found.extend(calls.into_iter().filter(|call| declarations.allows(call)).map(|call| ProjectMatch {
                 path: path.clone(),
-                span: Some(call.node.span),
+                span: Some(call.at.span),
                 message: self.message.clone(),
             }));
         }
@@ -87,7 +87,9 @@ enum Callee {
 
 /// A call whose last argument is a closure inside the parentheses.
 struct Call<'a> {
-    node: &'a SyntaxNode,
+    /// What a finding points at: the called member's name, so a call deep in a chain is found
+    /// where it is written, or the whole call when it has no member name.
+    at: &'a SyntaxNode,
     callee: Option<Callee>,
     /// The label of each argument, in order; none for an unlabelled one.
     labels: Vec<Option<String>>,
@@ -370,7 +372,7 @@ fn call(node: &SyntaxNode) -> Option<Call<'_>> {
         return None;
     }
     let labels = arguments.iter().map(|a| child(a, "label_identifier").and_then(identifier)).collect();
-    Some(Call { node, callee: callee(head[0]), labels })
+    Some(Call { at: callee_name(head[0]).unwrap_or(node), callee: callee(head[0]), labels })
 }
 
 /// Whether an argument is a closure, labelled or not, and nothing else.
@@ -391,6 +393,15 @@ fn callee(head: &SyntaxNode) -> Option<Callee> {
         "postfix_expression" => member(&parts),
         _ => None,
     }
+}
+
+/// The token that names the called member of a `receiver.member` callee.
+fn callee_name(head: &SyntaxNode) -> Option<&SyntaxNode> {
+    let node = unwrapped(head);
+    if node.kind != "postfix_expression" {
+        return None;
+    }
+    code(node).into_iter().rev().find(|p| p.kind != "generic_argument_clause").filter(|p| matches!(p.kind.as_str(), "declaration_identifier" | "'init'"))
 }
 
 /// The member a `receiver.member` expression names.

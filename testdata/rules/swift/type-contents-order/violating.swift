@@ -21,3 +21,9 @@ struct Box {
     @IBOutlet private var label: UILabel!
     let height = 0
 }
+
+struct Table {
+    var rows = 0
+    var columns = 0
+    enum Axis { case row }
+}

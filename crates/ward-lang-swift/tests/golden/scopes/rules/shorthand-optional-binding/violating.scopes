@@ -1,11 +1,19 @@
 module
   function show @1:6
+  class Page @4:13
   function @1:1
     parameter name @1:11
     block @1:26
       block @2:5
         constant name @2:12
         block @2:24
+  class @4:1
+    variable title @5:9
+    function show @6:10
+    function @6:5
+      block @6:17
+        constant title @7:19
+        block @7:38
 references
   2:12 name read -> block constant name @2:12 before-declaration
   2:12 name read -> function parameter name @1:11
@@ -13,3 +21,9 @@ references
   2:19 name read -> block constant name @2:12
   2:26 print read -> unresolved
   2:32 name read -> block constant name @2:12
+  7:19 title read -> block constant title @7:19 before-declaration
+  7:19 title read -> class variable title @5:9
+  7:19 title write -> block constant title @7:19
+  7:27 title read -> block constant title @7:19
+  8:9 print read -> unresolved
+  8:15 title read -> block constant title @7:19

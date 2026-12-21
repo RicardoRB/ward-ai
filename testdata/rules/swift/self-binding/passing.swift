@@ -7,3 +7,13 @@ func run() {
         // if let me = self
     }
 }
+func backticked() {
+    fetch { [weak self] in
+        guard let `self` = self else { return }
+        self.finish()
+    }
+    fetch { [weak self] in
+        if let `self` = self { self.finish() }
+        if var `self` = self { self.finish() }
+    }
+}

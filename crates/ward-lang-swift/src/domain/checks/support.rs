@@ -82,3 +82,32 @@ impl RuleCheck for UnitFindCheck {
             .collect()
     }
 }
+
+/// Finds the places of one check in a tree and its file, each with the text that stands for the
+/// message's placeholder.
+pub type UnitValueFind = fn(&SyntaxNode, &SourceUnit) -> Vec<(Span, String)>;
+
+/// A check that reports its message, `mark` replaced by the value, at each place its finder
+/// returns, with the file in hand.
+pub struct UnitValueCheck {
+    message: String,
+    mark: &'static str,
+    find: UnitValueFind,
+}
+
+impl UnitValueCheck {
+    /// A check with the message of the rule, the placeholder it uses and its finder.
+    #[must_use]
+    pub const fn new(message: String, mark: &'static str, find: UnitValueFind) -> Self {
+        Self { message, mark, find }
+    }
+}
+
+impl RuleCheck for UnitValueCheck {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        (self.find)(root, unit)
+            .into_iter()
+            .map(|(span, value)| RuleMatch::at(span, self.message.replace(self.mark, &value)))
+            .collect()
+    }
+}

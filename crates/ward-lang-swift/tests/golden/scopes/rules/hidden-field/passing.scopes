@@ -2,6 +2,8 @@ module
   class Point @1:7
   class Box @11:15
   class Encoder @23:15
+  class Page @36:13
+  class Help @55:15
   class @1:1
     variable x @2:9
     function move @6:10
@@ -29,6 +31,39 @@ module
     function @31:5
       parameter encoder @31:24
       block @31:49
+  class @36:1
+    variable title @37:9
+    variable items @38:9
+    variable owner @39:9
+    function show @41:10
+    function again @49:10
+    function @41:5
+      block @41:17
+        constant title @42:19
+        block @42:38
+        block @44:9
+          constant items @44:16
+          block @44:30
+        block @45:9
+          constant owner @45:16
+          block @45:22
+        block @46:9
+          variable items @46:16
+          block @46:30
+    function @49:5
+      block @49:18
+        constant title @50:19
+        block @50:43
+  class @55:1
+    variable shouldDisplay @56:16
+    block @57:13
+    function @58:9
+      parameter newValue @58:9
+      block @58:13
+    function @61:5
+      parameter abstract @66:11
+      parameter shouldDisplay @67:9
+      block @68:7
 references
   2:9 x write -> class variable x @2:9
   4:18 x read -> function parameter x @3:10
@@ -42,3 +77,29 @@ references
   28:33 encoder read -> block constant encoder @27:13
   32:9 Encoder read -> module class Encoder @23:15
   32:26 encoder read -> function parameter encoder @31:24
+  42:19 title read -> block constant title @42:19 before-declaration
+  42:19 title read -> class variable title @37:9
+  42:19 title write -> block constant title @42:19
+  42:27 title read -> block constant title @42:19
+  43:9 print read -> unresolved
+  43:15 title read -> block constant title @42:19
+  44:16 items read -> block constant items @44:16 before-declaration
+  44:16 items read -> class variable items @38:9
+  44:16 items write -> block constant items @44:16
+  44:24 items read -> block constant items @44:16
+  44:32 print read -> unresolved
+  44:38 items read -> block constant items @44:16
+  45:12 owner read -> block constant owner @45:16 before-declaration
+  45:12 owner read -> class variable owner @39:9
+  45:16 owner write -> block constant owner @45:16
+  45:24 print read -> unresolved
+  45:30 owner read -> block constant owner @45:16
+  46:16 items read -> block variable items @46:16 before-declaration
+  46:16 items read -> class variable items @38:9
+  46:16 items write -> block variable items @46:16
+  46:24 items read -> block variable items @46:16
+  46:32 items read -> block variable items @46:16
+  50:19 title write -> block constant title @50:19
+  51:9 print read -> unresolved
+  51:15 title read -> block constant title @50:19
+  69:25 abstract read -> function parameter abstract @66:11

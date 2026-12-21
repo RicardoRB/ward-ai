@@ -3,6 +3,7 @@ module
   class Mode @31:6
   class Source @38:10
   class Plain @49:8
+  class Grid @54:8
   class @1:1
     type Handler @2:15 [type_only]
     class Row @4:12
@@ -51,6 +52,12 @@ module
       block @50:18
     function @51:5
       block @51:19
+  class @54:1
+    class Axis @55:10
+    variable cells @56:9
+    variable rows @57:9
+    class @55:5
+      constant row @55:22
 references
   6:16 identifier write -> class constant identifier @6:16
   8:9 title write -> class variable title @8:9
@@ -59,3 +66,5 @@ references
   16:36 Screen read -> module class Screen @1:7
   26:36 index read -> function parameter index @26:15
   45:28 title read -> unresolved open
+  56:9 cells write -> class variable cells @56:9
+  57:9 rows write -> class variable rows @57:9

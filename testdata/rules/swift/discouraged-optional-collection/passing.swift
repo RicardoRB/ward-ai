@@ -12,3 +12,14 @@ enum Mode: Int, Codable {
   case on
   func apply(names: [String]?) {}
 }
+final class Layout: BaseLayout {
+  override func assignments() -> [Frame]? { nil }
+  override func place(items: [Frame]?, around: [String: Int]?) {}
+  override var tags: [String]? { nil }
+  override var options: [String: Int]? {
+    get { nil }
+    set {}
+  }
+  override init(names: [String]?) {}
+  override subscript(index: Int) -> [Frame]? { nil }
+}

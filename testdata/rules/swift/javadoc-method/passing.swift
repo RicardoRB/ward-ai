@@ -29,3 +29,13 @@ func scale(value: Double) -> Double { value }
 ///
 /// - Parameter transform: The transform to apply.
 func mapValue(_ transform: (Int) throws -> Int) {}
+
+extension Point {
+    /// Compares two points.
+    ///
+    /// - Returns: Whether both points are equal.
+    static func == (lhs: Point, rhs: Point) -> Bool { true }
+
+    /// Orders two points.
+    static func < (lhs: Point, rhs: Point) { }
+}

@@ -5,5 +5,10 @@ class Box {
 }
 func check(flag: Bool) {
     let callback = { }
-    let other = { _ in }
+    let other = { value in }
+}
+func typed() {
+    let first = { (value: Int) in }
+    let mixed = { (_: Int, name: String) in }
+    let named = { _, name in }
 }

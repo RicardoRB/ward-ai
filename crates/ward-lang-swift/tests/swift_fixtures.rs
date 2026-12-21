@@ -33,6 +33,7 @@ use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
 use ward_analysis_engine::application::rule::{CheckRegistry, FixtureTypeFacts, FrontendSupport, RuleEngine};
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::infrastructure::fragment::parse_fragment;
 use ward_lang_swift::domain::summary::SwiftFileSummarizer;
 
 /// The frontend, with the facts of the `types.json` beside the fixture, or with no facts when
@@ -137,7 +138,7 @@ impl UnknownTypes for Swift {
 /// The engine over the Swift rules, as `swift_providers` registers them. Swift rules name their
 /// own unused-definition check and have no cyclic-import rule.
 fn swift() -> Swift {
-    let registry = CheckRegistry::new(swift_providers()).expect("registry");
+    let registry = CheckRegistry::new(swift_providers(parse_fragment)).expect("registry");
     let known = registry
         .names()
         .iter()
@@ -179,7 +180,7 @@ final class LongLiteral {
 /// `SwiftLongLiteralRulesTest` checks for 0.12.x.
 #[test]
 fn every_swift_rule_reads_a_very_long_string_literal() {
-    let registry = CheckRegistry::new(swift_providers()).expect("registry");
+    let registry = CheckRegistry::new(swift_providers(parse_fragment)).expect("registry");
     let known: Vec<String> = registry.names().iter().map(|n| (*n).to_owned()).collect();
     let rules: Vec<RuleDefinition> = rules()
         .into_iter()

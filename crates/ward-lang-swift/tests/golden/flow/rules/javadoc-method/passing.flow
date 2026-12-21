@@ -30,3 +30,17 @@ B0 [entry] -> B1
   p:transform
   s:param transform @#parameter(0)
 B1 [exit]
+== Point#==(2)
+graph Point#==(2)
+B0 [expression@37] -> B1
+  p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+B1 [exit]
+== Point#<(2)
+graph Point#<(2)
+B0 [entry] -> B1
+  p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+B1 [exit]

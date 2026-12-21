@@ -4,6 +4,7 @@ module
   constant ward1032_0 @4:5
   class Delegate @5:13
   class Mode @11:6
+  class Layout @15:13
   class @5:1 open
     function application @6:8
     function @6:3
@@ -21,6 +22,28 @@ module
     function @13:3
       parameter names @13:14
       block @13:32
+  class @15:1 open
+    function assignments @16:17
+    function place @17:17
+    variable tags @18:16
+    variable options @19:16
+    function @16:3
+      block @16:43
+    function @17:3
+      parameter items @17:23
+      parameter around @17:40
+      block @17:64
+    block @18:32
+    block @20:9
+    function @21:5
+      parameter newValue @21:5
+      block @21:9
+    function @23:3
+      parameter names @23:17
+      block @23:35
+    function @24:3
+      parameter index @24:22
+      block @24:46
 references
   1:5 names write -> module constant names @1:5
   2:5 ages write -> module constant ages @2:5
