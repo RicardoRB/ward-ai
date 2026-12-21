@@ -33,3 +33,13 @@ public enum Shifts
     C = 1 << 2,
     D = 1 << 3,
 }
+
+public enum Sparse
+{
+    A = 8,
+    B = 16,
+    C = 32,
+    AB = 24,
+    AC = 40,
+    BC = 48,
+}
