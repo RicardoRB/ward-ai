@@ -133,3 +133,57 @@ fn decode_reference(value: &Value) -> Option<Reference> {
         deferred: value.get("deferred")?.as_bool()?,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn span(line: usize) -> Span {
+        Span::new(line, 2, line, 5, 10, 13).expect("span")
+    }
+
+    fn reference(specifier: &str, line: usize, deferred: bool) -> Reference {
+        Reference { specifier: specifier.to_owned(), span: span(line), deferred }
+    }
+
+    fn symbol(name: &str, line: usize) -> Symbol {
+        Symbol { name: name.to_owned(), span: span(line), kind: "function".to_owned(), detail: "d".to_owned() }
+    }
+
+    fn sample() -> FileSummary {
+        FileSummary {
+            path: "pkg/a.py".to_owned(),
+            exports: vec![symbol("run", 1)],
+            imports: vec![reference("pkg.b", 2, false), reference("pkg.c", 3, true)],
+            declared: vec![symbol("helper", 4)],
+            used_names: BTreeSet::from(["os".to_owned()]),
+            assigned_names: BTreeSet::from(["x".to_owned()]),
+        }
+    }
+
+    #[test]
+    fn a_summary_with_runtime_and_deferred_imports_decodes_equal_to_what_was_encoded() {
+        let summary = sample();
+        let decoded = decode(&encode(Some(&summary))).expect("entry").0.expect("summary");
+        assert_eq!(decoded, summary);
+        assert!(!decoded.imports[0].deferred);
+        assert!(decoded.imports[1].deferred);
+    }
+
+    #[test]
+    fn a_file_without_a_summary_decodes_to_an_entry_without_one() {
+        assert!(decode(&encode(None)).expect("entry").0.is_none());
+    }
+
+    #[test]
+    fn text_that_is_not_an_entry_does_not_decode() {
+        assert!(decode("not json").is_none());
+        assert!(decode(r#"{"path":"a.py"}"#).is_none());
+    }
+
+    #[test]
+    fn a_reference_round_trips_through_its_encoding() {
+        let original = reference("pkg.b", 7, true);
+        assert_eq!(decode_reference(&encode_reference(&original)), Some(original));
+    }
+}

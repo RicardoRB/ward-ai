@@ -91,4 +91,42 @@ mod tests {
         assert_eq!(value_of("import:p.A"), "p.A");
         assert_eq!(value_of("plain"), "plain");
     }
+
+    fn reference(specifier: &str) -> Reference {
+        let span = ward_analysis_api::domain::ir::Span::new(1, 1, 1, 2, 0, 1).expect("span");
+        Reference { specifier: specifier.to_owned(), span, deferred: false }
+    }
+
+    fn specifiers(references: &[Reference]) -> Vec<&str> {
+        references.iter().map(|r| r.specifier.as_str()).collect()
+    }
+
+    #[test]
+    fn a_dotted_name_adds_a_fully_qualified_candidate() {
+        let mut references = vec![reference("name:a.b.C")];
+        add_external_candidates(&mut references, &HashSet::new(), &[]);
+        assert_eq!(specifiers(&references), ["name:a.b.C", "fqn:a.b.C"]);
+    }
+
+    #[test]
+    fn a_capitalised_name_adds_a_wildcard_candidate_for_each_on_demand_import() {
+        let mut references = vec![reference("on-demand:pkg"), reference("name:Name")];
+        add_external_candidates(&mut references, &HashSet::new(), &[]);
+        assert_eq!(specifiers(&references), ["on-demand:pkg", "name:Name", "wild:pkg=Name"]);
+    }
+
+    #[test]
+    fn a_lowercase_simple_name_adds_nothing() {
+        let mut references = vec![reference("on-demand:pkg"), reference("name:value")];
+        add_external_candidates(&mut references, &HashSet::new(), &[]);
+        assert_eq!(references.len(), 2);
+    }
+
+    #[test]
+    fn a_local_or_single_imported_first_segment_adds_nothing() {
+        let locals = HashSet::from(["a".to_owned()]);
+        let mut references = vec![reference("import:x.Imported"), reference("on-demand:pkg"), reference("name:a.b.C"), reference("name:Imported.Inner")];
+        add_external_candidates(&mut references, &locals, &[]);
+        assert_eq!(references.len(), 4);
+    }
 }
