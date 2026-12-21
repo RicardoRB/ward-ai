@@ -33,7 +33,7 @@ fn an_else_if_test_counts_as_a_branch_test() {
 
 #[test]
 fn a_flag_that_is_passed_on_returned_or_combined_is_not_reported() {
-    for body in ["return f;", "N(f);", "if (f && true) { }", "if (f == true) { }", "var x = f; if (x) { }", "if (f) { } return f;"] {
+    for body in ["return f;", "N(f);", "if (f && true) { }", "if (f == true) { }", "var x = f; if (x) { }", "if (f) { } return f;", "if (-f) { }", "if (~f) { }", "if (f<int>) { }"] {
         let source = format!("class A {{\n  public bool M(bool f) {{ {body} return false; }}\n  bool N(bool g) {{ return g; }}\n  void U() {{ M(true); }}\n}}\n");
         assert!(reported(&source).is_empty(), "{body}");
     }
@@ -77,4 +77,15 @@ fn test_methods_and_test_classes_are_skipped() {
 fn a_literal_inside_a_string_or_a_comment_is_not_a_call() {
     let source = "class A {\n  public void M(bool f) { if (f) { } }\n  void U() { var s = \"M(true)\"; /* M(true) */ }\n}\n";
     assert!(reported(source).is_empty());
+}
+
+#[test]
+fn only_a_plain_bool_parameter_is_a_flag() {
+    let cases = [
+        "class A { public void M(int n) { if (n) { } } void U() { M(true); } }",
+        "class A { public void M(in bool f) { if (f) { } } void U() { M(true); } }",
+    ];
+    for source in cases {
+        assert!(reported(source).is_empty(), "{source}");
+    }
 }

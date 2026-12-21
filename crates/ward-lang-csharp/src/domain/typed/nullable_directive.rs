@@ -191,3 +191,34 @@ fn directives(text: &str, inside_literal: &dyn Fn(usize) -> bool) -> Vec<Directi
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Context, directives, redundant};
+
+    const INDENTED: &str = "class A {}\n    #nullable enable   \n";
+
+    #[test]
+    fn a_redundant_directive_is_reported_from_its_hash_to_the_end_of_its_words() {
+        let found = redundant(INDENTED, Context::Enable, &|_| false);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0], 15..31);
+    }
+
+    #[test]
+    fn the_directives_of_a_file_are_listed_from_their_hash_to_the_end_of_their_words() {
+        let listed = directives(INDENTED, &|_| false);
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].range, 15..31);
+        assert_eq!(listed[0].after, INDENTED.len());
+    }
+
+    #[test]
+    fn a_file_with_a_conditional_section_is_read_no_further() {
+        let text = "#if DEBUG\n#endif\n#nullable enable\n#nullable enable\n";
+        assert!(redundant(text, Context::Enable, &|_| false).is_empty());
+        assert!(directives(text, &|_| false).is_empty());
+        let plain = "#nullable enable\n#nullable enable\n";
+        assert_eq!(redundant(plain, Context::Enable, &|_| false).len(), 2);
+    }
+}

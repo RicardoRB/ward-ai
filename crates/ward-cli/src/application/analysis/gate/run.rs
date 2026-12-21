@@ -40,6 +40,8 @@ impl AnalysisGate {
         let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
         let extra = sha256(&format!("{files:?}{project:?}{layout}"));
         let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+        // Before the per-file run: its tokens are freed before the compiler facts of the run fill the memory, so they add nothing to its peak.
+        let duplicates = engine.phase("duplicate code", || engine.run_duplicates_cached(&inputs, rules));
         let cached = engine.run_cached(&inputs, rules);
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
@@ -50,7 +52,7 @@ impl AnalysisGate {
             findings.extend(engine.run_project_cached(&inputs, rules, project));
             let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);
-            findings.extend(engine.run_duplicates_cached(&inputs, rules));
+            findings.extend(duplicates);
             (findings, architecture_errors)
         });
         cache.finish();
