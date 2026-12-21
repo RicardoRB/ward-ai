@@ -16,13 +16,17 @@ const PLAIN_ATTRIBUTES: [&str; 10] =
 
 pub(super) fn only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Impls::Everywhere, &Holder::Nothing, &mut |function, holder| found.extend(unused_parameters(function, holder)));
+    visit(root, Impls::Everywhere, &Holder::Nothing, true, &mut |function, holder, plain| {
+        found.extend(unused_parameters(function, holder, plain));
+    });
     found
 }
 
 pub(super) fn self_only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Impls::Inherent, &Holder::Nothing, &mut |function, holder| found.extend(unused_self(function, holder)));
+    visit(root, Impls::Inherent, &Holder::Nothing, true, &mut |function, holder, plain| {
+        found.extend(unused_self(function, holder, plain));
+    });
     found
 }
 
@@ -43,14 +47,15 @@ enum Holder {
     TraitImpl(String),
 }
 
-/// Calls `check` for each function, with what holds it.
-fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, check: &mut impl FnMut(&SyntaxNode, &Holder)) {
+/// Calls `check` for each function, with what holds it and whether the attributes of its item leave its body alone.
+fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, plain: bool, check: &mut impl FnMut(&SyntaxNode, &Holder, bool)) {
     let in_trait = matches!(node.kind.as_str(), "trait_" | "traitImpl");
     if in_trait && impls == Impls::Inherent {
         return;
     }
+    let plain = if matches!(node.kind.as_str(), "item" | "associatedItem") { is_plain(node) } else { plain };
     if node.kind == "function_" {
-        check(node, holder);
+        check(node, holder, plain);
     }
     let inside = match node.kind.as_str() {
         "function_" => Holder::Nothing,
@@ -58,11 +63,12 @@ fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, check: &mut impl FnMu
         "trait_" | "inherentImpl" => Holder::Own,
         _ => holder.clone(),
     };
-    node.children.iter().for_each(|c| visit(c, impls, &inside, check));
+    node.children.iter().for_each(|c| visit(c, impls, &inside, plain, check));
 }
 
-fn is_plain(function: &SyntaxNode) -> bool {
-    children(function, "outerAttribute").all(|attribute| {
+/// Whether the outer attributes of an item (they are children of the item, not of its function) leave its body alone.
+fn is_plain(item: &SyntaxNode) -> bool {
+    children(item, "outerAttribute").all(|attribute| {
         let written = text(attribute);
         let head = written.trim_start_matches("#[").split(['(', ']', ' ', '=']).next().unwrap_or("");
         PLAIN_ATTRIBUTES.contains(&head)
@@ -70,9 +76,9 @@ fn is_plain(function: &SyntaxNode) -> bool {
 }
 
 /// The function name and its body, for a function whose attributes leave the body alone.
-fn recursive_parts(function: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
+fn recursive_parts(function: &SyntaxNode, plain: bool) -> Option<(String, &SyntaxNode)> {
     let own = name(child(function, "identifier")?);
-    is_plain(function).then_some(())?;
+    plain.then_some(())?;
     let body = child(function, "blockExpression")?;
     (!hides(body, &own)).then_some(())?;
     Some((own, body))
@@ -103,8 +109,8 @@ fn parameters(function: &SyntaxNode) -> Vec<(usize, String, &SyntaxNode)> {
         .collect()
 }
 
-fn unused_parameters(function: &SyntaxNode, holder: &Holder) -> Vec<Found> {
-    let Some((own, body)) = recursive_parts(function) else { return Vec::new() };
+fn unused_parameters(function: &SyntaxNode, holder: &Holder, plain: bool) -> Vec<Found> {
+    let Some((own, body)) = recursive_parts(function, plain) else { return Vec::new() };
     let method = child(function, "functionParameters").is_some_and(|p| child(p, "selfParam").is_some());
     let shape = Shape { own: &own, method, holder };
     parameters(function)
@@ -119,8 +125,8 @@ fn unused_parameters(function: &SyntaxNode, holder: &Holder) -> Vec<Found> {
         .collect()
 }
 
-fn unused_self(function: &SyntaxNode, holder: &Holder) -> Vec<Found> {
-    let Some((own, body)) = recursive_parts(function) else { return Vec::new() };
+fn unused_self(function: &SyntaxNode, holder: &Holder, plain: bool) -> Vec<Found> {
+    let Some((own, body)) = recursive_parts(function, plain) else { return Vec::new() };
     let selfish = child(function, "functionParameters").and_then(|p| child(p, "selfParam"));
     let Some(selfish) = selfish.filter(|_| *holder != Holder::Nothing) else { return Vec::new() };
     let mut tally = Tally::default();
