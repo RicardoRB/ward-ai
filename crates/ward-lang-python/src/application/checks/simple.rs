@@ -7,6 +7,9 @@ use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
     ("unsorted-dunder-all", c::unsorted_dunder_all),
+    ("python-blocking-queue-call", c::blocking_queue_call),
+    ("python-repeated-block", c::repeated_block),
+    ("python-isinstance-number-accepts-bool", c::isinstance_number_accepts_bool),
     ("outdated-version-block", c::outdated_version_block),
     ("python-magic-number", c::magic_number),
     ("python-redundant-backslash", c::redundant_backslash),
