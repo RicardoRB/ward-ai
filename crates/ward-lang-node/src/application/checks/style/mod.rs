@@ -2,6 +2,7 @@
 
 mod decorated;
 
+use super::message_only;
 use crate::domain::checks::style::{
     ArrowCallbackCheck, CommentTextCheck, ConfusingVoidTypeCheck, ImplicitAnyLetCheck,
     IllegalTagCheck, JavadocAlignCheck, JavadocEndDelimiterCheck, JavadocMethodCheck, LinkFirstOccurrenceCheck,
@@ -11,15 +12,7 @@ use crate::domain::checks::style::{
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::JavaRegex;
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?))))
-    })
-}
 
 fn javadoc_position(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(JavadocPositionCheck::new(

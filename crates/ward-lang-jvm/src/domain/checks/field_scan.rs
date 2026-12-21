@@ -1,6 +1,6 @@
 //! Which fields each method reads and writes, under which lock, and which methods can run with none.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::jnodes::{field_names, holder_modifiers, imported, kid, members_of, resolves};
+use super::jnodes::{Member, field_names, holder_modifiers, imported, kid, members_of, resolves};
 use super::members;
 use super::support::all_descendants;
 use std::collections::{BTreeMap, BTreeSet};
@@ -325,9 +325,24 @@ pub struct FieldAccessScan<'a> {
 }
 
 impl<'a> FieldAccessScan<'a> {
-    /// Scans every method of `class`, or only reads its fields.
+    /// Reads the fields of `class` and scans every method of it.
     #[must_use]
-    pub fn new(class: &'a SyntaxNode, with_methods: bool) -> Self {
+    pub fn new(class: &'a SyntaxNode) -> Self {
+        let (mut scan, all) = Self::read_fields(class);
+        for member in all.iter().filter(|m| m.node.kind == members::METHOD) {
+            scan.method(member.holder, member.node);
+        }
+        scan.graph.resolve();
+        scan
+    }
+
+    /// Reads only the fields of `class`; the caller scans its regions.
+    #[must_use]
+    pub fn fields_only(class: &'a SyntaxNode) -> Self {
+        Self::read_fields(class).0
+    }
+
+    fn read_fields(class: &'a SyntaxNode) -> (Self, Vec<Member<'a>>) {
         let mut scan = Self {
             fields: BTreeMap::new(),
             accesses: Vec::new(),
@@ -352,13 +367,7 @@ impl<'a> FieldAccessScan<'a> {
                 scan.fields.insert(name, field);
             }
         }
-        if with_methods {
-            for member in all.iter().filter(|m| m.node.kind == members::METHOD) {
-                scan.method(member.holder, member.node);
-            }
-            scan.graph.resolve();
-        }
-        scan
+        (scan, all)
     }
 
     fn method(&mut self, holder: &'a SyntaxNode, declaration: &'a SyntaxNode) {

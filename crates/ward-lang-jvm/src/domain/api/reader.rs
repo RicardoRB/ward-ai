@@ -18,9 +18,10 @@ const IMPLICIT_SUPERTYPES: [&str; 3] = ["java.lang.Object", "java.lang.Enum", "j
 #[derive(Debug, Clone, Copy, Default)]
 pub struct JavaApiSurfaceReader;
 
-struct Parsed {
-    path: String,
-    tree: SyntaxNode,
+/// A parsed source file of the project.
+pub(super) struct Parsed {
+    pub(super) path: String,
+    pub(super) tree: SyntaxNode,
 }
 
 impl ApiSurfaceReader for JavaApiSurfaceReader {
@@ -34,10 +35,7 @@ impl ApiSurfaceReader for JavaApiSurfaceReader {
         frontend: &dyn LanguageFrontend,
         library_exists: LibraryExists<'_>,
     ) -> Result<Vec<ApiType>, ApiSurfaceError> {
-        let parsed: Vec<Parsed> = units
-            .iter()
-            .map(|unit| parse(unit, frontend))
-            .collect::<Result<_, _>>()?;
+        let parsed = parse_all(units, frontend)?;
         let project: HashSet<String> = parsed
             .iter()
             .flat_map(|p| declared_names(&p.tree))
@@ -56,6 +54,14 @@ impl ApiSurfaceReader for JavaApiSurfaceReader {
         found.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(found)
     }
+}
+
+/// Parses every unit, failing on the first syntax error.
+pub(super) fn parse_all(
+    units: &[SourceUnit],
+    frontend: &dyn LanguageFrontend,
+) -> Result<Vec<Parsed>, ApiSurfaceError> {
+    units.iter().map(|unit| parse(unit, frontend)).collect()
 }
 
 fn parse(unit: &SourceUnit, frontend: &dyn LanguageFrontend) -> Result<Parsed, ApiSurfaceError> {

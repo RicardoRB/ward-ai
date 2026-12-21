@@ -1,19 +1,11 @@
 //! Rules that mirror a lint which needs a type or the crate's exports report `low` where the syntax cannot tell
 //! (#1237): the shapes below are not reported with high certainty, and the shapes that are sure still are.
-use super::common::{engine, rules};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
-use ward_analysis_engine::application::rule::CheckRegistry;
-use ward_lang_rust::application::checks::rust_providers;
+use super::common::findings_of;
+use ward_analysis_api::domain::ir::{AnalysisFinding, Certainty};
 
 /// The certainty of each finding that `rule` reports on `source`.
 fn certainties(rule: &str, source: &str) -> Vec<Certainty> {
-    let engine = engine(CheckRegistry::new(rust_providers()).expect("registry"));
-    let units = vec![SourceUnit::new("m.rs", AnalysisLanguage::Rust, source).expect("unit")];
-    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
-    let definition: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:rust/{rule}")).collect();
-    assert_eq!(definition.len(), 1, "{rule} is a bundled rule");
-    let result = engine.0.run(&units, &frontends, &definition);
-    result.findings().iter().map(|finding| finding.certainty()).collect()
+    findings_of(rule, "m.rs", source, AnalysisFinding::certainty)
 }
 
 const LOW: [Certainty; 1] = [Certainty::Low];

@@ -31,7 +31,9 @@ impl ResultCache for FileResultCache {
         let temporary = self.directory.join(format!("{key}-{}.tmp", std::process::id()));
         let written = std::fs::create_dir_all(&self.directory).and_then(|()| std::fs::write(&temporary, value)).and_then(|()| std::fs::rename(&temporary, &entry));
         if written.is_err() {
-            let _ = std::fs::remove_file(&temporary);
+            if let Err(error) = std::fs::remove_file(&temporary) {
+                log::trace!("event=secrets-cache result=temporary-kept error={error}");
+            }
             log::trace!("event=secrets-cache result=not-written");
         }
     }
@@ -44,7 +46,9 @@ mod tests {
     #[test]
     fn an_entry_is_written_read_back_and_a_key_with_a_separator_is_refused() {
         let root = std::env::temp_dir().join(format!("ward-secrets-cache-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         let cache = FileResultCache::new(&root);
         assert_eq!(cache.read("abc"), None);
         cache.write("abc", "[]");
@@ -52,6 +56,6 @@ mod tests {
         cache.write("../escape", "x");
         assert_eq!(cache.read("../escape"), None);
         assert!(!root.join(".ward/cache/escape.json").exists());
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
     }
 }

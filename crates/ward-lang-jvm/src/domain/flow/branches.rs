@@ -2,7 +2,10 @@
 
 use super::lowering::BodyLowering;
 use super::syntax::{assigned_value, is_logical, is_ternary, may_throw, parts, text, unwrap};
-use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowBuilder, SyntaxNode};
+use ward_analysis_engine::domain::flow::branches::{
+    BranchLowering, ShortCircuit, logical_condition, logical_value, ternary_value,
+};
 
 const RIGHT_INDEX: usize = 2;
 const TERNARY_ELSE_INDEX: usize = 4;
@@ -26,55 +29,27 @@ impl BodyLowering {
             self.flow.add(statement.clone(), may_throw(statement));
         }
     }
+}
 
-    pub(super) fn emit_value(&mut self, expression: &SyntaxNode) {
+impl BranchLowering for BodyLowering {
+    fn flow(&mut self) -> &mut ControlFlowBuilder {
+        &mut self.flow
+    }
+
+    fn emit_value(&mut self, expression: &SyntaxNode) {
         let value = unwrap(expression);
+        let inner = parts(value);
         if is_logical(value) {
-            self.logical_value(value);
+            let operator = ShortCircuit::of(&text(inner[1]));
+            logical_value(self, inner[0], operator, inner[RIGHT_INDEX]);
         } else if is_ternary(value) {
-            self.ternary_value(value);
+            ternary_value(self, inner[0], inner[RIGHT_INDEX], inner[TERNARY_ELSE_INDEX]);
         } else {
             self.flow.add(value.clone(), may_throw(value));
         }
     }
 
-    fn logical_value(&mut self, value: &SyntaxNode) {
-        let inner = parts(value);
-        let rhs = self.flow.new_block();
-        let join = self.flow.new_block();
-        self.emit_value(inner[0]);
-        if text(inner[1]) == "&&" {
-            self.flow.branch(rhs, join);
-        } else {
-            self.flow.branch(join, rhs);
-        }
-        self.flow.move_to(rhs);
-        self.emit_value(inner[RIGHT_INDEX]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(join);
-    }
-
-    fn ternary_value(&mut self, value: &SyntaxNode) {
-        let inner = parts(value);
-        let then_block = self.flow.new_block();
-        let else_block = self.flow.new_block();
-        let join = self.flow.new_block();
-        self.condition(inner[0], then_block, else_block);
-        self.flow.move_to(then_block);
-        self.record_fixed(inner[0], true);
-        self.emit_value(inner[RIGHT_INDEX]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(else_block);
-        self.record_fixed(inner[0], false);
-        self.emit_value(inner[TERNARY_ELSE_INDEX]);
-        self.flow
-            .edge(self.flow.current(), join, FlowEdgeKind::Normal);
-        self.flow.move_to(join);
-    }
-
-    pub(super) fn condition(&mut self, expression: &SyntaxNode, if_true: usize, if_false: usize) {
+    fn condition(&mut self, expression: &SyntaxNode, if_true: usize, if_false: usize) {
         let value = unwrap(expression);
         if !is_logical(value) {
             self.flow.add(value.clone(), may_throw(value));
@@ -82,13 +57,11 @@ impl BodyLowering {
             return;
         }
         let inner = parts(value);
-        let rhs = self.flow.new_block();
-        if text(inner[1]) == "&&" {
-            self.condition(inner[0], rhs, if_false);
-        } else {
-            self.condition(inner[0], if_true, rhs);
-        }
-        self.flow.move_to(rhs);
-        self.condition(inner[2], if_true, if_false);
+        let operator = ShortCircuit::of(&text(inner[1]));
+        logical_condition(self, inner[0], operator, inner[RIGHT_INDEX], (if_true, if_false));
+    }
+
+    fn enter_arm(&mut self, condition: &SyntaxNode, taken: bool) {
+        self.record_fixed(condition, taken);
     }
 }

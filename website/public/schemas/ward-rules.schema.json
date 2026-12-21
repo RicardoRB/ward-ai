@@ -84031,6 +84031,29 @@
         }
       }
     },
+    "ward:rust/boolean-flag-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-lines": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:rust/borrow-as-ptr": {
       "type": "object",
       "additionalProperties": false,
@@ -86044,6 +86067,43 @@
         }
       }
     },
+    "ward:rust/duplicate-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ignore-literals": {
+          "type": "boolean"
+        },
+        "ignore-identifiers": {
+          "type": "boolean"
+        },
+        "ignore-annotations": {
+          "type": "boolean"
+        },
+        "max-duplicated-percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
     "ward:rust/duplicate-macro-attributes": {
       "type": "object",
       "additionalProperties": false,
@@ -86990,6 +87050,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:rust/file-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -131821,6 +131904,7 @@
               "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.boolean-flag-parameter",
               "rust.borrow-as-ptr",
               "rust.borrow-deref-ref",
               "rust.borrow-interior-mutable-const",
@@ -131926,6 +132010,7 @@
               "rust.drain-collect",
               "rust.drop-non-drop",
               "rust.dsa-signature-algorithm",
+              "rust.duplicate-code",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -131975,6 +132060,7 @@
               "rust.fallible-impl-from",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.file-length",
               "rust.filetype-is-file",
               "rust.filter-map-bool-then",
               "rust.filter-map-identity",
@@ -138296,6 +138382,7 @@
               "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.boolean-flag-parameter",
               "rust.borrow-as-ptr",
               "rust.borrow-deref-ref",
               "rust.borrow-interior-mutable-const",
@@ -138401,6 +138488,7 @@
               "rust.drain-collect",
               "rust.drop-non-drop",
               "rust.dsa-signature-algorithm",
+              "rust.duplicate-code",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -138450,6 +138538,7 @@
               "rust.fallible-impl-from",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.file-length",
               "rust.filetype-is-file",
               "rust.filter-map-bool-then",
               "rust.filter-map-identity",
@@ -153443,6 +153532,9 @@
             "bool-to-int-with-if": {
               "$ref": "#/$defs/ward:rust~1bool-to-int-with-if"
             },
+            "boolean-flag-parameter": {
+              "$ref": "#/$defs/ward:rust~1boolean-flag-parameter"
+            },
             "borrow-as-ptr": {
               "$ref": "#/$defs/ward:rust~1borrow-as-ptr"
             },
@@ -153758,6 +153850,9 @@
             "dsa-signature-algorithm": {
               "$ref": "#/$defs/ward:rust~1dsa-signature-algorithm"
             },
+            "duplicate-code": {
+              "$ref": "#/$defs/ward:rust~1duplicate-code"
+            },
             "duplicate-macro-attributes": {
               "$ref": "#/$defs/ward:rust~1duplicate-macro-attributes"
             },
@@ -153904,6 +153999,9 @@
             },
             "field-scoped-visibility-modifiers": {
               "$ref": "#/$defs/ward:rust~1field-scoped-visibility-modifiers"
+            },
+            "file-length": {
+              "$ref": "#/$defs/ward:rust~1file-length"
             },
             "filetype-is-file": {
               "$ref": "#/$defs/ward:rust~1filetype-is-file"

@@ -8,7 +8,7 @@ mod types;
 
 use crate::domain::syntax::{child, children, text};
 use types::TypeReader;
-use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType, LibraryExists};
+use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType, ApiVisibility, LibraryExists};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 
@@ -68,7 +68,7 @@ fn declare(declaration: &SyntaxNode, outer: &str, current: &str, types: &mut Typ
         }
         "file_scoped_namespace_declaration" => join(outer, &name_of(declaration)),
         "type_declaration" => {
-            types.declare(declaration, current, &refs::Variables::new(), false);
+            types.declare(declaration, current, &refs::Variables::new(), ApiVisibility::Package);
             current.to_owned()
         }
         _ => current.to_owned(),

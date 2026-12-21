@@ -121,6 +121,7 @@ Gates and profiles are in `ward.toml`; the Git hooks under `.githooks/` run the 
 ## Testing
 
 - The toolchain is pinned in `rust-toolchain.toml`. Run every test with `cargo test --workspace`.
+- The JVM type tests of `ward-lang-jvm` (`java_types`, `java_project_types`, `kotlin_types`) read the JDK named by `JAVA_HOME`, and their expected values match Temurin 25.0.5, the JDK CI installs in `.github/workflows/rust.yml`. With another JDK they fail on method counts; set `JAVA_HOME` to a Temurin 25.0.5 home before `cargo test --workspace` or the `pre-push` profile.
 - Run one integration test with `cargo test -p <crate> --test <file> <name>`, and a crate's unit tests with `cargo test -p <crate> --lib <name>`.
 - Use a fake `CommandExecutor` for process tests. Test names are descriptive `snake_case` sentences.
 - Code and tests must pass on Windows, which only CI runs (`compile, test (windows-2025)`), so check paths before pushing. A path without a drive, such as `/ward-project`, is not absolute on Windows: pick a made-up root per platform with `#[cfg(windows)]`, as `ROOT` in `crates/ward-lang-rust/src/infrastructure/facts/workspace.rs` does. Build paths with `Path::join`, not by gluing strings with `/`. Compare paths as `Path` values (canonicalize both sides when one comes from a process), or replace `\` with `/` before comparing a displayed path with a string.

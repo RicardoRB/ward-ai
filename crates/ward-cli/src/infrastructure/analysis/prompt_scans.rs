@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn a_secret_in_the_message_or_a_referenced_file_is_found_and_ward_rules_toml_applies() {
         let root = std::env::temp_dir().join(format!("ward-prompt-scans-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).ok();
         assert!(std::fs::create_dir_all(&root).is_ok());
         // Built at run time so this file holds no token-shaped literal.
         let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
@@ -68,6 +68,6 @@ mod tests {
         assert!(scans.scan(&root, &excluded, &PromptInput::message("see @leak.txt")).unwrap().is_empty());
         assert!(std::fs::write(root.join("ward-rules.toml"), "version = 1\n[rules.secrets.no-such-rule]\nseverity = \"warning\"\n").is_ok());
         assert!(scans.scan(&root, &check, &PromptInput::message("x")).is_err());
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).ok();
     }
 }

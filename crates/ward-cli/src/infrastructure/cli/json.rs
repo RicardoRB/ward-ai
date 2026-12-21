@@ -17,7 +17,7 @@ const OUTPUT_TAIL_LINES: usize = 200;
 pub fn render(report: &CheckReport, strict: bool, fail_fast: bool, threshold: SeverityThreshold, learning: Option<(&LearningOutcome, u32)>) -> String {
     let mut bytes = Vec::new();
     // Writing to a vector fails only when serialization does, which these values never do.
-    let _ = write(&mut bytes, report, (strict, fail_fast, threshold), learning);
+    write(&mut bytes, report, (strict, fail_fast, threshold), learning).ok();
     String::from_utf8(bytes).unwrap_or_default()
 }
 

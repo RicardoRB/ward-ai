@@ -1,5 +1,6 @@
 //! The factories of the literals checks.
 
+use super::message_only;
 use crate::domain::checks::literals::backreference::UselessBackreferenceCheck;
 use crate::domain::checks::literals::constant_binary::ConstantBinaryExpressionCheck;
 use crate::domain::checks::literals::escapes::{StringEscapeCheck, UselessEscapeCheck};
@@ -20,11 +21,6 @@ const IGNORE_NUMBERS: &str = "ignore-numbers";
 
 fn unit(check: impl RuleCheck + 'static) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
-}
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| unit(build(body.required(MESSAGE)?)))
 }
 
 fn useless_escape(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

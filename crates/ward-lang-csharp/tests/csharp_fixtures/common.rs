@@ -1,13 +1,13 @@
 //! What the C# rule tests share: the repository paths, the bundled rule files, an engine and the options of a fixture.
 use std::fs;
+use crate::rule_fixtures_rules::{read_rules, rule_paths};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use toml::Value;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::application::rule::{CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile, parse_modifier_table};
+use ward_analysis_engine::application::rule::{CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, parse_modifier_table};
 use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition};
+use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
@@ -24,14 +24,9 @@ pub fn resources() -> PathBuf {
 }
 
 pub fn rules() -> Vec<RuleDefinition> {
-    CSHARP_RULE_FILES
-        .iter()
-        .map(|(name, _)| *name)
-        .flat_map(|name| {
-            let file = resources().join(name);
-            let text = fs::read_to_string(&file).expect("rule file");
-            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
-        })
+    let files = rule_paths(&resources(), CSHARP_RULE_FILES.iter().map(|(name, _)| *name));
+    read_rules(&files)
+        .into_iter()
         .filter(|rule| rule.languages().contains(&AnalysisLanguage::CSharp))
         .collect()
 }
@@ -58,22 +53,4 @@ pub fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
             csharp_support(frontend),
         ],
     )
-}
-
-pub fn option_value(value: &Value) -> OptionValue {
-    match value {
-        Value::Integer(n) => OptionValue::Integer(*n),
-        Value::Float(f) => OptionValue::Float(*f),
-        Value::Boolean(b) => OptionValue::Boolean(*b),
-        Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
-        other => OptionValue::Text(other.as_str().unwrap_or_default().to_owned()),
-    }
-}
-
-pub fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
-    let Ok(text) = fs::read_to_string(directory.join(format!("options{suffix}.toml"))) else {
-        return Vec::new();
-    };
-    let table: toml::Table = text.parse().expect("options");
-    table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }

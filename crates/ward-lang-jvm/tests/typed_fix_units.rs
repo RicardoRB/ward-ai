@@ -17,7 +17,29 @@ use ward_lang_jvm::domain::checks::format_string::format_string;
 use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
+use ward_lang_jvm::domain::checks::support::TypedFind;
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
+
+/// The finder of the calls that ignore their result, on `declaring_types` and `names`.
+fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>) -> TypedFind {
+    finder(
+        Criteria {
+            declaring_types,
+            names,
+            receiver_types: BTreeSet::new(),
+            receiver_array: false,
+            text: JavaRegex::new("").expect("pattern").into(),
+            spaced_text: JavaRegex::new("").expect("pattern").into(),
+            ignored: true,
+            argument_types: BTreeSet::new(),
+            any_argument_types: BTreeSet::new(),
+            argument_primitive_array: false,
+            not_on_library_result: BTreeSet::new(),
+            exempt: Exempt::Nothing,
+        },
+        CallContext::default(),
+    )
+}
 
 /// What `find` reports on the passing fixture of `rule` with its facts.
 fn passing<F>(rule: &str, find: F) -> Vec<Span>
@@ -41,23 +63,7 @@ fn primitive_array_is_reported_only_as_the_sole_vararg_of_a_spread_method() {
 fn ignored_result_call_match_skips_void_methods() {
     let rule = "return-value-ignored";
     let find = || {
-        finder(
-            Criteria {
-                declaring_types: ["java.lang.String".to_owned()].into(),
-                names: BTreeSet::new(),
-                receiver_types: BTreeSet::new(),
-                receiver_array: false,
-                text: JavaRegex::new("").expect("pattern").into(),
-                spaced_text: JavaRegex::new("").expect("pattern").into(),
-                ignored: true,
-                argument_types: BTreeSet::new(),
-                any_argument_types: BTreeSet::new(),
-                argument_primitive_array: false,
-                not_on_library_result: BTreeSet::new(),
-                exempt: Exempt::Nothing,
-            },
-            CallContext::default(),
-        )
+        ignored_calls(["java.lang.String".to_owned()].into(), BTreeSet::new())
     };
     assert!(passing(rule, find()).is_empty());
     assert_typed(rule, find());
@@ -173,24 +179,11 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
             "java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock",
             "java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock",
         ];
-        finder(
-            Criteria {
-                declaring_types: locks.map(str::to_owned).into(),
-                names: ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
-                    .map(str::to_owned)
-                    .into(),
-                receiver_types: BTreeSet::new(),
-                receiver_array: false,
-                text: JavaRegex::new("").expect("pattern").into(),
-                spaced_text: JavaRegex::new("").expect("pattern").into(),
-                ignored: true,
-                argument_types: BTreeSet::new(),
-                any_argument_types: BTreeSet::new(),
-                argument_primitive_array: false,
-                not_on_library_result: BTreeSet::new(),
-                exempt: Exempt::Nothing,
-            },
-            CallContext::default(),
+        ignored_calls(
+            locks.map(str::to_owned).into(),
+            ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
+                .map(str::to_owned)
+                .into(),
         )
     };
     assert_typed(rule, find());

@@ -2,6 +2,7 @@
 pub mod taint;
 
 use crate::domain::fact_lints as facts;
+use crate::domain::flag_parameter::BooleanFlagParameterCheck;
 use crate::domain::lints;
 use crate::domain::typed::{
     ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck,
@@ -48,7 +49,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).collect()
     }
 }
 
@@ -225,6 +226,14 @@ fn parameter_and_transmute_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-pass-by-value".to_owned(), message_only(facts::needless_pass_by_value)),
         ("rust-transmute-undefined-repr".to_owned(), message_only(facts::transmute_undefined_repr)),
     ]
+}
+
+/// The check of a public function that branches on a boolean parameter.
+fn flag_parameter_checks() -> Vec<(String, CheckFactory)> {
+    let build = CheckFactory::new(|body: &RuleBody| {
+        Ok(BuiltCheck::Unit(BooleanFlagParameterCheck::boxed(body.integer("max-lines")?, body.required("message")?)))
+    });
+    vec![("rust-boolean-flag-parameter".to_owned(), build)]
 }
 
 fn expression_checks() -> Vec<(String, CheckFactory)> {

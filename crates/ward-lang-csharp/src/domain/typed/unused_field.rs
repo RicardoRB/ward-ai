@@ -10,18 +10,16 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 /// The declarator of each private field that nothing reads or writes.
 #[must_use]
 pub fn private_field_never_used(root: &SyntaxNode) -> Vec<Span> {
-    let mut names: HashMap<String, usize> = HashMap::new();
-    let mut interpolated = Vec::new();
-    count(root, &mut names, &mut interpolated);
+    let uses = Uses::of(root);
     let all = type_declarations(root);
     let mut found = Vec::new();
-    for decl in all.iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !partial_or_laid_out(d, &all)) {
+    for decl in classes_and_structs(&all, |d| partial_or_laid_out(d, &all)) {
         let inline_array = is_inline_array(decl);
         for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && private_plain(&m.mods) && !m.attributed && !(inline_array && !m.mods.contains("static"))) {
             let Some(declarators) = child(field.body, "variable_declarators") else { continue };
             for declarator in children(declarators, "variable_declarator") {
                 let name = child(declarator, "identifier").map(text).unwrap_or_default();
-                if names.get(&name).copied() == Some(1) && !interpolated.iter().any(|s| mentions(s, &name)) {
+                if uses.exactly(&name, 1) {
                     found.push(declarator.span);
                 }
             }
@@ -52,19 +50,48 @@ fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     outer.span.start_offset() <= inner.span.start_offset() && inner.span.end_offset() <= outer.span.end_offset()
 }
 
-pub(crate) fn count(node: &SyntaxNode, names: &mut HashMap<String, usize>, interpolated: &mut Vec<String>) {
-    if node.kind == "identifier" {
-        *names.entry(text(node)).or_default() += 1;
-    } else if node.children.is_empty() {
-        let token = text(node);
-        if token.starts_with('$') || token.starts_with("@$") {
-            interpolated.push(token);
-        }
-    }
-    node.children.iter().for_each(|c| count(c, names, interpolated));
+/// How often each identifier is written in a file, and the interpolated strings that could name one.
+pub(crate) struct Uses {
+    names: HashMap<String, usize>,
+    interpolated: Vec<String>,
 }
 
-pub(crate) fn mentions(text: &str, name: &str) -> bool {
+impl Uses {
+    pub(crate) fn of(root: &SyntaxNode) -> Self {
+        let mut uses = Self { names: HashMap::new(), interpolated: Vec::new() };
+        uses.count(root);
+        uses
+    }
+
+    fn count(&mut self, node: &SyntaxNode) {
+        if node.kind == "identifier" {
+            *self.names.entry(text(node)).or_default() += 1;
+        } else if node.children.is_empty() {
+            let token = text(node);
+            if token.starts_with('$') || token.starts_with("@$") {
+                self.interpolated.push(token);
+            }
+        }
+        node.children.iter().for_each(|c| self.count(c));
+    }
+
+    /// How often `name` is written as an identifier.
+    pub(crate) fn written(&self, name: &str) -> usize {
+        self.names.get(name).copied().unwrap_or(0)
+    }
+
+    /// Whether `name` is written `times` times in the file and no interpolated string names it.
+    pub(crate) fn exactly(&self, name: &str, times: usize) -> bool {
+        self.names.get(name).copied() == Some(times) && !self.interpolated.iter().any(|s| mentions(s, name))
+    }
+}
+
+/// The class and struct declarations of `all` that `skip` does not skip.
+pub(crate) fn classes_and_structs<'a, 't>(all: &'a [TypeDecl<'t>], skip: impl Fn(&TypeDecl<'t>) -> bool + 'a) -> impl Iterator<Item = &'a TypeDecl<'t>> + 'a {
+    all.iter().filter(move |d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !skip(d))
+}
+
+fn mentions(text: &str, name: &str) -> bool {
     text.match_indices(name).any(|(at, _)| {
         let before = text[..at].chars().next_back();
         let after = text[at + name.len()..].chars().next();

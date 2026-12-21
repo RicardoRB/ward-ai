@@ -1,10 +1,9 @@
 //! The factories of the checks on switch forms, declarations, expressions and comments that the
 //! syntax tree of one file decides.
-use super::typed::{Plain, plain};
-use crate::domain::checks::support::{FindBoxed, FindCheck};
+use super::typed::{Plain, plain_and_low};
 use crate::domain::checks::{comment_style, declaration_style, expression_style, switch_style};
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 const PLAIN: [Plain; 22] = [
     ("use-enhanced-switch", switch_style::use_enhanced_switch),
@@ -42,16 +41,6 @@ const NAMED: [Plain; 7] = [
     ("catch-fail", expression_style::catch_fail),
 ];
 
-fn low(build: fn() -> FindBoxed) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, build()).low();
-        Ok(BuiltCheck::Unit(Box::new(check)))
-    })
-}
-
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    let mut all: BTreeMap<String, CheckFactory> =
-        PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.extend(NAMED.into_iter().map(|(name, build)| (name.to_owned(), low(build))));
-    all
+    plain_and_low(&PLAIN, &NAMED)
 }
