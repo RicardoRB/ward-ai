@@ -3,14 +3,14 @@
 # tokio tokio-1.54.1, archive sha-256 3d84bf16b8fdbb19b6455dfa5971cead60e0ddbd9ee1aa368a4b4206998f9bdd.
 # fd 10.5.2, archive sha-256 8991b6504cac33c00528050622dfe3f2a0db1be1a6faf99f69b46d1a8f737dc5.
 # zoxide 0.11.0, archive sha-256 86f29b85c02341f05d41407357bb061934ad0e9cb4c620cb14be39bf45a36508.
-# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in rust-corpus-labels.txt. A rule with more than 3 findings has a sample of at least 3 labelled, so its tp, fp and un describe the sample.
+# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in rust-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, all of them up to 20 and else a sample of 20 chosen with a fixed seed (tests/support/precision.rs of ward-analysis-engine). The run has no compiler type facts, so a rule that needs a type it cannot see reports nothing here.
 # The cost of the run is in rust-corpus-cost.txt.
-# Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
+# Regenerate: run WARD_CORPUS_RUST=1 cargo test --release -p ward-lang-rust --test rust_fixtures corpus, then take each rule's count from target/rust-corpus-findings.txt.
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 734 | not run (need type facts) 0 | findings 5499
+rules 742 | not run (need type facts) 0 | findings 5362
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -30,9 +30,10 @@ ward:rust/bad-bit-mask | findings 0
 ward:rust/bind-instead-of-map | findings 0
 ward:rust/block-scrutinee | findings 0
 ward:rust/blocks-in-conditions | findings 0
-ward:rust/bool-assert-comparison | findings 165
+ward:rust/bool-assert-comparison | findings 0
 ward:rust/bool-comparison | findings 1
 ward:rust/bool-to-int-with-if | findings 3
+ward:rust/boolean-flag-parameter | findings 2
 ward:rust/borrow-as-ptr | findings 8
 ward:rust/borrow-deref-ref | findings 0
 ward:rust/borrow-interior-mutable-const | findings 0
@@ -117,6 +118,7 @@ ward:rust/double-parens | findings 0
 ward:rust/drain-collect | findings 0
 ward:rust/drop-non-drop | findings 0
 ward:rust/dsa-signature-algorithm | findings 0
+ward:rust/duplicate-code | findings 0
 ward:rust/duplicate-macro-attributes | findings 0
 ward:rust/duplicate-mod | findings 0
 ward:rust/duplicate-underscore-argument | findings 0
@@ -139,7 +141,7 @@ ward:rust/environment-injection | findings 0
 ward:rust/eq-op | findings 0
 ward:rust/erasing-op | findings 0
 ward:rust/err-expect | findings 0
-ward:rust/excessive-nesting | findings 0
+ward:rust/excessive-nesting | findings 46
 ward:rust/excessive-precision | findings 0
 ward:rust/exit | findings 3
 ward:rust/expect-fun-call | findings 0
@@ -156,6 +158,7 @@ ward:rust/extend-with-drain | findings 0
 ward:rust/extra-unused-lifetimes | findings 0
 ward:rust/extra-unused-type-parameters | findings 0
 ward:rust/field-reassign-with-default | findings 0
+ward:rust/file-length | findings 50
 ward:rust/filetype-is-file | findings 1
 ward:rust/filter-map-bool-then | findings 1
 ward:rust/filter-map-identity | findings 0
@@ -210,7 +213,7 @@ ward:rust/inherent-to-string-shadow-display | findings 0
 ward:rust/init-numbered-fields | findings 0
 ward:rust/inline-always | findings 33
 ward:rust/inline-fn-without-body | findings 0
-ward:rust/inline-modules | findings 150
+ward:rust/inline-modules | findings 65
 ward:rust/insecure-cookie | findings 0
 ward:rust/insecure-random | findings 1
 ward:rust/inspect-for-each | findings 0
@@ -224,13 +227,13 @@ ward:rust/io-other-error | findings 11
 ward:rust/ip-constant | findings 3
 ward:rust/irrefutable-let-patterns | findings 0
 ward:rust/is-digit-ascii-radix | findings 0
-ward:rust/items-after-statements | findings 60
+ward:rust/items-after-statements | findings 46
 ward:rust/items-after-test-module | findings 0
 ward:rust/iter-cloned-collect | findings 0
 ward:rust/iter-count | findings 7
 ward:rust/iter-filter-is-ok | findings 0
 ward:rust/iter-filter-is-some | findings 0
-ward:rust/iter-kv-map | findings 10
+ward:rust/iter-kv-map | findings 0
 ward:rust/iter-next-loop | findings 0
 ward:rust/iter-next-slice | findings 0
 ward:rust/iter-not-returning-iterator | findings 0
@@ -258,6 +261,7 @@ ward:rust/len-zero | findings 0
 ward:rust/let-and-return | findings 4
 ward:rust/let-underscore-future | findings 0
 ward:rust/let-underscore-lock | findings 0
+ward:rust/let-underscore-must-use | findings 0
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
 ward:rust/lines-filter-map-ok | findings 0
@@ -265,6 +269,7 @@ ward:rust/log-forging | findings 3
 ward:rust/macro-metavars-in-unsafe | findings 3
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0
+ward:rust/magic-number | findings 71
 ward:rust/main-recursion | findings 0
 ward:rust/manual-abs-diff | findings 0
 ward:rust/manual-assert | findings 26
@@ -288,7 +293,7 @@ ward:rust/manual-hash-one | findings 0
 ward:rust/manual-ignore-case-cmp | findings 0
 ward:rust/manual-ilog2 | findings 1
 ward:rust/manual-inspect | findings 1
-ward:rust/manual-instant-elapsed | findings 6
+ward:rust/manual-instant-elapsed | findings 0
 ward:rust/manual-is-ascii-check | findings 0
 ward:rust/manual-is-finite | findings 0
 ward:rust/manual-is-infinite | findings 0
@@ -343,7 +348,7 @@ ward:rust/match-like-matches-macro | findings 7
 ward:rust/match-overlapping-arm | findings 0
 ward:rust/match-ref-pats | findings 1
 ward:rust/match-result-ok | findings 0
-ward:rust/match-same-arms | findings 108
+ward:rust/match-same-arms | findings 43
 ward:rust/match-single-binding | findings 0
 ward:rust/match-str-case-mismatch | findings 0
 ward:rust/match-wild-err-arm | findings 1
@@ -407,7 +412,7 @@ ward:rust/needless-parens-on-range-literals | findings 1
 ward:rust/needless-pass-by-ref-mut | findings 0
 ward:rust/needless-pass-by-value | findings 0
 ward:rust/needless-pub-self | findings 4
-ward:rust/needless-question-mark | findings 4
+ward:rust/needless-question-mark | findings 0
 ward:rust/needless-range-loop | findings 14
 ward:rust/needless-raw-string-hashes | findings 5
 ward:rust/needless-return | findings 3
@@ -466,7 +471,7 @@ ward:rust/partialeq-ne-impl | findings 0
 ward:rust/partialeq-to-none | findings 0
 ward:rust/path-buf-push-overwrite | findings 0
 ward:rust/path-ends-with-ext | findings 0
-ward:rust/path-injection | findings 5
+ward:rust/path-injection | findings 0
 ward:rust/path-statements | findings 0
 ward:rust/permissions-set-readonly-false | findings 0
 ward:rust/permissive-cors | findings 0
@@ -604,7 +609,9 @@ ward:rust/to-string-trait-impl | findings 0
 ward:rust/todo | findings 0
 ward:rust/too-long-first-doc-paragraph | findings 68
 ward:rust/too-many-arguments | findings 0
+ward:rust/too-many-fields | findings 5
 ward:rust/too-many-lines | findings 13
+ward:rust/too-many-methods | findings 70
 ward:rust/toplevel-ref-arg | findings 0
 ward:rust/trailing-empty-array | findings 0
 ward:rust/trait-duplication-in-bounds | findings 0
@@ -643,7 +650,7 @@ ward:rust/unnecessary-filter-map | findings 1
 ward:rust/unnecessary-find-map | findings 0
 ward:rust/unnecessary-first-then-check | findings 0
 ward:rust/unnecessary-fold | findings 0
-ward:rust/unnecessary-get-then-check | findings 2
+ward:rust/unnecessary-get-then-check | findings 0
 ward:rust/unnecessary-join | findings 0
 ward:rust/unnecessary-lazy-evaluations | findings 0
 ward:rust/unnecessary-literal-bound | findings 0
@@ -685,10 +692,11 @@ ward:rust/unused-enumerate-index | findings 0
 ward:rust/unused-format-specs | findings 0
 ward:rust/unused-import-braces | findings 0
 ward:rust/unused-imports | findings 0
-ward:rust/unused-io-amount | findings 28
+ward:rust/unused-io-amount | findings 0
 ward:rust/unused-labels | findings 0
 ward:rust/unused-parens | findings 0
-ward:rust/unused-peekable | findings 1
+ward:rust/unused-peekable | findings 0
+ward:rust/unused-result-ok | findings 4
 ward:rust/unused-rounding | findings 0
 ward:rust/unused-self | findings 25
 ward:rust/unused-unit | findings 0
