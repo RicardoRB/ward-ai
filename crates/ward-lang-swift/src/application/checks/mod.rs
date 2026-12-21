@@ -5,7 +5,7 @@ use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
-use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
+use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
@@ -133,8 +133,10 @@ const UNIT_FINDERS: &[(&str, UnitFind)] = &[
     ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
     ("swift-line-ending", sources::line_ending),
     ("swift-file-name-no-space", sources::file_name_no_space),
-    ("swift-file-name", sources::file_name),
 ];
+
+/// The checks that need the file as well as its tree and whose message names a value.
+const UNIT_VALUE_FINDERS: &[(&str, &str, UnitValueFind)] = &[("swift-file-name", "{value}", sources::file_name)];
 
 /// The finders whose message names a value, with the placeholder that stands for it.
 const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
@@ -153,6 +155,10 @@ fn whole_run(_root: &SyntaxNode) -> Vec<Span> {
 
 fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))
+}
+
+fn unit_value_finder(mark: &'static str, find: UnitValueFind) -> CheckFactory {
+    CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(UnitValueCheck::new(body.required("message")?, mark, find)))))
 }
 
 fn unit_finder(find: UnitFind) -> CheckFactory {
@@ -182,6 +188,7 @@ impl CheckProvider for SwiftCheckProvider {
             .iter()
             .map(|(name, find)| ((*name).to_owned(), finder(*find)))
             .chain(UNIT_FINDERS.iter().map(|(name, find)| ((*name).to_owned(), unit_finder(*find))))
+            .chain(UNIT_VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), unit_value_finder(mark, *find))))
             .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
             .collect();
         register_project_checks(&mut checks);

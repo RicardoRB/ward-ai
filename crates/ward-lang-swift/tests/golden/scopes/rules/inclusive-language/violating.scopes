@@ -2,7 +2,16 @@ module
   constant whitelist @1:5
   constant master @2:5
   class MasterViewController @3:7
+  function sync @4:6
+  constant ok @5:5
+  constant slaveCount @5:17
   class @3:1
+  function @4:1
+    block @4:13
 references
   1:5 whitelist write -> module constant whitelist @1:5
   2:5 master write -> module constant master @2:5
+  4:15 applyBlacklist read -> unresolved
+  4:34 items read -> unresolved
+  5:5 ok write -> module constant ok @5:5
+  5:17 slaveCount write -> module constant slaveCount @5:17

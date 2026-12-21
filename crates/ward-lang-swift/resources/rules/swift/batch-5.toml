@@ -81,7 +81,7 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "swift-file-name"
-message = "name the file after a type it declares at its top level"
+message = "the file name does not match what the file declares: {value}"
 '''
 
 [[rules]]

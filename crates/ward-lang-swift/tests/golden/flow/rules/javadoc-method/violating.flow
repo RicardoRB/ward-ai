@@ -19,3 +19,10 @@ B0 [expression@18] -> B1
   s:param closure @#parameter(0)
   s:call closure(0)
 B1 [exit]
+== +(2)
+graph +(2)
+B0 [expression@21] -> B1
+  p:lhs p:rhs r:lhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+B1 [exit]

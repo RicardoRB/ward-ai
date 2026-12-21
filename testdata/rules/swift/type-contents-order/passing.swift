@@ -50,3 +50,9 @@ struct Plain {
     func first() {}
     func second() {}
 }
+
+struct Grid {
+    enum Axis { case row }
+    var cells = 0
+    var rows = 0
+}

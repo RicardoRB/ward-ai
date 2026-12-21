@@ -1,8 +1,11 @@
 module
   constant bar @1:5
   constant baz @2:5
+  constant qux @3:5
   lambda @1:32 open
   lambda @2:29 open
+  lambda @4:10 open
+  lambda @5:17 open
 references
   1:5 bar write -> module constant bar @1:5
   1:11 values read -> unresolved
@@ -11,3 +14,8 @@ references
   2:11 values read -> unresolved
   2:31 $0 read -> unresolved open
   2:37 $1 read -> unresolved open
+  3:5 qux write -> module constant qux @3:5
+  3:11 values read -> unresolved
+  4:12 $0 read -> unresolved open
+  5:19 $0 read -> unresolved open
+  5:25 $1 read -> unresolved open
