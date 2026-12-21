@@ -2,7 +2,7 @@
 //! contain it.
 
 use super::detector::Clone;
-use super::tokens::Token;
+use super::tokens::{FileTokens, Token, compact};
 use std::collections::BTreeMap;
 
 const PERCENT: u64 = 100;
@@ -18,6 +18,12 @@ impl DuplicatedShare {
     /// Measures `clones`, found among `files`, against the tokens of those files.
     #[must_use]
     pub fn of(files: &BTreeMap<String, Vec<Token>>, clones: &[Clone]) -> Self {
+        Self::of_files(&compact(files), clones)
+    }
+
+    /// Like [`Self::of`], over the tokens of each file as ids.
+    #[must_use]
+    pub fn of_files(files: &BTreeMap<String, FileTokens>, clones: &[Clone]) -> Self {
         let mut duplicated = 0;
         let mut total = 0;
         for (path, tokens) in files {
@@ -29,9 +35,10 @@ impl DuplicatedShare {
                 .collect();
             total += tokens.len() as u64;
             duplicated += tokens
+                .spans
                 .iter()
-                .filter(|token| {
-                    let start = token.span.start_offset();
+                .filter(|span| {
+                    let start = span.start_offset();
                     copies.iter().any(|(from, to)| start >= *from && start < *to)
                 })
                 .count() as u64;
