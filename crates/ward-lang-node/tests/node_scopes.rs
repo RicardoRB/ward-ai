@@ -74,3 +74,10 @@ fn an_optional_chain_reads_its_base_and_its_computed_keys_but_not_its_member_nam
     }
     assert!(!dump.contains("name") && !dump.contains("deep"), "{dump}");
 }
+
+#[test]
+fn a_type_annotation_reads_the_type_it_names_and_the_namespace_of_a_dotted_name() {
+    let dump = scopes_of("type T = number;\nnamespace N { export type U = string; }\nlet a: T;\nlet b: N.U;\n", true);
+    assert!(dump.contains("3:8 T read -> module type T @1:6"), "{dump}");
+    assert!(dump.contains("4:8 N read -> module type N @2:11"), "{dump}");
+}

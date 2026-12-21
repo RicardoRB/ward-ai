@@ -11,3 +11,7 @@ const list = (a?.x, c)!;
 const detached = (a?.b).c!;
 const plain = (a.b)!;
 const call = a.b()!;
+const r = (a?.x || b?.y).z!;
+const s = (a?.x, c).z!;
+const t = (a?.x ?? c)[0]!;
+const u = (a?.x && c)()!;

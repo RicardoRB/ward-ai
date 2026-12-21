@@ -41,8 +41,7 @@ fn only_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
     let list = child(arguments, "argumentList").unwrap_or(arguments);
     let mut found = children_of(list, "argument");
     let argument = found.next()?;
-    let alone = found.next().is_none() && child(list, "','").is_none();
-    (alone && argument.children.len() == 1).then(|| argument.children.first()).flatten()
+    (found.next().is_none() && argument.children.len() == 1).then(|| argument.children.first()).flatten()
 }
 
 /// The function of an argument, an arrow function or a function expression.
@@ -200,6 +199,9 @@ mod tests {
     fn only_the_listed_constants_count() {
         for constant in [vec!["void", "0"], vec!["(", "{", "}", ")"], vec!["[", "]"], vec!["null"], vec!["false"], vec!["undefined"]] {
             assert!(is_constant(&constant), "{constant:?}");
+        }
+        for fragment in [vec!["(", "null", "x"], vec!["x", "null", ")"]] {
+            assert!(!is_constant(&fragment), "{fragment:?}");
         }
         for fallback in [vec!["true"], vec!["0"], vec!["\"x\""], vec!["-", "1"], vec!["a"], vec!["{", "a", "}"]] {
             assert!(!is_constant(&fallback), "{fallback:?}");

@@ -7,3 +7,5 @@ const g = `${a}` && y;
 const h = `${a}` === b;
 const i = (`${a}${b}`) || 'none';
 const j = a + `${b}` || 'z';
+const k = `${a}${b}${c}` || 'z';
+const l = (`${a}`) && y;
