@@ -194,6 +194,9 @@ fn values_of(e: &Enumeration<'_>) -> Vec<i128> {
     e.members.iter().map(|(_, v)| *v).collect()
 }
 
+/// Consecutive values that make a run read as a numbered sequence.
+const MIN_NUMBERED_RUN: usize = 3;
+
 /// Whether the values read as a numbered sequence that happens to hold sums of bits: some run of at
 /// least three consecutive non-zero values holds two or more combinations (`1, 2, 3, 4, 5` holds `3`
 /// and `5`), where a flags enumeration with the one combination `A | B` (`1, 2, 3, 4`) does not.
@@ -203,7 +206,7 @@ fn is_numbered_sequence(all: &[i128]) -> bool {
     sorted.dedup();
     sorted
         .chunk_by(|a, b| b - a == 1)
-        .any(|run| run.len() >= 3 && run.iter().filter(|v| !is_single_bit(**v)).count() >= 2)
+        .any(|run| run.len() >= MIN_NUMBERED_RUN && run.iter().filter(|v| !is_single_bit(**v)).count() >= 2)
 }
 
 /// CA1027: the values are single bits or combinations of other members, do not read as a numbered
