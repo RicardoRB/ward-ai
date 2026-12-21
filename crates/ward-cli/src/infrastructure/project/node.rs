@@ -226,3 +226,63 @@ fn has_source_tree(member: &Path) -> bool {
         entry.file_type().is_ok_and(|kind| kind.is_dir()) && !skipped_source_dir(member, &path, &name) && sources_below(member, &path, 2)
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    /// A workspace whose root lists `packages/*`, with the given files below a fresh temp folder.
+    fn workspace(name: &str, files: &[&str]) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("ward-node-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join(PACKAGE_JSON), "{\"workspaces\":[\"packages/*\"]}").unwrap();
+        for file in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "{}").unwrap();
+        }
+        root
+    }
+
+    #[test]
+    fn a_project_is_typescript_when_its_root_or_one_of_its_workspace_members_has_a_tsconfig() {
+        let member = workspace("ts-member", &["packages/a/tsconfig.json", "packages/b/package.json"]);
+        assert_eq!(project_at(&member).language, Language::TypeScript);
+        let root = workspace("ts-root", &["tsconfig.json"]);
+        assert_eq!(project_at(&root).language, Language::TypeScript);
+        let plain = workspace("js", &["packages/a/package.json", "node_modules/x/tsconfig.json", "other/a/tsconfig.json"]);
+        assert_eq!(project_at(&plain).language, Language::JavaScript);
+        let single = std::env::temp_dir().join(format!("ward-node-single-{}", std::process::id()));
+        fs::create_dir_all(&single).unwrap();
+        assert_eq!(project_at(&single).language, Language::JavaScript);
+        for dir in [member, root, plain, single] {
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn workspace_patterns_decide_which_directories_are_listed_and_which_are_members() {
+        let root = workspace("members", &["packages/web/package.json", "packages/native/package.json", "packages/native/Cargo.toml", "other/loose/package.json"]);
+        assert!(lists_by_pattern(&root, &root.join("packages/web")));
+        assert!(!lists_by_pattern(&root, &root.join("other/loose")));
+        assert!(is_member(&root, &root.join("packages/web")));
+        assert!(!is_member(&root, &root.join("packages/native")));
+        assert!(!is_member(&root, &root.join("other/loose")));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn members_are_listed_sorted_apart_from_the_packages_another_language_builds() {
+        let root = workspace("sorted", &["packages/b/package.json", "packages/a/tsconfig.json", "packages/native/package.json", "packages/native/pom.xml", "packages/empty/readme.md", "packages/node_modules/x/package.json"]);
+        assert_eq!(workspace_members(&root), [root.join("packages/a"), root.join("packages/b")]);
+        assert_eq!(own_language_member_directories(&root), [root.join("packages/native")]);
+        fs::remove_dir_all(&root).unwrap();
+        let single = std::env::temp_dir().join(format!("ward-node-no-workspace-{}", std::process::id()));
+        fs::create_dir_all(single.join("packages/a")).unwrap();
+        fs::write(single.join("packages/a").join(PACKAGE_JSON), "{}").unwrap();
+        assert!(workspace_members(&single).is_empty() && own_language_member_directories(&single).is_empty());
+        fs::remove_dir_all(single).unwrap();
+    }
+}

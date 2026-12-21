@@ -8,7 +8,7 @@ use common::dump;
 use leaves::collect;
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
@@ -112,4 +112,29 @@ fn a_nul_byte_does_not_stop_the_parse() {
 fn a_collection_initializer_of_braced_elements_has_an_element_initializer_each() {
     let dumped = tree("class A { void F() { var d = new Dictionary<int, int>() { { 1, 2 }, { 3, 4 } }; var l = new List<int>() { 1, 2 }; } }\n");
     assert!(dumped.contains("element_initializer") && dumped.contains("expression_list"), "{dumped}");
+}
+
+fn leaves_of_kind<'a>(node: &'a SyntaxNode, kind: &str, out: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == kind {
+        out.push(node);
+    }
+    for child in &node.children {
+        leaves_of_kind(child, kind, out);
+    }
+}
+
+#[test]
+fn a_skipped_section_keeps_its_text_in_the_skipped_field_and_a_comment_in_the_text_field() {
+    let parsed = CSharpFrontend.parse(&unit("#if false\nint x;\n#endif\n// note\nclass A { }\n"));
+    assert!(parsed.diagnostics.is_empty());
+    let mut skipped = Vec::new();
+    leaves_of_kind(&parsed.tree, "skipped", &mut skipped);
+    assert_eq!(skipped.len(), 1);
+    assert_eq!(skipped[0].fields.get("skipped").map(String::as_str), Some("int x;\n"));
+    assert!(!skipped[0].fields.contains_key("text"));
+    let mut comments = Vec::new();
+    leaves_of_kind(&parsed.tree, "comment", &mut comments);
+    assert_eq!(comments.len(), 1);
+    assert_eq!(comments[0].fields.get("text").map(String::as_str), Some("// note"));
+    assert!(!comments[0].fields.contains_key("skipped"));
 }

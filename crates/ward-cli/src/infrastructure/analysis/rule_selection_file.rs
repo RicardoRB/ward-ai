@@ -33,3 +33,43 @@ impl RuleSelectionStore for FileRuleSelection {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project(name: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("ward-selection-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+        fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn a_saved_selection_is_read_back_as_written_and_leaves_no_temporary_file() {
+        let root = project("saved");
+        assert_eq!(FileRuleSelection.read(&root).unwrap(), None);
+        FileRuleSelection.save(&root, "[rules]\nenabled = [\"a\"]\n").unwrap();
+        FileRuleSelection.save(&root, "[rules]\nenabled = [\"b\"]\n").unwrap();
+        assert_eq!(FileRuleSelection.read(&root).unwrap().as_deref(), Some("[rules]\nenabled = [\"b\"]\n"));
+        assert!(!root.join(TEMP_NAME).exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn text_that_is_not_toml_is_refused_and_writes_nothing() {
+        let root = project("invalid");
+        let error = FileRuleSelection.save(&root, "not = = toml").unwrap_err();
+        assert!(error.0.contains("not valid TOML"), "{}", error.0);
+        assert!(!root.join(DEFAULT_NAME).exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_written_is_an_error() {
+        let root = project("missing");
+        let error = FileRuleSelection.save(&root.join("absent"), "a = 1\n").unwrap_err();
+        assert_eq!(error.0, format!("{DEFAULT_NAME} could not be written"));
+        fs::remove_dir_all(root).unwrap();
+    }
+}

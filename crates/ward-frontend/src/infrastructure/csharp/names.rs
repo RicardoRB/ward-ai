@@ -113,4 +113,10 @@ mod tests {
     fn a_member_access_and_a_longer_word_are_left_alone() {
         assert_eq!(rename("x.partial = 1; partials = 2; @record = 3;"), None);
     }
+
+    #[test]
+    fn a_keyword_at_the_end_of_the_text_has_no_next_token_and_is_left_alone() {
+        assert_eq!(rename("var with"), None);
+        assert_eq!(rename("partial  \n"), None);
+    }
 }

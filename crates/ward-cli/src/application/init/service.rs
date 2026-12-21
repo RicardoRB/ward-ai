@@ -686,3 +686,204 @@ fn detail(target: &ConfigTarget) -> Vec<String> {
 pub fn relative(root: &Path, file: &Path) -> String {
     file.strip_prefix(root).unwrap_or(file).to_string_lossy().into_owned()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::init::ConfigurationStorage;
+    use std::cell::RefCell;
+
+    /// What the fake ports were asked to do, in order.
+    #[derive(Clone, Default)]
+    struct Journal(Rc<RefCell<Vec<String>>>);
+
+    impl Journal {
+        fn record(&self, entry: String) {
+            self.0.borrow_mut().push(entry);
+        }
+
+        fn entries(&self) -> Vec<String> {
+            self.0.borrow().clone()
+        }
+    }
+
+    struct FakeSetup(Journal);
+
+    impl ToolchainSetup for FakeSetup {
+        fn runner_available(&self, _: &Project) -> bool {
+            true
+        }
+        fn plan_build(&self, _: &Project, _: &[GateOption], _: Option<Preset>, _: Approval) -> Result<Vec<PlannedFileChange>, String> {
+            Ok(Vec::new())
+        }
+        fn apply_build(&self, _: &Project, _: &[GateOption], _: Option<Preset>, _: Approval) -> Result<BuildFileChange, String> {
+            self.0.record("build.apply".to_owned());
+            Ok(BuildFileChange { restore: vec![(PathBuf::from("/p/Cargo.toml"), Some("old build".to_owned()))], ..BuildFileChange::default() })
+        }
+        fn architecture(&self, _: &Project, _: &str) -> Result<(Vec<String>, Vec<String>), String> {
+            Ok((Vec::new(), Vec::new()))
+        }
+    }
+
+    struct FakeEnvironment;
+
+    impl InitEnvironment for FakeEnvironment {
+        fn openapi_spec(&self, _: &Path) -> Option<String> {
+            None
+        }
+        fn fastapi_app(&self, _: &Path) -> Option<String> {
+            None
+        }
+        fn has_release_tag(&self, _: &Path) -> bool {
+            false
+        }
+    }
+
+    struct FakeFiles(Journal);
+
+    impl ConfigurationStorage for FakeFiles {
+        fn read(&self, _: &Path) -> Option<String> {
+            None
+        }
+    }
+
+    impl InitFiles for FakeFiles {
+        fn write(&self, file: &Path, _: &str) -> Result<(), String> {
+            self.0.record(format!("write {}", file.display()));
+            Ok(())
+        }
+        fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
+            self.0.record(format!("restore {} {original:?}", file.display()));
+            Ok(())
+        }
+        fn remove_tree(&self, _: &Path) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    /// Applies every section but the editorconfig one, and fails the undo with `undo_error`.
+    struct FakeSections {
+        journal: Journal,
+        undo_error: Option<&'static str>,
+    }
+
+    impl OwnedSectionGeneration for FakeSections {
+        fn plan(&self, _: &OwnedSection) -> Result<PlannedFileChange, String> {
+            Err("not planned".to_owned())
+        }
+        fn apply(&self, section: &OwnedSection) -> Result<OwnedSectionChange, String> {
+            if section.file.ends_with(EDITORCONFIG) {
+                return Err("editorconfig refused".to_owned());
+            }
+            self.journal.record(format!("section.apply {}", section.file.display()));
+            Ok(OwnedSectionChange { file: section.file.clone(), existed: false, previous: String::new(), changed: true })
+        }
+        fn rollback(&self, change: &OwnedSectionChange) -> Result<(), String> {
+            self.journal.record(format!("section.rollback {}", change.file.display()));
+            self.undo_error.map_or(Ok(()), |error| Err(error.to_owned()))
+        }
+    }
+
+    struct FakeAgent(Journal);
+
+    impl AgentIntegration for FakeAgent {
+        fn id(&self) -> &'static str {
+            "claude-code"
+        }
+        fn integrate(&self, _: &Path, request: &IntegrationRequest) -> Result<IntegrationResult, String> {
+            self.0.record(format!("agent.integrate remove={}", request.remove));
+            Ok(IntegrationResult::new(IntegrationStatus::Changed, Vec::new(), "done"))
+        }
+        fn plan(&self, _: &Path, _: &IntegrationRequest) -> Result<Vec<PlannedFileChange>, String> {
+            Ok(Vec::new())
+        }
+    }
+
+    struct FakeHooks(Journal);
+
+    impl QualityHooks for FakeHooks {
+        fn plan(&self, _: &Project, _: &HookPlacement) -> Vec<PlannedFileChange> {
+            Vec::new()
+        }
+        fn apply(&self, _: &Project, _: &HookPlacement) -> Result<HookChange, String> {
+            self.0.record("hooks.apply".to_owned());
+            Ok(HookChange { result: IntegrationResult::new(IntegrationStatus::Changed, Vec::new(), "hooks"), snapshots: Vec::new(), hooks_path: None })
+        }
+        fn remove(&self, _: &Project, _: bool) -> Result<IntegrationResult, String> {
+            Err("not removed".to_owned())
+        }
+        fn hooks_path(&self, _: &Project) -> Option<String> {
+            None
+        }
+        fn rollback(&self, _: &HookChange) {
+            self.0.record("hooks.rollback".to_owned());
+        }
+    }
+
+    struct NoDiscovery;
+
+    impl ProjectDiscovery for NoDiscovery {
+        fn nested(&self, _: &Path) -> Vec<Project> {
+            Vec::new()
+        }
+    }
+
+    fn service(journal: &Journal, undo_error: Option<&'static str>) -> InitService {
+        let agents: Rc<[Box<dyn AgentIntegration>]> = Rc::from(vec![Box::new(FakeAgent(journal.clone())) as Box<dyn AgentIntegration>]);
+        InitService::new(
+            vec![(Toolchain::Rust, Box::new(FakeSetup(journal.clone())))],
+            Box::new(FakeEnvironment),
+            Box::new(FakeFiles(journal.clone())),
+            Box::new(FakeSections { journal: journal.clone(), undo_error }),
+            agents,
+            Box::new(FakeHooks(journal.clone())),
+            Rc::new(NoDiscovery),
+        )
+    }
+
+    /// A run that installs every kind of change and fails on the last section.
+    fn failing_run(undo_error: Option<&'static str>) -> (Result<InitResult, String>, Vec<String>) {
+        let journal = Journal::default();
+        let project = Project::new(PathBuf::from("/p"), Language::Rust, BuildTool::Cargo, Framework::None);
+        let selection = InitSelection {
+            preset: None,
+            gates: Vec::new(),
+            integrations: vec!["claude-code".to_owned()],
+            architecture: "layered".to_owned(),
+            quality_hooks: true,
+            ci: None,
+            architecture_chosen: false,
+            agent_files: crate::domain::init::AgentFiles { rules: true, prompt_hook: false },
+            replace_scripts: false,
+        };
+        let outcome = service(&journal, undo_error).initialize(&project, &selection, false, &mut |_| true);
+        (outcome, journal.entries())
+    }
+
+    #[test]
+    fn a_failed_run_undoes_every_change_it_made_in_reverse_order() {
+        let (outcome, entries) = failing_run(None);
+        assert_eq!(outcome.unwrap_err(), "editorconfig refused");
+        let undone: Vec<&str> = entries.iter().map(String::as_str).skip_while(|entry| *entry != "section.rollback /p/AGENTS.md").collect();
+        assert_eq!(
+            undone,
+            [
+                "section.rollback /p/AGENTS.md",
+                "section.rollback /p/.gitignore",
+                "restore /p/ward-rules.toml None",
+                "restore /p/Cargo.toml Some(\"old build\")",
+                "hooks.rollback",
+                "agent.integrate remove=true",
+            ]
+        );
+        assert!(entries.contains(&"agent.integrate remove=false".to_owned()));
+        assert!(entries.contains(&"write /p/ward-rules.toml".to_owned()));
+    }
+
+    #[test]
+    fn a_failed_undo_step_does_not_stop_the_rest_of_the_rollback() {
+        let (outcome, entries) = failing_run(Some("section-undo-refused"));
+        assert!(outcome.is_err());
+        assert_eq!(entries.last().map(String::as_str), Some("agent.integrate remove=true"));
+    }
+}

@@ -231,6 +231,13 @@ impl DeclarationCache for DiskDeclarationCache {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_adapter_answers_for_typescript_and_javascript_with_one_source() {
+        assert_eq!(NodeTypeFactsAdapters.languages(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
+        let facts = NodeTypeFactsAdapters.for_project(Path::new("."));
+        assert_eq!(facts.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
+    }
+
     fn write(root: &Path, path: &str, text: &str) {
         let file = root.join(path);
         fs::create_dir_all(file.parent().unwrap()).unwrap();

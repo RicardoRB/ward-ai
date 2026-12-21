@@ -28,6 +28,13 @@ impl TypeFactsAdapters for CSharpTypeFactsAdapters {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_adapter_answers_for_csharp_alone() {
+        assert_eq!(CSharpTypeFactsAdapters.languages(), [AnalysisLanguage::CSharp]);
+        let facts = CSharpTypeFactsAdapters.for_project(Path::new("."));
+        assert_eq!(facts.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::CSharp]);
+    }
     use std::collections::BTreeSet;
     use ward_analysis_api::domain::ir::{SourceUnit, Span};
     use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, WorkLimit};

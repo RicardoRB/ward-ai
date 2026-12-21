@@ -117,4 +117,31 @@ mod tests {
         assert_eq!(FileConfigurationStorage.read(&PathBuf::from("/nonexistent/ward.toml")), None);
         fs::remove_dir_all(&dir).ok();
     }
+
+    #[test]
+    fn restoring_puts_the_original_text_back_or_removes_the_file_the_run_created() {
+        let dir = std::env::temp_dir().join(format!("ward-restore-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("f");
+        fs::write(&file, "changed").unwrap();
+        FileConfigurationStorage.restore(&file, Some("original")).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "original");
+        FileConfigurationStorage.restore(&file, None).unwrap();
+        assert!(!file.exists());
+        FileConfigurationStorage.restore(&file, None).expect("a file that is already gone is restored");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_restored_names_it_in_the_error() {
+        let dir = std::env::temp_dir().join(format!("ward-restore-failure-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        fs::create_dir_all(dir.join("folder")).unwrap();
+        let removal = restore_file(&dir.join("folder"), None).unwrap_err();
+        assert!(removal.starts_with(&format!("Could not restore {}", dir.join("folder").display())), "{removal}");
+        let write = restore_file(&dir.join("absent/f"), Some("x")).unwrap_err();
+        assert!(write.starts_with("Could not restore "), "{write}");
+        fs::remove_dir_all(dir).unwrap();
+    }
 }
