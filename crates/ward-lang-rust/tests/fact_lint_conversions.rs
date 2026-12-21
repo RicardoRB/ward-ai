@@ -309,3 +309,10 @@ fn of_the_arms_of_a_match_only_the_first_that_is_matched_through_a_reference_is_
     let patterns = [("Some(a0)", "pattern:ref"), ("Some(b0)", "pattern:ref"), ("Some(b1)", "pattern:ref"), ("None", "other")];
     assert_eq!(mismatches(source, &patterns), [3, 9]);
 }
+
+#[test]
+fn a_note_on_a_node_inside_a_pattern_that_is_no_pattern_marks_nothing() {
+    let source = "fn f() {\n    let Some(a0) = y;\n    let Some(a1) = y;\n}\n";
+    let specs = vec![spec("pathInExpression", "Some", noted("pattern:ref")), spec("patternWithoutRange", "Some(a1)", noted("pattern:ref"))];
+    assert_eq!(run(&*lints::pattern_type_mismatch("m".to_owned()), source, &specs), [3]);
+}

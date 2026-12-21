@@ -88,7 +88,7 @@ fn a_method_that_non_zero_has_itself_is_reported_after_get_only_where_the_intege
 
 #[test]
 fn a_get_with_arguments_or_another_name_is_not_the_get_of_a_non_zero() {
-        let cases = [
+    let cases = [
         case("let _ = nz0.get(1).leading_zeros();", vec![spec("expression", "nz0.get(1)", calls(Some("NonZero"), &[])), spec("expression", "nz0", of_type(non_zero(prim("u32"))))], false),
         case("let _ = nz1.value().leading_zeros();", vec![spec("expression", "nz1.value()", calls(Some("NonZero"), &[])), spec("expression", "nz1", of_type(non_zero(prim("u32"))))], false),
     ];

@@ -87,6 +87,9 @@ fn a_borrow_of_a_copy_given_where_the_borrowed_form_is_wanted_is_reported() {
         argument("g.push(&{c})", "to_string()", ty("String"), str_type(), str_type(), true),
         argument("f({c})", "to_string()", ty("String"), str_type(), str_type(), false),
         argument("f(&({c}))", "to_string()", ty("String"), str_type(), str_type(), false),
+        argument("f(*{c})", "to_string()", ty("String"), str_type(), str_type(), false),
+        argument("f(-{c})", "to_string()", ty("String"), str_type(), str_type(), false),
+        argument("f(!{c})", "to_string()", ty("String"), str_type(), str_type(), false),
         argument("f(&mut {c})", "to_string()", ty("String"), str_type(), str_type(), false),
         argument("f(&{c}.len())", "to_string()", ty("String"), str_type(), str_type(), false),
     ];
@@ -271,6 +274,7 @@ fn a_copy_is_left_alone_where_its_name_is_written_again_or_is_not_a_plain_name()
         case("let _ = (b.to_string().trim(), b);", specs(&["b"]), false),
         case("let _ = self.c.to_string().trim();", specs(&["self.c"]), false),
         case("let _ = d().to_string().trim();", specs(&["d()"]), false),
+        case("let _ = r#type.to_string().trim();", specs(&["r#type"]), false),
         case("let _ = (e_1.to_string().trim(), 1);", specs(&["e_1"]), true),
     ];
     assert_cases(&*check(), &cases);

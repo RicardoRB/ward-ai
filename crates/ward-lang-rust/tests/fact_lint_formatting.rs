@@ -45,7 +45,7 @@ fn a_debug_placeholder_of_a_path_is_reported_and_a_display_one_is_not() {
         (r#"println!("{", {p});"#, false),
         (r#"println!("{:?", {p});"#, false),
         (r#"println!(r"{:?}", {p});"#, false),
-        (r#"println!({t}, {p});"#, false),
+        ("println!({t}, {p});", false),
         ("println!();", false),
         (r#"println!("{:?}");"#, false),
     ];
