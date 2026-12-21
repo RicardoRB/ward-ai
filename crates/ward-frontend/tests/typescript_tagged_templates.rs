@@ -134,3 +134,27 @@ fn await_before_a_parenthesis_awaits_the_rest_of_the_expression() {
         }
     }
 }
+
+/// The dump lines of the escape atoms of `text` parsed as TypeScript.
+fn escapes(text: &str) -> Vec<String> {
+    let dump = parsed("m.ts", text);
+    dump.lines().filter(|line| line.contains("TemplateStringEscapeAtom")).map(|line| line.trim().to_owned()).collect()
+}
+
+#[test]
+fn an_escape_in_a_template_is_one_token_of_the_backslash_and_the_character_after_it() {
+    let expected = ["TemplateStringEscapeAtom 1:13-1:14", "TemplateStringEscapeAtom 1:16-1:17"];
+    assert_eq!(escapes("const a = `x\\ny\\\u{e9}z`;\n"), expected);
+}
+
+#[test]
+fn a_modifier_in_a_signature_parameter_is_not_an_initializer() {
+    for source in [
+        "abstract class A { abstract m(readonly x: number, private y?: string): void; }\n",
+        "declare module \"m\" { export function f(readonly x: number): void; }\n",
+        "class A { m(this: A, override z: number) {} }\n",
+    ] {
+        let dump = parsed("m.ts", source);
+        assert!(!dump.contains("initializer"), "{source}\n{dump}");
+    }
+}
