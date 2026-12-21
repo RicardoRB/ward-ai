@@ -284,13 +284,16 @@ fn ignored(literal: &str, negative: bool) -> bool {
     IGNORED.iter().any(|allowed| (signed - allowed).abs() < f64::EPSILON)
 }
 
+const HEX_RADIX: u32 = 16;
+const OCTAL_RADIX: u32 = 8;
+
 /// The value of a Python number literal, `None` for an imaginary number or one too large to know.
 fn value(literal: &str) -> Option<f64> {
     let digits = literal.replace('_', "").to_ascii_lowercase();
     if digits.ends_with('j') {
         return None;
     }
-    for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
+    for (prefix, radix) in [("0x", HEX_RADIX), ("0o", OCTAL_RADIX), ("0b", 2)] {
         if let Some(rest) = digits.strip_prefix(prefix) {
             let whole = u32::from_str_radix(rest, radix).ok()?;
             return Some(f64::from(whole));
