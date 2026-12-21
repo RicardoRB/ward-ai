@@ -85,6 +85,11 @@ pub fn rank(counts: &BTreeMap<String, u32>, complexities: &BTreeMap<String, Vec<
     found
 }
 
+/// Digits of a year in a `YYYY-MM-DD` date.
+const YEAR_DIGITS: usize = 4;
+const MONTHS_PER_YEAR: u32 = 12;
+const MOST_DAYS_IN_A_MONTH: u32 = 31;
+
 /// The value of Git's `--since` for `1y`, `6m`, `2w`, `90d` or a `YYYY-MM-DD` date.
 ///
 /// Anything else is refused, because Git reads an unknown word as "now" and would count no commit.
@@ -113,7 +118,7 @@ pub fn since_argument(input: &str) -> Result<String, String> {
     let parts: Vec<&str> = input.split('-').collect();
     let number = |text: &str, width: usize| if text.len() == width && text.bytes().all(|byte| byte.is_ascii_digit()) { text.parse::<u32>().ok() } else { None };
     match parts.as_slice() {
-        [year, month, day] if number(year, 4).is_some() && number(month, 2).is_some_and(|m| (1..=12).contains(&m)) && number(day, 2).is_some_and(|d| (1..=31).contains(&d)) => Ok(format!("{input} 00:00:00")),
+        [year, month, day] if number(year, YEAR_DIGITS).is_some() && number(month, 2).is_some_and(|m| (1..=MONTHS_PER_YEAR).contains(&m)) && number(day, 2).is_some_and(|d| (1..=MOST_DAYS_IN_A_MONTH).contains(&d)) => Ok(format!("{input} 00:00:00")),
         _ => Err(refuse()),
     }
 }

@@ -111,9 +111,14 @@ fn symbols(value: &Value) -> Option<Vec<Symbol>> {
     value.as_array()?.iter().map(decode_symbol).collect()
 }
 
+/// The numbers a span is stored as: where it starts and ends, by line, column and offset.
+const SPAN_FIELDS: usize = 6;
+
 fn decode_span(value: &Value) -> Option<Span> {
     let at = |index: usize| value.get(index)?.as_u64().and_then(|n| usize::try_from(n).ok());
-    Span::new(at(0)?, at(1)?, at(2)?, at(3)?, at(4)?, at(5)?).ok()
+    let fields: Vec<usize> = (0..SPAN_FIELDS).map(at).collect::<Option<_>>()?;
+    let [a, b, c, d, e, f] = fields[..] else { return None };
+    Span::new(a, b, c, d, e, f).ok()
 }
 
 fn decode_symbol(value: &Value) -> Option<Symbol> {

@@ -26,6 +26,7 @@ pub struct RuleEngine {
     dependencies: Arc<[DependencySupport]>,
 }
 
+// Configuring the engine.
 impl RuleEngine {
     /// An engine that builds its rules with `matcher` and analyses a unit at a time.
     #[must_use]
@@ -82,7 +83,10 @@ impl RuleEngine {
     pub fn limit(&self) -> &Arc<WorkLimit> {
         &self.limit
     }
+}
 
+// Running the rules of the files, with and without the cache.
+impl RuleEngine {
     /// Runs `rules` over `units`. A rule whose language has no frontend, or whose frontend lacks the
     /// rule's capability, is reported as not run.
     #[must_use]
@@ -243,7 +247,10 @@ impl RuleEngine {
             related.read_keys(surfaces)
         })
     }
+}
 
+// Running the stages that read the whole project.
+impl RuleEngine {
     /// Lets each taint rule read the graphs of every file of its languages before the units run,
     /// one rule per worker.
     fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {

@@ -4,6 +4,12 @@ use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
+/// The classes of characters, in the order they sort: blanks, other characters, digits, letters.
+const CLASS_BLANK: u8 = 0;
+const CLASS_OTHER: u8 = 1;
+const CLASS_DIGIT: u8 = 2;
+const CLASS_LETTER: u8 = 3;
+
 const TAGS: &str = "tags";
 const NAME: &str = "name";
 
@@ -105,13 +111,13 @@ fn base(character: char) -> char {
 
 fn class(character: char) -> u8 {
     if character.is_whitespace() {
-        0
+        CLASS_BLANK
     } else if character.is_alphabetic() {
-        3
+        CLASS_LETTER
     } else if character.is_numeric() {
-        2
+        CLASS_DIGIT
     } else {
-        1
+        CLASS_OTHER
     }
 }
 

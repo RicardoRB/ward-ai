@@ -79,7 +79,10 @@ impl NodeImports {
             self.collect(child);
         }
     }
+}
 
+/// Binding the names that imports introduce.
+impl NodeImports {
     fn add_import(&mut self, text: &str) {
         if let Some(braces) = NAMED.captures(text) {
             let module = self.module(braces.text(2));

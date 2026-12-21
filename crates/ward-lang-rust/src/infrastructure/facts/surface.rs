@@ -23,6 +23,9 @@
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// How many ancestors up from the function name the `impl` that owns the method sits.
+const IMPL_ANCESTOR_DEPTH: usize = 3;
+
 /// One file read: its declarations hash, the names it declares or imports and every name it spells.
 pub(super) struct Read {
     declarations: u64,
@@ -225,7 +228,7 @@ fn declared_name(node: &ra_ap_syntax::SyntaxNode, own: &mut BTreeSet<String>) {
 fn is_method(node: &ra_ap_syntax::SyntaxNode) -> bool {
     node.parent().is_some_and(|function| function.kind() == SyntaxKind::FN)
         && node.ancestors().nth(2).is_some_and(|list| list.kind() == SyntaxKind::ASSOC_ITEM_LIST)
-        && node.ancestors().nth(3).is_some_and(|owner| owner.kind() == SyntaxKind::IMPL)
+        && node.ancestors().nth(IMPL_ANCESTOR_DEPTH).is_some_and(|owner| owner.kind() == SyntaxKind::IMPL)
 }
 
 /// Whether the item that `node` names, or the `use` that holds it, is declared in a module: an item

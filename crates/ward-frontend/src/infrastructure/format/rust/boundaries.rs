@@ -38,6 +38,7 @@ pub(super) struct Boundaries<'a> {
     opens: Vec<Option<usize>>,
 }
 
+// Brackets and the code around a boundary.
 impl<'a> Boundaries<'a> {
     /// Matches round, square and curly brackets and generic angles.
     pub(super) fn new(tokens: &'a [Token], kinds: &'a [Kind]) -> Self {
@@ -99,7 +100,10 @@ impl<'a> Boundaries<'a> {
     pub(super) fn next_code(&self, from: usize) -> Option<usize> {
         (from..self.tokens.len()).find(|&i| self.kinds[i] != Kind::Comment)
     }
+}
 
+// Classifying boundaries.
+impl<'a> Boundaries<'a> {
     /// Whether a line break between two code tokens starts a new statement or item.
     pub(super) fn is_boundary(&self, before: Option<usize>, after: Option<usize>) -> bool {
         let (Some(before), Some(after)) = (before, after) else {

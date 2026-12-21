@@ -160,6 +160,7 @@ struct Parser {
     at: usize,
 }
 
+// The cursor over the pattern text.
 impl Parser {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.at).copied()
@@ -178,7 +179,10 @@ impl Parser {
         }
         self.chars[start..self.at].iter().collect()
     }
+}
 
+// Parsing the parts of a pattern.
+impl Parser {
     fn pattern(&mut self) -> Result<Pattern, String> {
         self.skip_space();
         if self.peek() != Some('(') {

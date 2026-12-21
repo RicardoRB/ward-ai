@@ -11,6 +11,9 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// How long `wait` sleeps between two looks at a running child.
+const POLL_INTERVAL: Duration = Duration::from_millis(20);
+
 /// The variables `git rev-parse --local-env-vars` lists. A hook of another repository (a linked
 /// worktree's `pre-push`) exports them, and they would send every `git` Ward starts to that repository.
 pub const GIT_REPOSITORY_VARIABLES: [&str; 15] = [
@@ -88,7 +91,7 @@ fn wait(mut child: std::process::Child, limit: Duration) -> CommandOutput {
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if started.elapsed() < limit => thread::sleep(Duration::from_millis(20)),
+            Ok(None) if started.elapsed() < limit => thread::sleep(POLL_INTERVAL),
             _ => {
                 if let Err(error) = child.kill() {
                     log::debug!("event=process-kill result=failed error={error}");

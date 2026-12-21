@@ -108,6 +108,7 @@ pub(super) fn is_simple(t: T) -> bool {
     SIMPLE.contains(&t)
 }
 
+// Modifiers.
 impl P {
     /// An optional modifier list of rule `kind` before `rest`. The list is read greedily and given
     /// back one modifier at a time while `rest` does not match, as ANTLR's prediction stops a loop
@@ -211,7 +212,10 @@ impl P {
         let node = self.first(&[Self::parameter, Self::type_]);
         self.sub(c, node)
     }
+}
 
+// Annotations.
+impl P {
     /// `annotations`.
     pub(super) fn annotations(&mut self) -> Option<J> {
         if !matches!(self.la(0), T::LabelReference | T::At) && !USE_SITES.contains(&self.la(0)) {
@@ -300,7 +304,10 @@ impl P {
             Some(())
         })
     }
+}
 
+// Labels and identifiers.
+impl P {
     /// `labelDefinition`.
     pub(super) fn label_definition(&mut self) -> Option<J> {
         self.rule("labelDefinition", |p, c| {

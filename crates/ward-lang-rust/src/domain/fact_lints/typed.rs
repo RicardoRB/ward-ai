@@ -149,7 +149,7 @@ const COMPARISONS: [&str; 6] = ["<", "<=", ">", ">=", "==", "!="];
 /// The largest value of an integer type of `bits` bits.
 fn largest(signed: bool, bits: u32) -> u128 {
     let usable = if signed { bits - 1 } else { bits };
-    if usable >= 128 { u128::MAX } else { (1_u128 << usable) - 1 }
+    if usable >= u128::BITS { u128::MAX } else { (1_u128 << usable) - 1 }
 }
 
 /// Whether every value of `from` fits in `to`.

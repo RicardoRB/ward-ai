@@ -5,6 +5,11 @@ use super::builder::{B, named};
 use crate::infrastructure::java::node::{J, UNPLACED, r};
 use tree_sitter::{Node, Parser};
 
+/// The tokens of `macro_rules! name` before the opening delimiter of the definition.
+const MACRO_RULES_HEAD: usize = 3;
+/// The tokens of a macro matcher `$name:fragment`.
+const MACRO_MATCH_TOKENS: usize = 4;
+
 /// The macros of std whose arguments are expressions.
 const NAMES: &[&str] = &[
     "assert",
@@ -44,6 +49,7 @@ const CLOSE: &[&str] = &["')'", "']'", "'}'"];
 /// The text the arguments are wrapped in to parse them as the elements of an array.
 const WRAP: &str = "fn f(){";
 
+// Macro invocations and token trees.
 impl B<'_, '_> {
     /// `macroInvocation`.
     pub(super) fn macro_invocation(&self, n: Node) -> J {
@@ -170,7 +176,10 @@ impl B<'_, '_> {
             _ => r(self.src, "macroPunctuationToken", vec![tok]),
         }
     }
+}
 
+// Macro arguments.
+impl B<'_, '_> {
     /// The delimiters and the expressions of the arguments of a std macro, or `None`.
     fn arguments_of(&self, n: Node, tt: Node) -> Option<Vec<J>> {
         let bang = self.idx(tt.start_byte()) - 1;
@@ -237,12 +246,15 @@ impl B<'_, '_> {
     fn named_argument(&self, c: Node) -> bool {
         c.child_by_field_name("left").is_some_and(|l| l.kind() == "identifier")
     }
+}
 
+// macro_rules definitions.
+impl B<'_, '_> {
     /// `macroRulesDefinition`.
     pub(super) fn macro_rules(&self, n: Node) -> J {
         let start = self.idx(n.start_byte());
         let mut out = vec![self.tok(start), self.tok(start + 1), self.ident(start + 2)];
-        let open = start + 3;
+        let open = start + MACRO_RULES_HEAD;
         let close = self.matching(open);
         let mut def = vec![self.tok(open)];
         def.push(self.macro_rule_list(open + 1, close));
@@ -347,7 +359,7 @@ impl B<'_, '_> {
             self.tok(i + 2),
             r(self.src, "macroFragSpec", vec![self.ident(i + 3)]),
         ];
-        (r(self.src, "macroMatch", out), i + 4)
+        (r(self.src, "macroMatch", out), i + MACRO_MATCH_TOKENS)
     }
 
     fn rep_sep(&self, i: usize) -> J {

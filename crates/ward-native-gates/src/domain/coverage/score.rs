@@ -1,5 +1,12 @@
 //! The CRAP score of a function: complexity² × (1 − coverage)³ + complexity.
 
+/// Scores are shown in tenths: this many tenths make one unit.
+const TENTHS_PER_UNIT: f64 = 10.0;
+/// Half a tenth, added before rounding down so that a tie rounds up.
+const HALF: f64 = 0.5;
+/// Guards the tie of a score such as 0.25 against the error of the binary floating point value.
+const TIE_GUARD: f64 = 1e-9;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CrapScore {
     pub complexity: u32,
@@ -17,8 +24,8 @@ impl CrapScore {
 
     /// One decimal, half up, without a trailing zero.
     pub fn display(&self) -> String {
-        let tenths = (self.score * 10.0 + 0.5 + 1e-9).floor();
-        let text = format!("{:.1}", tenths / 10.0);
+        let tenths = (self.score * TENTHS_PER_UNIT + HALF + TIE_GUARD).floor();
+        let text = format!("{:.1}", tenths / TENTHS_PER_UNIT);
         text.strip_suffix(".0").map_or(text.clone(), str::to_owned)
     }
 

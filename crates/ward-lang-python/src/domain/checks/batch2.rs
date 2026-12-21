@@ -10,6 +10,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::text;
 
+/// The regular expression groups of `COMPARISON` that hold the left and the right operand.
+const LEFT_GROUP: usize = 1;
+const RIGHT_GROUP: usize = 3;
+
 /// `pass` or `...` next to other statements of a block.
 pub fn statement_list(ellipsis: bool) -> FindBoxed {
     let placeholder = if ellipsis { "..." } else { "pass" };
@@ -319,7 +323,7 @@ pub fn callable_comparison(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter(|visit| {
             COMPARISON
                 .whole_captures(&text(visit.node))
-                .is_some_and(|c| usize::from(bare(c.text(1))) + usize::from(bare(c.text(3))) == 1)
+                .is_some_and(|c| usize::from(bare(c.text(LEFT_GROUP))) + usize::from(bare(c.text(RIGHT_GROUP))) == 1)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

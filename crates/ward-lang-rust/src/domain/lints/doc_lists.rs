@@ -4,6 +4,10 @@ use super::doc_sections::{doc_runs, is_doc, visit_siblings};
 use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The most digits of an ordered list marker, and the most spaces after a marker before the text is code.
+const MAX_MARKER_DIGITS: usize = 9;
+const MAX_MARKER_SPACES: usize = 4;
+
 /// A line after a list item that carries on its text with less indentation than the item text.
 pub(super) fn doc_lazy_continuation(root: &SyntaxNode) -> Vec<Found> {
     scan(root, |indent, content| indent < content)
@@ -68,8 +72,8 @@ fn marker_width(line: &str) -> Option<usize> {
     } else {
         let digits = line.chars().take_while(char::is_ascii_digit).count();
         let closes = line[digits..].starts_with(['.', ')']);
-        if digits == 0 || digits > 9 || !closes { return None } else { digits + 1 }
+        if digits == 0 || digits > MAX_MARKER_DIGITS || !closes { return None } else { digits + 1 }
     };
     let spaces = line[marker..].chars().take_while(|c| *c == ' ').count();
-    (1..=4).contains(&spaces).then_some(marker + spaces).or((spaces > 4).then_some(marker + 1))
+    (1..=MAX_MARKER_SPACES).contains(&spaces).then_some(marker + spaces).or((spaces > MAX_MARKER_SPACES).then_some(marker + 1))
 }

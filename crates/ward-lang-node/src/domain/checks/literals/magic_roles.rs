@@ -121,50 +121,6 @@ impl<'t> Roles<'t> {
         Self { parents }
     }
 
-    fn parent(&self, node: &SyntaxNode) -> Option<&'t SyntaxNode> {
-        self.parents.get(&key(node)).copied()
-    }
-
-    fn ancestor(&self, node: &SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if found.kind == kind {
-                return Some(found);
-            }
-            current = self.parent(found);
-        }
-        None
-    }
-
-    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
-    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if matches!(found.kind.as_str(), "type_" | "primaryType") {
-                return true;
-            }
-            current = self.parent(found);
-        }
-        false
-    }
-
-    /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
-    pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if found.kind == ARGUMENTS
-                && self
-                    .parent(found)
-                    .and_then(|call| call.children.first())
-                    .is_some_and(|callee| is_test_call(&text(callee)))
-            {
-                return true;
-            }
-            current = self.parent(found);
-        }
-        false
-    }
-
     /// The usage of the number literal leaf.
     pub(super) fn usage(&self, leaf: &'t SyntaxNode) -> Usage<'t> {
         let mut node = self.ancestor(leaf, SINGLE).unwrap_or(leaf);
@@ -220,7 +176,57 @@ impl<'t> Roles<'t> {
                         .is_some_and(|first| text(first) == CONST)
                 })
     }
+}
 
+/// Looking at the nodes around a literal.
+impl<'t> Roles<'t> {
+    fn parent(&self, node: &SyntaxNode) -> Option<&'t SyntaxNode> {
+        self.parents.get(&key(node)).copied()
+    }
+
+    fn ancestor(&self, node: &SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if found.kind == kind {
+                return Some(found);
+            }
+            current = self.parent(found);
+        }
+        None
+    }
+
+    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
+    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if matches!(found.kind.as_str(), "type_" | "primaryType") {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+
+    /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
+    pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if found.kind == ARGUMENTS
+                && self
+                    .parent(found)
+                    .and_then(|call| call.children.first())
+                    .is_some_and(|callee| is_test_call(&text(callee)))
+            {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+}
+
+/// The role a literal has in its parent node.
+impl<'t> Roles<'t> {
     /// The role of the expression under a parent that is not one of the expression kinds.
     fn wrapper_role(&self, node: &SyntaxNode, parent: &SyntaxNode) -> Role {
         match parent.kind.as_str() {

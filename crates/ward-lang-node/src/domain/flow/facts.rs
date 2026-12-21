@@ -14,6 +14,9 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 
+/// The offset of `(` from the receiver in `receiver.method(`.
+const CALL_OPEN_OFFSET: isize = 3;
+
 static COLLECTION: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new(
         "^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:null|new(?:Map|Set)(?:<.*>)?\\(\\));?$",
@@ -86,7 +89,7 @@ fn allowed(tokens: &Tokens<'_>, index: isize) -> bool {
         return true;
     }
     if after == "." {
-        return METHODS.contains(&tokens.text(index + 2)) && tokens.text(index + 3) == "("
+        return METHODS.contains(&tokens.text(index + 2)) && tokens.text(index + CALL_OPEN_OFFSET) == "("
             || tokens.text(index + 2) == "size";
     }
     if matches!(after, "==" | "===" | "!=" | "!==") {

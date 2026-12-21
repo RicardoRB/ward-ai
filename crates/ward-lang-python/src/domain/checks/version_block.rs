@@ -6,6 +6,9 @@ use super::support::Hit;
 use crate::domain::syntax::words;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
+/// The encoding of a Python 3 version: `300` plus its minor version.
+const PYTHON_3_BASE: u32 = 300;
+
 /// The Python 3 minor version a comparison of `sys.version_info` with a tuple `(3, minor)` is
 /// decided from: `sys.version_info >= (3, 8)` holds on every interpreter of 3.8 or later, and
 /// `< (3, 8)` fails on all of them. The tuple must have exactly two integers, since a longer one
@@ -13,8 +16,8 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 fn decided_from(words: &[String]) -> Option<u32> {
     let text: Vec<&str> = words.iter().map(String::as_str).collect();
     match text.as_slice() {
-        ["sys", ".", "version_info", op, "(", "3", ",", minor, ")"] if is_order(op) => minor.parse::<u32>().ok().map(|minor| 300 + minor),
-        ["sys", ".", "version_info", "[", "0", "]", "<" | ">=" | "==" | "!=", "3"] => Some(300),
+        ["sys", ".", "version_info", op, "(", "3", ",", minor, ")"] if is_order(op) => minor.parse::<u32>().ok().map(|minor| PYTHON_3_BASE + minor),
+        ["sys", ".", "version_info", "[", "0", "]", "<" | ">=" | "==" | "!=", "3"] => Some(PYTHON_3_BASE),
         _ => None,
     }
 }

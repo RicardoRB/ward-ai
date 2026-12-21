@@ -77,8 +77,16 @@ impl RuleCheck for HardcodedValueCheck {
 /// than the namespace of an XML file, a schema host, or an address that stays on the machine.
 pub struct CleartextUrlCheck;
 
+/// The scheme of an unencrypted web address.
+const HTTP_SCHEME: &str = "http://";
+
 fn cleartext(text: &str) -> bool {
-    let Some(rest) = text.trim().get(..7).filter(|head| head.eq_ignore_ascii_case("http://")).map(|_| &text.trim()[7..]) else {
+    let trimmed = text.trim();
+    let Some(rest) = trimmed
+        .get(..HTTP_SCHEME.len())
+        .filter(|head| head.eq_ignore_ascii_case(HTTP_SCHEME))
+        .map(|_| &trimmed[HTTP_SCHEME.len()..])
+    else {
         return false;
     };
     let host = rest.split(['/', ':', '?', '#']).next().unwrap_or("").to_ascii_lowercase();

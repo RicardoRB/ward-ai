@@ -177,7 +177,7 @@ mod tests {
         let result = XcodeTestGate::new(check("macOS", &["xcodebuild", "test"]), executor.clone()).execute(&project);
         assert_eq!(result.status, GateStatus::Passed);
         assert_eq!(executor.0.borrow()[0], ["xcodebuild", "test", "-destination", "platform=macOS", "-resultBundlePath", RESULT_BUNDLE]);
-        fs::remove_dir_all(project.root.join(".ward")).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(project.root.join(".ward")));
     }
 
     #[test]

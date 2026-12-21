@@ -10,6 +10,9 @@ use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
 
+/// The fewest arguments of a static `string.Compare` with a comparison: two strings and the comparison.
+const STATIC_COMPARE_ARGS: usize = 3;
+
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const STRING: &str = "System.String";
 const INT: &str = "System.Int32";
@@ -52,7 +55,7 @@ fn omits_comparison(target: &CallTarget, from_five: bool) -> bool {
 fn invariant_comparison(call: &MemberCall<'_>, types: &UnitTypeFacts) -> bool {
     let Some(last) = call.args.last() else { return false };
     let named = text(core(last));
-    let static_call = matches!(text(call.receiver).as_str(), "string" | "String" | "System.String") && call.args.len() >= 3 && call.args[..2].iter().all(|a| is_type(type_of(types, a), STRING));
+    let static_call = matches!(text(call.receiver).as_str(), "string" | "String" | "System.String") && call.args.len() >= STATIC_COMPARE_ARGS && call.args[..2].iter().all(|a| is_type(type_of(types, a), STRING));
     let on_string = static_call || is_type(type_of(types, call.receiver), STRING);
     matches!(call.name.as_str(), "Equals" | "Compare") && call.args.len() >= 2 && on_string && INVARIANT.iter().any(|v| named == format!("StringComparison.{v}") || named == format!("System.StringComparison.{v}"))
 }

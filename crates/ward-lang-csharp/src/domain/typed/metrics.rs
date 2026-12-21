@@ -17,6 +17,13 @@ use crate::domain::syntax::{child, children, name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The terms of the maintainability index: its base and the weights of the Halstead volume, the cyclomatic
+/// complexity and the number of lines.
+const INDEX_BASE: f64 = 171.0;
+const VOLUME_WEIGHT: f64 = 5.2;
+const COMPLEXITY_WEIGHT: f64 = 0.23;
+const LINES_WEIGHT: f64 = 16.2;
+
 /// A type or a member is coupled with too many types above this many.
 const MAX_TYPE_COUPLING: usize = 95;
 const MAX_MEMBER_COUPLING: usize = 40;
@@ -87,8 +94,11 @@ fn maintainability(body: &SyntaxNode) -> f64 {
     let mut tokens = Tokens::default();
     tokens.read(body);
     let complexity = 1.0 + decisions(body) as f64;
-    let raw = 171.0 - 5.2 * tokens.volume().max(1.0).ln() - 0.23 * complexity - 16.2 * (tokens.lines.len().max(1) as f64).ln();
-    (raw * 100.0 / 171.0).max(0.0)
+    let raw = INDEX_BASE
+        - VOLUME_WEIGHT * tokens.volume().max(1.0).ln()
+        - COMPLEXITY_WEIGHT * complexity
+        - LINES_WEIGHT * (tokens.lines.len().max(1) as f64).ln();
+    (raw * 100.0 / INDEX_BASE).max(0.0)
 }
 
 fn decisions(node: &SyntaxNode) -> usize {

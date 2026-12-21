@@ -254,6 +254,7 @@ ward:rust/lines-filter-map-ok
 ward:rust/macro-metavars-in-unsafe
 ward:rust/macro-use-extern-crate
 ward:rust/macro-use-imports
+ward:rust/magic-number
 ward:rust/main-recursion
 ward:rust/manual-abs-diff
 ward:rust/manual-assert
@@ -593,7 +594,9 @@ ward:rust/to-string-trait-impl
 ward:rust/todo
 ward:rust/too-long-first-doc-paragraph
 ward:rust/too-many-arguments
+ward:rust/too-many-fields
 ward:rust/too-many-lines
+ward:rust/too-many-methods
 ward:rust/toplevel-ref-arg
 ward:rust/trailing-empty-array
 ward:rust/trait-duplication-in-bounds
@@ -677,6 +680,7 @@ ward:rust/unused-io-amount
 ward:rust/unused-labels
 ward:rust/unused-parens
 ward:rust/unused-peekable
+ward:rust/unused-result-ok
 ward:rust/unused-rounding
 ward:rust/unused-self
 ward:rust/unused-unit

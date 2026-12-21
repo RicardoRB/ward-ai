@@ -5,6 +5,10 @@
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{first_leaf, leaf_text, leaves, text, visits};
 
+/// The most lines of an inline template or styles, and of inline animations.
+const MAX_TEMPLATE_LINES: usize = 3;
+const MAX_ANIMATION_LINES: usize = 15;
+
 pub(super) const CLASS: &str = "classDeclaration";
 pub(super) const ELEMENT: &str = "classElement";
 pub(super) const MEMBER: &str = "propertyMemberDeclaration";
@@ -136,8 +140,8 @@ fn lines_of(node: &SyntaxNode) -> usize {
 /// The largest line count of the inline `template`, `styles` and `animations` of a component.
 fn limit_of(property: &str) -> Option<usize> {
     match property {
-        "template" | "styles" => Some(3),
-        "animations" => Some(15),
+        "template" | "styles" => Some(MAX_TEMPLATE_LINES),
+        "animations" => Some(MAX_ANIMATION_LINES),
         _ => None,
     }
 }

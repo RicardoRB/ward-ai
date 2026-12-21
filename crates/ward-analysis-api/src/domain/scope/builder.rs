@@ -32,6 +32,7 @@ pub struct ScopeBuilder {
     bindings: Vec<Vec<Binding>>,
 }
 
+// Opening, closing and building scopes.
 impl ScopeBuilder {
     /// A builder for a file that covers `unit`.
     #[must_use]
@@ -73,6 +74,34 @@ impl ScopeBuilder {
         self.stack.pop();
     }
 
+    /// Marks scope `id` open: a name unresolved in it may come from outside the file.
+    pub fn mark_open(&mut self, id: usize) {
+        self.open[id] = true;
+    }
+
+    /// Resolves every reference, in source order, and returns the unit.
+    #[must_use]
+    pub fn build(self) -> UnitScopes {
+        let scopes: Vec<Scope> = (0..self.kinds.len())
+            .map(|id| Scope {
+                id,
+                kind: self.kinds[id],
+                parent: self.parents[id],
+                span: self.spans[id],
+                bindings: self.bindings[id].clone(),
+                open: self.open[id],
+            })
+            .collect();
+        let resolver = ScopeResolver::new(&scopes, self.class_scopes);
+        let mut uses: Vec<&Pending> = self.pending.iter().collect();
+        uses.sort_by_key(|use_| use_.span.start_offset());
+        let references = uses.into_iter().map(|use_| resolved(&resolver, use_)).collect();
+        UnitScopes::new(scopes.clone(), references)
+    }
+}
+
+// Looking up the scope that is open.
+impl ScopeBuilder {
     /// The id of the current scope.
     #[must_use]
     pub fn current(&self) -> usize {
@@ -104,12 +133,10 @@ impl ScopeBuilder {
         }
         id
     }
+}
 
-    /// Marks scope `id` open: a name unresolved in it may come from outside the file.
-    pub fn mark_open(&mut self, id: usize) {
-        self.open[id] = true;
-    }
-
+// Declaring names.
+impl ScopeBuilder {
     /// The latest binding of `name` declared in scope `id`.
     #[must_use]
     pub fn declared(&self, id: usize, name: &str) -> Option<&Binding> {
@@ -193,7 +220,10 @@ impl ScopeBuilder {
         self.bindings[id].push(binding.clone());
         binding
     }
+}
 
+// Recording references.
+impl ScopeBuilder {
     /// Records a use of `name` in the current scope.
     pub fn reference(&mut self, name: &str, span: Span, access: ReferenceAccess) {
         self.reference_in(self.current(), name, span, access);
@@ -220,26 +250,6 @@ impl ScopeBuilder {
             scope: self.current(),
             in_type: true,
         });
-    }
-
-    /// Resolves every reference, in source order, and returns the unit.
-    #[must_use]
-    pub fn build(self) -> UnitScopes {
-        let scopes: Vec<Scope> = (0..self.kinds.len())
-            .map(|id| Scope {
-                id,
-                kind: self.kinds[id],
-                parent: self.parents[id],
-                span: self.spans[id],
-                bindings: self.bindings[id].clone(),
-                open: self.open[id],
-            })
-            .collect();
-        let resolver = ScopeResolver::new(&scopes, self.class_scopes);
-        let mut uses: Vec<&Pending> = self.pending.iter().collect();
-        uses.sort_by_key(|use_| use_.span.start_offset());
-        let references = uses.into_iter().map(|use_| resolved(&resolver, use_)).collect();
-        UnitScopes::new(scopes.clone(), references)
     }
 }
 

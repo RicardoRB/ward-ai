@@ -3,6 +3,9 @@
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
+/// The base of a hexadecimal character reference such as `&#x41;`.
+const HEX_RADIX: u32 = 16;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Element {
     pub name: String,
@@ -102,7 +105,7 @@ fn entity(name: &str) -> String {
         "apos" => "'".to_owned(),
         other => other
             .strip_prefix('#')
-            .and_then(|digits| digits.strip_prefix('x').map_or_else(|| digits.parse().ok(), |hex| u32::from_str_radix(hex, 16).ok()))
+            .and_then(|digits| digits.strip_prefix('x').map_or_else(|| digits.parse().ok(), |hex| u32::from_str_radix(hex, HEX_RADIX).ok()))
             .and_then(char::from_u32)
             .map(String::from)
             .unwrap_or_default(),

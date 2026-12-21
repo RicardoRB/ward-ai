@@ -155,7 +155,7 @@ impl<'n> Scan<'_, 'n> {
 /// octal or unreadable text.
 fn value(text: &str) -> Option<f64> {
     if let Some(hex) = text.strip_prefix("0x") {
-        return if hex.contains('p') { hex_float(hex) } else { u64::from_str_radix(hex, 16).ok().map(|n| n as f64) };
+        return if hex.contains('p') { hex_float(hex) } else { u64::from_str_radix(hex, HEX_RADIX).ok().map(|n| n as f64) };
     }
     if text.starts_with("0b") || text.starts_with("0o") {
         return None;
@@ -172,8 +172,8 @@ fn hex_float(text: &str) -> Option<f64> {
         return None;
     }
     let digits = format!("{whole}{fraction}");
-    let significand = u64::from_str_radix(&digits, 16).ok()? as f64;
-    let shift = i32::try_from(fraction.len()).ok()?.checked_mul(4)?;
+    let significand = u64::from_str_radix(&digits, HEX_RADIX).ok()? as f64;
+    let shift = i32::try_from(fraction.len()).ok()?.checked_mul(BITS_PER_HEX_DIGIT)?;
     Some(significand * 2.0_f64.powi(exponent - shift))
 }
 
@@ -259,6 +259,16 @@ struct Fold<'a> {
 const ASSIGNMENT: u8 = 1;
 const TERNARY: u8 = 2;
 const DEFAULT_LEVEL: u8 = 11;
+// The precedence levels of Swift's infix operators, from loosest to tightest.
+const DISJUNCTION: u8 = 3;
+const CONJUNCTION: u8 = 4;
+const COMPARISON: u8 = 5;
+const NIL_COALESCING: u8 = 6;
+const RANGE: u8 = 7;
+const ADDITION: u8 = 8;
+const MULTIPLICATION: u8 = 9;
+const HEX_RADIX: u32 = 16;
+const BITS_PER_HEX_DIGIT: i32 = 4;
 
 impl<'a> Fold<'a> {
     fn new(operators: &'a [String]) -> Self {
@@ -307,13 +317,13 @@ impl<'a> Fold<'a> {
 fn level(operator: &str) -> u8 {
     match operator {
         "?:" => TERNARY,
-        "||" => 3,
-        "&&" => 4,
-        "<" | "<=" | ">" | ">=" | "==" | "!=" | "===" | "!==" | "~=" => 5,
-        "??" => 6,
-        "..." | "..<" => 7,
-        "+" | "-" | "&+" | "&-" | "|" | "^" => 8,
-        "*" | "/" | "%" | "&" | "&*" => 9,
+        "||" => DISJUNCTION,
+        "&&" => CONJUNCTION,
+        "<" | "<=" | ">" | ">=" | "==" | "!=" | "===" | "!==" | "~=" => COMPARISON,
+        "??" => NIL_COALESCING,
+        "..." | "..<" => RANGE,
+        "+" | "-" | "&+" | "&-" | "|" | "^" => ADDITION,
+        "*" | "/" | "%" | "&" | "&*" => MULTIPLICATION,
         "<<" | ">>" | "&<<" | "&>>" => 10,
         _ if operator.ends_with('=') && !operator.starts_with('=') => ASSIGNMENT,
         _ => DEFAULT_LEVEL,

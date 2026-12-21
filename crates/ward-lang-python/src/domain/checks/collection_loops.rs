@@ -1,4 +1,5 @@
 //! Loops that build a set, a list or a dictionary one item at a time.
+use crate::domain::syntax::{ASSIGNMENT_PARTS, FOR_STMT_PARTS, IF_STMT_PARTS};
 use super::helpers::{bare_name, of_kinds, unwrap_any};
 use super::support::Hit;
 use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text};
@@ -18,12 +19,12 @@ fn simple_loops(root: &SyntaxNode) -> Vec<SimpleLoop<'_>> {
         .into_iter()
         .filter_map(|visit| {
             let node = visit.node;
-            if node.children.len() != 6 {
+            if node.children.len() != FOR_STMT_PARTS {
                 return None;
             }
             let mut statement = core(sole_statement(&node.children[5])?);
             let mut conditional = false;
-            if statement.kind == "if_stmt" && statement.children.len() == 4 {
+            if statement.kind == "if_stmt" && statement.children.len() == IF_STMT_PARTS {
                 statement = core(sole_statement(&statement.children[3])?);
                 conditional = true;
             }
@@ -78,7 +79,7 @@ pub fn manual_list_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
             // `groups[key].append(item)` fills one list of many; a comprehension cannot write it.
             let into_item = call.receiver.iter().any(|part| text(part).starts_with('['));
             let [argument] = call.arguments.as_slice() else { return None };
-            let keyword = argument.kind == "argument" && argument.children.len() == 3;
+            let keyword = argument.kind == "argument" && argument.children.len() == ASSIGNMENT_PARTS;
             let own = text(argument) == l.names.join(",");
             let wanted = if l.conditional { l.names.len() == 1 && own && receiver_text(&call) != l.names[0] } else { !keyword && !own };
             (call.method == "append" && !into_item && wanted).then_some(l.node.span)
@@ -92,7 +93,7 @@ pub fn manual_list_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
 pub fn manual_dict_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     simple_loops(root)
         .into_iter()
-        .filter(|l| l.statement.kind == "expr_stmt" && l.statement.children.len() == 3 && is_token(&l.statement.children[1], "="))
+        .filter(|l| l.statement.kind == "expr_stmt" && l.statement.children.len() == ASSIGNMENT_PARTS && is_token(&l.statement.children[1], "="))
         .filter(|l| {
             let target = unwrap_any(&l.statement.children[0]);
             let [receiver, index] = target.children.as_slice() else { return false };

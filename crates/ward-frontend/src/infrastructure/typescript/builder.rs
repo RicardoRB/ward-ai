@@ -210,6 +210,7 @@ pub(super) fn number_kind(text: &str) -> &'static str {
     if big { kind.1 } else { kind.0 }
 }
 
+// Keywords, comments and tokens.
 impl B<'_, '_> {
     pub(super) fn ts(&self) -> bool {
         self.dialect == Dialect::TypeScript
@@ -304,7 +305,10 @@ impl B<'_, '_> {
         };
         J::T(self.src.tok(kind, n.start_byte(), n.end_byte()))
     }
+}
 
+// Words and identifiers.
+impl B<'_, '_> {
     /// The token of a word at bytes `s..e`.
     pub(super) fn word(&self, s: usize, e: usize) -> J {
         let kind = self.word_kind_at(&self.src.text[s..e], s);

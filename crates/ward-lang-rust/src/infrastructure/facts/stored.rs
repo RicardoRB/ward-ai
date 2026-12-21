@@ -6,6 +6,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, Resolved, SpanFacts, TypeMembers, TypeRef};
 
+/// Where the flag of a primitive type sits in the stored form of a type: after the name, the arguments and the array depth.
+const PRIMITIVE_AT: usize = 3;
+
 const RESOLVED: [(Resolved, &str); 3] = [(Resolved::UnusedImport, "unused_import"), (Resolved::UnusedItem, "unused_item"), (Resolved::CloneOnCopy, "clone_on_copy")];
 
 /// The text of `answer`, or none when it holds a fact that the text does not keep.
@@ -82,7 +85,7 @@ fn read_type(value: &Value) -> Option<TypeRef> {
         name: parts.first()?.as_str()?.to_owned(),
         arguments: read_types(parts.get(1)?)?,
         array_depth: usize::try_from(parts.get(2)?.as_u64()?).ok()?,
-        primitive: parts.get(3)?.as_bool()?,
+        primitive: parts.get(PRIMITIVE_AT)?.as_bool()?,
     })
 }
 

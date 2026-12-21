@@ -14,6 +14,7 @@ enum Arg {
     Const,
 }
 
+// Path expressions and type paths.
 impl B<'_, '_> {
     /// `pathInExpression`, or `qualifiedPathInExpression` when `n` starts with `<T as X>`.
     pub(super) fn path_expr(&self, n: Node) -> J {
@@ -144,7 +145,10 @@ impl B<'_, '_> {
         }
         r(self.src, "typePathFn", out)
     }
+}
 
+// Qualified types and generic arguments.
+impl B<'_, '_> {
     /// `qualifiedPathType` of a `bracketed_type`.
     fn qualified_type(&self, q: Node) -> J {
         let mut out = vec![self.tok_at(q.start_byte())];

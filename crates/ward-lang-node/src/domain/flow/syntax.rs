@@ -3,6 +3,7 @@
 
 use crate::domain::syntax::{all_of, first_of, parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
+use super::{BINARY_PARTS, CONDITIONAL_PARTS, PARENTHESIZED_PARTS};
 
 const SINGLE: &str = "singleExpression";
 const EXPRESSION_SEQUENCE: &str = "expressionSequence";
@@ -91,14 +92,14 @@ pub(super) fn statements(container: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// Whether `node` is `( expression )`.
 pub(super) fn is_parenthesized(node: &SyntaxNode) -> bool {
     let inner = parts(node);
-    node.kind == SINGLE && inner.len() == 3 && text(inner[0]) == "("
+    node.kind == SINGLE && inner.len() == PARENTHESIZED_PARTS && text(inner[0]) == "("
 }
 
 /// The right side of an assignment, or the expression itself when it is none.
 pub(super) fn assigned_value(expression: &SyntaxNode) -> &SyntaxNode {
     let inner = parts(expression);
     if expression.kind == SINGLE
-        && inner.len() == 3
+        && inner.len() == BINARY_PARTS
         && ASSIGNMENTS.contains(&text(inner[1]).as_str())
     {
         return unwrap(inner[2]);
@@ -109,13 +110,13 @@ pub(super) fn assigned_value(expression: &SyntaxNode) -> &SyntaxNode {
 /// Whether the expression is `a && b`, `a || b` or `a ?? b`.
 pub(super) fn is_logical(expression: &SyntaxNode) -> bool {
     let inner = parts(expression);
-    expression.kind == SINGLE && inner.len() == 3 && LOGICAL.contains(&text(inner[1]).as_str())
+    expression.kind == SINGLE && inner.len() == BINARY_PARTS && LOGICAL.contains(&text(inner[1]).as_str())
 }
 
 /// Whether the expression is `c ? a : b`.
 pub(super) fn is_ternary(expression: &SyntaxNode) -> bool {
     let inner = parts(expression);
-    expression.kind == SINGLE && inner.len() == 5 && text(inner[1]) == "?"
+    expression.kind == SINGLE && inner.len() == CONDITIONAL_PARTS && text(inner[1]) == "?"
 }
 
 /// Whether a subtree can throw: it calls, allocates, awaits or throws.

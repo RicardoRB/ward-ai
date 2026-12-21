@@ -48,6 +48,7 @@ pub(super) enum Entries {
     Propagators,
 }
 
+// Building a specification.
 impl TaintSpec {
     /// A specification of these entries.
     #[must_use]
@@ -87,7 +88,10 @@ impl TaintSpec {
             own
         })
     }
+}
 
+// Listing and matching its entries.
+impl TaintSpec {
     #[cfg(test)]
     /// How many entries this specification holds of its own: its lists and what an overlay adds
     /// beyond the entries it shares with the project.

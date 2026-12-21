@@ -87,6 +87,7 @@ struct Constants {
     components: Vec<(String, JType)>,
 }
 
+/// Reading the members of a type declaration.
 impl MemberReader<'_, '_> {
     /// Every member, whatever its visibility, fields first.
     pub(super) fn members(&self, type_node: &SyntaxNode) -> Vec<ApiMember> {
@@ -193,6 +194,34 @@ impl MemberReader<'_, '_> {
         }
     }
 
+    fn record_members(&self, found: &mut Constants, void: &JType) {
+        for (name, type_) in &found.components {
+            let declared = found
+                .methods
+                .iter()
+                .any(|m| &m.name == name && m.parameters.is_empty());
+            if !declared {
+                found
+                    .methods
+                    .push(self.implicit_method(name, 0, &[], type_));
+            }
+        }
+        let types: Vec<JType> = found.components.iter().map(|(_, t)| t.clone()).collect();
+        let keys: Vec<String> = types.iter().map(|t| self.refs.of(t).key).collect();
+        let canonical = found.methods.iter().any(|m| {
+            m.kind == ApiMemberKind::Constructor
+                && m.parameters.iter().map(|p| &p.type_ref.key).eq(keys.iter())
+        });
+        if !canonical {
+            found
+                .methods
+                .push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &types, void));
+        }
+    }
+}
+
+/// Reading methods, including the implicit ones.
+impl MemberReader<'_, '_> {
     fn method(&self, entry: &Entry) -> Option<ApiMember> {
         let core = unwrap(entry.declaration)?;
         let node = entry.declaration;
@@ -345,31 +374,6 @@ impl MemberReader<'_, '_> {
         }
         if self.kind == Kind::Record {
             self.record_members(found, &void);
-        }
-    }
-
-    fn record_members(&self, found: &mut Constants, void: &JType) {
-        for (name, type_) in &found.components {
-            let declared = found
-                .methods
-                .iter()
-                .any(|m| &m.name == name && m.parameters.is_empty());
-            if !declared {
-                found
-                    .methods
-                    .push(self.implicit_method(name, 0, &[], type_));
-            }
-        }
-        let types: Vec<JType> = found.components.iter().map(|(_, t)| t.clone()).collect();
-        let keys: Vec<String> = types.iter().map(|t| self.refs.of(t).key).collect();
-        let canonical = found.methods.iter().any(|m| {
-            m.kind == ApiMemberKind::Constructor
-                && m.parameters.iter().map(|p| &p.type_ref.key).eq(keys.iter())
-        });
-        if !canonical {
-            found
-                .methods
-                .push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &types, void));
         }
     }
 }

@@ -10,6 +10,7 @@ fn statement(src: &Src, inner: J) -> J {
     r(src, "statement", vec![inner])
 }
 
+// Imports.
 impl B<'_, '_> {
     pub(super) fn import_statement(&self, n: Node) -> J {
         let parts = ch(n);
@@ -139,7 +140,10 @@ impl B<'_, '_> {
         }
         out
     }
+}
 
+// Exports.
+impl B<'_, '_> {
     /// `importModuleItems` or `exportModuleItems`.
     fn module_items(&self, n: Node, kind: &'static str) -> J {
         let mut children = Vec::new();
@@ -347,7 +351,10 @@ impl B<'_, '_> {
         children.push(self.eos_at(n.end_byte()));
         statement(self.src, r(self.src, "exportStatement", children))
     }
+}
 
+// Type, enum and namespace declarations.
+impl B<'_, '_> {
     /// `typeAliasDeclaration`: `Export? 'type' identifier typeParameters? '=' type_ eos`.
     pub(super) fn type_alias(&self, n: Node, export: Option<Node>) -> J {
         let mut children = Vec::new();
@@ -558,7 +565,10 @@ impl B<'_, '_> {
         }
         r(self.src, "namespaceDeclaration", children)
     }
+}
 
+// Decorators.
+impl B<'_, '_> {
     /// `decorator`.
     pub(super) fn decorator(&self, n: Node) -> J {
         let parts = ch(n);

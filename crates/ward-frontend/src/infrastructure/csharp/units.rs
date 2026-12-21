@@ -18,6 +18,7 @@ pub(super) fn is_type_decl(kind: &str) -> bool {
     )
 }
 
+// Compilation units and namespaces.
 impl B<'_, '_> {
     pub(super) fn compilation_unit(&self, root: Node) -> J {
         let mut out = Vec::new();
@@ -139,7 +140,10 @@ impl B<'_, '_> {
         }
         r(self.src, "using_directive", out)
     }
+}
 
+// Attributes.
+impl B<'_, '_> {
     fn global_attribute(&self, n: Node) -> J {
         let parts = ch(n);
         let mut out = vec![self.t(parts[0])];
@@ -259,7 +263,10 @@ impl B<'_, '_> {
         out.push(self.expr_at(last, super::expressions::Lv::NonAssign));
         r(self.src, "attribute_argument", out)
     }
+}
 
+// Type declarations and enums.
+impl B<'_, '_> {
     /// `type_declaration`: attributes, modifiers and the body.
     pub(super) fn type_declaration(&self, n: Node) -> J {
         let mut out = Vec::new();
@@ -409,7 +416,10 @@ impl B<'_, '_> {
         }
         r(self.src, "enum_member_declaration", out)
     }
+}
 
+// Delegates and type parameters.
+impl B<'_, '_> {
     fn delegate_declaration(&self, n: Node) -> J {
         let mut out = Vec::new();
         let ret = field(n, "type");

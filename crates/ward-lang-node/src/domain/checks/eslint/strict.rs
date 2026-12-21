@@ -222,7 +222,10 @@ impl DirectiveWalk<'_> {
         }
         self.all_except_first(found, MULTIPLE);
     }
+}
 
+/// Reporting the directives that are not needed.
+impl DirectiveWalk<'_> {
     /// A strict directive inside a function that is already strict, or inside a class.
     fn unnecessary(&mut self, directive: &SyntaxNode) {
         if self.scopes.last().copied().unwrap_or(false) {

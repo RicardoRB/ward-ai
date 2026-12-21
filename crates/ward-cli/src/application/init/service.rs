@@ -75,18 +75,25 @@ struct Applied {
     sections: Vec<OwnedSectionChange>,
 }
 
+/// Construction of the service.
 impl InitService {
     pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<[Box<dyn AgentIntegration>]>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
         InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery, configurations: None }
     }
 
-    /// The note for a Node project whose directory also holds a Python project, which one ward.toml
-    /// cannot serve.
-    fn shared_directory_note(&self, project: &Project) -> Option<String> {
-        let python_here = project.build_tool.toolchain() == Toolchain::Node && self.discover(&project.root).iter().any(|other| other.project.build_tool.toolchain() == Toolchain::Python && other.project.root == project.root);
-        python_here.then(|| SHARED_DIRECTORY.to_owned())
+    /// The service with the Ward release a CI workflow installs.
+    pub fn with_version(self, version: &str) -> InitService {
+        InitService { version: version.to_owned(), ..self }
     }
 
+    /// The service reading an existing ward.toml to prefill the wizard's gates.
+    pub fn with_configurations(self, configurations: Box<dyn ConfigurationReader>) -> InitService {
+        InitService { configurations: Some(configurations), ..self }
+    }
+}
+
+/// The projects of the repository and the toolchains this build configures.
+impl InitService {
     /// Every project of the repository containing `start`.
     pub fn discover(&self, start: &Path) -> Vec<DiscoveredProject> {
         self.discovery.discover(start)
@@ -97,6 +104,35 @@ impl InitService {
         if project.task_runner == TaskRunner::Turbo { self.discovery.own_language_members(&project.root) } else { Vec::new() }
     }
 
+    /// The note for a Node project whose directory also holds a Python project, which one ward.toml
+    /// cannot serve.
+    fn shared_directory_note(&self, project: &Project) -> Option<String> {
+        let python_here = project.build_tool.toolchain() == Toolchain::Node && self.discover(&project.root).iter().any(|other| other.project.build_tool.toolchain() == Toolchain::Python && other.project.root == project.root);
+        python_here.then(|| SHARED_DIRECTORY.to_owned())
+    }
+
+    /// Whether this build configures the project's toolchain.
+    pub fn supports(&self, project: &Project) -> bool {
+        self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
+    }
+
+    /// Whether the project is one init sets up at all.
+    pub fn handles(&self, project: &Project) -> bool {
+        self.setup(project).is_ok_and(|setup| setup.handles(project))
+    }
+
+    fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
+        let toolchain = project.build_tool.toolchain();
+        self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
+    }
+
+    pub fn configuration_exists(&self, project: &Project) -> bool {
+        self.files.read(&project.root.join(CONFIGURATION)).is_some()
+    }
+}
+
+/// The quality hooks of the Git repository.
+impl InitService {
     /// The quality-hook files an install at `placement` would change.
     pub fn plan_quality_hooks(&self, project: &Project, placement: &HookPlacement) -> Vec<PlannedFileChange> {
         self.hooks.plan(project, placement)
@@ -119,36 +155,10 @@ impl InitService {
     pub fn hooks_path(&self, project: &Project) -> Option<String> {
         self.hooks.hooks_path(project)
     }
+}
 
-    /// The service with the Ward release a CI workflow installs.
-    pub fn with_version(self, version: &str) -> InitService {
-        InitService { version: version.to_owned(), ..self }
-    }
-
-    /// The service reading an existing ward.toml to prefill the wizard's gates.
-    pub fn with_configurations(self, configurations: Box<dyn ConfigurationReader>) -> InitService {
-        InitService { configurations: Some(configurations), ..self }
-    }
-
-    /// Whether this build configures the project's toolchain.
-    pub fn supports(&self, project: &Project) -> bool {
-        self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
-    }
-
-    /// Whether the project is one init sets up at all.
-    pub fn handles(&self, project: &Project) -> bool {
-        self.setup(project).is_ok_and(|setup| setup.handles(project))
-    }
-
-    fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
-        let toolchain = project.build_tool.toolchain();
-        self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
-    }
-
-    pub fn configuration_exists(&self, project: &Project) -> bool {
-        self.files.read(&project.root.join(CONFIGURATION)).is_some()
-    }
-
+/// The gates init offers and the ones a preset or a selection chooses.
+impl InitService {
     /// The gates init offers the project; `preset` sets the thresholds.
     fn catalog(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<GateOption>, String> {
         let setup = self.setup(project)?;
@@ -245,6 +255,64 @@ impl InitService {
         }
     }
 
+    fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
+        let gates = match project.build_tool.toolchain() {
+            Toolchain::Node => match self.setup(project) {
+                Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
+                Err(_) => Vec::new(),
+            },
+            Toolchain::Jvm => jvm::preset_gates(preset, project.framework),
+            Toolchain::Rust => rust::preset_gates(preset),
+            Toolchain::Dotnet => dotnet::preset_gates(preset),
+            Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
+            _ => python::preset_gates(preset, project.framework),
+        };
+        gates.iter().map(|gate| (*gate).to_owned()).collect()
+    }
+
+    /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
+    /// ones after them.
+    pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
+        if preset == Preset::Agent && !has_layer_rules(project) {
+            return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
+        }
+        let mut gates = self.toolchain_preset_gates(project, preset);
+        let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
+        gates.retain(|gate| !omitted.contains(gate));
+        if preset == Preset::Agent {
+            gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
+        }
+        if self.tracked_openapi_spec(project) {
+            let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
+            gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
+        }
+        for gate in explicit {
+            if !gates.contains(gate) {
+                gates.push(gate.clone());
+            }
+        }
+        Ok(gates)
+    }
+
+    /// The configured gates in ward.toml order: the selection, then ward-format.
+    /// The selected gate `id` as the preset configures it, or why it cannot be selected.
+    pub fn chosen_gate(&self, project: &Project, selection: &InitSelection, id: &str) -> Result<GateOption, String> {
+        let offered = self.gate(project, id)?;
+        Ok(self.catalog(project, selection.preset)?.into_iter().find(|gate| gate.id == id).unwrap_or(offered))
+    }
+
+    pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
+        let mut gates = selection.gates.iter().map(|id| self.chosen_gate(project, selection, id)).collect::<Result<Vec<_>, _>>()?;
+        gates.push(GateOption::native(WARD_FORMAT, ""));
+        match self.crap_setup(self.setup(project)?, project) {
+            Some(setup) => crap::place(gates, &setup),
+            None => Ok(gates),
+        }
+    }
+}
+
+/// The members of a Turborepo workspace: their gates, scripts and files.
+impl InitService {
     /// A Node project's tools; a Turborepo root tests with its members' most common runner.
     fn node_tools<'a>(&self, setup: &dyn ToolchainSetup, project: &'a Project, preset: Option<Preset>) -> NodeTools<'a> {
         let mut tools = node::tools(setup, project, preset);
@@ -306,62 +374,10 @@ impl InitService {
         applied.members.extend(restore);
         Ok(kept)
     }
+}
 
-    fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
-        let gates = match project.build_tool.toolchain() {
-            Toolchain::Node => match self.setup(project) {
-                Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
-                Err(_) => Vec::new(),
-            },
-            Toolchain::Jvm => jvm::preset_gates(preset, project.framework),
-            Toolchain::Rust => rust::preset_gates(preset),
-            Toolchain::Dotnet => dotnet::preset_gates(preset),
-            Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
-            _ => python::preset_gates(preset, project.framework),
-        };
-        gates.iter().map(|gate| (*gate).to_owned()).collect()
-    }
-
-    /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
-    /// ones after them.
-    pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
-        if preset == Preset::Agent && !has_layer_rules(project) {
-            return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
-        }
-        let mut gates = self.toolchain_preset_gates(project, preset);
-        let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
-        gates.retain(|gate| !omitted.contains(gate));
-        if preset == Preset::Agent {
-            gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
-        }
-        if self.tracked_openapi_spec(project) {
-            let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
-            gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
-        }
-        for gate in explicit {
-            if !gates.contains(gate) {
-                gates.push(gate.clone());
-            }
-        }
-        Ok(gates)
-    }
-
-    /// The configured gates in ward.toml order: the selection, then ward-format.
-    /// The selected gate `id` as the preset configures it, or why it cannot be selected.
-    pub fn chosen_gate(&self, project: &Project, selection: &InitSelection, id: &str) -> Result<GateOption, String> {
-        let offered = self.gate(project, id)?;
-        Ok(self.catalog(project, selection.preset)?.into_iter().find(|gate| gate.id == id).unwrap_or(offered))
-    }
-
-    pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
-        let mut gates = selection.gates.iter().map(|id| self.chosen_gate(project, selection, id)).collect::<Result<Vec<_>, _>>()?;
-        gates.push(GateOption::native(WARD_FORMAT, ""));
-        match self.crap_setup(self.setup(project)?, project) {
-            Some(setup) => crap::place(gates, &setup),
-            None => Ok(gates),
-        }
-    }
-
+/// What init tells the user and refuses before it plans: notes, architecture and integrations.
+impl InitService {
     /// Whether Git tracks an OpenAPI spec, for which a preset adds the OpenAPI gates.
     pub fn tracked_openapi_spec(&self, project: &Project) -> bool {
         self.environment.openapi_spec(&project.root).is_some()
@@ -422,7 +438,10 @@ impl InitService {
         let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.setup(project)?.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
         Ok(WardArchitecture { from, forbidden, cycle_roots, independence })
     }
+}
 
+/// The plan: the file changes that a selection would make.
+impl InitService {
     fn adapters(&self, selection: &InitSelection) -> Vec<&dyn AgentIntegration> {
         selection.integrations.iter().filter_map(|id| self.integrations.iter().find(|adapter| adapter.id() == id).map(AsRef::as_ref)).collect()
     }
@@ -513,7 +532,10 @@ impl InitService {
         }
         Ok(sections)
     }
+}
 
+/// Applying the plan, and undoing it when a step fails.
+impl InitService {
     /// Writes every file of the plan and ward.toml; a failure restores what the run changed.
     pub fn initialize(&self, project: &Project, selection: &InitSelection, overwrite: bool, approve: Approval) -> Result<InitResult, String> {
         log::info!("event=initialization-start overwrite={overwrite}");

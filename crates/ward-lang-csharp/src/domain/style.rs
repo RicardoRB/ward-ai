@@ -9,6 +9,15 @@ use crate::domain::syntax::{child, children, contains, has_token, is_assignment,
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The statements of a swap through a temporary: save, overwrite, restore.
+const SWAP_STATEMENTS: usize = 3;
+
+/// The children of `return value;`.
+const RETURN_VALUE_PARTS: usize = 3;
+
+/// The fewest sections of a `switch` statement worth a switch expression.
+const MIN_SWITCH_SECTIONS: usize = 3;
+
 const MODIFIER_ORDER: [&str; 17] = [
     "public", "private", "protected", "internal", "file", "static", "extern", "new", "virtual", "abstract", "sealed",
     "override", "readonly", "unsafe", "required", "volatile", "async",
@@ -113,7 +122,7 @@ pub fn tuple_swap_preferred(root: &SyntaxNode) -> Vec<Span> {
 fn swaps(node: &SyntaxNode, found: &mut Vec<Span>) {
     for index in 0..node.children.len().saturating_sub(2) {
         let [first, second, third] = [0, 1, 2].map(|k| statement(&node.children[index + k]));
-        if is_swap(first, second, third) && !is_used_after(node, index + 3, first) {
+        if is_swap(first, second, third) && !is_used_after(node, index + SWAP_STATEMENTS, first) {
             found.push(first.span);
         }
     }
@@ -177,7 +186,7 @@ enum Yield {
 fn arm(section: &SyntaxNode) -> Option<Yield> {
     let body = section_statements(section);
     match body.as_slice() {
-        [only] if only.kind == "return_statement" && only.children.len() == 3 => Some(Yield::Return),
+        [only] if only.kind == "return_statement" && only.children.len() == RETURN_VALUE_PARTS => Some(Yield::Return),
         [assign, brk] if brk.kind == "break_statement" => {
             let target = tokens(&assignment_of(assign)?.children[0]);
             is_plain_place(&target).then_some(Yield::Assign(target))
@@ -196,7 +205,7 @@ pub fn switch_expression_preferred(root: &SyntaxNode) -> Vec<Span> {
             let sections = switch_sections(switch);
             let arms: Vec<_> = sections.iter().filter(|s| !section_statements(s).iter().all(|st| is_throw(st)) || section_statements(s).is_empty()).map(|s| arm(s)).collect();
             let kinds: BTreeSet<Yield> = arms.iter().flatten().cloned().collect();
-            sections.len() >= 3 && sections.iter().any(|s| is_default(s)) && arms.len() >= 2 && arms.iter().all(Option::is_some) && kinds.len() == 1
+            sections.len() >= MIN_SWITCH_SECTIONS && sections.iter().any(|s| is_default(s)) && arms.len() >= 2 && arms.iter().all(Option::is_some) && kinds.len() == 1
         })
         .map(|switch| switch.span)
         .collect()

@@ -4,6 +4,10 @@ use super::builder::{B, index_of, kids, r, unwrap};
 use crate::infrastructure::source::{N, Src};
 use tree_sitter::Node;
 
+/// The parts of a mapping pattern entry: the key, the `:` and the pattern.
+const KEY_VALUE_PATTERN_PARTS: usize = 3;
+
+// match statements.
 impl B<'_, '_> {
     pub(super) fn match_stmt(&mut self, k: &[Node]) -> N {
         let colon = index_of(k, ":");
@@ -74,7 +78,10 @@ impl B<'_, '_> {
         c.push(self.block(k[colon + 1], k[colon]));
         r(self.src, "case_block", c)
     }
+}
 
+// Patterns and alternatives.
+impl B<'_, '_> {
     pub(super) fn patterns(&self, k: &[Node]) -> N {
         if k.len() == 1 {
             return r(self.src, "patterns", vec![self.pattern(k[0])]);
@@ -262,7 +269,10 @@ impl B<'_, '_> {
         };
         r(self.src, "closed_pattern", vec![body])
     }
+}
 
+// Mapping and class patterns.
+impl B<'_, '_> {
     /// `{key: value, **rest}`: the key-value pairs form `items_pattern`; commas that follow the
     /// last pair stay outside it, as in the ANTLR grammar.
     fn mapping_pattern(&self, x: Node) -> N {
@@ -292,7 +302,7 @@ impl B<'_, '_> {
                             self.pattern(a[i + 2]),
                         ],
                     ));
-                    i += 3;
+                    i += KEY_VALUE_PATTERN_PARTS;
                 }
             }
         }
@@ -398,7 +408,10 @@ impl B<'_, '_> {
         }
         r(self.src, "maybe_star_pattern", vec![self.pattern(n)])
     }
+}
 
+// Parameters and annotations.
+impl B<'_, '_> {
     // ----- parameters
 
     pub(super) fn parameters(&self, n: Node) -> N {

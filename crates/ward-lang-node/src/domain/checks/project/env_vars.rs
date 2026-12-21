@@ -16,6 +16,15 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
+/// The offset from the dot of `.get(` to its argument.
+const GET_ARGUMENT: isize = 3;
+
+/// The tokens of `["NAME"]`.
+const BRACKET_ACCESS_LENGTH: isize = 3;
+
+/// The tokens of `import.meta` and its dot.
+const IMPORT_META_LENGTH: isize = 3;
+
 const ALWAYS_ALLOWED: [&str; 8] = ["CI", "HOME", "PATH", "PWD", "SHELL", "TZ", "USER", "NODE_ENV"];
 const ALLOWED_PREFIXES: [&str; 9] = ["NEXT_PUBLIC_", "VITE_", "REACT_APP_", "VUE_APP_", "NUXT_", "GATSBY_", "EXPO_PUBLIC_", "VERCEL_", "VERCEL"];
 const GLOBAL_KEYS: [&str; 2] = ["globalEnv", "globalPassThroughEnv"];
@@ -132,8 +141,8 @@ fn is_write(tokens: &Tokens<'_>, i: isize, next: isize) -> bool {
 fn read_at(tokens: &Tokens<'_>, i: isize) -> Option<(String, Span, isize)> {
     let after = env_object_end(tokens, i)?;
     if tokens.text(after) == DOT && tokens.text(after + 1) == "get" && tokens.text(after + 2) == "(" {
-        return (tokens.text(i) == "Deno" && tokens.kind(after + 3) == STRING)
-            .then(|| (unquote(tokens.text(after + 3)), tokens.span(after + 3), after + 4));
+        return (tokens.text(i) == "Deno" && tokens.kind(after + GET_ARGUMENT) == STRING)
+            .then(|| (unquote(tokens.text(after + GET_ARGUMENT)), tokens.span(after + GET_ARGUMENT), after + GET_ARGUMENT + 1));
     }
     if tokens.text(i) == "Deno" {
         return None;
@@ -142,13 +151,13 @@ fn read_at(tokens: &Tokens<'_>, i: isize) -> Option<(String, Span, isize)> {
         return Some((tokens.text(after + 1).to_owned(), tokens.span(after + 1), after + 2));
     }
     (tokens.text(after) == "[" && tokens.kind(after + 1) == STRING && tokens.text(after + 2) == "]")
-        .then(|| (unquote(tokens.text(after + 1)), tokens.span(after + 1), after + 3))
+        .then(|| (unquote(tokens.text(after + 1)), tokens.span(after + 1), after + BRACKET_ACCESS_LENGTH))
 }
 
 /// The index after `process.env`, `import.meta.env`, `Bun.env` or `Deno.env` when one starts at `i`.
 fn env_object_end(tokens: &Tokens<'_>, i: isize) -> Option<isize> {
     let base = if tokens.is_keyword(i, "import") && tokens.text(i + 1) == DOT && tokens.text(i + 2) == "meta" {
-        i + 3
+        i + IMPORT_META_LENGTH
     } else if ["process", "Bun", "Deno"].iter().any(|word| tokens.is_keyword(i, word)) {
         i + 1
     } else {

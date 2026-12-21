@@ -5,6 +5,9 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The quotes that open and close a text block.
+const TEXT_BLOCK_QUOTES: [char; 3] = ['"', '"', '"'];
+
 const ELLIPSIS: [char; 3] = ['.', '.', '.'];
 
 /// One annotation group before an ellipsis: the group, the whitespace after it, then `...`.
@@ -104,14 +107,14 @@ fn skip_block_comment(chars: &[char], from: usize) -> usize {
 fn skip_literal(chars: &[char], from: usize) -> usize {
     let quote = chars[from];
     let block = quote == '"' && chars.get(from + 1) == Some(&'"') && chars.get(from + 2) == Some(&'"');
-    let mut j = from + if block { 3 } else { 1 };
+    let mut j = from + if block { TEXT_BLOCK_QUOTES.len() } else { 1 };
     while j < chars.len() {
         if chars[j] == '\\' {
             j += 2;
             continue;
         }
-        if block && chars[j..].starts_with(&['"', '"', '"']) {
-            return j + 3;
+        if block && chars[j..].starts_with(&TEXT_BLOCK_QUOTES) {
+            return j + TEXT_BLOCK_QUOTES.len();
         }
         if !block && chars[j] == quote {
             return j + 1;

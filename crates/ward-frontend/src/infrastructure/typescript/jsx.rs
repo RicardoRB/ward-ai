@@ -4,6 +4,7 @@ use super::builder::{B, ch, field};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Elements and fragments.
 impl B<'_, '_> {
     /// `jsxElement`.
     pub(super) fn jsx(&self, n: Node) -> J {
@@ -83,7 +84,10 @@ impl B<'_, '_> {
         }
         r(self.src, "jsxExpressionContainer", children)
     }
+}
 
+// Tags and attributes.
+impl B<'_, '_> {
     fn jsx_opening(&self, n: Node) -> J {
         r(self.src, "jsxOpeningElement", self.jsx_tag(n, "JsxTagEnd"))
     }

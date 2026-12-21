@@ -169,9 +169,12 @@ pub struct VulnerabilityOptions {
     pub honor_suppressions: bool,
 }
 
+/// How many days old an advisory database may be before the vulnerability gate refreshes it.
+const DEFAULT_VULNERABILITY_MAX_AGE_DAYS: u32 = 7;
+
 impl Default for VulnerabilityOptions {
     fn default() -> VulnerabilityOptions {
-        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7, resolve: Resolve::BuildTool, honor_suppressions: true }
+        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: DEFAULT_VULNERABILITY_MAX_AGE_DAYS, resolve: Resolve::BuildTool, honor_suppressions: true }
     }
 }
 

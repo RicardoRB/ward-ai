@@ -9,6 +9,9 @@ use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
 use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The children of a member access: the object, `.` and the name.
+const MEMBER_ACCESS_PARTS: usize = 3;
+
 /// The array methods whose callback must return a value (`forEach` must not).
 static TARGET_METHODS: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new(
@@ -121,7 +124,7 @@ fn target_method(call: &SyntaxNode) -> Option<String> {
         return None;
     }
     let member = &children[0].children;
-    if member.len() != 3 || leaf_text(&member[1]) != "." {
+    if member.len() != MEMBER_ACCESS_PARTS || leaf_text(&member[1]) != "." {
         return None;
     }
     let name = leaf_text(&member[2]);

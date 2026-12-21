@@ -9,6 +9,9 @@ use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeRef, UnitTyp
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
+/// The group of the format specifier that holds the conversion.
+const CONVERSION_GROUP: usize = 5;
+
 const EXPRESSION: &str = "expression";
 const VALID: &str = "bhscdoxefgat";
 const LOCALE: &str = "java.util.Locale";
@@ -67,7 +70,7 @@ fn specifiers(format: &str) -> Vec<Spec> {
                 .and_then(|n| n.parse().ok())
                 .unwrap_or(0);
             Spec {
-                conversion: found.text(5).to_owned(),
+                conversion: found.text(CONVERSION_GROUP).to_owned(),
                 index,
                 relative: found.text(2).contains('<'),
             }

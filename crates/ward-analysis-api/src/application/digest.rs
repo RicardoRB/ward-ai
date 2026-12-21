@@ -3,6 +3,9 @@
 use sha2::{Digest, Sha256};
 use std::fmt::Write;
 
+/// Hexadecimal characters of a SHA-256 digest.
+const SHA256_HEX_LEN: usize = 64;
+
 /// The SHA-256 of the UTF-8 bytes of `text`, as lowercase hexadecimal.
 #[must_use]
 pub fn sha256(text: &str) -> String {
@@ -22,7 +25,7 @@ impl DigestHasher {
     /// The digest of what was written, as lowercase hexadecimal.
     #[must_use]
     pub fn hex(self) -> String {
-        self.0.finalize().iter().fold(String::with_capacity(64), |mut out, byte| {
+        self.0.finalize().iter().fold(String::with_capacity(SHA256_HEX_LEN), |mut out, byte| {
             let _ = write!(out, "{byte:02x}");
             out
         })

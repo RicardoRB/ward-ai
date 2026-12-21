@@ -6,6 +6,9 @@ use super::kind::Kind;
 use super::stripper::Stripper;
 use super::types::NONE;
 
+/// The tokens of `enum Name of Type` before the body.
+const ENUM_HEAD_WITH_TYPE: isize = 4;
+
 const KEYWORD: &str = "enum";
 const VAR: &str = "var ";
 
@@ -23,7 +26,7 @@ impl Stripper<'_> {
     /// Rewrites the enum at `at`; returns the index after it, or -1 when it has no body.
     pub(super) fn rewrite_enum(&mut self, at: isize) -> isize {
         let open = if self.t.is_text(at + 2, "of") {
-            at + 4
+            at + ENUM_HEAD_WITH_TYPE
         } else {
             at + 2
         };

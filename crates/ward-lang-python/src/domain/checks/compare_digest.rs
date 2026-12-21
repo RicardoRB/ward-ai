@@ -8,6 +8,7 @@
 //! A call with a hex-digest argument (the result of `hex` or `hexdigest`, or a name only assigned
 //! such a result) is a documented hex comparison of ASCII text and is not reported.
 
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::{of_kinds, unwrap_any};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -200,7 +201,7 @@ fn assigned_values<'t>(scope: &'t SyntaxNode, name: &str) -> Vec<&'t SyntaxNode>
         .into_iter()
         .filter_map(|visit| {
             let parts = visit.node.children.as_slice();
-            let simple = parts.len() == 3 && text(&parts[1]) == "=" && text(&parts[0]) == name;
+            let simple = parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" && text(&parts[0]) == name;
             simple.then(|| &parts[2])
         })
         .collect()

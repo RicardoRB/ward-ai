@@ -1,4 +1,5 @@
 //! Calls against signatures, class hierarchies, method bodies and class limits.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -130,7 +131,7 @@ fn call_arguments(call: &SyntaxNode) -> Arguments {
             let first = text(&parts[0]);
             if first == "*" || first == "**" {
                 found.unpacks = true;
-            } else if parts.len() == 3 && text(&parts[1]) == "=" {
+            } else if parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" {
                 found.keywords.push(first);
             } else {
                 found.positional += 1;

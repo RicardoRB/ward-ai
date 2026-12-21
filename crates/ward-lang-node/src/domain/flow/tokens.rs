@@ -39,7 +39,10 @@ impl<'t> Tokens<'t> {
     pub(super) fn kind(&self, index: isize) -> &'t str {
         self.at(index).map_or("", |leaf| leaf.kind.as_str())
     }
+}
 
+/// Testing a token.
+impl<'t> Tokens<'t> {
     /// The text that each `*` of `words` matched from `start`, when every other word matches.
     pub(super) fn matches(&self, start: isize, words: &[&str]) -> Option<Vec<&'t str>> {
         let mut captured = Vec::new();

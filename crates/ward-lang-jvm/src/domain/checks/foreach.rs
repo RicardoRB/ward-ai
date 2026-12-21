@@ -7,6 +7,9 @@ use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
+/// The group of the loop bound that holds `.size()` or `.length`.
+const SUFFIX_GROUP: usize = 3;
+
 const ITERABLES: [&str; 3] = [
     "java.lang.Iterable",
     "java.util.Collection",
@@ -72,7 +75,7 @@ impl ForeachCheck {
         }
         let collection = bound.text(2).to_owned();
         let body = node.children.last()?;
-        only_reads(body, &index, &collection, types, bound.text(3) == ".length")
+        only_reads(body, &index, &collection, types, bound.text(SUFFIX_GROUP) == ".length")
             .then_some(collection)
     }
 }

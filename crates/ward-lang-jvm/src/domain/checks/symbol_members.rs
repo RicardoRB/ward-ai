@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
+/// The most supertype links followed before the search gives up.
+const MAX_SUPERTYPE_DEPTH: usize = 16;
+
 const CALLS_EQUALS_MAY_MAKE: [&str; 9] =
     ["equals", "hashCode", "getClass", "compare", "deepEquals", "isInstance", "cast", "floatToIntBits", "doubleToLongBits"];
 
@@ -214,7 +217,7 @@ pub(super) fn parent_of(wanted: &str, all: &[(&SyntaxNode, String)]) -> Option<S
 
 pub(super) fn is_subtype(child: &str, ancestor: &str, all: &[(&SyntaxNode, String)]) -> bool {
     let mut current = parent_of(child, all);
-    for _ in 0..16 {
+    for _ in 0..MAX_SUPERTYPE_DEPTH {
         match current {
             Some(parent) if parent == ancestor => return true,
             Some(parent) => current = parent_of(&parent, all),

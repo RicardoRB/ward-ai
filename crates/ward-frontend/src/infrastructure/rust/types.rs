@@ -4,6 +4,7 @@ use super::builder::{B, ch, field, named};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
+// Types and bounds of objects.
 impl B<'_, '_> {
     /// `type_`.
     pub(super) fn type_(&self, n: Node) -> J {
@@ -120,7 +121,10 @@ impl B<'_, '_> {
         let at = siblings.iter().position(|s| s.id() == cur.id());
         at.map_or_else(Vec::new, |k| siblings[k + 1..].to_vec())
     }
+}
 
+// Bounds.
+impl B<'_, '_> {
     /// `typeParamBound`.
     fn bound(&self, n: Node) -> J {
         let inner = match n.kind() {
@@ -240,7 +244,10 @@ impl B<'_, '_> {
         };
         r(self.src, "typeNoBounds", vec![inner])
     }
+}
 
+// Compound types.
+impl B<'_, '_> {
     fn reference_type(&self, n: Node) -> J {
         let i = self.idx(n.start_byte());
         let node = if self.kind(i) == "'&&'" {
@@ -400,7 +407,10 @@ impl B<'_, '_> {
             vec![self.type_(c)]
         }
     }
+}
 
+// Generic parameters and where clauses.
+impl B<'_, '_> {
     /// `genericParams` of `type_parameters`.
     pub(super) fn generic_params(&self, n: Node) -> J {
         let mut out = Vec::new();

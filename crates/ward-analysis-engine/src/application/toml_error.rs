@@ -55,6 +55,19 @@ fn translate(text: &str, message: &str, at: usize, spanned: &str) -> Option<(Str
     None
 }
 
+/// Where the month, the day, the minutes and the seconds start in a date or time value
+/// (`YYYY-MM-DD`, `HH:MM:SS`), and how long the date part and the year are.
+const MONTH_AT: usize = 5;
+const DAY_AT: usize = 8;
+const MINUTE_AT: usize = 3;
+const SECOND_AT: usize = 6;
+const DATE_PART_LEN: usize = 2;
+const YEAR_LEN: usize = 4;
+/// Where the time starts in a date-time value (`YYYY-MM-DDT`).
+const TIME_AT: usize = 11;
+/// The quotes that open or close a multi-line string.
+const MULTILINE_QUOTES: usize = 3;
+
 fn date(at: usize, part: &str, range: &str, offset: usize) -> Option<(String, usize)> {
     Some((format!("Invalid {part} (valid range {range})"), at + offset))
 }
@@ -67,7 +80,7 @@ fn translate_first(text: &str, message: &str, at: usize) -> Translation {
             Some((format!("{}, expected ]", unexpected(text, found)), found))
         }
         "floating-point number overflowed" => Some(("Float is too large".to_owned(), value_start(text, at))),
-        "invalid date, expected a two-digit month (MM)" => date(at, "month", "01..12", 5),
+        "invalid date, expected a two-digit month (MM)" => date(at, "month", "01..12", MONTH_AT),
         "invalid time, expected hour" => {
             let end = value_start(text, at) + token(&text[value_start(text, at)..]).len();
             Some((format!("{}, expected a date/time", unexpected(text, end)), end))
@@ -104,8 +117,8 @@ fn translate_third(text: &str, message: &str, at: usize) -> Translation {
         "key with no value, expected `=`" => Some((format!("Unexpected '{}', expected . or =", word(&text[at..])), at)),
         "unclosed array table, expected `]`" if at > 0 && text[..at].ends_with(']') => Some(("Unexpected ']', expected ]] or .".to_owned(), at - 1)),
         "extra assignment between key-value pairs, expected `,`" => key_before(text, at).map(|key| (format!("Unexpected '{}', expected }}, a comma, or a newline", token(&text[key..])), key)),
-        "invalid time, expected minute between 00 and 59" => date(at, "minutes", "00..59", time_offset(text, at) + 3),
-        "invalid time, expected second between 00 and 60" => date(at, "seconds", "00..59", time_offset(text, at) + 6),
+        "invalid time, expected minute between 00 and 59" => date(at, "minutes", "00..59", time_offset(text, at) + MINUTE_AT),
+        "invalid time, expected second between 00 and 60" => date(at, "seconds", "00..59", time_offset(text, at) + SECOND_AT),
         "string values must be quoted, expected literal string" | "integer number overflowed" | "`_` may only go between digits, expected nothing" => number(text, value_start(text, at)),
         _ if NUMBER_ERRORS.iter().any(|prefix| message.starts_with(prefix)) => number(text, value_start(text, at)),
         _ if message.starts_with("too few unicode value digits") || message.starts_with("invalid unicode") || message.starts_with("invalid value, expected unicode") => text[..at].rfind('\\').map(|escape| ("Invalid unicode escape sequence".to_owned(), escape)),
@@ -119,8 +132,8 @@ fn translate_fourth(text: &str, message: &str, at: usize) -> Translation {
         "extra `=`, expected nothing" => Some((format!("{}, expected a value", unexpected(text, at)), at)),
         "unexpected key or value, expected newline, `#`" => Some((format!("{}, expected a newline or end-of-input", unexpected(text, at)), at)),
         "unquoted keys cannot be empty, expected letters, numbers, `-`, `_`" => empty_key(text, at),
-        "invalid date, expected month between 01 and 12" => date(at, "month", "01..12", 5),
-        "invalid date, expected day between 01 and 31" => date(at, "day", "01..28/31", 8),
+        "invalid date, expected month between 01 and 12" => date(at, "month", "01..12", MONTH_AT),
+        "invalid date, expected day between 01 and 31" => date(at, "day", "01..28/31", DAY_AT),
         _ if message.starts_with("invalid date, expected day between 01 and ") => month_day(text, at),
         "invalid time, expected hour between 00 and 23" => date(at, "hour", "00..23", time_offset(text, at)),
         _ if message.starts_with("missing escaped value") && at > 0 => Some((format!("Invalid escape sequence '{}'", text.get(at - 1..=at).unwrap_or("\\")), at - 1)),
@@ -205,14 +218,14 @@ const MONTHS: [&str; 12] = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUN
 /// A day the month does not have, which 0.12.x names: `Invalid date 'FEBRUARY 30'`.
 fn month_day(text: &str, at: usize) -> Option<(String, usize)> {
     let value = token(&text[at..]);
-    let month: usize = value.get(5..7)?.parse().ok()?;
-    let day: u32 = value.get(8..10)?.parse().ok()?;
-    Some((format!("Invalid date '{} {day}'", MONTHS.get(month.checked_sub(1)?)?), at + 8))
+    let month: usize = value.get(MONTH_AT..MONTH_AT + DATE_PART_LEN)?.parse().ok()?;
+    let day: u32 = value.get(DAY_AT..DAY_AT + DATE_PART_LEN)?.parse().ok()?;
+    Some((format!("Invalid date '{} {day}'", MONTHS.get(month.checked_sub(1)?)?), at + DAY_AT))
 }
 
 /// Where the time of a date-time or of a local time starts in the value at `at`.
 fn time_offset(text: &str, at: usize) -> usize {
-    if text[at..].get(4..5) == Some("-") { 11 } else { 0 }
+    if text[at..].as_bytes().get(YEAR_LEN) == Some(&b'-') { TIME_AT } else { 0 }
 }
 
 /// A zone offset out of range, at its sign.
@@ -273,7 +286,7 @@ fn unclosed_quote(line: &str) -> Option<Quote> {
     while let Some((index, c)) = chars.next() {
         match c {
             '#' => return None,
-            '"' | '\'' if line[index..].starts_with(&c.to_string().repeat(3)) => return Some(Quote::Multi),
+            '"' | '\'' if line[index..].starts_with(&c.to_string().repeat(MULTILINE_QUOTES)) => return Some(Quote::Multi),
             '"' | '\'' => {
                 let mut escaped = false;
                 let closed = chars.by_ref().any(|(_, next)| {
@@ -333,7 +346,7 @@ fn number_prefix(value: &str) -> usize {
     let sign = usize::from(value.starts_with(['+', '-']));
     let body = &value[sign..];
     if body.starts_with("nan") || body.starts_with("inf") {
-        return sign + 3;
+        return sign + "nan".len();
     }
     let digits = |from: usize| body[from..].find(|c: char| !c.is_ascii_digit()).map_or(body.len(), |end| from + end);
     let whole = digits(0);

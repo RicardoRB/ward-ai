@@ -9,6 +9,19 @@ use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// The children of `using Name;`.
+const USING_DIRECTIVE_PARTS: usize = 3;
+
+/// The hexadecimal digits of a GUID written without dashes.
+const GUID_DIGITS: usize = 32;
+
+/// The hexadecimal digits of each dash-separated group of a GUID.
+const GUID_GROUP_DIGITS: [usize; 5] = [8, 4, 4, 4, 12];
+
+/// The fewest and the most numbers of an assembly version.
+const MIN_VERSION_PARTS: usize = 2;
+const MAX_VERSION_PARTS: usize = 4;
+
 pub(super) const KINDS: &[&str] = &["attribute"];
 
 #[derive(Clone, Copy)]
@@ -44,7 +57,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn read_scope(node: &SyntaxNode, scope: &mut Scope) {
-    if node.kind == "using_directive" && node.children.len() == 3 {
+    if node.kind == "using_directive" && node.children.len() == USING_DIRECTIVE_PARTS {
         scope.imports.extend(child(node, "namespace_or_type_name").map(text));
     }
     if node.kind == "class_declaration" {
@@ -101,8 +114,8 @@ fn is_guid(value: &str) -> bool {
     }
     let parts: Vec<&str> = inner.split('-').collect();
     match parts.as_slice() {
-        [whole] => hex(whole, 32),
-        [a, b, c, d, e] => hex(a, 8) && hex(b, 4) && hex(c, 4) && hex(d, 4) && hex(e, 12),
+        [whole] => hex(whole, GUID_DIGITS),
+        groups @ [_, _, _, _, _] => groups.iter().zip(GUID_GROUP_DIGITS).all(|(group, digits)| hex(group, digits)),
         _ => false,
     }
 }
@@ -113,7 +126,7 @@ fn is_version(value: &str) -> bool {
         return true;
     }
     let parts: Vec<&str> = value.split('.').collect();
-    (2..=4).contains(&parts.len()) && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) && p.parse::<u32>().is_ok_and(|n| n <= i32::MAX as u32))
+    (MIN_VERSION_PARTS..=MAX_VERSION_PARTS).contains(&parts.len()) && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) && p.parse::<u32>().is_ok_and(|n| n <= i32::MAX as u32))
 }
 
 #[cfg(test)]

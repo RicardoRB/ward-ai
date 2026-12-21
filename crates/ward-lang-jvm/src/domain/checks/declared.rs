@@ -1,10 +1,14 @@
 //! Java checks on what a declaration says about itself: annotations, throws, names, qualifiers.
+use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
 use super::jsyntax::{assignment_target, assignments, type_modifiers, types};
 use super::members;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
+
+/// The children of `if (condition) body`.
+const IF_STATEMENT_PARTS: usize = 5;
 
 const HOLDERS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "variableModifier"];
 
@@ -79,7 +83,7 @@ pub fn empty_if() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter(|s| {
-                s.children.len() == 5
+                s.children.len() == IF_STATEMENT_PARTS
                     && s.children[0].kind == "'if'"
                     && is_empty_body(&s.children[4])
             })
@@ -192,7 +196,7 @@ pub fn throws_count(max: usize, ignore_private: bool) -> FindBoxed {
 
 fn qualifier(expression: &SyntaxNode) -> Option<String> {
     let parts = &expression.children;
-    (parts.len() == 3 && parts[2].kind == "'this'" && parts[0].kind == "expression")
+    (parts.len() == MEMBER_ACCESS_PARTS && parts[2].kind == "'this'" && parts[0].kind == "expression")
         .then(|| text(&parts[0]))
 }
 

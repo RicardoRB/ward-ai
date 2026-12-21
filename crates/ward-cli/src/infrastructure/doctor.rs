@@ -2,6 +2,7 @@
 //! a build tool reports, the selected Xcode and the latest Ward release, and the cache of the
 //! automatic update check.
 
+use crate::domain::calendar::{DAYS_FROM_ERA_START_TO_EPOCH, DAYS_PER_COMMON_YEAR, DAYS_PER_ERA, DAYS_PER_FIVE_MONTHS, DAY_FIELD, EPOCH_YEAR, HOUR_FIELD, LEAP_YEAR_CYCLE, MARCH, MINUTE_FIELD, MONTHS_PER_FIVE_MONTH_GROUP, MONTHS_PER_YEAR, MONTH_FIELD, MOST_DAYS_IN_A_MONTH, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECOND_FIELD, YEARS_PER_ERA, YEAR_FIELD};
 use crate::infrastructure::best_effort::best_effort;
 use crate::domain::doctor::{java_feature, CachedCheck, EnvironmentFacts, EnvironmentInspection, ReleaseLookup, RuntimeJdk, UpdateCheckCache, XcodeInspection};
 use crate::domain::learning;
@@ -258,17 +259,17 @@ fn epoch_seconds(text: &str) -> Option<u64> {
         return None;
     }
     let number = |range: std::ops::Range<usize>| text.get(range)?.parse::<u64>().ok();
-    let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
-    if year < 1970 || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+    let (year, month, day) = (number(YEAR_FIELD)?, number(MONTH_FIELD)?, number(DAY_FIELD)?);
+    if year < EPOCH_YEAR || !(1..=MONTHS_PER_YEAR).contains(&month) || !(1..=MOST_DAYS_IN_A_MONTH).contains(&day) {
         return None;
     }
     // Days from the civil date (Howard Hinnant's algorithm), the inverse of `learning::instant`.
     let shifted_year = if month <= 2 { year - 1 } else { year };
-    let (era, year_of_era) = (shifted_year / 400, shifted_year % 400);
-    let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    let days = (era * 146_097 + day_of_era).checked_sub(719_468)?;
-    Some(days * 86_400 + number(11..13)? * 3600 + number(14..16)? * 60 + number(17..19)?)
+    let (era, year_of_era) = (shifted_year / YEARS_PER_ERA, shifted_year % YEARS_PER_ERA);
+    let day_of_year = (DAYS_PER_FIVE_MONTHS * ((month + MONTHS_PER_YEAR - MARCH) % MONTHS_PER_YEAR) + 2) / MONTHS_PER_FIVE_MONTH_GROUP + day - 1;
+    let day_of_era = year_of_era * DAYS_PER_COMMON_YEAR + year_of_era / LEAP_YEAR_CYCLE - year_of_era / 100 + day_of_year;
+    let days = (era * DAYS_PER_ERA + day_of_era).checked_sub(DAYS_FROM_ERA_START_TO_EPOCH)?;
+    Some(days * SECONDS_PER_DAY + number(HOUR_FIELD)? * SECONDS_PER_HOUR + number(MINUTE_FIELD)? * SECONDS_PER_MINUTE + number(SECOND_FIELD)?)
 }
 
 #[cfg(test)]
@@ -280,7 +281,7 @@ mod tests {
     #[test]
     fn the_update_cache_keeps_the_last_lookup_in_the_user_cache_directory() {
         let home = std::env::temp_dir().join(format!("ward-update-cache-{}", std::process::id()));
-        fs::remove_dir_all(&home).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&home));
         let cache = FileUpdateCheckCache::for_user(None, &home);
         assert_eq!(cache.read(), None);
         let check = CachedCheck { checked_at: 1_765_101_330, latest: "0.13.1".to_owned() };
@@ -293,13 +294,13 @@ mod tests {
         assert_eq!(cache.read().map(|check| check.checked_at), Some(1_765_101_330));
         fs::write(&file, "checkedAt=yesterday\nlatest=0.13.1\n").unwrap();
         assert_eq!(cache.read(), None);
-        fs::remove_dir_all(&home).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&home));
     }
 
     #[test]
     fn reads_the_android_plugin_and_gradle_versions() {
         let root = std::env::temp_dir().join(format!("ward-doctor-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(root.join("app")).unwrap();
         fs::create_dir_all(root.join("gradle/wrapper")).unwrap();
         fs::write(root.join("gradle/wrapper/gradle-wrapper.properties"), "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-bin.zip\n").unwrap();
@@ -307,7 +308,7 @@ mod tests {
         assert_eq!((gradle_wrapper_version(&root), android_plugin_version(&root)), (Some("8.10.2".to_owned()), Some("8.9.1".to_owned())));
         fs::write(root.join("app/build.gradle.kts"), "plugins { id(\"com.android.library\") version \"8.7.0\" }\n").unwrap();
         assert_eq!(android_plugin_version(&root), Some("8.7.0".to_owned()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     struct VersionOutput(i32, &'static str);

@@ -263,7 +263,10 @@ impl Module {
     fn names(&self) -> Vec<String> {
         self.declared.keys().cloned().collect()
     }
+}
 
+/// Entering scopes and reading imports and exports.
+impl Module {
     fn enter(&self, key: &str) -> bool {
         locked(&self.resolving).insert(key.to_owned())
     }

@@ -1,4 +1,5 @@
 //! A symbol of a configured set of Unicode code points in comments, literals or names.
+use crate::domain::radix::HEX_RADIX;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::leaf_text;
@@ -51,7 +52,7 @@ impl Token {
 pub fn code_ranges(list: &str) -> Result<Vec<(u32, u32)>, String> {
     let point = |part: &str| {
         let digits = part.trim().trim_start_matches("0x").trim_start_matches("0X");
-        u32::from_str_radix(digits, 16).map_err(|_| part.trim().to_owned())
+        u32::from_str_radix(digits, HEX_RADIX).map_err(|_| part.trim().to_owned())
     };
     list.split(',')
         .filter(|part| !part.trim().is_empty())

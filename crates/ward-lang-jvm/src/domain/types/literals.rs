@@ -1,8 +1,12 @@
 //! The type and constant value of a literal.
+use crate::domain::radix::{HEX_RADIX, OCTAL_RADIX};
 use super::jtype::{JType, NULL, STRING};
 use super::syntax::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::ConstantValue;
+
+/// The hexadecimal digits of a `\u` escape.
+const UNICODE_ESCAPE_DIGITS: usize = 4;
 
 /// A literal: its type and, when it has one, its constant value.
 pub(super) struct Literal {
@@ -40,9 +44,9 @@ fn integer(kind: &str, raw: &str) -> Literal {
     let long = cleaned.ends_with(['l', 'L']);
     let digits = cleaned.trim_end_matches(['l', 'L']);
     let (radix, digits) = match kind {
-        "HEX_LITERAL" => (16, digits.get(2..).unwrap_or("")),
+        "HEX_LITERAL" => (HEX_RADIX, digits.get(2..).unwrap_or("")),
         "BINARY_LITERAL" => (2, digits.get(2..).unwrap_or("")),
-        "OCT_LITERAL" => (8, digits.get(1..).unwrap_or("")),
+        "OCT_LITERAL" => (OCTAL_RADIX, digits.get(1..).unwrap_or("")),
         _ => (10, digits),
     };
     let parsed = u64::from_str_radix(if digits.is_empty() { "0" } else { digits }, radix).ok();
@@ -83,11 +87,11 @@ fn unescape(body: &str) -> String {
 
 fn unicode(chars: &mut std::str::Chars<'_>) -> char {
     let rest: String = chars.clone().skip_while(|c| *c == 'u').collect();
-    let digits: String = rest.chars().take(4).collect();
+    let digits: String = rest.chars().take(UNICODE_ESCAPE_DIGITS).collect();
     let skipped = chars.clone().take_while(|c| *c == 'u').count();
-    match u32::from_str_radix(&digits, 16).ok().and_then(char::from_u32) {
+    match u32::from_str_radix(&digits, HEX_RADIX).ok().and_then(char::from_u32) {
         Some(found) => {
-            chars.nth(skipped + 3);
+            chars.nth(skipped + UNICODE_ESCAPE_DIGITS - 1);
             found
         }
         None => 'u',

@@ -1,4 +1,5 @@
 //! The `magic-number` check: a numeric literal that is not part of a constant.
+use crate::domain::radix::{HEX_RADIX, OCTAL_RADIX};
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
@@ -52,11 +53,11 @@ pub fn value(literal: &str) -> Option<f64> {
     };
     let prefixed = |p: &str| digits.len() > 1 && digits[..2].eq_ignore_ascii_case(p);
     if hex {
-        integer(2, 16)
+        integer(2, HEX_RADIX)
     } else if prefixed("0b") {
         integer(2, 2)
     } else if digits.len() > 1 && digits.starts_with('0') && !digits.contains('.') {
-        integer(1, 8)
+        integer(1, OCTAL_RADIX)
     } else {
         digits.parse().ok()
     }

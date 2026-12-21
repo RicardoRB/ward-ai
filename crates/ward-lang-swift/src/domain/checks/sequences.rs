@@ -16,6 +16,9 @@ fn java(pattern: &str) -> Option<JavaRegex> {
     JavaRegex::new(pattern).ok()
 }
 
+/// Group of `IDENTITY_MAP` that holds the value the closure returns.
+const RETURNED_GROUP: usize = 3;
+
 static IDENTITY_MAP: LazyLock<Option<JavaRegex>> = LazyLock::new(|| java(r"^(.+)\.map\(?\{(?:(\w+)in)?(?:return)?(\$0|\w+)\}\)?$"));
 static ARRAY_LITERAL: LazyLock<Option<JavaRegex>> = LazyLock::new(|| java(r"^\[.*\]$"));
 static CONSTRUCTOR: LazyLock<Option<JavaRegex>> = LazyLock::new(|| java(r"^(\w+)\(\)$"));
@@ -52,7 +55,7 @@ impl TypesafeArrayInit {
             let Some(identity) = identity_map.whole_captures(&compact(call)) else {
                 continue;
             };
-            if identity.get(2).unwrap_or("$0") != identity.text(3) {
+            if identity.get(2).unwrap_or("$0") != identity.text(RETURNED_GROUP) {
                 continue;
             }
             let tokens = leaves(call);

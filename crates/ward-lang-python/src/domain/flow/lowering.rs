@@ -34,6 +34,7 @@ pub struct Lowering {
     resolved: HashSet<String>,
 }
 
+/// Building a lowering and reading what it found.
 impl Lowering {
     pub fn new(excluded: HashSet<String>, tracked: bool, facts: &FileFacts) -> Self {
         let accesses = SharedAccesses::new(excluded, tracked);
@@ -87,6 +88,22 @@ impl Lowering {
         self.flow.build(name, span)
     }
 
+    pub(super) fn clean(&mut self, name: &str, span: Span) {
+        let clean = self.accesses.clean(name, span);
+        if !clean.is_empty() {
+            self.flow.record(clean, Vec::new());
+        }
+    }
+
+    /// The resolved name that a `try` with only `name.relative_to(base)` in its body and handlers
+    /// that all exit proves to be inside the base folder.
+    pub(super) fn relative_to_proof(&self, body: &SyntaxNode, handlers: &[&SyntaxNode]) -> Option<String> {
+        relative_to_try(body, handlers, &self.facts, &self.resolved)
+    }
+}
+
+/// Lowering the statements of a block.
+impl Lowering {
     pub(super) fn statements(&mut self, block: &SyntaxNode) {
         let all = leaves(block);
         let mut entered = 0;
@@ -211,19 +228,6 @@ impl Lowering {
             self.regions.carry(condition);
         } else {
             self.regions.carry_fallback(condition, block, &self.bound);
-        }
-    }
-
-    /// The resolved name that a `try` with only `name.relative_to(base)` in its body and handlers
-    /// that all exit proves to be inside the base folder.
-    pub(super) fn relative_to_proof(&self, body: &SyntaxNode, handlers: &[&SyntaxNode]) -> Option<String> {
-        relative_to_try(body, handlers, &self.facts, &self.resolved)
-    }
-
-    pub(super) fn clean(&mut self, name: &str, span: Span) {
-        let clean = self.accesses.clean(name, span);
-        if !clean.is_empty() {
-            self.flow.record(clean, Vec::new());
         }
     }
 }

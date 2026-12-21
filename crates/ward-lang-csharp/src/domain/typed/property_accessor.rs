@@ -3,7 +3,7 @@
 //! the same with `init`). An automatic accessor (`get;`, `set;`) says the same. `field` is a keyword
 //! from C# 14, so the project must compile with that version; an unknown version gives no finding.
 
-use super::project::lang_major;
+use super::project::{CSHARP_14, lang_major};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -12,7 +12,7 @@ pub(super) const KINDS: &[&str] = &["property_declaration"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) >= Some(14) {
+    if lang_major(types) >= Some(CSHARP_14) {
         visit(root, &mut found);
     }
     found

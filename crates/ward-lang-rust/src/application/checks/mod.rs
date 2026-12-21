@@ -1,4 +1,6 @@
 //! The declarative checks that only Rust rules use, and the providers a Rust run registers.
+mod magic_number;
+mod too_many_methods;
 pub mod taint;
 
 use crate::domain::fact_lints as facts;
@@ -49,7 +51,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
     }
 }
 

@@ -14,6 +14,9 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// How many spaces a continuation line of a tag is indented by when the rule sets none.
+const DEFAULT_TAG_CONTINUATION_OFFSET: usize = 4;
+
 fn javadoc_position(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(JavadocPositionCheck::new(
         body.required("message")?,
@@ -62,7 +65,7 @@ fn missing_member_doc(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn tag_continuation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(TagContinuationCheck::new(
-        body.integer_or("offset", 4)?,
+        body.integer_or("offset", DEFAULT_TAG_CONTINUATION_OFFSET)?,
         body.required("message")?,
     ))))
 }

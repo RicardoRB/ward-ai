@@ -10,6 +10,9 @@ use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// The fewest arguments of a call with a format provider: the provider, the template and a value.
+const PROVIDER_FORMAT_ARGS: usize = 3;
+
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 
 /// A kind of receiver that formats, the methods it formats with, and whether a format provider may come first.
@@ -47,7 +50,7 @@ fn format_string(call: &MemberCall<'_>, types: &UnitTypeFacts) -> Option<String>
     let literal = |at: usize| call.args.get(at).filter(|arg| is_type(type_of(types, arg), "System.String")).and_then(|arg| string_literal(arg));
     match (literal(0), literal(1)) {
         (Some(template), _) if call.args.len() >= 2 => Some(template),
-        (None, Some(template)) if formatter.provider && call.args.len() >= 3 => Some(template),
+        (None, Some(template)) if formatter.provider && call.args.len() >= PROVIDER_FORMAT_ARGS => Some(template),
         _ => None,
     }
 }

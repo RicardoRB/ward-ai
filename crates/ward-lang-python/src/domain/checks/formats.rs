@@ -1,4 +1,5 @@
 //! `%` formatting and `str.format` calls whose string and arguments disagree.
+use crate::domain::syntax::BINARY_PARTS;
 use super::helpers::of_kinds;
 use super::support::{FindBoxed, Hit};
 use std::collections::BTreeSet;
@@ -272,7 +273,7 @@ pub fn percent_format(problem: String) -> Option<FindBoxed> {
                 .into_iter()
                 .filter(|visit| {
                     let kids = &visit.node.children;
-                    kids.len() == 3
+                    kids.len() == BINARY_PARTS
                         && text(&kids[1]) == "%"
                         && literal_content(&text(&kids[0])).is_some_and(|content| {
                             percent_violates(

@@ -5,6 +5,9 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// How many enclosing nodes are read to find what owns a statement.
+const OWNER_DEPTH: usize = 3;
+
 const LOOPS: [&str; 3] = ["forExpression", "whileExpression", "doWhileExpression"];
 
 /// A loop, or an `if` used as a statement, with a body that is not a block.
@@ -64,7 +67,7 @@ fn value_position(visit: &Visit) -> bool {
     };
     let last = chain[at].children.iter().rev().find(|c| c.kind == "statement");
     let ends_list = chain.get(at + 1).zip(last).is_some_and(|(own, last)| std::ptr::eq(*own, last));
-    let owners: Vec<_> = chain[..at].iter().rev().take(3).map(|n| n.kind.as_str()).collect();
+    let owners: Vec<_> = chain[..at].iter().rev().take(OWNER_DEPTH).map(|n| n.kind.as_str()).collect();
     let statement_body = match owners.as_slice() {
         ["block", "functionBody", ..] | ["block", "anonymousInitializer", ..] => true,
         ["block", "controlStructureBody", kind, ..] => LOOPS.contains(kind),

@@ -200,6 +200,26 @@ impl<'a> JsonSchemaValidator<'a> {
         )
     }
 
+    fn boolean_schema(&mut self, schema: &DocNode, path: &str) -> bool {
+        if json_values::is_true(Some(schema)) {
+            return true;
+        }
+        self.errors.push(SchemaError::of(
+            "false schema",
+            path,
+            "boolean schema is false",
+        ));
+        false
+    }
+
+    /// Whether the value is checked inside a `not`.
+    pub(super) fn is_inside_not(&self) -> bool {
+        self.not_depth > 0
+    }
+}
+
+/// Following references.
+impl<'a> JsonSchemaValidator<'a> {
     fn follow(
         &mut self,
         schema: &DocNode,
@@ -215,18 +235,6 @@ impl<'a> JsonSchemaValidator<'a> {
             Some(target) => self.check(&target, data, path, evaluated),
             None => false,
         }
-    }
-
-    fn boolean_schema(&mut self, schema: &DocNode, path: &str) -> bool {
-        if json_values::is_true(Some(schema)) {
-            return true;
-        }
-        self.errors.push(SchemaError::of(
-            "false schema",
-            path,
-            "boolean schema is false",
-        ));
-        false
     }
 
     fn dynamic_ref(
@@ -264,10 +272,5 @@ impl<'a> JsonSchemaValidator<'a> {
             });
         }
         false
-    }
-
-    /// Whether the value is checked inside a `not`.
-    pub(super) fn is_inside_not(&self) -> bool {
-        self.not_depth > 0
     }
 }

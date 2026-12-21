@@ -95,6 +95,9 @@ fn first_name(node: &SyntaxNode) -> Option<&str> {
     leaves(node).into_iter().find(|l| l.kind == "NAME").map(leaf_text)
 }
 
+/// Children from an `if` or `elif` keyword to its block: keyword, test, colon, block.
+const IF_BODY_OFFSET: usize = 3;
+
 /// An `if` or `elif` branch whose whole body is `pass` or `...`, other than the body of an
 /// `if TYPE_CHECKING:`, which has its own rule.
 #[must_use]
@@ -104,7 +107,7 @@ pub fn empty_if_block(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         let kids = &visit.node.children;
         for (at, keyword) in kids.iter().enumerate() {
             let branch = matches!(keyword.kind.as_str(), "'if'" | "'elif'");
-            let body = kids.get(at + 3).filter(|b| b.kind == "block");
+            let body = kids.get(at + IF_BODY_OFFSET).filter(|b| b.kind == "block");
             let empty = body.is_some_and(is_empty_body);
             let guard = kids.get(at + 1).is_some_and(is_type_checking);
             if branch && empty && !guard {

@@ -87,6 +87,7 @@ pub struct CheckService {
     members: Option<Rc<dyn ProjectDiscovery>>,
 }
 
+/// Construction and the optional collaborators of the service.
 impl CheckService {
     pub fn new(
         inspection: Box<dyn ProjectInspection>,
@@ -109,6 +110,15 @@ impl CheckService {
         self
     }
 
+    /// Shares the mode that the gates read with the service, which sets it from the options.
+    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
+        self.mode = mode;
+        self
+    }
+}
+
+/// The check of the whole project and of the members of a Turborepo root.
+impl CheckService {
     /// The directories of the own-language members of `project`, none unless it is a Turborepo root.
     fn member_directories(&self, project: &Project) -> Vec<PathBuf> {
         match &self.members {
@@ -136,18 +146,12 @@ impl CheckService {
         checks.filter(|check| check.enabled).try_for_each(|check| preflight.verify(check, project))
     }
 
-    /// Shares the mode that the gates read with the service, which sets it from the options.
-    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
-        self.mode = mode;
-        self
-    }
-
-    /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
     /// The project that contains `start`.
     pub fn find_project(&self, start: &Path) -> Option<Project> {
         self.inspection.detect(start)
     }
 
+    /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
     pub fn check(&self, start: &Path, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         self.mode.use_offline(options.offline);
         if options.profiles.iter().any(|profile| profile == EDIT_PROFILE) {
@@ -187,7 +191,10 @@ impl CheckService {
         let results = runner::run(project, &gates, options.fail_fast, progress);
         Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules)))
     }
+}
 
+/// The partial check of the edited paths.
+impl CheckService {
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
     /// a `paths` table is skipped, narrowed to the paths or run in full, as the plan decides.
     pub fn check_partial(

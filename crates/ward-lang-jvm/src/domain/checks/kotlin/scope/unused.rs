@@ -5,6 +5,9 @@ use ward_analysis_api::domain::scope::{
     Binding, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
 };
 
+/// The keyword that declares a function.
+const FUN_KEYWORD: [char; 3] = ['f', 'u', 'n'];
+
 /// The modifiers that fix the parameters of a function by a signature.
 const SIGNATURE_MODIFIERS: [&str; 7] = [
     "override", "open", "abstract", "operator", "actual", "expect", "external",
@@ -74,10 +77,10 @@ fn bodiless(scope: &Scope, source: &Source) -> bool {
 fn fun_end(text: &str) -> Option<usize> {
     let chars: Vec<char> = text.chars().collect();
     (0..chars.len()).find_map(|at| {
-        let word = chars.get(at..at + 3)?;
+        let word = chars.get(at..at + FUN_KEYWORD.len())?;
         let before = at == 0 || !is_word(chars[at - 1]);
-        let after = chars.get(at + 3).is_none_or(|&c| !is_word(c));
-        (word == ['f', 'u', 'n'] && before && after).then_some(at + 3)
+        let after = chars.get(at + FUN_KEYWORD.len()).is_none_or(|&c| !is_word(c));
+        (word == FUN_KEYWORD && before && after).then_some(at + FUN_KEYWORD.len())
     })
 }
 

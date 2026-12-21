@@ -6,6 +6,9 @@ use super::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
 use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The offset of `)` from `require` or `import` in a call with one string argument.
+const CLOSE_PAREN_OFFSET: isize = 3;
+
 /// The prefix of the export name a star re-export (`export * from "m"`) adds, followed by `m`.
 pub const STAR_EXPORT: &str = "*:";
 const IMPORT: &str = "import";
@@ -149,6 +152,63 @@ impl ModuleScan<'_> {
         }
     }
 
+    fn reference_token(&mut self, i: isize) {
+        if self.tokens.is_statement_keyword(i) {
+            self.statement = i;
+            self.start_statement(i);
+        }
+        self.scan_call(i);
+        self.scan_from(i);
+    }
+
+    /// Records a side-effect import, and the names of an export statement.
+    fn start_statement(&mut self, i: isize) {
+        if self.tokens.is_keyword(i, IMPORT) && self.tokens.kind(i + 1) == STRING {
+            self.reference(STATIC, i + 1);
+        }
+        if self.tokens.is_keyword(i, EXPORT) {
+            self.export_declaration(i);
+        }
+    }
+
+    /// Records `require("x")` and `import("x")` with one string literal argument.
+    fn scan_call(&mut self, i: isize) {
+        if self.tokens.is_call(i)
+            && self.tokens.kind(i + 2) == STRING
+            && self.tokens.text(i + CLOSE_PAREN_OFFSET) == CLOSE_PAREN
+        {
+            let kind = if self.tokens.is_keyword(i, REQUIRE) { REQUIRE } else { DYNAMIC };
+            self.reference(kind, i + 2);
+        }
+    }
+
+    /// Records `from "x"` of an import or re-export, and the name a star re-export adds.
+    fn scan_from(&mut self, i: isize) {
+        if self.statement < 0
+            || !self.tokens.is_keyword(i, FROM)
+            || self.tokens.kind(i + 1) != STRING
+        {
+            return;
+        }
+        let statement = self.statement;
+        let kind = if self.is_type_only(statement) { TYPE } else { STATIC };
+        self.reference(kind, i + 1);
+        if let Some(star) = self.star_at(statement)
+            && self.tokens.is_keyword(statement, EXPORT)
+        {
+            self.star(star, &unquote(self.tokens.text(i + 1)));
+        }
+    }
+
+    /// Whether the statement at `at` is `import type` or `export type`, not a binding named `type`.
+    fn is_type_only(&self, at: isize) -> bool {
+        let next = self.tokens.text(at + 2);
+        self.tokens.is_keyword(at + 1, TYPE) && next != FROM && next != COMMA && next != EQUALS
+    }
+}
+
+/// Reading exports and references.
+impl ModuleScan<'_> {
     fn export(&mut self, name: &str, span: Span) {
         self.facts.exports.push(Symbol {
             name: name.to_owned(),
@@ -178,60 +238,6 @@ impl ModuleScan<'_> {
         } else if last.kind == STRING {
             self.export(&unquote(leaf_text(last)), last.span);
         }
-    }
-
-    fn reference_token(&mut self, i: isize) {
-        if self.tokens.is_statement_keyword(i) {
-            self.statement = i;
-            self.start_statement(i);
-        }
-        self.scan_call(i);
-        self.scan_from(i);
-    }
-
-    /// Records a side-effect import, and the names of an export statement.
-    fn start_statement(&mut self, i: isize) {
-        if self.tokens.is_keyword(i, IMPORT) && self.tokens.kind(i + 1) == STRING {
-            self.reference(STATIC, i + 1);
-        }
-        if self.tokens.is_keyword(i, EXPORT) {
-            self.export_declaration(i);
-        }
-    }
-
-    /// Records `require("x")` and `import("x")` with one string literal argument.
-    fn scan_call(&mut self, i: isize) {
-        if self.tokens.is_call(i)
-            && self.tokens.kind(i + 2) == STRING
-            && self.tokens.text(i + 3) == CLOSE_PAREN
-        {
-            let kind = if self.tokens.is_keyword(i, REQUIRE) { REQUIRE } else { DYNAMIC };
-            self.reference(kind, i + 2);
-        }
-    }
-
-    /// Records `from "x"` of an import or re-export, and the name a star re-export adds.
-    fn scan_from(&mut self, i: isize) {
-        if self.statement < 0
-            || !self.tokens.is_keyword(i, FROM)
-            || self.tokens.kind(i + 1) != STRING
-        {
-            return;
-        }
-        let statement = self.statement;
-        let kind = if self.is_type_only(statement) { TYPE } else { STATIC };
-        self.reference(kind, i + 1);
-        if let Some(star) = self.star_at(statement)
-            && self.tokens.is_keyword(statement, EXPORT)
-        {
-            self.star(star, &unquote(self.tokens.text(i + 1)));
-        }
-    }
-
-    /// Whether the statement at `at` is `import type` or `export type`, not a binding named `type`.
-    fn is_type_only(&self, at: isize) -> bool {
-        let next = self.tokens.text(at + 2);
-        self.tokens.is_keyword(at + 1, TYPE) && next != FROM && next != COMMA && next != EQUALS
     }
 
     fn reference(&mut self, kind: &'static str, at: isize) {

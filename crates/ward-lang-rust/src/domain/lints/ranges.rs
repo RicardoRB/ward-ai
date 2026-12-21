@@ -3,6 +3,10 @@ use super::Found;
 use crate::domain::trees::{children, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The radix of hexadecimal and of octal literals.
+const HEX_RADIX: u32 = 16;
+const OCTAL_RADIX: u32 = 8;
+
 /// Every `a..b` or `a..=b` whose literal start is greater than its literal end.
 pub(super) fn reversed_empty(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
@@ -37,9 +41,9 @@ pub(super) fn literal(node: &SyntaxNode) -> Option<u128> {
 pub(super) fn integer(source: &str) -> Option<u128> {
     let written = source.replace('_', "");
     let (radix, digits) = match written.get(..2) {
-        Some("0x") => (16, &written[2..]),
+        Some("0x") => (HEX_RADIX, &written[2..]),
         Some("0b") => (2, &written[2..]),
-        Some("0o") => (8, &written[2..]),
+        Some("0o") => (OCTAL_RADIX, &written[2..]),
         _ => (10, written.as_str()),
     };
     let end = digits

@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static LOCK_ALL: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"lockAllConfigurations\s*\(\s*\)"));
+/// The parts of a locked coordinate: group, name and version.
+const COORDINATE_PARTS: usize = 3;
 const CONVENTION_SUFFIXES: [&str; 4] = [".kts", ".gradle", ".kt", ".groovy"];
 
 /// The Gradle inventory of a gate that never starts Gradle: the lockfiles, or an error that names
@@ -78,7 +80,7 @@ fn module_of(project: &Project, module: &str, declarations: &GradleDeclarations)
     let mut builder = ModuleBuilder::new(&lockfiles::source(&dir, module), false);
     let mut seen = HashSet::new();
     for (coordinate, configurations) in lockfiles::read(&root, &dir)? {
-        let mut parts = coordinate.splitn(3, ':');
+        let mut parts = coordinate.splitn(COORDINATE_PARTS, ':');
         let (group, name, version) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(""));
         let id = PackageId::new(Ecosystem::Maven, &format!("{group}:{name}"), version);
         let scope = lockfiles::scope(&configurations);

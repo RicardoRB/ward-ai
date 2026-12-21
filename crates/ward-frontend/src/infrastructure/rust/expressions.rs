@@ -59,6 +59,7 @@ pub(super) fn block_like(n: Node) -> bool {
     BLOCK_LIKE.contains(&n.kind())
 }
 
+// Expressions and ranges.
 impl B<'_, '_> {
     /// `expression`, with the hidden attributes right before it.
     pub(super) fn expr(&self, n: Node) -> J {
@@ -149,7 +150,10 @@ impl B<'_, '_> {
         out.extend(self.toks(at, n.end_byte()));
         e(self.src, out)
     }
+}
 
+// Prefix, postfix and binary operators.
+impl B<'_, '_> {
     fn postfix(&self, n: Node) -> J {
         let inner = named(n)[0];
         let mut out = vec![self.expr(inner)];
@@ -236,7 +240,10 @@ impl B<'_, '_> {
         };
         e(self.src, vec![self.expr(l), op, self.expr(rt)])
     }
+}
 
+// let conditions, calls and fields.
+impl B<'_, '_> {
     fn let_condition(&self, n: Node) -> J {
         let mut out = vec![self.tok_at(n.start_byte())];
         if let (Some(p), Some(v)) = (field(n, "pattern"), field(n, "value")) {
@@ -357,7 +364,10 @@ impl B<'_, '_> {
         }
         e(self.src, out)
     }
+}
 
+// Tuples, arrays and struct expressions.
+impl B<'_, '_> {
     fn tuple(&self, n: Node) -> J {
         let mut list = Vec::new();
         let mut attrs = Vec::new();
@@ -474,7 +484,10 @@ impl B<'_, '_> {
         }
         out
     }
+}
 
+// Closures.
+impl B<'_, '_> {
     fn closure(&self, n: Node) -> J {
         let mut out = Vec::new();
         let params = field(n, "parameters");

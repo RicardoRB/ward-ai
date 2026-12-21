@@ -69,6 +69,7 @@ struct Collector<'a> {
     failures: Vec<AnalysisFinding>,
 }
 
+/// Walking the tree to find bodies.
 impl Collector<'_> {
     /// Only a type declaration adds fields and a scope; every other node borrows those of its
     /// type, so the fields (with their initializers) are not copied once per node.
@@ -91,6 +92,56 @@ impl Collector<'_> {
         }
     }
 
+    fn failed(&mut self, name: &str, node: &SyntaxNode, reason: &str) {
+        let detail = FindingDetail {
+            rule_id: "control-flow".to_owned(),
+            severity: AnalysisSeverity::Warning,
+            message: format!("control flow not lowered for {name}: {reason}"),
+        };
+        let position = Some((node.span.start_line(), node.span.start_column()));
+        self.failures.extend(AnalysisFinding::new(
+            detail,
+            Some(self.unit.path().to_owned()),
+            position,
+        ));
+    }
+
+    fn type_scope(&self, node: &SyntaxNode, owner: &str) -> String {
+        let name = first_of(&parts(node), "identifier")
+            .map(text)
+            .unwrap_or_default();
+        if !owner.is_empty() {
+            return format!("{owner}.{name}");
+        }
+        let package = self.types.package_name();
+        if package.is_empty() {
+            name
+        } else {
+            format!("{package}:{name}")
+        }
+    }
+
+    fn supertypes(&mut self, declaration: &SyntaxNode, scope: &str) {
+        let mut listed = false;
+        for part in parts(declaration) {
+            let written = text(part);
+            if written == "extends" || written == "implements" {
+                listed = true;
+            } else if listed {
+                listed = false;
+                for name in supertype_names(part)
+                    .iter()
+                    .filter_map(|n| self.types.resolve(n))
+                {
+                    self.graphs.extend(marker(scope, &name, declaration));
+                }
+            }
+        }
+    }
+}
+
+/// Lowering each kind of body.
+impl Collector<'_> {
     fn lower_body(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
         match node.kind.as_str() {
             "methodDeclaration" => self.lower_method(node, scope, fields),
@@ -167,53 +218,6 @@ impl Collector<'_> {
         {
             Ok(graph) => self.graphs.push(graph),
             Err(reason) => self.failed(name, node, &reason),
-        }
-    }
-
-    fn failed(&mut self, name: &str, node: &SyntaxNode, reason: &str) {
-        let detail = FindingDetail {
-            rule_id: "control-flow".to_owned(),
-            severity: AnalysisSeverity::Warning,
-            message: format!("control flow not lowered for {name}: {reason}"),
-        };
-        let position = Some((node.span.start_line(), node.span.start_column()));
-        self.failures.extend(AnalysisFinding::new(
-            detail,
-            Some(self.unit.path().to_owned()),
-            position,
-        ));
-    }
-
-    fn type_scope(&self, node: &SyntaxNode, owner: &str) -> String {
-        let name = first_of(&parts(node), "identifier")
-            .map(text)
-            .unwrap_or_default();
-        if !owner.is_empty() {
-            return format!("{owner}.{name}");
-        }
-        let package = self.types.package_name();
-        if package.is_empty() {
-            name
-        } else {
-            format!("{package}:{name}")
-        }
-    }
-
-    fn supertypes(&mut self, declaration: &SyntaxNode, scope: &str) {
-        let mut listed = false;
-        for part in parts(declaration) {
-            let written = text(part);
-            if written == "extends" || written == "implements" {
-                listed = true;
-            } else if listed {
-                listed = false;
-                for name in supertype_names(part)
-                    .iter()
-                    .filter_map(|n| self.types.resolve(n))
-                {
-                    self.graphs.extend(marker(scope, &name, declaration));
-                }
-            }
         }
     }
 }

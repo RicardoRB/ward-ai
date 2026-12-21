@@ -36,6 +36,9 @@ pub struct PythonSetup {
     executor: Rc<dyn CommandExecutor>,
 }
 
+/// The oldest pip that init works with, as major and minor.
+const PIP_MINIMUM: (u32, u32) = (25, 1);
+
 impl PythonSetup {
     pub fn new(executor: Rc<dyn CommandExecutor>) -> PythonSetup {
         PythonSetup { executor }
@@ -48,7 +51,7 @@ impl PythonSetup {
         let root = &project.root;
         let manager = match project.build_tool {
             BuildTool::Poetry => Some((vec!["poetry", "--version"], "Poetry", (2, 2), "2.2")),
-            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", (25, 1), "25.1")),
+            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", PIP_MINIMUM, "25.1")),
             _ => None,
         };
         if let Some((command, name, floor, minimum)) = manager {
@@ -578,7 +581,7 @@ mod package_contract_tests {
     #[test]
     fn declared_tools_are_not_added_again() {
         let root = std::env::temp_dir().join(format!("ward-python-declared-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join(PYPROJECT), "[project]\nname = \"x\"\ndependencies = [\"mypy>=2\"]\n").expect("pyproject");
         let project = Project::new(root.clone(), Language::Python, BuildTool::Uv, Framework::None);
@@ -618,7 +621,7 @@ mod missing_venv_tests {
 
     fn pip_project(name: &str) -> Project {
         let root = std::env::temp_dir().join(format!("ward-python-venv-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join("requirements.txt"), "requests==2.32.3\n").expect("requirements");
         Project::new(root, Language::Python, BuildTool::Pip, Framework::None)

@@ -3,6 +3,11 @@
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, visits};
 
+/// The rank of the imports of a package, of a parent folder and of a sibling file.
+const PACKAGE_RANK: u8 = 1;
+const PARENT_RANK: u8 = 2;
+const SIBLING_RANK: u8 = 3;
+
 /// An import statement with the module it names.
 struct Import<'t> {
     statement: &'t SyntaxNode,
@@ -38,11 +43,11 @@ pub fn import_order(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
 /// The group of a module: packages first, then the parent folders, then the siblings.
 fn rank(module: &str) -> u8 {
     if module.starts_with("../") || module == ".." {
-        2
+        PARENT_RANK
     } else if module.starts_with("./") || module == "." {
-        3
+        SIBLING_RANK
     } else {
-        1
+        PACKAGE_RANK
     }
 }
 

@@ -161,6 +161,28 @@ impl Cursor {
         if self.eat(c) { Ok(()) } else { Err(Malformed) }
     }
 
+    fn starts_with(&self, word: &str) -> bool {
+        (self.at..)
+            .zip(word.chars())
+            .all(|(i, c)| self.text.get(i) == Some(&c))
+    }
+
+    /// The 1-based line and column of the next character.
+    fn position(&self) -> (usize, usize) {
+        let mut line = 1;
+        let mut line_start = 0;
+        for (i, c) in self.text[..self.at].iter().enumerate() {
+            if *c == '\n' {
+                line += 1;
+                line_start = i + 1;
+            }
+        }
+        (line, self.at - line_start + 1)
+    }
+}
+
+/// Reading strings.
+impl Cursor {
     /// Reads a quoted string, decoding its escapes.
     fn string(&mut self) -> Read<String> {
         self.expect(QUOTE)?;
@@ -207,12 +229,6 @@ impl Cursor {
         Ok(char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER))
     }
 
-    fn starts_with(&self, word: &str) -> bool {
-        (self.at..)
-            .zip(word.chars())
-            .all(|(i, c)| self.text.get(i) == Some(&c))
-    }
-
     /// Reads `true`, `false`, `null`, or a number.
     fn literal(&mut self) -> Read<Value> {
         if let Some(word) = WORDS.iter().find(|word| self.starts_with(word)) {
@@ -227,19 +243,6 @@ impl Cursor {
             return Err(Malformed);
         }
         Ok(Value::Other)
-    }
-
-    /// The 1-based line and column of the next character.
-    fn position(&self) -> (usize, usize) {
-        let mut line = 1;
-        let mut line_start = 0;
-        for (i, c) in self.text[..self.at].iter().enumerate() {
-            if *c == '\n' {
-                line += 1;
-                line_start = i + 1;
-            }
-        }
-        (line, self.at - line_start + 1)
     }
 }
 

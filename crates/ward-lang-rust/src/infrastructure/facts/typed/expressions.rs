@@ -66,6 +66,57 @@ impl Reader<'_> {
         None
     }
 
+    /// Adds `note` to the place `node` is spelled at in the file, beside what is held there.
+    fn note(&mut self, node: &SyntaxNode, note: String) {
+        let Some(original) = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file) else { return };
+        let range = original.range;
+        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        let key = UnitTypeFacts::key(&span);
+        if let Some(body) = body_of(node) {
+            self.owners.insert(key.clone(), body);
+        }
+        self.facts.entry(key).or_default().annotations.push(note);
+    }
+
+    fn pattern_notes(&mut self, pattern: &ast::Pat, node: &SyntaxNode) {
+        match pattern {
+            ast::Pat::IdentPat(binding) => {
+                self.ref_binding(binding, node);
+                // A name that spells a constant or a unit variant is matched like a path.
+                if binding.name().is_some_and(|name| name.text().starts_with(char::is_uppercase)) {
+                    self.adjusted(pattern, node);
+                }
+            }
+            ast::Pat::TupleStructPat(_) | ast::Pat::RecordPat(_) | ast::Pat::TuplePat(_) | ast::Pat::SlicePat(_) | ast::Pat::PathPat(_) | ast::Pat::LiteralPat(_) | ast::Pat::RangePat(_) => {
+                self.adjusted(pattern, node);
+            }
+            _ => {}
+        }
+    }
+
+    /// `pattern:ref` or `pattern:ref-mut` for a pattern the compiler matches through a reference
+    /// that the code does not write.
+    fn adjusted(&mut self, pattern: &ast::Pat, node: &SyntaxNode) {
+        let adjustments = self.sema.pattern_adjustments(pattern);
+        let Some((_, mutability)) = adjustments.first().and_then(hir::Type::as_reference) else { return };
+        let note = if mutability == hir::Mutability::Mut { "pattern:ref-mut" } else { "pattern:ref" };
+        self.note(node, note.to_owned());
+    }
+
+    /// A `ref` binding of a value that is a shared reference already.
+    fn ref_binding(&mut self, binding: &ast::IdentPat, node: &SyntaxNode) {
+        if binding.ref_token().is_none() || binding.mut_token().is_some() {
+            return;
+        }
+        let Some(held) = self.sema.type_of_binding_in_pat(binding) else { return };
+        if shared_inner(&held).and_then(|matched| shared_inner(&matched)).is_some() {
+            self.note(node, "ref-binding-to-reference".to_owned());
+        }
+    }
+}
+
+/// Conversions and library types.
+impl Reader<'_> {
     /// `T::try_from(x)` where `T` has `From` for the type of `x`, and the call form
     /// `TryInto::try_into(x)` of the same conversion.
     fn try_from_note(&self, call: &ast::CallExpr) -> Option<&'static str> {
@@ -116,19 +167,10 @@ impl Reader<'_> {
         let pointee = raw.or_else(non_null);
         pointee.is_some_and(|pointee| !pointee.contains_unknown() && pointee.layout(self.db).is_ok_and(|layout| layout.size() == 0))
     }
+}
 
-    /// Adds `note` to the place `node` is spelled at in the file, beside what is held there.
-    fn note(&mut self, node: &SyntaxNode, note: String) {
-        let Some(original) = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file) else { return };
-        let range = original.range;
-        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
-        let key = UnitTypeFacts::key(&span);
-        if let Some(body) = body_of(node) {
-            self.owners.insert(key.clone(), body);
-        }
-        self.facts.entry(key).or_default().annotations.push(note);
-    }
-
+/// Unresolved facts, declarations and function signatures.
+impl Reader<'_> {
     /// Notes the body around a type that does not resolve: an unresolved name stands for a type
     /// variable that the analyzer fills in from the way the value is used, so no type read in that
     /// body says what the code means.
@@ -161,42 +203,6 @@ impl Reader<'_> {
             self.function_notes(&function);
         } else if depth == 0 && let Some(written) = ast::Type::cast(node.clone()) {
             self.taint_unresolved(&written, node);
-        }
-    }
-
-    fn pattern_notes(&mut self, pattern: &ast::Pat, node: &SyntaxNode) {
-        match pattern {
-            ast::Pat::IdentPat(binding) => {
-                self.ref_binding(binding, node);
-                // A name that spells a constant or a unit variant is matched like a path.
-                if binding.name().is_some_and(|name| name.text().starts_with(char::is_uppercase)) {
-                    self.adjusted(pattern, node);
-                }
-            }
-            ast::Pat::TupleStructPat(_) | ast::Pat::RecordPat(_) | ast::Pat::TuplePat(_) | ast::Pat::SlicePat(_) | ast::Pat::PathPat(_) | ast::Pat::LiteralPat(_) | ast::Pat::RangePat(_) => {
-                self.adjusted(pattern, node);
-            }
-            _ => {}
-        }
-    }
-
-    /// `pattern:ref` or `pattern:ref-mut` for a pattern the compiler matches through a reference
-    /// that the code does not write.
-    fn adjusted(&mut self, pattern: &ast::Pat, node: &SyntaxNode) {
-        let adjustments = self.sema.pattern_adjustments(pattern);
-        let Some((_, mutability)) = adjustments.first().and_then(hir::Type::as_reference) else { return };
-        let note = if mutability == hir::Mutability::Mut { "pattern:ref-mut" } else { "pattern:ref" };
-        self.note(node, note.to_owned());
-    }
-
-    /// A `ref` binding of a value that is a shared reference already.
-    fn ref_binding(&mut self, binding: &ast::IdentPat, node: &SyntaxNode) {
-        if binding.ref_token().is_none() || binding.mut_token().is_some() {
-            return;
-        }
-        let Some(held) = self.sema.type_of_binding_in_pat(binding) else { return };
-        if shared_inner(&held).and_then(|matched| shared_inner(&matched)).is_some() {
-            self.note(node, "ref-binding-to-reference".to_owned());
         }
     }
 

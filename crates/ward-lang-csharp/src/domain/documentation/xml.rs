@@ -1,6 +1,12 @@
 //! A small reader of the XML in documentation comments: elements, attributes and text. It reads
 //! only what the documentation rules need and reports a block that is not well formed.
 
+/// The end of a CDATA section.
+const CDATA_END: &str = "]]>";
+
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
 /// One piece of content: text or an element.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Content {
@@ -91,6 +97,32 @@ impl Reader {
         needle.chars().enumerate().all(|(offset, c)| self.chars.get(from + offset) == Some(&c))
     }
 
+    fn find(&self, needle: &str) -> Option<usize> {
+        (self.at..self.chars.len()).find(|&from| self.matches_at(from, needle))
+    }
+
+    fn skip_to(&mut self, end: &str) -> Option<()> {
+        self.at = self.find(end)? + end.len();
+        Some(())
+    }
+
+    fn name(&mut self) -> String {
+        let start = self.at;
+        while self.peek().is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '-' | '.')) {
+            self.at += 1;
+        }
+        self.chars[start..self.at].iter().collect()
+    }
+
+    fn blanks(&mut self) {
+        while self.peek().is_some_and(char::is_whitespace) {
+            self.at += 1;
+        }
+    }
+}
+
+/// Reading markup: content, entities, elements and their attributes.
+impl Reader {
     /// Reads content until the end tag of `open`, or to the end of the input at the root.
     fn content(&mut self, open: Option<&str>) -> Option<Vec<Content>> {
         let mut parts = Vec::new();
@@ -104,9 +136,9 @@ impl Reader {
                 Some('<') if self.starts_with("<!--") => self.skip_to("-->")?,
                 Some('<') if self.starts_with("<![CDATA[") => {
                     self.at += "<![CDATA[".len();
-                    let end = self.find("]]>")?;
+                    let end = self.find(CDATA_END)?;
                     text.extend(&self.chars[self.at..end]);
-                    self.at = end + 3;
+                    self.at = end + CDATA_END.len();
                 }
                 Some('<') => {
                     parts.push(Content::Text(std::mem::take(&mut text)));
@@ -119,15 +151,6 @@ impl Reader {
                 }
             }
         }
-    }
-
-    fn find(&self, needle: &str) -> Option<usize> {
-        (self.at..self.chars.len()).find(|&from| self.matches_at(from, needle))
-    }
-
-    fn skip_to(&mut self, end: &str) -> Option<()> {
-        self.at = self.find(end)? + end.len();
-        Some(())
     }
 
     fn end_tag(&mut self, open: Option<&str>) -> Option<()> {
@@ -201,20 +224,6 @@ impl Reader {
         self.at += 1;
         Some((key, value))
     }
-
-    fn name(&mut self) -> String {
-        let start = self.at;
-        while self.peek().is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '-' | '.')) {
-            self.at += 1;
-        }
-        self.chars[start..self.at].iter().collect()
-    }
-
-    fn blanks(&mut self) {
-        while self.peek().is_some_and(char::is_whitespace) {
-            self.at += 1;
-        }
-    }
 }
 
 fn flush(mut parts: Vec<Content>, text: String) -> Vec<Content> {
@@ -226,7 +235,7 @@ fn flush(mut parts: Vec<Content>, text: String) -> Vec<Content> {
 fn numeric(body: &str) -> Option<char> {
     let digits = body.strip_prefix('#')?;
     let code = match digits.strip_prefix(['x', 'X']) {
-        Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+        Some(hex) => u32::from_str_radix(hex, HEX_RADIX).ok()?,
         None => digits.parse().ok()?,
     };
     char::from_u32(code)

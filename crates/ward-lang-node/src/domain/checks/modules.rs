@@ -7,6 +7,10 @@ use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, UnitViews, te
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The capture groups of the name and of the value of the inner call of a clamp.
+const INNER_NAME_GROUP: usize = 3;
+const INNER_VALUE_GROUP: usize = 4;
+
 /// Reports a constructor of a class body that comes after a member that followed an earlier
 /// constructor, so the constructors are not grouped.
 #[derive(Debug, Clone)]
@@ -90,8 +94,8 @@ impl ConstantClampCheck {
             return false;
         };
         let value = |index| clamp.text(index).parse::<f64>().unwrap_or(f64::NAN);
-        let (outer, inner) = (clamp.text(1), clamp.text(3));
-        let (outer_value, inner_value) = (value(2), value(4));
+        let (outer, inner) = (clamp.text(1), clamp.text(INNER_NAME_GROUP));
+        let (outer_value, inner_value) = (value(2), value(INNER_VALUE_GROUP));
         outer == "min" && inner == "max" && outer_value < inner_value
             || outer == "max" && inner == "min" && outer_value > inner_value
     }

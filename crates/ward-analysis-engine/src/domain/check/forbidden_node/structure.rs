@@ -20,12 +20,12 @@ impl Condition {
             .ancestors
             .iter()
             .rev()
-            .find(|a| self.ancestor_kinds.contains(a.kind.as_str()));
+            .find(|a| self.ancestor.kinds.contains(a.kind.as_str()));
         (self.parent_shapes.is_empty()
             || visit.parent().is_some_and(|p| any(&self.parent_shapes, p)))
-            && (self.ancestor_shapes.is_empty()
-                || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
-            && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
+            && (self.ancestor.shapes.is_empty()
+                || ancestor.is_some_and(|a| any(&self.ancestor.shapes, a)))
+            && ancestor.is_none_or(|a| !any(&self.ancestor.not_shapes, a))
             && (visit.ancestors.is_empty() || root_clear.unwrap_or_else(|| self.root_shape_ok(visit)))
     }
 

@@ -65,6 +65,54 @@ impl<'a> Program<'a> {
         self.solving.borrow_mut().pop();
     }
 
+    fn argument(&self, file: FileId, argument: &SyntaxNode) -> bool {
+        let mut call = self.files.parent(file, argument);
+        while let Some(current) = call.filter(|current| current.kind != SINGLE) {
+            call = self.files.parent(file, current);
+        }
+        let Some(shape) = call.and_then(shapes::call) else {
+            return false;
+        };
+        if pure(&self.files, file, &shape) {
+            return true;
+        }
+        shape
+            .arguments
+            .iter()
+            .position(|candidate| ptr::eq(*candidate, argument))
+            .and_then(|index| parameter_for(&self.files, file, shape.callee, index))
+            .is_some_and(|parameter| self.sealed(file, &parameter))
+    }
+
+    fn declared(&self, file: FileId, declaration: &SyntaxNode) -> bool {
+        parts(declaration)
+            .first()
+            .filter(|name| name.kind == SHORTHAND)
+            .and_then(|name| first_identifier(name))
+            .and_then(|token| self.files.binding_of(file, token))
+            .is_some_and(|binding| self.sealed(file, &binding))
+    }
+
+    fn loop_bound(&self, file: FileId, looping: &SyntaxNode) -> bool {
+        first_of(&parts(looping), "singleVariableDeclaration")
+            .and_then(|bound| first_of(&parts(bound), "variableDeclaration"))
+            .is_some_and(|declaration| self.declared(file, declaration))
+    }
+
+    fn literal(&self, file: FileId, element: &SyntaxNode, onward: &dyn Fn(&SyntaxNode) -> bool) -> bool {
+        let mut node = Some(element);
+        for _ in 0..LITERAL_LEVELS {
+            node = node.and_then(|current| self.files.parent(file, current));
+            if let Some(holder) = node.filter(|current| current.kind == SINGLE) {
+                return onward(holder);
+            }
+        }
+        false
+    }
+}
+
+/// Reads and the holders that consume a value.
+impl<'a> Program<'a> {
     fn uses_read(&self, file: FileId, binding: &Binding) -> bool {
         let scopes = self.files.index(file).scopes.clone();
         scopes.uses_of(binding).into_iter().all(|use_site| self.reads(file, binding, use_site))
@@ -118,7 +166,10 @@ impl<'a> Program<'a> {
             Role::Mutation | Role::Reject => false,
         }
     }
+}
 
+/// Calls that seal or consume a value.
+impl<'a> Program<'a> {
     fn primitive(&self, file: FileId, expression: &SyntaxNode) -> bool {
         let scratch = Values::new(self);
         let terms = scratch.of(file, expression, 0);
@@ -165,51 +216,6 @@ impl<'a> Program<'a> {
                     && binding.declaration.end_offset() <= parameters.span.end_offset()
             })
             .all(|binding| self.sealed(file, binding))
-    }
-
-    fn argument(&self, file: FileId, argument: &SyntaxNode) -> bool {
-        let mut call = self.files.parent(file, argument);
-        while let Some(current) = call.filter(|current| current.kind != SINGLE) {
-            call = self.files.parent(file, current);
-        }
-        let Some(shape) = call.and_then(shapes::call) else {
-            return false;
-        };
-        if pure(&self.files, file, &shape) {
-            return true;
-        }
-        shape
-            .arguments
-            .iter()
-            .position(|candidate| ptr::eq(*candidate, argument))
-            .and_then(|index| parameter_for(&self.files, file, shape.callee, index))
-            .is_some_and(|parameter| self.sealed(file, &parameter))
-    }
-
-    fn declared(&self, file: FileId, declaration: &SyntaxNode) -> bool {
-        parts(declaration)
-            .first()
-            .filter(|name| name.kind == SHORTHAND)
-            .and_then(|name| first_identifier(name))
-            .and_then(|token| self.files.binding_of(file, token))
-            .is_some_and(|binding| self.sealed(file, &binding))
-    }
-
-    fn loop_bound(&self, file: FileId, looping: &SyntaxNode) -> bool {
-        first_of(&parts(looping), "singleVariableDeclaration")
-            .and_then(|bound| first_of(&parts(bound), "variableDeclaration"))
-            .is_some_and(|declaration| self.declared(file, declaration))
-    }
-
-    fn literal(&self, file: FileId, element: &SyntaxNode, onward: &dyn Fn(&SyntaxNode) -> bool) -> bool {
-        let mut node = Some(element);
-        for _ in 0..LITERAL_LEVELS {
-            node = node.and_then(|current| self.files.parent(file, current));
-            if let Some(holder) = node.filter(|current| current.kind == SINGLE) {
-                return onward(holder);
-            }
-        }
-        false
     }
 }
 

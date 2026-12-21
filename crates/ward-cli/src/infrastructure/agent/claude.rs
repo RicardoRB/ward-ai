@@ -428,7 +428,7 @@ mod tests {
 
     fn dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-claude-{label}-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(dir.join(".claude")).unwrap();
         dir
     }
@@ -452,7 +452,7 @@ mod tests {
         assert_eq!((again.status, again.changed.len()), (IntegrationStatus::Removed, 0));
         fs::remove_file(&settings).unwrap();
         assert_eq!(ClaudeCode.integrate(&root, &IntegrationRequest::removal()).unwrap().status, IntegrationStatus::NotFound);
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
@@ -466,7 +466,7 @@ mod tests {
         let unsafe_path = IntegrationRequest::install().for_project("it's");
         assert!(ClaudeCode.integrate(&root, &unsafe_path).unwrap_err().contains("contains a quote or line break"));
         assert_eq!(ClaudeCode.plan(&root, &unsafe_path).unwrap()[0].action, FileAction::Conflict);
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
@@ -489,6 +489,6 @@ mod tests {
         }
         fs::write(&settings, r#"{"hooks":{"Stop":[{"hooks":[{"command":".claude/hooks/ward-edit-write"}]}]}}"#).unwrap();
         assert_eq!(ClaudeCode.integrate(&root, &IntegrationRequest::removal()).unwrap().message, UNOWNED);
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

@@ -131,6 +131,35 @@ impl RegexSyntax {
         }
     }
 
+    /// A quantifier after an atom, with its laziness mark.
+    fn quantifier(&mut self) -> Reason {
+        let c = self.current()?;
+        let brace = if c == '{' {
+            brace_end(&self.pattern, self.index)
+        } else {
+            None
+        };
+        if brace.is_none() && !is_quantifier_char(c) {
+            return None;
+        }
+        if let Some(end) = brace {
+            let body: String = self.pattern[self.index + 1..end - 1].iter().collect();
+            if out_of_order(&body) {
+                return reason(OUT_OF_ORDER_QUANTIFIER);
+            }
+            self.index = end;
+        } else {
+            self.index += 1;
+        }
+        if self.current() == Some('?') {
+            self.index += 1;
+        }
+        None
+    }
+}
+
+/// Escapes and groups.
+impl RegexSyntax {
     fn escape(&mut self) -> Reason {
         if self.index + 1 >= self.pattern.len() {
             return reason(TRAILING_BACKSLASH);
@@ -175,33 +204,10 @@ impl RegexSyntax {
         }
         None
     }
+}
 
-    /// A quantifier after an atom, with its laziness mark.
-    fn quantifier(&mut self) -> Reason {
-        let c = self.current()?;
-        let brace = if c == '{' {
-            brace_end(&self.pattern, self.index)
-        } else {
-            None
-        };
-        if brace.is_none() && !is_quantifier_char(c) {
-            return None;
-        }
-        if let Some(end) = brace {
-            let body: String = self.pattern[self.index + 1..end - 1].iter().collect();
-            if out_of_order(&body) {
-                return reason(OUT_OF_ORDER_QUANTIFIER);
-            }
-            self.index = end;
-        } else {
-            self.index += 1;
-        }
-        if self.current() == Some('?') {
-            self.index += 1;
-        }
-        None
-    }
-
+/// Character classes.
+impl RegexSyntax {
     /// The character class at the cursor: its characters, its ranges and its closing bracket.
     fn character_class(&mut self) -> Reason {
         self.index += 1;

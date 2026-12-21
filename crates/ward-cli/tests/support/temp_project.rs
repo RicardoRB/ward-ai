@@ -12,7 +12,9 @@ impl TempProject {
     pub fn new(prefix: &str, architecture: &str) -> TempProject {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("{prefix}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clear stale temp dir");
+        }
         let project = TempProject(root);
         project.write("ward.toml", "version = 2\n[checks.ward]\nuses = \"ward\"\n");
         project.write("ward-architecture.toml", architecture);
@@ -34,6 +36,8 @@ impl TempProject {
 
 impl Drop for TempProject {
     fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).ok();
+        if let Err(error) = fs::remove_dir_all(&self.0) {
+            eprintln!("temp dir removal failed: {error}");
+        }
     }
 }

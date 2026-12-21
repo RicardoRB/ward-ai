@@ -8,6 +8,7 @@ use super::syntax::{body, has_token, is_assignment, is_keyword, names_in, simple
 use crate::domain::syntax::{parts, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{AccessKind, SyntaxNode, VariableAccess};
+use super::BINARY_PARTS;
 
 const METHODS: [&str; 3] = ["generatorMethod", "getAccessor", "setAccessor"];
 
@@ -17,11 +18,11 @@ impl Accesses {
         let inner = parts(node);
         if inner.len() >= 2 && is_keyword(inner[0]) {
             self.keyword_expression(&inner, found);
-        } else if inner.len() == 3 && is_assignment(inner[1]) {
+        } else if inner.len() == BINARY_PARTS && is_assignment(inner[1]) {
             self.assignment(&inner, found);
         } else if inner.len() == 2 {
             self.unary(node, &inner, found);
-        } else if inner.len() == 3 && matches!(text(inner[1]).as_str(), "." | "?.") {
+        } else if inner.len() == BINARY_PARTS && matches!(text(inner[1]).as_str(), "." | "?.") {
             self.walk(inner[0], found);
         } else {
             self.walk_children(node, found);

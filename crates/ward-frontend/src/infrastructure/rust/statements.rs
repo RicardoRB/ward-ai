@@ -23,6 +23,7 @@ const ITEMS: &[&str] = &[
     "foreign_mod_item",
 ];
 
+// Blocks and control flow.
 impl B<'_, '_> {
     /// `expressionWithBlock`.
     pub(super) fn with_block(&self, n: Node) -> J {
@@ -181,7 +182,10 @@ impl B<'_, '_> {
             out.push(r(self.src, "matchArmExpression", vec![self.with_block(v)]));
         }
     }
+}
 
+// Statements and block-like expressions.
+impl B<'_, '_> {
     /// `blockExpression`.
     pub(super) fn block(&self, n: Node) -> J {
         let open = ch(n)
@@ -304,7 +308,10 @@ impl B<'_, '_> {
         }
         (node.id() != c.id() && self.curly(node) && node.end_byte() < named(c).first()?.end_byte()).then_some(node)
     }
+}
 
+// Macro items, curly items and let statements.
+impl B<'_, '_> {
     /// The statements of the text from `start` to `end`, parsed again on their own at their own offsets.
     fn after_macro(&self, start: usize, end: usize, last: bool) -> Vec<J> {
         const WRAP: &str = "fn f(){";

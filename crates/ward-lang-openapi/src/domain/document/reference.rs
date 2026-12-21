@@ -1,6 +1,15 @@
 //! The text rules of `$ref` values: where they point and how a pointer is followed.
 use super::{DocNode, Kind};
 
+/// The most digits of an array index in a JSON pointer.
+const MAX_INDEX_DIGITS: usize = 9;
+
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
+/// The characters of a percent escape: `%` and two hexadecimal digits.
+const PERCENT_ESCAPE_LENGTH: usize = 3;
+
 const SUPPORTED: [&str; 2] = ["3.0", "3.1"];
 
 /// Why a reference value can never be used, or none when it may be tried.
@@ -80,7 +89,7 @@ fn step<'a>(node: &'a DocNode, token: &str) -> Option<&'a DocNode> {
 fn array_index(token: &str) -> Option<usize> {
     let digits = token.bytes().all(|byte| byte.is_ascii_digit());
     let plain = token == "0" || !token.starts_with('0');
-    if digits && plain && !token.is_empty() && token.len() <= 9 {
+    if digits && plain && !token.is_empty() && token.len() <= MAX_INDEX_DIGITS {
         token.parse().ok()
     } else {
         None
@@ -119,13 +128,13 @@ pub(super) fn decode(text: &str) -> String {
         let hex = |at: usize| {
             bytes
                 .get(at)
-                .and_then(|byte| char::from(*byte).to_digit(16))
+                .and_then(|byte| char::from(*byte).to_digit(HEX_RADIX))
         };
         if bytes[index] == b'%'
             && let (Some(high), Some(low)) = (hex(index + 1), hex(index + 2))
         {
             out.push(u8::try_from(high * 16 + low).unwrap_or(b'?'));
-            index += 3;
+            index += PERCENT_ESCAPE_LENGTH;
         } else {
             out.push(bytes[index]);
             index += 1;

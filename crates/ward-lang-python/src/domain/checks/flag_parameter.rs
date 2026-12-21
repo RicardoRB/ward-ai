@@ -7,6 +7,7 @@
 //! be called in it; a function with a decorator other than `staticmethod` or `classmethod` is
 //! skipped because the decorator may change how it is called.
 
+use crate::domain::syntax::{ASSIGNMENT_PARTS, CONDITIONAL_EXPRESSION_PARTS};
 use super::helpers::{defined_name, of_kinds};
 use super::support::Hit;
 use std::collections::HashMap;
@@ -176,7 +177,7 @@ fn is_read(visit: &Visit) -> bool {
         return true;
     };
     let attribute = holder.kind == "trailer" && holder.children.first().is_some_and(|part| text(part) == ".");
-    let keyword = holder.kind == "argument" && holder.children.len() == 3 && std::ptr::eq(&holder.children[0], *name);
+    let keyword = holder.kind == "argument" && holder.children.len() == ASSIGNMENT_PARTS && std::ptr::eq(&holder.children[0], *name);
     !(attribute || keyword)
 }
 
@@ -203,7 +204,7 @@ fn is_test_position(parent: &SyntaxNode, at: usize) -> bool {
     let parts = parent.children.as_slice();
     match parent.kind.as_str() {
         "if_stmt" => at > 0 && matches!(text(&parts[at - 1]).as_str(), "if" | "elif"),
-        "test" => parts.len() == 5 && at == 2 && text(&parts[1]) == "if",
+        "test" => parts.len() == CONDITIONAL_EXPRESSION_PARTS && at == 2 && text(&parts[1]) == "if",
         _ => false,
     }
 }

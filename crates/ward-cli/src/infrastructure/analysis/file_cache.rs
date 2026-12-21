@@ -140,12 +140,12 @@ mod tests {
         cache.write("k", "{\"a\":1}");
         assert_eq!(cache.read("k").as_deref(), Some("{\"a\":1}"));
         assert!(root.join(".ward/cache/analysis/k.json").is_file());
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     fn scratch(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ward-cache-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("create");
         root
     }
@@ -161,8 +161,8 @@ mod tests {
         let absolute = scratch("absolute-target");
         FileAnalysisCaches::new(Some(absolute.to_string_lossy().into_owned())).open(&root, &file).write("c", "3");
         assert!(absolute.join("analysis/c.json").is_file());
-        fs::remove_dir_all(&root).ok();
-        fs::remove_dir_all(&absolute).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&absolute));
     }
 
     #[test]
@@ -171,8 +171,8 @@ mod tests {
         let settings = CacheSettings { base: repository.clone(), directory: Some("shared".to_owned()), ..CacheSettings::default() };
         FileAnalysisCaches::default().open(&member, &settings).write("k", "v");
         assert!(repository.join("shared/analysis/k.json").is_file() && !member.join(".ward").exists());
-        fs::remove_dir_all(&repository).ok();
-        fs::remove_dir_all(&member).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repository));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&member));
     }
 
     #[test]
@@ -182,7 +182,7 @@ mod tests {
         caches.open(&first, &CacheSettings::default()).write("k", "from the first");
         assert_eq!(caches.open(&second, &CacheSettings::default()).read("k").as_deref(), Some("from the first"));
         for root in [first, second, shared] {
-            fs::remove_dir_all(root).ok();
+            crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
         }
     }
 
@@ -200,7 +200,7 @@ mod tests {
         assert_eq!(cache.read("same").as_deref(), Some(value.as_str()));
         let leftovers = fs::read_dir(root.join(".ward/cache/analysis")).expect("list").filter_map(Result::ok).filter(|entry| entry.file_name().to_string_lossy().contains(TEMPORARY)).count();
         assert_eq!(leftovers, 0);
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
@@ -217,6 +217,6 @@ mod tests {
         cache.finish();
         assert!(cache.contains("old"), "the entry read last stays");
         assert!(!cache.contains("middle") && !cache.contains("new"), "the least recently used entries go until the rest fits");
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

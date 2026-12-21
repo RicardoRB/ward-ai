@@ -4,6 +4,9 @@ use super::super::builder::{B, ch, field};
 use super::super::node::{J, r};
 use tree_sitter::Node;
 
+/// The keyword of a dynamic `import(...)` call.
+const IMPORT: &str = "import";
+
 impl B<'_, '_> {
     /// `importType`: `Import '(' StringLiteral ')' ('.' identifierName)* typeGeneric?`.
     pub(super) fn import_type(&self, n: Node) -> J {
@@ -51,7 +54,7 @@ impl B<'_, '_> {
     }
 
     pub(super) fn import_call_parts(&self, n: Node, out: &mut Vec<J>) {
-        out.push(self.tk("'import'", n.start_byte(), n.start_byte() + 6));
+        out.push(self.tk("'import'", n.start_byte(), n.start_byte() + IMPORT.len()));
         if let Some(args) = field(n, "arguments") {
             out.extend(ch(args).into_iter().map(|c| if c.is_named() { self.t(c) } else { self.lit(c) }));
         }

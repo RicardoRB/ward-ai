@@ -1,4 +1,5 @@
 //! More Java checks that read only the shape of the tree.
+use crate::domain::tree_shapes::BRACKETED_PARTS;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
 use super::support::{Find, FindBoxed, Hit, all_descendants};
@@ -63,7 +64,7 @@ pub fn array_trailing_comma(always_demand: bool) -> FindBoxed {
         let mut hits = Vec::new();
         for initializer in only("arrayInitializer", root) {
             let children = &initializer.children;
-            if children.len() < 3 {
+            if children.len() < BRACKETED_PARTS {
                 continue;
             }
             let close = &children[children.len() - 1];

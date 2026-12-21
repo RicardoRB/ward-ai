@@ -131,46 +131,15 @@ impl BodyLowering {
         true
     }
 
-    fn guarded(&mut self, node: &SyntaxNode) {
-        let bodies = bodies(node);
-        for c in &node.children {
-            let is_body = bodies.iter().any(|b| std::ptr::eq(*b, c));
-            if !is_body && !c.children.is_empty() {
-                self.flow.add(c.clone(), true);
-            }
-        }
-        for body in bodies {
-            self.statement(body);
-        }
-    }
-
-    /// Adds the condition of an `if`, `while` or `do` as a step.
-    fn condition(&mut self, node: &SyntaxNode) {
-        if let Some(found) = child(node, "boolean_expression") {
+    fn add_child(&mut self, node: &SyntaxNode, kind: &str) {
+        if let Some(found) = child(node, kind) {
             self.flow.add(found.clone(), true);
         }
     }
+}
 
-    fn if_statement(&mut self, node: &SyntaxNode) {
-        let then = self.flow.new_block();
-        let otherwise = self.flow.new_block();
-        let after = self.flow.new_block();
-        self.condition(node);
-        self.flow.branch(then, otherwise);
-        let bodies: Vec<&SyntaxNode> = children(node, "embedded_statement").collect();
-        self.flow.move_to(then);
-        if let Some(first) = bodies.first() {
-            self.statement(first);
-        }
-        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        self.flow.move_to(otherwise);
-        if let Some(second) = bodies.get(1) {
-            self.statement(second);
-        }
-        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-    }
-
+/// Lowering loops.
+impl BodyLowering {
     fn while_statement(&mut self, node: &SyntaxNode) {
         let header = self.flow.new_block();
         let body = self.flow.new_block();
@@ -228,12 +197,6 @@ impl BodyLowering {
         self.flow.move_to(after);
     }
 
-    fn add_child(&mut self, node: &SyntaxNode, kind: &str) {
-        if let Some(found) = child(node, kind) {
-            self.flow.add(found.clone(), true);
-        }
-    }
-
     /// Lowers a loop body: `break` leaves to `after`, `continue` to the test.
     fn loop_body(&mut self, node: &SyntaxNode, after: usize, test: usize) {
         self.flow.jumps().push_loop(None, after, test);
@@ -242,6 +205,49 @@ impl BodyLowering {
         }
         self.flow.jumps().pop_frame();
         self.flow.edge(self.flow.current(), test, FlowEdgeKind::Normal);
+    }
+}
+
+/// Lowering branches, guards and handlers.
+impl BodyLowering {
+    fn guarded(&mut self, node: &SyntaxNode) {
+        let bodies = bodies(node);
+        for c in &node.children {
+            let is_body = bodies.iter().any(|b| std::ptr::eq(*b, c));
+            if !is_body && !c.children.is_empty() {
+                self.flow.add(c.clone(), true);
+            }
+        }
+        for body in bodies {
+            self.statement(body);
+        }
+    }
+
+    /// Adds the condition of an `if`, `while` or `do` as a step.
+    fn condition(&mut self, node: &SyntaxNode) {
+        if let Some(found) = child(node, "boolean_expression") {
+            self.flow.add(found.clone(), true);
+        }
+    }
+
+    fn if_statement(&mut self, node: &SyntaxNode) {
+        let then = self.flow.new_block();
+        let otherwise = self.flow.new_block();
+        let after = self.flow.new_block();
+        self.condition(node);
+        self.flow.branch(then, otherwise);
+        let bodies: Vec<&SyntaxNode> = children(node, "embedded_statement").collect();
+        self.flow.move_to(then);
+        if let Some(first) = bodies.first() {
+            self.statement(first);
+        }
+        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        self.flow.move_to(otherwise);
+        if let Some(second) = bodies.get(1) {
+            self.statement(second);
+        }
+        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        self.flow.move_to(after);
     }
 
     fn switch_statement(&mut self, node: &SyntaxNode) {

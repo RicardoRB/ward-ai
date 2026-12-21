@@ -18,6 +18,12 @@ use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The children of a conditional expression: the test, `?`, the value when true, `:` and the value when false.
+const CONDITIONAL_PARTS: usize = 3;
+
+/// The fewest children of a call: the callee, `(` and `)`.
+const CALL_MIN_PARTS: usize = 3;
+
 const VISIBLE: [&str; 3] = ["public", "protected", "internal"];
 const NOT_CALLED_BY_NAME: [&str; 3] = ["override", "abstract", "extern"];
 const TEST_ATTRIBUTES: [&str; 9] = [
@@ -204,7 +210,7 @@ fn is_negation(node: &SyntaxNode) -> bool {
 }
 
 fn is_conditional_test(parent: &SyntaxNode, current: &SyntaxNode) -> bool {
-    parent.children.len() >= 3 && parent.children[1].kind == "'?'" && std::ptr::eq(&parent.children[0], current)
+    parent.children.len() >= CONDITIONAL_PARTS && parent.children[1].kind == "'?'" && std::ptr::eq(&parent.children[0], current)
 }
 
 fn collect_calls(node: &SyntaxNode, found: &mut Vec<LiteralArgument>) {
@@ -232,7 +238,7 @@ fn collect_calls(node: &SyntaxNode, found: &mut Vec<LiteralArgument>) {
 
 /// The name a call invokes: `M(..)`, `this.M(..)`, `x.M(..)` or `M<T>(..)`.
 fn called_name(node: &SyntaxNode) -> Option<String> {
-    if node.kind != "primary_expression" || node.children.len() < 3 || node.children[1].kind != "'('" {
+    if node.kind != "primary_expression" || node.children.len() < CALL_MIN_PARTS || node.children[1].kind != "'('" {
         return None;
     }
     let callee = &node.children[0];

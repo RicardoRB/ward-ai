@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static LOCK_LINE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^([^:=\s]+):([^:=\s]+):([^=\s]+)(?:=(.*))?$"));
+/// The capture group of `LOCK_LINE` that holds the configurations after the `=`.
+const CONFIGURATIONS_GROUP: usize = 4;
 const LOCKFILE: &str = "gradle.lockfile";
 const LEGACY: &str = "gradle/dependency-locks";
 
@@ -63,7 +65,7 @@ fn entry(project: &str, locked: &mut BTreeMap<String, BTreeSet<String>>, line: &
     let configurations = locked.entry(format!("{}:{}:{}", &found[1], &found[2], &found[3])).or_default();
     if !configuration.is_empty() {
         configurations.insert(configuration.to_owned());
-    } else if let Some(list) = found.get(4) {
+    } else if let Some(list) = found.get(CONFIGURATIONS_GROUP) {
         configurations.extend(list.as_str().split(',').map(str::to_owned));
     }
     Ok(())

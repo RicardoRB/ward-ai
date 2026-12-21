@@ -5,6 +5,15 @@ use crate::domain::document::{DocNode, parse_doc_node};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+/// What separates the scheme of a URL from its host.
+const SCHEME_SEPARATOR: &str = "://";
+
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
+/// The characters of a percent escape: `%` and two hexadecimal digits.
+const PERCENT_ESCAPE_LENGTH: usize = 3;
+
 const DIRECTORY: &str = "/openapi/schemas/";
 
 /// The bundled files in the order they are read: the name and the text.
@@ -139,8 +148,11 @@ fn absolute(file: &str, id: &str) -> String {
 fn join(base: &str, relative: &str) -> String {
     let base = base.split('#').next().unwrap_or(base);
     let authority_end = base
-        .find("://")
-        .map_or(0, |scheme| base[scheme + 3..].find('/').map_or(base.len(), |at| scheme + 3 + at));
+        .find(SCHEME_SEPARATOR)
+        .map_or(0, |scheme| {
+            let host = scheme + SCHEME_SEPARATOR.len();
+            base[host..].find('/').map_or(base.len(), |at| host + at)
+        });
     if relative.starts_with('/') {
         return format!("{}{relative}", &base[..authority_end]);
     }
@@ -170,13 +182,13 @@ fn decode(text: &str) -> String {
     let mut at = 0;
     while at < bytes.len() {
         let hex = bytes
-            .get(at + 1..at + 3)
+            .get(at + 1..at + PERCENT_ESCAPE_LENGTH)
             .and_then(|pair| std::str::from_utf8(pair).ok())
-            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
+            .and_then(|pair| u8::from_str_radix(pair, HEX_RADIX).ok());
         match (bytes[at], hex) {
             (b'%', Some(value)) => {
                 out.push(value);
-                at += 3;
+                at += PERCENT_ESCAPE_LENGTH;
             }
             (b'+', _) => {
                 out.push(b' ');

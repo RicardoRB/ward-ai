@@ -5,6 +5,8 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 
 const DEPENDENCIES: &str = "dependencies";
+/// The version of `project.assets.json` that Ward reads.
+const ASSETS_FORMAT_VERSION: i64 = 3;
 
 #[derive(Debug, Clone)]
 pub struct Entry {
@@ -76,7 +78,7 @@ fn lock_target(target: &Map<String, Value>) -> Vec<Entry> {
 
 pub fn assets(content: &str) -> Result<Vec<Entry>, String> {
     let root = root(content)?;
-    version(&root, &[3])?;
+    version(&root, &[ASSETS_FORMAT_VERSION])?;
     let groups = map(root.get("projectFileDependencyGroups"));
     let mut entries = Vec::new();
     for (framework, target) in &map(root.get("targets")) {

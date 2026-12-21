@@ -11,6 +11,13 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 
+/// The capture group of the key in `x = f(k)`.
+const ARGUMENT_GROUP: usize = 3;
+
+/// The capture groups of the result and of the list in the negated form of the test.
+const NEGATED_RESULT_GROUP: usize = 3;
+const NEGATED_LIST_GROUP: usize = 4;
+
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 const NULL_CHECKED: &str = "<null-checked>";
 const LENGTH_CHECKED: &str = "<length-checked>";
@@ -46,13 +53,13 @@ impl NullChecks {
         if let Some(call) = CALL_ASSIGN.whole_captures(written) {
             self.lookups.insert(
                 call.text(1).to_owned(),
-                (call.text(2).to_owned(), call.text(3).to_owned()),
+                (call.text(2).to_owned(), call.text(ARGUMENT_GROUP).to_owned()),
             );
         }
         if let Some(any) = CALL_ASSIGN_ANY.whole_captures(written) {
             self.calls.insert(
                 any.text(1).to_owned(),
-                (any.text(2).to_owned(), any.text(3).to_owned()),
+                (any.text(2).to_owned(), any.text(ARGUMENT_GROUP).to_owned()),
             );
         }
     }
@@ -85,7 +92,7 @@ impl NullChecks {
             };
             let negated = test.get(1).is_none();
             let (result, list) = if negated {
-                (test.text(3), test.text(4))
+                (test.text(NEGATED_RESULT_GROUP), test.text(NEGATED_LIST_GROUP))
             } else {
                 (test.text(1), test.text(2))
             };

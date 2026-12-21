@@ -125,14 +125,6 @@ impl TokenCursor {
         Self { tokens, position: 0, failed: false }
     }
 
-    pub fn peek(&self, ahead: usize) -> &str {
-        self.tokens.get(self.position + ahead).map_or("", String::as_str)
-    }
-
-    pub fn at(&self, token: &str) -> bool {
-        self.peek(0) == token
-    }
-
     pub fn accept(&mut self, token: &str) -> bool {
         let found = self.at(token);
         if found {
@@ -165,6 +157,17 @@ impl TokenCursor {
 
     pub const fn has_failed(&self) -> bool {
         self.failed
+    }
+}
+
+/// Looking ahead.
+impl TokenCursor {
+    pub fn peek(&self, ahead: usize) -> &str {
+        self.tokens.get(self.position + ahead).map_or("", String::as_str)
+    }
+
+    pub fn at(&self, token: &str) -> bool {
+        self.peek(0) == token
     }
 
     pub fn is_finished(&self) -> bool {

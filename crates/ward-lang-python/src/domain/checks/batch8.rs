@@ -1,4 +1,5 @@
 //! Raises, empty abstract methods, jumps in `finally`, annotations and boolean ternaries.
+use crate::domain::syntax::BINARY_PARTS;
 use super::helpers::of_kinds;
 use super::shapes::top_level_arguments;
 use super::support::{Hit, Pattern, java_pattern};
@@ -176,7 +177,7 @@ pub fn string_annotation(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 static TRUTHY: Pattern = Pattern::new(|| java_pattern("[1-9][0-9]*|True|'[^']+'|\"[^\"]+\""));
 
 fn is_boolean(node: &SyntaxNode, kind: &str) -> bool {
-    node.kind == kind && node.children.len() == 3
+    node.kind == kind && node.children.len() == BINARY_PARTS
 }
 
 fn ternary_shaped(value: &SyntaxNode) -> bool {

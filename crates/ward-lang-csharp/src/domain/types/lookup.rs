@@ -151,6 +151,43 @@ impl Index {
         None
     }
 
+    /// The namespaces a file looks names up in: those it is inside, their parents and the usings.
+    pub fn scope(&self, levels: &[super::model::Level]) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for level in levels {
+            let mut namespace = level.namespace.as_str();
+            while !namespace.is_empty() {
+                found.push(namespace.to_owned());
+                namespace = namespace.rsplit_once('.').map_or("", |(parent, _)| parent);
+            }
+            found.extend(level.usings.iter().filter_map(|using| match using {
+                Using::Namespace(ns) => Some(ns.clone()),
+                _ => None,
+            }));
+        }
+        found.extend(self.global_usings().iter().filter_map(|using| if let Using::Namespace(ns) = using { Some(ns.clone()) } else { None }));
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    fn chain_settled(&self, chain: &[Typed]) -> bool {
+        chain.iter().all(|entry| entry.decl.as_deref().is_some_and(|k| self.settled_decl(k)))
+    }
+
+    /// Whether no conversion to or from the type is hidden: it is the project's with no
+    /// conversion operator, or a type of the table that is not marked open.
+    fn settled_decl(&self, decl_key: &str) -> bool {
+        self.types.get(decl_key).is_some_and(|decl| match decl.library {
+            Library::Project => !decl.has_unresolved_base() && decl.parts.iter().all(|part| !part.converts),
+            Library::Complete => true,
+            Library::Partial => !decl.mods.contains("open"),
+        })
+    }
+}
+
+/// Looking methods up in a type chain.
+impl Index {
     /// The methods called `name` in `chain`, nearest first, with those another one hides left out.
     /// A class or struct receiver is decided by its own members and its base classes' (an
     /// interface member it implements is not a competing overload); the interfaces are looked at
@@ -247,27 +284,10 @@ impl Index {
         }
         Some(found)
     }
+}
 
-    /// The namespaces a file looks names up in: those it is inside, their parents and the usings.
-    pub fn scope(&self, levels: &[super::model::Level]) -> Vec<String> {
-        let mut found: Vec<String> = Vec::new();
-        for level in levels {
-            let mut namespace = level.namespace.as_str();
-            while !namespace.is_empty() {
-                found.push(namespace.to_owned());
-                namespace = namespace.rsplit_once('.').map_or("", |(parent, _)| parent);
-            }
-            found.extend(level.usings.iter().filter_map(|using| match using {
-                Using::Namespace(ns) => Some(ns.clone()),
-                _ => None,
-            }));
-        }
-        found.extend(self.global_usings().iter().filter_map(|using| if let Using::Namespace(ns) = using { Some(ns.clone()) } else { None }));
-        found.sort();
-        found.dedup();
-        found
-    }
-
+/// Choosing an overload and converting arguments to parameters.
+impl Index {
     /// The call a name with these arguments is, among `cands`, when exactly one can be.
     pub fn pick(&self, cands: &[Cand<'_>], args: &[Arg], extension: Option<&Typed>) -> Pick {
         let in_library = cands.iter().filter(|c| c.decl.library != Library::Project).count();
@@ -447,20 +467,6 @@ impl Index {
             Some(_) => None,
             None => self.chain_settled(&chain).then_some(false),
         }
-    }
-
-    fn chain_settled(&self, chain: &[Typed]) -> bool {
-        chain.iter().all(|entry| entry.decl.as_deref().is_some_and(|k| self.settled_decl(k)))
-    }
-
-    /// Whether no conversion to or from the type is hidden: it is the project's with no
-    /// conversion operator, or a type of the table that is not marked open.
-    fn settled_decl(&self, decl_key: &str) -> bool {
-        self.types.get(decl_key).is_some_and(|decl| match decl.library {
-            Library::Project => !decl.has_unresolved_base() && decl.parts.iter().all(|part| !part.converts),
-            Library::Complete => true,
-            Library::Partial => !decl.mods.contains("open"),
-        })
     }
 }
 

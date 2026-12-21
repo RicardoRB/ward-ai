@@ -238,7 +238,7 @@ mod tests {
 
     fn dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-artifacts-{label}-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -266,7 +266,7 @@ mod tests {
         assert_eq!(remove(&file, "m", "gone").unwrap().status, IntegrationStatus::NotFound);
         delete_empty(file.parent()).unwrap();
         assert!(!root.join("a").exists());
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
@@ -285,6 +285,6 @@ mod tests {
         fs::write(root.join("new"), "x").unwrap();
         snapshot.rollback();
         assert!(root.join("ward-pre-guard").exists() && !root.join("new").exists());
-        fs::remove_dir_all(&root).ok();
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

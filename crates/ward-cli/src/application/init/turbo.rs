@@ -5,6 +5,8 @@ use super::node::{self, BUN_TEST, JEST, NG_TEST, VITEST};
 use crate::domain::init::{GateOption, MemberScripts, Preset, ToolchainSetup, WorkspaceMember};
 use crate::domain::project::{BuildTool, Project};
 
+/// 0.12.x lists exactly this many scripts of a member in the reverse of Ward's order.
+const LEGACY_REVERSED_SCRIPT_COUNT: usize = 3;
 const TEST_GATES: [&str; 4] = [VITEST, JEST, BUN_TEST, NG_TEST];
 
 /// A member with the gates it runs and the scripts that run them.
@@ -49,7 +51,7 @@ pub fn members(setup: &dyn ToolchainSetup, root: &Project, preset: Option<Preset
             let prefix = node::runner(workspace.project.build_tool).len();
             let mut scripts: Vec<(String, String)> = gates.iter().filter_map(|gate| Some((task(&gate.id)?.to_owned(), script_line(gate.command.get(prefix..).unwrap_or_default())))).collect();
             // 0.12.x lists three scripts in its map's order.
-            if scripts.len() == 3 {
+            if scripts.len() == LEGACY_REVERSED_SCRIPT_COUNT {
                 scripts.reverse();
             }
             Member { workspace, gates, scripts }

@@ -13,6 +13,10 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The capture groups of the two names in `|x| *x` and in `|x| x.clone()`.
+const DEREF_CLOSURE_GROUPS: (usize, usize) = (3, 4);
+const CLONE_CLOSURE_GROUPS: (usize, usize) = (5, 6);
+
 /// The impl or trait around a node, its function, and the typed locals of that function.
 #[derive(Clone, Default)]
 struct Context {
@@ -178,11 +182,11 @@ const WITH_IS_EMPTY: [&str; 7] = [
 ];
 
 fn same_item(call: &Captures) -> bool {
-    let pair = |a: usize, b: usize| match (call.get(a), call.get(b)) {
+    let pair = |(a, b): (usize, usize)| match (call.get(a), call.get(b)) {
         (Some(x), Some(y)) => Some(x.as_str() == y.as_str()),
         _ => None,
     };
-    pair(3, 4).or_else(|| pair(5, 6)).unwrap_or(true)
+    pair(DEREF_CLOSURE_GROUPS).or_else(|| pair(CLONE_CLOSURE_GROUPS)).unwrap_or(true)
 }
 
 fn typed(message: String, target: impl Target + 'static) -> Box<dyn RuleCheck> {
@@ -288,6 +292,10 @@ static ITER_KV_MAP: LazyLock<StdBuiltin> = LazyLock::new(|| {
         r"^([A-Za-z_]\w*)((?:\.\w+)*)(?:\.clone\(\))?\.(?:iter|into_iter|iter_mut)\(\)\.map\(\|\((?:_,([A-Za-z]\w*)|([A-Za-z]\w*),_)\)\|([A-Za-z]\w*)\)$",
     )
 });
+/// Capture groups of `ITER_KV_MAP`: the name kept by `|(_, v)|`, by `|(k, _)|`, and the name returned.
+const VALUE_BINDING_GROUP: usize = 3;
+const KEY_BINDING_GROUP: usize = 4;
+const RESULT_GROUP: usize = 5;
 const KEYED: [&str; 3] = ["HashMap", "BTreeMap", "IndexMap"];
 
 /// Reports `map.iter().map(|(_, v)| v)` and `map.iter().map(|(k, _)| k)` where the receiver is a
@@ -302,8 +310,8 @@ impl IterKvMapCheck {
             ReceiverTarget {
                 patterns: vec![&ITER_KV_MAP],
                 accepts: |receiver, call| {
-                    let bound = call.get(3).or_else(|| call.get(4)).map(|m| m.as_str());
-                    bound == Some(&call[5]) && KEYED.contains(&receiver.ty.as_str())
+                    let bound = call.get(VALUE_BINDING_GROUP).or_else(|| call.get(KEY_BINDING_GROUP)).map(|m| m.as_str());
+                    bound == Some(&call[RESULT_GROUP]) && KEYED.contains(&receiver.ty.as_str())
                 },
             },
         )

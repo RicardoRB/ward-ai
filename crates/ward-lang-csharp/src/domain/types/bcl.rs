@@ -10,6 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::types::{ParameterModifier, TypeKind};
 
+/// The first `netcoreapp` version that has the library facts.
+const MIN_NETCOREAPP_MAJOR: u32 = 3;
+
 const TABLE: &str = include_str!("../../../resources/types/bcl.txt");
 
 /// The .NET versions a project targets: the lowest and the highest major version, none when a
@@ -63,7 +66,7 @@ fn major(moniker: &str) -> Option<u32> {
         return (version == "2.0" || version.starts_with("1.")).then_some(0);
     }
     if let Some(version) = moniker.strip_prefix("netcoreapp") {
-        return version.split(['.', '-']).next()?.parse().ok().filter(|major| *major >= 3);
+        return version.split(['.', '-']).next()?.parse().ok().filter(|major| *major >= MIN_NETCOREAPP_MAJOR);
     }
     let version = moniker.strip_prefix("net")?;
     if digits(version) {

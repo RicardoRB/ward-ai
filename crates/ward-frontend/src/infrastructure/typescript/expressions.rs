@@ -180,6 +180,7 @@ fn single(src: &Src, children: Vec<J>) -> J {
     r(src, "singleExpression", children)
 }
 
+// Expressions, sequences and precedence climbing.
 impl B<'_, '_> {
     /// A full `singleExpression`.
     pub(super) fn expr(&self, n: Node) -> J {
@@ -319,6 +320,21 @@ impl B<'_, '_> {
         }
     }
 
+    /// The `eos` that ends a statement nested in an expression: it takes a `;` right after it.
+    fn expression_eos(&self, n: Node) -> J {
+        let i = self.leaves.partition_point(|&(s, _)| s < n.end_byte());
+        match self.leaves.get(i) {
+            Some(&(s, e)) if &self.src.text[s..e] == ";" => {
+                self.consumed.borrow_mut().insert(s);
+                r(self.src, "eos", vec![self.tk("';'", s, e)])
+            }
+            _ => self.eos_at(n.end_byte()),
+        }
+    }
+}
+
+// Operand forms.
+impl B<'_, '_> {
     fn flat_ternary(&self, n: Node, out: &mut VecDeque<Item>) {
         self.flat_operand(field(n, "condition"), out);
         let mut tokens = Vec::new();
@@ -424,7 +440,10 @@ impl B<'_, '_> {
             self.flat(n, out);
         }
     }
+}
 
+// Binary operators, assignment and member access.
+impl B<'_, '_> {
     fn flat_binary(&self, n: Node, out: &mut VecDeque<Item>) {
         let operator = field(n, "operator");
         self.flat_operand(field(n, "left"), out);
@@ -641,7 +660,10 @@ impl B<'_, '_> {
             && field(call, "optional_chain").is_none()
             && arguments.is_some_and(|a| a.kind() == "arguments")
     }
+}
 
+// Calls, arguments and atoms.
+impl B<'_, '_> {
     /// The `await` and its parenthesized operand; the member and call suffixes that follow bind
     /// tighter than the `await`, as in `await (a ? b : c).first()`.
     fn flat_await_call(&self, function: Node, arguments: Option<Node>, out: &mut VecDeque<Item>) {
@@ -834,7 +856,10 @@ impl B<'_, '_> {
             ],
         )
     }
+}
 
+// Literals, templates and yield.
+impl B<'_, '_> {
     /// `literal`.
     pub(super) fn literal(&self, n: Node) -> J {
         let inner = match n.kind() {
@@ -971,17 +996,5 @@ impl B<'_, '_> {
             vec![self.tk(kind, parts[0].start_byte(), parts[1].end_byte())]
         };
         (keyword, 2)
-    }
-
-    /// The `eos` that ends a statement nested in an expression: it takes a `;` right after it.
-    fn expression_eos(&self, n: Node) -> J {
-        let i = self.leaves.partition_point(|&(s, _)| s < n.end_byte());
-        match self.leaves.get(i) {
-            Some(&(s, e)) if &self.src.text[s..e] == ";" => {
-                self.consumed.borrow_mut().insert(s);
-                r(self.src, "eos", vec![self.tk("';'", s, e)])
-            }
-            _ => self.eos_at(n.end_byte()),
-        }
     }
 }

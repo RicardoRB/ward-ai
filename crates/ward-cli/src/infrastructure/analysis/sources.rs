@@ -148,11 +148,14 @@ fn add_component(path: &Path, relative: &str, languages: &[AnalysisLanguage], ig
     }
 }
 
+/// The folders of `src/<set>/resources`: `src`, the source set, `resources`.
+const RESOURCE_PATH_FOLDERS: usize = 3;
+
 /// Java or Kotlin under `src/<set>/resources` is data for the build, not a source file.
 fn jvm_resource(language: AnalysisLanguage, relative: &str) -> bool {
     let folders: Vec<&str> = relative.split('/').collect();
     matches!(language, AnalysisLanguage::Java | AnalysisLanguage::Kotlin)
-        && folders.windows(3).any(|window| window[0] == "src" && window[2] == "resources")
+        && folders.windows(RESOURCE_PATH_FOLDERS).any(|window| window[0] == "src" && window[2] == "resources")
 }
 
 /// The manifest, and the XML files of the resource folders whose rules read them.

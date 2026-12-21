@@ -38,6 +38,7 @@ fn unsupported(node: &SyntaxNode) -> String {
     format!("unsupported statement {}", node.kind)
 }
 
+/// Entry points and blocks.
 impl BodyLowering {
     pub(super) fn new(accesses: Rc<Accesses>, sites: Rc<dyn FlowSites>, guards: Guards) -> Self {
         let flow = ControlFlowBuilder::with(
@@ -145,7 +146,10 @@ impl BodyLowering {
             _ => Ok(false),
         }
     }
+}
 
+/// Specific statements and the facts they record.
+impl BodyLowering {
     fn jump(&mut self, node: &SyntaxNode, keyword: &str, inner: &[&SyntaxNode]) -> bool {
         match keyword {
             "return" => self.return_statement(node, inner),

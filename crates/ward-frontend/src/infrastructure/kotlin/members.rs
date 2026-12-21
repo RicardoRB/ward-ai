@@ -10,6 +10,7 @@ const RECEIVER_SEGMENTS: [usize; 6] = [6, 5, 4, 3, 2, 1];
 /// What may follow an accessor that has no parameters or body.
 const ACCESSOR_END: &[T] = &[T::Nl, T::Semicolon, T::Rcurl, T::Eof];
 
+// Functions and their parameters.
 impl P {
     /// `(NL* receiver NL* DOT)? rest`: the receiver is read with fewer and fewer type segments
     /// until the rest parses, since `fun a.b.c()` keeps the longest receiver that still leaves a
@@ -134,7 +135,10 @@ impl P {
             p.then(c, Self::expression)
         })
     }
+}
 
+// Properties, accessors and variables.
+impl P {
     /// `propertyDeclaration`.
     pub(super) fn property_declaration(&mut self) -> Option<J> {
         self.rule("propertyDeclaration", |p, c| {

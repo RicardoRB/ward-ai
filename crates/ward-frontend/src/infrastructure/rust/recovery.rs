@@ -10,6 +10,11 @@ use super::lexer::{Lexeme, lex};
 use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
+/// The qualifier of an extern block item that the parser does not know.
+const SAFE: &str = "safe";
+/// What a `safe` qualifier is read as: blanks of its length.
+const BLANKED_SAFE: &str = "    ";
+
 /// The most rounds of rewrites of one file.
 const MAX_ROUNDS: usize = 16;
 
@@ -236,15 +241,15 @@ pub(super) fn attribute_tree(text: &str, range: &Range<usize>) -> Option<Tree> {
 fn blank_safe(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(at) = rest.find("safe") {
+    while let Some(at) = rest.find(SAFE) {
         let before = rest[..at].chars().next_back();
-        let after = rest[at + 4..].trim_start();
+        let after = rest[at + SAFE.len()..].trim_start();
         let word = before.is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
-            && rest[at + 4..].starts_with(char::is_whitespace)
+            && rest[at + SAFE.len()..].starts_with(char::is_whitespace)
             && (after.starts_with("fn ") || after.starts_with("static "));
         out.push_str(&rest[..at]);
-        out.push_str(if word { "    " } else { "safe" });
-        rest = &rest[at + 4..];
+        out.push_str(if word { BLANKED_SAFE } else { SAFE });
+        rest = &rest[at + SAFE.len()..];
     }
     out.push_str(rest);
     out

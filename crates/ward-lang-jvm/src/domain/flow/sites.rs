@@ -56,6 +56,7 @@ pub(super) struct JavaSites {
     pub(super) state: RefCell<State>,
 }
 
+/// Declarations of fields and created objects.
 impl JavaSites {
     pub(super) fn new(types: TypeNames, accesses: Rc<Accesses>, fields: &[Field]) -> Self {
         let sites = Self {
@@ -93,17 +94,6 @@ impl JavaSites {
         }
     }
 
-    pub(super) fn json_response(&self, json: bool) {
-        self.state.borrow_mut().json = json;
-    }
-
-    /// Records the names the parameters and the body declare, which hide fields of the same name.
-    pub(super) fn shadowed_by(&self, roots: &[Option<&SyntaxNode>]) {
-        for root in roots.iter().flatten() {
-            self.collect_declared(root);
-        }
-    }
-
     fn collect_declared(&self, node: &SyntaxNode) {
         if node.kind == "variableDeclaratorId" {
             self.state
@@ -127,11 +117,46 @@ impl JavaSites {
             .for_each(|child| self.collect_identifiers(child));
     }
 
+    fn declare_created(&self, name: &str, initializer: Option<&SyntaxNode>) {
+        let created = initializer
+            .and_then(|i| self.created_by(i))
+            .unwrap_or_default();
+        self.state
+            .borrow_mut()
+            .created
+            .insert(name.to_owned(), created);
+    }
+
+    fn assign_created(&self, name: &str, value: &SyntaxNode) {
+        let now = self.created_by(value).unwrap_or_default();
+        let mut state = self.state.borrow_mut();
+        let merged = match state.created.get(name) {
+            Some(old) if *old != now => String::new(),
+            Some(old) => old.clone(),
+            None => now,
+        };
+        state.created.insert(name.to_owned(), merged);
+    }
+
+    /// Records the names the parameters and the body declare, which hide fields of the same name.
+    pub(super) fn shadowed_by(&self, roots: &[Option<&SyntaxNode>]) {
+        for root in roots.iter().flatten() {
+            self.collect_declared(root);
+        }
+    }
+
     fn is_bare_field(&self, node: &SyntaxNode) -> bool {
         let written = text(node);
         IDENTIFIER.is_whole_match(&written)
             && self.field_names.contains(&written)
             && !self.state.borrow().shadowed.contains(&written)
+    }
+}
+
+/// Facts about fields and created objects.
+impl JavaSites {
+    pub(super) fn json_response(&self, json: bool) {
+        self.state.borrow_mut().json = json;
     }
 
     fn field_site(
@@ -199,27 +224,6 @@ impl JavaSites {
             .map(|name| vec![format!("{CREATED_AS}{name}")])
             .unwrap_or_default()
     }
-
-    fn assign_created(&self, name: &str, value: &SyntaxNode) {
-        let now = self.created_by(value).unwrap_or_default();
-        let mut state = self.state.borrow_mut();
-        let merged = match state.created.get(name) {
-            Some(old) if *old != now => String::new(),
-            Some(old) => old.clone(),
-            None => now,
-        };
-        state.created.insert(name.to_owned(), merged);
-    }
-
-    fn declare_created(&self, name: &str, initializer: Option<&SyntaxNode>) {
-        let created = initializer
-            .and_then(|i| self.created_by(i))
-            .unwrap_or_default();
-        self.state
-            .borrow_mut()
-            .created
-            .insert(name.to_owned(), created);
-    }
 }
 
 impl FlowSites for JavaSites {
@@ -230,6 +234,7 @@ impl FlowSites for JavaSites {
     }
 }
 
+/// Walking expressions for sites.
 impl JavaSites {
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if self.accesses.is_skipped(node) || OPAQUE.contains(&node.kind.as_str()) {
@@ -275,6 +280,64 @@ impl JavaSites {
         self.member(node, inner[0], inner[2], found);
     }
 
+    fn local_variable(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        self.children(node, found);
+        let inner = parts(node);
+        let ty = first_of(&inner, "typeType");
+        let Some(variables) = first_of(&inner, "variableDeclarators") else {
+            return;
+        };
+        for declarator in all_of(&parts(variables), "variableDeclarator") {
+            let declarator_parts = parts(declarator);
+            let initializer = first_of(&declarator_parts, "variableInitializer");
+            if let Some(id) = first_of(&declarator_parts, "variableDeclaratorId") {
+                let name = identifier_of(Some(id)).map(text).unwrap_or_default();
+                if let Some(ty) = ty {
+                    self.state
+                        .borrow_mut()
+                        .declared
+                        .insert(name.clone(), text(ty));
+                }
+                self.declare_created(&name, initializer);
+            }
+            if let Some(initializer) = initializer {
+                found.extend(literal_site(initializer, "value"));
+            }
+        }
+    }
+
+    fn assignment(&self, node: &SyntaxNode, inner: &[&SyntaxNode], found: &mut Vec<FlowSite>) {
+        let field = self.is_bare_field(inner[0]);
+        if field {
+            self.walk(inner[2], found);
+        } else {
+            self.children(node, found);
+        }
+        found.extend(literal_site(inner[2], "value"));
+        self.assign_created(&text(inner[0]), inner[2]);
+        if field {
+            found.push(Self::field_site(
+                FlowSiteKind::MemberWrite,
+                inner[0],
+                vec![inner[2].span],
+                node.span,
+            ));
+        } else {
+            found.extend(store_site(inner[0], inner[2], node.span));
+        }
+    }
+
+    fn creation(&self, node: &SyntaxNode, creator: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        self.children(creator, found);
+        creation_arguments(creator)
+            .iter()
+            .for_each(|argument| found.extend(literal_site(argument, "argument")));
+        found.extend(creation_site(&self.types, node, creator));
+    }
+}
+
+/// Member accesses and calls.
+impl JavaSites {
     fn member(
         &self,
         node: &SyntaxNode,
@@ -322,27 +385,6 @@ impl JavaSites {
             ));
         }
         found
-    }
-
-    fn assignment(&self, node: &SyntaxNode, inner: &[&SyntaxNode], found: &mut Vec<FlowSite>) {
-        let field = self.is_bare_field(inner[0]);
-        if field {
-            self.walk(inner[2], found);
-        } else {
-            self.children(node, found);
-        }
-        found.extend(literal_site(inner[2], "value"));
-        self.assign_created(&text(inner[0]), inner[2]);
-        if field {
-            found.push(Self::field_site(
-                FlowSiteKind::MemberWrite,
-                inner[0],
-                vec![inner[2].span],
-                node.span,
-            ));
-        } else {
-            found.extend(store_site(inner[0], inner[2], node.span));
-        }
     }
 
     fn call(
@@ -450,39 +492,5 @@ impl JavaSites {
             found.push(synthetic(DECODED_URI, qualifier, Vec::new(), call.span));
         }
         found
-    }
-
-    fn creation(&self, node: &SyntaxNode, creator: &SyntaxNode, found: &mut Vec<FlowSite>) {
-        self.children(creator, found);
-        creation_arguments(creator)
-            .iter()
-            .for_each(|argument| found.extend(literal_site(argument, "argument")));
-        found.extend(creation_site(&self.types, node, creator));
-    }
-
-    fn local_variable(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
-        self.children(node, found);
-        let inner = parts(node);
-        let ty = first_of(&inner, "typeType");
-        let Some(variables) = first_of(&inner, "variableDeclarators") else {
-            return;
-        };
-        for declarator in all_of(&parts(variables), "variableDeclarator") {
-            let declarator_parts = parts(declarator);
-            let initializer = first_of(&declarator_parts, "variableInitializer");
-            if let Some(id) = first_of(&declarator_parts, "variableDeclaratorId") {
-                let name = identifier_of(Some(id)).map(text).unwrap_or_default();
-                if let Some(ty) = ty {
-                    self.state
-                        .borrow_mut()
-                        .declared
-                        .insert(name.clone(), text(ty));
-                }
-                self.declare_created(&name, initializer);
-            }
-            if let Some(initializer) = initializer {
-                found.extend(literal_site(initializer, "value"));
-            }
-        }
     }
 }

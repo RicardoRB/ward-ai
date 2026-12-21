@@ -4,6 +4,9 @@ use crate::domain::regex::{JavaRegex, RegexError};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::error::InvalidArgument;
 
+/// The characters of a `**` wildcard.
+const DOUBLE_STAR_LEN: usize = 2;
+
 /// How a glob token reads as a regular expression.
 fn translate(token: char, depth: i32) -> String {
     match token {
@@ -126,7 +129,7 @@ fn compile(glob: &str, names: &mut Option<Vec<String>>) -> Result<JavaRegex, Inv
             let double = chars.get(at + 1) == Some(&'*');
             at += 1 + usize::from(double);
             // `**/` at the start of a segment also matches no directory: `a/**/b` selects `a/b`.
-            let zero_dirs = double && chars.get(at) == Some(&'/') && (at == 2 || chars[at - 3] == '/');
+            let zero_dirs = double && chars.get(at) == Some(&'/') && (at == DOUBLE_STAR_LEN || chars[at - DOUBLE_STAR_LEN - 1] == '/');
             at += usize::from(zero_dirs);
             regex.push_str(if zero_dirs { "(?:.*/)?" } else if double { ".*" } else { "[^/]*" });
             continue;

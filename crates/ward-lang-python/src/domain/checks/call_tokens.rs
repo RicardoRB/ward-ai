@@ -4,6 +4,13 @@ use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
+/// The tokens of the attribute call `.name(`: the dot, the name and the parenthesis.
+const ATTRIBUTE_CALL_TOKENS: usize = 3;
+/// The tokens of a call to `subprocess.run(`: the module, a dot, the function and the parenthesis.
+const SUBPROCESS_RUN_TOKENS: usize = 4;
+/// The tokens of a bare `super()` call.
+const SUPER_CALL: [&str; 3] = ["super", "(", ")"];
+
 const DUNDERS: [&str; 45] = [
     "abs", "add", "and", "bool", "contains", "delitem", "eq", "float", "floordiv", "ge", "getitem",
     "gt", "iadd", "iand", "ifloordiv", "ilshift", "imatmul", "imod", "imul", "int", "invert",
@@ -24,7 +31,7 @@ pub fn dunder_call(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .into_iter()
         .filter(|visit| {
             let words = tokens(visit.node);
-            words.windows(3).enumerate().any(|(at, window)| {
+            words.windows(ATTRIBUTE_CALL_TOKENS).enumerate().any(|(at, window)| {
                 let [dot, name, open] = window else {
                     return false;
                 };
@@ -32,7 +39,7 @@ pub fn dunder_call(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                     .strip_prefix("__")
                     .and_then(|n| n.strip_suffix("__"))
                     .is_some_and(|n| DUNDERS.contains(&n));
-                let through_super = at >= 3 && words[at - 3..at] == ["super", "(", ")"];
+                let through_super = at >= SUPER_CALL.len() && words[at - SUPER_CALL.len()..at] == SUPER_CALL;
                 dot == "." && method && open == "(" && !through_super
             })
         })
@@ -48,7 +55,7 @@ pub fn subprocess_run_check(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter(|visit| {
             let words = tokens(visit.node);
             words.starts_with(&["subprocess".into(), ".".into(), "run".into(), "(".into()])
-                && !names_check(&words[4..])
+                && !names_check(&words[SUBPROCESS_RUN_TOKENS..])
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

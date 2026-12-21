@@ -38,6 +38,7 @@ impl PartialEq for UnitTypeFacts {
     }
 }
 
+// Building the facts and reading their entries.
 impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
@@ -116,7 +117,10 @@ impl UnitTypeFacts {
     fn at_owned(&self, span: &Span) -> &SpanFacts {
         self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or(&UNKNOWN)
     }
+}
 
+// Asking the facts about a node.
+impl UnitTypeFacts {
     /// The type of the expression at `span`.
     #[must_use]
     pub fn type_of(&self, span: &Span) -> Option<&TypeRef> {

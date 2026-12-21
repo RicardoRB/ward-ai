@@ -112,6 +112,64 @@ impl BodyLowering<'_> {
         }
     }
 
+    fn let_statement(&mut self, node: &SyntaxNode) {
+        let parts = &node.children;
+        let value = parts
+            .iter()
+            .position(|p| is_token(p, "'='"))
+            .and_then(|at| parts.get(at + 1));
+        let control = value
+            .is_some_and(|v| matches!(v.children.as_slice(), [only] if only.kind == WITH_BLOCK));
+        match value {
+            Some(value) if control => self.expression(value),
+            Some(value) => self.nested(value),
+            None => {}
+        }
+        if control {
+            self.add(child(node, "patternNoTopAlt"));
+        } else {
+            self.flow.add(head(node), false);
+        }
+        self.propagates(value);
+        if let Some(otherwise) = child(node, BLOCK) {
+            let ok = self.flow.new_block();
+            let bad = self.flow.new_block();
+            self.flow.branch(ok, bad);
+            self.flow.move_to(bad);
+            self.block(otherwise);
+            self.flow.move_to(ok);
+        }
+    }
+
+    fn macro_statement(&mut self, step: &SyntaxNode, called: Option<&SyntaxNode>) {
+        self.add(Some(step));
+        if called.is_some_and(diverging_macro) {
+            self.flow.tries().return_from();
+        }
+    }
+
+    fn jump_or_step(&mut self, node: &SyntaxNode) {
+        let Some(first) = node.children.first() else {
+            return;
+        };
+        self.add(Some(node));
+        let label = child(node, "LIFETIME_OR_LABEL").map(text);
+        if is_token(first, "'return'") {
+            self.flow.tries().return_from();
+        } else if is_token(first, "'break'") {
+            self.flow.jumps().break_to(label.as_deref());
+        } else if is_token(first, "'continue'") {
+            self.flow.jumps().continue_to(label.as_deref());
+        } else if self.diverges(first, node) {
+            self.flow.tries().return_from();
+        } else {
+            self.propagates(Some(node));
+        }
+    }
+}
+
+/// Lowering expressions and the blocks that nest them.
+impl BodyLowering<'_> {
     fn expression(&mut self, node: &SyntaxNode) {
         if node.kind == WITH_BLOCK {
             return self.with_block(node);
@@ -174,61 +232,6 @@ impl BodyLowering<'_> {
         self.flow.edge(self.flow.current(), to, FlowEdgeKind::Normal);
     }
 
-    fn let_statement(&mut self, node: &SyntaxNode) {
-        let parts = &node.children;
-        let value = parts
-            .iter()
-            .position(|p| is_token(p, "'='"))
-            .and_then(|at| parts.get(at + 1));
-        let control = value
-            .is_some_and(|v| matches!(v.children.as_slice(), [only] if only.kind == WITH_BLOCK));
-        match value {
-            Some(value) if control => self.expression(value),
-            Some(value) => self.nested(value),
-            None => {}
-        }
-        if control {
-            self.add(child(node, "patternNoTopAlt"));
-        } else {
-            self.flow.add(head(node), false);
-        }
-        self.propagates(value);
-        if let Some(otherwise) = child(node, BLOCK) {
-            let ok = self.flow.new_block();
-            let bad = self.flow.new_block();
-            self.flow.branch(ok, bad);
-            self.flow.move_to(bad);
-            self.block(otherwise);
-            self.flow.move_to(ok);
-        }
-    }
-
-    fn macro_statement(&mut self, step: &SyntaxNode, called: Option<&SyntaxNode>) {
-        self.add(Some(step));
-        if called.is_some_and(diverging_macro) {
-            self.flow.tries().return_from();
-        }
-    }
-
-    fn jump_or_step(&mut self, node: &SyntaxNode) {
-        let Some(first) = node.children.first() else {
-            return;
-        };
-        self.add(Some(node));
-        let label = child(node, "LIFETIME_OR_LABEL").map(text);
-        if is_token(first, "'return'") {
-            self.flow.tries().return_from();
-        } else if is_token(first, "'break'") {
-            self.flow.jumps().break_to(label.as_deref());
-        } else if is_token(first, "'continue'") {
-            self.flow.jumps().continue_to(label.as_deref());
-        } else if self.diverges(first, node) {
-            self.flow.tries().return_from();
-        } else {
-            self.propagates(Some(node));
-        }
-    }
-
     fn diverges(&self, first: &SyntaxNode, node: &SyntaxNode) -> bool {
         if first.kind == "macroInvocation" {
             return diverging_macro(first);
@@ -252,7 +255,10 @@ impl BodyLowering<'_> {
             );
         }
     }
+}
 
+/// Lowering loops and branches.
+impl BodyLowering<'_> {
     fn loop_expression(&mut self, node: &SyntaxNode) {
         let label = child(node, "loopLabel").map(label_of);
         for part in &node.children {

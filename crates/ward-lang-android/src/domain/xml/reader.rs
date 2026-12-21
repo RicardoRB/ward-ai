@@ -24,6 +24,7 @@ pub struct Reader<'a> {
     depth: usize,
 }
 
+/// Entry points: building a reader and parsing a whole document.
 impl<'a> Reader<'a> {
     pub fn new(text: &'a [char], positions: &'a Positions) -> Self {
         Self {
@@ -49,7 +50,10 @@ impl<'a> Reader<'a> {
         }
         Ok(root)
     }
+}
 
+/// Cursor primitives: looking at, skipping and expecting characters.
+impl<'a> Reader<'a> {
     fn problem(&self, message: &str) -> XmlError {
         XmlError::new(message, self.position)
     }
@@ -93,7 +97,10 @@ impl<'a> Reader<'a> {
         self.position += 1;
         Ok(())
     }
+}
 
+/// Grammar of the prolog, elements and attributes.
+impl<'a> Reader<'a> {
     fn name(&mut self) -> Parsed<String> {
         let start = self.position;
         while self.text.get(self.position).is_some_and(|c| is_name_char(*c)) {
@@ -202,7 +209,10 @@ impl<'a> Reader<'a> {
             children: Vec::new().into(),
         })
     }
+}
 
+/// Grammar of element content: nested elements, CDATA sections and character data.
+impl<'a> Reader<'a> {
     /// Reads the content of an element up to and including its end tag.
     fn content(&mut self, name: &str, children: &mut Vec<SyntaxNode>) -> Parsed<()> {
         while !self.starts_with("</") {

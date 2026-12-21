@@ -13,6 +13,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of `export = value`.
+const EXPORT_ASSIGNMENT_PARTS: usize = 3;
+
 /// The key of the `declare global` declarations in [`FileDecls::modules`].
 pub const GLOBAL: &str = "*global*";
 const STATEMENT: &str = "statement";
@@ -162,7 +165,7 @@ fn expression_statement(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     let found = parts(expression);
     if found.len() == 2 && text(found[0]) == "default" {
         default_expression(Some(found[1]), flags | Decl::EXPORTED | Decl::DEFAULT, sink);
-    } else if found.len() == 3 && text(found[0]) == "export" && text(found[1]) == "=" {
+    } else if found.len() == EXPORT_ASSIGNMENT_PARTS && text(found[0]) == "export" && text(found[1]) == "=" {
         sink.exports.push(Export { exported: "=".to_owned(), local: text(found[2]), specifier: String::new() });
     }
 }

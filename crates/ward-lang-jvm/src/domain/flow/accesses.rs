@@ -51,6 +51,7 @@ pub(super) struct Accesses {
     skipped: RefCell<HashSet<NodeKey>>,
 }
 
+/// The scopes and the names they declare.
 impl Accesses {
     pub(super) fn new() -> Rc<Self> {
         Rc::new(Self {
@@ -97,20 +98,6 @@ impl Accesses {
             .collect()
     }
 
-    pub(super) fn catch_parameter(&self, name: Option<&SyntaxNode>) -> Vec<VariableAccess> {
-        let mut found = Vec::new();
-        self.declare_with_value(name, true, &mut found);
-        found
-    }
-
-    pub(super) fn parameters(&self, parameters: Option<&SyntaxNode>) -> Vec<VariableAccess> {
-        let mut found = Vec::new();
-        if let Some(parameters) = parameters {
-            self.collect_parameters(parameters, &mut found);
-        }
-        found
-    }
-
     fn declare(&self, name: &SyntaxNode, kind: AccessKind) -> VariableAccess {
         let written = text(name);
         self.locals
@@ -123,6 +110,19 @@ impl Accesses {
             kind,
             span: name.span,
             declaration: name.span,
+        }
+    }
+
+    fn declare_with_value(
+        &self,
+        name: Option<&SyntaxNode>,
+        has_value: bool,
+        found: &mut Vec<VariableAccess>,
+    ) {
+        let Some(name) = name else { return };
+        found.push(self.declare(name, AccessKind::Declare));
+        if has_value {
+            self.access(AccessKind::Write, name, name.span, found);
         }
     }
 
@@ -143,34 +143,10 @@ impl Accesses {
             });
         }
     }
+}
 
-    fn declare_with_value(
-        &self,
-        name: Option<&SyntaxNode>,
-        has_value: bool,
-        found: &mut Vec<VariableAccess>,
-    ) {
-        let Some(name) = name else { return };
-        found.push(self.declare(name, AccessKind::Declare));
-        if has_value {
-            self.access(AccessKind::Write, name, name.span, found);
-        }
-    }
-
-    fn collect_parameters(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
-        for child in parts(node) {
-            if child.kind == "variableDeclaratorId" {
-                if let Some(name) = first_of(&parts(child), "identifier") {
-                    found.push(self.declare(name, AccessKind::Parameter));
-                }
-            } else if child.kind == "identifier" && node.kind == "lambdaParameters" {
-                found.push(self.declare(child, AccessKind::Parameter));
-            } else if PARAMETER_HOLDERS.contains(&child.kind.as_str()) {
-                self.collect_parameters(child, found);
-            }
-        }
-    }
-
+/// Walking expressions to find accesses.
+impl Accesses {
     /// The accesses `node` makes, itself and below.
     pub(super) fn of(&self, node: &SyntaxNode) -> Vec<VariableAccess> {
         let mut found = Vec::new();
@@ -198,28 +174,6 @@ impl Accesses {
         }
     }
 
-    fn declarator(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
-        let inner = parts(node);
-        let initializer = first_of(&inner, "variableInitializer");
-        if let Some(initializer) = initializer {
-            self.walk(initializer, found);
-        }
-        let name = identifier_of(first_of(&inner, "variableDeclaratorId"));
-        self.declare_with_value(name, initializer.is_some(), found);
-    }
-
-    fn resource(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
-        let inner = parts(node);
-        let Some(name) = name_of_resource(&inner) else {
-            return;
-        };
-        let value = first_of(&inner, "expression");
-        if let Some(value) = value {
-            self.walk(value, found);
-        }
-        self.declare_with_value(Some(name), value.is_some(), found);
-    }
-
     fn expression(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
         let inner = parts(node);
         if inner.len() == BINARY_PARTS && is_assignment(inner[1]) {
@@ -230,6 +184,16 @@ impl Accesses {
             node.children
                 .iter()
                 .for_each(|child| self.walk(child, found));
+        }
+    }
+
+    fn primary(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
+        match simple_variable(node) {
+            Some(name) => self.access(AccessKind::Read, name, name.span, found),
+            None => node
+                .children
+                .iter()
+                .for_each(|child| self.walk(child, found)),
         }
     }
 
@@ -260,14 +224,26 @@ impl Accesses {
         self.access(AccessKind::Write, target, target.span, found);
     }
 
-    fn primary(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
-        match simple_variable(node) {
-            Some(name) => self.access(AccessKind::Read, name, name.span, found),
-            None => node
-                .children
-                .iter()
-                .for_each(|child| self.walk(child, found)),
+    fn declarator(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
+        let inner = parts(node);
+        let initializer = first_of(&inner, "variableInitializer");
+        if let Some(initializer) = initializer {
+            self.walk(initializer, found);
         }
+        let name = identifier_of(first_of(&inner, "variableDeclaratorId"));
+        self.declare_with_value(name, initializer.is_some(), found);
+    }
+
+    fn resource(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
+        let inner = parts(node);
+        let Some(name) = name_of_resource(&inner) else {
+            return;
+        };
+        let value = first_of(&inner, "expression");
+        if let Some(value) = value {
+            self.walk(value, found);
+        }
+        self.declare_with_value(Some(name), value.is_some(), found);
     }
 
     fn captures(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
@@ -284,6 +260,37 @@ impl Accesses {
                     span: node.span,
                     declaration,
                 });
+            }
+        }
+    }
+}
+
+/// Parameters of methods and catch clauses.
+impl Accesses {
+    pub(super) fn catch_parameter(&self, name: Option<&SyntaxNode>) -> Vec<VariableAccess> {
+        let mut found = Vec::new();
+        self.declare_with_value(name, true, &mut found);
+        found
+    }
+
+    pub(super) fn parameters(&self, parameters: Option<&SyntaxNode>) -> Vec<VariableAccess> {
+        let mut found = Vec::new();
+        if let Some(parameters) = parameters {
+            self.collect_parameters(parameters, &mut found);
+        }
+        found
+    }
+
+    fn collect_parameters(&self, node: &SyntaxNode, found: &mut Vec<VariableAccess>) {
+        for child in parts(node) {
+            if child.kind == "variableDeclaratorId" {
+                if let Some(name) = first_of(&parts(child), "identifier") {
+                    found.push(self.declare(name, AccessKind::Parameter));
+                }
+            } else if child.kind == "identifier" && node.kind == "lambdaParameters" {
+                found.push(self.declare(child, AccessKind::Parameter));
+            } else if PARAMETER_HOLDERS.contains(&child.kind.as_str()) {
+                self.collect_parameters(child, found);
             }
         }
     }

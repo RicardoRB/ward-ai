@@ -120,7 +120,7 @@ mod tests {
         assert!(java21.exists("java.util.Map$Entry") && !java21.exists("org.acme.Missing"));
         let java25 = ReleaseLibrary::open(Arc::new(Image), &path, 25).expect("release 25");
         assert_eq!(java25.class_bytes("java.lang.Process"), Some(b"25".to_vec()));
-        fs::remove_file(path).ok();
+        fs::remove_file(path).expect("the ct.sym file is removed");
     }
 
     #[test]
@@ -130,7 +130,7 @@ mod tests {
         assert!(ReleaseLibrary::open(Arc::new(Image), &path, 7).is_none());
         assert!(ReleaseLibrary::open(Arc::new(Image), &path, 99).is_none());
         assert!(ReleaseLibrary::open(Arc::new(Image), &path.with_extension("gone"), 21).is_none());
-        fs::remove_file(path).ok();
+        fs::remove_file(path).expect("the ct.sym file is removed");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 //! Returns that say nothing, mixed returns, and loops that return a boolean where `any` or `all` states it.
+use crate::domain::syntax::{FOR_STMT_PARTS, IF_STMT_PARTS};
 use super::bodies::own_scope;
 use super::helpers::of_kinds;
 use super::support::Hit;
@@ -51,11 +52,11 @@ fn bool_return(statement: &SyntaxNode) -> Option<bool> {
 
 /// The boolean that `for x in y: if c: return B` returns inside the loop.
 fn loop_returns(node: &SyntaxNode) -> Option<bool> {
-    if node.kind != "for_stmt" || node.children.len() != 6 {
+    if node.kind != "for_stmt" || node.children.len() != FOR_STMT_PARTS {
         return None;
     }
     let branch = core(sole_statement(&node.children[5])?);
-    if branch.kind != "if_stmt" || branch.children.len() != 4 {
+    if branch.kind != "if_stmt" || branch.children.len() != IF_STMT_PARTS {
         return None;
     }
     bool_return(sole_statement(&branch.children[3])?)

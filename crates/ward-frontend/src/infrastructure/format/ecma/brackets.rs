@@ -24,6 +24,7 @@ pub(super) struct Brackets<'a> {
     semicolon_prefix: Vec<usize>,
 }
 
+// Classifying brackets.
 impl<'a> Brackets<'a> {
     /// Analyzes the tokens once.
     pub(super) fn new(tokens: &'a [EcmaToken]) -> Self {
@@ -83,7 +84,10 @@ impl<'a> Brackets<'a> {
             }
         }
     }
+}
 
+// Pairing brackets and reading the code around them.
+impl<'a> Brackets<'a> {
     fn pair_brackets(&mut self) {
         let mut open = Vec::new();
         for index in 0..self.tokens.len() {

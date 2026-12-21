@@ -11,6 +11,20 @@ use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
+/// The fewest tests that make the same call for the check to apply.
+const MIN_REPEATED_TESTS: usize = 3;
+/// The parameters of `__exit__(self, exc_type, exc, traceback)`, `self` included.
+const EXIT_PARAMETERS: usize = 4;
+/// The place of a method in the order of a model: `__str__`, `save`, `get_absolute_url`, then the other methods.
+const STR_RANK: u8 = 3;
+const SAVE_RANK: u8 = 4;
+const ABSOLUTE_URL_RANK: u8 = 5;
+const OTHER_METHOD_RANK: u8 = 6;
+/// The fewest tokens before the opening parenthesis of `app.route(`: the application, a dot, the method and one before.
+const MIN_ROUTE_OPEN_INDEX: usize = 4;
+/// How many tokens before the opening parenthesis the application name stands in `app.route(`.
+const APPLICATION_DISTANCE: usize = 3;
+
 // ---- backslash continuations ----
 
 /// The offset in `gap` of a backslash that ends a line, skipping what a comment holds.
@@ -200,7 +214,7 @@ fn is_lookup(statement: &SyntaxNode) -> bool {
     let mut constants: Vec<&String> = tests.iter().map(|(_, constant)| constant).collect();
     constants.sort();
     constants.dedup();
-    tests.len() >= 3 && same && constants.len() == tests.len()
+    tests.len() >= MIN_REPEATED_TESTS && same && constants.len() == tests.len()
 }
 
 /// Whether `block` is the body of the `else` of `statement`.
@@ -240,7 +254,7 @@ pub fn bad_exit_annotation(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter_map(|visit| child(visit.node, "parameters"))
         .flat_map(|parameters| {
             let all = own(parameters, &["tfpdef"], &[]);
-            let received = if all.len() == 4 { &all[1..] } else { &all[..0] };
+            let received = if all.len() == EXIT_PARAMETERS { &all[1..] } else { &all[..0] };
             received
                 .iter()
                 .filter(|p| annotation_of(p).is_some_and(|a| !admits_none(&a)))
@@ -262,10 +276,10 @@ fn is_model(class: &SyntaxNode) -> bool {
 
 fn function_rank(function: &SyntaxNode) -> u8 {
     match child(function, "name").map(text).as_deref() {
-        Some("__str__") => 3,
-        Some("save") => 4,
-        Some("get_absolute_url") => 5,
-        _ => 6,
+        Some("__str__") => STR_RANK,
+        Some("save") => SAVE_RANK,
+        Some("get_absolute_url") => ABSOLUTE_URL_RANK,
+        _ => OTHER_METHOD_RANK,
     }
 }
 
@@ -275,7 +289,7 @@ fn model_rank(statement: &SyntaxNode) -> Option<u8> {
     match statement.kind.as_str() {
         "classdef" => child(statement, "name").is_some_and(|n| text(n) == "Meta").then_some(2),
         "funcdef" => Some(function_rank(statement)),
-        "decorated" => Some(6),
+        "decorated" => Some(OTHER_METHOD_RANK),
         "expr_stmt" => {
             let [_, equals, value] = statement.children.as_slice() else { return None };
             let call = text(value);
@@ -346,7 +360,7 @@ fn applications(root: &SyntaxNode) -> Vec<String> {
 fn is_route(decorator: &SyntaxNode, applications: &[String]) -> bool {
     let tokens: Vec<String> = leaves(decorator).into_iter().map(text).collect();
     let open = tokens.iter().position(|t| t == "(");
-    open.is_some_and(|at| at >= 4 && tokens[at - 2] == "." && ROUTE_METHODS.contains(&tokens[at - 1].as_str()) && applications.contains(&tokens[at - 3]))
+    open.is_some_and(|at| at >= MIN_ROUTE_OPEN_INDEX && tokens[at - 2] == "." && ROUTE_METHODS.contains(&tokens[at - 1].as_str()) && applications.contains(&tokens[at - APPLICATION_DISTANCE]))
 }
 
 fn routes(root: &SyntaxNode) -> Vec<Route<'_>> {

@@ -69,6 +69,7 @@ struct Problems {
     all: Vec<String>,
 }
 
+/// Collecting the problems and reading the `[[rule]]` tables with their constraint.
 impl Problems {
     fn add(&mut self, detail: &str) {
         self.all.push(format!("{}: {detail}", self.file));
@@ -139,7 +140,10 @@ impl Problems {
         let target = self.selector(table, label, kind.key(), kind == ConstraintKind::MustNotDependOn)?;
         Some((kind, ConstraintValue::Target(target)))
     }
+}
 
+/// Reading the selectors and the values of one rule: names, strings, globs and flags.
+impl Problems {
     fn selector(&mut self, parent: &Table, label: &str, key: &str, external_allowed: bool) -> Option<ArchitectureSelector> {
         let Some(table) = parent.get(key).and_then(Value::as_table) else {
             self.at(label, key, if parent.contains_key(key) { "expected a table" } else { "required" });

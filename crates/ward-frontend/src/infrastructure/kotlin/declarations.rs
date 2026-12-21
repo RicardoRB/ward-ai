@@ -4,6 +4,7 @@ use super::parser::{C, M, P};
 use super::token::T;
 use crate::infrastructure::java::node::J;
 
+// Classes and primary constructors.
 impl P {
     /// `classDeclaration`.
     pub(super) fn class_declaration(&mut self) -> Option<J> {
@@ -80,7 +81,10 @@ impl P {
             })
         })
     }
+}
 
+// Supertypes and delegation.
+impl P {
     /// `delegationSpecifiers`.
     pub(super) fn delegation_specifiers(&mut self) -> Option<J> {
         self.rule("delegationSpecifiers", |p, c| {
@@ -147,7 +151,10 @@ impl P {
             p.then(c, Self::expression)
         })
     }
+}
 
+// Class bodies and secondary constructors.
+impl P {
     /// `classBody`.
     pub(super) fn class_body(&mut self) -> Option<J> {
         self.rule("classBody", |p, c| {
@@ -210,7 +217,10 @@ impl P {
             p.then(c, Self::value_arguments)
         })
     }
+}
 
+// Enums, objects and type aliases.
+impl P {
     fn enum_class_body(&mut self) -> Option<J> {
         let save = self.pos;
         for take_semicolon in [true, false] {
@@ -313,7 +323,10 @@ impl P {
             })
         })
     }
+}
 
+// Type parameters and constraints.
+impl P {
     /// `typeParameters`.
     pub(super) fn type_parameters(&mut self) -> Option<J> {
         self.rule("typeParameters", |p, c| {

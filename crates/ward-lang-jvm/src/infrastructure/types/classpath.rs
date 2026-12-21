@@ -120,6 +120,6 @@ mod tests {
         assert_eq!(library.class_bytes("org.acme.Dir"), Some(b"dir".to_vec()));
         assert!(library.exists("org.acme.Dir") && library.exists("org.acme.Util$Inner"));
         assert!(!library.exists("org.acme.Gone") && library.class_bytes("org.acme.Gone").is_none());
-        fs::remove_dir_all(dir).ok();
+        fs::remove_dir_all(dir).expect("the scratch folder is removed");
     }
 }

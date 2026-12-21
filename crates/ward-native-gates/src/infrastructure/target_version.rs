@@ -14,6 +14,8 @@ const CSHARP_FOR_NET5: u32 = 9;
 const FIRST_NET: u32 = 5;
 /// `netstandard2.1` and `netcoreapp3.x` compile with C# 8; older ones with C# 7.
 const CSHARP_FOR_NETCOREAPP3: u32 = 8;
+/// The first `netcoreapp` major version whose default is C# 8.
+const FIRST_NETCOREAPP_WITH_CSHARP8: u32 = 3;
 const CSHARP_FOR_OLDER: u32 = 7;
 /// What each Rust edition needs at least: Rust 1.0, 1.31, 1.56 and 1.85.
 const EDITIONS: [(&str, u32); 4] = [("2015", 100), ("2018", 131), ("2021", 156), ("2024", 185)];
@@ -162,7 +164,7 @@ fn csharp_for_framework(framework: &str) -> Option<u32> {
         Some((parts.next()?.parse().ok()?, parts.next().and_then(|part| part.parse().ok()).unwrap_or(0)))
     };
     if let Some((major, _)) = numbers("netcoreapp") {
-        return Some(if major >= 3 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
+        return Some(if major >= FIRST_NETCOREAPP_WITH_CSHARP8 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
     }
     if let Some((major, minor)) = numbers("netstandard") {
         return Some(if major == 2 && minor == 1 { CSHARP_FOR_NETCOREAPP3 } else { CSHARP_FOR_OLDER });
@@ -171,7 +173,7 @@ fn csharp_for_framework(framework: &str) -> Option<u32> {
         return Some(CSHARP_FOR_NET5 + major - FIRST_NET);
     }
     // net48, net472, net35: the .NET Framework, which compiles with C# 7.3 at most.
-    (lower.starts_with("net") && lower[3..].chars().take_while(char::is_ascii_digit).count() >= 2 && !lower.contains('.')).then_some(CSHARP_FOR_OLDER)
+    (lower.starts_with("net") && lower["net".len()..].chars().take_while(char::is_ascii_digit).count() >= 2 && !lower.contains('.')).then_some(CSHARP_FOR_OLDER)
 }
 
 #[cfg(test)]
@@ -181,7 +183,9 @@ mod tests {
 
     fn project(label: &str, files: &[(&str, &str)]) -> PathBuf {
         let root = fs::canonicalize(std::env::temp_dir()).expect("tmp").join(format!("ward-target-{label}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("a stale project folder is removed");
+        }
         for (name, text) in files {
             let path = root.join(name);
             fs::create_dir_all(path.parent().expect("parent")).expect("dir");
@@ -203,7 +207,7 @@ mod tests {
         assert_eq!(java_release(&root), Some(21));
         fs::write(root.join("pom.xml"), "<properties><maven.compiler.release>17</maven.compiler.release></properties>").expect("pom");
         assert_eq!(java_release(&root), Some(17));
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -220,7 +224,7 @@ mod tests {
         assert_eq!(detect(&root, AnalysisLanguage::Java, "gradle/src/A.java"), Some(21));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "gradle-old/src/A.java"), Some(8));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "bare/src/A.java"), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -228,7 +232,7 @@ mod tests {
         let root = project("kotlin", &[("a/build.gradle.kts", "kotlin { compilerOptions { languageVersion.set(KotlinVersion.KOTLIN_1_9); jvmTarget.set(JvmTarget.JVM_17) } }")]);
         assert_eq!(detect(&root, AnalysisLanguage::Kotlin, "a/src/A.kt"), Some(109));
         assert_eq!(detect(&root, AnalysisLanguage::Java, "a/src/A.java"), Some(17));
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -265,7 +269,7 @@ mod tests {
         assert_eq!(default_for_frameworks(&["net9.0".to_owned()]), Some(13));
         assert_eq!(default_for_frameworks(&["netcoreapp3.1".to_owned()]), Some(8));
         assert_eq!(default_for_frameworks(&["unknown".to_owned()]), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 
     #[test]
@@ -288,6 +292,6 @@ mod tests {
         assert_eq!(detect(&root, AnalysisLanguage::Python, "old/pkg/mod.py"), Some(312));
         assert_eq!(detect(&root, AnalysisLanguage::Python, "plain/mod.py"), Some(308));
         assert_eq!(detect(&root, AnalysisLanguage::Rust, "plain/mod.rs"), None);
-        fs::remove_dir_all(root).ok();
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 }

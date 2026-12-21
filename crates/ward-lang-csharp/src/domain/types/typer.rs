@@ -195,6 +195,23 @@ impl Typer<'_> {
         }
     }
 
+    fn put_declared_constant(&mut self, declarator: &SyntaxNode, written: Option<&TypeExpr>, ctx: Ctx<'_>) {
+        let Some(initializer) = child(declarator, "constant_expression") else { return };
+        let Some(value) = self.declared_constant(initializer, written, ctx) else { return };
+        for node in std::iter::once(declarator).chain(child(declarator, "identifier")) {
+            self.put(node, SpanFacts { constant: Some(value.clone()), ..SpanFacts::default() });
+        }
+    }
+
+    fn put_type_of(&mut self, node: Option<&SyntaxNode>, typed: Option<Typed>) {
+        if let Some(node) = node {
+            self.put_type(node, typed);
+        }
+    }
+}
+
+/// Typing the expressions and declarations of a body.
+impl Typer<'_> {
     /// Whether the cast goes through a conversion operator and a second, unwritten cast.
     fn cast_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
         let target = child(node, "type_").and_then(|t| self.written(t, ctx)).and_then(|t| t.decl);
@@ -223,20 +240,6 @@ impl Typer<'_> {
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
         {
             self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
-        }
-    }
-
-    fn put_declared_constant(&mut self, declarator: &SyntaxNode, written: Option<&TypeExpr>, ctx: Ctx<'_>) {
-        let Some(initializer) = child(declarator, "constant_expression") else { return };
-        let Some(value) = self.declared_constant(initializer, written, ctx) else { return };
-        for node in std::iter::once(declarator).chain(child(declarator, "identifier")) {
-            self.put(node, SpanFacts { constant: Some(value.clone()), ..SpanFacts::default() });
-        }
-    }
-
-    fn put_type_of(&mut self, node: Option<&SyntaxNode>, typed: Option<Typed>) {
-        if let Some(node) = node {
-            self.put_type(node, typed);
         }
     }
 

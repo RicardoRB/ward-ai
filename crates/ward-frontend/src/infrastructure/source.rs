@@ -117,6 +117,7 @@ pub(crate) struct Src<'a> {
     kinds: RefCell<KindNames>,
 }
 
+// Construction, positions and tokens.
 impl<'a> Src<'a> {
     pub(crate) fn new(text: &'a str) -> Self {
         Self::within(text, Budget::unlimited())
@@ -229,7 +230,10 @@ impl<'a> Src<'a> {
         .unwrap_or(Span::NOWHERE);
         (start, span)
     }
+}
 
+// The text of tokens and nodes.
+impl<'a> Src<'a> {
     /// The text of a token: `<EOF>` for the end of the file.
     pub(crate) fn token_text(&self, token: &Tok) -> &'a str {
         if token.eof {

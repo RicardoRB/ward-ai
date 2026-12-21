@@ -8,6 +8,14 @@ use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
 
+/// The width of a numeric primitive type, from `byte` to `double`.
+const BYTE_RANK: u8 = 1;
+const SHORT_RANK: u8 = 2;
+const INT_RANK: u8 = 3;
+const LONG_RANK: u8 = 4;
+const FLOAT_RANK: u8 = 5;
+const DOUBLE_RANK: u8 = 6;
+
 const EXPRESSION: &str = "expression";
 const STATEMENT: &str = "statement";
 const BLOCK_STATEMENT: &str = "blockStatement";
@@ -57,12 +65,12 @@ fn rank(ty: &TypeRef) -> u8 {
         return 0;
     }
     match ty.name.as_str() {
-        "byte" => 1,
-        "short" | "char" => 2,
-        "int" => 3,
-        "long" => 4,
-        "float" => 5,
-        "double" => 6,
+        "byte" => BYTE_RANK,
+        "short" | "char" => SHORT_RANK,
+        "int" => INT_RANK,
+        "long" => LONG_RANK,
+        "float" => FLOAT_RANK,
+        "double" => DOUBLE_RANK,
         _ => 0,
     }
 }
@@ -70,7 +78,7 @@ fn rank(ty: &TypeRef) -> u8 {
 /// Whether the compound assignment cuts the value back to the type of its target silently: a
 /// floating point operand into an integer target, or a `long` operand into a smaller integer.
 fn narrows(target: u8, operand: u8) -> bool {
-    (1..=4).contains(&target) && (operand >= 5 || (operand == 4 && target < 4))
+    (BYTE_RANK..=LONG_RANK).contains(&target) && (operand >= FLOAT_RANK || (operand == LONG_RANK && target < LONG_RANK))
 }
 
 /// A compound assignment whose right side is wider than its target.

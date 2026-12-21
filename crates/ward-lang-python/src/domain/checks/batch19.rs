@@ -1,5 +1,6 @@
 //! Unused parameters, unused private typing names, reassigned parameters, repeated string literals,
 //! unannotated dataclass fields, async functions that never await and other checks of one definition.
+use crate::domain::syntax::{ASSIGNMENT_PARTS, DUNDER_MARKERS_LEN};
 use super::bodies::{child, own, own_scope, parameter_names};
 use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
@@ -9,6 +10,9 @@ use super::support::{FindBoxed, Hit};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaves, text};
+
+/// The fewest characters between the quotes for a literal to count as repeated.
+const MIN_LITERAL_CHARS: usize = 3;
 
 // ---- readers ----
 
@@ -25,7 +29,7 @@ fn last_segment(name: &str) -> &str {
 }
 
 fn is_dunder(name: &str) -> bool {
-    name.len() > 4 && name.starts_with("__") && name.ends_with("__")
+    name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__")
 }
 
 /// What surrounds a definition: its decorators, whether it is async, the scope that holds it.
@@ -216,7 +220,7 @@ fn plain_string(token: &str) -> Option<String> {
         return None;
     }
     let inner = token[prefix.len()..].trim_matches(['"', '\'']);
-    (inner.chars().count() >= 3).then(|| token.to_owned())
+    (inner.chars().count() >= MIN_LITERAL_CHARS).then(|| token.to_owned())
 }
 
 fn multiple_string_literals(root: &SyntaxNode) -> Vec<Hit> {
@@ -257,7 +261,7 @@ fn implicit_class_var_in_dataclass(root: &SyntaxNode) -> Vec<Hit> {
         let Some(block) = child(visit.node, "block") else { continue };
         for statement in statements(block) {
             let node = core(statement);
-            if node.kind != "expr_stmt" || node.children.len() != 3 || text(&node.children[1]) != "=" {
+            if node.kind != "expr_stmt" || node.children.len() != ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
                 continue;
             }
             if bare_name(&node.children[0]).is_some_and(|n| !is_dunder(&n)) {
@@ -362,7 +366,7 @@ fn no_self_use(root: &SyntaxNode) -> Vec<Hit> {
 
 fn init_assignment(statement: &SyntaxNode, names: &BTreeSet<String>) -> bool {
     let node = core(statement);
-    if node.kind != "expr_stmt" || node.children.len() != 3 || text(&node.children[1]) != "=" {
+    if node.kind != "expr_stmt" || node.children.len() != ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
         return false;
     }
     let target = text(&node.children[0]);
@@ -479,7 +483,7 @@ fn private_definitions<'t>(root: &'t SyntaxNode, kind: &str) -> Vec<(String, &'t
             ("type-var", "expr_stmt") => {
                 let value = text(statement.children.last().unwrap_or(statement));
                 let call = ["TypeVar(", "typing.TypeVar(", "ParamSpec(", "typing.ParamSpec(", "TypeVarTuple(", "typing.TypeVarTuple("];
-                (bare_name(&statement.children[0]), statement.children.len() == 3 && call.iter().any(|c| value.starts_with(c)))
+                (bare_name(&statement.children[0]), statement.children.len() == ASSIGNMENT_PARTS && call.iter().any(|c| value.starts_with(c)))
             }
             ("type-alias", "expr_stmt") => {
                 let annotation = statement.children.get(1).filter(|a| a.kind == "annassign").map(|a| text(&a.children[1]));

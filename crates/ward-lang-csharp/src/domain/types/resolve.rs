@@ -176,7 +176,10 @@ impl Index {
     pub fn global_usings(&self) -> &[Using] {
         &self.global_usings
     }
+}
 
+/// Looking declarations and namespaces up.
+impl Index {
     pub fn is_namespace(&self, namespace: &str) -> bool {
         self.namespaces.contains(namespace) || self.library_namespaces.contains(namespace)
     }
@@ -208,7 +211,10 @@ impl Index {
     pub fn has_file(&self, file: &str) -> bool {
         self.sites.range((file.to_owned(), 0)..).next().is_some_and(|((path, _), _)| path == file)
     }
+}
 
+/// Resolving a written type to a declaration.
+impl Index {
     /// The type of `this` in the declaration `key`: none for a generic one.
     pub fn plain(&self, key: &str) -> Option<Typed> {
         let decl = self.types.get(key)?;
@@ -389,7 +395,10 @@ impl Index {
         }
         decl.bases.iter().flatten().find_map(|base| self.nested(base, name, arity, seen))
     }
+}
 
+/// Members of a declaration and what its type reaches.
+impl Index {
     /// The field or property `name` of the type `owner` or of a type it inherits from, with the
     /// part that declares it. Not found when a base the project does not declare could hold it.
     pub fn variable(&self, owner: &str, name: &str) -> Option<(&Decl, &Part, &Member)> {

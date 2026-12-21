@@ -10,6 +10,7 @@ use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, SyntaxNode
 use ward_analysis_engine::domain::flow::branches::{
     BranchLowering, ShortCircuit, logical_condition, logical_value, ternary_value,
 };
+use super::BINARY_PARTS;
 
 /// The name of the site that marks a statement whose value was made in several blocks.
 const SPLIT: &str = "<value-split>";
@@ -101,7 +102,7 @@ fn assigned_expression(statement: &SyntaxNode) -> Option<&SyntaxNode> {
     let list = first_of(&inner, "variableDeclarationList")?;
     let declaration = first_of(&parts(list), "variableDeclaration")?;
     let declared = parts(declaration);
-    let assigns = declared.len() >= 3 && text(declared[declared.len() - 2]) == "=";
+    let assigns = declared.len() >= BINARY_PARTS && text(declared[declared.len() - 2]) == "=";
     assigns.then(|| declared[declared.len() - 1])
 }
 

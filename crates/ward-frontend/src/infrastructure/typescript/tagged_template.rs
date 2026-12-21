@@ -6,6 +6,10 @@
 
 use tree_sitter::{Node, Parser};
 
+/// `uXXXX` and `xNN`: the letter and the digits of an escape after the backslash.
+const UNICODE_ESCAPE_LEN: usize = 5;
+const HEX_ESCAPE_LEN: usize = 3;
+
 /// How far back from a `>` the matching `<` is searched.
 const REACH: usize = 1000;
 
@@ -126,9 +130,9 @@ fn invalid_escape(rest: &[u8]) -> bool {
                 let digits = rest[2..].iter().take_while(|b| hex(b)).count();
                 digits == 0 || rest.get(2 + digits) != Some(&b'}')
             }
-            _ => rest.len() < 5 || !rest[1..5].iter().all(hex),
+            _ => rest.len() < UNICODE_ESCAPE_LEN || !rest[1..UNICODE_ESCAPE_LEN].iter().all(hex),
         },
-        Some(b'x') => rest.len() < 3 || !rest[1..3].iter().all(hex),
+        Some(b'x') => rest.len() < HEX_ESCAPE_LEN || !rest[1..HEX_ESCAPE_LEN].iter().all(hex),
         Some(b'0') => rest.get(1).is_some_and(u8::is_ascii_digit),
         Some(b'1'..=b'9') => true,
         _ => false,

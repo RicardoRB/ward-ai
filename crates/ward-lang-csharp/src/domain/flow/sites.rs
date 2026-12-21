@@ -84,6 +84,31 @@ impl CSharpFlowSites {
         }
     }
 
+    fn creation(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        let arguments = arguments_of(&node.children);
+        for c in &node.children {
+            self.walk(c, found);
+        }
+        if let Some(created) = child(node, "type_").and_then(|t| simple(&text(t))) {
+            found.push(self.site(created, String::new(), &arguments, node.span));
+        }
+    }
+
+    fn site(&self, name: String, qualifier: String, arguments: &[&SyntaxNode], span: Span) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::Call,
+            name,
+            receiver_type: self.receiver(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments: arguments.iter().map(|a| a.span).collect(),
+            span,
+        }
+    }
+}
+
+/// Reading the chain of member accesses and calls of an expression.
+impl CSharpFlowSites {
     /// A primary expression: each `.name` not called is a read, each call a site.
     fn chain(&self, node: &SyntaxNode, called: bool, target: bool, found: &mut Vec<FlowSite>) -> Chain {
         let parts = &node.children;
@@ -185,28 +210,6 @@ impl CSharpFlowSites {
             }
         }
         chain.opaque(last, "()");
-    }
-
-    fn creation(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
-        let arguments = arguments_of(&node.children);
-        for c in &node.children {
-            self.walk(c, found);
-        }
-        if let Some(created) = child(node, "type_").and_then(|t| simple(&text(t))) {
-            found.push(self.site(created, String::new(), &arguments, node.span));
-        }
-    }
-
-    fn site(&self, name: String, qualifier: String, arguments: &[&SyntaxNode], span: Span) -> FlowSite {
-        FlowSite {
-            kind: FlowSiteKind::Call,
-            name,
-            receiver_type: self.receiver(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments: arguments.iter().map(|a| a.span).collect(),
-            span,
-        }
     }
 }
 

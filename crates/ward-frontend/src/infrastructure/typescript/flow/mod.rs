@@ -181,6 +181,11 @@ fn hide_raw_closers(chars: &[char], out: &mut [char]) {
     }
 }
 
+/// The most digits and letters an HTML character reference holds, by form: `&#x…;`, `&#…;` and `&name;`.
+const MAX_HEX_REFERENCE_DIGITS: usize = 6;
+const MAX_DECIMAL_REFERENCE_DIGITS: usize = 5;
+const MAX_NAMED_REFERENCE_LETTERS: usize = 30;
+
 /// Tells whether `after`, the characters after a `&`, starts with the rest of a character
 /// reference as tree-sitter-javascript's `html_character_reference` reads it.
 fn character_reference(after: &[char]) -> bool {
@@ -191,15 +196,15 @@ fn character_reference(after: &[char]) -> bool {
     match after.first() {
         Some('#') if matches!(after.get(1), Some('x' | 'X')) => {
             let digits = run(2, char::is_ascii_hexdigit);
-            (1..=6).contains(&digits) && ends_at(2 + digits)
+            (1..=MAX_HEX_REFERENCE_DIGITS).contains(&digits) && ends_at(2 + digits)
         }
         Some('#') => {
             let digits = run(1, char::is_ascii_digit);
-            (1..=5).contains(&digits) && ends_at(1 + digits)
+            (1..=MAX_DECIMAL_REFERENCE_DIGITS).contains(&digits) && ends_at(1 + digits)
         }
         _ => {
             let letters = run(0, char::is_ascii_alphabetic);
-            (1..=30).contains(&letters) && ends_at(letters)
+            (1..=MAX_NAMED_REFERENCE_LETTERS).contains(&letters) && ends_at(letters)
         }
     }
 }

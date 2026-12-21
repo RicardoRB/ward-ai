@@ -4,14 +4,14 @@
 //! targets must have `System.Range`; an unknown language version or target gives no finding.
 
 use super::library::{FACT_KINDS, member_calls, type_of};
-use super::project::{core3_or_later, lang_major};
+use super::project::{CSHARP_8, core3_or_later, lang_major};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if lang_major(types) < Some(8) || !core3_or_later(types) {
+    if lang_major(types) < Some(CSHARP_8) || !core3_or_later(types) {
         return Vec::new();
     }
     member_calls(root)
