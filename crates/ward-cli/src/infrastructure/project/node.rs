@@ -235,7 +235,9 @@ mod tests {
     /// A workspace whose root lists `packages/*`, with the given files below a fresh temp folder.
     fn workspace(name: &str, files: &[&str]) -> PathBuf {
         let root = std::env::temp_dir().join(format!("ward-node-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join(PACKAGE_JSON), "{\"workspaces\":[\"packages/*\"]}").unwrap();
         for file in files {

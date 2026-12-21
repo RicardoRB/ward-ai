@@ -138,7 +138,10 @@ impl<'a> Corpus<'a> {
         }
         classes
     }
+}
 
+/// Growing a class of equal windows into the clone it reports.
+impl Corpus<'_> {
     /// The clone of the sequence at `members`, or nothing when the copies share their token before
     /// them, since that longer clone is reported where the copies first differ.
     fn clone_of(&self, members: &[usize], length: usize) -> Option<Clone> {

@@ -121,7 +121,9 @@ mod tests {
     #[test]
     fn restoring_puts_the_original_text_back_or_removes_the_file_the_run_created() {
         let dir = std::env::temp_dir().join(format!("ward-restore-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("f");
         fs::write(&file, "changed").unwrap();
@@ -136,7 +138,9 @@ mod tests {
     #[test]
     fn a_file_that_cannot_be_restored_names_it_in_the_error() {
         let dir = std::env::temp_dir().join(format!("ward-restore-failure-{}", std::process::id()));
-        fs::remove_dir_all(&dir).ok();
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
         fs::create_dir_all(dir.join("folder")).unwrap();
         let removal = restore_file(&dir.join("folder"), None).unwrap_err();
         assert!(removal.starts_with(&format!("Could not restore {}", dir.join("folder").display())), "{removal}");

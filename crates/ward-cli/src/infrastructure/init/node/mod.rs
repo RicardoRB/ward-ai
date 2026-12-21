@@ -386,7 +386,9 @@ mod tests {
     /// A Turborepo root with the members `a` (a `test` script) and `b` (no scripts), and `turbo.json` unless `turbo` is `None`.
     fn turborepo(name: &str, turbo: Option<&str>) -> Project {
         let root = std::env::temp_dir().join(format!("ward-turbo-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
         for (member, manifest) in [("a", "{\"name\":\"a\",\"scripts\":{\"test\":\"jest\"}}"), ("b", "{\"name\":\"b\"}")] {
             fs::create_dir_all(root.join("packages").join(member)).unwrap();
             fs::write(root.join("packages").join(member).join(PACKAGE_JSON), manifest).unwrap();

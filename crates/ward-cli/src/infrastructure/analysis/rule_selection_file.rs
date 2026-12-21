@@ -40,7 +40,9 @@ mod tests {
 
     fn project(name: &str) -> std::path::PathBuf {
         let root = std::env::temp_dir().join(format!("ward-selection-{name}-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
         fs::create_dir_all(&root).unwrap();
         root
     }
