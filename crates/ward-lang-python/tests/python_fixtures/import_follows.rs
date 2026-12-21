@@ -68,3 +68,21 @@ fn an_aliased_submodule_import_does_not_bind_the_package() {
 fn a_plain_import_after_a_submodule_import_is_reimported() {
     assert_eq!(reimported("import os.path\nimport os\n"), [2]);
 }
+
+#[test]
+fn an_import_a_later_import_of_the_same_block_replaces_is_unused() {
+    assert_eq!(unused("import os\nimport os\nos.getcwd()\n"), [1]);
+}
+
+#[test]
+fn a_type_checking_import_and_a_quoted_name_are_told_apart() {
+    assert_eq!(unused("from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import os\n"), [4]);
+    assert_eq!(unused("import os\nx = \"os\"\n"), [1]);
+}
+
+#[test]
+fn an_import_the_other_branch_of_an_if_replaces_and_the_file_reads_is_not_unused() {
+    let source = "if a:\n    import x as m\nelse:\n    import y as m\nm.f()\n";
+    assert!(unused(source).is_empty());
+    assert_eq!(unused("import x as m\nimport y as m\nm.f()\n"), [1]);
+}

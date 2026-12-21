@@ -110,3 +110,34 @@ fn leaves_test_code_alone() {
 fn leaves_strings_and_comments_alone() {
     assert_eq!(found("# f(7)\ns = 'f(7) > 9'\n"), Vec::<String>::new());
 }
+
+#[test]
+fn a_unary_plus_or_tilde_keeps_the_role_of_its_number() {
+    assert_eq!(found("f(+5)\nf(~7)\n"), ["5", "7"]);
+}
+
+#[test]
+fn a_digit_compared_with_something_other_than_a_length_is_reported() {
+    let source = "a = n > 5\nb = 5 < n\nc = size(rv) == 3\nd = x.len() == 4\ne = len.count == 6\nf = len[k] == 8\n";
+    assert_eq!(found(source), ["5", "5", "3", "4", "6", "8"]);
+}
+
+#[test]
+fn a_dict_key_is_left_alone_inside_a_call_and_a_set_element_is_not() {
+    assert_eq!(found("f({5: 'a'})\nf({7, 9})\n"), ["7", "9"]);
+}
+
+#[test]
+fn a_number_in_an_assignment_target_inside_a_class_is_reported() {
+    assert_eq!(found("class A:\n    registry[f(3)] = 1\n"), ["3"]);
+}
+
+#[test]
+fn only_a_name_written_in_capitals_makes_a_constant() {
+    assert_eq!(found("Limit = f(5)\n_ = f(5)\nLIMIT2 = f(5)\n"), ["5", "5"]);
+}
+
+#[test]
+fn a_float_next_to_an_allowed_value_is_not_that_value() {
+    assert_eq!(found("f(1.0000000000000002)\n"), ["1.0000000000000002"]);
+}

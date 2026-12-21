@@ -14,9 +14,12 @@ mod rule_fixtures_sweep;
 mod rule_fixtures_views;
 
 mod ancestor_boundary;
+mod class_defaults;
 mod common;
 mod corpus;
 mod fixtures;
+mod dunder_names;
+mod flask_imports;
 mod flow_helpers;
 mod fragile_checks;
 mod import_follows;
