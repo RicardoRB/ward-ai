@@ -16,11 +16,6 @@ def check_encoded_and_parameter(request, key):
     return hmac.compare_digest(request.form["token"].encode(), key)
 
 
-def check_hex_digest(data, expected):
-    digest = hashlib.sha256(data).hexdigest()
-    return hmac.compare_digest(digest, expected)
-
-
 def check_annotated_text(token: str, expected: bytes):
     return hmac.compare_digest(token, expected)
 
@@ -36,3 +31,11 @@ def check_imported(token, expected):
 def check_assigned_text(request):
     supplied = request.args.get("token")
     return hmac.compare_digest(supplied, b"abc")
+
+
+def check_attribute_without_call(record, expected):
+    return hmac.compare_digest(record.hex, expected)
+
+
+def check_upper_case_text(token, expected):
+    return hmac.compare_digest(token.upper(), expected)

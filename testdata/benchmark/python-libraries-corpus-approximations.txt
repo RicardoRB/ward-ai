@@ -1,1 +1,2 @@
 # False positives of the Flask and httpx corpus run that are known and open: rule | file:line | reason | #issue.
+ward:python/magic-number | flask/src/flask/app.py:1194 | the tuple length is held in a variable (len_rv == 3), so the exemption for a len() call compared with a single digit does not see that the number is a tuple arity | #1346
