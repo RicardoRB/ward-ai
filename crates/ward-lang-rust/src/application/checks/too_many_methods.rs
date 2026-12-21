@@ -134,4 +134,14 @@ mod tests {
         assert!(!is_setter(&tokens("self . x = v ; self . y = v ;"), &parameters));
         assert!(!is_setter(&tokens("self . x = v ; other"), &parameters));
     }
+
+    #[test]
+    fn a_field_is_one_name_of_letters_digits_and_underscores_other_than_self() {
+        for token in ["x", "_y", "0", "x1", "Ünï"] {
+            assert!(is_field(token), "{token}");
+        }
+        for token in ["", "self", "x.y", "x-y", "(", "&", "a b"] {
+            assert!(!is_field(token), "{token}");
+        }
+    }
 }
