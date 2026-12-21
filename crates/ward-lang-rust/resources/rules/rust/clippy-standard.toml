@@ -799,6 +799,7 @@ options.max = { type = "integer", min = 1 }
 body = '''
 check = "count"
 kinds = ["function_"]
+not-inside = ["externBlock"]
 counted = ["functionParam"]
 skip = ["function_"]
 max = 7
