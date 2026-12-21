@@ -11,6 +11,9 @@ use crate::domain::syntax::{is_identifier, text, tokens};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The nodes of the target `self.name`: the owner, the dot and the attribute.
+const SELF_ATTRIBUTE_PARTS: usize = 3;
+
 /// Marks the bases of a class in the `detail` of its symbol; the names follow, separated by commas.
 pub const BASES_PREFIX: &str = "bases:";
 /// Marks an attribute of an object that an absolute import supplies; the top-level module follows.
@@ -105,7 +108,7 @@ fn held_binding(node: &SyntaxNode, imports: &Aliases) -> Option<(String, String)
     let operator = &node.children[1];
     let resolved = if operator.kind == "annassign" {
         operator.children.get(1).and_then(|annotation| annotated_import(annotation, imports))
-    } else if text(operator) == "=" && target.len() == 3 {
+    } else if text(operator) == "=" && target.len() == SELF_ATTRIBUTE_PARTS {
         let callee = callee_of(node.children.get(2)?)?;
         resolve_import(&callee, imports)
     } else {
