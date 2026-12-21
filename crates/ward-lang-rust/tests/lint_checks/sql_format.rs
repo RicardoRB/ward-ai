@@ -1,7 +1,6 @@
 //! `rust-sql-string-formatting` on parsed Rust code: which `format!` texts handed to a query method are reported.
-mod lint_support;
 
-use lint_support::{reported, sure, unsure};
+use crate::support::{reported, sure, unsure};
 
 const CHECK: &str = "rust-sql-string-formatting";
 const QUERY_METHODS: [&str; 13] = [
