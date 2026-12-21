@@ -4,17 +4,10 @@ use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
 use crate::infrastructure::java::node::{Comment, convert, place};
+use crate::infrastructure::syntax_error::parse_result;
 use crate::infrastructure::source::{Shaped, Src, Tok, counted};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// Parses Kotlin into the `KotlinParser.g4` tree.
 ///
@@ -76,7 +69,7 @@ fn index(n: usize) -> i64 {
 
 pub(super) fn tok(l: &Lexeme) -> Tok {
     Tok {
-        kind: l.t.name().to_string(),
+        kind: l.t.name().into(),
         line: l.line,
         col: l.col,
         start: index(l.start),
@@ -111,6 +104,7 @@ fn comment(l: &Lexeme, chars: &[char]) -> Comment {
         start: index(l.start),
         span,
         text,
+        kind: "comment",
     }
 }
 
@@ -120,28 +114,8 @@ impl LanguageFrontend for KotlinFrontend {
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
-        match Self::shape_text(unit.text()) {
-            Ok(tree) => ParseResult {
-                tree,
-                diagnostics: Vec::new(),
-            },
-            Err((line, column)) => ParseResult {
-                tree: SyntaxNode::leaf("kotlinFile", Span::NOWHERE),
-                diagnostics: syntax_finding(unit.path(), line, column)
-                    .into_iter()
-                    .collect(),
-            },
-        }
+        parse_result(unit.path(), "kotlinFile", Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

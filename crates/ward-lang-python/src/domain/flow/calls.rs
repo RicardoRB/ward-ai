@@ -124,3 +124,56 @@ pub fn call_site(
         span: chain,
     }
 }
+
+/// The spans of the arguments that a `%r` or `%a` placeholder of the format string (the first
+/// argument, a plain literal) prints as their representation, which escapes line breaks.
+pub fn represented(values: &[&SyntaxNode]) -> Vec<Span> {
+    let Some((format, rest)) = values.split_first() else {
+        return Vec::new();
+    };
+    let all = tokens(format);
+    let [token] = all.as_slice() else {
+        return Vec::new();
+    };
+    let Some(body) = literal_body(text(token)) else {
+        return Vec::new();
+    };
+    conversions(body)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, conversion)| matches!(conversion, 'r' | 'a'))
+        .filter_map(|(index, _)| rest.get(index).map(|value| value.span))
+        .collect()
+}
+
+/// The text between the quotes of a string token that has no `f` or `b` prefix.
+fn literal_body(token: &str) -> Option<&str> {
+    let quote = token.find(['"', '\''])?;
+    if !token[..quote].chars().all(|c| matches!(c, 'r' | 'R' | 'u' | 'U')) {
+        return None;
+    }
+    let literal = &token[quote..];
+    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { 3 } else { 1 };
+    literal.get(width..literal.len().checked_sub(width)?)
+}
+
+/// The conversion letter of each `%` placeholder in order, or none when the string names its
+/// fields (`%(name)s`) or takes a width from an argument (`%*d`).
+fn conversions(body: &str) -> Vec<char> {
+    let mut found = Vec::new();
+    let mut chars = body.chars().peekable();
+    while let Some(current) = chars.next() {
+        if current != '%' {
+            continue;
+        }
+        while chars.peek().is_some_and(|c| matches!(c, '-' | '#' | '0'..='9' | ' ' | '+' | '.')) {
+            chars.next();
+        }
+        match chars.next() {
+            Some('%') | None => {}
+            Some('(' | '*') => return Vec::new(),
+            Some(conversion) => found.push(conversion),
+        }
+    }
+    found
+}

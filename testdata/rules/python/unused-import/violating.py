@@ -11,3 +11,14 @@ from stat import (  # NOQA:E501,F401
     S_IRUSR,
 )
 import tempfile  # noqa
+
+
+import ast
+import zlib
+
+
+def probes(text):
+    first = f"{b'x' + text}"
+    second = f"{str(f'{text}')} {1_000}"
+    with (open(text) as handle):
+        return first, second, handle

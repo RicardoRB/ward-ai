@@ -98,10 +98,14 @@ ward:kotlin/enum-naming | ward:kotlin/enum-entry-name-case
 ward:kotlin/one-statement-per-line | ward:kotlin/multiple-variable-declarations
 ward:python/missing-javadoc-method | ward:python/missing-function-docstring
 ward:python/missing-javadoc-type | ward:python/missing-class-docstring
+ward:python/missing-trailing-period | ward:python/missing-terminal-punctuation
 ward:python/redundant-keyword-arg | ward:python/kwarg-superseded-by-positional-arg
+ward:python/superfluous-else-return | ward:python/no-else-return
+ward:python/suppressible-exception | ward:python/empty-catch-block
 ward:python/too-many-star-expressions | ward:python/multiple-starred-expressions
 ward:python/trailing-whitespace | ward:python/regexp-singleline
 ward:python/truncated-format-string | ward:python/percent-format-invalid-format
+ward:python/try-except-pass | ward:python/empty-catch-block
 ward:python/untrusted-request-url | ward:python/server-side-request-forgery
 ward:swift/explicit-top-level-acl | ward:swift/explicit-acl
 ward:swift/generic-type-name | ward:swift/class-type-parameter-name

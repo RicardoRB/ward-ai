@@ -33,10 +33,10 @@ impl CognitiveComplexityCheck {
         if self.structures.counts(node, child) {
             return 1 + nesting;
         }
-        if self.flat.contains(&child.kind) {
+        if self.flat.contains(child.kind.as_str()) {
             return 1;
         }
-        if self.chaining.contains(&child.kind) {
+        if self.chaining.contains(child.kind.as_str()) {
             // An `else` that belongs to no counted structure, as that of a `when` entry, chains nothing.
             return usize::from(self.holds_structure(node) && !self.continues_chain(children, i));
         }
@@ -51,7 +51,7 @@ impl CognitiveComplexityCheck {
     }
 
     fn is_chained(&self, children: &[SyntaxNode], i: usize) -> bool {
-        i > 0 && self.chaining.contains(&children[i - 1].kind) && self.holds_structure(&children[i])
+        i > 0 && self.chaining.contains(children[i - 1].kind.as_str()) && self.holds_structure(&children[i])
     }
 
     fn holds_structure(&self, node: &SyntaxNode) -> bool {

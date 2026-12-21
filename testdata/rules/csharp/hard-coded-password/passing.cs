@@ -23,3 +23,19 @@ public class Account
 {
     public string Password { get; set; }
 }
+
+public class Keys
+{
+    public const string Password = "password";
+    private const string FormFieldPassword = "Password";
+    private const string _password = "PASSWORD";
+    public const string QueryPasswd = "passwd";
+    public string HeaderPwd { get; set; } = "pwd";
+
+    public void Fill(Account account)
+    {
+        string password = "password";
+        account.Password = "Password";
+        var other = new Account { Password = "password" };
+    }
+}

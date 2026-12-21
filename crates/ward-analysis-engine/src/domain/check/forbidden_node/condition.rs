@@ -72,6 +72,9 @@ pub struct Condition {
     /// Shapes that place the finding: it is reported at the first node below the matched one that
     /// has one of them, and at the matched node when none does (`report-shape`).
     pub report_shapes: Vec<Shape>,
+    /// Whether `report-shape` searches the parent of the matched node, so that a finding can stand
+    /// at a sibling of the node it is decided on (`report-from = "parent"`).
+    pub report_from_parent: bool,
     /// Whether the node, as written, must hold no directive line (`without-directive-lines`): a
     /// `#if` line is hidden from the tree, so the node looks complete without it.
     pub without_directive_lines: bool,
@@ -90,10 +93,10 @@ impl Condition {
         }
     }
 
-    pub(super) fn holds(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn holds(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.
-        self.structure_ok(visit)
+        self.structure_ok(visit, root_clear)
             && self.own_text_ok(visit)
             && self.surrounding_text_ok(visit)
             && self.position.holds(visit, &self.bound_by_shape(visit))

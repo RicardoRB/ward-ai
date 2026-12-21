@@ -1,0 +1,116 @@
+//! Contextual keywords used as plain names.
+//!
+//! tree-sitter-c-sharp 0.24 lexes some contextual keywords as keywords wherever it can: a
+//! statement that starts with `partial`, `required` or `record` is read as the start of a
+//! declaration with that modifier, and `with`, `and` and `or` after a type are read as the
+//! operator of the next pattern or expression. The C# grammar (ECMA-334, grammars-v4
+//! `csharp/v8-spec`) gives these words no meaning outside those positions, so they are ordinary
+//! identifiers elsewhere.
+//!
+//! [`rename`] writes such a name with a capital first letter, which is an identifier for
+//! tree-sitter and has the same length, so every byte offset stays; the shaped tree takes its
+//! token text from the original source, which keeps the keyword as written. It is applied only to a
+//! file that did not parse and only where the next token cannot follow the keyword in its keyword
+//! use.
+
+/// Words that start a statement as a name: the next token is an operator, a member access, a call
+/// or an index, none of which can follow the modifier or the record keyword.
+const STATEMENT_NAMES: [&str; 3] = ["partial", "required", "record"];
+
+/// Words that are the name of a declaration or pattern variable: the next token ends it.
+const DECLARED_NAMES: [&str; 3] = ["with", "and", "or"];
+
+/// The text with each contextual keyword that is used as a name written with a capital first
+/// letter, or none when there is no such name.
+pub(super) fn rename(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = bytes.to_vec();
+    let mut changed = false;
+    let mut at = 0;
+    while at < bytes.len() {
+        if !is_word(bytes[at]) {
+            at += 1;
+            continue;
+        }
+        let end = word_end(bytes, at);
+        if is_name_use(bytes, at, end) {
+            out[at] = out[at].to_ascii_uppercase();
+            changed = true;
+        }
+        at = end;
+    }
+    changed.then(|| String::from_utf8(out).unwrap_or_else(|_| text.to_string()))
+}
+
+fn is_word(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80
+}
+
+fn word_end(bytes: &[u8], start: usize) -> usize {
+    let mut end = start;
+    while end < bytes.len() && is_word(bytes[end]) {
+        end += 1;
+    }
+    end
+}
+
+/// Whether the word at `start..end` is one of the listed keywords written as a name.
+fn is_name_use(bytes: &[u8], start: usize, end: usize) -> bool {
+    let word = &bytes[start..end];
+    let candidate = |list: &[&str]| list.iter().any(|keyword| keyword.as_bytes() == word);
+    let statement = candidate(&STATEMENT_NAMES);
+    if !statement && !candidate(&DECLARED_NAMES) {
+        return false;
+    }
+    if start > 0 && matches!(bytes[start - 1], b'.' | b'@') {
+        return false;
+    }
+    let next = next_token(bytes, end);
+    if statement {
+        next.first().is_some_and(|b| b"=.([+-?:|^%/!".contains(b))
+    } else {
+        next.first().is_some_and(|b| b"=;,)".contains(b)) || next.starts_with(b"in") && !next.get(2).is_some_and(|b| is_word(*b))
+    }
+}
+
+/// The bytes from the next token after `from`.
+fn next_token(bytes: &[u8], from: usize) -> &[u8] {
+    let mut at = from;
+    while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+        at += 1;
+    }
+    &bytes[at..]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rename;
+
+    #[test]
+    fn a_statement_that_starts_with_a_modifier_word_and_an_operator_is_renamed() {
+        assert_eq!(rename("partial = 1;").as_deref(), Some("Partial = 1;"));
+        assert_eq!(rename("  required.Add(x);").as_deref(), Some("  Required.Add(x);"));
+        assert_eq!(rename("record[0] += 1;").as_deref(), Some("Record[0] += 1;"));
+    }
+
+    #[test]
+    fn a_modifier_or_record_declaration_keeps_its_keyword() {
+        assert_eq!(rename("public partial class A {}"), None);
+        assert_eq!(rename("public required int X { get; init; }"), None);
+        assert_eq!(rename("record struct P(int X);"), None);
+    }
+
+    #[test]
+    fn a_declared_name_is_renamed_and_a_with_expression_is_not() {
+        assert_eq!(rename("var with = 1;").as_deref(), Some("var With = 1;"));
+        assert_eq!(rename("foreach (var or in xs) {}").as_deref(), Some("foreach (var Or in xs) {}"));
+        assert_eq!(rename("F(out var and);").as_deref(), Some("F(out var And);"));
+        assert_eq!(rename("var b = a with { X = 1 };"), None);
+        assert_eq!(rename("if (o is int and > 1) {}"), None);
+    }
+
+    #[test]
+    fn a_member_access_and_a_longer_word_are_left_alone() {
+        assert_eq!(rename("x.partial = 1; partials = 2; @record = 3;"), None);
+    }
+}

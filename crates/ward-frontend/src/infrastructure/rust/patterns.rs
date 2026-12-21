@@ -192,12 +192,14 @@ impl B<'_, '_> {
                         Self::flush(self.src, &mut fields, &mut elements);
                         elements.extend(comma);
                     }
-                    let mut etc = std::mem::take(&mut attrs);
+                    let mut etc = self.hidden_before(c.start_byte());
+                    etc.append(&mut attrs);
                     etc.extend(self.all(c));
                     elements.push(r(self.src, "structPatternEtCetera", etc));
                 }
                 _ => {
-                    let mut f = std::mem::take(&mut attrs);
+                    let mut f = self.hidden_before(c.start_byte());
+                    f.append(&mut attrs);
                     f.extend(self.field_pattern(c));
                     fields.push(r(self.src, "structPatternField", f));
                 }

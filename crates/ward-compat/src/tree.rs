@@ -93,7 +93,9 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-compat-tree-{}-{name}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).expect("clean");
+        }
         fs::create_dir_all(&dir).expect("scratch");
         dir
     }

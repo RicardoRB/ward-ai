@@ -2,11 +2,14 @@
 pub mod taint;
 
 use crate::domain::fact_lints as facts;
+use crate::domain::flag_parameter::BooleanFlagParameterCheck;
 use crate::domain::lints;
-use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+use crate::domain::typed::{
+    ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
-    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
+    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody, forbidden_node,
 };
 use ward_analysis_engine::domain::check::RuleCheck;
 
@@ -18,13 +21,35 @@ fn message_only(build: fn(String) -> Box<dyn RuleCheck>) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| Ok(BuiltCheck::Unit(build(body.required("message")?))))
 }
 
+/// A shape rule whose matches the type facts confirm (#1327): the body holds the shape of a
+/// `forbidden-node` rule, and `refine` keeps the matches the facts bear out. A refinement that
+/// reads no facts (`typed` false) runs on the file alone.
+fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(facts::refined(Box::new(inner), refine, typed)))
+    })
+}
+
+/// The checks of the rules that suggest a method of the standard library.
+fn receiver_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-unnecessary-get-then-check".to_owned(), refining(facts::GET_THEN_CHECK, true)),
+        ("rust-bool-assert-comparison".to_owned(), refining(facts::BOOL_ASSERT, true)),
+        ("rust-manual-instant-elapsed".to_owned(), refining(facts::INSTANT_ELAPSED, true)),
+        ("rust-unused-io-amount".to_owned(), refining(facts::IO_AMOUNT, true)),
+        ("rust-unused-peekable".to_owned(), refining(facts::PEEKABLE_BINDING, true)),
+        ("rust-manual-clamp".to_owned(), refining(facts::CLAMP_BOUNDS, false)),
+    ]
+}
+
 impl CheckProvider for RustCheckProvider {
     fn name(&self) -> &str {
         "rust"
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).collect()
     }
 }
 
@@ -37,7 +62,10 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unused-imports".to_owned(), message_only(facts::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
+        ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
+        ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),
+        ("rust-manual-contains".to_owned(), message_only(ManualContainsCheck::boxed)),
         ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
         ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
         ("rust-multiple-inherent-impl".to_owned(), message_only(lints::multiple_inherent_impl)),
@@ -198,6 +226,14 @@ fn parameter_and_transmute_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-pass-by-value".to_owned(), message_only(facts::needless_pass_by_value)),
         ("rust-transmute-undefined-repr".to_owned(), message_only(facts::transmute_undefined_repr)),
     ]
+}
+
+/// The check of a public function that branches on a boolean parameter.
+fn flag_parameter_checks() -> Vec<(String, CheckFactory)> {
+    let build = CheckFactory::new(|body: &RuleBody| {
+        Ok(BuiltCheck::Unit(BooleanFlagParameterCheck::boxed(body.integer("max-lines")?, body.required("message")?)))
+    });
+    vec![("rust-boolean-flag-parameter".to_owned(), build)]
 }
 
 fn expression_checks() -> Vec<(String, CheckFactory)> {

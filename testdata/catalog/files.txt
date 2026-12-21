@@ -37,6 +37,7 @@ swiftlint
 typescript-eslint
 vulture
 ward-own
+ward-python-fragile
 security
 dotnet-analyzers
 dotnet-code-style

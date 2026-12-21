@@ -4,18 +4,21 @@
 //! language or tool" in AGENTS.md.
 #![forbid(unsafe_code)]
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_cli::application::init::service::InitService;
 use ward_cli::domain::gate_definitions;
-use ward_cli::domain::init::{InitEnvironment, Preset, ToolchainSetup};
+use ward_cli::domain::init::{InitEnvironment, Preset};
+use ward_cli::domain::process::CommandExecutor;
 use ward_cli::domain::project::{BuildTool, Framework, Language, Project, Toolchain};
 use ward_cli::infrastructure::agent::integrations;
-use ward_cli::infrastructure::init::{DotnetSetup, FileConfigurationStorage, GitQualityHooks, JvmSetup, NodeSetup, OwnedSectionWriter, PythonSetup, RustSetup, SwiftSetup};
+use ward_cli::infrastructure::init::{toolchain_setups, FileConfigurationStorage, GitQualityHooks, OwnedSectionWriter};
 use ward_cli::infrastructure::process::ProcessCommandExecutor;
 use ward_cli::infrastructure::project::FileSystemProjectDiscovery;
+
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 /// Toolchains `ward init` does not configure, by decision.
 const UNSUPPORTED: [Toolchain; 2] = [Toolchain::Go, Toolchain::None];
@@ -89,44 +92,18 @@ impl InitEnvironment for Environment {
 
 /// The init service with the toolchain setups of the binary (`bootstrap::init_service`).
 fn service(environment: Environment) -> InitService {
-    let executor = Rc::new(ProcessCommandExecutor);
-    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![
-        (Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))),
-        (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))),
-        (Toolchain::Rust, Box::new(RustSetup)),
-        (Toolchain::Dotnet, Box::new(DotnetSetup)),
-        (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))),
-        (Toolchain::Node, Box::new(NodeSetup::new(executor.clone()))),
-    ];
+    let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
+    let setups = toolchain_setups(&executor);
     InitService::new(setups, Box::new(environment), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor)), Rc::new(FileSystemProjectDiscovery))
 }
 
-/// A temporary directory, removed when dropped.
-struct Directory(PathBuf);
-
 impl Directory {
     fn new() -> Directory {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-init-catalog-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("create");
-        Directory(fs::canonicalize(dir).expect("temp dir"))
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
+        Directory::create("ward-init-catalog")
     }
 
     fn project(&self, tool: BuildTool, language: Language, framework: Framework) -> Project {
         Project::new(self.0.clone(), language, tool, framework)
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 

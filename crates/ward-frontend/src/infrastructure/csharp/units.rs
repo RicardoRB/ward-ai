@@ -23,7 +23,7 @@ impl B<'_, '_> {
         let mut out = Vec::new();
         self.namespace_members(root, &mut out);
         if out.is_empty() {
-            return self.empty("compilation_unit", root.start_byte());
+            return J::empty(self.src, &self.leaves, "compilation_unit", root.start_byte());
         }
         r(self.src, "compilation_unit", out)
     }

@@ -2,75 +2,23 @@
 //! working tree: a project is a folder with a `.csproj`, and its `bin` and `obj` folders are build
 //! output.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType};
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
 use ward_native_gates::application::api_compat::ApiCompatGate;
-use ward_native_gates::domain::api_compat::{
-    ApiCompatOptions, ApiSurfaces, RevisionFiles, RevisionReadError, RevisionSnapshot, WorkingFiles,
-};
+use ward_native_gates::domain::api_compat::{ApiCompatOptions, ApiSurfaces};
 use ward_native_gates::domain::gate::{GateOutcome, Status};
+
+#[path = "../../ward-native-gates/tests/support/memory_repository.rs"]
+mod memory_repository;
+
+use memory_repository::{Repository, files};
 
 const CLIENT_PATH: &str = "Lib/Client.cs";
 const CLIENT: &str = "namespace P;\npublic class Client\n{\n    public void Close() {}\n    public void Open() {}\n}\n";
 const WITHOUT_CLOSE: &str = "namespace P;\npublic class Client\n{\n    public void Open() {}\n}\n";
-
-#[derive(Clone, Default)]
-struct Files(BTreeMap<String, String>);
-
-impl Files {
-    fn listed(&self, directory: &str) -> Vec<String> {
-        let prefix = if directory.is_empty() { String::new() } else { format!("{directory}/") };
-        self.0.keys().filter_map(|n| n.strip_prefix(&prefix)).map(str::to_owned).collect()
-    }
-}
-
-impl RevisionSnapshot for Files {
-    fn read(&self, path: &str) -> Result<Option<String>, RevisionReadError> {
-        Ok(self.0.get(path).cloned())
-    }
-
-    fn files(&self, directory: &str) -> Vec<String> {
-        self.listed(directory)
-    }
-}
-
-struct Repository(Files);
-
-impl RevisionFiles for Repository {
-    fn resolve(&self, _: &Path, revision: &str) -> Option<String> {
-        (revision == "HEAD" || revision == "refs/tags/v1.0.0").then(|| revision.to_owned())
-    }
-
-    fn tags_reachable_from(&self, _: &Path, _: &str) -> Vec<String> {
-        vec!["v1.0.0".to_owned()]
-    }
-
-    fn tags_at(&self, _: &Path, _: &str) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn is_shallow(&self, _: &Path) -> bool {
-        false
-    }
-
-    fn open(&self, _: &Path, _: &str) -> Box<dyn RevisionSnapshot> {
-        Box::new(self.0.clone())
-    }
-}
-
-impl WorkingFiles for Files {
-    fn files(&self, _: &Path, directory: &str) -> Vec<String> {
-        self.listed(directory)
-    }
-
-    fn read(&self, _: &Path, path: &str) -> Option<String> {
-        self.0.get(path).cloned()
-    }
-}
 
 struct CSharpSurfaces;
 
@@ -78,10 +26,6 @@ impl ApiSurfaces for CSharpSurfaces {
     fn read(&self, _: &Path, units: &[SourceUnit]) -> Result<Vec<ApiType>, ApiSurfaceError> {
         CSharpApiSurfaceReader.read(units, &CSharpFrontend, &|_| false)
     }
-}
-
-fn files(entries: &[(&str, &str)]) -> Files {
-    Files(entries.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect())
 }
 
 fn run(baseline: &[(&str, &str)], working: &[(&str, &str)], csharp: bool) -> GateOutcome {

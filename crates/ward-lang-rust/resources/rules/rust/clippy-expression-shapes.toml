@@ -137,7 +137,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
+  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
 ]
 certainty = "low"
 message = "the closure always returns Some, so nothing is filtered; call map"
@@ -154,7 +154,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
+  "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
 ]
 certainty = "low"
 message = "the closure always returns Some, so it finds the first element; call next after map"
@@ -505,17 +505,16 @@ message = "the bit width of an integer type is its BITS constant"
 [[rules]]
 id = "ward:rust/manual-instant-elapsed"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-instant-elapsed"
 kinds = ["expression"]
 shape = [
   "(expression (expression (pathInExpression .. #Instant '::' #now) '(' ')') '-' _)",
 ]
-certainty = "low"
 message = "subtracting an instant from now measures the time since it; call elapsed on the earlier instant"
 '''
 

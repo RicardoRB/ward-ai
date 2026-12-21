@@ -90,22 +90,25 @@ impl FileWork for Recorded {
     }
 }
 
-#[test]
-fn loading_the_facts_is_a_named_phase_that_runs_once_even_when_the_load_fails() {
+/// A one-file project whose fact load reports its phase to the returned recorder.
+fn recorded_project() -> (SourceUnit, Arc<Recorded>, Arc<dyn TypeFacts>) {
     let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
     let work = Arc::new(Recorded(Mutex::new(Vec::new())));
     let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
     let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    (lib, work, facts)
+}
+
+#[test]
+fn loading_the_facts_is_a_named_phase_that_runs_once_even_when_the_load_fails() {
+    let (lib, work, facts) = recorded_project();
     assert_eq!(resolved(facts.as_ref(), &lib) + resolved(facts.as_ref(), &lib), 0);
     assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rules: rust compiler facts"]);
 }
 
 #[test]
 fn prefetching_loads_the_facts_before_any_file_asks_for_them() {
-    let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
-    let work = Arc::new(Recorded(Mutex::new(Vec::new())));
-    let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
-    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    let (lib, work, facts) = recorded_project();
     assert!(work.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty(), "nothing loads before the run knows a file is analysed");
     facts.prefetch();
     let started = std::time::Instant::now();
@@ -156,4 +159,14 @@ fn the_key_of_a_file_is_empty_for_another_language_and_without_a_project() {
     let facts = project_with(|| None, std::slice::from_ref(&lib));
     assert_ne!(facts.unit_digest(&lib), "");
     assert_eq!(facts.unit_digest(&SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")), "");
+}
+
+#[test]
+fn a_project_without_rust_files_has_no_digest_and_reads_no_declarations() {
+    let cache = Arc::new(Kept::default());
+    let python = SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit");
+    let context = ProjectContext::new(vec![python], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
+    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    assert_eq!(facts.project_digest(), "");
+    assert!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
 }

@@ -81,6 +81,10 @@ pub type LanguageTypeFacts = (AnalysisLanguage, Arc<dyn TypeFacts>);
 /// The native type facts of one or more languages for a project, as 0.12.x's
 /// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
 pub trait TypeFactsAdapters {
+    /// The languages `for_project` answers for, known without building the facts: a run builds the
+    /// facts of an adapter only when a rule reads the types of one of them.
+    fn languages(&self) -> &'static [AnalysisLanguage];
+
     /// The facts of each language they answer for the project at `root`.
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts>;
 

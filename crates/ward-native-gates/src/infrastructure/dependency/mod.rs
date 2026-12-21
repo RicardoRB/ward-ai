@@ -13,6 +13,8 @@ pub use toolchains::ToolchainDependencies;
 mod globs;
 mod lock_files;
 mod locked;
+#[cfg(test)]
+mod scratch_project;
 pub mod resolving;
 mod tool_run;
 mod toolchains;

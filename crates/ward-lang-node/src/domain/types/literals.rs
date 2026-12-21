@@ -27,6 +27,16 @@ pub fn of(literal: &SyntaxNode) -> Option<TsType> {
     })
 }
 
+/// Whether `text` starts like a number literal: a digit, or a `.` and a digit (`.5`).
+pub(crate) fn starts_number(text: &str) -> bool {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) if first.is_ascii_digit() => true,
+        Some('.') => chars.next().is_some_and(|second| second.is_ascii_digit()),
+        _ => false,
+    }
+}
+
 /// `ty` with its literal types widened.
 pub fn widen(ty: TsType) -> TsType {
     match ty {
@@ -43,6 +53,6 @@ fn widen_name(name: String, reference: Option<std::sync::Arc<super::program::Nam
     if name == "true" || name == "false" {
         return TsType::named(BOOLEAN);
     }
-    let number = name.chars().next().is_some_and(|first| first.is_ascii_digit() || first == '-');
+    let number = starts_number(name.strip_prefix('-').unwrap_or(&name)) || name.starts_with('-');
     if number { TsType::named(NUMBER) } else { TsType::Named(name, Vec::new(), reference) }
 }

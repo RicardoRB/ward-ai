@@ -2,8 +2,10 @@
 //! gives one syntax finding.
 
 mod common;
+mod leaves;
 
 use common::dump;
+use leaves::collect;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
@@ -54,15 +56,6 @@ fn a_token_carries_its_text() {
     );
 }
 
-fn collect(node: &SyntaxNode, out: &mut Vec<String>) {
-    if node.children.is_empty() {
-        out.push(node.fields["text"].clone());
-    }
-    for child in &node.children {
-        collect(child, out);
-    }
-}
-
 #[test]
 fn a_file_with_a_syntax_error_gives_one_finding_and_no_tree() {
     let parsed = JavaFrontend.parse(&unit("class A { int x = ; }\n"));
@@ -83,7 +76,7 @@ fn a_nul_byte_does_not_stop_the_parse() {
 /// The kinds of the children of each `switchLabeledRule`, in order.
 fn rules(node: &SyntaxNode, out: &mut Vec<Vec<String>>) {
     if node.kind == "switchLabeledRule" {
-        out.push(node.children.iter().map(|child| child.kind.clone()).collect());
+        out.push(node.children.iter().map(|child| child.kind.to_string()).collect());
     }
     for child in &node.children {
         rules(child, out);

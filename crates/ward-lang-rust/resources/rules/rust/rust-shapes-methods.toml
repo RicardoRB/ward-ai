@@ -39,18 +39,17 @@ message = "the whole range is drained into a new collection; take the collection
 [[rules]]
 id = "ward:rust/unnecessary-get-then-check"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unnecessary-get-then-check"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #get '(' (callParams _) ')') '.' #is_some|is_none '(' ')')",
 ]
-certainty = "low"
-message = "the lookup only tests whether the key is there; call contains_key or contains"
+message = "the lookup only tests whether the entry is there; call {method} instead"
 '''
 
 [[rules]]
@@ -113,18 +112,17 @@ message = "a reference to an Option forces the caller to own one; take Option<&T
 [[rules]]
 id = "ward:rust/unused-io-amount"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unused-io-amount"
 kinds = ["expressionStatement"]
 shape = [
   "(expressionStatement (expression (expression _ '.' #read|write '(' (callParams ..) ')') '?') ';')",
   "(expressionStatement (expression (expression _ '.' #read|write '(' (callParams ..) ')') '.' #unwrap|expect '(' ..) ';')",
 ]
-certainty = "low"
 message = "read and write may transfer fewer bytes than asked and the count is dropped; use read_exact or write_all, or check the count"
 '''
 
@@ -350,10 +348,7 @@ kinds = ["item"]
 shape = [
   "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result ..) (typePath .. (typePathSegment #Result ..)))) (blockExpression .. (^ (| (macroInvocationSemi #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..) (macroInvocation #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..))) ..))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' #test ']') ..)",
-  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
-]
+test-code = "skip"
 message = "the function returns a Result but can panic; return the error instead"
 '''
 
@@ -370,10 +365,7 @@ kinds = ["item"]
 shape = [
   "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result|Option ..) (typePath .. (typePathSegment #Result|Option ..)))) (blockExpression .. (^ (expression _ '.' #unwrap|expect '(' ..)) ..))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' #test ']') ..)",
-  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
-]
+test-code = "skip"
 certainty = "low"
 message = "the function returns a Result or an Option but unwraps a value; use the question mark"
 '''

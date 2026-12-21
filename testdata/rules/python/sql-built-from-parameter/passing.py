@@ -145,3 +145,15 @@ def stored_built_join(cursor, columns, name):
 def stored_executed_directly(cursor, name):
     table = connection.ops.quote_name(name)
     cursor.execute("SELECT COUNT(*) FROM " + table)
+
+
+def choice_in_an_f_string(conn, on):
+    conn.execute(f"PRAGMA foreign_keys = {'ON' if on else 'OFF'}")
+
+
+def choice_in_a_sum(conn, on):
+    conn.execute("PRAGMA foreign_keys = " + ("ON" if on else "OFF"))
+
+
+def choice_of_the_order(cursor, descending):
+    cursor.execute(f"SELECT name FROM t ORDER BY name {'DESC' if descending else 'ASC'}")

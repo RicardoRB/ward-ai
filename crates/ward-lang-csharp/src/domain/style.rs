@@ -261,7 +261,7 @@ pub fn duplicate_indexed_element_initialization(root: &SyntaxNode) -> Vec<Span> 
     nodes(root, &["array_initializer", "object_initializer"])
         .into_iter()
         .flat_map(|initializer| {
-            let keyed: Vec<(String, Span)> = nodes(initializer, &["variable_initializer", "member_initializer"])
+            let keyed: Vec<(String, Span)> = own_elements(initializer)
                 .into_iter()
                 .filter_map(|element| indexed_key(element).map(|k| (k, element.span)))
                 .collect();
@@ -273,6 +273,24 @@ pub fn duplicate_indexed_element_initialization(root: &SyntaxNode) -> Vec<Span> 
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// The elements that belong to `initializer` itself: the search stops at a nested initializer, whose
+/// elements are compared among themselves.
+fn own_elements(initializer: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    initializer.children.iter().for_each(|node| collect_own(node, &mut found));
+    found
+}
+
+fn collect_own<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if matches!(node.kind.as_str(), "array_initializer" | "object_initializer") {
+        return;
+    }
+    if matches!(node.kind.as_str(), "variable_initializer" | "member_initializer") {
+        found.push(node);
+    }
+    node.children.iter().for_each(|c| collect_own(c, found));
 }
 
 /// The text of the constant index of `[index] = value`, when it is a literal.

@@ -24,6 +24,8 @@ pub(crate) struct TypeDecl<'a> {
     /// Whether every type from the namespace down to this one is `public` or `protected`.
     pub externally_visible: bool,
     pub members: Vec<Member<'a>>,
+    /// The attribute lists written before the declaration, on the declaration or on the node that wraps it.
+    pub attributes: Vec<&'a SyntaxNode>,
 }
 
 /// A member of a type.
@@ -55,6 +57,13 @@ fn members_of(node: &SyntaxNode) -> Vec<Member<'_>> {
         .collect()
 }
 
+/// The classes and structs declared in `root`, outer types before the types nested in them.
+pub(crate) fn class_and_struct_declarations(root: &SyntaxNode) -> Vec<TypeDecl<'_>> {
+    let mut found = type_declarations(root);
+    found.retain(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration"));
+    found
+}
+
 /// Every type declared in `root`, outer types before the types nested in them.
 pub(crate) fn type_declarations(root: &SyntaxNode) -> Vec<TypeDecl<'_>> {
     let mut found = Vec::new();
@@ -70,7 +79,7 @@ fn collect<'a>(node: &'a SyntaxNode, outer: Option<bool>, found: &mut Vec<TypeDe
     };
     let mods = modifiers(node);
     let visible = outer.unwrap_or(true) && is_visible(&mods);
-    found.push(TypeDecl { node: declaration, name: name_text(declaration), mods, externally_visible: visible, members: members_of(declaration) });
+    found.push(TypeDecl { node: declaration, name: name_text(declaration), mods, externally_visible: visible, members: members_of(declaration), attributes: node.children.iter().chain(&declaration.children).filter(|c| c.kind.contains("attribute")).collect() });
     for body in declaration.children.iter().filter(|c| c.kind.ends_with("_body")) {
         body.children.iter().for_each(|c| collect(c, Some(visible), found));
     }

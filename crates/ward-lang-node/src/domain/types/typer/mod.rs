@@ -133,7 +133,7 @@ impl<'t> Typer<'t> {
 
     fn unary(&self, operator: &str, operand: &'t SyntaxNode) -> TsType {
         let ty = self.type_of(operand);
-        if operator == "-" && matches!(&ty, TsType::Named(name, _, _) if name.chars().next().is_some_and(|first| first.is_ascii_digit())) {
+        if operator == "-" && matches!(&ty, TsType::Named(name, _, _) if super::literals::starts_number(name)) {
             return TsType::named(format!("-{}", ty.print()));
         }
         if operator == "~" && ty.print() == "bigint" { ty } else { TsType::named(NUMBER) }

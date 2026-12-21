@@ -176,7 +176,9 @@ mod tests {
     #[test]
     fn follows_the_parent_chain_and_reads_the_gradle_cache_and_the_own_pom() {
         let root = std::env::temp_dir().join(format!("ward-pom-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         write(&root.join("m2/g/a/1/a-1.pom"), "<project><parent><groupId>g</groupId><artifactId>p</artifactId><version>1</version></parent></project>");
         write(&root.join("m2/g/p/1/p-1.pom"), "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><licenses><license><name> MIT </name><url>u</url></license><license/></licenses></project>");
         let found = lookup(&root, "g:a", "1");
@@ -185,13 +187,15 @@ mod tests {
         assert_eq!(lookup(&root, "g:b", "1").license.unwrap().describe(), "ISC");
         write(&root.join("project/pom.xml"), "<project><parent><groupId>g</groupId><artifactId>x</artifactId><version>9</version></parent><artifactId>own</artifactId><licenses><license><name>Zlib</name></license></licenses></project>");
         assert_eq!(lookup(&root, "g:own", "9").license.unwrap().describe(), "Zlib");
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]
     fn says_why_no_license_was_found() {
         let root = std::env::temp_dir().join(format!("ward-pom-missing-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         let missing = lookup(&root, "g:none", "1");
         assert_eq!(missing.reason, Some(Reason::NotInstalled));
         assert_eq!(missing.detail, "POM of g:none:1 is in neither the local Maven repository nor the Gradle cache");
@@ -199,6 +203,6 @@ mod tests {
         assert_eq!(lookup(&root, "g:bare", "1").detail, "the POM declares no license");
         write(&root.join("m2/g/loop/1/loop-1.pom"), "<project><parent><groupId>g</groupId><artifactId>loop</artifactId><version>1</version></parent></project>");
         assert_eq!(lookup(&root, "g:loop", "1").detail, "the parent POM chain is too deep or cyclic");
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 }

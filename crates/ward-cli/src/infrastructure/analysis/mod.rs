@@ -14,6 +14,7 @@ mod manifests;
 mod file_cache;
 mod file_watch;
 mod csharp_functions;
+mod function_measure;
 mod java_functions;
 mod jvm_dependencies;
 mod csharp_types;

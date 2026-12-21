@@ -41,7 +41,9 @@ mod tests {
 
     fn scratch(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-lockfiles-{label}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).expect("clean");
+        }
         std::fs::create_dir_all(dir.join("repo/apps/web")).unwrap();
         dir
     }
@@ -58,7 +60,7 @@ mod tests {
         assert_eq!(root_with(&project, &["uv.lock"]), repo);
         std::fs::write(repo.join("apps/web/uv.lock"), "").unwrap();
         assert_eq!(root_with(&project, &["uv.lock"]), repo.join("apps/web"));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 
     #[test]
@@ -68,7 +70,7 @@ mod tests {
         assert_eq!(repository_root(&nested), nested);
         std::fs::create_dir(dir.join("repo/.git")).unwrap();
         assert_eq!(repository_root(&nested), dir.join("repo"));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 
     #[test]

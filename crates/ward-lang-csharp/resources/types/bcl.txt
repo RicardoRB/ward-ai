@@ -5728,6 +5728,8 @@ T System.Buffers.MemoryManager<T> class abstract open since=3 : System.Object, S
   m Pin(opt int) -> System.Buffers.MemoryHandle [abstract]
   m TryGetArray(out System.ArraySegment<T>) -> bool [virtual protected]
   m Unpin() -> void [abstract]
+T System.Collections.Generic.SortedDictionary<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>
+T System.Collections.Generic.SortedList<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>
 T System.Collections.Generic.SortedSet<T> class open : System.Object, System.Collections.Generic.ICollection<T>, System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IReadOnlyCollection<T>, System.Collections.Generic.ISet<T>, System.Collections.ICollection, System.Collections.IEnumerable, System.Runtime.Serialization.IDeserializationCallback, System.Runtime.Serialization.ISerializable
   c ()
   c (System.Collections.Generic.IComparer<T>)

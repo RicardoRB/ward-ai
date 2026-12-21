@@ -5,7 +5,7 @@ use super::shapes::class_name_of;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{Visit, text};
 
 static WITH_CALL: Pattern = Pattern::new(|| java_pattern("^with\\s*(\\w+)\\("));
 static ASYNC_WITH_CALL: Pattern = Pattern::new(|| java_pattern("^async\\s*with\\s*(\\w+)\\("));
@@ -22,6 +22,7 @@ fn with_calls(
 ) -> Vec<Hit> {
     of_kinds(root, &["with_stmt", "async_stmt"])
         .into_iter()
+        .filter(|visit| !under_async(visit))
         .filter(|visit| {
             call.captures(&text(visit.node))
                 .and_then(|named| known.get(named.text(1)))
@@ -32,6 +33,15 @@ fn with_calls(
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
+}
+
+/// Whether the node is the `with` statement of an `async with`, which the async protocol governs.
+fn under_async(visit: &Visit<'_>) -> bool {
+    visit.node.kind == "with_stmt"
+        && visit
+            .ancestors
+            .last()
+            .is_some_and(|parent| parent.kind == "async_stmt")
 }
 
 fn non_iterators(root: &SyntaxNode, known: &Classes<'_>) -> Vec<Hit> {

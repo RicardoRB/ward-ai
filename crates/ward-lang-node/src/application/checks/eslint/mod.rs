@@ -1,5 +1,6 @@
 //! The factories of the eslint checks.
 
+use super::message_only;
 use ward_analysis_api::domain::ir::Certainty;
 use crate::domain::checks::eslint::accessors::{AccessorPairsCheck, GroupedAccessorPairsCheck};
 use crate::domain::checks::eslint::caught::{CaughtErrorMessages, PreserveCaughtErrorCheck};
@@ -26,13 +27,6 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::check::RuleCheck;
 
 const MESSAGE: &str = "message";
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        Ok(BuiltCheck::Unit(Box::new(build(body.required(MESSAGE)?))))
-    })
-}
 
 /// The await-in-loop check; `certainty = "low"` reports it as a guess, because whether the calls
 /// are independent is not in the syntax.

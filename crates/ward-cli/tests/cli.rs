@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+use copy_tree::copy_tree;
+
 struct Project(PathBuf);
 
 impl Project {
@@ -16,7 +20,7 @@ impl Project {
         let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
         let dir = std::env::temp_dir()
             .join(format!("ward-cli-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        copy(&tests.join("fixtures").join(fixture), &dir);
+        copy_tree(&tests.join("fixtures").join(fixture), &dir);
         Project(fs::canonicalize(dir).expect("temp dir"))
     }
 
@@ -39,19 +43,6 @@ impl Project {
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 
@@ -641,15 +632,19 @@ fn csharp_fixture(rule: &str, file: &str) -> String {
     fs::read_to_string(path).expect("C# rule fixture")
 }
 
-#[test]
-fn the_ward_gate_runs_the_csharp_rules_with_taint_pragma_suppressions_and_syntax_errors() {
+/// The C# solution fixture with a `ward` check that runs the `sql-injection` and `field-not-private` rules only.
+fn csharp_rules_project() -> Project {
     let project = Project::from("detect/dotnet-sln");
     let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
     write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
-    write(
-        "ward-rules.toml",
-        "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n",
-    );
+    write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n");
+    project
+}
+
+#[test]
+fn the_ward_gate_runs_the_csharp_rules_with_taint_pragma_suppressions_and_syntax_errors() {
+    let project = csharp_rules_project();
+    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
     write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
     write("src/A/Safe.cs", &csharp_fixture("sql-injection", "passing.cs"));
     write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
@@ -886,10 +881,8 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
 
 /// A project whose C# rules find 3 `sql-injection` and 7 `field-not-private` findings (#1254).
 fn distribution_project() -> Project {
-    let project = Project::from("detect/dotnet-sln");
+    let project = csharp_rules_project();
     let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
-    write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
-    write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n");
     write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
     write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
     project

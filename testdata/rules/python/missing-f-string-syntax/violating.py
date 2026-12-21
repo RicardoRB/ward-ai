@@ -16,3 +16,12 @@ def nested(count):
         return "There are {count} {label}"
 
     return inner
+
+
+def forgotten_prefix(title, body):
+    return "<h1>{title}</h1><p>{body}</p>"  # <-
+
+
+def replaced_another_name(title):
+    page = "<h1>{title}</h1>"  # <-
+    return page.replace("{heading}", "x")

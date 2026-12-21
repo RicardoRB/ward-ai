@@ -137,8 +137,8 @@ fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {
         return;
     };
     let hidden = if text(modifier) == "public" { 0 } else { Member::HIDDEN };
-    let list = SyntaxNode { kind: "formalParameterList".to_owned(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
-    let holder = SyntaxNode { kind: "holder".to_owned(), span: argument.span, fields: Default::default(), children: vec![list].into() };
+    let list = SyntaxNode { kind: "formalParameterList".into(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
+    let holder = SyntaxNode { kind: "holder".into(), span: argument.span, fields: Default::default(), children: vec![list].into() };
     for param in sigs::params(&holder) {
         sink.add(Member::new(param.name, param.ty, Vec::new(), hidden, Vec::new()));
     }
@@ -201,12 +201,12 @@ mod tests {
 
     fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
         let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
-        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind, span) }
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind.to_owned(), span) }
     }
 
     fn token(kind: &str, text: &str) -> SyntaxNode {
         let mut leaf = node(kind, Vec::new());
-        leaf.fields.insert("text".to_owned(), text.to_owned());
+        leaf.fields.insert("text", text.to_owned());
         leaf
     }
 

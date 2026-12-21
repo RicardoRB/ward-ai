@@ -26,7 +26,7 @@ impl Condition {
         if self.scope_shapes.is_empty() && self.not_scope_shapes.is_empty() {
             return true;
         }
-        if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(&visit.node.kind) {
+        if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(visit.node.kind.as_str()) {
             return true;
         }
         let Some(scope) = scope_of(self, visit) else { return false };

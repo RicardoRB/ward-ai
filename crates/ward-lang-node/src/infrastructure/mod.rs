@@ -2,3 +2,4 @@
 pub mod builtins;
 pub mod support;
 pub mod matcher;
+pub mod fragment;

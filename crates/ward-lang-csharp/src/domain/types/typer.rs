@@ -295,8 +295,10 @@ impl Typer<'_> {
         if dot.kind != "." && text(dot) != "." || member.kind != "identifier" {
             return None;
         }
-        let owner = self.expression(receiver, ctx, depth)?;
-        self.index.member_of(&owner, &text(member))
+        match self.receiver(receiver, ctx, depth)? {
+            calls::Receiver::Value(owner) => self.index.member_of(&owner, &text(member), false),
+            calls::Receiver::Type(owner) => self.index.member_of(&owner, &text(member), true),
+        }
     }
 
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {

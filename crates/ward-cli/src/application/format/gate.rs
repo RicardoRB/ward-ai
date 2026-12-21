@@ -75,7 +75,7 @@ fn finding(outcome: &FormatFileOutcome) -> Finding {
         column: None,
         help_uri: None,
         path: Vec::new(),
-        flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+        flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
         assumptions: Vec::new(),
     }
 }

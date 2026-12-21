@@ -7,5 +7,7 @@ pub mod python;
 pub mod swift;
 pub mod vue;
 pub mod rust;
+pub(crate) mod rebuilt;
 mod source;
+pub(crate) mod syntax_error;
 pub mod typescript;

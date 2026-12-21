@@ -12,6 +12,7 @@ mod names;
 mod ordering;
 pub mod scan;
 pub mod scopes;
+pub mod smells;
 mod style;
 pub mod suppression;
 pub mod syntax;

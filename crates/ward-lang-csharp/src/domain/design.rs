@@ -188,8 +188,20 @@ fn values_of(e: &Enumeration<'_>) -> Vec<i128> {
     e.members.iter().map(|(_, v)| *v).collect()
 }
 
-/// CA1027: the values are single bits or combinations of other members and not a run of
-/// consecutive numbers, and the enumeration has no `Flags` attribute.
+/// Whether the values read as a numbered sequence that happens to hold sums of bits: some run of at
+/// least three consecutive non-zero values holds two or more combinations (`1, 2, 3, 4, 5` holds `3`
+/// and `5`), where a flags enumeration with the one combination `A | B` (`1, 2, 3, 4`) does not.
+fn is_numbered_sequence(all: &[i128]) -> bool {
+    let mut sorted: Vec<i128> = all.iter().copied().filter(|v| *v != 0).collect();
+    sorted.sort_unstable();
+    sorted.dedup();
+    sorted
+        .chunk_by(|a, b| b - a == 1)
+        .any(|run| run.len() >= 3 && run.iter().filter(|v| !is_single_bit(**v)).count() >= 2)
+}
+
+/// CA1027: the values are single bits or combinations of other members, do not read as a numbered
+/// sequence, and the enumeration has no `Flags` attribute.
 #[must_use]
 pub fn enum_flags_attribute_missing(root: &SyntaxNode) -> Vec<Span> {
     enumerations(root)
@@ -203,6 +215,7 @@ pub fn enum_flags_attribute_missing(root: &SyntaxNode) -> Vec<Span> {
                 && nonzero.iter().any(|v| is_single_bit(*v) && *v > 1)
                 && nonzero.iter().all(|v| is_single_bit(*v) || is_combination(*v, &all))
                 && !is_contiguous(&all)
+                && !is_numbered_sequence(&all)
         })
         .filter_map(|e| name(e.declared.decl).map(|n| n.span))
         .collect()

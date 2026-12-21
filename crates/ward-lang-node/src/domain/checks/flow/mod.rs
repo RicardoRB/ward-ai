@@ -1,6 +1,7 @@
 //! The flow checks of TypeScript and JavaScript rules.
 
 mod array_callback;
+mod completion;
 mod constructor_super;
 mod getter_return;
 mod support;

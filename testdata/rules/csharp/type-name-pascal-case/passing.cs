@@ -19,3 +19,14 @@ public class Helpers
     {
     }
 }
+
+public static class Native
+{
+    [DllImport("libc")]
+    private static extern uint getuid();
+
+    [DllImport("libc", EntryPoint = "getpid")]
+    internal static extern int getpid();
+
+    public static extern void sync();
+}

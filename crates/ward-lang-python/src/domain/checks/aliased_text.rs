@@ -2,8 +2,8 @@
 //! stand for: aliases of callees, imports and locals that hold a quoted identifier.
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::flow::{
-    Aliases, Parameters, Range, close_of, f_string_calls, import_aliases, literal_bindings,
-    split_tokens,
+    Aliases, Callee, Parameters, Range, close_of, f_string_calls, import_aliases, literal_bindings,
+    resolve_callee, split_tokens,
 };
 use crate::domain::fstring::{is_f_string, names};
 use crate::domain::syntax::{text, tokens, words};
@@ -36,11 +36,6 @@ static VALUE: Pattern = Pattern::new(|| java_pattern(&format!("^(?:{QUOTE}|{STRI
 type Names = HashMap<String, String>;
 
 // ---- callee aliases ----
-
-struct Callee {
-    name: String,
-    qualifier: String,
-}
 
 fn prune(node: &SyntaxNode, root: &SyntaxNode) -> SyntaxNode {
     let nested = node.kind == "funcdef" && !std::ptr::eq(node, root);
@@ -101,24 +96,6 @@ fn inner_aliases(function: &SyntaxNode, outer: &Names) -> Names {
     visible
 }
 
-fn resolve_callee(written: Callee, aliases: &Names, imports: &Aliases) -> Callee {
-    let target = if written.qualifier.is_empty() {
-        aliases.get(&written.name)
-    } else {
-        None
-    };
-    match target {
-        Some(target) if !imports.contains_key(&written.name) => {
-            let dot = target.rfind('.').unwrap_or(0);
-            Callee {
-                name: target[dot + 1..].to_owned(),
-                qualifier: target[..dot].to_owned(),
-            }
-        }
-        _ => written,
-    }
-}
-
 // ---- the resolved text ----
 
 #[derive(Clone)]
@@ -130,7 +107,7 @@ struct Scope {
 
 fn callee_text(name: &str, aliases: &Names, imports: &Aliases) -> String {
     let real = resolve_callee(
-        Callee {
+        &Callee {
             name: name.to_owned(),
             qualifier: String::new(),
         },
@@ -521,7 +498,7 @@ fn candidates<'t>(
     imports: &Aliases,
     out: &mut Vec<(&'t SyntaxNode, Scope)>,
 ) {
-    if kinds.contains(&node.kind) {
+    if kinds.contains(node.kind.as_str()) {
         out.push((node, scope.clone()));
     }
     let inner = inner_scope(node, scope, imports);

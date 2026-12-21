@@ -543,7 +543,7 @@ impl InitService {
                 // The CLI writes 0.12.x's rollback warning itself, with the Java logger name.
                 log::info!("event=initialization-rollback status=applied");
                 if let Some(original) = original {
-                    let _ = self.files.restore(&file, Some(&original));
+                    undo("restore", self.files.restore(&file, Some(&original)));
                 }
                 Err(message)
             }
@@ -609,16 +609,16 @@ impl InitService {
 
     fn rollback(&self, project: &Project, applied: &Applied) {
         for change in applied.sections.iter().rev() {
-            let _ = self.sections.rollback(change);
+            undo("section-rollback", self.sections.rollback(change));
         }
         for (file, original) in applied.rule_files.iter().rev() {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         for (file, original) in applied.build.iter().flat_map(|build| build.restore.iter()) {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         for (file, original) in applied.members.iter().rev() {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         if let Some(change) = &applied.hooks {
             self.hooks.rollback(change);
@@ -629,9 +629,16 @@ impl InitService {
             }
             if let Some(adapter) = self.integrations.iter().find(|adapter| adapter.id() == id) {
                 let request = IntegrationRequest::removal().for_project(&project.install_path(adapter.installs_at_repository_root()));
-                let _ = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &request);
+                undo("integration-removal", adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &request));
             }
         }
+    }
+}
+
+/// Names a failed undo step on the debug log: a rollback goes on with the steps that remain.
+fn undo<T>(step: &str, result: Result<T, String>) {
+    if let Err(error) = result {
+        log::debug!("event=initialization-undo-failed step={step} error={error}");
     }
 }
 

@@ -67,7 +67,7 @@ impl Position {
         (0..visit.ancestors.len())
             .filter(|at| {
                 self.every_ancestor_kinds
-                    .contains(&visit.ancestors[*at].kind)
+                    .contains(visit.ancestors[*at].kind.as_str())
             })
             .all(|at| {
                 self.ancestor_text_ok(&visit.ancestors, at)

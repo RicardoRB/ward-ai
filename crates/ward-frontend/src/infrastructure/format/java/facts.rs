@@ -62,7 +62,7 @@ impl Walk<'_> {
             return;
         }
         self.facts.rules.push(FormatRule {
-            kind: node.kind.clone(),
+            kind: node.kind.to_string(),
             line: node.span.start_line(),
         });
         self.classify(node, parent);

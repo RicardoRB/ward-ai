@@ -71,14 +71,7 @@ severity = "warning"
 category = "security"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expr_stmt"]
-shape = [
-  "(expr_stmt (atom_expr NAME (trailer '.' #config) (trailer '[' STRING/^[\"'](?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|REMEMBER_COOKIE_SECURE|REMEMBER_COOKIE_HTTPONLY)[\"']$/ ']')) '=' 'False')",
-  "(expr_stmt (atom_expr NAME (trailer '.' #secret_key)) '=' STRING/^[\"'][^\"']+[\"']$/)",
-  "(expr_stmt (atom_expr NAME (trailer '.' #config) (trailer '[' STRING/^[\"']SECRET_KEY[\"']$/ ']')) '=' STRING/^[\"'][^\"']+[\"']$/)",
-  "(expr_stmt (atom_expr NAME (trailer '.' #config) (trailer '.' #update) (trailer '(' (^ (argument NAME/^(?:SESSION|REMEMBER)_COOKIE_(?:SECURE|HTTPONLY)$/ '=' 'False')) ..)))",
-]
+check = "python-flask-insecure-config"
 message = "this Flask setting is unsafe in production; read the secret from the environment and keep session cookies secure and HTTP-only"
 '''
 
@@ -90,13 +83,7 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr #requests|httpx (trailer '.' _) (trailer '(' (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..) (arglist (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..)) ',' ..)) ..) ..)",
-  "(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..) (arglist (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..)) ',' ..)) ..) ..)",
-  "(atom_expr #urlopen (trailer '(' (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..) (arglist (| (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..) (expr .. (^ (atom_expr #request (trailer '.' #args|GET|POST|form|values|json|data|files|cookies|headers) ..)) ..)) ',' ..)) ..) ..)",
-]
+check = "python-server-side-request-forgery"
 message = "the address comes straight from the request, so a caller can reach internal hosts; check it against an allow-list first"
 '''
 

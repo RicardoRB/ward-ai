@@ -32,20 +32,21 @@ fn outer_index(chain: &[&SyntaxNode], node: &SyntaxNode, kinds: &BTreeSet<String
 fn leading(node: &SyntaxNode, kinds: &BTreeSet<String>) -> Vec<String> {
     node.children
         .iter()
-        .take_while(|child| kinds.contains(&child.kind))
+        .take_while(|child| kinds.contains(child.kind.as_str()))
         .flat_map(|child| leaves(child))
         .map(|leaf| leaf_text(leaf).to_owned())
         .collect()
 }
 
 /// Whether each token of `candidate` before `node` is a modifier token.
-fn only_modifiers_before(
+#[must_use]
+pub fn only_modifiers_before(
     candidate: &SyntaxNode,
     node: &SyntaxNode,
     in_modifier: bool,
     kinds: &BTreeSet<String>,
 ) -> bool {
-    let inside = in_modifier || kinds.contains(&candidate.kind);
+    let inside = in_modifier || kinds.contains(candidate.kind.as_str());
     if !candidate.children.is_empty() {
         return candidate
             .children

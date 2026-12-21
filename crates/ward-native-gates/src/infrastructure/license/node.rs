@@ -93,7 +93,9 @@ mod tests {
     #[test]
     fn reads_strings_legacy_objects_hoisted_and_pnpm_copies_and_names_what_is_missing() {
         let root = std::env::temp_dir().join(format!("ward-node-license-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         package(&root, "node_modules/a", r#"{"version":"1.0.0","license":"MIT"}"#);
         package(&root, "node_modules/b", r#"{"version":"1.0.0","licenses":[{"type":"ISC","url":"u"},"MIT"]}"#);
         package(&root, "node_modules/c", r#"{"version":"1.0.0"}"#);
@@ -106,6 +108,6 @@ mod tests {
         assert_eq!((mismatch.reason, mismatch.detail.as_str()), (Some(Reason::VersionMismatch), "installed version 1.0.0 differs from 2.0.0"));
         let absent = lookup(&root, "", "z", "1.0.0");
         assert_eq!((absent.reason, absent.detail.as_str()), (Some(Reason::NotInstalled), "z is not installed in node_modules"));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 }

@@ -2,6 +2,7 @@
 use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
@@ -50,6 +51,42 @@ pub(super) fn stage_key(version: &str, stage: &str, rule_sets: &[&[RuleDefinitio
     let files: Vec<String> = units.iter().map(|unit| digest(&[unit.path(), &format!("{:?}", unit.language()), &sha256(unit.text())])).collect();
     let all = |parts: &[String]| digest(&parts.iter().map(String::as_str).collect::<Vec<_>>());
     digest(&[version, stage, &all(&rules), &all(&files), extra])
+}
+
+/// The key of the entry that lists the unit keys of a whole run: the engine version, the rules,
+/// `extra` (what the run reads besides the units: manifests, project files, build layout) and the
+/// path, language, text and type facts digest of every unit. These are all that the key of any unit
+/// is derived from, so the same run key always lists the same unit keys, and a run that finds every
+/// one of them reads its outcomes without parsing a file or building a graph (#1300).
+pub(super) fn run_key(version: &str, rules: &str, extra: &str, units: &[SourceUnit], facts: &BTreeMap<&str, String>) -> String {
+    let files: Vec<String> = units
+        .iter()
+        .map(|unit| {
+            let language = format!("{:?}", unit.language());
+            let read = facts.get(unit.path()).map_or("", String::as_str);
+            digest(&[unit.path(), &language, &sha256(unit.text()), read])
+        })
+        .collect();
+    let all = digest(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    digest(&["run", version, rules, extra, &all])
+}
+
+/// The text of a run entry: the key of each unit, by path.
+pub(super) fn encode_run(keys: &BTreeMap<&str, String>) -> String {
+    Value::Object(keys.iter().map(|(path, key)| ((*path).to_owned(), Value::String(key.clone()))).collect()).to_string()
+}
+
+/// The key of each of `units`, in order, from a run entry; none when the entry does not parse or
+/// misses a unit.
+pub(super) fn decode_run(text: &str, units: &[SourceUnit]) -> Option<Vec<String>> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let keys = value.as_object()?;
+    units.iter().map(|unit| keys.get(unit.path())?.as_str().map(str::to_owned)).collect()
+}
+
+/// The outcome cached under `key`; none when it is missing or does not parse.
+pub(super) fn read(cache: &dyn AnalysisCache, key: &str) -> Option<RuleRunCollector> {
+    cache.read(key).and_then(|text| decode(&text))
 }
 
 /// The outcome for `key`: the cached one, else `analyse`, which is written for the next run.
@@ -110,6 +147,7 @@ fn encode_finding(finding: &AnalysisFinding) -> Value {
         "assumptions": finding.assumptions(),
         "certainty": finding.certainty().key(),
         "target-needed": finding.target_needed(),
+        "test-code": finding.is_test_code(),
     })
 }
 
@@ -164,7 +202,8 @@ fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
     let assumptions = item.get("assumptions")?.as_array()?.iter().map(|text| text.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
     let certainty = Certainty::by_key(&text_of(item, "certainty")?)?;
     let target_needed = item.get("target-needed").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
-    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty).with_target_needed(target_needed))
+    let test_code = item.get("test-code").and_then(Value::as_bool).unwrap_or(false);
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty).with_target_needed(target_needed).with_test_code(test_code))
 }
 
 fn decode_step(item: &Value) -> Option<FlowStep> {
@@ -221,7 +260,7 @@ mod tests {
     }
 
     #[test]
-    fn a_finding_with_a_flow_path_is_cached_and_read_back_whole() {
+    fn a_finding_with_a_flow_path_and_a_test_code_mark_is_cached_and_read_back_whole() {
         let span = Span::new(3, 5, 3, 12, 40, 47).expect("span");
         let step = |message: &str, file: Option<&str>| FlowStep { span, message: message.to_owned(), file: file.map(str::to_owned) };
         let detail = FindingDetail { rule_id: "ward:java/sql-injection".to_owned(), severity: AnalysisSeverity::Error, message: "tainted".to_owned() };
@@ -229,7 +268,8 @@ mod tests {
             .expect("finding")
             .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()])
             .with_certainty(Certainty::Low)
-            .with_target_needed(310);
+            .with_target_needed(310)
+            .with_test_code(true);
         let mut run = RuleRunCollector::default();
         run.findings.push(finding.clone());
         let cache = Memory::default();

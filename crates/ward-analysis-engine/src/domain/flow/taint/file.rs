@@ -183,11 +183,8 @@ fn prepare_shared(
 ) -> Prepared {
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
     let reach = shared.reach(graphs, related);
-    let graphs = &dispatched::apply(graphs, shared.known(graphs, related), spec);
-    let called = call_keys(graphs);
-    let mut methods = LocalMethod::index(graphs);
-    methods.retain(|key, _| called.contains(key));
-    methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
+    let (graphs, methods) = called_methods(graphs, related, shared, spec);
+    let graphs = &graphs;
     let reused = Reused::new(reach, shared.facts(graphs, related), &methods);
     let reading = Reading::File { reused: &reused, project };
     let (own, methods) = marked(graphs, related, shared.declared(graphs, related), methods, spec, members, &reading);
@@ -200,6 +197,23 @@ fn prepare_shared(
         }
     };
     followed(own, &methods, spec, effective, project, Some(&reused))
+}
+
+/// The graphs with their dispatched calls resolved, and the methods they call: those defined in
+/// the graphs themselves and those that `shared` reaches in related files.
+fn called_methods(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    spec: &TaintSpec,
+) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
+    let reach = shared.reach(graphs, related);
+    let graphs = dispatched::apply(graphs, shared.known(graphs, related), spec);
+    let called = call_keys(&graphs);
+    let mut methods = LocalMethod::index(&graphs);
+    methods.retain(|key, _| called.contains(key));
+    methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
+    (graphs, methods)
 }
 
 /// The preparation with the fields that the file's classes store tainted values into. A project
@@ -255,12 +269,8 @@ fn prepare_alone(
     let related = &alone;
     let shared = FileShared::default();
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
-    let reach = shared.reach(graphs, related);
-    let graphs = &dispatched::apply(graphs, shared.known(graphs, related), spec);
-    let called = call_keys(graphs);
-    let mut methods = LocalMethod::index(graphs);
-    methods.retain(|key, _| called.contains(key));
-    methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
+    let (graphs, methods) = called_methods(graphs, related, &shared, spec);
+    let graphs = &graphs;
     let facts = super::shared::ReachFacts::default();
     let reused = Reused { facts: &facts, at: vec![None; methods.len()] };
     let reading = Reading::File { reused: &reused, project };

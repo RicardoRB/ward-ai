@@ -57,7 +57,7 @@ impl NodeUnsafeValueCheck {
     fn holds(&self, node: &SyntaxNode, safe: &NodeSafeValues<'_>, loopbacks: &HashSet<String>) -> bool {
         sink_value(node, self.first).is_some_and(|value| match self.mode {
             SafeMode::LocalHost => safe.is_local_url(value, loopbacks),
-            SafeMode::Markup => safe.is_safe(value),
+            SafeMode::Markup => safe.is_safe(value) || safe.restores_own_markup(node, value),
         })
     }
 }

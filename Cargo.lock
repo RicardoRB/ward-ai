@@ -2211,6 +2211,7 @@ dependencies = [
 name = "ward-frontend"
 version = "0.13.1"
 dependencies = [
+ "log",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-html",
@@ -2342,6 +2343,7 @@ dependencies = [
 name = "ward-parity"
 version = "0.13.1"
 dependencies = [
+ "log",
  "serde_json",
 ]
 

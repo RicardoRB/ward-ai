@@ -11,3 +11,11 @@ public class Holder
     {
     }
 }
+
+public static class Native
+{
+    private static uint getuid()
+    {
+        return 0;
+    }
+}

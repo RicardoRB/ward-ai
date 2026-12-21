@@ -70,6 +70,7 @@ const PARAMETERS: [&str; 46] = [
     "not-ancestor-shape",
     "not-root-shape",
     "report-shape",
+    "report-from",
     "not-descendant-shape",
 ];
 
@@ -170,8 +171,18 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
         report_shapes: shapes(body, "report-shape")?,
+        report_from_parent: report_from_parent(body)?,
         without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
     })
+}
+
+/// `report-from` is `node` (the default) or `parent`: where `report-shape` starts its search.
+fn report_from_parent(body: &RuleBody) -> Result<bool, BodyError> {
+    match body.string_or("report-from", "node")?.as_str() {
+        "node" => Ok(false),
+        "parent" => Ok(true),
+        other => Err(BodyError::Invalid(format!("report-from must be node or parent, not {other}"))),
+    }
 }
 
 pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {

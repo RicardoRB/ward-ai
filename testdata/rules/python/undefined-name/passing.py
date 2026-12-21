@@ -55,3 +55,34 @@ class Mapping:
 
     def __repr__(self):
         return f"approx({ ({k: str(v) for k, v in self.expected.items()})!r})"
+
+
+def prefixed_literals(text, base64):
+    first = f"={base64.b64encode(text.encode()).rstrip(b'=').decode()}"
+    second = f'{text.rstrip(rb"=")}{text.strip(r"x")}{text.strip(B"y")}'
+    return first, second
+
+
+def underscored_numbers(n):
+    return f"{n / 1_000_000:.1f}M {n * 0x_FF} {n + 1_0.5_0} {n * 1e1_0}"
+
+
+def nested_f_strings(key, value, rows):
+    label = f"{str(f'{key}={value}')}"
+    same = f"{f"{key}" + value}"
+    html = f"""<div>{"".join(f'''<span class="{c}">{t}</span>''' for c, t in rows)}</div>"""
+    plain = f"{key + '''a } b'''}"
+    return label, same, html, plain
+
+
+def parenthesized_with(address):
+    with (open(address) as one):
+        one.read()
+    with (open(address) as two, open(address) as three):
+        two.read(three.read())
+    with (open(address) as four,):
+        four.read()
+
+
+def names_that_start_with_await(call, awaitable):
+    return call.await_args or awaitable

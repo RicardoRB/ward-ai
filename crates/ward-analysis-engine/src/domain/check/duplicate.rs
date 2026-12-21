@@ -66,7 +66,7 @@ impl DuplicateCheck {
         for child in parent
             .children
             .iter()
-            .filter(|c| self.items.contains(&c.kind))
+            .filter(|c| self.items.contains(c.kind.as_str()))
         {
             let Some(key) = self.key_of(child) else {
                 continue;

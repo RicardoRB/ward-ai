@@ -24,14 +24,14 @@ pub struct Requirement {
 impl Requirement {
     fn met(&self, visit: &Visit) -> bool {
         let node = visit.node;
-        node.children.iter().any(|c| self.exempt_child.contains(&c.kind))
+        node.children.iter().any(|c| self.exempt_child.contains(c.kind.as_str()))
             || self.has_empty_body(node)
             || (self.child_met(node) && self.descendant_met(node) && self.sibling_met(visit))
     }
 
     fn has_empty_body(&self, node: &SyntaxNode) -> bool {
         node.children.iter().any(|c| {
-            self.is_empty_body_at(c) || (!self.skip.contains(&c.kind) && self.has_empty_body(c))
+            self.is_empty_body_at(c) || (!self.skip.contains(c.kind.as_str()) && self.has_empty_body(c))
         })
     }
 
@@ -43,7 +43,7 @@ impl Requirement {
     }
 
     fn child_met(&self, node: &SyntaxNode) -> bool {
-        self.child.is_empty() || node.children.iter().any(|c| self.child.contains(&c.kind))
+        self.child.is_empty() || node.children.iter().any(|c| self.child.contains(c.kind.as_str()))
     }
 
     fn descendant_met(&self, node: &SyntaxNode) -> bool {
@@ -52,8 +52,8 @@ impl Requirement {
 
     fn has_descendant(&self, node: &SyntaxNode) -> bool {
         node.children.iter().any(|c| {
-            self.descendant.contains(&c.kind)
-                || (!self.skip.contains(&c.kind) && self.has_descendant(c))
+            self.descendant.contains(c.kind.as_str())
+                || (!self.skip.contains(c.kind.as_str()) && self.has_descendant(c))
         })
     }
 
@@ -63,7 +63,7 @@ impl Requirement {
                 parent
                     .children
                     .iter()
-                    .any(|c| !std::ptr::eq(c, visit.node) && self.sibling.contains(&c.kind))
+                    .any(|c| !std::ptr::eq(c, visit.node) && self.sibling.contains(c.kind.as_str()))
             })
     }
 }

@@ -8,11 +8,13 @@
 //! importing `unittest`, `mock` or `django` uses the names of their whitelists.
 
 use super::members;
+use super::origins::{BASES_PREFIX, Origins};
+use crate::domain::flow::top_level_class_bases;
 use crate::domain::exports::{declared_all, top_level_statements};
 use crate::domain::fstring::is_f_string;
 use crate::domain::syntax::{children, dotted_name, is_identifier, text, tokens};
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Symbol, SyntaxNode};
 
@@ -96,6 +98,8 @@ static WORD: LazyLock<Option<Regex>> =
 #[must_use]
 pub fn declared(tree: &SyntaxNode) -> Vec<Symbol> {
     let mut symbols = Vec::new();
+    let origins = Origins::of(tree);
+    let bases = top_level_class_bases(tree);
     for statement in top_level_statements(tree) {
         let kind = match statement.kind.as_str() {
             "funcdef" => "function",
@@ -107,16 +111,26 @@ pub fn declared(tree: &SyntaxNode) -> Vec<Symbol> {
             continue;
         }
         if let Some(name) = children(statement, "name").into_iter().next() {
-            symbols.push(Symbol {
-                name: dotted_name(name),
-                span: statement.span,
-                kind: kind.to_owned(),
-                detail: String::new(),
-            });
+            let name = dotted_name(name);
+            let detail = class_detail(&name, kind, &bases, &origins);
+            symbols.push(Symbol { name, span: statement.span, kind: kind.to_owned(), detail });
         }
     }
-    symbols.extend(members::declared(tree));
+    symbols.extend(members::declared(tree, &origins));
     symbols
+}
+
+/// The bases of a class, resolved through the imports of the module, for the rules that need to
+/// know what the class derives from; empty for a function or a class with no base.
+fn class_detail(name: &str, kind: &str, bases: &HashMap<String, Vec<String>>, origins: &Origins) -> String {
+    let resolved: Vec<String> = bases
+        .get(name)
+        .filter(|_| kind == "class")
+        .into_iter()
+        .flatten()
+        .map(|base| origins.resolve(base))
+        .collect();
+    if resolved.is_empty() { String::new() } else { format!("{BASES_PREFIX}{}", resolved.join(",")) }
 }
 
 /// Whether `statement` is a class with `AppConfig` among its bases.

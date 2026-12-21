@@ -49,7 +49,7 @@ pub(super) fn shape(source: &str) -> Result<Shape, usize> {
             push_token(&mut shape.tokens, node);
         } else {
             shape.rules.push(RuleLeaf {
-                kind: node.kind.clone(),
+                kind: node.kind.to_string(),
                 line: node.span.start_line(),
             });
             pending.extend(node.children.iter().rev());
@@ -74,7 +74,7 @@ fn push_token(tokens: &mut Vec<TokenLeaf>, node: &SyntaxNode) {
         return;
     }
     tokens.push(TokenLeaf {
-        kind: node.kind.clone(),
+        kind: node.kind.to_string(),
         text: node.fields.get(TEXT_FIELD).cloned().unwrap_or_default(),
         start: node.span.start_offset(),
         end: node.span.end_offset(),

@@ -30,6 +30,7 @@ mod shadowing;
 mod similar_names;
 mod single_call;
 mod spacing;
+mod sql_format;
 mod struct_update;
 mod structs;
 mod type_complexity;
@@ -217,6 +218,11 @@ pub fn multiple_inherent_impl(message: String) -> Box<dyn RuleCheck> {
 /// A doc comment before a statement, a tail expression or a match arm.
 pub fn unused_doc_comments(message: String) -> Box<dyn RuleCheck> {
     boxed(message, docs::unused)
+}
+
+/// A query method or function that takes SQL text built with `format!` from a value that is not fixed at compile time.
+pub fn sql_string_formatting(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, sql_format::sql_string_formatting)
 }
 
 /// A format macro whose named argument is taken by a placeholder without a name.

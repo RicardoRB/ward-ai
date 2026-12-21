@@ -36,13 +36,3 @@ pub(super) fn stores_value(body: &SyntaxNode) -> bool {
     let accessors: Vec<&SyntaxNode> = child(body, "property_body").into_iter().flat_map(|list| children(list, "accessor_declaration")).collect();
     body.kind == "property_declaration" && !accessors.is_empty() && accessors.iter().all(|a| child(a, "accessor_body").is_some_and(|b| text(b) == ";"))
 }
-
-/// The attributes of a member declaration, as written and without the `Attribute` suffix.
-pub(super) fn attribute_names(declaration: &SyntaxNode) -> Vec<String> {
-    children(declaration, "attributes")
-        .flat_map(|attributes| children(attributes, "attribute_section"))
-        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
-        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
-        .map(|written| written.strip_suffix("Attribute").filter(|rest| !rest.is_empty()).map_or(written.clone(), str::to_owned))
-        .collect()
-}
