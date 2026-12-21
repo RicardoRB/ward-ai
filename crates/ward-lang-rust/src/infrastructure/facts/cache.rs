@@ -136,3 +136,58 @@ impl Project {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(index: usize) -> (String, Part) {
+        (format!("src/file{index}.rs"), Part::Typed)
+    }
+
+    fn answer() -> Answer {
+        Arc::new(BTreeMap::new())
+    }
+
+    #[test]
+    fn the_answers_of_the_last_files_are_kept_and_the_oldest_is_dropped_first() {
+        let mut recent = Recent::default();
+        let answers: Vec<Answer> = (0..=KEPT_ANSWERS).map(|_| answer()).collect();
+        for index in 0..KEPT_ANSWERS {
+            recent.insert(key(index), Arc::clone(&answers[index]));
+        }
+        assert!((0..KEPT_ANSWERS).all(|index| recent.get(&key(index)).is_some_and(|kept| Arc::ptr_eq(&kept, &answers[index]))), "a full cache keeps every answer");
+        recent.insert(key(KEPT_ANSWERS), Arc::clone(&answers[KEPT_ANSWERS]));
+        assert!(recent.get(&key(0)).is_none(), "the oldest answer is dropped");
+        assert!((1..=KEPT_ANSWERS).all(|index| recent.get(&key(index)).is_some()), "the others stay");
+        assert_eq!(recent.by_file.len(), KEPT_ANSWERS);
+        assert_eq!(recent.order.len(), KEPT_ANSWERS);
+    }
+
+    #[test]
+    fn an_answer_for_a_file_that_is_kept_replaces_it_without_taking_a_second_place() {
+        let mut recent = Recent::default();
+        let (first, second) = (answer(), answer());
+        recent.insert(key(0), Arc::clone(&first));
+        recent.insert(key(0), Arc::clone(&second));
+        assert!(recent.get(&key(0)).is_some_and(|kept| Arc::ptr_eq(&kept, &second)));
+        assert_eq!(recent.order.len(), 1);
+        for index in 1..KEPT_ANSWERS {
+            recent.insert(key(index), answer());
+        }
+        assert!(recent.get(&key(0)).is_some(), "the replaced answer is still within the last answers");
+        recent.insert(key(KEPT_ANSWERS), answer());
+        assert!(recent.get(&key(0)).is_none());
+    }
+
+    #[test]
+    fn the_two_parts_of_a_file_are_kept_apart() {
+        let mut recent = Recent::default();
+        let (names, types) = (answer(), answer());
+        recent.insert(("src/lib.rs".to_owned(), Part::Resolution), Arc::clone(&names));
+        recent.insert(("src/lib.rs".to_owned(), Part::Typed), Arc::clone(&types));
+        assert!(recent.get(&("src/lib.rs".to_owned(), Part::Resolution)).is_some_and(|kept| Arc::ptr_eq(&kept, &names)));
+        assert!(recent.get(&("src/lib.rs".to_owned(), Part::Typed)).is_some_and(|kept| Arc::ptr_eq(&kept, &types)));
+        assert!(recent.get(&("src/other.rs".to_owned(), Part::Typed)).is_none());
+    }
+}

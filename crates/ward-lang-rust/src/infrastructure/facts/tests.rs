@@ -170,3 +170,76 @@ fn a_project_without_rust_files_has_no_digest_and_reads_no_declarations() {
     assert_eq!(facts.project_digest(), "");
     assert!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
 }
+
+fn toolchain_one() -> Option<(PathBuf, PathBuf)> {
+    Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library")))
+}
+
+fn toolchain_two() -> Option<(PathBuf, PathBuf)> {
+    Some((PathBuf::from("/toolchains/two"), PathBuf::from("/toolchains/two/library")))
+}
+
+fn project_of(library: Library, unit: &SourceUnit) -> Project {
+    let context = ProjectContext::new(vec![unit.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+    Project::new(vec![unit.clone()], &context, library)
+}
+
+fn stored_key_of(library: Library, unit: &SourceUnit, part: Part) -> String {
+    project_of(library, unit).stored_key(unit, part)
+}
+
+#[test]
+fn the_stored_key_of_a_part_is_a_digest_that_follows_each_input() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let key = stored_key_of(toolchain_one, &lib, Part::Typed);
+    assert_eq!(key.len(), 64, "a sha-256 digest in hex");
+    assert!(key.chars().all(|digit| digit.is_ascii_hexdigit()));
+    assert_eq!(key, stored_key_of(toolchain_one, &lib, Part::Typed), "the same inputs, the same key");
+    assert_ne!(key, stored_key_of(toolchain_one, &lib, Part::Resolution), "the part");
+    assert_ne!(key, stored_key_of(toolchain_two, &lib, Part::Typed), "the toolchain");
+    assert_ne!(key, stored_key_of(|| None, &lib, Part::Typed), "no toolchain");
+    assert_ne!(key, stored_key_of(toolchain_one, &unit("src/lib.rs", "pub fn walk() {}\n"), Part::Typed), "the text");
+    assert_ne!(key, stored_key_of(toolchain_one, &unit("src/other.rs", "pub fn run() {}\n"), Part::Typed), "the path");
+}
+
+#[test]
+fn the_parts_of_a_stored_key_are_framed_so_that_a_move_between_two_of_them_changes_it() {
+    let moved = |path: &str, text: &str| stored_key_of(toolchain_one, &unit(path, text), Part::Typed);
+    assert_ne!(moved("src/ab.rs", "c"), moved("src/ab.r", "sc"));
+    assert_ne!(moved("a", "bc"), moved("ab", "c"));
+}
+
+#[test]
+fn without_rust_src_the_toolchain_key_names_only_the_analyzer() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    assert_eq!(project_of(|| None, &lib).toolchain_key(), format!("no-rust-src:{ANALYZER}"));
+}
+
+fn scratch_toolchain() -> Option<(PathBuf, PathBuf)> {
+    let sysroot = std::env::temp_dir().join("ward-rust-facts-toolchain-key");
+    let library = sysroot.join("library");
+    Some((sysroot, library))
+}
+
+#[test]
+fn the_toolchain_key_follows_the_size_of_the_core_source_of_the_toolchain() {
+    let (sysroot, library) = scratch_toolchain().expect("toolchain");
+    let core = library.join("core/src");
+    std::fs::create_dir_all(&core).expect("folder");
+    std::fs::write(core.join("lib.rs"), "abc").expect("core");
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let project = project_of(scratch_toolchain, &lib);
+    let small = project.toolchain_key();
+    assert!(small.starts_with(&sysroot.display().to_string()), "the sysroot: {small}");
+    assert!(small.contains("Some(\"3:Some("), "the size and the time of the core source: {small}");
+    assert!(small.ends_with(&format!(":{ANALYZER}")), "the analyzer: {small}");
+    assert_eq!(small, project.toolchain_key(), "nothing changed");
+    std::fs::write(core.join("lib.rs"), "abcde").expect("core");
+    let larger = project.toolchain_key();
+    assert_ne!(small, larger);
+    assert!(larger.contains("Some(\"5:Some("), "{larger}");
+    std::fs::remove_file(core.join("lib.rs")).expect("remove");
+    let missing = project.toolchain_key();
+    assert!(missing.contains(":None:"), "no core source, no stamp: {missing}");
+    std::fs::remove_dir_all(&sysroot).expect("clean");
+}
