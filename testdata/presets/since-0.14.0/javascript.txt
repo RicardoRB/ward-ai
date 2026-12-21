@@ -109,6 +109,7 @@ ward:javascript/log-forging
 ward:javascript/logical-assignment-operators
 ward:javascript/magic-number
 ward:javascript/max-classes-per-file
+ward:javascript/max-component-props
 ward:javascript/max-nested-callbacks
 ward:javascript/member-name
 ward:javascript/method-count
@@ -141,6 +142,7 @@ ward:javascript/no-aria-unsupported-elements
 ward:javascript/no-array-constructor
 ward:javascript/no-array-index-key
 ward:javascript/no-assign-in-expressions
+ward:javascript/no-async-effect-callback
 ward:javascript/no-async-promise-executor
 ward:javascript/no-autofocus
 ward:javascript/no-await-in-loop
@@ -252,6 +254,7 @@ ward:javascript/no-misrefactored-shorthand-assign
 ward:javascript/no-multi-assign
 ward:javascript/no-multi-str
 ward:javascript/no-multiline-string
+ward:javascript/no-mutated-state
 ward:javascript/no-namespace-import
 ward:javascript/no-negated-condition
 ward:javascript/no-negation-in-equality-check
@@ -293,6 +296,7 @@ ward:javascript/no-promise-executor-return
 ward:javascript/no-proto
 ward:javascript/no-prototype-builtins
 ward:javascript/no-qwik-use-visible-task
+ward:javascript/no-random-key
 ward:javascript/no-re-export-all
 ward:javascript/no-react-forward-ref
 ward:javascript/no-react-native-deep-imports
@@ -314,6 +318,7 @@ ward:javascript/no-self-assign
 ward:javascript/no-self-compare
 ward:javascript/no-self-import
 ward:javascript/no-sequences
+ward:javascript/no-set-state-in-render
 ward:javascript/no-setter-return
 ward:javascript/no-shadow
 ward:javascript/no-shadow-restricted-names
@@ -490,6 +495,7 @@ ward:javascript/use-date-now
 ward:javascript/use-default-switch-clause-last
 ward:javascript/use-dom-node-text-content
 ward:javascript/use-dom-query-selector
+ward:javascript/use-effect-cleanup
 ward:javascript/use-error-message
 ward:javascript/use-exhaustive-dependencies
 ward:javascript/use-explicit-length-check

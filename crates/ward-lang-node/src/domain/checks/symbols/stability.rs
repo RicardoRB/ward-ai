@@ -39,12 +39,43 @@ pub(super) fn react_imports(root: &SyntaxNode) -> Imports {
 
 /// The hook a call is, when it names one of the hooks of React.
 pub(super) fn hook_of<'a>(call: &'a Call<'_>, imports: &Imports) -> Option<&'a str> {
-    match call.callee.split_once('.') {
+    hook_named(&call.callee, imports)
+}
+
+/// The export of React a callee written as `name` or `React.name` is, when the file imports it from
+/// React.
+pub(super) fn hook_named<'a>(callee: &'a str, imports: &Imports) -> Option<&'a str> {
+    match callee.split_once('.') {
         Some((namespace, member)) if imports.namespaces.contains(namespace) => Some(member),
         Some(_) => None,
-        None if imports.named.contains(&call.callee) => Some(call.callee.as_str()),
+        None if imports.named.contains(callee) => Some(callee),
         None => None,
     }
+}
+
+/// A `useState` or `useReducer` declaration: the offsets of the bindings of its value and setter.
+pub(super) struct StatePair {
+    pub(super) value: Option<usize>,
+    pub(super) setter: usize,
+}
+
+/// The `[value, setter] = useState(...)` and `useReducer(...)` declarations of the file.
+pub(super) fn state_pairs(root: &SyntaxNode, imports: &Imports) -> Vec<StatePair> {
+    let mut found = Vec::new();
+    for visit in visits(root, &|kind| kind == "variableDeclaration") {
+        let node = visit.node;
+        let Some(equals) = node.children.iter().position(|child| child.kind == "'='") else { continue };
+        let Some(init) = node.children.get(equals + 1) else { continue };
+        if !matches!(init_hook(unwrapped(init), imports).as_deref(), Some("useState" | "useReducer")) {
+            continue;
+        }
+        let pattern: Vec<&SyntaxNode> = node.children[..equals].iter().filter(|child| child.kind != "typeAnnotation").collect();
+        let slots = slot_offsets(&pattern);
+        if let Some(setter) = slots.get(1).copied().flatten() {
+            found.push(StatePair { value: slots.first().copied().flatten(), setter });
+        }
+    }
+    found
 }
 
 /// What the declaration of a binding makes of it.

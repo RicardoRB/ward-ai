@@ -275,3 +275,27 @@ shape = [
 ]
 message = "the accept list of a file input holds an entry that is neither a file extension like .png nor a media type like image/png; fix the list or the browser ignores it"
 '''
+
+[[rules]]
+id = "ward:typescript/no-random-key"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-random-key"
+message = "the key is built from {value}, so it differs on every render and React remounts every element of the list; use a stable id of the item"
+'''
+
+[[rules]]
+id = "ward:javascript/no-random-key"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-random-key"
+message = "the key is built from {value}, so it differs on every render and React remounts every element of the list; use a stable id of the item"
+'''

@@ -79,3 +79,23 @@ name = "lint-disable-comment"
 
 [[rule]]
 name = "mutable-module-state"
+
+# Strict React rules (#1354): no tool has a counterpart.
+
+[[rule]]
+name = "no-async-effect-callback"
+
+[[rule]]
+name = "no-set-state-in-render"
+
+[[rule]]
+name = "no-mutated-state"
+
+[[rule]]
+name = "no-random-key"
+
+[[rule]]
+name = "use-effect-cleanup"
+
+[[rule]]
+name = "max-component-props"

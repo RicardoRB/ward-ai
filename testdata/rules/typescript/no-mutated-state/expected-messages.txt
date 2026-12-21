@@ -1,0 +1,8 @@
+7:5 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+11:5 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+15:5 the state form is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+19:5 the state form is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+22:32 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+24:5 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+25:5 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead
+28:32 the state picked is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead

@@ -1,0 +1,125 @@
+# Strict React rules about effects, state and props (issue #1354).
+
+[[rules]]
+id = "ward:typescript/no-async-effect-callback"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-async-effect"
+message = "an effect callback must not be async: it returns a Promise, so React never runs the cleanup; define an async function inside the effect and call it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-async-effect-callback"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-async-effect"
+message = "an effect callback must not be async: it returns a Promise, so React never runs the cleanup; define an async function inside the effect and call it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-set-state-in-render"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-state-set-in-render"
+message = "{value} is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering"
+'''
+
+[[rules]]
+id = "ward:javascript/no-set-state-in-render"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-state-set-in-render"
+message = "{value} is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering"
+'''
+
+[[rules]]
+id = "ward:typescript/no-mutated-state"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-state-mutation"
+message = "the state {value} is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-mutated-state"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-state-mutation"
+message = "the state {value} is changed in place and then passed to its setter; the reference is the same, so React skips the update; set a modified copy instead"
+'''
+
+[[rules]]
+id = "ward:typescript/use-effect-cleanup"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-effect-cleanup"
+message = "the effect calls {value} and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it"
+'''
+
+[[rules]]
+id = "ward:javascript/use-effect-cleanup"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-effect-cleanup"
+message = "the effect calls {value} and returns no cleanup function, so it stays active after the component unmounts; return a function that removes it"
+'''
+
+[[rules]]
+id = "ward:typescript/max-component-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "node-react-component-props"
+max = 10
+message = "the component destructures {value} props, more than {max}; group related props in objects or split the component"
+'''
+
+[[rules]]
+id = "ward:javascript/max-component-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "node-react-component-props"
+max = 10
+message = "the component destructures {value} props, more than {max}; group related props in objects or split the component"
+'''
