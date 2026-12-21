@@ -134,4 +134,13 @@ mod tests {
         let kept: Vec<String> = for_target(all, &set, Path::new("/p"), &Declared(vec![("new/", 311), ("old/", 309)])).iter().filter_map(|f| f.file().map(str::to_owned)).collect();
         assert_eq!(kept, ["new/a.py", "old/b.py"], "a finding without a need is kept, one whose need the project misses or hides is not");
     }
+
+    #[test]
+    fn findings_that_all_need_a_version_are_checked_even_for_a_rule_without_bounds() {
+        let plain = RuleDefinition::new("ward:python/plain", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+        let file = RuleConfigFile::parse("ward-rules.toml", "version = 1\n[select]\npreset = \"none\"\ninclude = [\"python.plain\"]\n");
+        let set = RuleSet::resolve(&file, &[plain], &[]);
+        let all = vec![plain_finding("ward:python/plain", "old/a.py").with_target_needed(310)];
+        assert!(for_target(all, &set, Path::new("/p"), &Declared(vec![("old/", 309)])).is_empty());
+    }
 }

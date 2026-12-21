@@ -294,4 +294,20 @@ mod tests {
         assert_eq!(detect(&root, AnalysisLanguage::Rust, "plain/mod.rs"), None);
         fs::remove_dir_all(root).expect("the project folder is removed");
     }
+
+    #[test]
+    fn only_netstandard_two_one_defaults_to_csharp_eight() {
+        let default = |framework: &str| default_for_frameworks(&[framework.to_owned()]);
+        assert_eq!(default("netstandard2.1"), Some(8));
+        assert_eq!(default("netstandard2.0"), Some(7));
+        assert_eq!(default("netstandard1.1"), Some(7), "the minor version alone does not raise the default");
+        assert_eq!(default("netstandard3.1"), Some(7), "the major version alone does not raise the default");
+    }
+
+    #[test]
+    fn the_search_for_a_build_file_stops_at_the_project_root() {
+        let outer = project("outside", &[("pyproject.toml", "[project]\nrequires-python = \">=3.8\"\n"), ("inner/mod.py", "")]);
+        assert_eq!(detect(&outer.join("inner"), AnalysisLanguage::Python, "mod.py"), None, "a build file above the root is not read");
+        fs::remove_dir_all(outer).expect("the project folder is removed");
+    }
 }
