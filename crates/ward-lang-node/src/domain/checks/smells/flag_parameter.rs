@@ -118,6 +118,9 @@ fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
     found
 }
 
+/// Parts of `test ? then : otherwise`: three operands and two operators.
+const CONDITIONAL_PARTS: usize = 5;
+
 /// Whether `expression`, a `singleExpression` holding one identifier, is a whole test: the
 /// condition of an `if` or of `?:`, or the operand of a `!` that is such a test. `ancestors` are
 /// the nodes above it, root first.
@@ -126,7 +129,7 @@ fn is_test(expression: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     match parent.kind.as_str() {
         EXPRESSION => {
             let negated = parent.children.len() == 2 && parent.children[0].kind == "'!'";
-            let condition = parent.children.len() == 5
+            let condition = parent.children.len() == CONDITIONAL_PARTS
                 && parent.children[1].kind == "'?'"
                 && std::ptr::eq(&parent.children[0], expression);
             condition || (negated && is_test(parent, above))

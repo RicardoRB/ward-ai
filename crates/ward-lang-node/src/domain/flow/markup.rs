@@ -13,6 +13,20 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 const NUMERIC_TYPES: [&str; 3] = ["number", "bigint", "boolean"];
 const MARKUP_MEMBERS: [&str; 2] = [".innerHTML", ".outerHTML"];
 const NUMBER_TESTS: [&str; 3] = ["Number.isFinite", "Number.isInteger", "Number.isSafeInteger"];
+/// Parts of `target = value`.
+const ASSIGNMENT_PARTS: usize = 3;
+/// Parts of `left operator right`.
+const BINARY_PARTS: usize = 3;
+/// Parts of `test ? then : otherwise`: three operands and two operators.
+const CONDITIONAL_PARTS: usize = 5;
+/// Where the else operand sits in the parts of `test ? then : otherwise`.
+const CONDITIONAL_ELSE_PART: usize = 4;
+/// Parts of an `if (test) body` statement without `else`.
+const IF_PARTS: usize = 5;
+/// Where the body sits in the parts of an `if` statement.
+const IF_THEN_PART: usize = 4;
+/// Where the `else` body sits in the parts of an `if` statement.
+const IF_ELSE_PART: usize = 6;
 const EQUALITY: [&str; 2] = ["==", "==="];
 const INEQUALITY: [&str; 2] = ["!=", "!=="];
 
@@ -41,7 +55,7 @@ impl NodeSafeValues<'_> {
     /// every reaching assignment gives `el.innerHTML`. A different element is not restored.
     pub(crate) fn restores_own_markup(&self, sink: &SyntaxNode, value: &SyntaxNode) -> bool {
         let inner = parts(sink);
-        if inner.len() != 3 || text(inner[1]) != "=" {
+        if inner.len() != ASSIGNMENT_PARTS || text(inner[1]) != "=" {
             return false;
         }
         let target = text(unwrap(inner[0]));
@@ -129,15 +143,17 @@ fn guarded_part(parent: &SyntaxNode, child: &SyntaxNode, name: &str) -> Option<(
     };
     let proved = match parent.kind.as_str() {
         "ifStatement" => {
-            (at(4) && proves(inner[2], name, true)) || (at(6) && proves(inner[2], name, false))
+            (at(IF_THEN_PART) && proves(inner[2], name, true))
+                || (at(IF_ELSE_PART) && proves(inner[2], name, false))
         }
-        "singleExpression" if inner.len() == 5 && text(inner[1]) == "?" => {
-            (at(2) && proves(inner[0], name, true)) || (at(4) && proves(inner[0], name, false))
+        "singleExpression" if inner.len() == CONDITIONAL_PARTS && text(inner[1]) == "?" => {
+            (at(2) && proves(inner[0], name, true))
+                || (at(CONDITIONAL_ELSE_PART) && proves(inner[0], name, false))
         }
-        "singleExpression" if inner.len() == 3 && text(inner[1]) == "&&" => {
+        "singleExpression" if inner.len() == BINARY_PARTS && text(inner[1]) == "&&" => {
             at(2) && proves(inner[0], name, true)
         }
-        "singleExpression" if inner.len() == 3 && text(inner[1]) == "||" => {
+        "singleExpression" if inner.len() == BINARY_PARTS && text(inner[1]) == "||" => {
             at(2) && proves(inner[0], name, false)
         }
         _ => false,
@@ -173,7 +189,7 @@ fn if_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
 /// when `name` is not numeric.
 fn exits_unless_numeric(guard: &SyntaxNode, name: &str) -> bool {
     let inner = parts(guard);
-    inner.len() == 5 && exits(inner[4]) && proves(inner[2], name, false)
+    inner.len() == IF_PARTS && exits(inner[IF_THEN_PART]) && proves(inner[2], name, false)
 }
 
 /// Whether a statement always returns, throws, continues or breaks.
@@ -197,7 +213,7 @@ fn proves(condition: &SyntaxNode, name: &str, truthy: bool) -> bool {
     if inner.len() == 2 {
         return truthy && number_test(inner, name);
     }
-    if inner.len() != 3 {
+    if inner.len() != BINARY_PARTS {
         return false;
     }
     let operator = text(inner[1]);
