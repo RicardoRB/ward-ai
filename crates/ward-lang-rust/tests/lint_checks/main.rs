@@ -2,7 +2,13 @@
 //! alone.
 
 mod arms;
+mod docs;
+mod lifetimes;
+mod map_clone;
+mod names;
 mod recursion;
+mod scopes;
 mod sql_format;
 mod support;
+mod type_complexity;
 mod wakers;
