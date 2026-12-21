@@ -418,3 +418,44 @@ fn writes_the_trees_of_the_pinned_corpora() {
         }
     }
 }
+
+/// The kinds that follow the first `anchor` kind of the dump, `len` of them.
+fn after(dumped: &str, anchor: &str, len: usize) -> Vec<String> {
+    let all = kinds(dumped);
+    let at = all.iter().position(|k| *k == anchor).unwrap();
+    all[at..].iter().take(len).map(|k| (*k).to_string()).collect()
+}
+
+#[test]
+fn a_prefix_operator_after_a_valueless_jump_starts_the_value_of_the_jump() {
+    for jump in ["break", "return"] {
+        for op in ["-", "*", "&"] {
+            let dumped = tree(&format!("fn f() {{ {jump} {op}x; }}\n"));
+            let want = [format!("'{jump}'"), "expression".into(), format!("'{op}'"), "expression".into()];
+            assert_eq!(after(&dumped, &want[0], want.len()), want, "{jump} {op}");
+        }
+    }
+}
+
+#[test]
+fn a_binary_chain_after_a_valueless_jump_is_the_value_of_the_jump() {
+    let cases: [(&str, &str, &[&str]); 4] = [
+        ("break -1 + 2", "'break'", &["'break'", "expression", "expression", "'-'"]),
+        ("break 'a -1 + 2", "'break'", &["'break'", "LIFETIME_OR_LABEL", "expression", "expression", "'-'"]),
+        ("return *x * 2 - 3", "'return'", &["'return'", "expression", "expression", "expression", "'*'"]),
+        ("return &x & y", "'return'", &["'return'", "expression", "expression", "'&'"]),
+    ];
+    for (text, anchor, want) in cases {
+        let dumped = tree(&format!("fn f() {{ {text}; }}\n"));
+        assert_eq!(after(&dumped, anchor, want.len()), want, "{text}");
+    }
+}
+
+#[test]
+fn a_binary_operator_after_a_jump_that_has_a_value_stays_a_binary_expression() {
+    let dumped = tree("fn f() { a - 1; }\n");
+    assert_eq!(after(&dumped, "expression", 3)[..2], ["expression", "expression"]);
+    let valued = tree("fn f() { break 5 - 1; }\n");
+    assert_eq!(after(&valued, "'break'", 3), ["'break'", "expression", "expression"]);
+    assert!(in_order(&valued, &["'break'", "literalExpression", "'-'", "literalExpression"]));
+}
