@@ -8,7 +8,7 @@ mod format_common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::format::{FormatResult, SourceFormatter};
+use ward_analysis_api::domain::format::{FormatResult, FormatSyntax, SourceFormatter};
 use ward_analysis_engine::domain::format::FormatSafety;
 use format_common::{assert_a_second_run_changes_nothing, options, refusal};
 use ward_frontend::infrastructure::format::rust::{RustFormatSyntax, RustFormatter};
@@ -139,4 +139,14 @@ fn the_formatter_declares_the_options_of_the_java_one() {
             "max-blank-lines"
         ]
     );
+}
+
+#[test]
+fn the_syntax_lists_the_rules_of_the_tree_in_pre_order_with_their_lines() {
+    let tree = RustFormatSyntax.parse("fn f() {\n    let x = 1;\n}\n");
+    let rules: Vec<(&str, usize)> = tree.rules.iter().map(|r| (r.kind.as_str(), r.line)).collect();
+    let head = [("crate", 1), ("item", 1), ("visItem", 1), ("function_", 1), ("functionQualifiers", 1)];
+    assert_eq!(rules[..head.len()], head);
+    assert!(rules.contains(&("letStatement", 2)), "{rules:?}");
+    assert!(rules.windows(2).all(|pair| pair[0].1 <= pair[1].1), "{rules:?}");
 }

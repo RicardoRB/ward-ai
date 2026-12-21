@@ -142,6 +142,20 @@ fn a_parenthesized_expression_as_the_context_manager_is_still_one_value() {
 }
 
 #[test]
+fn an_empty_tuple_as_the_context_manager_is_still_one_value() {
+    let (direct, items) = with_shape("with ():\n    pass\n");
+    assert_eq!(direct, owned(&["'with'", "with_item", "':'", "block"]));
+    assert_eq!(items, [Vec::<String>::new()]);
+}
+
+#[test]
+fn a_parenthesized_value_without_an_as_item_is_still_one_value() {
+    let (direct, items) = with_shape("with (a):\n    pass\n");
+    assert_eq!(direct, owned(&["'with'", "with_item", "':'", "block"]));
+    assert_eq!(items, [owned(&["a"])]);
+}
+
+#[test]
 fn an_f_string_with_prefixed_nested_and_triple_quoted_literals_is_one_string_token() {
     let shapes = [
         "f\"={x.rstrip(b'=').decode()}\"",

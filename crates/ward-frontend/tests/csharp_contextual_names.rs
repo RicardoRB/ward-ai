@@ -159,3 +159,16 @@ fn the_syntax_finding_of_a_broken_file_carries_the_position() {
     assert_eq!(parsed.diagnostics[0].line(), Some(3));
     assert_eq!(parsed.diagnostics[0].column(), Some(3));
 }
+
+#[test]
+fn an_error_after_a_skipped_token_is_reported_at_that_token_not_at_the_nested_error() {
+    assert_eq!(position_of("class A { void M() { if (x { } } }"), (1, 22));
+}
+
+#[test]
+fn a_rewrite_that_breaks_the_file_earlier_does_not_replace_the_first_error() {
+    // The `allows` before the line break and the `ref struct` after it read as one anti-constraint,
+    // so the retried text turns the declaration into a comment and fails earlier than the original.
+    let text = "// allows\nref struct S { int x; }\nclass A {\n  void M() {\n    int y = 1 2;\n  }\n}\n";
+    assert_eq!(position_of(text), (5, 15));
+}
