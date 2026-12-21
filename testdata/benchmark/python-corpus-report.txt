@@ -4,7 +4,7 @@
 # A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in python-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, a sample of 20 findings chosen with a fixed seed.
 # The measured cost of the run is in python-corpus-cost.txt.
 # Regenerate: WARD_CORPUS_PYTHON=1 WARD_CORPUS_WRITE=1 cargo test --release -p ward-lang-python --test python_fixtures corpus
-files 657 | findings 7353
+files 657 | findings 7354
 ward:python/abbreviation-as-word-in-name | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/abstract-base-class-without-abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/abstract-class-instantiated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -498,7 +498,7 @@ ward:python/multiple-class-sub-patterns | findings 0 | labelled 0 | tp 0 | fp 0 
 ward:python/multiple-imports-on-one-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/multiple-starred-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/multiple-starts-ends-with | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:python/multiple-string-literals | findings 575 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multiple-string-literals | findings 576 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/multiple-with-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/mutable-argument-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:python/mutable-class-default | findings 375 | labelled 20 | tp 0 | fp 0 | un 20 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
