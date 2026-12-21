@@ -366,3 +366,81 @@ impl ToolchainSetup for NodeSetup {
         Ok((vec![root.to_owned()], Vec::new()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+    use std::time::Duration;
+
+    struct NoCommands;
+
+    impl CommandExecutor for NoCommands {
+        fn execute(&self, _: &[String], _: &Path) -> CommandResult {
+            CommandResult::could_not_start("none", "not run", Duration::ZERO)
+        }
+    }
+
+    const TURBO: &str = "{\"tasks\":{\"build\":{}}}";
+
+    /// A Turborepo root with the members `a` (a `test` script) and `b` (no scripts), and `turbo.json` unless `turbo` is `None`.
+    fn turborepo(name: &str, turbo: Option<&str>) -> Project {
+        let root = std::env::temp_dir().join(format!("ward-turbo-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+        for (member, manifest) in [("a", "{\"name\":\"a\",\"scripts\":{\"test\":\"jest\"}}"), ("b", "{\"name\":\"b\"}")] {
+            fs::create_dir_all(root.join("packages").join(member)).unwrap();
+            fs::write(root.join("packages").join(member).join(PACKAGE_JSON), manifest).unwrap();
+        }
+        if let Some(text) = turbo {
+            fs::write(root.join(TURBO_JSON), text).unwrap();
+        }
+        Project::new(root, Language::TypeScript, BuildTool::Npm, Framework::None)
+    }
+
+    fn scripts(project: &Project, member: &str, wanted: &[(&str, &str)]) -> MemberScripts {
+        let scripts = wanted.iter().map(|(name, command)| ((*name).to_owned(), (*command).to_owned())).collect();
+        MemberScripts { name: member.to_owned(), directory: project.root.join("packages").join(member), scripts }
+    }
+
+    fn manifest_of(project: &Project, member: &str) -> Value {
+        Value::Object(manifest_json(&project.root.join("packages").join(member)))
+    }
+
+    fn apply(project: &Project, members: &[MemberScripts], replace: bool) -> Result<(Restore, Vec<String>), String> {
+        let tasks = ["build", "test", "lint"].map(str::to_owned);
+        NodeSetup::new(Rc::new(NoCommands)).apply_workspace(project, members, &tasks, replace)
+    }
+
+    #[test]
+    fn a_member_script_that_runs_another_command_is_kept_unless_the_run_replaces_it() {
+        let project = turborepo("kept", Some(TURBO));
+        let members = [scripts(&project, "a", &[("test", "vitest"), ("lint", "eslint")]), scripts(&project, "b", &[("test", "vitest")])];
+        let (restore, kept) = apply(&project, &members, false).unwrap();
+        assert_eq!(kept, ["a keeps its test script"]);
+        assert_eq!(restore.len(), 3, "both manifests and turbo.json changed");
+        assert_eq!(manifest_of(&project, "a")["scripts"], serde_json::json!({ "test": "jest", "lint": "eslint" }));
+        assert_eq!(manifest_of(&project, "b")["scripts"], serde_json::json!({ "test": "vitest" }));
+        let tasks: Value = serde_json::from_str(&fs::read_to_string(project.root.join(TURBO_JSON)).unwrap()).unwrap();
+        assert_eq!(tasks["tasks"].as_object().unwrap().keys().collect::<Vec<_>>(), ["build", "test", "lint"]);
+        fs::remove_dir_all(&project.root).unwrap();
+    }
+
+    #[test]
+    fn replacing_scripts_overwrites_them_and_keeps_nothing() {
+        let project = turborepo("replaced", Some(TURBO));
+        let (_, kept) = apply(&project, &[scripts(&project, "a", &[("test", "vitest")])], true).unwrap();
+        assert!(kept.is_empty());
+        assert_eq!(manifest_of(&project, "a")["scripts"]["test"], "vitest");
+        fs::remove_dir_all(&project.root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_workspace_edit_restores_the_files_it_already_wrote() {
+        let project = turborepo("failed", None);
+        let before = fs::read_to_string(project.root.join("packages/b").join(PACKAGE_JSON)).unwrap();
+        let error = apply(&project, &[scripts(&project, "b", &[("test", "vitest")])], false).unwrap_err();
+        assert!(error.starts_with("Ward cannot write turbo.json"), "{error}");
+        assert_eq!(fs::read_to_string(project.root.join("packages/b").join(PACKAGE_JSON)).unwrap(), before);
+        fs::remove_dir_all(&project.root).unwrap();
+    }
+}

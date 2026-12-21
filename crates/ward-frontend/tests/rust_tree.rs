@@ -277,6 +277,16 @@ fn an_outer_attribute_on_a_returned_or_assigned_expression_stays_in_the_tree() {
 }
 
 #[test]
+fn attributes_written_with_no_space_before_their_operand_stay_in_the_tree() {
+    let adjacent = tree("fn f() { let v = #[a]#[b]1; }\n");
+    assert_eq!(count(&adjacent, "outerAttribute"), 2, "{adjacent}");
+    let assigned = tree("fn f() { x = #[a]g(); y = #[b]\n#[c]h(); }\n");
+    assert_eq!(count(&assigned, "outerAttribute"), 3, "{assigned}");
+    let field = tree("fn f(s: S) { let S {#[a]x: 1 } = s; }\n");
+    assert_eq!(count(&field, "outerAttribute"), 1, "{field}");
+}
+
+#[test]
 fn an_attribute_that_tree_sitter_accepts_on_an_expression_still_works() {
     for text in [
         "fn f() { let a = [#[a] 1, 2]; }\n",
@@ -365,6 +375,12 @@ fn an_unclosed_block_is_reported_at_the_end_of_the_file() {
 #[test]
 fn a_skipped_keyword_in_a_block_is_reported_at_the_keyword() {
     assert_eq!(syntax_place("fn f() { if x { 1 } else }\n"), (1, 21));
+}
+
+#[test]
+fn a_token_that_follows_the_accepted_start_of_a_statement_with_no_space_is_the_place_of_the_error() {
+    assert_eq!(syntax_place("fn f() { foo(1)let y = 2; }\n"), (1, 16));
+    assert_eq!(syntax_place("fn f() { foo(1)fn h() {} }\n"), (1, 16));
 }
 
 fn corpus_sources(folder: &Path, found: &mut Vec<PathBuf>) {

@@ -9,7 +9,7 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleMatcher};
 
 /// The messages, with their lines, that `body` reports on `tree` read from `source` at `path`.
-fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
+pub(super) fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
     let registry = CheckRegistry::new(vec![Box::new(CoreCheckProvider)]).expect("registry");
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let frontend = Arc::new(FixedFrontend::default().with(path, tree, vec![]));
@@ -168,6 +168,18 @@ fn funcs() -> SyntaxNode {
 fn count_reports_nodes_with_too_many_counted_descendants() {
     let body = "check = \"count\"\nkinds = [\"funcdef\"]\ncounted = [\"if_stmt\"]\nskip = [\"zzz\"]\nmax = 2\nmessage = \"{value} > {max}\"\n";
     assert_eq!(reported(body, "a.py", "x", funcs()), vec!["2:5:4 > 2"]);
+}
+
+#[test]
+fn count_reports_only_above_the_limit_and_can_report_at_the_first_excess_node() {
+    let body = "check = \"count\"\nkinds = [\"funcdef\"]\ncounted = [\"if_stmt\"]\nmax = 4\nmessage = \"{value} > {max}\"\n";
+    assert!(reported(body, "a.py", "x", funcs()).is_empty(), "four counted is not above four");
+    let excess = body.replace("max = 4", "max = 2\nreport-at = \"first-excess\"");
+    assert_eq!(reported(&excess, "a.py", "x", funcs()), vec!["5:5:4 > 2"]);
+    let node = excess.replace("first-excess", "node");
+    assert_eq!(reported(&node, "a.py", "x", funcs()), vec!["2:5:4 > 2"]);
+    let unknown = excess.replace("first-excess", "middle");
+    assert!(failure(&unknown).contains("first-excess"));
 }
 
 #[test]
