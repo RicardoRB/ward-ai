@@ -568,7 +568,9 @@ mod tests {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir =
             std::env::temp_dir().join(format!("ward-parity-fx-{}-{n}-{name}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).expect("clean");
+        }
         fs::create_dir_all(&dir).unwrap();
         dir
     }

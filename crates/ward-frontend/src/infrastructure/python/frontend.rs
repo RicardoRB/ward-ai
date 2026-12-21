@@ -3,18 +3,11 @@
 use super::builder::B;
 use super::layout::{layout, leaves};
 use super::tree::convert;
+use crate::infrastructure::syntax_error::{parse_result, position};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-pub const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// Parses Python with tree-sitter-python and rebuilds the `Python3Parser.g4` tree.
 ///
@@ -82,41 +75,14 @@ fn first_error(node: Node, text: &str) -> (usize, usize) {
     position(node, text)
 }
 
-fn position(node: Node, text: &str) -> (usize, usize) {
-    let start = node.start_position();
-    let line = text.split('\n').nth(start.row).unwrap_or("");
-    let before = line.get(..start.column.min(line.len())).unwrap_or("");
-    (start.row + 1, before.chars().count() + 1)
-}
-
 impl LanguageFrontend for PythonFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
         counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
-        match Self::shape_text(unit.text()) {
-            Ok(tree) => ParseResult {
-                tree,
-                diagnostics: Vec::new(),
-            },
-            Err((line, column)) => ParseResult {
-                tree: SyntaxNode::leaf("file_input", Span::NOWHERE),
-                diagnostics: syntax_finding(unit.path(), line, column)
-                    .into_iter()
-                    .collect(),
-            },
-        }
+        parse_result(unit.path(), "file_input", Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

@@ -78,9 +78,18 @@ impl Directives {
     }
 }
 
-/// Module imports above the other imports (`top`) or below them, sorted by name, and with
+/// Where module imports sit relative to the other imports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModulePlacement {
+    /// Above the other imports.
+    Top,
+    /// Below the other imports.
+    Bottom,
+}
+
+/// Module imports above the other imports (`Top`) or below them (`Bottom`), sorted by name, and with
 /// `separated` a blank line between the two groups. `{value}` is the imported name.
-pub fn module_import_order(top: bool, separated: bool) -> FindBoxed {
+pub fn module_import_order(placement: ModulePlacement, separated: bool) -> FindBoxed {
     Box::new(move |root, unit| {
         let lines = lines_of(unit);
         let all = all_imports(root);
@@ -90,10 +99,9 @@ pub fn module_import_order(top: bool, separated: bool) -> FindBoxed {
         let mut previous_module: Option<&str> = None;
         for (index, (import, module)) in all.iter().enumerate() {
             let misplaced = *module
-                && if top {
-                    saw_type
-                } else {
-                    last_type.is_some_and(|last| index < last)
+                && match placement {
+                    ModulePlacement::Top => saw_type,
+                    ModulePlacement::Bottom => last_type.is_some_and(|last| index < last),
                 };
             let unsorted = *module && previous_module.is_some_and(|before| before > &import.name[..]);
             let split = index > 0

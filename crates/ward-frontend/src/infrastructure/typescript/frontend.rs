@@ -4,22 +4,16 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
-use super::node::{Comment, convert, place};
+use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
+use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
+use crate::infrastructure::syntax_error::{parse_result, position};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::{Language, Node, Parser};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// Parses TypeScript with tree-sitter-typescript (TSX for `.tsx` units) and rebuilds the
 /// `TypeScriptParser.g4` tree.
@@ -383,13 +377,9 @@ fn shape_with(
     };
     let shaped = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
-    src.budget.spend(comments.len() as u64);
-    let placed = place(shaped, &mut comments.into_iter(), &mut None);
+    let placed = place_comments(&src, shaped, comments);
     drop(tree);
-    if counting || src.budget.exceeded() {
-        return Ok((None, src.budget.made()));
-    }
-    Ok((Some(convert(&placed, &src)), src.budget.made()))
+    Ok(finished(&placed, &src, counting, at_start))
 }
 
 /// The runs of the original text that the parse text overwrote with spaces: words a repair hid from
@@ -527,26 +517,8 @@ fn empty_type_parameters(node: Node) -> bool {
         })
 }
 
-fn position(node: Node, text: &str) -> (usize, usize) {
-    let start = node.start_position();
-    let line = text.split('\n').nth(start.row).unwrap_or("");
-    let before = line.get(..start.column.min(line.len())).unwrap_or("");
-    (start.row + 1, before.chars().count() + 1)
-}
-
 fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> ParseResult {
-    match shaped {
-        Ok(tree) => ParseResult {
-            tree,
-            diagnostics: Vec::new(),
-        },
-        Err((line, column)) => ParseResult {
-            tree: SyntaxNode::leaf("program", Span::NOWHERE),
-            diagnostics: syntax_finding(unit.path(), line, column)
-                .into_iter()
-                .collect(),
-        },
-    }
+    parse_result(unit.path(), "program", shaped)
 }
 
 impl LanguageFrontend for TypeScriptFrontend {
@@ -568,15 +540,6 @@ impl LanguageFrontend for JavaScriptFrontend {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         result(unit, Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

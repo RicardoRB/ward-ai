@@ -2343,6 +2343,7 @@ dependencies = [
 name = "ward-parity"
 version = "0.13.1"
 dependencies = [
+ "log",
  "serde_json",
 ]
 

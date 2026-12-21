@@ -1,20 +1,12 @@
 //! The rules that suggest a method of the standard library read the type of the receiver (#1327): they report
 //! only where the standard method is the one that applies, say so with high certainty, and name the method the
 //! type has.
-use super::common::{engine, rules};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
-use ward_analysis_engine::application::rule::CheckRegistry;
-use ward_lang_rust::application::checks::rust_providers;
+use super::common::findings_of;
+use ward_analysis_api::domain::ir::Certainty;
 
 /// The line, message and certainty of each finding that `rule` reports on the crate root `source`.
 fn findings(rule: &str, source: &str) -> Vec<(usize, String, Certainty)> {
-    let engine = engine(CheckRegistry::new(rust_providers()).expect("registry"));
-    let units = vec![SourceUnit::new("src/lib.rs", AnalysisLanguage::Rust, source).expect("unit")];
-    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
-    let definition: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:rust/{rule}")).collect();
-    assert_eq!(definition.len(), 1, "{rule} is a bundled rule");
-    let result = engine.0.run(&units, &frontends, &definition);
-    result.findings().iter().map(|f| (f.line().unwrap_or(0), f.message().to_owned(), f.certainty())).collect()
+    findings_of(rule, "src/lib.rs", source, |f| (f.line().unwrap_or(0), f.message().to_owned(), f.certainty()))
 }
 
 #[test]

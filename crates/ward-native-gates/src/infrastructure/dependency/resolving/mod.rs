@@ -82,7 +82,9 @@ fn store(directory: &Path, file: &Path, text: &str) {
     let temporary = directory.join(format!("graph-{}.tmp", std::process::id()));
     let written = std::fs::create_dir_all(directory).and_then(|()| std::fs::write(&temporary, text)).and_then(|()| std::fs::rename(&temporary, file));
     if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
+        if let Err(error) = std::fs::remove_file(&temporary) {
+            log::debug!("event=dependency-cache result=temporary-kept error={error}");
+        }
         log::warn!("event=dependency-cache result=not-written");
     }
 }

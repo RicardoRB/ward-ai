@@ -1,5 +1,6 @@
 //! The factories of the checks that follow a name to what it binds.
 
+use super::message_only;
 use crate::domain::checks::scoped::support::Scoped;
 use crate::domain::checks::symbols::atomic::AtomicUpdateCheck;
 use crate::domain::checks::symbols::hooks::ExhaustiveDependenciesCheck;
@@ -7,14 +8,6 @@ use crate::domain::checks::symbols::qualifier::UnnecessaryQualifierCheck;
 use crate::domain::checks::symbols::qwik::{HookUsageCheck, LoaderLocationCheck, SerializableScopeCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
-
-const MESSAGE: &str = "message";
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(build(body.required(MESSAGE)?)))))
-}
 
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {

@@ -1,12 +1,12 @@
 //! What the Python rule tests share: the bundled rule files and an engine with every view.
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend, ProjectContext, WorkLimit};
+use crate::rule_fixtures_rules::{read_rules, rule_paths};
+pub use crate::rule_fixtures_sweep::check_of;
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
 };
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 use ward_frontend::infrastructure::python::PythonFrontend;
@@ -25,36 +25,14 @@ pub fn repository() -> PathBuf {
 }
 
 pub fn rule_files() -> Vec<PathBuf> {
-    PYTHON_RULE_FILES
-        .iter()
-        .map(|(name, _)| *name)
-        .map(|name| {
-            repository()
-                .join("crates/ward-lang-python/resources")
-                .join(name)
-        })
-        .collect()
+    rule_paths(
+        &repository().join("crates/ward-lang-python/resources"),
+        PYTHON_RULE_FILES.iter().map(|(name, _)| *name),
+    )
 }
 
 pub fn rules() -> Vec<RuleDefinition> {
-    rule_files()
-        .iter()
-        .flat_map(|file| {
-            let text = fs::read_to_string(file).expect("rule file");
-            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
-        })
-        .collect()
-}
-
-pub fn check_of(rule: &RuleDefinition) -> String {
-    // A one-line body (`measure=lines; ...`) belongs to the measure matcher, not to a check.
-    let Ok(body) = rule.body().parse::<toml::Table>() else {
-        return String::new();
-    };
-    body.get("check")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+    read_rules(&rule_files())
 }
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {

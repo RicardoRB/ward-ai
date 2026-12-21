@@ -1,71 +1,19 @@
 //! The `api-compat` gate over the Cargo crates of an in-memory repository (tag `v1.0.0`) and
 //! working tree: the root crate and the members a workspace lists, with `crates/*` as each crate.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType};
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::api::RustApiSurfaceReader;
 use ward_native_gates::application::api_compat::ApiCompatGate;
-use ward_native_gates::domain::api_compat::{
-    ApiCompatOptions, ApiSurfaces, RevisionFiles, RevisionReadError, RevisionSnapshot, WorkingFiles,
-};
+use ward_native_gates::domain::api_compat::{ApiCompatOptions, ApiSurfaces};
 use ward_native_gates::domain::gate::{GateOutcome, Status};
 
-#[derive(Clone, Default)]
-struct Files(BTreeMap<String, String>);
+#[path = "../../ward-native-gates/tests/support/memory_repository.rs"]
+mod memory_repository;
 
-impl Files {
-    fn listed(&self, directory: &str) -> Vec<String> {
-        let prefix = if directory.is_empty() { String::new() } else { format!("{directory}/") };
-        self.0.keys().filter_map(|n| n.strip_prefix(&prefix)).map(str::to_owned).collect()
-    }
-}
-
-impl RevisionSnapshot for Files {
-    fn read(&self, path: &str) -> Result<Option<String>, RevisionReadError> {
-        Ok(self.0.get(path).cloned())
-    }
-
-    fn files(&self, directory: &str) -> Vec<String> {
-        self.listed(directory)
-    }
-}
-
-struct Repository(Files);
-
-impl RevisionFiles for Repository {
-    fn resolve(&self, _: &Path, revision: &str) -> Option<String> {
-        (revision == "HEAD" || revision == "refs/tags/v1.0.0").then(|| revision.to_owned())
-    }
-
-    fn tags_reachable_from(&self, _: &Path, _: &str) -> Vec<String> {
-        vec!["v1.0.0".to_owned()]
-    }
-
-    fn tags_at(&self, _: &Path, _: &str) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn is_shallow(&self, _: &Path) -> bool {
-        false
-    }
-
-    fn open(&self, _: &Path, _: &str) -> Box<dyn RevisionSnapshot> {
-        Box::new(self.0.clone())
-    }
-}
-
-impl WorkingFiles for Files {
-    fn files(&self, _: &Path, directory: &str) -> Vec<String> {
-        self.listed(directory)
-    }
-
-    fn read(&self, _: &Path, path: &str) -> Option<String> {
-        self.0.get(path).cloned()
-    }
-}
+use memory_repository::{Repository, files};
 
 struct RustSurfaces;
 
@@ -73,10 +21,6 @@ impl ApiSurfaces for RustSurfaces {
     fn read(&self, _: &Path, units: &[SourceUnit]) -> Result<Vec<ApiType>, ApiSurfaceError> {
         RustApiSurfaceReader.read(units, &RustFrontend, &|_| false)
     }
-}
-
-fn files(entries: &[(&str, &str)]) -> Files {
-    Files(entries.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect())
 }
 
 fn run(baseline: &[(&str, &str)], working: &[(&str, &str)]) -> GateOutcome {

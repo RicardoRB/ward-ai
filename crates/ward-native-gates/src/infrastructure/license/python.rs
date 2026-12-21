@@ -170,7 +170,9 @@ mod tests {
     #[test]
     fn prefers_the_expression_then_a_short_license_then_classifiers_and_names_what_is_missing() {
         let root = std::env::temp_dir().join(format!("ward-python-license-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         info(&root, "Alpha_Pkg-1.0.dist-info", "Name: alpha\nVersion: 1.0\nLicense-Expression: MIT\nLicense: other\n\nLicense: ignored body\n");
         info(&root, "beta-2.0.dist-info", "Name: beta\nVersion: 2.0\nLicense: MIT\n");
         info(&root, "gamma-3.0.egg-info", "Name: gamma\nVersion: 3.0\nLicense: See the file\nClassifier: License :: OSI Approved :: MIT License\n");
@@ -184,7 +186,7 @@ mod tests {
         assert_eq!(look("delta", "4.0").reason, Some(Reason::NoLicenseDeclared));
         assert_eq!(look("beta", "9").reason, Some(Reason::VersionMismatch));
         assert_eq!(look("zeta", "1").reason, Some(Reason::NotInstalled));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]

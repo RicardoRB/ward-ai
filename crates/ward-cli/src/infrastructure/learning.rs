@@ -1,5 +1,6 @@
 //! The learning ledger in `.ward/learning.json`, written atomically, and the clock that dates it.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::learning::{self, LearningLedger, LearningRecord, LearningState, LearningStore, FORMAT_VERSION, MAX_SUMMARY_LENGTH};
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -39,7 +40,7 @@ impl LearningStore for JsonLearningStore {
         let temporary: PathBuf = directory.join(format!("{FILE}.{nanos}.tmp"));
         let written = fs::create_dir_all(&directory).and_then(|()| fs::write(&temporary, document(ledger))).and_then(|()| fs::rename(&temporary, &target));
         // A failed cleanup must not hide the original persistence error.
-        let _ = fs::remove_file(&temporary);
+        best_effort("temporary-file-removal-failed", fs::remove_file(&temporary));
         written.map_err(|_| format!("Could not write learning store {}", target.display()))
     }
 }
@@ -114,7 +115,7 @@ mod tests {
 
     fn root(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-learning-{label}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -128,7 +129,7 @@ mod tests {
         JsonLearningStore.save(&dir, &ledger).unwrap();
         assert_eq!(JsonLearningStore.load(&dir), Ok(Some(ledger)));
         assert!(fs::read_to_string(dir.join(".ward/learning.json")).unwrap().starts_with("{\"formatVersion\":2,\"records\":{\"ward:a\":{\"key\":\"ward:a\""));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -150,6 +151,6 @@ mod tests {
         fs::write(dir.join(".ward/learning.json"), "not json").unwrap();
         assert!(JsonLearningStore.load(&dir).unwrap_err().starts_with("Could not read learning store "));
         assert!(system_instant().ends_with('Z'));
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).ok();
     }
 }

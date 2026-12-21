@@ -24,7 +24,7 @@ impl B<'_, '_> {
         if !items.is_empty() {
             children.push(self.source_elements(&items));
         }
-        children.push(J::T(self.eof_tok()));
+        children.push(J::T(self.src.eof()));
         r(self.src, "program", children)
     }
 
@@ -104,9 +104,9 @@ impl B<'_, '_> {
     pub(super) fn eos_at(&self, byte: usize) -> J {
         let i = self.leaves.partition_point(|&(s, _)| s < byte);
         if i >= self.leaves.len() {
-            r(self.src, "eos", vec![J::T(self.eof_tok())])
+            r(self.src, "eos", vec![J::T(self.src.eof())])
         } else {
-            self.empty("eos", byte)
+            J::empty(self.src, &self.leaves, "eos", byte)
         }
     }
 

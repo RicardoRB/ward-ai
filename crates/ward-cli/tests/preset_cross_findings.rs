@@ -20,9 +20,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use ward_analysis_engine::domain::rule::RulePreset;
 use ward_cli::infrastructure::analysis::bundled_catalog;
+
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use ward_run::{parse_report, run_check};
 
 const HEADER: &str = "# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).\n# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.\n";
 
@@ -78,9 +81,8 @@ fn found_pairs(language: &str, extensions: &[&str]) -> BTreeSet<(String, String)
     }
     fs::write(dir.join("ward.toml"), "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n").expect("ward.toml");
     fs::write(dir.join("ward-rules.toml"), format!("version = 1\n\n[select]\npreset = \"strict\"\nlanguages = [\"{language}\"]\n")).expect("ward-rules.toml");
-    let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json", "--max-findings", "0"]).current_dir(&dir).output().expect("run ward");
-    let stdout = String::from_utf8(out.stdout).expect("utf-8");
-    let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+    let (stdout, stderr) = run_check(&dir, &[]);
+    let report = parse_report(&stdout, &stderr);
     let _ = fs::remove_dir_all(&dir);
     let mut on_passing = BTreeSet::new();
     let mut on_violating = BTreeSet::new();

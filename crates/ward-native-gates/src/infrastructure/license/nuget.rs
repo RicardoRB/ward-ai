@@ -61,7 +61,9 @@ mod tests {
     #[test]
     fn reads_the_expression_and_rejects_files_and_missing_elements() {
         let root = std::env::temp_dir().join(format!("ward-nuget-license-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         for (name, nuspec) in [("a", "<license type=\"expression\">MIT</license>"), ("b", "<license type=\"file\">LICENSE.txt</license>"), ("c", "<id>c</id>")] {
             fs::create_dir_all(root.join(name).join("1.0.0")).unwrap();
             fs::write(root.join(name).join("1.0.0").join(format!("{name}.nuspec")), nuspec).unwrap();
@@ -73,6 +75,6 @@ mod tests {
         assert_eq!(look("b").reason, Some(Reason::Unrecognized));
         assert_eq!(look("c").reason, Some(Reason::NoLicenseDeclared));
         assert_eq!(look("d").reason, Some(Reason::NotInstalled));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 }

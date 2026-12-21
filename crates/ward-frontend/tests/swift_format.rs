@@ -9,53 +9,18 @@
 //!   -Dward.format.dump.out=crates/ward-frontend/tests/golden/format-swift test
 //! ```
 
-use std::collections::BTreeMap;
+mod format_common;
+mod variants;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
+use ward_analysis_api::domain::format::{FormatResult, SourceFormatter};
 use ward_analysis_engine::domain::format::FormatSafety;
+use variants::VARIANTS;
+use format_common::{assert_a_second_run_changes_nothing, options, refusal};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 
 const FOLDERS: [&str; 2] = ["swift", "swift-format"];
-const VARIANTS: [(&str, [(&str, &str); 4]); 3] = [
-    (
-        "default",
-        [
-            ("indent-width", "4"),
-            ("indent-style", "space"),
-            ("line-width", "100"),
-            ("max-blank-lines", "2"),
-        ],
-    ),
-    (
-        "narrow",
-        [
-            ("indent-width", "2"),
-            ("indent-style", "space"),
-            ("line-width", "40"),
-            ("max-blank-lines", "1"),
-        ],
-    ),
-    (
-        "tabs",
-        [
-            ("indent-width", "8"),
-            ("indent-style", "tab"),
-            ("line-width", "60"),
-            ("max-blank-lines", "0"),
-        ],
-    ),
-];
-
-fn options(pairs: &[(&str, &str); 4]) -> FormatOptions {
-    FormatOptions::new(
-        pairs
-            .iter()
-            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-            .collect::<BTreeMap<_, _>>(),
-    )
-}
-
 fn manifest() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
@@ -67,9 +32,8 @@ fn golden(folder: &str, name: &str, variant: &str, source: &str) -> FormatResult
         .join("tests/golden/format-swift")
         .join(folder)
         .join(format!("{name}.{variant}"));
-    if let Ok(text) = fs::read_to_string(format!("{}.refused", base.display())) {
-        let (reason, line) = text.trim_end().split_once('\n').unwrap();
-        return FormatResult::Refused { reason: reason.to_owned(), line: line.parse().unwrap() };
+    if let Some(refused) = refusal(&base) {
+        return refused;
     }
     match fs::read_to_string(base).unwrap() {
         text if text == source => FormatResult::Unchanged,
@@ -125,19 +89,8 @@ fn every_fixture_formats_as_the_java_formatter_does() {
 
 #[test]
 fn a_second_run_changes_nothing() {
-    let syntax = SwiftFormatSyntax;
-    let safety = FormatSafety::new(&syntax);
-    for (folder, name, source) in sources() {
-        for (variant, pairs) in &VARIANTS {
-            let opts = options(pairs);
-            if let FormatResult::Formatted(text) =
-                safety.format_safely(&SwiftFormatter, &opts, &source)
-            {
-                let again = safety.format_safely(&SwiftFormatter, &opts, &text);
-                assert_eq!(again, FormatResult::Unchanged, "{folder}/{name}.{variant}");
-            }
-        }
-    }
+    let sources = sources().into_iter().map(|(folder, name, source)| (format!("{folder}/{name}"), source));
+    assert_a_second_run_changes_nothing(&SwiftFormatter, &SwiftFormatSyntax, &VARIANTS, sources);
 }
 
 #[test]

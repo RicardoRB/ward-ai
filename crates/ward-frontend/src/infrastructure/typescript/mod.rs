@@ -13,6 +13,7 @@ mod modules;
 mod node;
 mod statements;
 mod tagged_template;
+mod templates;
 mod types;
 
 pub use frontend::{JavaScriptFrontend, TypeScriptFrontend};

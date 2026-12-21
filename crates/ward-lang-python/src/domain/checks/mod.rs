@@ -1,7 +1,10 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
 mod aliased_text;
+mod builtin_names;
 mod compare_digest;
+mod dunders;
+mod extents;
 mod flag_parameter;
 mod hex_format_width;
 mod call_tokens;

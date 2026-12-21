@@ -4,14 +4,14 @@
 //! read from the type facts, so the parts of a partial type count together.
 
 use super::serialized::{declared_names, field_named, has_attribute};
-use super::tree::type_declarations;
+use super::tree::class_and_struct_declarations;
 use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FieldRef, UnitTypeFacts};
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration")) {
+    for decl in class_and_struct_declarations(root).iter() {
         let Some(members) = types.members_of(&decl.node.span).filter(|m| has_attribute(&m.annotations, "Serializable")) else { continue };
         let pointers = decl.members.iter().filter(|m| m.body.kind == "field_declaration" || m.body.kind == "property_declaration").filter(|m| is_pointer(m.body));
         for member in pointers {
