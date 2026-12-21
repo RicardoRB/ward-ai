@@ -106216,6 +106216,25 @@
         }
       }
     },
+    "ward:swift/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/compiler-protocol-init": {
       "type": "object",
       "additionalProperties": false,
@@ -107486,6 +107505,25 @@
       }
     },
     "ward:swift/first-where": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/flag-parameter-only-selects-branch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -110543,6 +110581,25 @@
       }
     },
     "ward:swift/regexp-singleline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/repeated-statement-block": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -133403,6 +133460,7 @@
               "swift.comma-inheritance",
               "swift.command-injection",
               "swift.comment-spacing",
+              "swift.commented-out-code",
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
@@ -133468,6 +133526,7 @@
               "swift.file-types-order",
               "swift.final-test-case",
               "swift.first-where",
+              "swift.flag-parameter-only-selects-branch",
               "swift.flatmap-over-map-reduce",
               "swift.for-where",
               "swift.force-cast",
@@ -133622,6 +133681,7 @@
               "swift.redundant-void-return",
               "swift.regex-injection",
               "swift.regexp-singleline",
+              "swift.repeated-statement-block",
               "swift.required-deinit",
               "swift.return-count",
               "swift.return-value-from-void-function",
@@ -139900,6 +139960,7 @@
               "swift.comma-inheritance",
               "swift.command-injection",
               "swift.comment-spacing",
+              "swift.commented-out-code",
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
@@ -139965,6 +140026,7 @@
               "swift.file-types-order",
               "swift.final-test-case",
               "swift.first-where",
+              "swift.flag-parameter-only-selects-branch",
               "swift.flatmap-over-map-reduce",
               "swift.for-where",
               "swift.force-cast",
@@ -140119,6 +140181,7 @@
               "swift.redundant-void-return",
               "swift.regex-injection",
               "swift.regexp-singleline",
+              "swift.repeated-statement-block",
               "swift.required-deinit",
               "swift.return-count",
               "swift.return-value-from-void-function",
@@ -157325,6 +157388,9 @@
             "comment-spacing": {
               "$ref": "#/$defs/ward:swift~1comment-spacing"
             },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:swift~1commented-out-code"
+            },
             "compiler-protocol-init": {
               "$ref": "#/$defs/ward:swift~1compiler-protocol-init"
             },
@@ -157519,6 +157585,9 @@
             },
             "first-where": {
               "$ref": "#/$defs/ward:swift~1first-where"
+            },
+            "flag-parameter-only-selects-branch": {
+              "$ref": "#/$defs/ward:swift~1flag-parameter-only-selects-branch"
             },
             "flatmap-over-map-reduce": {
               "$ref": "#/$defs/ward:swift~1flatmap-over-map-reduce"
@@ -157981,6 +158050,9 @@
             },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:swift~1regexp-singleline"
+            },
+            "repeated-statement-block": {
+              "$ref": "#/$defs/ward:swift~1repeated-statement-block"
             },
             "required-deinit": {
               "$ref": "#/$defs/ward:swift~1required-deinit"
