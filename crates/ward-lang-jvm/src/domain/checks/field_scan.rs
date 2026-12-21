@@ -324,6 +324,7 @@ pub struct FieldAccessScan<'a> {
     locks: LockRegions,
 }
 
+// Building the scan and answering about it.
 impl<'a> FieldAccessScan<'a> {
     /// Reads the fields of `class` and scans every method of it.
     #[must_use]
@@ -418,7 +419,10 @@ impl<'a> FieldAccessScan<'a> {
     pub fn reachable(&self, method: &str) -> bool {
         self.graph.reachable(method, &mut BTreeSet::new())
     }
+}
 
+// Walking the bodies of the methods and recording each access.
+impl<'a> FieldAccessScan<'a> {
     fn walk(&mut self, node: &'a SyntaxNode, site: Site<'_>, path: &mut Vec<&'a SyntaxNode>) {
         if STOPS.contains(&node.kind.as_str()) {
             return;
