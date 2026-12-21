@@ -1,0 +1,9 @@
+8:30 this hook reads 'count' but does not list it in its dependency array
+11:62 'setCount' does not need to be a dependency of this hook: its callback never reads it, or it never changes
+12:35 'label' does not need to be a dependency of this hook: its callback never reads it, or it never changes
+15:6 the dependencies of this hook should be an array literal, so the list can be checked
+28:5 this hook reads 'add' but does not list it in its dependency array
+39:9 this hook reads 'first' but does not list it in its dependency array
+39:16 this hook reads 'second' but does not list it in its dependency array
+43:14 'unrelated' does not need to be a dependency of this hook: its callback never reads it, or it never changes
+48:58 'box' does not need to be a dependency of this hook: its callback never reads it, or it never changes
