@@ -94,3 +94,14 @@ fn a_call_gives_the_function_it_reaches_in_a_module_a_trait_or_a_path() {
     assert_eq!(target("U::tm()"), [("tm".to_owned(), true, Some("app::U".to_owned()))]);
     assert!(target("Some(1)").is_empty(), "a constructor is no function");
 }
+
+#[test]
+fn a_call_of_a_name_the_analyzer_cannot_resolve_is_given_as_written_only_with_a_qualifier() {
+    let source = "fn f() { frob(); other::frob(); }";
+    let probe = Probe::new(source);
+    assert!(probe.facts("frob()").iter().all(|found| found.call.is_none()));
+    let written = probe.facts("other::frob()");
+    let call = written.iter().find_map(|found| found.call.as_ref()).expect("call");
+    assert_eq!((call.name.as_str(), call.annotations.as_slice()), ("frob", ["unresolved".to_owned()].as_slice()));
+    assert_eq!(call.declaring_type.as_ref().map(|ty| ty.name.as_str()), Some("other"));
+}

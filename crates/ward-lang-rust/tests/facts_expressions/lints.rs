@@ -390,3 +390,48 @@ fn a_function_named_where_a_pointer_is_taken_in_its_own_file_keeps_its_parameter
     assert_eq!(pass(&probe, "r3:&mutOwned"), ["needless-pass:ref-mut"]);
     assert_eq!(pass(&probe, "r4:Owned"), ["needless-pass:by-value"]);
 }
+
+#[test]
+fn a_to_owned_or_cast_of_a_method_of_the_project_is_not_the_one_of_the_library() {
+    let source = "trait Mine { fn to_owned(self) -> Self; } impl Mine for (String, u8) { fn to_owned(self) -> Self { self } }\n\
+        trait Wide { fn cast(self) -> *const u32; } impl Wide for *const u8 { fn cast(self) -> *const u32 { self as *const u32 } }\n\
+        fn f(t: (String, u8), p: *const u8) { t.to_owned(); p.cast(); }";
+    let probe = Probe::new(source);
+    assert!(!probe.has("t.to_owned()", "implicit-clone:aggregate"));
+    assert!(probe.notes_with("p.cast()", "ptr_cast_align").is_empty());
+}
+
+#[test]
+fn a_transmute_of_a_library_type_with_no_promised_layout_is_marked_and_of_a_type_named_alike_is_not() {
+    let source = "use std::mem::transmute;\n\
+        mod mine { pub struct Box { pub n: u32 } }\n\
+        fn f(v: Vec<u8>, b: mine::Box, bx: Box<u32>, o: Option<u32>, c: std::marker::PhantomData<u8>) {\n\
+        unsafe { let _: [usize; 3] = transmute(v); let _: u32 = transmute(b); let _: u32 = transmute(bx); let _: u32 = transmute(o); let _: () = transmute(c); } }";
+    let probe = Probe::new(source);
+    let marked = |wanted: &str| probe.has(wanted, "transmute:undefined-repr");
+    assert!(marked("transmute(v)"), "a vector has no defined layout");
+    assert!(marked("transmute(b)"), "a struct of the project named like a library type");
+    assert!(!marked("transmute(bx)"));
+    assert!(!marked("transmute(o)"));
+    assert!(!marked("transmute(c)"));
+}
+
+#[test]
+fn a_shadowed_name_in_a_format_string_names_no_path() {
+    let source = "use std::path::PathBuf;\n\
+        fn f(p: PathBuf) { let p = 1; println!(\"{p}\"); }\n\
+        fn g(q: PathBuf) { println!(\"{q}\"); }";
+    let probe = Probe::new(source);
+    assert!(probe.notes_with("println!(\"{p}\");", "captured-path:").is_empty());
+    assert!(!probe.notes_with("println!(\"{q}\");", "captured-path:").is_empty());
+}
+
+#[test]
+fn a_parameter_a_format_string_captures_is_not_only_read() {
+    let source = "struct Owned { n: u32 }\n\
+        fn captured(c1: Owned) -> u32 { println!(\"{c1:?}\"); c1.n }\n\
+        fn plain(c2: Owned) -> u32 { c2.n }";
+    let probe = Probe::new(source);
+    assert!(pass(&probe, "c1:Owned").is_empty());
+    assert_eq!(pass(&probe, "c2:Owned"), ["needless-pass:by-value"]);
+}
