@@ -123,3 +123,24 @@ impl BuildModelReader for PythonBuildReader {
         Ok(BuildModel { declarations, tools: tools(toml, &text, &shown), ..BuildModel::default() })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn the_modules_are_the_uv_workspace_members_that_hold_a_project_file() {
+        let root = std::env::temp_dir().join(format!("ward-python-modules-{}", std::process::id()));
+        for member in ["packages/a", "packages/b", "packages/no-project", "apps/single"] {
+            fs::create_dir_all(root.join(member)).expect("member folder");
+        }
+        for member in ["packages/a", "packages/b", "apps/single"] {
+            fs::write(root.join(member).join(FILE), "[project]\nname = \"m\"\n").expect("member project");
+        }
+        fs::write(root.join(FILE), "[tool.uv.workspace]\nmembers = [\"packages/*\", \"apps/single\", \"absent\"]\n").expect("root project");
+        assert_eq!(PythonBuildReader.modules(&root, "").expect("modules"), ["packages/a", "packages/b", "apps/single"]);
+        assert!(PythonBuildReader.modules(&root, "packages/a").expect("a member without a workspace").is_empty());
+        fs::remove_dir_all(root).expect("the project folder is removed");
+    }
+}

@@ -97,3 +97,24 @@ impl BuildModelReader for CargoBuildReader {
         Ok(BuildModel { declarations, crates, features, wildcards, locked: package::locked(root, dir)?, ..BuildModel::default() })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn the_modules_are_the_workspace_members_that_hold_a_manifest() {
+        let root = std::env::temp_dir().join(format!("ward-cargo-modules-{}", std::process::id()));
+        for member in ["crates/a", "crates/b", "crates/no-manifest", "tools/single"] {
+            fs::create_dir_all(root.join(member)).expect("member folder");
+        }
+        for member in ["crates/a", "crates/b", "tools/single"] {
+            fs::write(root.join(member).join(FILE), "[package]\nname = \"m\"\n").expect("member manifest");
+        }
+        fs::write(root.join(FILE), "[workspace]\nmembers = [\"crates/*\", \"tools/single\", \"absent\"]\n").expect("root manifest");
+        assert_eq!(CargoBuildReader.modules(&root, "").expect("modules"), ["crates/a", "crates/b", "tools/single"]);
+        assert!(CargoBuildReader.modules(&root, "crates/a").expect("a member without a workspace").is_empty());
+        fs::remove_dir_all(root).expect("the project folder is removed");
+    }
+}
