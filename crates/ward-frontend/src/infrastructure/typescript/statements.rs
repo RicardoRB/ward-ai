@@ -89,7 +89,10 @@ impl B<'_, '_> {
         }
         r(self.src, "block", children)
     }
+}
 
+// Statement ends: the `;` and the `eos` rule.
+impl B<'_, '_> {
     /// `eos` at the end of statement `n`: its `;`, the end of the file, or nothing.
     pub(super) fn eos(&self, n: Node) -> J {
         let last = ch(n).into_iter().last();

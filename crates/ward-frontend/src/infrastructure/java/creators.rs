@@ -7,6 +7,7 @@ use tree_sitter::Node;
 /// The parts of `object . super . field`.
 const QUALIFIED_SUPER_PARTS: usize = 5;
 
+// Calls, field access and creators.
 impl B<'_, '_> {
     pub(super) fn left(&self, obj: Node) -> J {
         if obj.kind() == "super" {
@@ -237,7 +238,10 @@ impl B<'_, '_> {
         creator.push(r(self.src, "arrayCreatorRest", rest));
         r(self.src, "expression", vec![self.t(k[0]), r(self.src, "creator", creator)])
     }
+}
 
+// Lambdas and nodes the pass does not know.
+impl B<'_, '_> {
     /// The parenthesised parameters of a lambda: a `var` list when every parameter is `var`.
     fn lambda_formal_parameters(&self, p: Node) -> Vec<J> {
         let pk = ch(p);
