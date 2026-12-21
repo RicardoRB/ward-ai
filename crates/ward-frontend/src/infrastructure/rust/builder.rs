@@ -163,7 +163,6 @@ impl B<'_, '_> {
     pub(super) fn all(&self, n: Node) -> Vec<J> {
         self.toks(n.start_byte(), n.end_byte())
     }
-
 }
 
 // Empty nodes, names and paths.
