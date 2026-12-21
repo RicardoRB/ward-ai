@@ -749,11 +749,11 @@ mod tests {
 
     impl InitFiles for FakeFiles {
         fn write(&self, file: &Path, _: &str) -> Result<(), String> {
-            self.0.record(format!("write {}", file.display()));
+            self.0.record(format!("write {}", shown(file)));
             Ok(())
         }
         fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
-            self.0.record(format!("restore {} {original:?}", file.display()));
+            self.0.record(format!("restore {} {original:?}", shown(file)));
             Ok(())
         }
         fn remove_tree(&self, _: &Path) -> Result<(), String> {
@@ -779,7 +779,7 @@ mod tests {
             Ok(OwnedSectionChange { file: section.file.clone(), existed: false, previous: String::new(), changed: true })
         }
         fn rollback(&self, change: &OwnedSectionChange) -> Result<(), String> {
-            self.journal.record(format!("section.rollback {}", change.file.display()));
+            self.journal.record(format!("section.rollback {}", shown(&change.file)));
             self.undo_error.map_or(Ok(()), |error| Err(error.to_owned()))
         }
     }
@@ -839,6 +839,11 @@ mod tests {
             Box::new(FakeHooks(journal.clone())),
             Rc::new(NoDiscovery),
         )
+    }
+
+    /// The path with `/` separators, so the journal reads the same on Windows.
+    fn shown(path: &Path) -> String {
+        path.display().to_string().replace('\\', "/")
     }
 
     /// A run that installs every kind of change and fails on the last section.
