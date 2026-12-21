@@ -92,8 +92,9 @@ fn template_of(literal: &str) -> Option<(String, bool)> {
     }
     let raw = literal.strip_prefix('r')?;
     let hashes = raw.chars().take_while(|c| *c == '#').count();
-    let inner = raw[hashes..].strip_prefix('"')?.strip_suffix('"')?;
-    Some((inner.strip_suffix(&"#".repeat(hashes))?.to_owned(), false))
+    let body = raw[hashes..].strip_prefix('"')?;
+    let inner = body.strip_suffix(&"#".repeat(hashes))?.strip_suffix('"')?;
+    Some((inner.to_owned(), false))
 }
 
 /// A literal, or a path to an item whose name is written in upper case, as a `const` or `static` is.
