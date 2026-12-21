@@ -233,7 +233,10 @@ impl B<'_, '_> {
             _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
         }
     }
+}
 
+// A `break` or `return` whose value starts with an operator, and the infix forms around it.
+impl B<'_, '_> {
     /// The innermost binary expression of the chain `n` when it starts with a `break` or `return` that has no value and
     /// an operator that can also start one: tree-sitter reads `break -1` as `(break) - 1`, `break *x` as `(break) * x`
     /// and `break &x` as `(break) & x`, where the operator belongs to the value of the jump.

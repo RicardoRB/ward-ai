@@ -3,6 +3,9 @@
 //! `#[serde(with = "wire")]` calls `wire::serialize` and `wire::deserialize`.
 use ra_ap_syntax::{NodeOrToken, SyntaxKind, SyntaxNode};
 
+/// The tokens of one `key = "literal"` pair of a serde attribute.
+const KEY_EQUALS_LITERAL: usize = 3;
+
 /// The keys of a `serde` attribute whose string is a path to a function or, for `with`, a module.
 const KEYS: [&str; 10] = [
     "default",
@@ -30,7 +33,7 @@ pub(super) fn of(attribute: &SyntaxNode) -> Vec<String> {
         return Vec::new();
     }
     let mut names = Vec::new();
-    for window in tokens.windows(3) {
+    for window in tokens.windows(KEY_EQUALS_LITERAL) {
         let [key, equals, literal] = window else { continue };
         if key.kind() == SyntaxKind::IDENT && KEYS.contains(&key.text()) && equals.kind() == SyntaxKind::EQ && literal.kind() == SyntaxKind::STRING {
             names.extend(segments(literal.text()));
