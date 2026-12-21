@@ -74,15 +74,18 @@ impl Batch {
     }
 
     fn yes(&mut self, source: &str, snippet: &str, note: &'static str) {
-        self.add(source, snippet, 0, snippet, note, Want::Has(true));
+        self.yes_nth(source, snippet, 0, note);
     }
 
     fn no(&mut self, source: &str, snippet: &str, note: &'static str) {
         self.add(source, snippet, 0, snippet, note, Want::Has(false));
     }
 
+    /// The `nth` `snippet` has the note. A clone of a local has it twice: the walk over the syntax
+    /// and the flow of the function each find it.
     fn yes_nth(&mut self, source: &str, snippet: &str, nth: usize, note: &'static str) {
-        self.add(source, snippet, nth, snippet, note, Want::Has(true));
+        let want = if note == CLONE { Want::Count(2) } else { Want::Has(true) };
+        self.add(source, snippet, nth, snippet, note, want);
     }
 
     fn no_nth(&mut self, source: &str, snippet: &str, nth: usize, note: &'static str) {
@@ -138,6 +141,12 @@ impl Batch {
     fn field_nth(&mut self, body: &str, nth: usize, times: usize) {
         let source = format!("{POINT}pub fn f(s: S, c: bool) -> usize {{ {body} }}");
         self.add(&source, "s.a.clone()", nth, "s.a.clone()", CLONE, Want::Count(times));
+    }
+
+    /// `s.a.clone()` of a function that has `body`, among the items `items`.
+    fn flow(&mut self, items: &str, body: &str, times: usize) {
+        let source = format!("{POINT}{items}\npub fn f(s: S, c: bool) -> usize {{ {body} }}");
+        self.add(&source, "s.a.clone()", 0, "s.a.clone()", CLONE, Want::Count(times));
     }
 
     /// Reads the facts of every case and fails with the cases that differ from what they expect.
@@ -202,6 +211,8 @@ fn a_clone_of_a_binding_made_by_let_is_noted_after_the_let() {
     let mut b = Batch::new();
     let source = "pub fn f() -> Vec<u8> { let v = vec![1u8]; v.clone() }";
     b.yes(source, "v.clone()", CLONE);
+    let touching = "pub fn f() -> Vec<u8> { let v = vec![1u8];v.clone() }";
+    b.yes(touching, "v.clone()", CLONE);
     b.run();
 }
 
@@ -298,7 +309,7 @@ fn a_clone_in_a_closure_or_an_async_block_is_not_noted() {
 fn a_binding_made_inside_a_loop_is_cloned_once_for_each_pass() {
     let mut b = Batch::new();
     let source = "pub fn f() -> usize { let mut n = 0; for _ in 0..3 { let v = vec![1u8]; n += v.clone().len(); } n }";
-    b.yes(source, "v.clone()", CLONE);
+    b.count(source, "v.clone()", CLONE, 1);
     b.run();
 }
 
@@ -318,7 +329,7 @@ fn a_clone_whose_result_is_changed_needs_a_mutable_binding_to_be_moved() {
     let in_place = "pub fn f(v: Vec<u8>) { v.clone().push(1); }";
     b.no(in_place, "v.clone()", CLONE);
     let mutable = "pub fn f(mut v: Vec<u8>) { v.clone().push(1); }";
-    b.yes(mutable, "v.clone()", CLONE);
+    b.count(mutable, "v.clone()", CLONE, 1);
     let borrowed = "pub fn f(v: Vec<u8>) { let r = &mut v.clone(); r.push(1); }";
     b.no(borrowed, "v.clone()", CLONE);
     let shared = "pub fn f(v: Vec<u8>) -> usize { let r = &v.clone(); r.len() }";
@@ -379,11 +390,11 @@ fn a_clone_with_an_argument_or_another_name_is_not_a_clone_of_the_local() {
 fn a_clone_of_a_field_is_noted_when_the_struct_is_not_read_again() {
     let mut b = Batch::new();
     let source = "pub struct S { pub a: Vec<u8>, pub b: Vec<u8> }\npub fn f(s: S) -> Vec<u8> { s.a.clone() }";
-    b.yes(source, "s.a.clone()", CLONE);
+    b.count(source, "s.a.clone()", CLONE, 1);
     let again = "pub struct S { pub a: Vec<u8>, pub b: Vec<u8> }\npub fn f(s: S) -> usize { let a = s.a.clone(); a.len() + s.a.len() }";
     b.no(again, "s.a.clone()", CLONE);
     let other = "pub struct S { pub a: Vec<u8>, pub b: Vec<u8> }\npub fn f(s: S) -> usize { let a = s.a.clone(); a.len() + s.b.len() }";
-    b.yes(other, "s.a.clone()", CLONE);
+    b.count(other, "s.a.clone()", CLONE, 1);
     b.run();
 }
 
@@ -1379,5 +1390,88 @@ fn a_function_nested_in_a_function_is_read_on_its_own() {
     let mut b = Batch::new();
     let source = "pub fn f(v: Vec<u8>) -> usize { fn g(v: Vec<u8>) -> usize { v.clone().len() } g(v) }";
     b.count(source, "v.clone()", CLONE, 2);
+    b.run();
+}
+
+#[test]
+fn a_clone_in_an_arm_before_the_guard_of_another_arm_is_left_to_the_flow() {
+    let mut b = Batch::new();
+    let source = "pub fn f(n: u8, v: Vec<u8>) -> Vec<u8> { match n { 0 => v.clone(), 1 if v.clone().is_empty() => Vec::new(), _ => Vec::new() } }";
+    b.add(source, "v.clone()", 0, "v.clone()", CLONE, Want::Count(1));
+    b.add(source, "v.clone()", 1, "v.clone()", CLONE, Want::Count(2));
+    b.run();
+}
+
+#[test]
+fn a_clone_in_a_const_block_is_not_noted() {
+    let mut b = Batch::new();
+    let source = "pub fn f(v: Vec<u8>) -> usize { let a = const { v.clone() }; a.len() }";
+    b.count(source, "v.clone()", CLONE, 0);
+    b.run();
+}
+
+#[test]
+fn a_clone_of_a_binding_with_an_at_pattern_is_left_to_the_flow() {
+    let mut b = Batch::new();
+    let source = "pub fn f() -> usize { let v @ (_, _) = (vec![1u8], 2u8); v.clone().1 as usize }";
+    b.count(source, "v.clone()", CLONE, 1);
+    b.run();
+}
+
+#[test]
+fn a_cloned_iterator_with_other_closures_or_methods_is_judged_by_its_closure() {
+    let mut b = Batch::new();
+    let by_ref = "pub fn f(v: &[String]) -> usize { v.iter().cloned().map(|ref s| s.len()).count() }";
+    b.no(by_ref, "v.iter().cloned().map(|ref s| s.len())", ITER_CLONED);
+    let unused = "pub fn f(v: &[String]) -> usize { v.iter().cloned().map(|s| 1).count() }";
+    b.yes(unused, "v.iter().cloned().map(|s| 1)", ITER_CLONED);
+    let copied = "pub fn f(v: &[u8]) -> usize { v.iter().copied().count() }";
+    b.no(copied, "v.iter().copied().count()", ITER_CLONED);
+    let by_method = "pub fn f(v: &[String]) -> usize { v.iter().cloned().filter(|s| s.is_empty()).count() }";
+    b.no(by_method, "v.iter().cloned().filter(|s| s.is_empty())", ITER_CLONED);
+    b.run();
+}
+
+#[test]
+fn a_standard_lock_is_told_from_a_type_that_is_only_named_like_it() {
+    let mut b = Batch::new();
+    let own = "pub struct RwLock;\nimpl RwLock { pub fn write(&self) -> Result<String, ()> { Ok(String::new()) } }\npub fn f(l: &RwLock) -> usize { let g = l.write().unwrap(); g.len() }";
+    b.no(own, "l.write()", WRITE_LOCK);
+    b.run();
+}
+
+#[test]
+fn a_trait_name_inside_a_string_or_next_to_an_unrelated_comment_is_still_unused() {
+    let mut b = Batch::new();
+    let body = "pub fn f(out: &mut Vec<u8>) { out.write_all(b\"x\").unwrap(); }";
+    let string = format!("use std::io::Write;\n{body}\npub const NAME: &str = \"Write\";");
+    b.yes_in(&string, "use std::io::Write;", "std::io::Write", TRAIT_NAME);
+    let comment = format!("use std::io::Write;\n// the bytes go out\n{body}");
+    b.yes_in(&comment, "use std::io::Write;", "std::io::Write", TRAIT_NAME);
+    b.run();
+}
+
+const SHAPES: &str = "fn to_text(v: &Vec<u8>) -> Box<str> { String::new().into_boxed_str() }\nfn to_array(v: &Vec<u8>) -> [u8; 2] { [1, 2] }\nfn to_pair(v: &Vec<u8>) -> (u8, u8) { (1, 2) }\nfn to_unit(v: &Vec<u8>) {}\nfn to_boxed(v: &Vec<u8>) -> Box<[u8]> { Box::new([]) }\nfn to_count(v: &Vec<u8>) -> usize { 1 }\nfn to_owned(v: &Vec<u8>) -> Vec<u8> { Vec::new() }\nfn to_view(v: &Vec<u8>) -> &[u8] { v }\nfn to_wrapper(v: &Vec<u8>) -> Option<&u8> { v.first() }\nfn to_text_view(v: &Vec<u8>) -> &str { \"\" }\n";
+
+#[test]
+fn a_value_made_from_a_borrow_holds_it_only_when_its_type_can_hold_one() {
+    let mut b = Batch::new();
+    let plain = [("to_text(r)", "x.len()"), ("to_array(r)", "x.len()"), ("to_pair(r)", "usize::from(x.0)"), ("to_unit(r)", "usize::from(x == ())"), ("to_boxed(r)", "x.len()"), ("to_count(r)", "x"), ("to_owned(r)", "x.len()")];
+    for (call, user) in plain {
+        b.flow(SHAPES, &format!("let r = &s.a; let x = {call}; let a = s.a.clone(); a.len() + {user}"), 1);
+    }
+    let holding = [("to_view(r)", "x.len()"), ("to_wrapper(r)", "x.map_or(0, |n| usize::from(*n))"), ("to_text_view(r)", "x.len()")];
+    for (call, user) in holding {
+        b.flow(SHAPES, &format!("let r = &s.a; let x = {call}; let a = s.a.clone(); a.len() + {user}"), 0);
+    }
+    b.run();
+}
+
+#[test]
+fn a_clone_of_a_field_in_an_async_or_const_block_or_a_static_is_not_noted() {
+    let mut b = Batch::new();
+    b.flow("", "let g = async { s.a.clone().len() }; 0", 0);
+    b.flow("", "let g = const { s.a.clone().len() }; g", 0);
+    b.add("static V: Vec<u8> = Vec::new();\npub fn f() -> usize { V.clone().len() }", "V.clone()", 0, "V.clone()", CLONE, Want::Count(0));
     b.run();
 }
