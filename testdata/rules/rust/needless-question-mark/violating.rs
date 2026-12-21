@@ -1,4 +1,5 @@
 pub fn first(items: &[Option<u8>]) -> Option<u8> {
+    let _ = items.len();
     Some(parse()?)
 }
 

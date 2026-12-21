@@ -42,7 +42,7 @@ impl AnalysisGate {
         let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
         // Before the per-file run: its tokens are freed before the compiler facts of the run fill the memory, so they add nothing to its peak.
         let duplicates = engine.phase("duplicate code", || engine.run_duplicates_cached(&inputs, rules));
-        let cached = engine.run_cached(&inputs, rules);
+        let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
         let (findings, architecture_errors) = engine.phase("project rules", || {
@@ -55,7 +55,7 @@ impl AnalysisGate {
             findings.extend(duplicates);
             (findings, architecture_errors)
         });
-        cache.finish();
+        engine.phase("cache write", || cache.finish());
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();

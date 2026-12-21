@@ -15,3 +15,21 @@ struct Opts {
     quiet: bool,
     hidden: bool,
 }
+
+enum Event {
+    Changed { a: bool, b: bool, c: bool },
+}
+
+struct Split {
+    a: bool,
+    b: bool,
+    c: bool,
+    name: String,
+    inner: Inner,
+}
+
+struct Inner {
+    d: bool,
+}
+
+struct Tuple(bool, bool, bool, bool);

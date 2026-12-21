@@ -768,6 +768,35 @@ fn verbose_logs_the_stage_lines_on_stderr_and_a_normal_run_logs_nothing() {
     assert!(stdout(&out).trim_start().starts_with('{') && !stdout(&out).contains("[FINE]"));
 }
 
+/// The stages of the `ward` gate that a verbose run times, in the order the run goes through them.
+const TIMED_STAGES: [&str; 12] = ["config", "type facts", "discovery", "file filters", "project index", "prepare rules", "run key", "rules", "rule run", "project rules", "cache write", "report"];
+
+/// The `(stage, elapsed_ms)` of each `event=stage_timing` line of a log.
+fn stage_timings(log: &str) -> Vec<(String, u64)> {
+    log.lines()
+        .filter_map(|line| line.split_once("event=stage_timing stage=\"").map(|(_, rest)| rest))
+        .filter_map(|rest| rest.split_once("\" elapsed_ms="))
+        .map(|(stage, ms)| (stage.to_owned(), ms.trim().parse().expect("elapsed_ms is a number")))
+        .collect()
+}
+
+#[test]
+fn a_verbose_run_logs_a_timing_event_for_each_stage_and_a_warm_run_analyses_no_file() {
+    let project = distribution_project();
+    let args = ["--verbose", "check", "--format", "json", "--max-findings", "0"];
+    let cold = project.ward(&args);
+    assert!(stage_timings(&stderr(&cold)).len() >= TIMED_STAGES.len(), "{}", stderr(&cold));
+    let warm = project.ward(&args);
+    let log = stderr(&warm);
+    let stages: Vec<String> = stage_timings(&log).into_iter().map(|(stage, _)| stage).collect();
+    for wanted in TIMED_STAGES {
+        assert!(stages.iter().any(|stage| stage == wanted), "no timing event for `{wanted}`: {stages:?}\n{log}");
+    }
+    assert!(log.contains("event=ward-gate-cache analyzed=0 cached=2"), "a warm run analyses no file: {log}");
+    assert!(serde_json::from_str::<serde_json::Value>(&stdout(&warm)).is_ok(), "stdout stays pure JSON");
+    assert!(!stdout(&warm).contains("stage_timing"));
+}
+
 #[test]
 fn the_architecture_file_reports_its_rule_name_and_reason_as_0_12_x_does() {
     let project = Project::from("python");
