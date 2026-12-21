@@ -8,11 +8,12 @@ use std::path::Path;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::infrastructure::fragment::parse_fragment;
 
 /// The messages of `rule` on `source` held in the file `path`, in report order.
 fn messages(rule: &str, path: &str, source: &str) -> Vec<String> {
     assert!(Path::new(&repository()).is_dir());
-    let (engine, supports) = engine(CheckRegistry::new(swift_providers()).expect("registry"));
+    let (engine, supports) = engine(CheckRegistry::new(swift_providers(parse_fragment)).expect("registry"));
     let definitions: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:swift/{rule}")).collect();
     assert_eq!(definitions.len(), 1, "{rule}");
     let unit = SourceUnit::new(path, AnalysisLanguage::Swift, source).expect("unit");

@@ -2,6 +2,8 @@
 pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
+use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
+use crate::domain::checks::{flag_parameter, repeated_block};
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
@@ -125,6 +127,7 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-unnecessary-nil-check-with-type-test",
         conditions::unnecessary_nil_check_with_type_test,
     ),
+    ("swift-repeated-statement-block", repeated_block::repeated_statement_block),
 ];
 
 /// The checks that need the file as well as its tree.
@@ -145,6 +148,7 @@ const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
     ("swift-javadoc-method", "{value}", documentation::javadoc_method),
     ("swift-type-contents-order", "{kind}", contents::type_contents_order),
     ("swift-n-path-complexity", "{value}", npath::n_path_complexity),
+    ("swift-flag-parameter", "{value}", flag_parameter::flag_parameter),
 ];
 
 /// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one
@@ -174,9 +178,11 @@ fn finder(find: Find) -> CheckFactory {
     })
 }
 
-/// The checks of the Swift module.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SwiftCheckProvider;
+/// The checks of the Swift module; `parse` reads the code that a comment may hold.
+#[derive(Debug, Clone, Copy)]
+pub struct SwiftCheckProvider {
+    parse: ParseFragment,
+}
 
 impl CheckProvider for SwiftCheckProvider {
     fn name(&self) -> &str {
@@ -193,6 +199,11 @@ impl CheckProvider for SwiftCheckProvider {
             .collect();
         register_project_checks(&mut checks);
         register_unit_checks(&mut checks);
+        let parse = self.parse;
+        checks.insert(
+            "swift-commented-out-code".to_owned(),
+            CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(CommentedOutCode::new(parse, body.required("message")?))))),
+        );
         checks
     }
 }
@@ -313,6 +324,6 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 
 /// Every provider a run over Swift files registers: the shared checks, then the Swift ones.
 #[must_use]
-pub fn swift_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider), Box::new(taint::swift_taint_provider())]
+pub fn swift_providers(parse: ParseFragment) -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider { parse }), Box::new(taint::swift_taint_provider())]
 }

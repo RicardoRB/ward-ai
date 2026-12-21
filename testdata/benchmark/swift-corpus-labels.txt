@@ -2524,3 +2524,45 @@ ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/
 ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:68 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
 ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:80 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
 ward:swift/redundant-self | swift-argument-parser/Tools/generate-docc-reference/GenerateDoccReference.swift:125 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:1043 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:1103 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:1180 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:1333 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:164 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:223 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:265 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:304 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:351 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:379 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:423 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:465 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:514 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:542 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:586 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:628 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | alamofire/Tests/ServerTrustEvaluatorTests.swift:784 | tp | a whole XCTest method (func, given/when/then statements) is commented out line by line, so this is switched-off code
+ward:swift/commented-out-code | sample-food-truck/App/Orders/OrdersTable.swift:115 | tp | a SwiftUI preview struct of five lines is commented out, a whole declaration with its body
+ward:swift/flag-parameter-only-selects-branch | alamofire/Source/Core/DownloadRequest.swift:239 | tp | public cancel(producingResumeData:) uses its Bool only as the condition of a ternary that chooses a closure or nil, and a call passes a literal
+ward:swift/flag-parameter-only-selects-branch | swift-argument-parser/Sources/ArgumentParser/Parsable Types/ParsableArguments.swift:179 | tp | public helpMessage(includeHidden:) uses the Bool only as the condition of a ternary that chooses the visibility, and callers pass a literal
+ward:swift/flag-parameter-only-selects-branch | swift-argument-parser/Sources/ArgumentParser/Parsable Types/ParsableCommand.swift:108 | tp | public helpMessage(for:includeHidden:) uses the Bool only as a ternary condition choosing the visibility, and callers pass a literal
+ward:swift/flag-parameter-only-selects-branch | swift-argument-parser/Sources/ArgumentParser/Parsing/CommandParser.swift:108 | tp | requireSoloArgument is only the condition of an if that checks the argument count, and a call passes a literal true
+ward:swift/repeated-statement-block | alamofire/Source/Features/URLEncodedFormEncoder.swift:673 | tp | the six assignments of an init body are pasted into four initializers of the file, one statement shape each time
+ward:swift/repeated-statement-block | alamofire/Tests/AuthenticationInterceptorTests.swift:1245 | tp | the same expectation, response variable and request setup is pasted in several tests of the file
+ward:swift/repeated-statement-block | alamofire/Tests/AuthenticationInterceptorTests.swift:1475 | tp | a setup of session, expectation and response variable that other tests of the file repeat statement for statement
+ward:swift/repeated-statement-block | alamofire/Tests/DownloadTests.swift:621 | tp | a run of XCTAssertNil and XCTAssertNotNil checks on the same response that other tests repeat
+ward:swift/repeated-statement-block | alamofire/Tests/RequestInterceptorTests.swift:54 | tp | four RetryResult locals pasted in several tests, differing only in literals
+ward:swift/repeated-statement-block | alamofire/Tests/ResponseSerializationTests.swift:739 | tp | response, serialize and assert statements pasted in several tests with other literals
+ward:swift/repeated-statement-block | alamofire/Tests/ResponseTests.swift:536 | tp | a block of assertions on one response that the file repeats in other tests
+ward:swift/repeated-statement-block | alamofire/Tests/ServerTrustEvaluatorTests.swift:1270 | tp | policy setup, anchor and evaluate statements pasted in several tests
+ward:swift/repeated-statement-block | alamofire/Tests/SessionDelegateTests.swift:104 | tp | wait then four assertions on the response, the same block in other tests
+ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:1226 | tp | a run of handler count assertions repeated in other retry tests of the file
+ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:1309 | tp | handler count assertions followed by the same checks, repeated in other tests
+ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:1469 | tp | handler and request count assertions repeated in other tests of the file
+ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:798 | tp | wait then request assertions, pasted in several adapter tests
+ward:swift/repeated-statement-block | alamofire/Tests/TLSEvaluationTests.swift:438 | tp | session, expectation and error setup pasted in several TLS tests
+ward:swift/repeated-statement-block | alamofire/Tests/ValidationTests.swift:494 | tp | session, endpoint and two expectations pasted in several validation tests
+ward:swift/repeated-statement-block | nuke/Tests/NukeTests/CacheTests.swift:308 | tp | three set calls then value lookups, pasted in several cache tests with other literals
+ward:swift/repeated-statement-block | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelinePreviewPolicyTests.swift:160 | tp | a pipeline configuration closure with five assignments pasted in several tests
+ward:swift/repeated-statement-block | nuke/Tests/NukeUITests/AnimatedImagePlayerTests.swift:575 | tp | make a player, play, wait and tick: a setup the tests of the file repeat
+ward:swift/repeated-statement-block | nuke/Tests/NukeVideoTests/VideoPlayerViewBehaviorTests.swift:552 | tp | asset, host, play and pause steps pasted in several behavior tests
+ward:swift/repeated-statement-block | swift-argument-parser/Tests/ArgumentParserUnitTests/SplitArgumentTests.swift:331 | tp | pairs of AssertIndexEqual and AssertElementEqual calls repeated in other tests of the file

@@ -20,6 +20,9 @@ name = "type-body-length"
 swiftlint = ["type_body_length"]
 
 [[rule]]
+name = "repeated-statement-block"
+
+[[rule]]
 name = "unused-assignment"
 pmd = ["UnusedAssignment"]
 eslint = ["no-useless-assignment"]
