@@ -1,10 +1,12 @@
 //! The control-flow dump of the fixtures equals the dump of the Java `PythonControlFlow`
 //! (`PythonAnalysisDumpTest` wrote the goldens).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, render_control_flow};
-use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
+use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ProjectContext, WorkLimit};
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_lang_python::domain::flow::PythonControlFlow;
 
@@ -76,4 +78,34 @@ fn every_frontend_syntax_fixture_gives_the_java_control_flow() {
                 .unwrap();
         assert_eq!(dump(&source, &format!("/work/{name}")), golden, "{name}");
     }
+}
+
+fn digest(files: &[(&str, &str)]) -> String {
+    let units: Vec<SourceUnit> = files
+        .iter()
+        .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).unwrap())
+        .collect();
+    let project = ProjectContext::new(units, BTreeMap::new(), Arc::new(PythonFrontend), Arc::new(WorkLimit::serial()));
+    PythonControlFlow::default().for_project(&project).unwrap().project_digest()
+}
+
+#[test]
+fn the_digest_of_a_file_with_no_project_facts_is_the_two_empty_sections() {
+    assert_eq!(PythonControlFlow::default().project_digest(), "\nnever\n");
+    assert_eq!(digest(&[("m.py", "x = 1\n")]), "\nnever\n");
+}
+
+#[test]
+fn the_digest_names_the_project_enums_and_the_never_returning_functions() {
+    let enums = digest(&[("pkg/colors.py", "from enum import Enum\nclass Color(Enum):\n    RED = 1\n")]);
+    assert_eq!(enums, "colors.Color\npkg.colors.Color\nnever\n");
+    let never = digest(&[("pkg/stop.py", "from typing import NoReturn\ndef stop() -> NoReturn:\n    raise SystemExit\n")]);
+    assert_eq!(never, "\nnever\npkg.stop.stop\nstop.stop");
+}
+
+#[test]
+fn the_digest_changes_with_the_facts_of_the_project() {
+    let one = digest(&[("a.py", "from enum import Enum\nclass A(Enum):\n    X = 1\n")]);
+    let two = digest(&[("a.py", "from enum import Enum\nclass B(Enum):\n    X = 1\n")]);
+    assert_ne!(one, two);
 }
