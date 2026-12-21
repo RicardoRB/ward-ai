@@ -147,6 +147,7 @@ fn encode_finding(finding: &AnalysisFinding) -> Value {
         "assumptions": finding.assumptions(),
         "certainty": finding.certainty().key(),
         "target-needed": finding.target_needed(),
+        "test-code": finding.is_test_code(),
     })
 }
 
@@ -201,7 +202,8 @@ fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
     let assumptions = item.get("assumptions")?.as_array()?.iter().map(|text| text.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
     let certainty = Certainty::by_key(&text_of(item, "certainty")?)?;
     let target_needed = item.get("target-needed").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
-    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty).with_target_needed(target_needed))
+    let test_code = item.get("test-code").and_then(Value::as_bool).unwrap_or(false);
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty).with_target_needed(target_needed).with_test_code(test_code))
 }
 
 fn decode_step(item: &Value) -> Option<FlowStep> {
@@ -258,7 +260,7 @@ mod tests {
     }
 
     #[test]
-    fn a_finding_with_a_flow_path_is_cached_and_read_back_whole() {
+    fn a_finding_with_a_flow_path_and_a_test_code_mark_is_cached_and_read_back_whole() {
         let span = Span::new(3, 5, 3, 12, 40, 47).expect("span");
         let step = |message: &str, file: Option<&str>| FlowStep { span, message: message.to_owned(), file: file.map(str::to_owned) };
         let detail = FindingDetail { rule_id: "ward:java/sql-injection".to_owned(), severity: AnalysisSeverity::Error, message: "tainted".to_owned() };
@@ -266,7 +268,8 @@ mod tests {
             .expect("finding")
             .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()])
             .with_certainty(Certainty::Low)
-            .with_target_needed(310);
+            .with_target_needed(310)
+            .with_test_code(true);
         let mut run = RuleRunCollector::default();
         run.findings.push(finding.clone());
         let cache = Memory::default();

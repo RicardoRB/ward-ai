@@ -100,7 +100,10 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
 A `ward` check also has `ruleSummary`, omitted when it has no findings: one entry per rule with
 findings of high certainty (`rule`, `category`, `count`), most findings first and by rule id on a tie.
 It counts every finding of the run, not only the listed ones, so it shows which rules cause the
-volume when `findings` is capped; the text report prints the first 20 rules. `--rule <id>` keeps
+volume when `findings` is capped; the text report prints the first 20 rules. Its counts add up to
+`findingsTotal`, `syntax` among them: a file Ward cannot parse has one `syntax` finding per parse
+error, and the `summary` string leaves those out of its `N finding(s)` and names the files instead
+(`M file(s) without analysis`). `--rule <id>` keeps
 only the named rules in `findings`, `findingsTotal` and `ruleSummary`, and `--max-findings all` lists
 every finding.
 
@@ -140,7 +143,8 @@ A finding has `confidence` `low` when the rule could not decide, for example bec
 unknown. Low findings are always listed in `findings`, after the others, whatever `--severity` and
 `--max-findings` say, and `findingsLow` counts them (omitted when there is none). They are not in
 `findingsTotal`, `errors` or `warnings`, and they never fail a check. Treat a finding without
-`confidence` as `high`.
+`confidence` as `high`. So the length of `findings` is `findingsTotal` minus `findingsHidden` minus the
+entries left out by `--max-findings`, plus `findingsLow`.
 
 See [quality gates](/configuration/gates/#structured-findings) for where each gate's findings come
 from. Use `--format sarif` for code-scanning tools.

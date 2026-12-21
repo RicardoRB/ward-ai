@@ -229,6 +229,8 @@ ward:python/empty-catch-block
 ward:python/empty-comment
 ward:python/empty-docstring
 ward:python/empty-docstring-section
+ward:python/empty-else-block
+ward:python/empty-if-block
 ward:python/empty-method-without-abstract-decorator
 ward:python/empty-statement
 ward:python/empty-type-checking-block
@@ -835,6 +837,7 @@ ward:python/suspicious-xml-sax-import
 ward:python/suspicious-xml-sax-usage
 ward:python/suspicious-xmlc-element-tree-usage
 ward:python/suspicious-xmlrpc-import
+ward:python/swallowed-exception
 ward:python/sys-exit-alias
 ward:python/sys-version-cmp-str10
 ward:python/sys-version-cmp-str3

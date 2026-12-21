@@ -1,5 +1,8 @@
 # Status of the detekt rows in python: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+empty-else-block = "implemented"
+empty-if-block = "implemented"
+swallowed-exception = "implemented"
 trailing-whitespace = "implemented"
 unreachable-code = "not-applicable"
 unused-private-member = "implemented"

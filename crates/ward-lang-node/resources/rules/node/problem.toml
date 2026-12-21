@@ -568,64 +568,56 @@ message = "use Number.isFinite instead of the global isFinite"
 [[rules]]
 id = "ward:typescript/no-focused-tests"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
-]
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
 message = "focused test left in the code"
 '''
 
 [[rules]]
 id = "ward:javascript/no-focused-tests"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
-]
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
 message = "focused test left in the code"
 '''
 
 [[rules]]
 id = "ward:typescript/no-skipped-tests"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
-]
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
 message = "skipped test left in the code"
 '''
 
 [[rules]]
 id = "ward:javascript/no-skipped-tests"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
-]
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
 message = "skipped test left in the code"
 '''
 

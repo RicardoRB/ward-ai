@@ -261,3 +261,33 @@ fn a_no_return_name_from_the_typing_extensions_module_counts() {
     )];
     assert!(never_case("from util import fail", "fail(\"bad\")", &home).is_empty());
 }
+
+const MODEL_BASE: &str = "from pydantic import BaseModel\n\n\nclass AppModel(BaseModel):\n    pass\n";
+
+#[test]
+fn a_model_base_class_of_another_file_copies_the_defaults_of_its_subclasses() {
+    let absolute = "from pkg.base import AppModel\n\n\nclass Settings(AppModel):\n    tags: list[str] = []\n";
+    let relative = "from .base import AppModel\n\n\nclass Options(AppModel):\n    names = {}\n";
+    let sources = [
+        ("pkg/__init__.py", ""),
+        ("pkg/base.py", MODEL_BASE),
+        ("pkg/settings.py", absolute),
+        ("pkg/options.py", relative),
+    ];
+    assert!(project_lines("mutable-class-default", &sources).is_empty());
+}
+
+#[test]
+fn a_plain_base_class_of_another_file_leaves_the_defaults_reported() {
+    let plain = "class Plain:\n    pass\n";
+    let holder = "from pkg.plain import Plain\n\n\nclass Holder(Plain):\n    tags = []\n";
+    let sources = [("pkg/__init__.py", ""), ("pkg/plain.py", plain), ("pkg/holder.py", holder)];
+    assert_eq!(project_lines("mutable-class-default", &sources), vec!["pkg/holder.py:5"]);
+}
+
+#[test]
+fn a_model_base_class_below_a_source_folder_is_found_by_its_imported_name() {
+    let derived = "from pkg.base import AppModel\n\n\nclass Settings(AppModel):\n    tags: list[str] = []\n";
+    let sources = [("src/pkg/base.py", MODEL_BASE), ("src/pkg/settings.py", derived)];
+    assert!(project_lines("mutable-class-default", &sources).is_empty());
+}

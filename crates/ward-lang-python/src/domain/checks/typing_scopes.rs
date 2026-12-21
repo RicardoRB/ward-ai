@@ -1,5 +1,7 @@
 //! Rules over the names that only a type checker reads: imports under `if TYPE_CHECKING`, type
 //! aliases, and class attributes that hide a builtin the class body then reads.
+use super::builtin_names::BUILTINS;
+use super::extents::{Extent, extent, type_checking_blocks, within};
 use super::helpers::of_kinds;
 use super::stdlib::is_standard;
 use super::support::Hit;
@@ -8,43 +10,8 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingKind, ReferenceAccess, ScopeKind, UnitScopes};
 use ward_analysis_engine::domain::check::{ScopeView, leaves, text};
 
-type Extent = (usize, usize);
-
-/// The names a class attribute may hide, which Python looks up before the module scope.
-const BUILTINS: &[&str] = &[
-    "abs", "aiter", "all", "anext", "any", "ascii", "bin", "bool", "breakpoint", "bytearray", "bytes",
-    "callable", "chr", "classmethod", "compile", "complex", "delattr", "dict", "dir", "divmod",
-    "enumerate", "eval", "exec", "filter", "float", "format", "frozenset", "getattr", "globals",
-    "hasattr", "hash", "help", "hex", "id", "input", "int", "isinstance", "issubclass", "iter", "len",
-    "list", "locals", "map", "max", "memoryview", "min", "next", "object", "oct", "open", "ord", "pow",
-    "print", "property", "range", "repr", "reversed", "round", "set", "setattr", "slice", "sorted",
-    "staticmethod", "str", "sum", "super", "tuple", "type", "vars", "zip",
-];
-
-fn extent(node: &SyntaxNode) -> Option<Extent> {
-    let words = leaves(node);
-    words.first().zip(words.last()).map(|(head, tail)| (head.span.start_offset(), tail.span.end_offset()))
-}
-
-fn within(span: &Span, extents: &[Extent]) -> bool {
-    extents.iter().any(|(from, to)| *from <= span.start_offset() && span.end_offset() <= *to)
-}
-
 fn no_builtins(view: &ScopeView) -> UnitScopes {
     view.scopes_in(&BTreeSet::new())
-}
-
-/// The blocks of the `if TYPE_CHECKING:` statements, which never run.
-fn type_checking_blocks(root: &SyntaxNode) -> Vec<Extent> {
-    of_kinds(root, &["if_stmt"])
-        .into_iter()
-        .filter(|visit| {
-            let condition = text(&visit.node.children[1]);
-            let condition = condition.trim();
-            condition == "TYPE_CHECKING" || condition.ends_with(".TYPE_CHECKING")
-        })
-        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").and_then(extent))
-        .collect()
 }
 
 fn future_annotations(root: &SyntaxNode) -> bool {

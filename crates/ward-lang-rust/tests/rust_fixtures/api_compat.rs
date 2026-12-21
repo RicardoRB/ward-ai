@@ -7,7 +7,8 @@ use ward_analysis_api::domain::api::{ApiSurfaceReader, ApiType};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::api::RustApiSurfaceReader;
-use ward_native_gates::domain::api_compat::compare;
+#[path = "../../../ward-native-gates/tests/support/api_fixtures.rs"]
+mod api_fixtures;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/api-compat/rust")
@@ -40,19 +41,7 @@ fn read(side: &Path) -> Vec<ApiType> {
 
 #[test]
 fn every_rust_fixture_matches_its_expected_changes() {
-    let mut dirs: Vec<PathBuf> =
-        fs::read_dir(fixtures()).expect("fixtures").flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
-    dirs.sort();
-    assert!(dirs.len() > 10);
-    for dir in dirs {
-        let changes = compare(&read(&dir.join("baseline")), &read(&dir.join("revision")), &|_| true);
-        let actual: Vec<String> = changes
-            .iter()
-            .map(|c| format!("{}:{}:{} api-compat:{} {}", c.location.path, c.location.line, c.location.column, c.kind, c.message()))
-            .collect();
-        let expected = fs::read_to_string(dir.join("expected.txt")).expect("expected.txt");
-        assert_eq!(actual, expected.lines().collect::<Vec<_>>(), "fixture {}", dir.display());
-    }
+    assert!(api_fixtures::check_fixtures(&fixtures(), read) > 10);
 }
 
 #[test]

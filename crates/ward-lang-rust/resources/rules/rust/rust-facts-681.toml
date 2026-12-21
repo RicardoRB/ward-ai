@@ -129,7 +129,7 @@ language = "rust"
 capability = "TYPES"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["strict"]
 body = '''
 check = "rust-let-underscore-must-use"
 message = "the value of this call must be used, and `let _ =` drops it unseen; handle it or say why it is dropped"

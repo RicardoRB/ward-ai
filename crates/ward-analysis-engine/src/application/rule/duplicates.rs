@@ -2,11 +2,13 @@
 //! files. Each language is compared with its own tokens only.
 
 use crate::domain::duplicates::{
-    Clone as TokenClone, DuplicateCodeOptions, DuplicatedShare, Token, detect, tokens_of,
+    Clone as TokenClone, DuplicateCodeOptions, DuplicatedShare, FileTokens, Interner, detect_files,
+    tokens_of,
 };
 use crate::domain::rule::RuleDefinition;
 use super::frontend::FrontendSupport;
 use std::collections::BTreeMap;
+use std::sync::{Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisLanguage, FindingDetail, FlowStep, SourceUnit,
 };
@@ -52,10 +54,10 @@ fn rule_findings(
     };
     let files = tokens_by_file(units, frontend, &options, limit);
     log::debug!("event=duplicate-code rule={} files={}", rule.id(), files.len());
-    let clones = detect(&files, options.min_tokens);
+    let clones = detect_files(&files, options.min_tokens);
     let mut findings: Vec<AnalysisFinding> =
         clones.iter().filter_map(|clone| finding(rule, clone)).collect();
-    let share = DuplicatedShare::of(&files, &clones);
+    let share = DuplicatedShare::of_files(&files, &clones);
     if share.exceeds(options.max_duplicated_percent) {
         findings.extend(
             clones
@@ -71,13 +73,17 @@ fn tokens_by_file(
     frontend: &FrontendSupport,
     options: &DuplicateCodeOptions,
     limit: &WorkLimit,
-) -> BTreeMap<String, Vec<Token>> {
+) -> BTreeMap<String, FileTokens> {
     let language: AnalysisLanguage = frontend.language();
     let own: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == language).collect();
+    // Each file's tokens become ids as soon as the file is read, so the strings of the whole project
+    // are never held at once.
+    let interner = Mutex::new(Interner::default());
     let tokens = limit.map(&own, |unit| {
-        frontend
+        let tokens = frontend
             .parse(unit)
-            .map_or_else(Vec::new, |parsed| tokens_of(&parsed.tree, language, options))
+            .map_or_else(Vec::new, |parsed| tokens_of(&parsed.tree, language, options));
+        interner.lock().unwrap_or_else(PoisonError::into_inner).file(&tokens)
     });
     own.iter()
         .map(|unit| unit.path().to_owned())

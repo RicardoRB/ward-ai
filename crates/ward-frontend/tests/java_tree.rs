@@ -2,8 +2,10 @@
 //! gives one syntax finding.
 
 mod common;
+mod leaves;
 
 use common::dump;
+use leaves::collect;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
@@ -52,15 +54,6 @@ fn a_token_carries_its_text() {
         leaves,
         ["class", "A", "{", "int", "x", "=", "1", ";", "}", "<EOF>"]
     );
-}
-
-fn collect(node: &SyntaxNode, out: &mut Vec<String>) {
-    if node.children.is_empty() {
-        out.push(node.fields["text"].clone());
-    }
-    for child in &node.children {
-        collect(child, out);
-    }
 }
 
 #[test]

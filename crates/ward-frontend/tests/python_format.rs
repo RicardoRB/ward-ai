@@ -9,67 +9,23 @@
 //!   -Dward.format.dump.out=crates/ward-frontend/tests/golden/format test
 //! ```
 
-use std::collections::BTreeMap;
+mod format_common;
+mod variants;
+mod same_refusal;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
+use ward_analysis_api::domain::format::{FormatResult, SourceFormatter};
 use ward_analysis_engine::domain::format::FormatSafety;
+use variants::VARIANTS;
+use format_common::{assert_a_second_run_changes_nothing, options, refusal};
+use same_refusal::{expected, same_refusal};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 
 const FOLDERS: [&str; 2] = ["python", "format"];
-const VARIANTS: [(&str, [(&str, &str); 4]); 3] = [
-    (
-        "default",
-        [
-            ("indent-width", "4"),
-            ("indent-style", "space"),
-            ("line-width", "100"),
-            ("max-blank-lines", "2"),
-        ],
-    ),
-    (
-        "narrow",
-        [
-            ("indent-width", "2"),
-            ("indent-style", "space"),
-            ("line-width", "40"),
-            ("max-blank-lines", "1"),
-        ],
-    ),
-    (
-        "tabs",
-        [
-            ("indent-width", "8"),
-            ("indent-style", "tab"),
-            ("line-width", "60"),
-            ("max-blank-lines", "0"),
-        ],
-    ),
-];
-
-fn options(pairs: &[(&str, &str); 4]) -> FormatOptions {
-    FormatOptions::new(
-        pairs
-            .iter()
-            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-            .collect::<BTreeMap<_, _>>(),
-    )
-}
-
 /// Sources whose refusal has the Java reason but another line: tree-sitter reports an unclosed
 /// bracket where it opens (line 1), `Python3Parser` at the end of the file (line 3).
 const LINE_DIFFERS: [&str; 1] = ["refused-unclosed-bracket.py"];
-
-/// Whether a refusal says what the Java one says; the line counts unless the source is listed.
-fn same_refusal(name: &str, ours: &FormatResult, theirs: &FormatResult) -> bool {
-    match (ours, theirs) {
-        (
-            FormatResult::Refused { reason: ours, .. },
-            FormatResult::Refused { reason: theirs, .. },
-        ) if LINE_DIFFERS.contains(&name) => ours == theirs,
-        _ => ours == theirs,
-    }
-}
 
 fn manifest() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")
@@ -81,13 +37,8 @@ fn golden(folder: &str, name: &str, variant: &str) -> FormatResult {
         .join("golden/format")
         .join(folder)
         .join(format!("{name}.{variant}"));
-    let refused = PathBuf::from(format!("{}.refused", base.display()));
-    if let Ok(text) = fs::read_to_string(&refused) {
-        let (reason, line) = text.trim_end().split_once('\n').unwrap();
-        return FormatResult::Refused {
-            reason: reason.to_owned(),
-            line: line.parse().unwrap(),
-        };
+    if let Some(refused) = refusal(&base) {
+        return refused;
     }
     FormatResult::Formatted(fs::read_to_string(&base).unwrap())
 }
@@ -111,14 +62,6 @@ fn sources() -> Vec<(String, String, String)> {
     found
 }
 
-/// The golden of a source is its text when the formatter changed nothing.
-fn expected(result: FormatResult, source: &str) -> FormatResult {
-    match result {
-        FormatResult::Formatted(text) if text == source => FormatResult::Unchanged,
-        other => other,
-    }
-}
-
 #[test]
 fn every_fixture_formats_as_the_java_formatter_does() {
     let syntax = PythonFormatSyntax;
@@ -128,7 +71,7 @@ fn every_fixture_formats_as_the_java_formatter_does() {
         for (variant, pairs) in &VARIANTS {
             let ours = safety.format_safely(&PythonFormatter, &options(pairs), &source);
             let theirs = expected(golden(&folder, &name, variant), &source);
-            if same_refusal(&name, &ours, &theirs) {
+            if same_refusal(&LINE_DIFFERS, &name, &ours, &theirs) {
                 matched += 1;
             } else {
                 different.push(format!("{folder}/{name}.{variant}: {ours:?} vs {theirs:?}"));
@@ -145,19 +88,8 @@ fn every_fixture_formats_as_the_java_formatter_does() {
 
 #[test]
 fn a_second_run_changes_nothing() {
-    let syntax = PythonFormatSyntax;
-    let safety = FormatSafety::new(&syntax);
-    for (folder, name, source) in sources() {
-        for (variant, pairs) in &VARIANTS {
-            let opts = options(pairs);
-            if let FormatResult::Formatted(text) =
-                safety.format_safely(&PythonFormatter, &opts, &source)
-            {
-                let again = safety.format_safely(&PythonFormatter, &opts, &text);
-                assert_eq!(again, FormatResult::Unchanged, "{folder}/{name}.{variant}");
-            }
-        }
-    }
+    let sources = sources().into_iter().map(|(folder, name, source)| (format!("{folder}/{name}"), source));
+    assert_a_second_run_changes_nothing(&PythonFormatter, &PythonFormatSyntax, &VARIANTS, sources);
 }
 
 #[test]

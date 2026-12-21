@@ -19,6 +19,7 @@ ward:javascript/class-methods-use-this
 ward:javascript/cleartext-transport
 ward:javascript/cleartext-url
 ward:javascript/command-injection
+ward:javascript/commented-out-code
 ward:javascript/complexity
 ward:javascript/consistent-return
 ward:javascript/consistent-this
@@ -452,11 +453,13 @@ ward:javascript/static-variable-name
 ward:javascript/strict
 ward:javascript/summary-javadoc
 ward:javascript/swallowed-exception
+ward:javascript/swallowed-rejection
 ward:javascript/symbol-description
 ward:javascript/template-autoescape-disabled
 ward:javascript/template-injection
 ward:javascript/tls-verification-disabled
 ward:javascript/todo-comment
+ward:javascript/too-many-methods
 ward:javascript/trailing-comment
 ward:javascript/type-name
 ward:javascript/unauthenticated-cbc

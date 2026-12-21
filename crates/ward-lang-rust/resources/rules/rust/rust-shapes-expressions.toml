@@ -93,13 +93,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression (expression _ '.' #iter|into_iter|iter_mut '(' ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam (tuplePattern '(' (tuplePatternItems $k@chain ',' '_') ')'))) '|' $k)) ')')",
-  "(expression (expression _ '.' #iter|into_iter|iter_mut '(' ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam (tuplePattern '(' (tuplePatternItems '_' ',' $v@chain) ')'))) '|' $v)) ')')",
-]
-certainty = "low"
+check = "rust-iter-kv-map"
 message = "the closure keeps one half of each key and value pair; call keys, values, into_keys or into_values"
 '''
 

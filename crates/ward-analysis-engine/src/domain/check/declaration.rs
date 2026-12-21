@@ -39,7 +39,8 @@ fn leading(node: &SyntaxNode, kinds: &BTreeSet<String>) -> Vec<String> {
 }
 
 /// Whether each token of `candidate` before `node` is a modifier token.
-fn only_modifiers_before(
+#[must_use]
+pub fn only_modifiers_before(
     candidate: &SyntaxNode,
     node: &SyntaxNode,
     in_modifier: bool,

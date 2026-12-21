@@ -1,5 +1,6 @@
 //! `ward-rules.toml` as text on disk: read as is, written through a temporary file and a rename.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::application::rules::RuleSelectionStore;
 use crate::domain::config::WardError;
 use ward_analysis_engine::application::selection::DEFAULT_NAME;
@@ -27,7 +28,7 @@ impl RuleSelectionStore for FileRuleSelection {
         let temp = root.join(TEMP_NAME);
         let written = fs::write(&temp, text).and_then(|()| fs::rename(&temp, root.join(DEFAULT_NAME)));
         written.map_err(|_| {
-            let _ = fs::remove_file(&temp);
+            best_effort("temporary-file-removal-failed", fs::remove_file(&temp));
             WardError(format!("{DEFAULT_NAME} could not be written"))
         })
     }

@@ -4,22 +4,16 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
-use super::node::{Comment, convert, place};
+use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
+use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
+use crate::infrastructure::syntax_error::{parse_result, position};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::{Language, Node, Parser};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-
-/// The rule id of every syntax finding.
-const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// Parses TypeScript with tree-sitter-typescript (TSX for `.tsx` units) and rebuilds the
 /// `TypeScriptParser.g4` tree.
@@ -246,9 +240,10 @@ fn mask_type_query_import(text: &str) -> String {
     out
 }
 
-/// Returns the text with each `import("m")` that a dotted name and `<` follow overwritten by `_`
-/// bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type but fails on the type
-/// arguments after it, while it reads `_______.Shape<string>` as a generic type. The builder reads
+/// Returns the text with each `import("m")` that a dotted name and `<` or `[` follow, or that `[]`
+/// follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
+/// but fails on the type arguments or the array suffix after it, while it reads `_______.Shape<string>`
+/// as a generic type and `_______.Shape[]` as an array type. The builder reads
 /// `import`, the parentheses and the string from the original text (see `masked_import_type`).
 fn mask_generic_import_type(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
@@ -275,7 +270,8 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
     Some(text.len() - rest.len())
 }
 
-/// Whether `rest` starts with one or more `.name` and then `<`.
+/// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<` or `[`, or
+/// the array suffix `[]` right after the call.
 fn generic_name_follows(rest: &str) -> bool {
     let mut rest = rest;
     let mut names = 0;
@@ -287,7 +283,11 @@ fn generic_name_follows(rest: &str) -> bool {
         names += 1;
         rest = &after_dot[name..];
     }
-    names > 0 && rest.trim_start_matches(' ').starts_with('<')
+    let rest = rest.trim_start_matches(' ');
+    if names == 0 {
+        return rest.strip_prefix('[').is_some_and(|inside| inside.trim_start_matches(' ').starts_with(']'));
+    }
+    rest.starts_with(['<', '['])
 }
 
 impl JavaScriptFrontend {
@@ -377,13 +377,9 @@ fn shape_with(
     };
     let shaped = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
-    src.budget.spend(comments.len() as u64);
-    let placed = place(shaped, &mut comments.into_iter(), &mut None);
+    let placed = place_comments(&src, shaped, comments);
     drop(tree);
-    if counting || src.budget.exceeded() {
-        return Ok((None, src.budget.made()));
-    }
-    Ok((Some(convert(&placed, &src)), src.budget.made()))
+    Ok(finished(&placed, &src, counting, at_start))
 }
 
 /// The runs of the original text that the parse text overwrote with spaces: words a repair hid from
@@ -521,26 +517,8 @@ fn empty_type_parameters(node: Node) -> bool {
         })
 }
 
-fn position(node: Node, text: &str) -> (usize, usize) {
-    let start = node.start_position();
-    let line = text.split('\n').nth(start.row).unwrap_or("");
-    let before = line.get(..start.column.min(line.len())).unwrap_or("");
-    (start.row + 1, before.chars().count() + 1)
-}
-
 fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> ParseResult {
-    match shaped {
-        Ok(tree) => ParseResult {
-            tree,
-            diagnostics: Vec::new(),
-        },
-        Err((line, column)) => ParseResult {
-            tree: SyntaxNode::leaf("program", Span::NOWHERE),
-            diagnostics: syntax_finding(unit.path(), line, column)
-                .into_iter()
-                .collect(),
-        },
-    }
+    parse_result(unit.path(), "program", shaped)
 }
 
 impl LanguageFrontend for TypeScriptFrontend {
@@ -562,15 +540,6 @@ impl LanguageFrontend for JavaScriptFrontend {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         result(unit, Self::shape_text(unit.text()))
     }
-}
-
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
 }
 
 #[cfg(test)]

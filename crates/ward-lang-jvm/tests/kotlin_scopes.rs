@@ -1,9 +1,10 @@
 //! The Kotlin scope analysis on small sources: where bindings and references land, and the dump of
 //! every Kotlin fixture against the committed golden of the Kotlin `ScopeDump` of 0.12.x.
 
+mod golden_dump;
+
+use golden_dump::every_fixture_gives_its_golden;
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::Path;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::SourceUnit;
@@ -67,18 +68,5 @@ fn a_lambda_without_parameters_declares_it_and_an_extension_is_open() {
 
 #[test]
 fn every_fixture_gives_the_kotlin_dump() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/lang-jvm/scopes/kotlin");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name.ends_with(".kt"))
-        .collect();
-    names.sort();
-    assert!(!names.is_empty());
-    for name in names {
-        let source = fs::read_to_string(folder.join(&name)).unwrap();
-        let golden = fs::read_to_string(folder.join(name.replace(".kt", ".scopes"))).unwrap();
-        assert_eq!(dump(&scopes_of(&source)), golden, "{name}");
-    }
+    every_fixture_gives_its_golden("lang-jvm/scopes/kotlin", ".kt", ".scopes", |source| dump(&scopes_of(source)));
 }

@@ -4,7 +4,7 @@
 //! declared type is typed; what needs full Kotlin inference stays unknown.
 mod exprs;
 mod model;
-mod names;
+pub(crate) mod names;
 mod nullness;
 mod typer;
 
@@ -84,19 +84,14 @@ pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool)
 impl TypeFacts for KotlinTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let Some(tree) = project.trees.get(unit.path()) else { return Arc::new(UnitTypeFacts::default()) };
-        if spans.is_empty() || kinds.is_empty() {
-            return Arc::new(UnitTypeFacts::default());
-        }
+        let Some(tree) = super::asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
         let typer = self.typed(project, unit, tree);
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
         Arc::new(FactTable { typer: &typer, class_declaration_types: false, members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| -> BTreeMap<String, SyntaxNode> {
-            project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
-        };
+        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| super::parsed_trees(project, language, frontend);
         let java_trees = parsed(AnalysisLanguage::Java, &self.java);
         Some(Arc::new(self.of(parsed(AnalysisLanguage::Kotlin, &project.frontend), &java_trees)))
     }

@@ -303,33 +303,32 @@ impl B<'_, '_> {
         c.push(self.statement(body));
     }
 
+    /// The parts of a catch parameter, pushed onto `c`.
+    fn catch_parameter(&self, y: Node, c: &mut Vec<J>) {
+        c.extend(self.mods(y).into_iter().map(|m| self.varmod(m)));
+        for z in ch(y) {
+            match z.kind() {
+                "modifiers" => {}
+                "catch_type" => c.push(self.catch_type(z)),
+                "dimensions" => self.dims(z, c),
+                _ => c.push(self.ident(z)),
+            }
+        }
+    }
+
+    fn catch_type(&self, z: Node) -> J {
+        let types = ch(z)
+            .into_iter()
+            .map(|t| if t.kind() == "|" { self.t(t) } else { self.qualified_name(t) })
+            .collect();
+        r(self.src, "catchType", types)
+    }
+
     pub(super) fn catch_clause(&self, x: Node) -> J {
         let mut c = Vec::new();
         for y in ch(x) {
             match y.kind() {
-                "catch_formal_parameter" => {
-                    c.extend(self.mods(y).into_iter().map(|m| self.varmod(m)));
-                    for z in ch(y) {
-                        match z.kind() {
-                            "modifiers" => {}
-                            "catch_type" => {
-                                let types = ch(z)
-                                    .into_iter()
-                                    .map(|t| {
-                                        if t.kind() == "|" {
-                                            self.t(t)
-                                        } else {
-                                            self.qualified_name(t)
-                                        }
-                                    })
-                                    .collect();
-                                c.push(r(self.src, "catchType", types));
-                            }
-                            "dimensions" => self.dims(z, &mut c),
-                            _ => c.push(self.ident(z)),
-                        }
-                    }
-                }
+                "catch_formal_parameter" => self.catch_parameter(y, &mut c),
                 "block" => c.push(self.block(y)),
                 _ => c.push(self.t(y)),
             }

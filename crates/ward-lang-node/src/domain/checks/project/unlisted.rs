@@ -8,6 +8,9 @@
 //!
 //! A type-only import is also declared by the package's `@types/` package.
 //!
+//! A `$`-prefixed specifier (`$lib`, `$app/*`, `$env/*`: SvelteKit's built-in modules) is never a
+//! package, and the keys of `kit.alias` in a `svelte.config` name project paths, not packages.
+//!
 //! shortcut: an import through a tsconfig `paths` alias, or one that `baseUrl` resolves to a
 //! file, is not a package and is never reported.
 
@@ -17,6 +20,7 @@ use crate::domain::project::manifests::{
     SECTIONS, directory_of, is_package_manifest, names, nearest,
 };
 use crate::domain::project::modules::scan;
+use crate::domain::project::svelte_aliases::{alias_names, is_builtin, uses_alias, CONFIG_NAMES};
 use crate::domain::dependency::ModuleResolver;
 use crate::domain::project::usage::package_name;
 use crate::domain::types::types_name;
@@ -46,6 +50,7 @@ impl UnlistedImportCheck {
         tree: &SyntaxNode,
         declared: &BTreeSet<String>,
         resolver: &ModuleResolver,
+        kit_aliases: &BTreeSet<String>,
     ) -> Vec<ProjectMatch> {
         scan(tree)
             .specifiers
@@ -53,6 +58,8 @@ impl UnlistedImportCheck {
             .filter_map(|module| {
                 let name = package_name(&module.specifier);
                 (!name.is_empty()
+                    && !is_builtin(&module.specifier)
+                    && !kit_aliases.iter().any(|alias| uses_alias(&module.specifier, alias))
                     && !declared.contains(&name)
                     && !(module.kind == "type" && declared.contains(&format!("@types/{}", types_name(&name))))
                     && !is_alias(resolver, path, &module.specifier))
@@ -74,6 +81,7 @@ impl ProjectCheck for UnlistedImportCheck {
     ) -> Vec<ProjectMatch> {
         let listed = listed_by_directory(files);
         let denos = deno_imports_by_directory(files);
+        let kit = kit_aliases_by_directory(files);
         let mut known: BTreeSet<String> = trees.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
         let resolver = ModuleResolver::of_project(known, files);
@@ -81,9 +89,9 @@ impl ProjectCheck for UnlistedImportCheck {
             .iter()
             .filter_map(|(path, tree)| {
                 nearest(path, &listed)?;
-                Some((path, tree, declared_above(path, &listed, &denos)))
+                Some((path, tree, declared_above(path, &listed, &denos), aliases_above(path, &kit)))
             })
-            .flat_map(|(path, tree, declared)| self.unlisted_in(path, tree, &declared, &resolver))
+            .flat_map(|(path, tree, declared, aliases)| self.unlisted_in(path, tree, &declared, &resolver, &aliases))
             .collect()
     }
 }
@@ -103,6 +111,28 @@ fn listed_by_directory(files: &ProjectFiles) -> BTreeMap<String, BTreeSet<String
             Some((directory_of(path).to_owned(), listed_names(&manifest)))
         })
         .collect()
+}
+
+/// Each folder with a `svelte.config`, with the alias names its `kit.alias` declares.
+fn kit_aliases_by_directory(files: &ProjectFiles) -> BTreeMap<String, BTreeSet<String>> {
+    files
+        .paths()
+        .filter(|path| CONFIG_NAMES.contains(&path.rsplit('/').next().unwrap_or(path)))
+        .filter_map(|path| Some((directory_of(path).to_owned(), alias_names(files.text(path)?))))
+        .collect()
+}
+
+/// The alias names declared by the `svelte.config` of every folder at or above `path`.
+fn aliases_above(path: &str, kit: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut directory = directory_of(path);
+    loop {
+        found.extend(kit.get(directory).into_iter().flatten().cloned());
+        if directory.is_empty() {
+            return found;
+        }
+        directory = directory_of(directory);
+    }
 }
 
 /// Each folder with a `deno.json` (or `deno.<name>.json`), with the package names its `imports` map declares.

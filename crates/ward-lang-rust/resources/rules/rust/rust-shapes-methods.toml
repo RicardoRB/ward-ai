@@ -348,10 +348,7 @@ kinds = ["item"]
 shape = [
   "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result ..) (typePath .. (typePathSegment #Result ..)))) (blockExpression .. (^ (| (macroInvocationSemi #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..) (macroInvocation #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..))) ..))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' #test ']') ..)",
-  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
-]
+test-code = "skip"
 message = "the function returns a Result but can panic; return the error instead"
 '''
 
@@ -368,10 +365,7 @@ kinds = ["item"]
 shape = [
   "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result|Option ..) (typePath .. (typePathSegment #Result|Option ..)))) (blockExpression .. (^ (expression _ '.' #unwrap|expect '(' ..)) ..))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' #test ']') ..)",
-  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
-]
+test-code = "skip"
 certainty = "low"
 message = "the function returns a Result or an Option but unwraps a value; use the question mark"
 '''

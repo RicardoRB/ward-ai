@@ -99,13 +99,15 @@ pub(super) fn follows(path: &str, visit: &Visit<'_>) -> bool {
 }
 
 impl Condition {
-    /// The node the finding stands at: the first node below `node`, in document order, that has a
-    /// `report-shape`, or `node` itself.
-    pub(super) fn reported<'a>(&self, node: &'a SyntaxNode) -> &'a SyntaxNode {
+    /// The node the finding stands at: the first node below the matched one (below its parent
+    /// with `report-from = "parent"`), in document order, that has a `report-shape`, or the matched
+    /// node itself.
+    pub(super) fn reported<'a>(&self, visit: &Visit<'a>) -> &'a SyntaxNode {
         if self.report_shapes.is_empty() {
-            return node;
+            return visit.node;
         }
-        self.first_reported(node).unwrap_or(node)
+        let from = if self.report_from_parent { visit.parent().unwrap_or(visit.node) } else { visit.node };
+        self.first_reported(from).unwrap_or(visit.node)
     }
 
     fn first_reported<'a>(&self, node: &'a SyntaxNode) -> Option<&'a SyntaxNode> {

@@ -2,18 +2,11 @@
 //! sink: `warn!` of `log::warn!`, with its qualifier, and the arguments of the macro by position. The
 //! specifications are written for the test; no rule ships them.
 
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FlowSiteKind, SourceUnit};
-use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
-use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
-use ward_frontend::infrastructure::rust::RustFrontend;
-use ward_lang_rust::domain::flow::RustControlFlow;
+mod flow_support;
 
-fn graphs(source: &str) -> Vec<ControlFlowGraph> {
-    let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, source).unwrap();
-    let parsed = RustFrontend.parse(&unit);
-    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    RustControlFlow::default().lower(&unit, &parsed.tree).graphs
-}
+use ward_analysis_api::domain::ir::FlowSiteKind;
+use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
+use flow_support::graphs;
 
 fn entry(name: &str, qualifier: Option<&str>, arguments: Vec<usize>) -> TaintEntry {
     TaintEntry::new(FlowSiteKind::Call, name, None, qualifier.map(str::to_owned), arguments)

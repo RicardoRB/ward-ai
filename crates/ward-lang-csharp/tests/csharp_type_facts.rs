@@ -739,3 +739,27 @@ fn first_of_a_generic_collection_has_the_element_type() {
     let p = project_with(&[("K.cs", source)], net8());
     locals(&p, &[("f", Some("System.String"))]);
 }
+
+#[test]
+fn the_facts_count_what_the_project_declares_and_know_nothing_before_it() {
+    assert_eq!(CSharpTypeFacts::new().holds(), None);
+    let held = project(&[
+        ("A.cs", "namespace N { partial class A { } class B : Missing { } }"),
+        ("B.cs", "namespace N { partial class A { } interface I { } }"),
+    ])
+    .facts
+    .holds()
+    .expect("the facts know the project");
+    assert_eq!((held.files, held.types, held.parts, held.unresolved_bases), (2, 3, 4, 1));
+}
+
+#[test]
+fn the_known_library_types_do_not_grow_with_the_types_the_project_declares() {
+    let counts = |files: &[(&str, &str)]| project(files).facts.holds().expect("the facts know the project");
+    let small = counts(&[("A.cs", "class A { }")]);
+    let large = counts(&[("A.cs", "class A { } class B { }"), ("C.cs", "class C { }")]);
+    assert_eq!((small.files, small.types), (1, 1));
+    assert_eq!((large.files, large.types), (2, 3));
+    assert!(small.library_types > 0);
+    assert_eq!(small.library_types, large.library_types);
+}

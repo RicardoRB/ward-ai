@@ -8,8 +8,14 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use copy_tree::copy_tree;
+use ward_run::{parse_report, run_check};
 
 const CONFIGURATION: &str = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"**/*.java\"]\n";
 const RULES: &str = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"java.command-injection\"]\n\n[rules.java.command-injection]\nmin-confidence = \"possible\"\n";
@@ -28,29 +34,10 @@ fn copied(case: &Path) -> PathBuf {
     dir
 }
 
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
-    }
-}
-
 /// The findings of `ward check` in `project` as `file:line confidence`, in report order.
 fn findings(project: &Path) -> Vec<String> {
-    let out = Command::new(env!("CARGO_BIN_EXE_ward"))
-        .args(["check", "--format", "json", "--max-findings", "0"])
-        .current_dir(project)
-        .env_remove("WARD_JOBS")
-        .output()
-        .expect("run ward");
-    let stdout = String::from_utf8(out.stdout).expect("utf-8");
-    let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+    let (stdout, stderr) = run_check(project, &[]);
+    let report = parse_report(&stdout, &stderr);
     let found = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}"));
     found
         .iter()

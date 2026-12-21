@@ -1,11 +1,10 @@
 //! The builder: tokens, the names the lexers give them, and the helpers every part shares.
 
 use super::node::{Comment, J, r};
-use crate::infrastructure::source::{Src, Tok};
+use crate::infrastructure::source::Src;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::Node;
-use ward_analysis_api::domain::ir::Span;
 
 /// The words `TypeScriptLexer.g4` reads as keyword tokens, whose display name is the quoted text.
 const TS_KEYWORDS: &[&str] = &[
@@ -258,52 +257,7 @@ impl B<'_, '_> {
 
     /// A comment between `s` and `e`, with the span `SyntaxSpans.comment` gives it.
     pub(super) fn comment(&self, s: usize, e: usize) -> Comment {
-        let text = &self.src.text[s..e];
-        let (line, col) = self.src.pos(s);
-        let newlines = text.matches('\n').count();
-        let end_col = match text.rfind('\n') {
-            None => col + text.encode_utf16().count(),
-            Some(after) => text[after + 1..].encode_utf16().count().max(1),
-        };
-        let start = self.src.u16[s];
-        let end = start + i64::try_from(text.chars().count()).unwrap_or(0);
-        let span = Span::new(
-            line,
-            col + 1,
-            line + newlines,
-            end_col,
-            usize::try_from(start).unwrap_or(0),
-            usize::try_from(end).unwrap_or(0),
-        )
-        .unwrap_or(Span::NOWHERE);
-        Comment {
-            start,
-            span,
-            text: text.to_string(),
-        }
-    }
-
-    pub(super) fn eof_tok(&self) -> Tok {
-        let len = self.src.text.len();
-        let (line, col) = self.src.pos(len);
-        Tok {
-            kind: "EOF".into(),
-            line,
-            col,
-            start: self.src.u16[len],
-            stop: self.src.u16[len] - 1,
-            eof: true,
-        }
-    }
-
-    /// An empty rule whose start token is the first token at or after `byte`.
-    pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
-        let i = self.leaves.partition_point(|&(s, _)| s < byte);
-        let tok = match self.leaves.get(i) {
-            Some(&(s, e)) => self.src.tok("", s, e),
-            None => self.eof_tok(),
-        };
-        J::E(kind, tok)
+        Comment::at(self.src, s, &self.src.text[s..e], "comment")
     }
 
     pub(super) fn tk(&self, kind: &str, s: usize, e: usize) -> J {

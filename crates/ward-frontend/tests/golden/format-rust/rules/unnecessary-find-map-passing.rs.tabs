@@ -8,3 +8,9 @@ fn text() -> &'static str {
 	".find_map(|x| Some(x))"
 }
 // .find_map(|x| Some(x))
+fn parse(text: &str) -> Option<u32> {
+	text.parse().ok()
+}
+fn first_number(lines: Vec<&str>) -> Option<u32> {
+	lines.into_iter().find_map(|line| Some(parse(line)?))
+}

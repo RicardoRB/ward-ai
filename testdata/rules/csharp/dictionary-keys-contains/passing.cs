@@ -39,6 +39,7 @@ public class Users
             || index.Keys.Contains(3)
             || registry.Keys.Contains(key)
             || map.Keys.Contains(key, StringComparer.Ordinal)
+            || map.Comparer.Contains(key)
             || map.Keys.ToList().Contains(key);
     }
 }

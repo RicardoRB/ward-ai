@@ -262,7 +262,7 @@ mod tests {
                         path: Vec::new(),
                         flow_confidence: None,
                         assumptions: Vec::new(),
-                        certainty: crate::domain::finding::Certainty::High,
+                        certainty: crate::domain::finding::Certainty::High, test_code: false,
                     };
                     GateResult { findings: GateFindings::of(vec![finding(Some("src/a.ts")), finding(None)]), ..GateResult::new(&self.0, GateStatus::Failed) }
                 }

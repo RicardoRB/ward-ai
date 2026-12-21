@@ -6,32 +6,22 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_cli::domain::command_type;
 use ward_cli::domain::config::ConfigurationReader;
 use ward_cli::domain::gate_definitions;
 use ward_cli::infrastructure::config::TomlConfigurationReader;
 
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
+
 /// Removed gate types and tools, lower case.
 const REMOVED_TOOLS: [&str; 5] = ["sonar", "zap", "enforcer", "detekt", "ktlint"];
 const REMOVED_CHECK_TYPES: [&str; 6] = ["sonar", "zap", "enforcer", "openspec", "openspec-archived", "openspec-junit-traceability"];
 
-/// A temporary directory, removed when dropped.
-struct Directory(PathBuf);
-
 impl Directory {
     fn new(label: &str) -> Directory {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-removed-{label}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("create");
-        Directory(fs::canonicalize(dir).expect("temp dir"))
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
+        Directory::create(&format!("ward-removed-{label}"))
     }
 
     /// A Git repository with a Cargo package, which init configures without a build tool on PATH.
@@ -71,12 +61,6 @@ impl Directory {
         self.write("ward.toml", &format!("version = 2\n[checks.x]\n{body}"));
         let configuration = TomlConfigurationReader.read(&self.0.join("ward.toml")).expect("configuration");
         configuration.checks.into_iter().find(|check| check.name == "x").expect("check x").gate_type
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 

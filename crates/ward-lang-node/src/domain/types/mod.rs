@@ -21,6 +21,7 @@ mod typer;
 mod unit;
 
 pub use program::{Program, ProjectResolver};
+pub(crate) use literals::starts_number;
 pub(crate) use locator::types_name;
 
 use facts::FactBuilder;

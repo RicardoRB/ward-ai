@@ -365,6 +365,6 @@ shape = [
   "(fieldDefinition (classElementName propertyName) ..)",
   "(fieldDefinition (classElementName propertyName))",
 ]
-not-parent-shape = ["(classElement identifier fieldDefinition)"]
+not-parent-shape = ["(classElement identifier fieldDefinition ..)"]
 message = "keep the field private with a # name and reach it through a method or accessor"
 '''

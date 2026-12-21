@@ -57,3 +57,25 @@ public class Person
         shared = 0;
     }
 }
+
+public partial class Ledger
+{
+    private int entries;
+
+    public int Entries
+    {
+        get { return entries; }
+        set { entries = value; }
+    }
+
+    public class Row
+    {
+        private string label;
+
+        public string Label
+        {
+            get { return label; }
+            set { label = value; }
+        }
+    }
+}
