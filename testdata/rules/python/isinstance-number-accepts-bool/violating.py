@@ -28,3 +28,21 @@ class Options:
             raise TypeError("retries")
         if not isinstance(retries, int):
             raise TypeError("retries")
+
+
+def returns_none(value):
+    if not isinstance(value, int):
+        return None
+    return value
+
+
+def returns_a_value(value):
+    if not isinstance(value, (int, float)):
+        return -1
+    return value
+
+
+def returns_nothing(value):
+    if not isinstance(value, int):
+        return
+    print(value)

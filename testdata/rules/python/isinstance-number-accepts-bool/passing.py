@@ -74,11 +74,17 @@ def not_negated(value):
     return value
 
 
-def returns_not_false(value):
-    if not isinstance(value, int):
+def returns_not_implemented(self, other):
+    if not isinstance(other, (int, float)):
+        return NotImplemented
+    return self.value + other
+
+
+def returns_after_a_bool_guard(value):
+    if isinstance(value, bool):
         return None
     if not isinstance(value, int):
-        return NotImplemented
+        return None
     return value
 
 

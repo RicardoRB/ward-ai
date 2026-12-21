@@ -1,7 +1,7 @@
 //! `isinstance(value, int)` guards that let `True` and `False` through, because `bool` is an `int`.
 //!
 //! Only a negated check whose branch leaves the function is read: `if not isinstance(v, (int,
-//! float)): raise ...` or `... return False`. A branch that does anything else, a check that is not
+//! float)): raise ...` or `... return`. A branch that does anything else, a check that is not
 //! negated, and a name the function also tests against `bool` or with `type()` are left alone.
 use super::batch14::{parse_call, resolve};
 use super::helpers::{is_token, module_definitions, of_kinds, unwrap_any};
@@ -68,11 +68,12 @@ fn operands(condition: &SyntaxNode) -> Vec<&SyntaxNode> {
     }
 }
 
-/// Whether the branch ends by raising, or by returning `False`.
+/// Whether the branch ends by raising or returning, but not by `return NotImplemented`, which
+/// hands a binary operator to the other operand.
 fn leaves_the_function(block: &SyntaxNode) -> bool {
     let Some(last) = body(block).last().copied() else { return false };
     let spelled = words(last);
-    spelled.first().is_some_and(|w| w == "raise") || spelled == ["return", "False"]
+    spelled.first().is_some_and(|w| w == "raise" || w == "return") && spelled != ["return", "NotImplemented"]
 }
 
 /// Whether the scope tests `subject` against `bool`, or reads its exact type.
