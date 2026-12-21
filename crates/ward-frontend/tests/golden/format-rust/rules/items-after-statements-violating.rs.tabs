@@ -44,3 +44,21 @@ pub fn two_runs() -> u32 {
 	fn two() {}
 	a + b
 }
+pub fn let_before_braced_macro() -> u32 {
+	let seed = 1;
+	thread_local! {
+		static COUNT: u32 = 0;
+	}
+	struct Late(u32);
+	Late(seed).0
+}
+pub fn item_after_semicolon_macro() -> u32 {
+	assert!(true);
+	struct AfterAssert;
+	1
+}
+pub fn call_macro_then_item() -> u32 {
+	declare_items!(alpha);
+	fn late() {}
+	1
+}
