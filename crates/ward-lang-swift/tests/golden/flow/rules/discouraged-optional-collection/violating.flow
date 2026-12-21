@@ -20,3 +20,18 @@ B0 [entry] -> B1
   p:tags
   s:param tags @#parameter(0)
 B1 [exit]
+== Base#assignments(0)
+graph Base#assignments(0)
+B0 [expression@16] -> B1
+B1 [exit]
+== Layout#assignments(0)
+graph Layout#assignments(0)
+B0 [declaration@21, return_statement@22] -> B1
+  w:local
+B1 [exit]
+== Layout#extra(1)
+graph Layout#extra(1)
+B0 [expression@24] -> B1
+  p:items
+  s:param items @#parameter(0)
+B1 [exit]

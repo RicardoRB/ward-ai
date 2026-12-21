@@ -59,6 +59,21 @@ pub(super) fn interpolated_names(literal: &str) -> Vec<String> {
     names
 }
 
+/// Every word inside each `\(...)` of a string literal, members after a `.` and labels included: a
+/// call or property named there is used, as the summary of a file records its uses.
+pub(crate) fn interpolated_words(literal: &str) -> Vec<String> {
+    let chars: Vec<char> = literal.chars().collect();
+    let mut words = Vec::new();
+    let mut from = find_open(&chars, 0);
+    while let Some(open) = from {
+        let start = open + 2;
+        let end = closing(&chars, start);
+        words.extend(chars[start..end].split(|c| !is_word(*c)).filter(|word| word.first().is_some_and(|c| c.is_ascii_alphabetic() || *c == '_')).map(|word| word.iter().collect::<String>()));
+        from = find_open(&chars, end);
+    }
+    words
+}
+
 fn find_open(chars: &[char], from: usize) -> Option<usize> {
     (from..chars.len().saturating_sub(1)).find(|&i| chars[i] == '\\' && chars[i + 1] == '(')
 }
@@ -143,6 +158,9 @@ impl Walk {
     pub(super) fn primary(&mut self, node: &SyntaxNode) {
         match node.children.as_slice() {
             [only] if only.kind == IDENTIFIER => self.read(only),
+            [only] if only.kind == "self_expression" && self.self_bound => {
+                self.builder.reference("self", only.span, ReferenceAccess::Read);
+            }
             _ => self.generic(node),
         }
     }
@@ -178,12 +196,18 @@ impl Walk {
 
 #[cfg(test)]
 mod tests {
-    use super::interpolated_names;
+    use super::{interpolated_names, interpolated_words};
 
     #[test]
     fn interpolations_read_their_free_names_only() {
         assert_eq!(interpolated_names(r#""a \(x) b \(f(y, label: z)) \(p.q) \(p .r)""#), ["x", "f", "y", "z", "p", "p"]);
         assert_eq!(interpolated_names(r#""\(a(b)) \($0)""#), ["a", "b"]);
         assert!(interpolated_names("\"plain\"").is_empty());
+    }
+
+    #[test]
+    fn interpolated_words_include_members_and_labels() {
+        assert_eq!(interpolated_words(r#""a \(Config.url(for: x)) b \(y)""#), ["Config", "url", "for", "x", "y"]);
+        assert!(interpolated_words("\"plain\"").is_empty());
     }
 }

@@ -11,6 +11,7 @@ use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
 use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
+use crate::domain::checks::nil_coalescing::RedundantNilCoalescing;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
@@ -241,6 +242,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 }
 
 fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-redundant-nil-coalescing".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(RedundantNilCoalescing { message })))
+        }),
+    );
     checks.insert(
         "swift-typesafe-array-init".to_owned(),
         CheckFactory::new(|body| {

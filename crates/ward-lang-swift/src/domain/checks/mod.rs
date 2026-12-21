@@ -19,6 +19,7 @@ pub mod files;
 pub mod layout;
 pub mod magic;
 pub mod members;
+pub mod nil_coalescing;
 pub mod npath;
 pub mod optional_collections;
 pub mod quick;

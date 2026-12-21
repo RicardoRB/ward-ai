@@ -71,7 +71,6 @@ ward:swift/explicit-enum-raw-value
 ward:swift/explicit-init
 ward:swift/explicit-initialization
 ward:swift/expression-injection
-ward:swift/expression-over-block-lambda
 ward:swift/fallthrough
 ward:swift/fatal-error-message
 ward:swift/file-length
@@ -137,7 +136,6 @@ ward:swift/local-final-variable-name
 ward:swift/local-variable-name
 ward:swift/log-forging
 ward:swift/lower-acl-than-parent
-ward:swift/magic-number
 ward:swift/mark
 ward:swift/method-count
 ward:swift/missing-docs

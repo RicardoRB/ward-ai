@@ -9,3 +9,12 @@ B3 [empty] -> B2
 B4 [expression@2] -> B2
   r:name
   s:call print(1)
+== Page#show(0)
+graph Page#show(0)
+B0 [condition@7] -> B3:true B2:false
+  r:title r:title w:title
+B1 [exit]
+B2 [return_statement@7] -> B1
+B3 [expression@8] -> B1
+  r:title
+  s:call print(1)
