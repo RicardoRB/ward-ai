@@ -2002,3 +2002,10 @@ ward:typescript/strict-boolean-expressions | test/diagnostics-channel.ts:291 | t
 ward:typescript/strict-boolean-expressions | test/redirects.ts:111 | tp | the condition is a nullable boolean, string or number tested by truthiness
 ward:typescript/strict-boolean-expressions | test/retry.ts:1745 | tp | the condition is a value of type any
 ward:typescript/strict-boolean-expressions | test/retry.ts:1789 | tp | the condition is a value of type any
+ward:typescript/commented-out-code | benchmark/index.ts:63 | tp | the comment lines hold a switched-off const declaration with an object literal (axiosStreamOptions)
+ward:typescript/commented-out-code | test/cache.ts:424 | tp | a whole disabled test('works with http2', ...) body is commented out
+ward:typescript/too-many-methods | source/core/index.ts:336 | tp | class Request declares about 44 non-accessor methods, over the limit of 10
+ward:typescript/too-many-methods | source/core/options.ts:1663 | tp | class Options declares well over 10 non-accessor methods (merge, setPipedHeader, stripSensitiveHeaders, toJSON, #createHeadersProxy and more)
+ward:typescript/too-many-methods | source/core/utils/dns-cache.ts:217 | tp | class DnsCache declares about 21 non-accessor methods, mostly private #methods with real bodies
+ward:typescript/too-many-methods | source/core/utils/http2-client.ts:1150 | tp | class Http2ClientRequest declares about 18 non-accessor methods (setHeader, flushHeaders, _write, ...)
+ward:typescript/too-many-methods | source/core/utils/http2-client.ts:670 | tp | class Http2Agent declares about 12 non-accessor methods (request, getSession, destroy, processQueue, ...)

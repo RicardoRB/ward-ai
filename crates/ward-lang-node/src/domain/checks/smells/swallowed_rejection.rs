@@ -9,7 +9,9 @@ const EXPRESSION: &str = "singleExpression";
 
 /// Reports `<expr>.catch(handler)` when the handler is a function that never reads its error and
 /// only yields a constant, so a failed promise turns into a value that looks like success. A
-/// handler that holds a comment is left alone: the comment explains the choice.
+/// handler that holds a comment is left alone: the comment explains the choice. A receiver that is
+/// a local name or a `this` member is also left alone when the function (the class, for a member)
+/// returns it, awaits it or passes it to a call, because the rejection is still observed.
 #[derive(Debug, Clone)]
 pub struct SwallowedRejectionCheck {
     message: String,
@@ -92,6 +94,83 @@ fn swallows(call: &SyntaxNode) -> bool {
     !holds_comment(function) && yields_constant(function)
 }
 
+/// The words of the receiver of the `.catch` call when it is a local name or a `this` member.
+fn tracked_receiver(call: &SyntaxNode) -> Option<Vec<&str>> {
+    let callee = call.children.first()?;
+    let receiver = callee.children.first().filter(|node| node.kind == EXPRESSION)?;
+    let tokens = words(receiver);
+    let name = |word: &&str| word.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$') && *word != "this";
+    match tokens.as_slice() {
+        [only] if name(only) => Some(tokens),
+        ["this", ".", member] if name(member) => Some(tokens),
+        _ => None,
+    }
+}
+
+/// The part of the tree in which the receiver may be observed: the class for a `this` member (a
+/// method can await what another method caught), else the function body, else the whole file.
+fn observation_scope<'a>(visit: &Visit<'a>, receiver: &[&str], root: &'a SyntaxNode) -> &'a SyntaxNode {
+    let wanted = if receiver.first() == Some(&"this") { "classTail" } else { "functionBody" };
+    visit.ancestors.iter().rev().find(|node| node.kind == wanted).copied().unwrap_or(root)
+}
+
+/// Whether the expression sits where the caller sees a rejection: awaited, passed as an argument
+/// or the body of an arrow function. A `return` is read in `observes`.
+fn is_observed_position(parent: &SyntaxNode) -> bool {
+    match parent.kind.as_str() {
+        "argument" | "arrowFunctionBody" => true,
+        EXPRESSION => parent.children.first().is_some_and(|first| first.kind == "'await'"),
+        _ => false,
+    }
+}
+
+/// Whether an expression with the words of `receiver` is returned, awaited or passed to a call
+/// below `scope`, leaving out the `.catch` call `skip`.
+fn observed_within(scope: &SyntaxNode, receiver: &[&str], skip: Option<&SyntaxNode>) -> bool {
+    visits(scope, &|kind| kind == EXPRESSION).into_iter().any(|other| {
+        let outside = !skip.is_some_and(|call| other.ancestors.iter().any(|node| std::ptr::eq(*node, call)));
+        outside && words(other.node) == receiver && other.parent().is_some_and(|parent| observes(&other, parent))
+    })
+}
+
+/// The local name on the right of `this.member = name`, when the node is that assignment.
+fn aliased_local<'a>(node: &'a SyntaxNode, member: &[&str]) -> Option<Vec<&'a str>> {
+    let [target, equals, source] = node.children.as_slice() else { return None };
+    if equals.kind != "'='" || words(target) != member {
+        return None;
+    }
+    let name = words(source);
+    (name.len() == 1 && name[0] != "this" && name[0].chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')).then_some(name)
+}
+
+/// Whether the class assigns the member from a local name that its function observes: one alias
+/// step, no chains.
+fn alias_observed(class: &SyntaxNode, member: &[&str]) -> bool {
+    visits(class, &|kind| kind == EXPRESSION).into_iter().any(|assign| {
+        let Some(name) = aliased_local(assign.node, member) else { return false };
+        let function = assign.ancestors.iter().rev().find(|node| node.kind == "functionBody");
+        function.is_some_and(|body| observed_within(body, &name, None))
+    })
+}
+
+/// Whether the receiver of the `.catch` call is returned, awaited or passed to a call elsewhere in
+/// its scope, so the rejection still reaches a caller that can handle it. A `this` member is also
+/// observed through a local it is assigned from.
+fn is_observed(call: &Visit<'_>, root: &SyntaxNode) -> bool {
+    let Some(receiver) = tracked_receiver(call.node) else { return false };
+    let scope = observation_scope(call, &receiver, root);
+    observed_within(scope, &receiver, Some(call.node)) || (receiver.first() == Some(&"this") && alias_observed(scope, &receiver))
+}
+
+/// Whether the expression of `visit` is in a position of `parent` that observes it.
+fn observes(visit: &Visit<'_>, parent: &SyntaxNode) -> bool {
+    if parent.kind == "expressionSequence" {
+        let grand = visit.ancestors.iter().rev().nth(1);
+        return grand.is_some_and(|node| node.kind == "returnStatement");
+    }
+    is_observed_position(parent)
+}
+
 /// Whether the call is the object of a further member access that is not `then`, `catch` or
 /// `finally`: a library whose `catch` is a fallback API, such as `schema.catch(() => null).parse(x)`.
 fn is_chained(call: &Visit<'_>) -> bool {
@@ -107,7 +186,7 @@ impl RuleCheck for SwallowedRejectionCheck {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
             .filter_map(|visit| called_property(visit.node).map(|name| (visit, name)))
-            .filter(|(visit, _)| swallows(visit.node) && !is_chained(visit))
+            .filter(|(visit, _)| swallows(visit.node) && !is_chained(visit) && !is_observed(visit, root))
             .map(|(_, name)| RuleMatch::at(name.span, self.message.clone()))
             .collect()
     }
