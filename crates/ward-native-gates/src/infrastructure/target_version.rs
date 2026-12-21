@@ -305,6 +305,14 @@ mod tests {
     }
 
     #[test]
+    fn a_framework_moniker_that_is_not_a_net_one_has_no_default() {
+        let default = |framework: &str| default_for_frameworks(&[framework.to_owned()]);
+        assert_eq!(default("net48"), Some(7));
+        assert_eq!(default("xyz48"), None, "digits after another prefix are no .NET Framework");
+        assert_eq!(default("net4"), None, "a single digit is no .NET Framework version");
+    }
+
+    #[test]
     fn the_search_for_a_build_file_stops_at_the_project_root() {
         let outer = project("outside", &[("pyproject.toml", "[project]\nrequires-python = \">=3.8\"\n"), ("inner/mod.py", "")]);
         assert_eq!(detect(&outer.join("inner"), AnalysisLanguage::Python, "mod.py"), None, "a build file above the root is not read");
