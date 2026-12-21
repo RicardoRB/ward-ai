@@ -1,0 +1,7 @@
+1:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+2:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+3:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+4:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+5:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+6:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative
+7:11 an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative

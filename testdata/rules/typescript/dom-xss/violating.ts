@@ -209,3 +209,76 @@ export function finiteOther(r: unknown, s: unknown, element: any) {
     element.innerHTML = '<i>' + r + '</i>';
   }
 }
+
+// The other side of an operator that does not prove the name numeric where it is read.
+export function thenOfNegatedGuard(r: unknown, element: any) {
+  if (typeof r !== 'number') {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function orWrongSide(r: unknown, element: any) {
+  typeof r === 'number' || (element.innerHTML = '<i>' + r + '</i>');
+}
+
+export function plusNegatedTest(r: unknown, element: any) {
+  element.innerHTML = (typeof r !== 'number') + r;
+}
+
+export function plusAffirmedTest(r: unknown, element: any) {
+  element.innerHTML = (typeof r === 'number') + r;
+}
+
+export function thenOfNegatedTernary(r: unknown, element: any) {
+  const radius = typeof r !== 'number' ? r : 12;
+  element.innerHTML = '<i>' + radius + '</i>';
+}
+
+export function andWithoutProof(r: unknown, element: any) {
+  element.innerHTML = '<i>' + ('x' && r) + '</i>';
+}
+
+export function orWithoutProof(r: unknown, element: any) {
+  element.innerHTML = '<i>' + ('x' || r) + '</i>';
+}
+
+export function elseOfConjunction(r: unknown, flag: boolean, element: any) {
+  if (typeof r === 'number' && flag) {
+    element.textContent = 'n/a';
+  } else {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function thenOfDisjunction(r: unknown, flag: boolean, element: any) {
+  if (typeof r !== 'number' || flag) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function earlyOrdering(r: unknown, element: any) {
+  if (typeof r < 'number') return;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function typeofAgainstVariable(r: unknown, kind: string, element: any) {
+  if (typeof r === kind) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function typeofAgainstLongName(r: unknown, xnumberx: string, element: any) {
+  if (typeof r === xnumberx) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function stringOnTheLeftOfTheName(r: unknown, element: any) {
+  if ('number' === r) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function castToString(raw: any, element: any) {
+  element.innerHTML = '<b>' + (raw as string) + '</b>';
+}

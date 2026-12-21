@@ -212,6 +212,138 @@
       "primitive": true
     }
   },
+  "210:14-210:16": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"a\"",
+      "primitive": true
+    }
+  },
+  "210:20-210:20": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1",
+      "primitive": true
+    }
+  },
+  "211:15-211:17": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"a\"",
+      "primitive": true
+    }
+  },
+  "211:21-211:21": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "1",
+      "primitive": true
+    }
+  },
+  "212:15-212:28": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
+  "212:34-212:34": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "2",
+      "primitive": true
+    }
+  },
+  "213:8-213:21": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
+  "214:14-214:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Widget",
+      "primitive": false
+    }
+  },
+  "214:22-214:35": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
+  "215:14-215:27": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
+  "215:31-215:35": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Widget",
+      "primitive": false
+    }
+  },
+  "216:10-216:10": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "216:13-216:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "216:7-216:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
+    }
+  },
   "220:16-220:32": {
     "members": {
       "ancestors": [
@@ -490,6 +622,46 @@
       "array": 0,
       "name": "Error",
       "primitive": false
+    }
+  },
+  "240:8-240:10": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "\"x\"",
+      "primitive": true
+    }
+  },
+  "241:8-241:21": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "242:15-242:28": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error",
+      "primitive": false
+    }
+  },
+  "242:34-242:51": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "TypeError",
+      "primitive": false
+    }
+  },
+  "243:11-243:11": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string",
+      "primitive": true
     }
   },
   "2:7-2:20": {

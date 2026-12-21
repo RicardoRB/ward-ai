@@ -635,7 +635,7 @@ mod tests {
 
     impl DependencyResolver for Edges {
         fn resolve(&self, _: &[FileSummary]) -> Vec<DependencyEdge> {
-            let reference = Reference { specifier: "x".to_owned(), span: span(), type_checking: false };
+            let reference = Reference { specifier: "x".to_owned(), span: span(), deferred: false };
             self.0
                 .iter()
                 .map(|(from, to)| DependencyEdge { from: (*from).to_owned(), to: (*to).to_owned(), reference: reference.clone() })

@@ -214,7 +214,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #sorted|list|tuple|set (trailer '(' (| (atom_expr #list|tuple|set (trailer '(' ..) ..) (arglist (atom_expr #list|tuple|set (trailer '(' ..) ..) ..)) ..) ..)",
+  "(atom_expr #sorted|list|tuple (trailer '(' (| (atom_expr #list|tuple (trailer '(' ..) ..) (arglist (atom_expr #list|tuple (trailer '(' ..) ..) ..)) ..) ..)",
+  "(atom_expr #set (trailer '(' (| (atom_expr #list|tuple|set (trailer '(' ..) ..) (arglist (atom_expr #list|tuple|set (trailer '(' ..) ..) ..)) ..) ..)",
 ]
 message = "a collection call wrapped in another collection call is redundant"
 '''

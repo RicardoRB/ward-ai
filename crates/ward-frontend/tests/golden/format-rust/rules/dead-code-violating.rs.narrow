@@ -36,3 +36,9 @@ pub fn hooks() -> Hooks {
 pub fn call(hooks: &Hooks) -> usize {
   (hooks.open)("a")
 }
+
+fn not_named_in_any_attribute() {}
+
+extern "C" {
+  fn unused_foreign();
+}

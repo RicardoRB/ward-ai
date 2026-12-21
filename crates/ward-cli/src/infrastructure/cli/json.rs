@@ -160,9 +160,7 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> CheckParts<'_> {
     if let Some(files) = result.files {
         map.insert("files".to_owned(), files_json(files, &result.skipped_files));
     }
-    if !visible.low.is_empty() {
-        map.insert("findingsLow".to_owned(), json!(visible.low.len()));
-    }
+    map.insert("findingsLow".to_owned(), json!(visible.low.len()));
     if !result.skipped_files.is_empty() {
         let skipped: Vec<Value> = result.skipped_files.iter().map(skipped_json).collect();
         map.insert("skippedFiles".to_owned(), Value::Array(skipped));
@@ -208,6 +206,7 @@ fn finding_json(finding: &Finding) -> Value {
     map.insert("tool".to_owned(), json!(finding.tool));
     map.insert("rule".to_owned(), json!(finding.rule_id));
     map.insert("severity".to_owned(), json!(finding.severity.label()));
+    map.insert("certainty".to_owned(), json!(finding.certainty.key()));
     map.insert("message".to_owned(), json!(finding.message));
     for (key, value) in [("file", finding.file.as_ref().map(|f| json!(f))), ("line", finding.line.map(|l| json!(l))), ("column", finding.column.map(|c| json!(c))), ("helpUri", finding.help_uri.as_ref().map(|u| json!(u)))] {
         if let Some(value) = value {
@@ -282,7 +281,7 @@ mod tests {
             "{\"schemaVersion\":2,\"status\":\"PASSED\",\"failFast\":false,\"severity\":\"warning\",\
              \"project\":{\"language\":\"PYTHON\",\"buildTool\":\"UV\",\"framework\":\"FASTAPI\",\"root\":\"/p\",\"languageVersion\":\"3.12\"},\
              \"checks\":[{\"name\":\"ok\",\"type\":\"ok\",\"status\":\"PASSED\",\"command\":\"\",\"exitCode\":0,\"durationMs\":0,\
-             \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
+             \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false,\"findingsLow\":0}],\
              \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
         );
     }
@@ -292,7 +291,7 @@ mod tests {
         let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 1_000_000)];
         let passed = GateResult { skipped_files: skipped, files: Some(FileCounts { analysed: 1, from_cache: 0 }), ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"limit\":1000000}]"), "{json}");
+        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"findingsLow\":0,\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"limit\":1000000}]"), "{json}");
     }
 
     #[test]
@@ -301,7 +300,7 @@ mod tests {
         let files = Some(FileCounts { analysed: 3, from_cache: 4 });
         let passed = GateResult { skipped_files: skipped, files, ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"findingsTruncated\":false,\"files\":{\"analysed\":3,\"fromCache\":4,\"skipped\":2,\"skippedByReason\":{\"minified\":1,\"too-large\":1}},\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"},{\"file\":\"Big.java\",\"reason\":\"too-large\",\"bytes\":5000000,\"limit\":1048576}]}"), "{json}");
+        assert!(json.contains("\"findingsTruncated\":false,\"files\":{\"analysed\":3,\"fromCache\":4,\"skipped\":2,\"skippedByReason\":{\"minified\":1,\"too-large\":1}},\"findingsLow\":0,\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"},{\"file\":\"Big.java\",\"reason\":\"too-large\",\"bytes\":5000000,\"limit\":1048576}]}"), "{json}");
     }
 
     #[test]
@@ -378,7 +377,7 @@ mod tests {
             ..GateResult::new("ward", GateStatus::Failed)
         };
         let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2,\"scope\":\"production\"}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
+        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"certainty\":\"high\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2,\"scope\":\"production\"}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
         let all = GateResult { findings: GateFindings::of(vec![Finding { path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }], flow_confidence: Some("possible".to_owned()), assumptions: vec!["assumed".to_owned()], help_uri: Some("https://x".to_owned()), ..finding_of("a.py") }]), ..GateResult::new("g", GateStatus::Failed) };
         let flow_json = render(&report(vec![all]), false, false, SeverityThreshold::Warning, None);
         assert!(flow_json.contains("\"helpUri\":\"https://x\",\"path\":[{\"file\":\"a.py\",\"line\":1,\"column\":2,\"message\":\"source\"}],\"flowConfidence\":\"possible\",\"assumptions\":[\"assumed\"]"), "{flow_json}");
@@ -395,6 +394,33 @@ mod tests {
         let listed: Vec<(&str, Option<&str>)> = check["findings"].as_array().expect("findings").iter().map(|f| (f["file"].as_str().expect("file"), f["confidence"].as_str())).collect();
         assert_eq!(listed, [("b.py", None), ("a.py", Some("low"))]);
         assert_eq!((check["findingsTotal"].as_u64(), check["findingsLow"].as_u64()), (Some(1), Some(1)));
+    }
+
+    #[test]
+    fn every_finding_has_a_certainty_and_the_counts_add_up_to_the_list() {
+        use crate::domain::finding::GateFindings;
+        let low = |file: &str| Finding { certainty: Certainty::Low, ..finding_of(file) };
+        let hidden = Finding { severity: crate::domain::finding::FindingSeverity::Warning, ..finding_of("hidden.py") };
+        let findings = vec![finding_of("a.py"), finding_of("b.py"), hidden, low("c.py"), low("d.py")];
+        let result = GateResult { errors: Some(2), findings: GateFindings::of(findings), ..GateResult::new("ward", GateStatus::Failed) };
+        let json = render(&report(vec![result]), false, false, SeverityThreshold::Error, None);
+        let value: Value = serde_json::from_str(&json).expect("only JSON");
+        let check = &value["checks"][0];
+        let listed = check["findings"].as_array().expect("findings");
+        let certainties: Vec<&str> = listed.iter().map(|f| f["certainty"].as_str().expect("certainty")).collect();
+        assert_eq!(certainties, ["high", "high", "low", "low"]);
+        let count = |key: &str| check[key].as_u64().expect(key);
+        assert_eq!((count("findingsTotal"), count("findingsHidden"), count("findingsLow")), (3, 1, 2));
+        assert!(!check["findingsTruncated"].as_bool().expect("truncated"));
+        let listed_high = count("findingsTotal") - count("findingsHidden");
+        assert_eq!(listed_high + count("findingsLow"), listed.len() as u64);
+    }
+
+    #[test]
+    fn a_report_without_low_findings_counts_zero_of_them() {
+        let json = render(&report(vec![GateResult::new("ok", GateStatus::Passed)]), false, false, SeverityThreshold::Warning, None);
+        let value: Value = serde_json::from_str(&json).expect("only JSON");
+        assert_eq!(value["checks"][0]["findingsLow"].as_u64(), Some(0));
     }
 
     /// #1300: the report written as it is built is the compact text of the document it parses

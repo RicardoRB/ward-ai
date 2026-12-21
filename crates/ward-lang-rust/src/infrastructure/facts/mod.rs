@@ -9,6 +9,7 @@
 //! read of the declarations in `cache.rs`, and the facts themselves in `queries.rs` (names) and
 //! `typed.rs` (types, calls, traits).
 mod asm;
+mod attribute_names;
 mod borrows;
 mod cache;
 mod code;

@@ -353,7 +353,7 @@ impl B<'_, '_> {
         let mut quals = Vec::new();
         for c in ch(k) {
             match c.kind() {
-                "visibility_modifier" => {}
+                "visibility_modifier" | "->" => {}
                 "function_modifiers" => quals = self.modifiers(c),
                 "fn" => {
                     out.push(self.qualifiers(std::mem::take(&mut quals), c.start_byte()));
@@ -362,7 +362,6 @@ impl B<'_, '_> {
                 "identifier" | "metavariable" => out.push(self.ident_at(c.start_byte())),
                 "type_parameters" => out.push(self.generic_params(c)),
                 "parameters" => out.extend(self.parameters(c)),
-                "->" => {}
                 "where_clause" => out.push(self.where_clause(c)),
                 "block" => out.push(self.block(c)),
                 ";" => out.push(self.tok_at(c.start_byte())),

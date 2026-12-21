@@ -15,3 +15,16 @@ def configure(extra):
     connection = sqlite3.connect("x")
     connection.row_factory = sqlite3.Row
     return extra
+
+
+class Store:
+    cursor: sqlite3.Cursor
+
+    def __init__(self, path):
+        self._conn = sqlite3.connect(path)
+        self._conn.row_factory = sqlite3.Row
+        self._app = Flask(__name__)
+        self._app.config = {}
+        self._login: LoginManager = make_login()
+        self._login.login_view = "auth.login"
+        self.cursor.arraysize = 10

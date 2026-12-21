@@ -23,8 +23,9 @@ pub struct Reference {
     pub specifier: String,
     /// Where the reference is.
     pub span: Span,
-    /// Whether only the type checker needs it.
-    pub type_checking: bool,
+    /// Whether the import runs after the module has loaded: only the type checker needs it, or it sits
+    /// in the body of a function. Such an import is how a cycle between modules is broken.
+    pub deferred: bool,
 }
 
 /// The exports, imports and names of one file.

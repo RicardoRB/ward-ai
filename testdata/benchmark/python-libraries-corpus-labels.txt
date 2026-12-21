@@ -1807,3 +1807,4 @@ ward:python/context-manager-iterator | httpx/httpx/_transports/default.py:95 | t
 ward:python/deprecated-import | httpx/httpx/_content.py:6 | tp | a deprecated typing alias imported from typing, which collections, collections.abc or the builtin type replaces from Python 3.9
 ward:python/deprecated-import | httpx/httpx/_types.py:6 | tp | a deprecated typing alias imported from typing, which collections, collections.abc or the builtin type replaces from Python 3.9
 ward:python/fallible-context-manager | flask/src/flask/testing.py:170 | tp | the yield is outside any try or with, and code after it never runs when the body raises
+ward:python/get-event-loop-in-coroutine | httpx/tests/conftest.py:238 | tp | asyncio.get_event_loop() called inside async def serve; get_running_loop() is the coroutine form

@@ -76,8 +76,12 @@ impl QualityGate for AnalysisGate {
         if !self.settings.unsupported.is_empty() {
             return unavailable(&self.name, &self.settings.unsupported);
         }
-        let architecture = self.configurations.architecture(&project.root, self.settings.architecture_file.as_deref()).unwrap_or_default();
-        let set = match self.rule_set(&project.root) {
+        let (architecture, chosen) = self.toolkit.engine.phase("config", || {
+            let architecture = self.configurations.architecture(&project.root, self.settings.architecture_file.as_deref()).unwrap_or_default();
+            let chosen = self.rule_set(&project.root);
+            (architecture, chosen)
+        });
+        let set = match chosen {
             Ok(set) if architecture.problems.is_empty() => set,
             chosen => {
                 let problems: Vec<String> = chosen.err().unwrap_or_default().into_iter().chain(architecture.problems).collect();
@@ -105,13 +109,15 @@ impl AnalysisGate {
     /// Leaves out the files that are not analysed, runs the rules over the rest and builds the result.
     fn check_files(&self, project: &Project, found: SourceFiles, manifests: &ProjectFiles, chosen: (&RuleSet, &[RuleDefinition], &ArchitectureFile, &[LanguageTypeFacts])) -> GateResult {
         let (set, rules, architecture, typed) = chosen;
-        let (units, mut skipped) = self.without_skipped(found.units, set);
-        let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
-        skipped.extend(oversized);
-        let cache = self.toolkit.caches.open(&project.root, &self.settings.cache);
-        let (units, complex, too_complex) = self.without_complex(units, oversize::SYNTAX_BUDGET, cache.as_ref());
-        skipped.extend(complex);
-        let unanalysed = unanalysed.into_iter().chain(too_complex).collect::<Vec<_>>();
+        let (units, skipped, unanalysed) = self.toolkit.engine.phase("file filters", || {
+            let (units, mut skipped) = self.without_skipped(found.units, set);
+            let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
+            skipped.extend(oversized);
+            let cache = self.toolkit.caches.open(&project.root, &self.settings.cache);
+            let (units, complex, too_complex) = self.without_complex(units, oversize::SYNTAX_BUDGET, cache.as_ref());
+            skipped.extend(complex);
+            (units, skipped, unanalysed.into_iter().chain(too_complex).collect::<Vec<_>>())
+        });
         let (run, counts) = self.analyse(&project.root, (&units, manifests), rules, set, (architecture, typed));
         let (run, suppressed) = self.honoring(results::with_errors(run, unanalysed), &units);
         let result = results::with_fail_on(results::result(&self.name, &run, rules), self.settings.fail_on);

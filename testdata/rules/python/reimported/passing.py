@@ -8,3 +8,7 @@ import zipfile as zf
 import zipfile
 
 print(json, zf, zipfile)
+import email.message as message
+import email
+
+print(message, email)

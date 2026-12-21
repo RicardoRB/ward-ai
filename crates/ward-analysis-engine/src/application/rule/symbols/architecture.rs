@@ -112,7 +112,7 @@ mod tests {
 
     fn edge(from: &str, to: &str, line: usize) -> DependencyEdge {
         let span = Span::new(line, 1, line, 2, 0, 1).expect("span");
-        DependencyEdge { from: from.to_owned(), to: to.to_owned(), reference: Reference { specifier: to.to_owned(), span, type_checking: false } }
+        DependencyEdge { from: from.to_owned(), to: to.to_owned(), reference: Reference { specifier: to.to_owned(), span, deferred: false } }
     }
 
     fn run(id: &str, body: &str, edges: &[DependencyEdge]) -> Vec<AnalysisFinding> {

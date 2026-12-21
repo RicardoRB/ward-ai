@@ -15,3 +15,9 @@ def order(Model, query):
     first = Model.position == 0
     second = 0 != Model.position
     return query.filter(Model.count == 0)
+def floats(a, b, text):
+    first = float(text) == 0
+    second = 0 != float(text)
+    third = a / b == 0
+    fourth = (a / b) != 0
+    return first, second, third, fourth

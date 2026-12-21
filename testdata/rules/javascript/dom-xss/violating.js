@@ -117,3 +117,72 @@ export function finiteOther(r, s, element) {
     element.innerHTML = '<i>' + r + '</i>';
   }
 }
+
+// The other side of an operator that does not prove the name numeric where it is read.
+export function thenOfNegatedGuard(r, element) {
+  if (typeof r !== 'number') {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function orWrongSide(r, element) {
+  typeof r === 'number' || (element.innerHTML = '<i>' + r + '</i>');
+}
+
+export function plusNegatedTest(r, element) {
+  element.innerHTML = (typeof r !== 'number') + r;
+}
+
+export function plusAffirmedTest(r, element) {
+  element.innerHTML = (typeof r === 'number') + r;
+}
+
+export function thenOfNegatedTernary(r, element) {
+  const radius = typeof r !== 'number' ? r : 12;
+  element.innerHTML = '<i>' + radius + '</i>';
+}
+
+export function andWithoutProof(r, element) {
+  element.innerHTML = '<i>' + ('x' && r) + '</i>';
+}
+
+export function orWithoutProof(r, element) {
+  element.innerHTML = '<i>' + ('x' || r) + '</i>';
+}
+
+export function elseOfConjunction(r, flag, element) {
+  if (typeof r === 'number' && flag) {
+    element.textContent = 'n/a';
+  } else {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function thenOfDisjunction(r, flag, element) {
+  if (typeof r !== 'number' || flag) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function earlyOrdering(r, element) {
+  if (typeof r < 'number') return;
+  element.innerHTML = '<i>' + r + '</i>';
+}
+
+export function typeofAgainstVariable(r, kind, element) {
+  if (typeof r === kind) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function typeofAgainstLongName(r, xnumberx, element) {
+  if (typeof r === xnumberx) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}
+
+export function stringOnTheLeftOfTheName(r, element) {
+  if ('number' === r) {
+    element.innerHTML = '<i>' + r + '</i>';
+  }
+}

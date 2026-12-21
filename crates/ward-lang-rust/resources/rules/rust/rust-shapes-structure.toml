@@ -44,10 +44,11 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["structFields"]
+kinds = ["structStruct"]
 shape = [
-  "(structFields .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) ..)",
+  "(structStruct .. '{' (structFields .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) ..) ..)",
 ]
+report-shape = ["(identifier ..)"]
 # the flags of a clap command line are bool fields that the derive reads
 ancestor-kinds = ["item"]
 not-ancestor-shape = [

@@ -173,12 +173,25 @@ fn only_tested(definition: &SyntaxNode, name: &str) -> bool {
 /// Whether a name token reads a variable: not an attribute name and not a keyword of a call.
 fn is_read(visit: &Visit) -> bool {
     let mut chain = visit.ancestors.iter().rev();
-    let (Some(name), Some(holder)) = (chain.next(), chain.next()) else {
+    let (Some(_), Some(holder)) = (chain.next(), chain.next()) else {
         return true;
     };
     let attribute = holder.kind == "trailer" && holder.children.first().is_some_and(|part| text(part) == ".");
-    let keyword = holder.kind == "argument" && holder.children.len() == ASSIGNMENT_PARTS && std::ptr::eq(&holder.children[0], *name);
-    !(attribute || keyword)
+    !(attribute || is_keyword_label(visit))
+}
+
+/// Whether the name is the keyword of a call argument (`g(flag=1)`): the first of the three parts
+/// of an `argument`, reached through the single-child nodes above the name.
+fn is_keyword_label(visit: &Visit) -> bool {
+    let mut child = visit.node;
+    for parent in visit.ancestors.iter().rev() {
+        if parent.children.len() == 1 {
+            child = parent;
+            continue;
+        }
+        return parent.kind == "argument" && parent.children.len() == ASSIGNMENT_PARTS && std::ptr::eq(&parent.children[0], child);
+    }
+    false
 }
 
 /// Whether the use is a whole `if`/`elif` test or the condition of a conditional expression,

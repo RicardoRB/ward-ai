@@ -345,14 +345,29 @@ fn fixture_names(root: &SyntaxNode) -> HashSet<String> {
         .collect()
 }
 
+/// The start offsets of the names that `except ... as name` binds: Python deletes such a name when
+/// its handler ends, so it is not a module-level name a function can hide.
+fn handler_names(root: &SyntaxNode) -> HashSet<usize> {
+    of_kinds(root, &["except_clause"])
+        .into_iter()
+        .filter_map(|visit| {
+            let parts = visit.node.children.as_slice();
+            let after = parts.iter().position(|part| text(part) == "as")? + 1;
+            parts.get(after).map(|name| name.span.start_offset())
+        })
+        .collect()
+}
+
 /// A local name of a function that hides a module-level name.
 pub fn redefined_outer_name(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes();
     let fixtures = fixture_names(root);
+    let handlers = handler_names(root);
     let outer: HashSet<&str> = scopes
         .module()
         .bindings
         .iter()
+        .filter(|binding| !handlers.contains(&binding.declaration.start_offset()))
         .map(|binding| binding.name.as_str())
         .filter(|name| !fixtures.contains(*name))
         .collect();

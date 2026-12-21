@@ -1,2 +1,6 @@
 list(tuple(x))
 sorted(list(x))
+tuple(tuple(x))
+set(set(x))
+set(list(x))
+sorted(tuple(x))

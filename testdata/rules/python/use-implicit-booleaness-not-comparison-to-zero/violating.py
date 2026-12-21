@@ -5,3 +5,5 @@ def check(count, total):
         return 2
 def last(query):
     return Model.query.count() == 0
+def floor(a, b):
+    return a // b == 0

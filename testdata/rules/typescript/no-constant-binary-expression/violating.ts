@@ -10,3 +10,6 @@ const i = `${a}` ?? y;
 const j = `n${a}` || y;
 const k = (`x`) && y;
 const l = `${a}-${b}` || y;
+const m = `` || y;
+const n = `${a}x` || y;
+const o = `x${a}${b}` && y;

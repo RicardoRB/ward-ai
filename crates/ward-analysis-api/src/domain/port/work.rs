@@ -32,10 +32,12 @@ pub trait FileWork: Send + Sync {
     fn phase(&self, _name: &str, _started: Instant) {}
 }
 
-/// Runs `work` as the phase `name` of the run, telling `file_work` when it is done.
+/// Runs `work` as the phase `name` of the run, telling `file_work` when it is done and logging
+/// the stage and its time (`event=stage_timing`, shown with `--verbose`).
 pub fn phase<T>(file_work: &dyn FileWork, name: &str, work: impl FnOnce() -> T) -> T {
     let started = Instant::now();
     let value = work();
+    log::debug!("event=stage_timing stage=\"{name}\" elapsed_ms={}", started.elapsed().as_millis());
     file_work.phase(name, started);
     value
 }

@@ -299,6 +299,126 @@
       "primitive": false
     }
   },
+  "19:6-19:8": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "20:5-20:7": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "21:5-21:7": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "22:6-22:8": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
   "2:15-2:21": {
     "members": {
       "fields": [
@@ -1371,6 +1491,396 @@
       "primitive": false
     }
   },
+  "67:15-67:17": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "68:5-68:7": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "69:18-69:20": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "70:37-70:39": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "71:27-71:29": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "72:21-72:23": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "73:20-73:22": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "74:24-74:26": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "75:30-75:32": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "76:26-76:28": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "77:24-77:26": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "78:5-78:7": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "79:7-79:9": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
   "7:10-7:19": {
     "members": {
       "fields": [],
@@ -1398,6 +1908,36 @@
     },
     "type": {
       "name": "{ remove?(id: string): void; }",
+      "primitive": false
+    }
+  },
+  "80:20-80:22": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
       "primitive": false
     }
   },

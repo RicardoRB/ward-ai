@@ -310,7 +310,7 @@ mod tests {
         let supports = NodeDependencyAdapters.for_project(root, &units);
         assert_eq!(supports.len(), 2);
         let span = Span::from_byte_range("", 0..0).expect("span");
-        let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, type_checking: false };
+        let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, deferred: false };
         let summary = FileSummary::declarations("src/main.ts", Vec::new(), vec![reference("static:@lib/util"), reference("static:@acme/ui"), reference("static:react")], Vec::new());
         let edges: Vec<String> = supports[0].resolver.resolve(&[summary]).into_iter().map(|edge| edge.to).collect();
         assert_eq!(edges, ["src/lib/util.ts", "packages/ui/src/index.ts"]);

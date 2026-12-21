@@ -1,0 +1,5 @@
+3:22 the component destructures 12 props, more than 10; group related props in objects or split the component
+7:23 the component destructures 11 props, more than 10; group related props in objects or split the component
+9:44 the component destructures 11 props, more than 10; group related props in objects or split the component
+13:44 the component destructures 11 props, more than 10; group related props in objects or split the component
+17:26 the component destructures 11 props, more than 10; group related props in objects or split the component

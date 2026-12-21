@@ -100,10 +100,10 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         let statement = text(visit.node);
         let repeated = !seen.insert(statement.clone());
         // `import pkg.sub` already binds `pkg`, so a later `import pkg` adds nothing.
-        let package = plain_import(&statement);
-        let implied = package.is_some_and(|name| bound_by_submodule.contains(name));
-        if let Some(name) = submodule_import(&statement) {
-            bound_by_submodule.insert(name.to_owned());
+        let package = plain_import(visit.node);
+        let implied = package.is_some_and(|name| bound_by_submodule.contains(&name));
+        if let Some(name) = submodule_import(visit.node) {
+            bound_by_submodule.insert(name);
         }
         if repeated || implied {
             found.push(Hit::with(visit.node.span, statement));
@@ -112,17 +112,30 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     found
 }
 
+/// The dotted name of an `import` of one module with no alias, read from the syntax tree: the
+/// text of a statement drops the spaces, so `import a.b as c` would read as the module `a.bas c`.
+fn single_import(statement: &SyntaxNode) -> Option<String> {
+    let [_, names] = statement.children.as_slice() else {
+        return None;
+    };
+    let [only] = names.children.as_slice() else {
+        return None;
+    };
+    let [dotted] = only.children.as_slice() else {
+        return None;
+    };
+    (statement.kind == "import_name").then(|| text(dotted))
+}
+
 /// The module of `import module`, a single name with no alias.
-fn plain_import(statement: &str) -> Option<&str> {
-    let name = statement.strip_prefix("import")?.trim();
-    (!name.is_empty() && !name.contains([',', ' ', '.', '('])).then_some(name)
+fn plain_import(statement: &SyntaxNode) -> Option<String> {
+    single_import(statement).filter(|name| !name.contains('.'))
 }
 
 /// The package that `import package.sub` binds, a dotted name with no alias.
-fn submodule_import(statement: &str) -> Option<&str> {
-    let name = statement.strip_prefix("import")?.trim();
-    let (package, _) = name.split_once('.')?;
-    (!name.contains([',', ' ', '(']) && !package.is_empty()).then_some(package)
+fn submodule_import(statement: &SyntaxNode) -> Option<String> {
+    let name = single_import(statement)?;
+    name.split_once('.').map(|(package, _)| package.to_owned())
 }
 
 static METHOD_NAME: Pattern = Pattern::new(|| java_pattern("^def(\\w+)"));

@@ -167,7 +167,7 @@ options.max-total = { type = "integer", min = 0 }
 body = '''
 check = "python-method-count"
 max-total = 100
-message = "class declares {value} methods; the limit is {max}"
+message = "class defines {value} methods in all, private and special ones included; the limit is {max}"
 '''
 
 [[rules]]

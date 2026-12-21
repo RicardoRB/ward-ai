@@ -15,12 +15,12 @@ pub fn references(tree: &SyntaxNode) -> Vec<Reference> {
     found
 }
 
-fn collect(node: &SyntaxNode, type_checking: bool, found: &mut Vec<Reference>) {
+fn collect(node: &SyntaxNode, deferred: bool, found: &mut Vec<Reference>) {
     match node.kind.as_str() {
-        "import_name" => import_name(node, type_checking, found),
-        "import_from" => import_from(node, type_checking, found),
+        "import_name" => import_name(node, deferred, found),
+        "import_from" => import_from(node, deferred, found),
         _ => {
-            let guarded = type_checking || is_type_checking_guard(node);
+            let guarded = deferred || is_type_checking_guard(node) || node.kind == "funcdef";
             node.children
                 .iter()
                 .for_each(|child| collect(child, guarded, found));
@@ -45,33 +45,33 @@ fn spelled(node: &SyntaxNode) -> String {
     tokens(node).into_iter().map(text).collect()
 }
 
-fn reference(specifier: String, node: &SyntaxNode, type_checking: bool) -> Reference {
+fn reference(specifier: String, node: &SyntaxNode, deferred: bool) -> Reference {
     Reference {
         specifier,
         span: node.span,
-        type_checking,
+        deferred,
     }
 }
 
-fn import_name(node: &SyntaxNode, type_checking: bool, found: &mut Vec<Reference>) {
+fn import_name(node: &SyntaxNode, deferred: bool, found: &mut Vec<Reference>) {
     for names in children(node, "dotted_as_names") {
         for alias in children(names, "dotted_as_name") {
             for name in children(alias, "dotted_name") {
                 let specifier = format!("abs:{}", dotted_name(name));
-                found.push(reference(specifier, node, type_checking));
+                found.push(reference(specifier, node, deferred));
             }
         }
     }
 }
 
-fn import_from(node: &SyntaxNode, type_checking: bool, found: &mut Vec<Reference>) {
+fn import_from(node: &SyntaxNode, deferred: bool, found: &mut Vec<Reference>) {
     let module = children(node, "dotted_name")
         .first()
         .map(|name| dotted_name(name))
         .unwrap_or_default();
     let prefix = format!("from:{}:{module}:", level(node));
     for name in imported_names(node) {
-        found.push(reference(format!("{prefix}{name}"), node, type_checking));
+        found.push(reference(format!("{prefix}{name}"), node, deferred));
     }
 }
 

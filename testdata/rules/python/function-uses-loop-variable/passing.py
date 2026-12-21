@@ -41,3 +41,8 @@ def imported_heap_functions(scores, limits):
     for limit in limits:
         print(hq.nsmallest(2, scores, key=lambda score: abs(score - limit)))
         print(nlargest(2, scores, key=lambda score: abs(score - limit)))
+
+
+async def awaited_call_around_a_key(targets, items, score, fetch):
+    for target in targets:
+        await fetch(sorted(items, key=lambda item: score(item, target)))

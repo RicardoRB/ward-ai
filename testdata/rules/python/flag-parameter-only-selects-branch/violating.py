@@ -57,3 +57,12 @@ class Store:
 
 Store.make("a", True)
 Store.create("b", shared=False)
+
+
+def label_only(config, quiet):
+    if quiet:
+        return call(quiet=1)
+    return 2
+
+
+label_only(cfg, True)

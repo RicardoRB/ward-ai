@@ -7,3 +7,5 @@ def run(options, key):
         return 2
     if options.get(key, ""):
         return 3
+    if options.get(key, 0):
+        return 4

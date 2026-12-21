@@ -50,6 +50,10 @@ fn a_name_that_is_an_attribute_or_a_call_keyword_is_no_use_of_the_parameter() {
     assert!(lines(&call("    return g(x=flag)\n")).is_empty());
     assert!(lines(&call("    return flag.real\n")).is_empty());
     assert!(lines(&call("    return g(flag)\n")).is_empty());
+    assert_eq!(lines(&call("    return g(flag=1)\n")), [1]);
+    assert!(lines(&call("    return g(flag=flag.real)\n")).is_empty());
+    assert!(lines(&call("    return g(x=flag)\n    g(flag=1)\n")).is_empty());
+    assert!(lines(&call("    return g(**flag)\n")).is_empty());
 }
 
 #[test]
@@ -106,4 +110,13 @@ fn a_decorator_other_than_staticmethod_or_classmethod_hides_how_the_function_is_
     };
     assert_eq!(lines(&in_class("cls, flag", "C.m(True)")), [3]);
     assert!(lines(&in_class("cls, flag", "C.m(cls=True)")).is_empty());
+}
+
+#[test]
+fn a_one_line_if_or_else_body_that_ends_the_file_is_no_test_of_the_flag() {
+    let call = "f(True, 1)\n";
+    assert!(lines(&format!("{call}def f(flag, x):\n    if x: flag")).is_empty());
+    assert!(lines(&format!("{call}def f(flag, x):\n    if x:\n        pass\n    else: flag")).is_empty());
+    assert!(lines(&format!("{call}def f(flag, x):\n    if x:\n        pass\n    elif x: flag")).is_empty());
+    assert_eq!(lines(&format!("{call}def f(flag, x):\n    if flag: x")), [2]);
 }

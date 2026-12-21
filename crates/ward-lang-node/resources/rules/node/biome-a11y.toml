@@ -693,7 +693,7 @@ category = "accessibility"
 presets = ["standard", "strict"]
 body = '''
 check = "node-svg-title"
-message = "an svg with a role that needs a name needs a title or an accessible name"
+message = "an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative"
 '''
 
 [[rules]]
@@ -705,7 +705,7 @@ category = "accessibility"
 presets = ["standard", "strict"]
 body = '''
 check = "node-svg-title"
-message = "an svg with a role that needs a name needs a title or an accessible name"
+message = "an svg needs a title, an aria-label or aria-labelledby so it has an accessible name, or aria-hidden when it is decorative"
 '''
 
 [[rules]]

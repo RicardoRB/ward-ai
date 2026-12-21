@@ -76,6 +76,7 @@ ward:python/blocking-http-call-in-async-function
 ward:python/blocking-input-in-async-function
 ward:python/blocking-open-call-in-async-function
 ward:python/blocking-path-method-in-async-function
+ward:python/blocking-queue-call-in-async-function
 ward:python/blocking-sleep-in-async-function
 ward:python/boolean-default-value-positional-argument
 ward:python/boolean-positional-value-in-call
@@ -288,6 +289,7 @@ ward:python/future-rewritable-type-annotation
 ward:python/generator-return-from-iter-method
 ward:python/generic-not-last-base-class
 ward:python/get-attr-with-constant
+ward:python/get-event-loop-in-coroutine
 ward:python/glob
 ward:python/global-at-module-level
 ward:python/global-statement
@@ -386,6 +388,7 @@ ward:python/invalid-todo-capitalization
 ward:python/invalid-unary-operand-type
 ward:python/invalid-unicode-codec
 ward:python/is-literal
+ward:python/isinstance-number-accepts-bool
 ward:python/isinstance-second-argument-not-valid-type
 ward:python/isinstance-type-none
 ward:python/iter-method-return-iterable
@@ -722,6 +725,7 @@ ward:python/reimplemented-starmap
 ward:python/reimported
 ward:python/relative-imports
 ward:python/repeated-append
+ward:python/repeated-block
 ward:python/repeated-global
 ward:python/repeated-keyword
 ward:python/replace-stdout-stderr

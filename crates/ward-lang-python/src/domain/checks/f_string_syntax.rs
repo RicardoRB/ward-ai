@@ -122,7 +122,7 @@ fn assigned_then_formatted(chain: &[&SyntaxNode], unit_text: &str, names: &[Stri
     let target = source.split(['=', ':']).next().unwrap_or_default().trim();
     !target.is_empty()
         && (unit_text.contains(&format!("{target}.format"))
-            || unit_text.contains(&format!("{target} % "))
+            || unit_text.contains(&format!("{target}%"))
             || unit_text.contains(&format!("{target}.substitute"))
             || fills_by_replace(unit_text, target, names))
 }

@@ -76,10 +76,10 @@ fn failure(message: &str) -> CommandOutput {
 fn drain<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<String> {
     thread::spawn(move || {
         let mut bytes = Vec::new();
-        if let Some(mut stream) = stream {
-            if let Err(error) = stream.read_to_end(&mut bytes) {
-                log::debug!("event=process-drain result=read-failed error={error}");
-            }
+        if let Some(mut stream) = stream
+            && let Err(error) = stream.read_to_end(&mut bytes)
+        {
+            log::debug!("event=process-drain result=read-failed error={error}");
         }
         String::from_utf8_lossy(&bytes).into_owned()
     })
