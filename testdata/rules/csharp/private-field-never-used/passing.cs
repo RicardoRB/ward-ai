@@ -49,3 +49,16 @@ public struct Octet
 {
     private byte _octetFirst;
 }
+
+public class Messages
+{
+    private int rawCount;
+    private string verbatimRoot;
+    private int plainCount;
+
+    public string Raw() => $"""total {rawCount}""";
+
+    public string Verbatim() => @$"path {verbatimRoot}\x";
+
+    public string Plain() => $"count {plainCount}";
+}

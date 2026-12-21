@@ -63,8 +63,20 @@ public class Passing
         if (loud) { Console.WriteLine("l"); }
     }
 
+    // the flag is never read
+    public void Ignore(bool unused) { }
+
+    // a loop condition is not a branch
+    public void Loop(bool again)
+    {
+        while (again) { Console.WriteLine("r"); }
+    }
+
     public void Use(bool value)
     {
+        Ignore(true);
+        Loop(true);
+        Extensions.Mark("a", true);
         Dynamic(value);
         Hidden(true);
         Print(true);
@@ -101,5 +113,14 @@ public class TestClassHolder
     public void Use(Fakes fakes)
     {
         Checks(true);
+    }
+}
+
+public static class Extensions
+{
+    // extension methods are called on their first parameter
+    public static void Mark(this string text, bool loud)
+    {
+        if (loud) { Console.WriteLine(text); }
     }
 }
