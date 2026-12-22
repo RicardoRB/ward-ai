@@ -1926,6 +1926,7 @@ ward:javascript/vars-on-top | express/lib/utils.js:231 | tp | a var declared aft
 ward:javascript/vars-on-top | express/test/res.sendFile.js:295 | tp | a var declared after an executable statement of its scope
 ward:javascript/no-loop-func | fastify/lib/reply.js:932 | tp | a function declared in a loop reads handled, which the loop decrements
 ward:javascript/no-loop-func | fastify/lib/server.js:176 | tp | a callback in a loop increments bound, a counter shared with the loop
+ward:javascript/commented-out-code | fastify/lib/server.js:159 | tp | a switched-off log call under a line of prose
 ward:javascript/commented-out-code | fastify/test/hooks-async.test.js:674 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', resolve)) left inside the hook
 ward:javascript/commented-out-code | fastify/test/hooks.test.js:1753 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', done)) left inside the hook
 ward:javascript/commented-out-code | fastify/test/schema-serialization.test.js:1137 | tp | a commented-out t.assert.deepStrictEqual(...) call, a disabled assertion

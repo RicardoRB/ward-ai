@@ -239,7 +239,9 @@ impl CommentedOutCodeCheck {
     /// The first line of the largest block of code of `segment`, the prose at its ends set aside.
     fn code_in<'a, 'b>(&self, segment: &'b [LineComment<'a>], unit: &SourceUnit) -> Option<&'b LineComment<'a>> {
         let heads = 0..=PROSE_LINES.min(segment.len());
-        let shown = |head: usize| introduces_example(&segment[..head]) && !self.holds_code(&segment[..head], unit);
+        // a line that ends as code does, such as `export interface A {`, is no prose
+        let prose = |head: usize| !segment[..head].iter().any(|line| line.body.trim_end().ends_with([';', '{', '}', '(', ',']));
+        let shown = |head: usize| prose(head) && introduces_example(&segment[..head]) && !self.holds_code(&segment[..head], unit);
         if heads.clone().skip(1).any(shown) {
             return None;
         }

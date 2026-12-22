@@ -38,6 +38,7 @@ fn a_tsx_file_reads_its_comments_as_jsx_and_a_ts_file_does_not() {
 #[test]
 fn code_next_to_a_mark_or_a_line_of_prose_is_reported() {
     for text in [
+        "// export interface Finite extends Internals<number> {\n//   def: Def;\n//   issue:\n//     | TooBig\n//     | TooSmall;\n// }",
         "// TODO: bring this back\n// send(user);",
         "// send(user);\n// FIXME later",
         "// Disabled until the server is back\n// await send(user);",

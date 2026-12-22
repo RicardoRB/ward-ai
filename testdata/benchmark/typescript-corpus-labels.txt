@@ -2691,6 +2691,7 @@ ward:typescript/only-throw-error | hono/src/hono.test.ts:1494 | tp | throws a pl
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1510 | tp | throws a plain object literal
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1533 | tp | throws a plain object that is not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1554 | tp | throws a string literal
+ward:typescript/only-throw-error | hono/src/jsx/dom/components.ts:17 | tp | inside instanceof Promise the value thrown is a promise, not an Error
 ward:typescript/only-throw-error | hono/src/jsx/dom/render.ts:813 | tp | throws a symbol sentinel for control flow
 ward:typescript/operator-assignment | zod/packages/tsc/bisect.ts:63 | tp | CURR = CURR * 2 can be CURR *= 2
 ward:typescript/parameter-assignment | hono/src/client/client.ts:235 | tp | the parameter binding is reassigned in the function body
@@ -3770,6 +3771,7 @@ ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/templ
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:316 | tp | commented-out parse calls for Infinity cases
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:341 | tp | commented-out parse call for a negative bigint
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:355 | tp | commented-out parse calls for Infinity cases
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:3918 | tp | the body of a switched-off test: a const declaration and its assertions
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:3226 | tp | commented-out type alias declaration for record input
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4086 | tp | commented-out property assignment on inst._zod
 ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4247 | tp | commented-out coalesce schema implementation (functions and constant)
