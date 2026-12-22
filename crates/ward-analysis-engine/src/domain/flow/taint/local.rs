@@ -1,8 +1,7 @@
 //! A method of the project whose body the analysis can read: its name, owner and arity are read
 //! from the body name of its graph (`scope#name(arity)`).
 
-use std::collections::btree_map::Entry;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind,
 };
@@ -40,22 +39,26 @@ pub(super) struct LocalMethod {
 
 // Parsing a signature.
 impl LocalMethod {
-    /// Indexes the graphs of a file by name and arity, leaving out the ambiguous ones.
+    /// Indexes the graphs of a file by name and arity. Of methods that share both, those that are
+    /// alone in their class are keyed by `owner#name/arity`, so that only a call that names the
+    /// class reaches them; the others are ambiguous and left out.
     pub(super) fn index(graphs: &[ControlFlowGraph]) -> BTreeMap<String, Self> {
-        let mut found: BTreeMap<String, Self> = BTreeMap::new();
-        let mut ambiguous = BTreeSet::new();
+        let mut named: BTreeMap<String, Vec<Self>> = BTreeMap::new();
         for method in graphs.iter().filter_map(Self::parse) {
-            let key = method.key();
-            match found.entry(key) {
-                Entry::Occupied(taken) => {
-                    ambiguous.insert(taken.key().clone());
-                }
-                Entry::Vacant(free) => {
-                    free.insert(method);
-                }
-            }
+            named.entry(method.key()).or_default().push(method);
         }
-        found.retain(|key, _| !ambiguous.contains(key));
+        let mut found = BTreeMap::new();
+        for (key, mut methods) in named {
+            if methods.len() == 1 {
+                found.extend(methods.pop().map(|method| (key, method)));
+                continue;
+            }
+            let mut owners: BTreeMap<&str, usize> = BTreeMap::new();
+            methods.iter().for_each(|method| *owners.entry(method.owner.as_str()).or_default() += 1);
+            let alone: Vec<bool> = methods.iter().map(|method| !method.owner.is_empty() && owners[method.owner.as_str()] == 1).collect();
+            let classed = methods.into_iter().zip(alone).filter_map(|(method, alone)| alone.then(|| method.into_external(false)));
+            found.extend(classed.map(|method| (method.key(), method)));
+        }
         found
     }
 

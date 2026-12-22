@@ -59,7 +59,7 @@ B5 [yield_statement@17] -> B1
 graph Producer#SumAsync(0)
 B0 [declaration_statement@22, expression@23] -> B2
   w:total
-  s:call CountAsync(1)
+  s:call CountAsync:Producer(1)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [expression_statement@25] -> B2

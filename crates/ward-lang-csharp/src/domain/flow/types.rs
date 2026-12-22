@@ -3,7 +3,7 @@
 //! `catch (Exception e)` or of a `foreach (Entry e in list)`.
 
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, sole_descendant, text};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of the declarations that give a name to a variable inside a body.
@@ -51,6 +51,17 @@ pub fn member_types(declaration: &SyntaxNode) -> HashMap<String, String> {
         }
     }
     types
+}
+
+/// The names of the methods that the type `declaration` declares.
+#[must_use]
+pub fn method_names(declaration: &SyntaxNode) -> HashSet<String> {
+    let members = child(declaration, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    members
+        .filter_map(|declared| child(declared, "member_body")?.children.first())
+        .filter(|member| member.kind == "method_declaration")
+        .filter_map(|method| child(method, "member_name").map(name_text))
+        .collect()
 }
 
 /// Records the type that `node` writes for `name`, when it is a type name.

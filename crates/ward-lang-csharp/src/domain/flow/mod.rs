@@ -9,14 +9,14 @@ mod sites;
 mod types;
 
 pub use sites::CSharpFlowSites;
-pub use types::{local_types, member_types, simple};
+pub use types::{local_types, member_types, method_names, simple};
 
 use crate::domain::scopes::CSharpScopes;
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
 use accesses::write_ends;
 use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -69,13 +69,14 @@ impl ControlFlowLowering for CSharpControlFlow {
 struct Enclosing {
     scope: String,
     members: HashMap<String, String>,
+    methods: HashSet<String>,
 }
 
 impl Enclosing {
     fn inside(&self, declaration: &SyntaxNode) -> Self {
         let name = name_text(declaration);
         let scope = if self.scope.is_empty() { name } else { format!("{}.{name}", self.scope) };
-        Self { scope, members: member_types(declaration) }
+        Self { scope, members: member_types(declaration), methods: method_names(declaration) }
     }
 }
 
@@ -104,7 +105,8 @@ fn lower_body(
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = CSharpFlowSites::new(local_types(parameters, block, &enclosing.members));
+    let sites = CSharpFlowSites::new(local_types(parameters, block, &enclosing.members))
+        .within(&enclosing.scope, &enclosing.methods);
     let entry = parameters
         .map(|list| ScopedAccesses::parameters(&flow.scopes, &list.span))
         .unwrap_or_default();

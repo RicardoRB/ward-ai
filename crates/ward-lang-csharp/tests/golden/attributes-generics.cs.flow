@@ -80,7 +80,7 @@ B0 [declaration_statement@28, declaration_statement@29, declaration_statement@30
   w:Constant w:list r:list w:boxed r:boxed w:any r:Constant w:generic r:any r:generic
   s:call List(0)
   s:call Inner(1)
-  s:call Max(2)
+  s:call Max:Target(2)
   s:member Console@System:System(1)
   s:call WriteLine@System.Console:Console(1)
 B1 [exit]

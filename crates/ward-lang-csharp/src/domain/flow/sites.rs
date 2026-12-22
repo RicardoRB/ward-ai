@@ -5,7 +5,7 @@ use super::types::{is_plain, simple};
 use crate::domain::syntax::{
     OTHER_BODIES, arguments_of, between, child, is_assignment, name_text, sole_descendant, text,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
 const PRIMARY: &str = "primary_expression";
@@ -30,13 +30,24 @@ fn strips_line_breaks(name: &str, arguments: &[&SyntaxNode]) -> bool {
 /// The flow sites of one body, whose typed locals are `types`.
 pub struct CSharpFlowSites {
     types: HashMap<String, String>,
+    scope: String,
+    methods: HashSet<String>,
 }
 
 impl CSharpFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
     #[must_use]
-    pub const fn new(types: HashMap<String, String>) -> Self {
-        Self { types }
+    pub fn new(types: HashMap<String, String>) -> Self {
+        Self { types, scope: String::new(), methods: HashSet::new() }
+    }
+
+    /// The same sites inside the type `scope`, which declares `methods`: a bare call of one of them
+    /// has that type as its receiver.
+    #[must_use]
+    pub fn within(mut self, scope: &str, methods: &HashSet<String>) -> Self {
+        scope.clone_into(&mut self.scope);
+        self.methods.clone_from(methods);
+        self
     }
 
     /// The type of a typed local, or the last name of a qualifier that names a type.
@@ -196,7 +207,11 @@ impl CSharpFlowSites {
         let last = parts[parts.len() - 1].span;
         if !chain.name.is_empty() {
             let span = between(&chain.start, &last);
-            found.push(self.site(chain.name.clone(), chain.qualifier.clone(), &arguments, span));
+            let mut site = self.site(chain.name.clone(), chain.qualifier.clone(), &arguments, span);
+            if !chain.member && self.methods.contains(&chain.name) {
+                site.receiver_type = Some(self.scope.clone());
+            }
+            found.push(site);
             if chain.member && strips_line_breaks(&chain.name, &arguments) {
                 found.push(FlowSite {
                     kind: FlowSiteKind::Call,
