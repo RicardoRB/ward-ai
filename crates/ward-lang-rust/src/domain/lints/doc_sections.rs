@@ -100,10 +100,13 @@ fn public_functions(root: &SyntaxNode) -> Vec<(&SyntaxNode, Vec<String>)> {
 }
 
 fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, Vec<String>)>) {
+    if test_code::is_test_item(node) {
+        return;
+    }
     let owner = matches!(node.kind.as_str(), "crate" | "inherentImpl" | "module");
     for (index, member) in node.children.iter().enumerate() {
         let item = ["item", "associatedItem"].contains(&member.kind.as_str());
-        if item && (test_code::is_test_item(member) || private_module(member)) {
+        if item && private_module(member) {
             continue;
         }
         if owner

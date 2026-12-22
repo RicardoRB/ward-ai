@@ -7,17 +7,18 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::StdBuiltin;
 
 static TEST_ATTRIBUTE: LazyLock<StdBuiltin> = LazyLock::new(|| {
-    StdBuiltin::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
+    StdBuiltin::new(r"^#!?\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*(?:test|rstest|test_case|bench)(?:\(.*\))?)\]$")
 });
 static CFG_ALL: LazyLock<StdBuiltin> =
-    LazyLock::new(|| StdBuiltin::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$"));
+    LazyLock::new(|| StdBuiltin::new(r"^#!?\[cfg\(\s*all\((.*)\)\s*\)\]$"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
 const NON_PRODUCTION_DIRECTORIES: [&str; 2] = ["examples", "benches"];
 const BUILD_SCRIPT: &str = "build.rs";
 
-/// Whether the written outer attribute marks its item as test code: `#[cfg(test)]`, `#[test]`,
-/// a path ending in `test` such as `#[tokio::test(flavor = "x")]`, or `#[cfg(all(.., test, ..))]`.
+/// Whether the written attribute, outer or inner, marks its item as test code: `#[cfg(test)]`,
+/// `#![cfg(test)]`, `#[test]`, a path ending in `test` such as `#[tokio::test(flavor = "x")]`,
+/// `#[rstest]`, `#[test_case(..)]`, `#[bench]`, or `#[cfg(all(.., test, ..))]`.
 #[must_use]
 pub fn is_test_attribute(attribute: &str) -> bool {
     TEST_ATTRIBUTE.is_match(attribute) || cfg_all_has_test(attribute)
@@ -62,12 +63,18 @@ pub fn is_tests_module(node: &SyntaxNode) -> bool {
             .is_some_and(|identifier| name(identifier) == "tests")
 }
 
-/// Whether the item or associated item `node` is test code by what it says itself: a test
-/// attribute among its outer attributes, or being a module named `tests`. The code below it is
-/// test code too; the caller carries that down.
+/// Whether `node` is test code by what it says itself: a test attribute among its outer or inner
+/// attributes (the root of a file that starts with `#![cfg(test)]`, or a module that does), or
+/// being a module named `tests`. The code below it is test code too; the caller carries that down.
 #[must_use]
 pub fn is_test_item(node: &SyntaxNode) -> bool {
-    is_tests_module(node) || children(node, "outerAttribute").any(|a| is_test_attribute(&text(a)))
+    let module = child(node, "visItem").and_then(|vis| child(vis, "module"));
+    is_tests_module(node) || has_test_attribute(node) || module.is_some_and(has_test_attribute)
+}
+
+fn has_test_attribute(node: &SyntaxNode) -> bool {
+    let attributes = node.children.iter().filter(|c| matches!(c.kind.as_str(), "outerAttribute" | "innerAttribute"));
+    attributes.into_iter().any(|a| is_test_attribute(&text(a)))
 }
 
 /// Whether the file is test code by its path: it sits under a `tests` directory or is `tests.rs`.
@@ -77,14 +84,17 @@ pub fn is_test_path(path: &str) -> bool {
     parts.contains(&TESTS_DIRECTORY) || parts.last() == Some(&TESTS_FILE)
 }
 
-/// Whether the file is not production code by its path: a test file, a file under `examples` or
-/// `benches`, or a `build.rs`.
+/// Whether the file holds tests or samples by its path: a test file, or a file under `examples`
+/// or `benches`.
+#[must_use]
+pub fn is_test_or_sample_path(path: &str) -> bool {
+    is_test_path(path) || path.split(['/', '\\']).any(|part| NON_PRODUCTION_DIRECTORIES.contains(&part))
+}
+
+/// Whether the file is not production code by its path: a test or sample file, or a `build.rs`.
 #[must_use]
 pub fn is_non_production_path(path: &str) -> bool {
-    let parts: Vec<&str> = path.split(['/', '\\']).collect();
-    is_test_path(path)
-        || parts.iter().any(|part| NON_PRODUCTION_DIRECTORIES.contains(part))
-        || parts.last() == Some(&BUILD_SCRIPT)
+    is_test_or_sample_path(path) || path.split(['/', '\\']).next_back() == Some(BUILD_SCRIPT)
 }
 
 #[cfg(test)]

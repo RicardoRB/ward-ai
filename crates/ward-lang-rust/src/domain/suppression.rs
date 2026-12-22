@@ -26,7 +26,9 @@ static CFG_ATTR: LazyLock<StdBuiltin> =
 const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
 const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
 const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
-const TEST_EXEMPT: [&str; 15] = [
+/// The rules that leave test code out, so that a file which only its parent declares as test code
+/// is left out too.
+const TEST_EXEMPT: [&str; 26] = [
     "unsafe_code",
     "missing_safety_doc",
     "new_without_default",
@@ -42,6 +44,17 @@ const TEST_EXEMPT: [&str; 15] = [
     "wildcard_imports",
     "command_injection",
     "path_injection",
+    "magic_number",
+    "similar_names",
+    "single_call_fn",
+    "boolean_flag_parameter",
+    "missing_errors_doc",
+    "missing_panics_doc",
+    "inline_modules",
+    "missing_docs_in_private_items",
+    "must_use_candidate",
+    "panic_in_result_fn",
+    "unwrap_in_result",
 ];
 
 /// The suppression of Rust files.

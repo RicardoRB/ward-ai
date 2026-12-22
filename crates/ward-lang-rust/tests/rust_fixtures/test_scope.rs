@@ -2,7 +2,7 @@
 //! whatever the rule and the path (#1349); findings of production code next to them are not.
 use super::common::{engine, rules};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_engine::application::rule::CheckRegistry;
+use ward_analysis_engine::application::rule::{CheckRegistry, RuleEngine};
 use ward_lang_rust::application::checks::rust_providers;
 
 const RULE: &str = "needless-return";
@@ -25,6 +25,17 @@ fn marks(files: &[(&str, &str)]) -> Vec<(String, usize, bool)> {
         .collect();
     found.sort();
     found
+}
+
+/// How many findings of `rule` a project of `files` keeps after the declarations across files are applied.
+fn project(rule: &str, files: &[(&str, &str)]) -> usize {
+    let engine = engine(CheckRegistry::new(rust_providers()).expect("registry"));
+    let units: Vec<SourceUnit> =
+        files.iter().map(|(path, source)| SourceUnit::new(*path, AnalysisLanguage::Rust, *source).expect("unit")).collect();
+    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
+    let definition: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:rust/{rule}")).collect();
+    let result = engine.0.run(&units, &frontends, &definition);
+    RuleEngine::without_declared(result.findings().to_vec(), &units, &frontends).len()
 }
 
 fn in_one_file(source: &str) -> Vec<(usize, bool)> {
@@ -68,4 +79,30 @@ fn every_finding_of_a_test_file_an_example_a_benchmark_or_a_build_script_is_test
 fn every_finding_of_a_file_that_a_cfg_test_module_declares_is_test_code() {
     let found = marks(&[("src/lib.rs", "#[cfg(test)]\nmod support;\nmod real;\n"), ("src/support.rs", RETURNING), ("src/real.rs", RETURNING)]);
     assert_eq!(found, [("src/real.rs".to_owned(), 1, false), ("src/support.rs".to_owned(), 1, true)]);
+}
+
+#[test]
+fn a_finding_in_a_file_or_module_that_starts_with_cfg_test_is_test_code() {
+    assert_eq!(in_one_file(&format!("#![cfg(test)]\n{RETURNING}")), [(2, true)]);
+    assert_eq!(in_one_file(&format!("#![cfg(all(test, unix))]\n{RETURNING}")), [(2, true)]);
+    assert_eq!(in_one_file(&format!("#![cfg(not(test))]\n{RETURNING}")), [(2, false)]);
+    assert_eq!(in_one_file(&format!("#![cfg(any(test, feature = \"x\"))]\n{RETURNING}")), [(2, false)]);
+}
+
+const TESTY: &str = "pub fn week(x: Option<u64>) -> u64 {\n    println!(\"w\");\n    x.unwrap() * 86400\n}\n";
+
+#[test]
+fn the_rules_that_leave_tests_out_leave_out_a_file_that_is_test_code() {
+    let ids = ["unwrap-used", "print-stdout", "magic-number"];
+    let test_files: [&[(&str, &str)]; 3] = [
+        &[("src/parts/mod.rs", "#[cfg(test)]\nmod helpers;\n"), ("src/parts/helpers.rs", TESTY)],
+        &[("src/lib.rs", "#[cfg(all(test, unix))]\nmod helpers;\n"), ("src/helpers.rs", TESTY)],
+        &[("src/lib.rs", "mod support;\n"), ("src/support.rs", "#![cfg(test)]\nmod deeper;\n"), ("src/support/deeper.rs", TESTY)],
+    ];
+    for rule in ids {
+        for files in test_files {
+            assert_eq!(project(rule, files), 0, "{rule} {files:?}");
+        }
+        assert_eq!(project(rule, &[("src/lib.rs", "mod helpers;\n"), ("src/helpers.rs", TESTY)]), 1, "{rule}");
+    }
 }

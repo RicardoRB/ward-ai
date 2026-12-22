@@ -7,8 +7,7 @@
 //! role for the value and the parameter is left alone.
 //!
 //! shortcut: a name is matched by its spelling, so a nested closure or `let` that rebinds the name counts as a use of
-//! the parameter and keeps it from being reported; a function nested in the body is not read. A file in a folder called
-//! `tests` is test code; a file that a `#[cfg(test)] mod x;` declaration names is not recognised here.
+//! the parameter and keeps it from being reported; a function nested in the body is not read.
 use crate::domain::test_code;
 use crate::domain::trees::{child, children, name, private_module, public_function, text};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -31,7 +30,7 @@ impl BooleanFlagParameterCheck {
 
 impl RuleCheck for BooleanFlagParameterCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        if in_tests_folder(unit.path()) {
+        if test_code::is_test_path(unit.path()) {
             return Vec::new();
         }
         let mut spans = Vec::new();
@@ -40,19 +39,15 @@ impl RuleCheck for BooleanFlagParameterCheck {
     }
 }
 
-fn in_tests_folder(path: &str) -> bool {
-    let normal = path.replace('\\', "/");
-    let mut parts: Vec<&str> = normal.split('/').collect();
-    parts.pop();
-    parts.contains(&"tests")
-}
-
 /// Collects the flag parameters of the public functions under `node`, leaving out test code.
 fn visit(node: &SyntaxNode, max_lines: usize, found: &mut Vec<Span>) {
+    if test_code::is_test_item(node) {
+        return;
+    }
     let owner = matches!(node.kind.as_str(), "crate" | "inherentImpl" | "module");
     for member in &node.children {
         let item = ["item", "associatedItem"].contains(&member.kind.as_str());
-        if item && (test_code::is_test_item(member) || private_module(member)) {
+        if item && private_module(member) {
             continue;
         }
         if owner && item && let Some(function) = public_function(member) {

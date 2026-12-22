@@ -250,9 +250,10 @@ kinds = ["item"]
 shape = [
   "(item .. (outerAttribute '#' '[' (attr #test) ']') .. (visItem (function_ ..)))",
 ]
-every-ancestor-kinds = ["item"]
+every-ancestor-kinds = ["item", "crate"]
 every-ancestor-not-shape = [
   "(item .. (outerAttribute '#' '[' (attr #cfg (attrInput (delimTokenTree '(' #test ')'))) ']') .. (visItem (module ..)))",
+  "(crate .. (innerAttribute '#' '!' '[' (attr #cfg (attrInput (delimTokenTree '(' #test ')'))) ']') ..)",
 ]
 message = "the test function sits outside a module marked cfg(test); move it into one so it is not compiled into the library"
 '''
