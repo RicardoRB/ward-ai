@@ -307,3 +307,13 @@ fn a_cloned_with_an_argument_is_not_the_iterator_method() {
     b.no(source, "w.cloned(1).count()", ITER_CLONED);
     b.run();
 }
+
+#[test]
+fn a_clone_of_a_string_is_noted_but_a_clone_from_a_trait_the_project_names_clone_is_not() {
+    let mut b = Batch::new();
+    let library = "pub fn f(s: String) -> String { s.clone() }";
+    b.yes(library, "s.clone()", CLONE);
+    let own = "pub trait Clone { fn clone(&self) -> Self; }\npub struct Token(String);\nimpl Clone for Token { fn clone(&self) -> Self { Token(String::new()) } }\npub fn f(t: Token) -> Token { t.clone() }";
+    b.no(own, "t.clone()", CLONE);
+    b.run();
+}
