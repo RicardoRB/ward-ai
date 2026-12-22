@@ -112,13 +112,22 @@ fn declares_after_tuple(next: &[u8]) -> bool {
     false
 }
 
-/// Whether a name follows the `?` and `[..]` of a type.
+/// Whether a name follows the `?` and `[,]` of a type: an index between the brackets makes it an
+/// expression.
 fn names_after(rest: &[u8]) -> bool {
     let mut rest = next_token(rest, 0);
-    while rest.first().is_some_and(|b| b"?[],".contains(b)) {
+    let mut in_rank = false;
+    while let Some(&byte) = rest.first() {
+        match byte {
+            b'?' if !in_rank => {}
+            b'[' if !in_rank => in_rank = true,
+            b']' if in_rank => in_rank = false,
+            b',' if in_rank => {}
+            _ => return !in_rank && (is_word(byte) || byte == b'@'),
+        }
         rest = next_token(rest, 1);
     }
-    rest.first().is_some_and(|b| is_word(*b) || *b == b'@')
+    false
 }
 
 /// The bytes from the next token after `from`.
@@ -180,7 +189,7 @@ mod tests {
         for text in ["required (int, int) P;", "partial (int A, (int, int) B)? M();", "required (int, List<int>)[] R;", "required (int, int)[,] R;", "required (int, int) @p;"] {
             assert_eq!(rename(text), None, "{text}");
         }
-        for text in ["partial(a, b);", "required(a) x", "record((a, b)) x", "partial(a, b)?.C();", "required(a, b)[0] = 1;", "partial(a, b"] {
+        for text in ["partial(a, b);", "required(a) x", "record((a, b)) x", "partial(a, b)?.C();", "required(a, b)[0] = 1;", "partial(a, b)[i] = 1;", "partial(a, b"] {
             assert!(rename(text).is_some(), "{text}");
         }
     }
