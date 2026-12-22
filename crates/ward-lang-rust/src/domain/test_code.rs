@@ -1,7 +1,7 @@
 //! The one definition of Rust test code that every Rust rule and the report share (#1349): the
 //! attributes that make an item test code, a module named `tests`, the files that are tests by
 //! their path, and the paths that are not production code (examples, benchmarks, build scripts).
-use super::trees::{child, children, name, text};
+use super::trees::{child, name, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::StdBuiltin;
