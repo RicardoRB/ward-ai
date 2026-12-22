@@ -10,7 +10,7 @@ ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 742 | not run (need type facts) 0 | findings 5354
+rules 742 | not run (need type facts) 0 | findings 5355
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -751,5 +751,5 @@ ward:rust/zero-prefixed-literal | findings 0
 ward:rust/zero-ptr | findings 0
 ward:rust/zero-repeat-side-effects | findings 0
 ward:rust/zero-sized-map-values | findings 0
-ward:rust/zombie-processes | findings 1
+ward:rust/zombie-processes | findings 2
 ward:rust/zst-offset | findings 0
