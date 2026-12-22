@@ -17,6 +17,8 @@ const TESTING_OPERATORS: [&str; 8] = ["&&", "||", "??", "===", "!==", "==", "!="
 const CONDITION_AT: usize = 2;
 const THEN_AT: usize = 4;
 const ELSE_AT: usize = 6;
+/// Where the condition sits among the parts of `do body while (c)`.
+const DO_CONDITION_AT: usize = 4;
 
 impl<'t> Typer<'t> {
     /// The declared type of a name at `node`: unknown when a test may have narrowed it, `never`
@@ -132,6 +134,7 @@ impl<'t> Typer<'t> {
                 [THEN_AT, ELSE_AT].iter().all(|at| inner.get(*at).is_some_and(|branch| self.leaves(branch, maybe)))
             }
             "expressionStatement" if maybe => self.may_not_return(inner),
+            "switchStatement" | "tryStatement" | "labelledStatement" | "iterationStatement" if maybe => jumps(inner) || endless(inner),
             _ => false,
         }
     }
@@ -156,6 +159,29 @@ impl<'t> Typer<'t> {
 
 fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     outer.span.start_offset() <= inner.span.start_offset() && inner.span.end_offset() <= outer.span.end_offset()
+}
+
+/// Whether `node` holds a jump of its own, outside the functions nested in it.
+fn jumps(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement")
+        || (!FUNCTION_KINDS.contains(&node.kind.as_str()) && node.children.iter().any(jumps))
+}
+
+/// Whether a loop is written to run for ever: `while (true)`, `do ... while (true)` or a `for`
+/// without a test.
+fn endless(statement: &SyntaxNode) -> bool {
+    let inner = parts(statement);
+    let is_true = |at: usize| inner.get(at).is_some_and(|test| text(test) == "true");
+    match inner.first().map(|first| text(first)).as_deref() {
+        Some("while") => is_true(CONDITION_AT),
+        Some("do") => is_true(DO_CONDITION_AT),
+        Some("for") => {
+            let mut semicolons = (0..inner.len()).filter(|&at| text(inner[at]) == ";");
+            let (first, second) = (semicolons.next(), semicolons.next());
+            first.zip(second).is_some_and(|(first, second)| inner[first + 1..second].iter().all(|test| text(test) == "true"))
+        }
+        _ => false,
+    }
 }
 
 /// The kind of what a `statement` node holds.
