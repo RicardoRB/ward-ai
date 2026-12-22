@@ -246,9 +246,9 @@ const BEFORE_FIELD: [&str; 3] = ["'{'", "','", "']'"];
 /// written as a name of the same length. The shape pass takes the token from the original text.
 fn name_index_fields(text: String, tokens: &[Lexeme]) -> String {
     let mut bytes = text.into_bytes();
-    for window in tokens.windows(3) {
-        let [before, index, colon] = window else { continue };
-        if BEFORE_FIELD.contains(&before.kind.as_str()) && index.kind == "INTEGER_LITERAL" && colon.kind == "':'" {
+    for (at, index) in tokens.iter().enumerate().skip(1) {
+        let named = BEFORE_FIELD.contains(&tokens[at - 1].kind.as_str()) && tokens.get(at + 1).is_some_and(|next| next.kind == "':'");
+        if named && index.kind == "INTEGER_LITERAL" {
             bytes[index.start] = b'f';
         }
     }
