@@ -48,29 +48,37 @@ impl RuleCheck for RuntimeText {
     }
 }
 
-/// Whether the first argument of the call at `span` is bound to a constant `format!`.
+/// Whether the block at `span` passes `format!` bindings to queries and every one of them is constant.
 fn holds_constant_text(root: &SyntaxNode, span: &Span) -> bool {
-    let Some(argument) = argument_of(root, span) else { return false };
-    let mut binding = None;
-    binding_before(root, &argument, span, &mut binding);
-    let Some(statement) = binding else { return false };
-    let mutable = find(statement, "identifierPattern").is_some_and(|pattern| child(pattern, "'mut'").is_some());
-    let format = child(statement, "expression").and_then(|value| child(value, "macroInvocation"));
-    !mutable && format.is_some_and(constant_only)
+    let mut texts = Vec::new();
+    formatted_bindings(root, root, span, &mut texts);
+    !texts.is_empty() && texts.into_iter().all(constant_binding)
 }
 
-/// The name that the call at `span` passes first, possibly borrowed.
-fn argument_of(node: &SyntaxNode, span: &Span) -> Option<String> {
-    if node.span == *span
-        && let Some(first) = child(node, "callParams").and_then(|params| child(params, "expression"))
-    {
-        return Some(text(first).trim_start_matches('&').to_owned());
+/// The `let`s of a `format!` that the query calls inside `span` pass, by name.
+fn formatted_bindings<'a>(root: &'a SyntaxNode, node: &SyntaxNode, span: &Span, found: &mut Vec<&'a SyntaxNode>) {
+    let inside = span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= span.end_offset();
+    if inside && node.kind == "expression" && let Some(argument) = query_argument(node) {
+        let mut bindings = Vec::new();
+        bindings_before(root, text(argument).trim_start_matches('&'), &node.span, &mut bindings);
+        found.extend(bindings.pop().filter(|statement| format_of(statement).is_some()));
     }
-    node.children.iter().find_map(|c| argument_of(c, span))
+    node.children.iter().for_each(|c| formatted_bindings(root, c, span, found));
 }
 
-/// The last `let` of `name` that is in scope at `span`: in a block around it and written before it.
-fn binding_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, binding: &mut Option<&'a SyntaxNode>) {
+fn format_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    let invocation = child(child(statement, "expression")?, "macroInvocation")?;
+    (child(invocation, "simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
+}
+
+/// A binding that takes no more text (not `mut`) and whose `format!` holds only constants.
+fn constant_binding(statement: &SyntaxNode) -> bool {
+    let mutable = find(statement, "identifierPattern").is_some_and(|pattern| child(pattern, "'mut'").is_some());
+    !mutable && format_of(statement).is_some_and(constant_only)
+}
+
+/// The `let`s of `name` that are in scope at `span`, in a block around it and written before it, the last one last.
+fn bindings_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, bindings: &mut Vec<&'a SyntaxNode>) {
     let inside = node.span.start_offset() <= span.start_offset() && span.end_offset() <= node.span.end_offset();
     if !inside {
         return;
@@ -79,9 +87,9 @@ fn binding_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, bindi
         let statement = find_let(member).filter(|l| l.span.end_offset() <= span.start_offset());
         let bound = statement.and_then(|l| find(l, "identifierPattern")).and_then(|p| child(p, "identifier"));
         if bound.is_some_and(|identifier| name(identifier) == name_bound) {
-            *binding = statement;
+            bindings.extend(statement);
         }
-        binding_before(member, name_bound, span, binding);
+        bindings_before(member, name_bound, span, bindings);
     }
 }
 
@@ -112,6 +120,14 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
 
 /// The `format!` call that is the first argument (possibly borrowed) of a query method or function call.
 fn formatted_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
+    let first = query_argument(call)?;
+    let target = child(first, "expression").filter(|_| child(first, "'&'").is_some()).unwrap_or(first);
+    let invocation = child(target, "macroInvocation")?;
+    (child(invocation, "simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
+}
+
+/// The first argument of a query method or function call.
+fn query_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
     let params = child(call, "callParams")?;
     let callee = if let Some(segment) = call_method(call) {
         METHODS.contains(&segment.as_str()).then_some(())
@@ -119,10 +135,7 @@ fn formatted_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
         call_function(call).filter(|last| FUNCTIONS.contains(&last.as_str())).map(|_| ())
     };
     callee?;
-    let first = child(params, "expression")?;
-    let target = child(first, "expression").filter(|_| child(first, "'&'").is_some()).unwrap_or(first);
-    let invocation = child(target, "macroInvocation")?;
-    (child(invocation, "simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
+    child(params, "expression")
 }
 
 /// The name of the method a call expression calls, when it is `receiver.name(...)`.
