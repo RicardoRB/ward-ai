@@ -1,6 +1,9 @@
 //! The compiler's facts of Rust files (#1276): the type of an expression, the function a call
 //! reaches and the traits a type implements, answered from the rust-analyzer library crates behind
 //! the `TypeFacts` port. The standard library sources are pinned by `rust-toolchain.toml`.
+mod fact_project;
+
+use fact_project::project;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
@@ -10,20 +13,11 @@ use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::trees::text;
 use ward_lang_rust::infrastructure::facts::CompilerFacts;
 
-const MANIFEST: &str = "[package]\nname = \"app\"\nedition = \"2021\"\n";
-
 fn expressions<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>) {
     if matches!(node.kind.as_str(), "expression" | "pathExpression" | "literalExpression" | "typePath" | "type_" | "structPattern") {
         found.push((node, text(node)));
     }
     node.children.iter().for_each(|child| expressions(child, found));
-}
-
-fn project(files: &[(&str, &str)]) -> (Vec<SourceUnit>, Arc<dyn TypeFacts>) {
-    let units: Vec<SourceUnit> = files.iter().map(|(path, source)| SourceUnit::new(*path, AnalysisLanguage::Rust, *source).expect("unit")).collect();
-    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), MANIFEST.to_owned())]);
-    let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
-    (units, CompilerFacts::new().for_project(&context).expect("facts of the project"))
 }
 
 /// The facts of each node of the file `at` whose text is `wanted`, by position.
@@ -287,4 +281,32 @@ fn a_function_pointer_taken_in_another_file_keeps_the_signature_of_the_function(
     assert_eq!(pass_notes(&[("src/lib.rs", "fn count(names: Vec<String>) -> usize { names.len() }\npub fn run(names: Vec<String>) -> usize { count(names) }\n")], wanted), ["needless-pass:by-value"], "alone");
     assert_eq!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", calls)], wanted), ["needless-pass:by-value"], "a call elsewhere changes nothing");
     assert!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", pointer)], wanted).is_empty(), "the pointer fixes the signature");
+}
+
+fn identifiers<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "identifier" {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| identifiers(child, found));
+}
+
+/// How many identifiers of `src/lib.rs` carry the `boxed-local` note.
+fn boxed_local_count(source: &str) -> usize {
+    let (units, facts) = project(&[("src/lib.rs", source)]);
+    let unit = units.iter().find(|unit| unit.path() == "src/lib.rs").expect("file");
+    let tree = RustFrontend.parse(unit).tree;
+    let mut all = Vec::new();
+    identifiers(&tree, &mut all);
+    let spans: Vec<Span> = all.iter().map(|node| node.span).collect();
+    let known = facts.facts_of(unit, &spans, &BTreeSet::from([FactKind::Type]));
+    all.iter().flat_map(|node| known.at(&node.span).annotations.clone()).filter(|note| note == "gate:boxed-local").count()
+}
+
+#[test]
+fn a_box_parameter_read_through_is_noted_only_in_a_function_the_author_owns() {
+    assert_eq!(boxed_local_count("pub fn f(b: Box<i32>) -> i32 { *b + 1 }"), 1, "a free function");
+    assert_eq!(boxed_local_count("pub trait T { fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 0, "a default method of a trait declaration");
+    assert_eq!(boxed_local_count("pub fn outer() -> i32 { fn inner(b: Box<i32>) -> i32 { *b + 1 } inner(Box::new(1)) }"), 0, "a function nested in a function");
+    assert_eq!(boxed_local_count("pub trait T { fn f(b: Box<i32>) -> i32; } pub struct S; impl T for S { fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 0, "a method of a trait impl");
+    assert_eq!(boxed_local_count("pub struct S; impl S { pub fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 1, "a method of an inherent impl");
 }

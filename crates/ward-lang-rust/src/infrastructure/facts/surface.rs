@@ -393,6 +393,25 @@ mod tests {
         assert_eq!(files.spelling("missing").count(), 0);
     }
 
+    fn named_by(text: &str) -> Vec<String> {
+        read(text).named.into_iter().collect()
+    }
+
+    #[test]
+    fn a_function_mentioned_without_a_call_is_a_named_name_and_a_called_one_is_not() {
+        assert_eq!(named_by("fn go() {\n    let f = helper;\n}\n"), ["f", "helper"]);
+        assert_eq!(named_by("fn go() {\n    helper();\n}\n"), Vec::<String>::new());
+        assert_eq!(read("fn go() {\n    helper();\n}\n").spelled.into_iter().collect::<Vec<_>>(), ["go", "helper"]);
+    }
+
+    #[test]
+    fn trivia_and_comments_between_a_name_and_its_parenthesis_still_make_a_call() {
+        assert_eq!(named_by("fn go() {\n    helper /* x */ ();\n}\n"), Vec::<String>::new());
+        assert_eq!(named_by("fn go() {\n    helper // x\n    ();\n}\n"), Vec::<String>::new());
+        assert_eq!(named_by("fn go() {\n    helper\n    /// doc\n    ();\n}\n"), Vec::<String>::new());
+        assert_eq!(named_by("fn go() {\n    helper /* x */ ;\n}\n"), ["helper"]);
+    }
+
     #[test]
     fn a_path_the_project_does_not_hold_has_no_key() {
         assert_eq!(keys(&[OWNER]).of("src/missing.rs"), "");

@@ -103,6 +103,7 @@ pub(crate) fn shared_rules_hold(build: fn(&str) -> Result<Regex, String>) {
     assert!(!glob.is_match("a/x/bz.py"));
     assert!(!build("*.rs").expect("valid").is_match("src/a.rs"));
     assert!(build("x,y").expect("valid").is_match("x,y"));
+    assert!(!build("x,y").expect("valid").is_match("x") && !build("x,y").expect("valid").is_match("y"), "a comma outside braces is a literal comma");
     let at = |glob: &str, path: &str| build(glob).unwrap().is_match(path);
     for path in ["a/b.txt", "a/x/b.txt", "a/x/y/b.txt"] {
         assert!(at("a/**/b.txt", path), "{path}");

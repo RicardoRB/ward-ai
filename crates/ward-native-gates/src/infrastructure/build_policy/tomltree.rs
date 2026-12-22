@@ -62,3 +62,24 @@ pub fn workspace_members(root: &Path, dir: &str, file: &str, ecosystem: &str, me
     let patterns: Vec<String> = listed.iter().filter_map(|item| if let DeValue::String(text) = item.get_ref() { Some(text.as_ref().to_owned()) } else { None }).collect();
     Ok(paths::workspace_members(root, dir, &patterns, file))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn workspace_members_read_the_array_at_the_given_path_and_skip_what_is_not_a_string() {
+        let root = std::env::temp_dir().join(format!("ward-tomltree-members-{}", std::process::id()));
+        for member in ["one", "two"] {
+            fs::create_dir_all(root.join(member)).expect("member folder");
+            fs::write(root.join(member).join("x.toml"), "").expect("member file");
+        }
+        fs::write(root.join("x.toml"), "[a]\nmembers = [\"one\", 7, \"two\"]\n[b]\nmembers = \"one\"\n").expect("root file");
+        assert_eq!(workspace_members(&root, "", "x.toml", "test", &["a", "members"]).expect("members"), ["one", "two"]);
+        assert!(workspace_members(&root, "", "x.toml", "test", &["b", "members"]).expect("not an array").is_empty());
+        assert!(workspace_members(&root, "", "x.toml", "test", &["c", "members"]).expect("no such path").is_empty());
+        assert!(workspace_members(&root, "", "missing.toml", "test", &["a", "members"]).expect("no file").is_empty());
+        fs::remove_dir_all(root).expect("the project folder is removed");
+    }
+}

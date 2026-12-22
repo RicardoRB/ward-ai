@@ -45,6 +45,7 @@ mod tests {
         assert_eq!(CrapScore::of(5, Some(0.0)).display(), "30");
         assert_eq!(CrapScore::of(4, Some(0.5)).display(), "6");
         assert_eq!(CrapScore::of(3, Some(0.75)).display(), "3.1");
+        assert_eq!(CrapScore::of(20, Some(0.55)).display(), "56.5", "a tie that the binary value holds just below rounds up");
     }
 
     #[test]
