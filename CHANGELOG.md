@@ -62,6 +62,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A TypeScript name has the type that the tests around a use leave: discriminated unions, enum
   members, `!==`, `typeof`, `instanceof` and type predicates. `no-unsafe-type-assertion` also reports an
   assertion that adds a required member to the type of a value a guard narrowed (#1309).
+- TypeScript and JavaScript projects with installed packages are analysed much faster: the file an import
+  names is looked for once per folder, not once per name that comes through it (#1300).
 - `boolean-flag-parameter` counts calls in files that import the function or the class, and reads a
   function wrapped in a call, an unnamed `export default` arrow and `export =`. `commented-out-code`
   reports code next to a `TODO` or a line of prose (#1343).

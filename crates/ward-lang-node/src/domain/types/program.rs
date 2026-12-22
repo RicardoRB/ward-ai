@@ -447,6 +447,9 @@ pub struct Program {
     globals: Globals,
     parsed: Mutex<HashMap<String, Arc<FileDecls>>>,
     modules: Mutex<HashMap<String, Arc<Module>>>,
+    /// The file each specifier names from a directory: a name is looked up through the same
+    /// imports and re-exports many times, and a package asks the disk for every `node_modules`.
+    located: Mutex<HashMap<(String, String), Option<String>>>,
 }
 
 impl Program {
@@ -463,6 +466,7 @@ impl Program {
             globals: Globals { program: program.clone(), project_declaration_files: declarations, index: OnceLock::new(), ambient_modules: Mutex::new(HashMap::new()) },
             parsed: Mutex::new(HashMap::new()),
             modules: Mutex::new(HashMap::new()),
+            located: Mutex::new(HashMap::new()),
         })
     }
 
@@ -514,16 +518,24 @@ impl Program {
 
     /// The module that `specifier` names from `from`.
     pub fn module_for(self: &Arc<Self>, from: &str, specifier: &str) -> Option<Arc<Module>> {
-        if let Some(in_project) = (self.project_resolver)(from, specifier) {
-            return Some(self.file_module(&in_project));
-        }
-        if specifier.starts_with('.') {
-            return relative(self.files.as_ref(), from, specifier).map(|path| self.file_module(&path));
-        }
-        match installed(self.files.as_ref(), from, specifier) {
+        match self.locate(from, specifier) {
             Some(path) => Some(self.file_module(&path)),
+            None if specifier.starts_with('.') => None,
             None => self.globals.ambient_module(bare(specifier)),
         }
+    }
+
+    /// The file that `specifier` names from `from`, which depends only on the directory of `from`.
+    fn locate(&self, from: &str, specifier: &str) -> Option<String> {
+        let key = (directory_of(from).to_owned(), specifier.to_owned());
+        if let Some(known) = locked(&self.located).get(&key) {
+            return known.clone();
+        }
+        let files = self.files.as_ref();
+        let found = (self.project_resolver)(from, specifier)
+            .or_else(|| if specifier.starts_with('.') { relative(files, from, specifier) } else { installed(files, from, specifier) });
+        locked(&self.located).insert(key, found.clone());
+        found
     }
 
     /// The global declarations of `name`.

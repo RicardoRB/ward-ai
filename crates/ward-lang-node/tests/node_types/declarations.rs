@@ -110,6 +110,24 @@ fn keeps_package_indexes_between_runs_by_content_hash() {
     assert!(p.reads() - reads_before < reads_before);
 }
 
+#[test]
+fn a_module_is_looked_for_once_however_many_names_come_through_it() {
+    let calls: Vec<String> = (0..20).map(|at| format!("load{at}(1)")).collect();
+    let names = |write: fn(usize) -> String| (0..20).map(write).collect::<String>();
+    let unit = format!("import {{ {}}} from \"pkg\";\n{}", names(|at| format!("load{at}, ")), names(|at| format!("load{at}(1);\n")));
+    let p = project(&unit)
+        .file("node_modules/pkg/index.d.ts", "export * from \"missing\";\nexport * from \"./parts\";\n")
+        .file("node_modules/pkg/parts.d.ts", &names(|at| format!("export declare function load{at}(id: number): string;\n")));
+
+    let before = p.lookups();
+    p.answer(UNIT, &[&calls[0]]);
+    let one = p.lookups() - before;
+    let all = p.answer(UNIT, &calls.iter().map(String::as_str).collect::<Vec<_>>());
+
+    assert_eq!(all.type_of(&span(&unit, &calls[19])).map(|ty| ty.display()).as_deref(), Some("string"));
+    assert_eq!(p.lookups() - before - one, one);
+}
+
 const EXPORTS: &str = "import dflt from \"a\";
 import assigned from \"b\";
 import { ns, wide } from \"c\";
