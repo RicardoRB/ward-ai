@@ -239,7 +239,7 @@ ward:rust/inline-always | tokio/tokio/src/util/typeid.rs:32 | tp | #[inline(alwa
 ward:rust/inline-modules | tokio/tokio/src/doc/os.rs:6 | tp | `pub mod windows { ... }` doc shim written inline in doc/os.rs; the module has a body in its parent file
 ward:rust/inline-modules | tokio/tokio/src/io/stderr.rs:94 | tp | `#[cfg(unix)] mod sys { ... }` inline platform module, cfg(unix) is not the exempt cfg(test)
 ward:rust/inline-modules | tokio/tokio/src/lib.rs:687 | tp | `pub mod stream {}` is an empty inline module body, still an inline module declaration with braces (doc-only shim)
-ward:rust/inline-modules | tokio/tokio/src/loom/mocked.rs:75 | tp | `pub(crate) mod thread { pub use ... }` re-export module written inline in loom/mocked.rs
+ward:rust/inline-modules | tokio/tokio/src/net/unix/ucred.rs:147 | tp | inline module impl_netbsd gated by a platform cfg, not a test
 ward:rust/inline-modules | tokio/tokio/src/net/unix/ucred.rs:426 | tp | `#[cfg(target_os = "nto")] pub(crate) mod impl_nto { ... }` inline module with a full body
 ward:rust/inline-modules | tokio/tokio/src/process/mod.rs:233 | tp | inline platform `mod sys` with cfg(unix), body lives in the parent file
 ward:rust/inline-modules | tokio/tokio/src/runtime/task/mod.rs:637 | tp | inline `mod spawn_location` behind cfg(tokio_unstable), not cfg(test)

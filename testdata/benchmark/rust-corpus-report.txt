@@ -10,7 +10,7 @@ ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 742 | not run (need type facts) 0 | findings 5362
+rules 742 | not run (need type facts) 0 | findings 5354
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -213,7 +213,7 @@ ward:rust/inherent-to-string-shadow-display | findings 0
 ward:rust/init-numbered-fields | findings 0
 ward:rust/inline-always | findings 33
 ward:rust/inline-fn-without-body | findings 0
-ward:rust/inline-modules | findings 65
+ward:rust/inline-modules | findings 60
 ward:rust/insecure-cookie | findings 0
 ward:rust/insecure-random | findings 1
 ward:rust/inspect-for-each | findings 0
@@ -704,7 +704,7 @@ ward:rust/unused-variables | findings 0
 ward:rust/unused-visibilities | findings 0
 ward:rust/unusual-byte-groupings | findings 0
 ward:rust/unwrap-or-default | findings 0
-ward:rust/unwrap-used | findings 372
+ward:rust/unwrap-used | findings 369
 ward:rust/upper-case-acronyms | findings 9
 ward:rust/used-underscore-binding | findings 16
 ward:rust/used-underscore-items | findings 3
