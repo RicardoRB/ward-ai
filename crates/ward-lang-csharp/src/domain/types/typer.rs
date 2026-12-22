@@ -245,12 +245,26 @@ impl Typer<'_> {
                 self.put(node, SpanFacts { constant: Some(value), ..SpanFacts::default() });
             }
         }
+        self.dictionary_facts(node, ctx);
         if node.kind == "primary_expression"
             && node.children.get(1).is_some_and(|open| text(open) == "(")
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
         {
             self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
         }
+    }
+
+    /// The members of a project class on the `x` of `x.Keys` and `x.Values`, when the class leaves
+    /// the collection and its lookup to its base: `dictionary-keys-contains` reads the ancestors.
+    fn dictionary_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        let [object, dot, member] = node.children.as_slice() else { return };
+        if node.kind != "primary_expression" || text(dot) != "." || !matches!(text(member).as_str(), "Keys" | "Values") {
+            return;
+        }
+        let Some(calls::Receiver::Value(owner)) = self.receiver(object, ctx, DEPTH) else { return };
+        let Some(key) = owner.decl.as_deref().filter(|_| !self.index.redefines_lookup(&owner, &text(member))) else { return };
+        let facts = SpanFacts { members: self.members_of(key), ..SpanFacts::default() };
+        self.put(object, facts);
     }
 
     fn local_declaration(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {

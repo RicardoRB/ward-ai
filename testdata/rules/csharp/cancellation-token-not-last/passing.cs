@@ -10,6 +10,10 @@ public class Worker
 
     public void Save(Request r, CancellationToken waiting, CancellationToken cancellationToken) { }
 
+    public void Extra(string r, CancellationToken t, CancellationToken? extra) { }
+
+    public void Nullable(string r, System.Threading.CancellationToken? token) { }
+
     public void Optional(CancellationToken token, int retries = 3) { }
 
     public void Output(int count, CancellationToken token, out int result) { result = 0; }

@@ -2,9 +2,11 @@
 //!
 //! The comments are the comment tokens of the syntax tree, so the text of a string never counts. A
 //! run is the lines of adjacent `//` comments that stand alone on their line, documentation
-//! comments (`///`) left out. It is code when its text, without the markers, parses as a Swift
-//! program and every statement of it does something: a declaration, a control statement, or a call
-//! or an assignment, so a sentence that happens to parse is not code.
+//! comments (`///`) left out. A tool or place mark (`TODO`, `MARK`, ..) splits a run, and a few
+//! lines of prose before or after the code are set aside, unless they introduce it as an example. It
+//! is code when the lines left, without the markers, parse as a Swift program and every statement of
+//! it does something: a declaration, a control statement, or a call or an assignment, so a sentence
+//! that happens to parse is not code.
 use super::trees::{descendants, token};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -12,6 +14,11 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The lines a run has at least.
 const RUN_LENGTH: usize = 3;
+/// The lines of prose set aside at each end of a run.
+/// shortcut: longer prose hides the code, raise it if reports show that.
+const PROSE_LINES: usize = 3;
+/// The words of a comment that shows code instead of switching it off.
+const EXAMPLE_WORDS: [&str; 3] = ["example", "usage", "e.g."];
 /// The words a comment starts with when it talks to a tool or marks a place.
 const DIRECTIVES: [&str; 12] = [
     "swiftlint", "swiftformat", "swift-format", "sourcery", "periphery", "MARK", "TODO", "FIXME", "NOTE", "WARNING", "!", ":",
@@ -96,9 +103,18 @@ fn assigns(statement: &SyntaxNode) -> bool {
     })
 }
 
+/// Whether a line shows code: it names an example, or ends with `:` right before the code.
+fn introduces_example(prose: &[LineComment<'_>]) -> bool {
+    prose.last().is_some_and(|line| line.body.trim_end().ends_with(':'))
+        || prose.iter().any(|line| {
+            let text = line.body.to_lowercase();
+            EXAMPLE_WORDS.iter().any(|word| text.contains(word))
+        })
+}
+
 impl CommentedOutCode {
     fn holds_code(&self, run: &[LineComment<'_>]) -> bool {
-        if run.len() < RUN_LENGTH || run.iter().any(|comment| is_directive(comment.body)) {
+        if run.len() < RUN_LENGTH {
             return false;
         }
         let text = run.iter().map(|comment| comment.body.trim_end()).collect::<Vec<_>>().join("\n");
@@ -106,6 +122,20 @@ impl CommentedOutCode {
         let mut statements = Vec::new();
         statements_of(&tree, &mut statements);
         !statements.is_empty() && statements.iter().all(|statement| does_something(statement))
+    }
+
+    /// The first line of the largest block of code of `segment`, the prose at its ends set aside.
+    fn code_in<'a, 'b>(&self, segment: &'b [LineComment<'a>]) -> Option<&'b LineComment<'a>> {
+        for head in 0..=PROSE_LINES.min(segment.len()) {
+            let rest = &segment[head..];
+            if introduces_example(&segment[..head]) {
+                continue;
+            }
+            if (0..=PROSE_LINES.min(rest.len())).any(|tail| self.holds_code(&rest[..rest.len() - tail])) {
+                return rest.first();
+            }
+        }
+        None
     }
 }
 
@@ -115,8 +145,9 @@ impl RuleCheck for CommentedOutCode {
         let comments = standalone(root, &lines);
         runs(&comments)
             .into_iter()
-            .filter(|run| self.holds_code(run))
-            .map(|run| RuleMatch::at(run[0].span, self.message.clone()))
+            .flat_map(|run| run.split(|comment| is_directive(comment.body)))
+            .filter_map(|segment| self.code_in(segment))
+            .map(|first| RuleMatch::at(first.span, self.message.clone()))
             .collect()
     }
 }

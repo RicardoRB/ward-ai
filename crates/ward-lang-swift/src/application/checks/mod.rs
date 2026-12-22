@@ -3,7 +3,8 @@ pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
-use crate::domain::checks::{flag_parameter, repeated_block};
+use crate::domain::checks::flag_callers::FlagParameterCheck;
+use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
@@ -148,7 +149,6 @@ const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
     ("swift-javadoc-method", "{value}", documentation::javadoc_method),
     ("swift-type-contents-order", "{kind}", contents::type_contents_order),
     ("swift-n-path-complexity", "{value}", npath::n_path_complexity),
-    ("swift-flag-parameter", "{value}", flag_parameter::flag_parameter),
 ];
 
 /// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one
@@ -209,6 +209,10 @@ impl CheckProvider for SwiftCheckProvider {
 }
 
 fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-flag-parameter".to_owned(),
+        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))),
+    );
     checks.insert(
         "swift-final-test-case".to_owned(),
         CheckFactory::new(|body| {

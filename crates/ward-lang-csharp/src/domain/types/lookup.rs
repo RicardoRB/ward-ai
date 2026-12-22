@@ -151,6 +151,18 @@ impl Index {
         None
     }
 
+    /// Whether a project type in the chain of `owner` declares the collection `name` or the lookup
+    /// that goes with it: `ContainsKey` for `Keys`, `ContainsValue` for `Values`.
+    pub fn redefines_lookup(&self, owner: &Typed, name: &str) -> bool {
+        let lookup = match name {
+            "Keys" => "ContainsKey",
+            "Values" => "ContainsValue",
+            _ => return false,
+        };
+        let declares = |decl: &Decl| decl.library == Library::Project && decl.parts.iter().any(|part| part.members.iter().any(|m| m.name == name || m.name == lookup));
+        self.chain(owner).into_iter().flatten().any(|entry| entry.decl.as_deref().and_then(|key| self.types.get(key)).is_some_and(declares))
+    }
+
     /// The namespaces a file looks names up in: those it is inside, their parents and the usings.
     pub fn scope(&self, levels: &[super::model::Level]) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();

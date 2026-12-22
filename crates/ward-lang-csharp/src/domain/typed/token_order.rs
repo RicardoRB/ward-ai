@@ -1,4 +1,4 @@
-//! `cancellation-token-not-last`: a `CancellationToken` parameter followed by a parameter that is
+//! `cancellation-token-not-last`: a `CancellationToken` or `CancellationToken?` parameter followed by a parameter that is
 //! none of: another token, optional, `ref`, `out` or `params`. The .NET documentation of CA1068
 //! (MIT) leaves out a token followed only by optional parameters, because the compiler requires
 //! them to come last, and a token followed by `ref` or `out` parameters, which carry outputs. A
@@ -35,7 +35,7 @@ fn misplaced(list: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn is_token(parameter: &SyntaxNode) -> bool {
-    child(parameter, "type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).as_str()))
+    child(parameter, "type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).trim_end_matches('?')))
 }
 
 /// A parameter that may follow a token: optional, `ref`, `out` or `params`.

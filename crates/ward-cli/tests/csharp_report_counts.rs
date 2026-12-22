@@ -36,3 +36,17 @@ fn the_json_counts_of_a_csharp_run_with_low_confidence_and_syntax_findings_add_u
     assert!(summary.contains(&format!("{} finding(s)", total - syntax)), "the summary counts the findings without the syntax ones: {summary}");
     assert!(summary.contains("file(s) without analysis"), "{summary}");
 }
+
+#[test]
+fn a_verbose_csharp_run_logs_the_project_index_of_no_other_language() {
+    let dir = std::env::temp_dir().join(format!("ward-index-log-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create");
+    fs::write(dir.join("Low.cs"), LOW).expect("write");
+    fs::write(dir.join("ward.toml"), "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n").expect("write");
+    let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["--verbose", "check"]).current_dir(&dir).env_remove("WARD_JOBS").output().expect("run ward");
+    let _ = fs::remove_dir_all(&dir);
+    let log = String::from_utf8(out.stderr).expect("utf-8");
+    let indexed: Vec<&str> = log.lines().filter_map(|line| line.split_once("stage=\"project index: ").and_then(|(_, rest)| rest.split('"').next())).collect();
+    assert_eq!(indexed, ["CSharp"], "{log}");
+}

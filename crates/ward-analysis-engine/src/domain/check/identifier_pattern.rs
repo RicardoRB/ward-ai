@@ -9,6 +9,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 const ATTRIBUTE: &str = "Attribute";
+/// The C# tree's kind for one bracketed attribute section.
+const ATTRIBUTE_SECTION: &str = "attributes";
 
 /// Where the name is: the kind of its node, the kinds not searched, and a position condition.
 #[derive(Debug, Clone, Default)]
@@ -56,7 +58,7 @@ impl IdentifierPatternCheck {
             chain
                 .iter()
                 .flat_map(|node| node.children.iter())
-                .filter(|child| child.kind.ends_with(ATTRIBUTE))
+                .filter(|child| child.kind.ends_with(ATTRIBUTE) || child.kind == ATTRIBUTE_SECTION)
                 .any(|child| exempt.is_match(&text(child)))
         })
     }

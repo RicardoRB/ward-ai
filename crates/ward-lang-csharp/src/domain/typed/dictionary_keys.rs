@@ -1,7 +1,8 @@
 //! `dictionary-keys-contains`: `dictionary.Keys.Contains(key)` and `dictionary.Values.Contains(value)`
 //! on a dictionary, where `ContainsKey` and `ContainsValue` do the work without walking a
 //! collection. The receiver of `Keys` or `Values` must be a known dictionary type: a `Keys` of a
-//! type that is a list or another collection has no such method. A call with a comparer is left
+//! type that is a list or another collection has no such method. A class of the project that derives
+//! from a dictionary counts when it declares neither the collection nor its lookup. A call with a comparer is left
 //! alone, because `ContainsKey` cannot take one.
 
 use super::library::{as_call, is_type, type_of};
@@ -36,5 +37,6 @@ fn on_dictionary(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
     let call = as_call(node).filter(|call| call.name == "Contains" && call.args.len() == 1)?;
     let [dictionary, dot, member] = call.receiver.children.as_slice() else { return None };
     let collection = text(dot) == "." && matches!(text(member).as_str(), "Keys" | "Values");
-    (collection && DICTIONARIES.iter().any(|name| is_type(type_of(types, dictionary), name))).then_some(node.span)
+    let inherits = || types.members_of(&dictionary.span).is_some_and(|m| m.ancestors.iter().any(|a| DICTIONARIES.contains(&a.name.as_str())));
+    (collection && (DICTIONARIES.iter().any(|name| is_type(type_of(types, dictionary), name)) || inherits())).then_some(node.span)
 }

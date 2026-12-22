@@ -125,3 +125,30 @@ func run(flag: Bool) {
     // "export(rows, quiet: true)" in a comment and a string are not calls.
     print("labelled(rows, sorted: true)")
 }
+
+// support/Callers.swift calls these names, but never on something known to be the type
+final class Silent {
+    func trace(all: Bool) {
+        if all { print("t") }
+    }
+
+    func flush(now: Bool) {
+        if now { print("f") }
+    }
+}
+
+final class Split {
+    func merge(hard: Bool) {
+        if hard { print("m") }
+    }
+}
+
+extension Split {
+    func merge(left: String, hard: Bool) {
+        if hard { print(left) }
+    }
+}
+
+func publish(_ rows: [String], force: Bool) {
+    if force { print(rows) }
+}

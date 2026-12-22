@@ -1,9 +1,10 @@
 //! `flag-parameter-only-selects-branch`: a visible method with a `bool` parameter that its body uses only as the
-//! test of an `if` or of a `?:` (alone or negated with `!`), when a call in the same file passes a
+//! test of an `if` or of a `?:` (alone or negated with `!`), when a call passes a
 //! literal `true` or `false` for it. Such a parameter is a flag that makes the method do two jobs;
 //! two methods named for what they do read better at the call site.
 //!
-//! The check reads one file and resolves no type, so it is silent where it cannot tell:
+//! A call in the same file is matched by name. A call in another file counts only when its receiver
+//! resolves to the declaring type (see `flag_callers`). It is silent where it cannot tell:
 //! - a method name declared more than once in the file (an overload) is skipped, because a call
 //!   could be bound to either;
 //! - private members, overrides, abstract and extern methods, extension methods, test methods and
@@ -16,7 +17,7 @@
 
 use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The children of a conditional expression: the test, `?`, the value when true, `:` and the value when false.
 const CONDITIONAL_PARTS: usize = 3;
@@ -40,43 +41,48 @@ const TEST_ATTRIBUTES: [&str; 9] = [
 const SKIPPED_PARAMETER_MODIFIERS: [&str; 5] = ["ref", "out", "in", "params", "this"];
 
 /// A `bool` parameter of a visible method, with the positions a literal can reach it by.
-struct Candidate<'t> {
-    method: String,
+pub(super) struct Candidate<'t> {
+    pub(super) method: String,
     index: usize,
     count: usize,
     name: String,
-    node: &'t SyntaxNode,
+    pub(super) node: &'t SyntaxNode,
     body: &'t SyntaxNode,
 }
 
 /// A literal `true` or `false` passed to a call.
-struct LiteralArgument {
-    method: String,
+pub(super) struct LiteralArgument<'t> {
+    pub(super) method: String,
     position: Option<usize>,
     argument: Option<String>,
     arguments: usize,
+    /// The nodes from the root of the file to the call, the call last.
+    pub(super) path: Vec<&'t SyntaxNode>,
 }
 
-/// The spans of the flag parameters of the file.
-#[must_use]
-pub fn flag_parameter_only_selects_branch(root: &SyntaxNode) -> Vec<Span> {
-    let mut candidates = Vec::new();
-    let mut declared: HashMap<String, usize> = HashMap::new();
-    collect_methods(root, false, &mut candidates, &mut declared);
-    let mut literals = Vec::new();
-    collect_calls(root, &mut literals);
-    let mut found: Vec<Span> = candidates
-        .iter()
-        .filter(|c| declared.get(&c.method) == Some(&1))
-        .filter(|c| literals.iter().any(|call| passes_literal(call, c)))
-        .map(|c| c.node.span)
-        .collect();
-    found.sort_by_key(Span::start_offset);
-    log::debug!("rule=flag-parameter-only-selects-branch candidates={} reported={}", candidates.len(), found.len());
-    found
+/// The flag parameters and literal calls of one file.
+pub(super) struct FileFlags<'t> {
+    pub(super) candidates: Vec<Candidate<'t>>,
+    /// How often each method name is declared in the file.
+    declared: HashMap<String, usize>,
+    pub(super) calls: Vec<LiteralArgument<'t>>,
 }
 
-fn passes_literal(call: &LiteralArgument, candidate: &Candidate<'_>) -> bool {
+pub(super) fn file_flags(root: &SyntaxNode) -> FileFlags<'_> {
+    let mut flags = FileFlags { candidates: Vec::new(), declared: HashMap::new(), calls: Vec::new() };
+    collect_methods(root, false, &mut flags.candidates, &mut flags.declared);
+    collect_calls(root, &mut Vec::new(), &mut flags.calls);
+    flags
+}
+
+impl FileFlags<'_> {
+    /// Whether a call of the same file passes a literal for `candidate`.
+    pub(super) fn flags_itself(&self, candidate: &Candidate<'_>) -> bool {
+        self.declared.get(&candidate.method) == Some(&1) && self.calls.iter().any(|call| passes_literal(call, candidate))
+    }
+}
+
+pub(super) fn passes_literal(call: &LiteralArgument<'_>, candidate: &Candidate<'_>) -> bool {
     call.method == candidate.method
         && call.arguments <= candidate.count
         && (call.position == Some(candidate.index) || call.argument.as_deref() == Some(candidate.name.as_str()))
@@ -213,7 +219,8 @@ fn is_conditional_test(parent: &SyntaxNode, current: &SyntaxNode) -> bool {
     parent.children.len() >= CONDITIONAL_PARTS && parent.children[1].kind == "'?'" && std::ptr::eq(&parent.children[0], current)
 }
 
-fn collect_calls(node: &SyntaxNode, found: &mut Vec<LiteralArgument>) {
+fn collect_calls<'t>(node: &'t SyntaxNode, path: &mut Vec<&'t SyntaxNode>, found: &mut Vec<LiteralArgument<'t>>) {
+    path.push(node);
     if let Some(name) = called_name(node) {
         let arguments: Vec<&SyntaxNode> = child(node, "argument_list").map(|l| children(l, "argument").collect()).unwrap_or_default();
         let mut position = 0;
@@ -226,6 +233,7 @@ fn collect_calls(node: &SyntaxNode, found: &mut Vec<LiteralArgument>) {
                     position: named.is_none().then_some(position),
                     argument: named.clone(),
                     arguments: arguments.len(),
+                    path: path.clone(),
                 });
             }
             if named.is_none() {
@@ -233,7 +241,8 @@ fn collect_calls(node: &SyntaxNode, found: &mut Vec<LiteralArgument>) {
             }
         }
     }
-    node.children.iter().for_each(|c| collect_calls(c, found));
+    node.children.iter().for_each(|c| collect_calls(c, path, found));
+    path.pop();
 }
 
 /// The name a call invokes: `M(..)`, `this.M(..)`, `x.M(..)` or `M<T>(..)`.

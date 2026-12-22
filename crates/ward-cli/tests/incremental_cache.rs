@@ -440,6 +440,33 @@ fn csharp_cross_file_edit(rule: &str, files: &[(&str, &str)], changed: &str, edi
 
 /// A fact about the whole assembly, written in another file, decides the finding of the first file.
 #[test]
+fn csharp_flag_passed_in_another_file_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.cs", "namespace App;\n\npublic class Printer\n{\n    public void Print(bool loud)\n    {\n        if (loud) { }\n    }\n}\n"),
+        ("Caller.cs", "namespace App;\n\npublic class Caller\n{\n    public void Run(Printer printer, bool given)\n    {\n        printer.Print(given);\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.cs", "csharp.flag-parameter-only-selects-branch", &files, ("Print(given)", "Print(true)"));
+}
+
+/// The flag parameter of the first file is reported once the second file, the only one edited, passes
+/// a literal for it, and no longer once it stops; warm and cold runs agree.
+fn flag_passed_by_the_caller(glob: &str, rule: &str, files: &[(&str, &str); 2], (given, literal): (&str, &str)) {
+    let project = Project::new(files);
+    for (path, text) in &configuration(glob, rule) {
+        project.write(path, text);
+    }
+    assert!(project.check().0.is_empty(), "no literal is passed yet");
+    let (caller, base) = files[1];
+    let flagged = base.replace(given, literal);
+    for (text, reported) in [(flagged.as_str(), true), (base, false)] {
+        project.write(caller, text);
+        let (warm, _) = project.check();
+        assert_eq!(warm, project.cold().check().0, "warm and cold differ");
+        assert_eq!(!warm.is_empty(), reported, "{warm:?}");
+    }
+}
+
+#[test]
 fn csharp_assembly_attribute_in_another_file_is_part_of_the_cache_key() {
     let plain = "namespace Shop;\n\npublic class Later\n{\n}\n";
     let written = "[assembly: System.CLSCompliant(true)]\n[assembly: System.Runtime.InteropServices.ComVisible(false)]\n\nnamespace Shop;\n\npublic class Later\n{\n}\n";
@@ -737,6 +764,15 @@ fn swift_warm_and_cold_runs_agree_after_every_edit() {
 
 const TYPESCRIPT_WEB: &str = "import { run } from './shell';\n\nexport function handle(req) {\n  run(req.query.cmd);\n}\n";
 const TYPESCRIPT_BASE: &str = "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const line = command;\n  exec(line);\n}\n";
+
+#[test]
+fn swift_flag_passed_in_another_file_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.swift", "final class Printer {\n    func show(loud: Bool) {\n        if loud {}\n    }\n}\n"),
+        ("Caller.swift", "final class Caller {\n    func run(printer: Printer, given: Bool) {\n        printer.show(loud: given)\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.swift", "swift.flag-parameter-only-selects-branch", &files, ("loud: given", "loud: true"));
+}
 
 #[test]
 fn typescript_warm_and_cold_runs_agree_after_every_edit() {

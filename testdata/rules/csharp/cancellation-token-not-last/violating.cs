@@ -13,4 +13,6 @@ public class Worker
     public void Local() { int Inner(CancellationToken token, string name) => 0; }
 
     public void Output(CancellationToken token, int count, out int result) { result = 0; }
+
+    public void Maybe(CancellationToken? token, int count) { }
 }

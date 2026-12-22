@@ -1,16 +1,19 @@
-//! The `flag-parameter-only-selects-branch` scan on small sources: which parameters it reports and which uses,
+//! The `flag-parameter-only-selects-branch` check on small sources: which parameters it reports and which uses,
 //! callers and declarations keep it silent.
 
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
-use ward_lang_csharp::domain::smells::flag_parameter_only_selects_branch;
+use ward_analysis_engine::domain::check::ProjectCheck;
+use ward_lang_csharp::domain::FlagParameterCheck;
 
 /// The `line:column` of each reported parameter of `source`.
 fn reported(source: &str) -> Vec<String> {
     let unit = SourceUnit::new("a.cs", AnalysisLanguage::CSharp, source).expect("unit");
     let tree = CSharpFrontend.parse(&unit).tree;
-    flag_parameter_only_selects_branch(&tree).iter().map(|s| format!("{}:{}", s.start_line(), s.start_column())).collect()
+    let found = FlagParameterCheck::new(String::new()).project(&BTreeMap::from([("a.cs".to_owned(), tree)]));
+    found.iter().filter_map(|m| m.span).map(|s| format!("{}:{}", s.start_line(), s.start_column())).collect()
 }
 
 #[test]

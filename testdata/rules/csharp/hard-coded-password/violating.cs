@@ -30,4 +30,6 @@ public class PlaceholderValues
     private const string DbPassword = "Password";
     public const string UserPasswd = "passwd";
     public string AdminPwd { get; set; } = "pwd";
+    public const string PwdPassword = "hunter2";
+    public const string PasswordPwd = "abc";
 }

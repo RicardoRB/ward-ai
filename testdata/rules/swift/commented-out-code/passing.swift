@@ -91,4 +91,35 @@ final class Cache {
         """
         return code
     }
+
+    func usage() {
+        // Call it like this:
+        // cache.clear()
+        // cache.reset()
+        // cache.save()
+        refresh()
+    }
+
+    func example() {
+        // An example of a full reset
+        // cache.clear()
+        // cache.reset()
+        // cache.save()
+        refresh()
+    }
+
+    func short() {
+        // TODO: restore once the gateway is back
+        // cache.clear()
+        // cache.save()
+        refresh()
+    }
+
+    func mentions() {
+        // TODO: call cache.clear() before cache.save()
+        // We call load() first and then rebuild() the index,
+        // because save() fails when the index is stale
+        // and close() does not flush it.
+        refresh()
+    }
 }

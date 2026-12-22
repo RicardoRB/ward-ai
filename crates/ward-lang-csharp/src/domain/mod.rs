@@ -5,6 +5,8 @@ pub mod declared;
 pub mod dependency;
 pub mod design;
 pub mod documentation;
+mod flag_callers;
+pub use flag_callers::FlagParameterCheck;
 pub mod flow;
 mod idioms;
 mod modern;

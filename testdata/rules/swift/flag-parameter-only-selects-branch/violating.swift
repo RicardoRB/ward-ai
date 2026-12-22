@@ -44,3 +44,42 @@ func run() {
     _ = renderer.choose("y", "n", withYes: false)
     export(["r"], quiet: true)
 }
+
+// every function below is only called from support/Callers.swift
+public final class Screen {
+    func draw(bold: Bool) {
+        if bold { print("b") }
+    }
+
+    func clear(all: Bool) {
+        if all { print("a") }
+    }
+
+    func scroll(up: Bool) {
+        if up { print("u") }
+    }
+
+    static func beep(loud: Bool) {
+        if loud { print("BEEP") }
+    }
+
+    func move(fast: Bool) {
+        if fast { print("f") }
+    }
+
+    func paint(deep: Bool) {
+        if deep { print("d") }
+    }
+
+    func zoom(close: Bool) {
+        if close { print("c") }
+    }
+
+    func dim(dark: Bool) {
+        if dark { print("k") }
+    }
+}
+
+func announce(_ rows: [String], shout: Bool) {
+    if shout { print(rows) }
+}
