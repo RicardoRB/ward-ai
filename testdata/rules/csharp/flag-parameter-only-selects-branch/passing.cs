@@ -22,10 +22,10 @@ public class Passing
         Dynamic(deep);
     }
 
-    // the flag is combined with another condition
-    public void Combined(int size, bool strict)
+    // the flag is combined into a value, not into a condition
+    public bool Combined(int size, bool strict)
     {
-        if (strict && size > 3) { Console.WriteLine("c"); }
+        return strict && size > 3;
     }
 
     // the flag is not read as a branch test
@@ -47,9 +47,9 @@ public class Passing
         return "x";
     }
 
-    // overloads are ambiguous without types
+    // another overload can take the same literal
     public void Print(bool wide) { if (wide) { Console.WriteLine("w"); } }
-    public void Print(string text, bool wide) { if (wide) { Console.WriteLine(text); } }
+    public void Print(object value, int copies = 1) { }
 
     // ref parameters keep the caller's value
     public void Toggle(ref bool state)
@@ -80,7 +80,6 @@ public class Passing
         Dynamic(value);
         Hidden(true);
         Print(true);
-        Print("a", false);
         Stored(true);
         Forward(true);
         Combined(1, true);
@@ -163,5 +162,33 @@ namespace Shop.Hidden
         {
             if (hard) { Console.WriteLine("v"); }
         }
+    }
+}
+
+// the dispose pattern sets the signature
+public class Resource : IDisposable
+{
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing) { Console.WriteLine("d"); }
+    }
+}
+
+public class AsyncResource
+{
+    protected void DisposeAsync(bool disposing)
+    {
+        if (disposing) { Console.WriteLine("a"); }
+    }
+
+    public void Use()
+    {
+        DisposeAsync(false);
     }
 }

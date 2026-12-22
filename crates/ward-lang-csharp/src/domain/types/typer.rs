@@ -13,7 +13,7 @@ use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
 use super::model::Part;
 use super::lookup::Resolved;
-use super::resolve::{Index, Typed, Where};
+use super::resolve::{Index, Typed, Where, tuple_element};
 use crate::domain::syntax::{child, children, name_text, text};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -66,6 +66,10 @@ enum Written {
     Element,
     /// The parameter of a lambda that `init`, a call of an `Enumerable` method, takes.
     Lambda,
+    /// `out var`, the argument at this position of the call.
+    Out(usize),
+    /// The variable at this position of `var (a, b) = value`.
+    Item(usize),
 }
 
 struct Local<'a> {
@@ -258,11 +262,34 @@ impl Typer<'_> {
     /// the collection and its lookup to its base: `dictionary-keys-contains` reads the ancestors.
     fn dictionary_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
         let [object, dot, member] = node.children.as_slice() else { return };
-        if node.kind != "primary_expression" || text(dot) != "." || !matches!(text(member).as_str(), "Keys" | "Values") {
+        if node.kind != "primary_expression" || text(dot) != "." {
             return;
         }
-        let Some(calls::Receiver::Value(owner)) = self.receiver(object, ctx, DEPTH) else { return };
-        let Some(key) = owner.decl.as_deref().filter(|_| !self.index.redefines_lookup(&owner, &text(member))) else { return };
+        match text(member).as_str() {
+            "Keys" | "Values" => {
+                let Some(calls::Receiver::Value(owner)) = self.receiver(object, ctx, DEPTH) else { return };
+                self.put_lookup_members(object, &owner, &text(member));
+            }
+            "Contains" => self.inherited_collection_facts(object, ctx),
+            _ => {}
+        }
+    }
+
+    /// The members of the enclosing class on a bare `Keys` or `Values` that nothing in the member
+    /// declares: the one it inherits.
+    fn inherited_collection_facts(&mut self, object: &SyntaxNode, ctx: Ctx<'_>) {
+        let name = text(object);
+        let (Some(ty), Some(member)) = (ctx.ty, ctx.member) else { return };
+        if !matches!(name.as_str(), "Keys" | "Values") || member.declared.contains_key(&name) || ty.part.primary.contains(&name) {
+            return;
+        }
+        if let Some(own) = self.index.plain(ty.key) {
+            self.put_lookup_members(object, &own, &name);
+        }
+    }
+
+    fn put_lookup_members(&mut self, object: &SyntaxNode, owner: &Typed, collection: &str) {
+        let Some(key) = owner.decl.as_deref().filter(|_| !self.index.redefines_lookup(owner, collection)) else { return };
         let facts = SpanFacts { members: self.members_of(key), ..SpanFacts::default() };
         self.put(object, facts);
     }
@@ -309,7 +336,8 @@ impl Typer<'_> {
             "simple_name" => self.variable(&name_text(node), ctx, depth),
             "object_creation_expression" => self.written(child(node, "type_")?, ctx),
             "primary_expression" if Self::is_nameof(node) => self.keyword("string"),
-            "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.invocation(node, ctx, depth)?.returns,
+            "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.returned(node, ctx, depth),
+            "primary_expression" if is_forgiven(node) => self.expression(node.children.first()?, ctx, depth),
             "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "[") => self.element_access(node, ctx, depth),
             "primary_expression" => self.member_access(node, ctx, depth),
             "literal" => self.literal(node),
@@ -323,15 +351,27 @@ impl Typer<'_> {
         if dot.kind != "." && text(dot) != "." || member.kind != "identifier" {
             return None;
         }
+        if let Some(element) = self.expression(receiver, ctx, depth).and_then(|owner| tuple_element(&owner.ty, &text(member)).cloned()) {
+            return Some(self.index.typed_of(&element));
+        }
         match self.receiver(receiver, ctx, depth)? {
             calls::Receiver::Value(owner) => self.index.member_of(&owner, &text(member), false),
             calls::Receiver::Type(owner) => self.index.member_of(&owner, &text(member), true),
         }
     }
+}
 
+/// The types of the names used on their own.
+impl Typer<'_> {
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {
         let (decl, part, member) = self.index.variable(owner, name)?;
         self.index.member_type(&key_of(decl), part, member)
+    }
+    /// A static field or property that exactly one `using static` import has.
+    fn imported_field(&self, name: &str, ctx: Ctx<'_>) -> Option<Typed> {
+        let mut found = self.static_imports(ctx)?.into_iter().filter_map(|imported| self.field(imported.decl.as_deref()?, name));
+        let first = found.next()?;
+        found.next().is_none().then_some(first)
     }
 
     /// A name used on its own: a parameter, a local or a field of the type.
@@ -347,7 +387,10 @@ impl Typer<'_> {
             if name == "value" && member.in_accessor {
                 return self.setter_value(member, ctx);
             }
-            return if ty.part.primary.contains(&name.to_owned()) { None } else { self.field(ty.key, name) };
+            if ty.part.primary.contains(&name.to_owned()) {
+                return None;
+            }
+            return self.field(ty.key, name).or_else(|| self.imported_field(name, ctx));
         }
         let depth = depth.checked_sub(1)?;
         let at = Self::at(ctx)?;
@@ -356,6 +399,11 @@ impl Typer<'_> {
             Written::Var => self.expression(local.init?, ctx, depth),
             Written::Element => self.enumerated(&self.expression(local.init?, ctx, depth)?),
             Written::Lambda => self.lambda_parameter(local.init?, ctx, depth),
+            Written::Out(position) => self.out_argument(local.init?, *position, ctx, depth),
+            Written::Item(position) => {
+                let element = self.expression(local.init?, ctx, depth)?.ty.arguments.get(*position).cloned()?;
+                Some(self.index.typed_of(&element))
+            }
         }));
         let first = types.next()??;
         types.all(|other| other.as_ref() == Some(&first)).then_some(first)
@@ -409,11 +457,54 @@ impl<'a> MemberCtx<'a> {
         match node.kind.as_str() {
             "exception_specifier" => self.scan_catch(node),
             "foreach_statement" => self.scan_foreach(node),
-            "primary_expression" => self.scan_lambdas(node),
+            "primary_expression" => {
+                self.scan_lambdas(node);
+                self.scan_out_variables(node);
+            }
+            "declaration_pattern" => self.scan_pattern(node),
+            "declaration_expression" => self.scan_declaration_expression(node),
+            "expression" => self.scan_deconstruction(node),
             _ => {}
         }
         for c in &node.children {
             self.scan(c, node);
+        }
+    }
+}
+
+/// The variables that patterns, `out` arguments and deconstructions declare.
+impl<'a> MemberCtx<'a> {
+    /// The variable of `value is Type name` and of `case Type name`.
+    fn scan_pattern(&mut self, node: &'a SyntaxNode) {
+        let (Some(ty), Some(designation)) = (child(node, "type_"), child(node, "simple_designation")) else { return };
+        self.locals.push(Local { name: text(designation), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
+    }
+
+    /// The variable of `out Type name`.
+    fn scan_declaration_expression(&mut self, node: &'a SyntaxNode) {
+        let written = child(node, "local_variable_type").and_then(|declared| child(declared, "type_"));
+        if let (Some(ty), Some(name)) = (written, child(node, "identifier")) {
+            self.locals.push(Local { name: text(name), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
+        }
+    }
+
+    /// The `out var name` arguments of the call `node`.
+    fn scan_out_variables(&mut self, node: &'a SyntaxNode) {
+        let Some(list) = child(node, "argument_list") else { return };
+        for (position, argument) in children(list, "argument").enumerate() {
+            if let Some(name) = out_variable(argument) {
+                self.locals.push(Local { name, written: Written::Out(position), init: Some(node), constant: false });
+            }
+        }
+    }
+
+    /// The variables of `var (a, b) = value`, which the tree holds as an assignment to a call of
+    /// `var`.
+    fn scan_deconstruction(&mut self, node: &'a SyntaxNode) {
+        let [left, operator, value] = node.children.as_slice() else { return };
+        for (position, name) in deconstructed(left).into_iter().enumerate().filter(|_| operator.kind == "assignment_operator") {
+            *self.declared.entry(name.clone()).or_default() += 1;
+            self.locals.push(Local { name, written: Written::Item(position), init: Some(value), constant: false });
         }
     }
 
@@ -444,6 +535,35 @@ impl<'a> MemberCtx<'a> {
             self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
+}
+
+/// The names of a `var (a, b)` target, or none.
+fn deconstructed(mut target: &SyntaxNode) -> Vec<String> {
+    while let [only] = target.children.as_slice() {
+        target = only;
+    }
+    let [callee, _, list, _] = target.children.as_slice() else { return Vec::new() };
+    if text(callee) != "var" {
+        return Vec::new();
+    }
+    children(list, "argument").map(text).collect()
+}
+
+/// The name `argument` declares when it is `out var name`.
+fn out_variable(argument: &SyntaxNode) -> Option<String> {
+    let value = child(argument, "argument_value")?;
+    let mut inner = child(value, "variable_reference")?;
+    while inner.kind != "declaration_expression" {
+        let [only] = inner.children.as_slice() else { return None };
+        inner = only;
+    }
+    let is_var = child(inner, "local_variable_type").is_some_and(|declared| text(declared) == "var");
+    is_var.then(|| child(inner, "identifier").map(text)).flatten()
+}
+
+/// Whether the node is `value!`.
+fn is_forgiven(node: &SyntaxNode) -> bool {
+    matches!(node.children.as_slice(), [_, bang] if bang.kind == "null_forgiving_operator")
 }
 
 /// Whether the node is the `set` or `init` accessor of a property.

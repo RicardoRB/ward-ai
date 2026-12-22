@@ -1577,6 +1577,11 @@ ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/U
 ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:173 | tp | a string method that has a StringComparison overload is called without one
 ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:174 | tp | a string method that has a StringComparison overload is called without one
 ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:320 | tp | a string method that has a StringComparison overload is called without one
+ward:csharp/string-comparison-kind | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/Update.UpdateProjectRequest.cs:8 | tp | Route is a string constant; Replace without a StringComparison
+ward:csharp/string-comparison-kind | fluentvalidation/src/FluentValidation/TestHelper/ValidatorTestExtensions.cs:124 | tp | exceptionMessage is a string; Replace without a StringComparison
+ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0573.cs:57 | tp | message is a string element of the traced messages; Contains without a StringComparison
+ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ShouldSerializeTests.cs:417 | tp | m is a string element of the traced messages; EndsWith without a StringComparison
+ward:csharp/string-comparison-kind | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:740 | tp | r.Message is a string property of TraceRecord; StartsWith without a StringComparison
 ward:csharp/string-empty-literal | eshop/src/Identity.API/Quickstart/Extensions.cs:18 | tp | `""` assigned to the Location header; string.Empty fits; string.Empty is allowed here
 ward:csharp/string-empty-literal | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1734.cs:53 | tp | `""` passed as the root element name argument of DeserializeXmlNode; string.Empty is allowed here
 ward:csharp/string-empty-literal | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ParseTests.cs:206 | tp | `new StringReader("")` uses an empty literal; string.Empty is allowed here
@@ -1750,6 +1755,7 @@ ward:csharp/uri-argument-passed-as-string | eshop/tests/Ordering.FunctionalTests
 ward:csharp/uri-argument-passed-as-string | eshop/tests/Ordering.FunctionalTests/OrderingApiTests.cs:61 | tp | HttpClient request method given a string address; a Uri overload exists
 ward:csharp/uri-argument-passed-as-string | eshop/tests/Ordering.FunctionalTests/OrderingApiTests.cs:76 | tp | HttpClient request method given a string address; a Uri overload exists
 ward:csharp/uri-argument-passed-as-string | eshop/tests/Ordering.FunctionalTests/OrderingApiTests.cs:91 | tp | HttpClient request method given a string address; a Uri overload exists
+ward:csharp/uri-argument-passed-as-string | eshop/src/ClientApp/Services/RequestProvider/RequestProvider.cs:80 | tp | uri is a string passed to HttpClient.PostAsync, which has a Uri overload
 ward:csharp/using-alias-alphabetical | eshop/src/WebApp/Services/BasketService.cs:3 | tp | GrpcBasketClient is declared after GrpcBasketItem, alias order is not alphabetical
 ward:csharp/using-namespace-alphabetical | eshop/src/eShop.ServiceDefaults/HttpClientExtensions.cs:5 | tp | Microsoft.AspNetCore.Authentication comes after Microsoft.Extensions.* directives, out of order in the non-System group
 ward:csharp/using-namespace-alphabetical | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/DeserializeWithDependencyInjection.cs:38 | tp | System.Runtime.Serialization follows System.Text in the System group (the NUnit/Xunit block between them is a non-System group), Runtime sorts before Text
@@ -3095,6 +3101,7 @@ ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Js
 ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DefaultValueHandlingTests.cs:104 | tp | _data is a string; StartsWith("Other") without StringComparison is culture-sensitive
 ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:172 | tp | s is a string; EndsWith(".") without StringComparison is culture-sensitive
 ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ConvertUtilsTests.cs:174 | tp | s is a string; StartsWith("-0") without StringComparison is culture-sensitive
+ward:csharp/string-search-without-comparison | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:396 | tp | traceMessages.First() is a string; EndsWith without a StringComparison
 ward:csharp/struct-or-member-could-be-readonly | fluentvalidation/src/FluentValidation.Tests/NotEqualValidatorTests.cs:149 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
 ward:csharp/struct-or-member-could-be-readonly | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:644 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
 ward:csharp/struct-or-member-could-be-readonly | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2382 | tp | every instance field is readonly and every property is get-only, so the struct changes nothing after construction
@@ -4680,3 +4687,7 @@ ward:csharp/flag-parameter-only-selects-branch | fluentvalidation/src/FluentVali
 ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:146 | tp | checkAdditionalContent only guards one block at the end, and a caller in another file passes the literal false
 ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/EnumUtils.cs:259 | tp | disallowNumber only picks a branch, and a caller in another file passes the literal false
 ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/JavaScriptUtils.cs:147 | tp | appendDelimiters only guards writing the delimiters, and a caller in another file passes the literal false
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/JsonWriter.cs:646 | tp | writeDateConstructorAsDate and writeComments are only tested in if conditions joined with other tests
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaGenerator.cs:176 | tp | rootSchemaNullable only picks the branch of a conditional expression
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:258 | tp | nonPublic is only the test of an if
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:627 | tp | canSetReadOnly is only tested in an if joined with another condition

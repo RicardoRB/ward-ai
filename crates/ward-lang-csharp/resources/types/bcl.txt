@@ -99,6 +99,7 @@ T System.Enum class abstract open : System.ValueType
   m TryParse<TEnum>(System.ReadOnlySpan<char>, bool, out TEnum) -> bool [static]
   m TryParse<TEnum>(string, bool, out TEnum) -> bool [static]
 T System.String class sealed open : System.Object
+  p Empty -> string [static]
   c (char[])
   c (System.ReadOnlySpan<char>) [since=3]
   c (char, int)
@@ -258,18 +259,18 @@ T System.String class sealed open : System.Object
   m Replace(string, string, bool, System.Globalization.CultureInfo) -> string [since=3]
   m ReplaceLineEndings() -> string
   m ReplaceLineEndings(string) -> string
-  m Split(params char[]) -> string
+  m Split(params char[]) -> string[]
   m Split(params System.ReadOnlySpan<char>) -> string[] [since=9]
   m Split(char, opt System.StringSplitOptions) -> string[] [since=3]
-  m Split(char[], int) -> string
-  m Split(char[], System.StringSplitOptions) -> string
+  m Split(char[], int) -> string[]
+  m Split(char[], System.StringSplitOptions) -> string[]
   m Split(string, opt System.StringSplitOptions) -> string[] [since=3]
-  m Split(string[], System.StringSplitOptions) -> string
+  m Split(string[], System.StringSplitOptions) -> string[]
   m Split(System.Text.Rune, opt System.StringSplitOptions) -> string[] [since=11]
   m Split(char, int, opt System.StringSplitOptions) -> string[] [since=3]
-  m Split(char[], int, System.StringSplitOptions) -> string
+  m Split(char[], int, System.StringSplitOptions) -> string[]
   m Split(string, int, opt System.StringSplitOptions) -> string[] [since=3]
-  m Split(string[], int, System.StringSplitOptions) -> string
+  m Split(string[], int, System.StringSplitOptions) -> string[]
   m Split(System.Text.Rune, int, opt System.StringSplitOptions) -> string[] [since=11]
   m StartsWith(char) -> bool [since=3]
   m StartsWith(string) -> bool
@@ -280,8 +281,8 @@ T System.String class sealed open : System.Object
   m StartsWith(string, bool, System.Globalization.CultureInfo) -> bool
   m Substring(int) -> string
   m Substring(int, int) -> string
-  m ToCharArray() -> char
-  m ToCharArray(int, int) -> char
+  m ToCharArray() -> char[]
+  m ToCharArray(int, int) -> char[]
   m ToLower() -> string
   m ToLower(System.Globalization.CultureInfo) -> string
   m ToLowerInvariant() -> string
@@ -558,7 +559,7 @@ T System.Type class abstract open : System.Reflection.MemberInfo
   m GetInterface(string, bool) -> System.Type [abstract]
   m GetInterfaceMap(System.Type) -> System.Reflection.InterfaceMapping [virtual]
   m GetInterfaces() -> System.Type[] [abstract]
-  m GetMember(string) -> System.Reflection.MemberInfo
+  m GetMember(string) -> System.Reflection.MemberInfo[]
   m GetMember(string, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
   m GetMember(string, System.Reflection.MemberTypes, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
   m GetMembers() -> System.Reflection.MemberInfo[]
@@ -664,6 +665,12 @@ T System.Predicate<T> delegate open
 T System.Comparison<T> delegate open
 T System.Random class open : System.Object
 T System.TimeSpan struct open
+T System.Console class static : System.Object
+  m ReadLine() -> string [static]
+T System.Environment class static : System.Object
+  p NewLine -> string [static]
+  m GetEnvironmentVariable(string) -> string [static]
+  m GetEnvironmentVariable(string, System.EnvironmentVariableTarget) -> string [static]
 T System.DateTime struct open
 T System.Guid struct open : System.IComparable, System.IComparable<System.Guid>, System.IEquatable<System.Guid>, System.IFormattable, System.IParsable<System.Guid>, System.ISpanFormattable, System.ISpanParsable<System.Guid>
   c (byte[])
@@ -692,8 +699,8 @@ T System.Guid struct open : System.IComparable, System.IComparable<System.Guid>,
   m Parse(string, System.IFormatProvider) -> System.Guid [static]
   m ParseExact(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> System.Guid [static since=3]
   m ParseExact(string, string) -> System.Guid [static]
-  m ToByteArray() -> byte
-  m ToByteArray(bool) -> byte
+  m ToByteArray() -> byte[]
+  m ToByteArray(bool) -> byte[]
   m ToString() -> string [override]
   m ToString(string) -> string
   m ToString(string, System.IFormatProvider) -> string
@@ -796,7 +803,7 @@ T System.ReadOnlySpan<T> struct open
   m GetPinnableReference() -> T
   m Slice(int) -> System.ReadOnlySpan<T>
   m Slice(int, int) -> System.ReadOnlySpan<T>
-  m ToArray() -> T
+  m ToArray() -> T[]
   m ToString() -> string [override]
   m TryCopyTo(System.Span<T>) -> bool
 T System.Span<T> struct open
@@ -815,7 +822,7 @@ T System.Span<T> struct open
   m GetPinnableReference() -> T
   m Slice(int) -> System.Span<T>
   m Slice(int, int) -> System.Span<T>
-  m ToArray() -> T
+  m ToArray() -> T[]
   m ToString() -> string [override]
   m TryCopyTo(System.Span<T>) -> bool
 T System.TimeProvider class abstract open since=8 : System.Object
@@ -930,7 +937,7 @@ T System.Collections.Generic.List<T> class : System.Object, System.Collections.G
   m Sort(System.Collections.Generic.IComparer<T>) -> void
   m Sort(System.Comparison<T>) -> void
   m Sort(int, int, System.Collections.Generic.IComparer<T>) -> void
-  m ToArray() -> T
+  m ToArray() -> T[]
   m TrimExcess() -> void
   m TrueForAll(System.Predicate<T>) -> bool
 T System.Collections.Generic.Dictionary<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>
@@ -1630,10 +1637,10 @@ T System.Text.RegularExpressions.Regex class : System.Object, System.Runtime.Ser
   m Replace(string, System.Text.RegularExpressions.MatchEvaluator, int, int) -> string
   m Replace(string, string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string [static]
   m Replace(string, string, System.Text.RegularExpressions.MatchEvaluator, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string [static]
-  m Split(string) -> string
-  m Split(string, int) -> string
+  m Split(string) -> string[]
+  m Split(string, int) -> string[]
   m Split(string, string) -> string[] [static]
-  m Split(string, int, int) -> string
+  m Split(string, int, int) -> string[]
   m Split(string, string, System.Text.RegularExpressions.RegexOptions) -> string[] [static]
   m Split(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string[] [static]
   m ToString() -> string [override]
@@ -1686,7 +1693,7 @@ T System.Security.Cryptography.ICryptoTransform interface open : System.IDisposa
   p InputBlockSize -> int
   p OutputBlockSize -> int
   m TransformBlock(byte[], int, int, byte[], int) -> int
-  m TransformFinalBlock(byte[], int, int) -> byte
+  m TransformFinalBlock(byte[], int, int) -> byte[]
 T System.Security.Cryptography.HashAlgorithm class abstract open : System.Object, System.IDisposable, System.Security.Cryptography.ICryptoTransform
   m ComputeHash(byte[]) -> byte[]
   m ComputeHash(byte[], int, int) -> byte[]
@@ -1824,11 +1831,11 @@ T System.Security.Cryptography.RSA class abstract open : System.Security.Cryptog
   m Create(System.Security.Cryptography.RSAParameters) -> System.Security.Cryptography.RSA [static]
   m Create(string) -> System.Security.Cryptography.RSA [static]
   m Decrypt(byte[], System.Security.Cryptography.RSAEncryptionPadding) -> byte[] [virtual]
-  m Decrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte
+  m Decrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte[]
   m Decrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> int
   m DecryptValue(byte[]) -> byte[] [virtual]
   m Encrypt(byte[], System.Security.Cryptography.RSAEncryptionPadding) -> byte[] [virtual]
-  m Encrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte
+  m Encrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte[]
   m Encrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> int
   m EncryptValue(byte[]) -> byte[] [virtual]
   m ExportParameters(bool) -> System.Security.Cryptography.RSAParameters [abstract]
@@ -1850,13 +1857,13 @@ T System.Security.Cryptography.RSA class abstract open : System.Security.Cryptog
   m ImportRSAPrivateKey(System.ReadOnlySpan<byte>, out int) -> void [virtual since=3]
   m ImportRSAPublicKey(System.ReadOnlySpan<byte>, out int) -> void [virtual since=3]
   m ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
-  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[]
   m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
-  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[]
   m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> int
   m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
   m SignHash(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
-  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[]
   m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> int
   m ToXmlString(bool) -> string [override]
   m TryDecrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding, out int) -> bool [virtual since=3]
@@ -1901,7 +1908,7 @@ T System.Security.Cryptography.DSA class abstract open : System.Security.Cryptog
   m ImportParameters(System.Security.Cryptography.DSAParameters) -> void [abstract]
   m ImportPkcs8PrivateKey(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
   m ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
-  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName) -> byte
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName) -> byte[]
   m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
   m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
   m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
@@ -1951,10 +1958,10 @@ T System.Security.Cryptography.ECDsa class abstract open : System.Security.Crypt
   m HashData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
   m SignData(byte[], System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
   m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
-  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName) -> byte
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName) -> byte[]
   m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
   m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
-  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[]
   m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName) -> int
   m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
   m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> int
@@ -1962,9 +1969,9 @@ T System.Security.Cryptography.ECDsa class abstract open : System.Security.Crypt
   m SignDataCore(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
   m SignDataCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
   m SignHash(byte[]) -> byte[] [abstract]
-  m SignHash(System.ReadOnlySpan<byte>) -> byte
+  m SignHash(System.ReadOnlySpan<byte>) -> byte[]
   m SignHash(byte[], System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
-  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte
+  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte[]
   m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>) -> int
   m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat) -> int
   m SignHashCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
@@ -2007,8 +2014,8 @@ T System.Security.Cryptography.Rfc2898DeriveBytes class open : System.Security.C
   c (string, int, int, System.Security.Cryptography.HashAlgorithmName)
   p HashAlgorithm -> System.Security.Cryptography.HashAlgorithmName [since=3]
   p IterationCount -> int
-  p Salt -> byte
-  m CryptDeriveKey(string, string, int, byte[]) -> byte
+  p Salt -> byte[]
+  m CryptDeriveKey(string, string, int, byte[]) -> byte[]
   m Dispose(bool) -> void [override protected]
   m GetBytes(int) -> byte[] [override]
   m Pbkdf2(byte[], byte[], int, System.Security.Cryptography.HashAlgorithmName, int) -> byte[] [static since=6]
@@ -2949,8 +2956,8 @@ T System.Net.WebClient class open : System.ComponentModel.Component
   p ResponseHeaders -> System.Net.WebHeaderCollection
   p UseDefaultCredentials -> bool
   m CancelAsync() -> void
-  m DownloadData(string) -> byte
-  m DownloadData(System.Uri) -> byte
+  m DownloadData(string) -> byte[]
+  m DownloadData(System.Uri) -> byte[]
   m DownloadDataAsync(System.Uri) -> void
   m DownloadDataAsync(System.Uri, object) -> void
   m DownloadDataTaskAsync(string) -> System.Threading.Tasks.Task<byte[]>
@@ -2999,10 +3006,10 @@ T System.Net.WebClient class open : System.ComponentModel.Component
   m OpenWriteTaskAsync(System.Uri) -> System.Threading.Tasks.Task<System.IO.Stream>
   m OpenWriteTaskAsync(string, string) -> System.Threading.Tasks.Task<System.IO.Stream>
   m OpenWriteTaskAsync(System.Uri, string) -> System.Threading.Tasks.Task<System.IO.Stream>
-  m UploadData(string, byte[]) -> byte
-  m UploadData(System.Uri, byte[]) -> byte
-  m UploadData(string, string, byte[]) -> byte
-  m UploadData(System.Uri, string, byte[]) -> byte
+  m UploadData(string, byte[]) -> byte[]
+  m UploadData(System.Uri, byte[]) -> byte[]
+  m UploadData(string, string, byte[]) -> byte[]
+  m UploadData(System.Uri, string, byte[]) -> byte[]
   m UploadDataAsync(System.Uri, byte[]) -> void
   m UploadDataAsync(System.Uri, string, byte[]) -> void
   m UploadDataAsync(System.Uri, string, byte[], object) -> void
@@ -3010,10 +3017,10 @@ T System.Net.WebClient class open : System.ComponentModel.Component
   m UploadDataTaskAsync(System.Uri, byte[]) -> System.Threading.Tasks.Task<byte[]>
   m UploadDataTaskAsync(string, string, byte[]) -> System.Threading.Tasks.Task<byte[]>
   m UploadDataTaskAsync(System.Uri, string, byte[]) -> System.Threading.Tasks.Task<byte[]>
-  m UploadFile(string, string) -> byte
-  m UploadFile(System.Uri, string) -> byte
-  m UploadFile(string, string, string) -> byte
-  m UploadFile(System.Uri, string, string) -> byte
+  m UploadFile(string, string) -> byte[]
+  m UploadFile(System.Uri, string) -> byte[]
+  m UploadFile(string, string, string) -> byte[]
+  m UploadFile(System.Uri, string, string) -> byte[]
   m UploadFileAsync(System.Uri, string) -> void
   m UploadFileAsync(System.Uri, string, string) -> void
   m UploadFileAsync(System.Uri, string, string, object) -> void
@@ -3032,10 +3039,10 @@ T System.Net.WebClient class open : System.ComponentModel.Component
   m UploadStringTaskAsync(System.Uri, string) -> System.Threading.Tasks.Task<string>
   m UploadStringTaskAsync(string, string, string) -> System.Threading.Tasks.Task<string>
   m UploadStringTaskAsync(System.Uri, string, string) -> System.Threading.Tasks.Task<string>
-  m UploadValues(string, System.Collections.Specialized.NameValueCollection) -> byte
-  m UploadValues(System.Uri, System.Collections.Specialized.NameValueCollection) -> byte
-  m UploadValues(string, string, System.Collections.Specialized.NameValueCollection) -> byte
-  m UploadValues(System.Uri, string, System.Collections.Specialized.NameValueCollection) -> byte
+  m UploadValues(string, System.Collections.Specialized.NameValueCollection) -> byte[]
+  m UploadValues(System.Uri, System.Collections.Specialized.NameValueCollection) -> byte[]
+  m UploadValues(string, string, System.Collections.Specialized.NameValueCollection) -> byte[]
+  m UploadValues(System.Uri, string, System.Collections.Specialized.NameValueCollection) -> byte[]
   m UploadValuesAsync(System.Uri, System.Collections.Specialized.NameValueCollection) -> void
   m UploadValuesAsync(System.Uri, string, System.Collections.Specialized.NameValueCollection) -> void
   m UploadValuesAsync(System.Uri, string, System.Collections.Specialized.NameValueCollection, object) -> void
@@ -4276,7 +4283,7 @@ T System.Security.Cryptography.X509Certificates.X509Certificate2 class : System.
   p NotBefore -> System.DateTime
   p PrivateKey -> System.Security.Cryptography.AsymmetricAlgorithm
   p PublicKey -> System.Security.Cryptography.X509Certificates.PublicKey
-  p RawData -> byte
+  p RawData -> byte[]
   p RawDataMemory -> System.ReadOnlyMemory<byte> [since=7]
   p SerialNumber -> string
   p SignatureAlgorithm -> System.Security.Cryptography.Oid
@@ -4344,7 +4351,7 @@ T System.Text.Json.JsonElement struct
   m GetArrayLength() -> int
   m GetBoolean() -> bool
   m GetByte() -> byte
-  m GetBytesFromBase64() -> byte
+  m GetBytesFromBase64() -> byte[]
   m GetDateTime() -> System.DateTime
   m GetDateTimeOffset() -> System.DateTimeOffset
   m GetDecimal() -> decimal
@@ -5474,13 +5481,13 @@ T System.IO.DirectoryInfo class sealed all : System.IO.FileSystemInfo
   m EnumerateFileSystemInfos(string, System.IO.EnumerationOptions) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo> [since=3]
   m EnumerateFileSystemInfos(string, System.IO.SearchOption) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
   m GetDirectories() -> System.IO.DirectoryInfo[]
-  m GetDirectories(string) -> System.IO.DirectoryInfo
+  m GetDirectories(string) -> System.IO.DirectoryInfo[]
   m GetDirectories(string, System.IO.EnumerationOptions) -> System.IO.DirectoryInfo[] [since=3]
-  m GetDirectories(string, System.IO.SearchOption) -> System.IO.DirectoryInfo
+  m GetDirectories(string, System.IO.SearchOption) -> System.IO.DirectoryInfo[]
   m GetFiles() -> System.IO.FileInfo[]
-  m GetFiles(string) -> System.IO.FileInfo
+  m GetFiles(string) -> System.IO.FileInfo[]
   m GetFiles(string, System.IO.EnumerationOptions) -> System.IO.FileInfo[] [since=3]
-  m GetFiles(string, System.IO.SearchOption) -> System.IO.FileInfo
+  m GetFiles(string, System.IO.SearchOption) -> System.IO.FileInfo[]
   m GetFileSystemInfos() -> System.IO.FileSystemInfo[]
   m GetFileSystemInfos(string) -> System.IO.FileSystemInfo
   m GetFileSystemInfos(string, System.IO.EnumerationOptions) -> System.IO.FileSystemInfo[] [since=3]

@@ -66,17 +66,39 @@ pub(super) fn as_call(node: &SyntaxNode) -> Option<MemberCall<'_>> {
     Some(MemberCall { node, receiver, name: text(name), args })
 }
 
+/// Every call written `receiver?.name(arguments)`, with plain positional arguments only.
+pub(super) fn conditional_calls(root: &SyntaxNode) -> Vec<MemberCall<'_>> {
+    let mut found = as_conditional_call(root).into_iter().collect::<Vec<_>>();
+    found.extend(root.children.iter().flat_map(conditional_calls));
+    found
+}
+
+fn as_conditional_call(node: &SyntaxNode) -> Option<MemberCall<'_>> {
+    let [receiver, question, dot, name, access, ..] = node.children.as_slice() else { return None };
+    if node.kind != "primary_expression" || text(question) != "?" || text(dot) != "." || access.kind != "dependent_access" {
+        return None;
+    }
+    let args = positional(&access.children)?;
+    Some(MemberCall { node, receiver, name: text(name), args })
+}
+
 /// The callee of the call `node` and its arguments, when they are all plain positional values.
 pub(super) fn call_parts(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNode>)> {
     if node.kind != "primary_expression" {
         return None;
     }
-    let [callee, open, rest @ ..] = node.children.as_slice() else { return None };
+    let [callee, rest @ ..] = node.children.as_slice() else { return None };
+    Some((callee, positional(rest)?))
+}
+
+/// The arguments of `(a, b)`, the parentheses included in `list`.
+fn positional(list: &[SyntaxNode]) -> Option<Vec<&SyntaxNode>> {
+    let [open, rest @ ..] = list else { return None };
     if text(open) != "(" {
         return None;
     }
-    let args = match rest {
-        [close] if text(close) == ")" => Vec::new(),
+    match rest {
+        [close] if text(close) == ")" => Some(Vec::new()),
         [list, close] if list.kind == "argument_list" && text(close) == ")" => list
             .children
             .iter()
@@ -85,10 +107,9 @@ pub(super) fn call_parts(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxN
                 [value] if value.kind == "argument_value" => Some(value),
                 _ => None,
             })
-            .collect::<Option<Vec<_>>>()?,
-        _ => return None,
-    };
-    Some((callee, args))
+            .collect::<Option<Vec<_>>>(),
+        _ => None,
+    }
 }
 
 /// The type the facts give the expression `node`, when it is known.

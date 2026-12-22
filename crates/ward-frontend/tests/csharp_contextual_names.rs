@@ -141,7 +141,7 @@ fn a_syntax_error_is_reported_at_the_first_token_the_parser_could_not_accept() {
 fn a_syntax_error_that_wraps_the_whole_file_is_not_reported_at_the_start_of_the_file() {
     let text = "class A {\n  void M() { if (x { } }\n  void N() {}\n}\n";
     let (line, column) = position_of(text);
-    assert_eq!((line, column), (2, 18), "{text}");
+    assert_eq!((line, column), (2, 20), "{text}");
 }
 
 #[test]
@@ -162,7 +162,54 @@ fn the_syntax_finding_of_a_broken_file_carries_the_position() {
 
 #[test]
 fn an_error_after_a_skipped_token_is_reported_at_that_token_not_at_the_nested_error() {
-    assert_eq!(position_of("class A { void M() { if (x { } } }"), (1, 22));
+    assert_eq!(position_of("class A { void M() { if (x { } } }"), (1, 28));
+}
+
+#[test]
+fn a_syntax_error_sits_on_the_first_token_that_is_not_accepted() {
+    let cases = [
+        ("class A { void M() { int x = ; } }", ";"),
+        ("class A { void M(int x) { if (x { } } }", "{ }"),
+        ("class A { void M() { var y = 1 + ; } }", ";"),
+        ("class A { void M() { F(1,); } }", ");"),
+        ("class A { void M() { F(1; } }", ";"),
+        ("class A { void M() { int x = 1 int y = 2; } }", "int y"),
+        ("class A { void M() { var y = a. ; } }", ";"),
+        ("class A { void M() { return } }", "} }"),
+        ("class A { void M() { x = 1 ] ; } }", "]"),
+        ("class A { void M() { int x = /* c; */ ; } }", "; }"),
+    ];
+    for (text, rejected) in cases {
+        assert_eq!(position_of(text), (1, text.rfind(rejected).unwrap() + 1), "{text}");
+    }
+}
+
+#[test]
+fn await_is_a_name_outside_async_code() {
+    let forms = [
+        "class A { void M() { int await = 1; await = 3; await += 3; await++; await.ToString(); await ??= 2; } }",
+        "class A { void M(int await) { F(await, 2); if (await > 0) { } var y = await + 1; var z = await; return; } }",
+        "class A { void M() { F(await => await); var s = $\"{await}\"; var b = await is int; var c = await != 1; } }",
+        "class A { void M() { foreach (var await in xs) { F(await); } F(await: 1); } }",
+    ];
+    for form in forms {
+        assert_named(form, "await");
+    }
+    shape("class A { async Task M() { await F(); await (a ?? b); await this.T; await new T(); await using var x = y; partial = 1; } }");
+}
+
+#[test]
+fn a_tuple_typed_member_after_a_modifier_keeps_its_keyword_beside_a_keyword_name() {
+    let members = [
+        "public required (int, int) P;",
+        "public required (int A, int B)? Q { get; set; }",
+        "public required (int, List<(int, int)>)[] R { get; set; }",
+        "public partial (int, int) S();",
+    ];
+    for member in members {
+        let text = format!("partial class A {{ {member} void M(List<string> required) {{ required.Add(\"x\"); int partial = 0; partial = 2; partial(partial, 1); }} }}");
+        shape(&text);
+    }
 }
 
 #[test]
@@ -171,4 +218,17 @@ fn a_rewrite_that_breaks_the_file_earlier_does_not_replace_the_first_error() {
     // so the retried text turns the declaration into a comment and fails earlier than the original.
     let text = "// allows\nref struct S { int x; }\nclass A {\n  void M() {\n    int y = 1 2;\n  }\n}\n";
     assert_eq!(position_of(text), (5, 15));
+}
+
+#[test]
+fn comments_before_the_rejected_token_are_passed_over_and_the_end_of_a_file_names_its_last_character() {
+    let cases = [
+        ("class A { void M() {\n  int x = // ;\n  ;\n} }", (3, 3)),
+        ("class A { void M() {\n  int x = /* ;\n ; */ ;\n} }", (3, 7)),
+        ("class A { void M() { int x = /**/ /**/ ; } }", (1, 40)),
+        ("class A {\n  void M() {\n\n\n", (2, 12)),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(position_of(text), expected, "{text}");
+    }
 }

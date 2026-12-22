@@ -39,6 +39,8 @@ pub(super) enum Head {
     Keyword(&'static str, bool),
     /// A dotted name.
     Path(Vec<Segment>),
+    /// `(T a, U b)`: the elements with their names, empty for one that has none.
+    Tuple(Vec<(String, TypeExpr)>),
 }
 
 /// A written type.
@@ -61,7 +63,7 @@ impl TypeExpr {
     pub fn last_name(&self) -> Option<&str> {
         match &self.head {
             Head::Path(segments) => segments.last().map(|segment| segment.name.as_str()),
-            Head::Keyword(..) => None,
+            Head::Keyword(..) | Head::Tuple(_) => None,
         }
     }
 
@@ -118,6 +120,9 @@ fn parse_type(tokens: &[String], at: &mut usize) -> Option<TypeExpr> {
     let head = if let Some((_, system, primitive)) = KEYWORDS.iter().find(|(word, _, _)| word == first) {
         *at += 1;
         Head::Keyword(system, *primitive)
+    } else if first == "(" {
+        *at += 1;
+        Head::Tuple(parse_elements(tokens, at)?)
     } else {
         Head::Path(parse_path(tokens, at)?)
     };
@@ -140,6 +145,25 @@ fn parse_type(tokens: &[String], at: &mut usize) -> Option<TypeExpr> {
                 found.arrays += 1;
             }
             _ => return Some(found),
+        }
+    }
+}
+
+/// The elements of a tuple type after its `(`, two or more.
+fn parse_elements(tokens: &[String], at: &mut usize) -> Option<Vec<(String, TypeExpr)>> {
+    let mut found = Vec::new();
+    loop {
+        let element = parse_type(tokens, at)?;
+        let name = tokens.get(*at).filter(|t| is_name(t)).cloned().unwrap_or_default();
+        *at += usize::from(!name.is_empty());
+        found.push((name, element));
+        match tokens.get(*at).map(String::as_str) {
+            Some(",") => *at += 1,
+            Some(")") if found.len() > 1 => {
+                *at += 1;
+                return Some(found);
+            }
+            _ => return None,
         }
     }
 }
@@ -190,11 +214,13 @@ mod tests {
         assert_eq!(path.len(), 2);
         assert_eq!(path[1].args.len(), 2);
         assert_eq!(read("int[,][]").map(|t| t.arrays), Some(2));
+        let Some(Head::Tuple(elements)) = read("(int A, string)[]").map(|t| t.head) else { panic!("tuple") };
+        assert_eq!(elements.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), ["A", ""]);
     }
 
     #[test]
     fn a_form_that_is_not_read_gives_none() {
-        assert_eq!(read("(int, string)"), None);
+        assert_eq!(read("(int)"), None);
         assert_eq!(read("int*"), None);
         assert_eq!(read("A::B"), None);
         assert_eq!(read(""), None);

@@ -478,7 +478,7 @@ fn a_call_resolves_when_its_arguments_are_expressions_with_types_and_a_constant_
     assert_eq!(call(&p, "K.cs", "a.Text(\"x\"+n)").as_deref(), Some("A.Text"));
     assert_eq!(call(&p, "K.cs", "a.Text((string)null)").as_deref(), Some("A.Text"));
     assert_eq!(call(&p, "K.cs", "a.Text(n*2)").as_deref(), Some("A.Text"));
-    assert_eq!(p.facts_at_declarator("K.cs", "five"), None, "an interpolated string also converts to handler types, so it picks no overload");
+    locals(&p, &[("five", Some("System.Int32"))]);
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "four=a.Text(n*2)").as_deref(), Some("System.Int32"));
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "two=a.Text(\"x\"+n)").as_deref(), Some("System.Int32"));
 }
@@ -798,4 +798,12 @@ fn an_array_returned_without_flags_by_the_library_table_is_an_array() {
     let source = "using System; using System.Reflection; using System.Security.Cryptography; class K { void M(Type t, SHA256 h, byte[] data) { var all = t.GetMethods(); var hash = h.ComputeHash(data); } }";
     let p = project_with(&[("K.cs", source)], net8());
     locals(&p, &[("all", Some("System.Reflection.MethodInfo[]")), ("hash", Some("System.Byte[]"))]);
+}
+
+#[test]
+fn a_value_of_every_string_shaped_form_is_a_string() {
+    let source = "using System;\nusing static Names;\nstatic class Names { public static string Root = \"r\"; public static string Make() => \"m\"; }\nrecord Item((string Left, string Right) Pair);\nclass K { void M(Item item, object o, string p, string? q, string[] args) { var a = Root; var b = Make(); var c = q!; var d = q ?? \"\"; var e = args.Length switch { 0 => \"a\", _ => p }; var f = p[1..]; var g = item.Pair.Left; var h = item.Pair.Item2; var t = (p, o); var i = t.p; var (j, k) = item.Pair; var l = j; var m = args.FirstOrDefault(); var n = string.Format(\"{0}\", p); var r = 1.ToString(); if (o is string s) { var u = s; } } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    let expected: Vec<(&str, Option<&str>)> = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "l", "m", "n", "r", "u"].iter().map(|name| (*name, Some("System.String"))).collect();
+    locals(&p, &expected);
 }

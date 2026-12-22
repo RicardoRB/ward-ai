@@ -5,7 +5,7 @@
 //! from a dictionary counts when it declares neither the collection nor its lookup. A call with a comparer is left
 //! alone, because `ContainsKey` cannot take one.
 
-use super::library::{as_call, is_type, type_of};
+use super::library::{as_call, core, is_type, type_of};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -35,8 +35,12 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 
 fn on_dictionary(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
     let call = as_call(node).filter(|call| call.name == "Contains" && call.args.len() == 1)?;
-    let [dictionary, dot, member] = call.receiver.children.as_slice() else { return None };
+    let inherits = |at: &SyntaxNode| types.members_of(&at.span).is_some_and(|m| m.ancestors.iter().any(|a| DICTIONARIES.contains(&a.name.as_str())));
+    let [dictionary, dot, member] = call.receiver.children.as_slice() else {
+        // A bare `Keys` has facts only when it is the one the enclosing class inherits.
+        let bare = core(call.receiver);
+        return (bare.kind == "simple_name" && matches!(text(bare).as_str(), "Keys" | "Values") && inherits(bare)).then_some(node.span);
+    };
     let collection = text(dot) == "." && matches!(text(member).as_str(), "Keys" | "Values");
-    let inherits = || types.members_of(&dictionary.span).is_some_and(|m| m.ancestors.iter().any(|a| DICTIONARIES.contains(&a.name.as_str())));
-    (collection && (DICTIONARIES.iter().any(|name| is_type(type_of(types, dictionary), name)) || inherits())).then_some(node.span)
+    (collection && (DICTIONARIES.iter().any(|name| is_type(type_of(types, dictionary), name)) || inherits(dictionary))).then_some(node.span)
 }
