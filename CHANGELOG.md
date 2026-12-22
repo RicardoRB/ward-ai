@@ -18,6 +18,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   library; `string-search-without-comparison` reports `x?.IndexOf("..")`,
   `index-of-contains-comparison` reads `0 <= x.IndexOf(y)`, and `dictionary-keys-contains` reports a
   bare `Keys.Contains` in a class that derives from a dictionary (#1334).
+- The C# `flag-parameter-only-selects-branch` rule reports constructors, overloads a call tells
+  apart, flags combined with `&&` or `||` in a condition, and calls written `x?.M(true)`, with a
+  namespace or through `using static`; types of the same name are told apart by namespace (#1338).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
