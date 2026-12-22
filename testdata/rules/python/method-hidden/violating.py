@@ -14,3 +14,12 @@ class Reading(Base):
 
     def reset(self):
         self.level = 0
+
+
+class Plain:
+    @logged
+    def total(self):
+        return 0
+
+    def reset(self):
+        self.other, self.total = 0, 1

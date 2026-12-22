@@ -22,6 +22,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
   Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
   `cargo clippy` keeps running, as a plain command check.
+- `ward:python/method-hidden` no longer reports a `declared_attr`, `hybrid_property` or
+  `cached_property` that the class also assigns (#1317).
 
 ## [0.13.1] - 2026-12-16
 
