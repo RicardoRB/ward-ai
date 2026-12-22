@@ -2566,3 +2566,11 @@ ward:swift/repeated-statement-block | nuke/Tests/NukeTests/ImagePipelineTests/Im
 ward:swift/repeated-statement-block | nuke/Tests/NukeUITests/AnimatedImagePlayerTests.swift:575 | tp | make a player, play, wait and tick: a setup the tests of the file repeat
 ward:swift/repeated-statement-block | nuke/Tests/NukeVideoTests/VideoPlayerViewBehaviorTests.swift:552 | tp | asset, host, play and pause steps pasted in several behavior tests
 ward:swift/repeated-statement-block | swift-argument-parser/Tests/ArgumentParserUnitTests/SplitArgumentTests.swift:331 | tp | pairs of AssertIndexEqual and AssertElementEqual calls repeated in other tests of the file
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:1317 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:1329 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:617 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:936 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:946 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:956 | tp | a whole struct declaration is commented out under a TODO line
+ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImage.swift:170 | tp | isResizable only decides the guard, and callers in a test file pass true and false
+ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageFrameStore.swift:240 | tp | isSeeking only guards one call, and callers in another file pass true and false

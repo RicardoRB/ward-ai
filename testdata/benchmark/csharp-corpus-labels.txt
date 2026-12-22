@@ -4676,3 +4676,7 @@ ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Docum
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2289 | tp | second top-level type here: test class then top-level CASResponce
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Shortie.cs:36 | tp | second top-level type here: Shortie then ShortieException
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:97 | tp | second top-level type here: PrimitiveTypeCode enum then TypeInformation
+ward:csharp/flag-parameter-only-selects-branch | fluentvalidation/src/FluentValidation/AssemblyScanner.cs:47 | tp | includeInternalTypes only picks between two type lists, and a caller in another file passes the literal true
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:146 | tp | checkAdditionalContent only guards one block at the end, and a caller in another file passes the literal false
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/EnumUtils.cs:259 | tp | disallowNumber only picks a branch, and a caller in another file passes the literal false
+ward:csharp/flag-parameter-only-selects-branch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/JavaScriptUtils.cs:147 | tp | appendDelimiters only guards writing the delimiters, and a caller in another file passes the literal false

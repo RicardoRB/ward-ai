@@ -10,7 +10,7 @@ newtonsoft-json | files 941 | not analysed 0
 eshop | files 532 | not analysed 0
 clean-architecture | files 362 | not analysed 0
 fluentvalidation | files 218 | not analysed 0
-rules 487 | not run (need type facts) 0 | findings 54079
+rules 487 | not run (need type facts) 0 | findings 54083
 ward:csharp/abstract-class-public-constructor | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/access-modifier-declared | findings 129 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/accessible-field-name-pascal-case | findings 138 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -186,7 +186,7 @@ ward:csharp/file-name-first-type | findings 117 | labelled 26 | tp 26 | fp 0 | u
 ward:csharp/file-program-directive-whitespace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/file-program-shebang-missing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/file-scoped-namespace | findings 940 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 940 | low labelled 22 | low tp 2 | fp 20 | un 0 | precision 9 %
-ward:csharp/flag-parameter-only-selects-branch | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/flag-parameter-only-selects-branch | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/format-argument-count-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/general-exception-catch | findings 45 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/generic-list-exposed | findings 50 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
