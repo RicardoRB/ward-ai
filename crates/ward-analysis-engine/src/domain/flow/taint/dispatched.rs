@@ -112,6 +112,9 @@ fn dispatched(graph: &ControlFlowGraph, known: &Known, spec: &TaintSpec) -> Cont
             let mut renamed = block.clone();
             for site in &mut renamed.sites {
                 if let Some(owner) = owner_of(site, known, spec) {
+                    // A summary of the class's method names the class as its receiver, which the
+                    // declared type of an interface or a base class is not.
+                    site.receiver_type = site.receiver_type.as_ref().map(|_| owner.clone());
                     site.qualifier = owner;
                     changed = true;
                 }

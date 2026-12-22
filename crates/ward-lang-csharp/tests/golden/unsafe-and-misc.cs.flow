@@ -76,11 +76,6 @@ graph Cursor#Next(1)
 B0 [expression@26] -> B1
   p:position r:position
 B1 [exit]
-== Interop#Call(1)
-graph Interop#Call(1)
-B0 [entry] -> B1
-  p:value
-B1 [exit]
 == Interop#Work(4)
 graph Interop#Work(4)
 B0 [expression@36, expression_statement@38, expression_statement@42] -> B2:exception B4

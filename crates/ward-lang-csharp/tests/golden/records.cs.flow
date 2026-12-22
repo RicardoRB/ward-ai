@@ -39,6 +39,10 @@ B0 [expression@7] -> B1
   p:other r:other
   s:member Amount@other:Money(1)
 B1 [exit]
+== Customer#ward:super:Person
+graph Customer#ward:super:Person
+B0 [entry]
+B1 [exit]
 == Customer#.get(0)
 graph Customer#.get(0)
 B0 [entry] -> B1

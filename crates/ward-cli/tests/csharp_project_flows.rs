@@ -57,3 +57,8 @@ fn a_call_through_a_field_a_property_or_a_primary_constructor_parameter_is_follo
 fn two_methods_of_one_name_in_one_file_are_told_apart_by_their_class() {
     check("same-named-methods");
 }
+
+#[test]
+fn a_call_through_an_interface_with_one_implementor_is_followed() {
+    check("injected-interface");
+}

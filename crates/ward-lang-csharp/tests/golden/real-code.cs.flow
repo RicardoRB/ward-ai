@@ -36,6 +36,10 @@ references
   16:35 id read -> lambda parameter id @16:17
   17:13 plain write -> block variable plain @17:13
   17:36 x read -> lambda parameter x @17:30
+== CountChanged#ward:super:Base
+graph CountChanged#ward:super:Base
+B0 [entry]
+B1 [exit]
 == Wrapper#.get(0)
 graph Wrapper#.get(0)
 B0 [return_statement@8] -> B1

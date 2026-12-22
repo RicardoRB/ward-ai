@@ -9,7 +9,7 @@ mod sites;
 mod types;
 
 pub use sites::CSharpFlowSites;
-pub use types::{local_types, member_types, method_names, simple};
+pub use types::{base_names, local_types, member_types, method_names, simple};
 
 use crate::domain::scopes::CSharpScopes;
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
@@ -17,7 +17,7 @@ use accesses::write_ends;
 use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
 use std::collections::{HashMap, HashSet};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
 use ward_analysis_api::domain::scope::UnitScopes;
 
@@ -89,9 +89,19 @@ fn visit(node: &SyntaxNode, owner: &Enclosing, flow: &Flow, graphs: &mut Vec<Con
     {
         graphs.push(graph);
     }
+    if inner.is_some() {
+        graphs.extend(base_names(node).iter().filter_map(|base| supertype_mark(&owner.scope, base, node.span)));
+    }
     for c in &node.children {
         visit(c, owner, flow, graphs);
     }
+}
+
+/// An empty graph that records that the type `scope` derives from `base`, which is how a taint run
+/// knows the implementors of a receiver's type.
+fn supertype_mark(scope: &str, base: &str, span: Span) -> Option<ControlFlowGraph> {
+    let blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+    ControlFlowGraph::new(format!("{scope}#ward:super:{base}"), span, blocks, 0, 1).ok()
 }
 
 fn lower_body(
@@ -126,7 +136,10 @@ fn nested(node: &SyntaxNode, found: &mut Vec<Span>) {
 
 fn body(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let kind = if node.kind == "accessor_declaration" { "accessor_body" } else { "method_body" };
-    child(node, kind).filter(|b| !b.children.is_empty())
+    // A method whose body is `;` (of an interface, abstract or extern) has no code to read, and a
+    // graph of it would take a call away from its implementor.
+    let empty = |b: &SyntaxNode| b.children.is_empty() || node.kind == "method_declaration" && text(b) == ";";
+    child(node, kind).filter(|b| !empty(b))
 }
 
 fn graph_name(owner: &str, node: &SyntaxNode) -> String {

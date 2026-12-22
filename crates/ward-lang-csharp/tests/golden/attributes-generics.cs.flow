@@ -53,6 +53,10 @@ references
   33:9 System read -> unresolved
   33:34 any read -> block variable any @31:13
   33:40 generic read -> block variable generic @32:13
+== MarkerAttribute#ward:super:Attribute
+graph MarkerAttribute#ward:super:Attribute
+B0 [entry]
+B1 [exit]
 == MarkerAttribute#.ctor(2)
 graph MarkerAttribute#.ctor(2)
 B0 [entry] -> B1

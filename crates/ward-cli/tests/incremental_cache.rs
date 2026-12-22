@@ -780,3 +780,15 @@ fn csharp_method_called_from_another_file_is_part_of_the_cache_key() {
     let edits = [("body", body.as_str(), false), ("sanitized", sanitized.as_str(), true), ("restored", CSHARP_STORE, false)];
     csharp_cross_file_edit("csharp.sql-injection", &files, "Store.cs", &edits);
 }
+
+/// #1336: a call through an interface follows its only implementor, so a second one written in
+/// another file takes the finding away, and removing it brings it back.
+#[test]
+fn csharp_second_implementor_of_an_interface_is_part_of_the_cache_key() {
+    let search = CSHARP_SEARCH.replace("ProductStore store = new ProductStore();", "IStore store = Services.Get();");
+    let store = CSHARP_STORE.replace("public class ProductStore", "public interface IStore\n{\n    void Find(string text, SqlConnection db);\n}\n\npublic class ProductStore : IStore");
+    let second = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class CachedStore : IStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n    }\n}\n";
+    let alone = "namespace Shop.Data;\n\npublic class CachedStore\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", search.as_str()), ("Store.cs", store.as_str()), ("Cached.cs", alone)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Cached.cs", &[("second", second, true), ("restored", alone, false)]);
+}

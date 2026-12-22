@@ -2,6 +2,7 @@
 //! `using` of a namespace imports it, and an import links to every other file that declares the
 //! namespace it names (`CSharpFileSummarizer`, `CSharpNamespaceResolver`).
 
+use crate::domain::flow::base_names;
 use crate::domain::syntax::{child, children, has_token, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{DependencyEdge, FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
@@ -66,6 +67,7 @@ fn names(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
         }
         kind if TYPE_DECLARATIONS.contains(&kind) => {
             summary.declared_types.insert(format!("{scope}.{}", name_text(node)));
+            summary.base_types.extend(base_names(node));
         }
         _ => {}
     }
@@ -135,7 +137,9 @@ impl DependencyResolver for CSharpNamespaceResolver {
 }
 
 /// Links a file to the other files that declare a type it names, where it can see it: in its own
-/// namespace or an enclosing one, in a namespace it or any file imports, or written in full.
+/// namespace or an enclosing one, in a namespace it or any file imports, or written in full. The
+/// file of a type also links to the files that derive from it, whose methods a call through it can
+/// reach.
 fn type_edges(summaries: &[FileSummary]) -> Vec<DependencyEdge> {
     let mut types: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
     for summary in summaries {
@@ -145,7 +149,15 @@ fn type_edges(summaries: &[FileSummary]) -> Vec<DependencyEdge> {
         }
     }
     let global: BTreeSet<&str> = summaries.iter().flat_map(|summary| summary.global_imports.iter().map(String::as_str)).collect();
-    summaries.iter().flat_map(|summary| named_types(summary, &types, &global)).collect()
+    let bases: BTreeMap<&str, &BTreeSet<String>> = summaries.iter().map(|summary| (summary.path.as_str(), &summary.base_types)).collect();
+    let mut edges: Vec<DependencyEdge> = summaries.iter().flat_map(|summary| named_types(summary, &types, &global)).collect();
+    let derived: Vec<DependencyEdge> = edges
+        .iter()
+        .filter(|edge| bases.get(edge.from.as_str()).is_some_and(|names| names.contains(&edge.reference.specifier)))
+        .map(|edge| DependencyEdge { from: edge.to.clone(), to: edge.from.clone(), reference: edge.reference.clone() })
+        .collect();
+    edges.extend(derived);
+    edges
 }
 
 fn named_types(summary: &FileSummary, types: &BTreeMap<&str, Vec<(&str, &str)>>, global: &BTreeSet<&str>) -> Vec<DependencyEdge> {

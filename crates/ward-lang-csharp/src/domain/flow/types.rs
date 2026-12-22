@@ -64,6 +64,20 @@ pub fn method_names(declaration: &SyntaxNode) -> HashSet<String> {
         .collect()
 }
 
+/// The simple names of the types that a type declaration derives from.
+#[must_use]
+pub fn base_names(declaration: &SyntaxNode) -> Vec<String> {
+    child(declaration, "class_base")
+        .into_iter()
+        .flat_map(|list| children(list, "base_type"))
+        .filter_map(|base| {
+            let written = text(base);
+            // A record base can pass arguments, `Base(x)`.
+            simple(written.split('(').next().unwrap_or(""))
+        })
+        .collect()
+}
+
 /// Records the type that `node` writes for `name`, when it is a type name.
 fn written(node: &SyntaxNode, name: &str, types: &mut HashMap<String, String>) {
     if let Some(found) = child(node, "type_").and_then(|t| simple(&text(t))) {
