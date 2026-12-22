@@ -28,3 +28,15 @@ def configure(app):
 def from_factory():
     built = make_application()
     built.secret_key = "dev"
+
+
+class Server(Flask):
+    pass
+
+
+server = Server(__name__)
+server.secret_key = "dev"
+
+
+def wire(web: "Flask"):
+    web.secret_key = "dev"

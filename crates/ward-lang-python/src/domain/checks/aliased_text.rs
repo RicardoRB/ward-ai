@@ -43,6 +43,9 @@ static DICT: Pattern = Pattern::new(|| {
 });
 static VALUE: Pattern = Pattern::new(|| java_pattern(&format!("^(?:{QUOTE}|{STRING})$")));
 
+static CHOICE_FIELD: Pattern =
+    Pattern::new(|| java_pattern(&format!("\\{{{STRING} if [^{{}}]+? else {STRING}\\}}")));
+
 type Names = HashMap<String, String>;
 
 // ---- callee aliases ----
@@ -143,10 +146,60 @@ fn in_f_string(literal: &str, scope: &Scope, imports: &Aliases) -> String {
     out
 }
 
+/// The f-string without the fields that choose between two literals, as `{'ON' if on else 'OFF'}`.
+fn without_choice_fields(literal: &str) -> String {
+    let chars: Vec<char> = literal.chars().collect();
+    let mut out = String::new();
+    let mut last = 0;
+    for (from, to) in CHOICE_FIELD.find_all(literal) {
+        let field: String = chars[from..to].iter().collect();
+        // a second `else` means a nested choice, whose first branches may be variables
+        if field.split_whitespace().filter(|word| *word == "else").count() == 1 {
+            out.extend(&chars[last..from]);
+            last = to;
+        }
+    }
+    out.extend(&chars[last..]);
+    out
+}
+
+/// The start of each `'a' if test else 'b'`, also in parentheses, by its first token's offset:
+/// the first token becomes a safe value, the rest vanish.
+fn literal_choices(node: &SyntaxNode, replaced: &mut HashMap<usize, String>) {
+    if wraps_literal_choice(node) {
+        let all = tokens(node);
+        for token in &all {
+            replaced.insert(token.span.start_offset(), String::new());
+        }
+        replaced.insert(all[0].span.start_offset(), QUOTED.to_owned());
+        return;
+    }
+    for child in &node.children {
+        literal_choices(child, replaced);
+    }
+}
+
+/// Whether `node` is a choice between two literals, alone or in parentheses.
+fn wraps_literal_choice(node: &SyntaxNode) -> bool {
+    match node.children.as_slice() {
+        [only] => wraps_literal_choice(only),
+        [open, inner, close] if text(open) == "(" && text(close) == ")" => wraps_literal_choice(inner),
+        _ => is_literal_choice(node),
+    }
+}
+
+fn is_literal_choice(node: &SyntaxNode) -> bool {
+    let [yes, keyword, _, other, no] = node.children.as_slice() else {
+        return false;
+    };
+    let literal = |side: &SyntaxNode| matches!(words(side).as_slice(), [one] if STRING_TOKEN.is_match(one));
+    node.kind == "test" && text(keyword) == "if" && text(other) == "else" && literal(yes) && literal(no)
+}
+
 fn token_text(all: &[&SyntaxNode], index: usize, scope: &Scope, imports: &Aliases) -> String {
     let word = text(all[index]);
     if is_f_string(word) {
-        return in_f_string(word, scope, imports);
+        return without_choice_fields(&in_f_string(word, scope, imports));
     }
     let called = all.get(index + 1).is_some_and(|next| text(next) == "(");
     let member = index > 0 && text(all[index - 1]) == ".";
@@ -165,7 +218,8 @@ fn token_text(all: &[&SyntaxNode], index: usize, scope: &Scope, imports: &Aliase
 
 fn resolved(node: &SyntaxNode, scope: &Scope, imports: &Aliases) -> String {
     let all = tokens(node);
-    let joins = quoted_joins(node, &scope.locals);
+    let mut joins = quoted_joins(node, &scope.locals);
+    literal_choices(node, &mut joins);
     let mut out = String::new();
     for (index, token) in all.iter().enumerate() {
         match joins.get(&token.span.start_offset()) {

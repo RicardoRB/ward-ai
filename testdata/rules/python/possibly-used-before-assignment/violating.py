@@ -212,3 +212,56 @@ def guard_is_a_different_name(value, other):
     if other is not None:
         return secret
     return name
+
+
+def handler_falls_through_before_a_finally(store, log):
+    try:
+        host = store.read()
+    except ValueError:
+        log.warn()
+    finally:
+        log.close()
+    return host
+
+
+def nested_handler_falls_through(store, log):
+    try:
+        try:
+            host = store.read()
+        except KeyError:
+            log.warn()
+    finally:
+        log.close()
+    return host
+
+
+def match_without_a_catch_all_before_a_finally(store, log):
+    try:
+        match store:
+            case 1:
+                host = 1
+    finally:
+        log.close()
+    return host
+
+
+def flag_changes_before_the_conditional_value(audio, probe):
+    if audio:
+        info = probe(audio)
+    audio = probe(1)
+    return info.get("rate") if audio else []
+
+
+def only_a_finally(x):
+    try:
+        res = x.open()
+    finally:
+        res.close()
+
+
+def only_a_finally_with_a_test(x):
+    try:
+        res = x.open()
+    finally:
+        if res:
+            res.close()

@@ -8,7 +8,7 @@ use super::shapes::{blocks, matching_close, statements, top_level_arguments};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{spaced_text, text};
 
 /// The regular expression groups of `COMPARISON` that hold the left and the right operand.
 const LEFT_GROUP: usize = 1;
@@ -98,7 +98,7 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             continue;
         }
         let statement = text(visit.node);
-        let repeated = !seen.insert(statement.clone());
+        let repeated = !seen.insert(statement);
         // `import pkg.sub` already binds `pkg`, so a later `import pkg` adds nothing.
         let package = plain_import(visit.node);
         let implied = package.is_some_and(|name| bound_by_submodule.contains(&name));
@@ -106,7 +106,7 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             bound_by_submodule.insert(name);
         }
         if repeated || implied {
-            found.push(Hit::with(visit.node.span, statement));
+            found.push(Hit::with(visit.node.span, spaced_text(visit.node).replace(" . ", ".")));
         }
     }
     found

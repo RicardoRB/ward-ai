@@ -29,3 +29,18 @@ options.config["SESSION_COOKIE_SECURE"] = False
 def prepare(config: Config):
     config.secret_key = "test-value"
     config.config.update(SESSION_COOKIE_HTTPONLY=False)
+
+
+class Settings:
+    secret_key = ""
+
+
+settings = Settings()
+settings.secret_key = "test-value"
+app_settings = Settings()
+app_settings.config["SECRET_KEY"] = "test-value"
+
+
+def tune(config, conf: Settings):
+    config.secret_key = "test-value"
+    conf.secret_key = "test-value"

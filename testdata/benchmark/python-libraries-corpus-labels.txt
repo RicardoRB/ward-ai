@@ -732,6 +732,8 @@ ward:python/pointless-exception-statement | flask/tests/test_helpers.py:233 | tp
 ward:python/pointless-exception-statement | flask/tests/test_reqctx.py:221 | tp | bare AssertionError() in a view body is created and discarded, never raised
 ward:python/pointless-exception-statement | flask/tests/test_request.py:15 | tp | bare AssertionError() in the test view is created and discarded, never raised
 ward:python/possibly-used-before-assignment | flask/tests/test_basic.py:1386 | tp | error is bound only in the earlier except BuildError branch; flow analysis cannot show it bound when the pytest.raises call runs
+ward:python/possibly-used-before-assignment | httpx/tests/client/test_proxies.py:110 | tp | client is bound inside the try after a call that can raise, and the finally closes it unguarded
+ward:python/possibly-used-before-assignment | httpx/tests/client/test_proxies.py:120 | tp | client is bound inside the try after a call that can raise, and the finally closes it unguarded
 ward:python/prefer-typing-namedtuple | httpx/httpx/_urls.py:409 | tp | collections.namedtuple with a name and a field list; typing.NamedTuple would give types
 ward:python/print | httpx/httpx/__init__.py:21 | tp | print() in the stub main that tells the user the cli extra is missing, plain print call
 ward:python/print | httpx/tests/test_main.py:149 | tp | print of result.output in a test is a debugging print
