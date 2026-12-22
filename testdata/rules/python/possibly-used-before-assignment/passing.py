@@ -376,3 +376,46 @@ def guarded_with_a_handler_that_leaves(value):
     if name is not None:
         print(secret)
     return name
+
+
+def handler_resets_before_a_finally(store, log):
+    try:
+        host = store.read()
+    except ValueError:
+        host = None
+    finally:
+        log.close()
+    return host
+
+
+def nested_try_before_a_finally(store, log):
+    try:
+        try:
+            host = store.read()
+        except KeyError:
+            host = ""
+    except ValueError:
+        host = None
+    finally:
+        log.close()
+    return host
+
+
+def match_with_a_catch_all_before_a_finally(store, log):
+    try:
+        match store:
+            case 1:
+                host = 1
+            case _:
+                host = 2
+    except ValueError:
+        host = None
+    finally:
+        log.close()
+    return host
+
+
+def conditional_value_under_the_same_flag(audio, probe):
+    if audio:
+        info = probe(audio)
+    return info.get("rate") if audio else []

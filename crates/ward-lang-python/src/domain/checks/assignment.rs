@@ -3,7 +3,7 @@ use super::bodies::own_scope;
 use super::helpers::{bare_name, binding_targets, binding_value};
 use super::returns::statement_leaves;
 use super::support::Hit;
-use crate::domain::flow::always_runs;
+use crate::domain::flow::{always_runs, is_catch_all};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
@@ -290,10 +290,10 @@ fn entered_loops(root: &SyntaxNode, literal: &HashSet<String>) -> Vec<EnteredLoo
     found
 }
 
-/// The places after a `try` with a `finally` whose every handler leaves the block, with the names
-/// its body assigns. The control-flow graph keeps one copy of the `finally`, which a `return` in a
-/// handler also enters, so the code after the `try` seems reachable with the body half done. It runs
-/// only when the body completed, so those names are bound there.
+/// The places after a `try` with a `finally`, with the names it binds whenever the code after it
+/// runs. The control-flow graph keeps one copy of the `finally`, which a `return` in a handler also
+/// enters, so the code after the `try` seems reachable with the body half done. It is reached only
+/// when the body completed or a handler fell through.
 struct CompletedTry {
     from: usize,
     to: usize,
@@ -315,8 +315,9 @@ fn target_names(target: &SyntaxNode) -> Vec<String> {
 }
 
 /// The names a block binds whenever it completes: its own assignments, those of a `with` body, and
-/// those every branch of an `if` with an `else` binds (a branch that leaves the block binds nothing
-/// the code after the `if` could read, so it does not count).
+/// those every branch of an `if` with an `else`, of a `match` with a catch-all case or of a `try`
+/// binds (a branch that leaves the block binds nothing the code after it could read, so it does not
+/// count).
 fn assigned_directly(block: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for statement in statement_leaves(block) {
@@ -324,6 +325,8 @@ fn assigned_directly(block: &SyntaxNode) -> BTreeSet<String> {
             "expr_stmt" => names.extend(binding_targets(statement).into_iter().flat_map(target_names)),
             "with_stmt" => names.extend(statement.children.iter().filter(|c| c.kind == "block").flat_map(assigned_directly)),
             "if_stmt" => names.extend(bound_by_every_branch(statement)),
+            "try_stmt" => names.extend(bound_by_try(statement)),
+            "match_stmt" => names.extend(bound_by_every_case(statement)),
             _ => {}
         }
     }
@@ -339,11 +342,54 @@ fn bound_by_every_branch(statement: &SyntaxNode) -> BTreeSet<String> {
     if !has_else {
         return BTreeSet::new();
     }
-    let mut branches = statement.children.iter().filter(|c| c.kind == "block").filter(|b| !leaves_block(b)).map(assigned_directly);
-    let Some(first) = branches.next() else {
+    in_all(statement.children.iter().filter(|c| c.kind == "block"))
+}
+
+/// The names every one of the blocks that completes binds.
+fn in_all<'t>(blocks: impl Iterator<Item = &'t SyntaxNode>) -> BTreeSet<String> {
+    let mut bound = blocks.filter(|b| !leaves_block(b)).map(assigned_directly);
+    let Some(first) = bound.next() else {
         return BTreeSet::new();
     };
-    branches.fold(first, |common, next| common.intersection(&next).cloned().collect())
+    bound.fold(first, |common, next| common.intersection(&next).cloned().collect())
+}
+
+fn bound_by_every_case(statement: &SyntaxNode) -> BTreeSet<String> {
+    let cases: Vec<&SyntaxNode> = statement.children.iter().filter(|c| c.kind == "case_block").collect();
+    if !cases.iter().any(|case| is_catch_all(case)) {
+        return BTreeSet::new();
+    }
+    in_all(cases.iter().filter_map(|case| case.children.iter().find(|c| c.kind == "block")))
+}
+
+fn has_word(node: &SyntaxNode, word: &str) -> bool {
+    node.children.iter().any(|c| c.children.is_empty() && text(c) == word)
+}
+
+/// The names the code after a `try` statement can rely on: those of the body and `else`, unless a
+/// handler falls through without them, and those of the `finally`.
+fn bound_by_try(statement: &SyntaxNode) -> BTreeSet<String> {
+    let blocks: Vec<&SyntaxNode> = statement.children.iter().filter(|c| c.kind == "block").collect();
+    let handlers = statement.children.iter().filter(|c| c.kind == "except_clause").count();
+    let Some(body) = blocks.first() else {
+        return BTreeSet::new();
+    };
+    let mut names = assigned_directly(body);
+    if has_word(statement, "else")
+        && let Some(other) = blocks.get(handlers + 1)
+    {
+        names.extend(assigned_directly(other));
+    }
+    for handler in blocks.iter().skip(1).take(handlers).filter(|block| !leaves_block(block)) {
+        let bound = assigned_directly(handler);
+        names.retain(|name| bound.contains(name));
+    }
+    if has_word(statement, "finally")
+        && let Some(last) = blocks.last()
+    {
+        names.extend(assigned_directly(last));
+    }
+    names
 }
 
 fn completed_tries(root: &SyntaxNode) -> Vec<CompletedTry> {
@@ -351,16 +397,10 @@ fn completed_tries(root: &SyntaxNode) -> Vec<CompletedTry> {
         .into_iter()
         .filter_map(|visit| {
             let node = visit.node;
-            let has_token = |word: &str| node.children.iter().any(|c| c.children.is_empty() && text(c) == word);
-            let blocks: Vec<&SyntaxNode> = node.children.iter().filter(|c| c.kind == "block").collect();
-            let handlers = node.children.iter().filter(|c| c.kind == "except_clause").count();
-            if !has_token("finally") || !blocks.iter().skip(1).take(handlers).all(|block| leaves_block(block)) {
+            if !has_word(node, "finally") {
                 return None;
             }
-            let mut names = assigned_directly(blocks.first()?);
-            if has_token("else") {
-                names.extend(assigned_directly(blocks.get(handlers + 1)?));
-            }
+            let names = bound_by_try(node);
             let parent = visit.ancestors.iter().rev().find(|a| a.kind == "block" || a.kind == "file_input")?;
             let last = statement_leaves(parent).last()?.span.end_offset();
             Some(CompletedTry { from: node.span.end_offset(), to: last, names })
@@ -474,13 +514,16 @@ fn guarded_by_partner(root: &SyntaxNode, tries: &[Partnered], hit: &Hit) -> bool
     })
 }
 
-/// The body of an `if` (not its `elif` branches): its test, where it runs, and the places of the
-/// simple statements it holds directly, which run whenever the test holds.
+/// The body of an `if` (not its `elif` branches), or the first value of a conditional expression:
+/// its test, where it runs, and the places of the simple statements it holds directly, which run
+/// whenever the test holds. `reads` lists the names of the test that must keep their value, for a
+/// conditional expression.
 struct IfBody {
     test: String,
     from: usize,
     to: usize,
     direct: Vec<(usize, usize)>,
+    reads: Vec<String>,
 }
 
 const COMPOUND: &[&str] = &[
@@ -502,7 +545,24 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .filter(|leaf| !COMPOUND.contains(&leaf.kind.as_str()))
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
-            Some(IfBody { test, from: first.span.start_offset(), to: last.span.end_offset(), direct })
+            let (from, to) = (first.span.start_offset(), last.span.end_offset());
+            Some(IfBody { test, from, to, direct, reads: Vec::new() })
+        })
+        .collect()
+}
+
+/// `value if test else other`: the value runs only when the test holds.
+fn conditional_values(root: &SyntaxNode) -> Vec<IfBody> {
+    visits(root, &|kind| kind == "test")
+        .into_iter()
+        .filter_map(|visit| {
+            let [value, keyword, condition, ..] = visit.node.children.as_slice() else {
+                return None;
+            };
+            let reads = leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect();
+            let (from, to) = (value.span.start_offset(), value.span.end_offset());
+            (text(keyword) == "if")
+                .then(|| IfBody { test: text(condition), from, to, direct: Vec::new(), reads })
         })
         .collect()
 }
@@ -510,13 +570,18 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
 /// A read inside an `if` that holds no assignment of the name, after another `if` with the same test
 /// assigned it in a simple statement of its own body: when the read runs the test holds again, so the
 /// name is bound as long as the test keeps its value.
-fn repeats_binding_test(bodies: &[IfBody], writes: &[Span], read: &Span) -> bool {
+fn repeats_binding_test(bodies: &[IfBody], graph: &ControlFlowGraph, writes: &[Span], read: &Span) -> bool {
     bodies.iter().any(|reader| {
         within(&(reader.from, reader.to), read)
             && !writes.iter().any(|w| within(&(reader.from, reader.to), w))
             && bodies.iter().any(|binder| {
                 binder.test == reader.test
                     && binder.to < reader.from
+                    && !reader.reads.iter().any(|name| {
+                        writes_of(graph, name).iter().any(|w| {
+                            binder.to <= w.start_offset() && w.start_offset() < reader.from
+                        })
+                    })
                     && writes.iter().any(|w| binder.direct.iter().any(|d| within(d, w)))
             })
     })
@@ -537,7 +602,8 @@ fn writes_of(graph: &ControlFlowGraph, name: &str) -> Vec<Span> {
 }
 
 fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
-    let tests = if_bodies(root);
+    let mut tests = if_bodies(root);
+    tests.extend(conditional_values(root));
     let filled = filled_names(root, flow);
     let loop_targets = unsafe_targets(root, &filled);
     let classes: Vec<Span> = visits(root, &|kind| kind == "classdef")
@@ -557,7 +623,7 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
                 let hits = reads(block, start, &locals, &outer, &loop_targets, problem);
                 found.extend(hits.into_iter().filter(|hit| {
                     problem != Problem::PossiblyUnbound
-                        || !repeats_binding_test(&tests, &writes_of(graph, &hit.value), &hit.span)
+                        || !repeats_binding_test(&tests, graph, &writes_of(graph, &hit.value), &hit.span)
                 }));
             }
         }
