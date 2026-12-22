@@ -70,7 +70,10 @@ impl Typer<'_> {
         let first = types.next()??;
         types.all(|other| other.as_ref() == Some(&first)).then_some(first)
     }
+}
 
+/// The expressions built from other expressions.
+impl Typer<'_> {
     /// A tuple literal whose elements are all known; an element written as a name or a member
     /// access gives its name to the element.
     fn tuple_of(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {

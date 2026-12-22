@@ -327,7 +327,10 @@ impl Index {
         }
         self.resolved(chosen.0, &chosen.1.binds).map_or_else(|| Pick::Unsure(self.common_return(cands)), |found| Pick::Found(Box::new(found)))
     }
+}
 
+/// What the candidates of a call agree on, when none is picked.
+impl Index {
     /// The one type every candidate returns: whichever the call binds to.
     fn common_return(&self, cands: &[Cand<'_>]) -> Option<Typed> {
         let mut returns = cands.iter().map(|cand| {

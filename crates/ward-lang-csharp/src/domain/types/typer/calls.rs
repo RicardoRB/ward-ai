@@ -117,7 +117,10 @@ impl Typer<'_> {
             kind => self.expression(node, ctx, depth).map_or(Arg::Unknown, |typed| constant_argument(kind, typed, self.constant(node, ctx).is_some())),
         }
     }
+}
 
+/// The methods and names a call can mean.
+impl Typer<'_> {
     /// The type a member is read on, and whether it is a value rather than a type name.
     fn started(&self, receiver: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<(Typed, bool)> {
         Some(match self.receiver(receiver, ctx, depth)? {

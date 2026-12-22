@@ -359,12 +359,14 @@ impl Typer<'_> {
             calls::Receiver::Type(owner) => self.index.member_of(&owner, &text(member), true),
         }
     }
+}
 
+/// The types of the names used on their own.
+impl Typer<'_> {
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {
         let (decl, part, member) = self.index.variable(owner, name)?;
         self.index.member_type(&key_of(decl), part, member)
     }
-
     /// A static field or property that exactly one `using static` import has.
     fn imported_field(&self, name: &str, ctx: Ctx<'_>) -> Option<Typed> {
         let mut found = self.static_imports(ctx)?.into_iter().filter_map(|imported| self.field(imported.decl.as_deref()?, name));
@@ -468,7 +470,10 @@ impl<'a> MemberCtx<'a> {
             self.scan(c, node);
         }
     }
+}
 
+/// The variables that patterns, `out` arguments and deconstructions declare.
+impl<'a> MemberCtx<'a> {
     /// The variable of `value is Type name` and of `case Type name`.
     fn scan_pattern(&mut self, node: &'a SyntaxNode) {
         let (Some(ty), Some(designation)) = (child(node, "type_"), child(node, "simple_designation")) else { return };

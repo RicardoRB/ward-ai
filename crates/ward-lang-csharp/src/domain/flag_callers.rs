@@ -262,7 +262,10 @@ impl<'a, 't> Index<'a, 't> {
         let imported: Vec<&str> = namespaces.iter().copied().filter(|n| n.is_empty() || site.file.usings.contains(*n) || self.global_usings.contains(n)).collect();
         imported == [owner.namespace.as_str()]
     }
+}
 
+/// Whether a call reaches the type that declares the method it names.
+impl<'a> Index<'a, '_> {
     /// Whether the receiver of `call` is known to be the type of `owner`.
     fn receives(&self, site: &Site<'_, '_>, call: &LiteralArgument<'_>, owner: &Owner<'a>) -> bool {
         let Some((node, above)) = call.path.split_last() else { return false };
