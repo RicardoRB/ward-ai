@@ -1,5 +1,3 @@
-// Comments above the first line of code, such as a licence, are not counted.
-//
 let value = 1
 // file line 2
 // file line 3
