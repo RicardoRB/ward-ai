@@ -30,3 +30,22 @@ public static class Native
 
     public static extern void sync();
 }
+
+internal static partial class Imports
+{
+    [LibraryImport("libc")]
+    internal static partial int getpid();
+
+    [LibraryImportAttribute("libc")]
+    internal static partial int getppid();
+
+    [System.Runtime.InteropServices.LibraryImport("libc")]
+    internal static partial int getuid();
+
+    [SuppressGCTransition, LibraryImport("libc", EntryPoint = "getgid")]
+    internal static partial int getgid();
+
+    [global::System.Runtime.InteropServices.LibraryImportAttribute("libc")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial int geteuid();
+}

@@ -31,6 +31,9 @@ public class Keys
     private const string _password = "PASSWORD";
     public const string QueryPasswd = "passwd";
     public string HeaderPwd { get; set; } = "pwd";
+    public const string PwdPassword = "pwd";
+    private const string PasswordPwd = "password";
+    private const string _pwd_passwd = "PASSWD";
 
     public void Fill(Account account)
     {

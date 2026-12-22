@@ -19,3 +19,11 @@ public static class Native
         return 0;
     }
 }
+
+public static partial class Sources
+{
+    internal static partial void flush();
+
+    [Description("LibraryImport(x)")]
+    internal static partial void reset();
+}
