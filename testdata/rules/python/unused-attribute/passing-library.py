@@ -1,4 +1,5 @@
 import sqlite3
+from threading import Thread
 from flask import Flask
 from flask_login import LoginManager
 
@@ -28,3 +29,13 @@ class Store:
         self._login: LoginManager = make_login()
         self._login.login_view = "auth.login"
         self.cursor.arraysize = 10
+
+
+class Runner:
+    def __init__(self, thread: Thread, cursor: sqlite3.Cursor):
+        self._thread = thread
+        self._rows = cursor
+
+    def start(self):
+        self._thread.daemon = True
+        self._rows.arraysize = 10

@@ -7,7 +7,7 @@
 
 use crate::domain::syntax::ASSIGNMENT_PARTS;
 use crate::domain::flow::{Aliases, import_aliases, resolve_import};
-use crate::domain::syntax::{is_identifier, text, tokens};
+use crate::domain::syntax::{identifier, is_identifier, text, tokens};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -88,9 +88,47 @@ fn collect_held(node: &SyntaxNode, imports: &Aliases, held: &mut BTreeMap<String
     if let Some((name, resolved)) = held_binding(node, imports) {
         held.entry(name).or_insert(resolved);
     }
+    if node.kind == "funcdef" {
+        collect_stored_parameters(node, &annotated_parameters(node, imports), held);
+    }
     node.children
         .iter()
         .for_each(|child| collect_held(child, imports, held));
+}
+
+/// The parameters of `function` annotated with an imported type, with the type.
+fn annotated_parameters(function: &SyntaxNode, imports: &Aliases) -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    let mut pending: Vec<&SyntaxNode> = function.children.iter().filter(|c| c.kind == "parameters").collect();
+    while let Some(node) = pending.pop() {
+        if let [name, colon, annotation, ..] = node.children.as_slice()
+            && node.kind == "tfpdef"
+            && text(colon) == ":"
+            && let Some(resolved) = annotated_import(annotation, imports)
+        {
+            found.insert(identifier(name), resolved);
+        }
+        pending.extend(&node.children);
+    }
+    found
+}
+
+/// `self.name = parameter` holds an object of the parameter's type.
+fn collect_stored_parameters(node: &SyntaxNode, types: &BTreeMap<String, String>, held: &mut BTreeMap<String, String>) {
+    if node.kind == "expr_stmt"
+        && node.children.len() == ASSIGNMENT_PARTS
+        && text(&node.children[1]) == "="
+        && let [owner, dot, name] = tokens(&node.children[0])[..]
+        && let [value] = tokens(&node.children[2])[..]
+        && text(owner) == "self"
+        && text(dot) == "."
+        && let Some(resolved) = types.get(text(value))
+    {
+        held.entry(text(name).to_owned()).or_insert_with(|| resolved.clone());
+    }
+    node.children
+        .iter()
+        .for_each(|child| collect_stored_parameters(child, types, held));
 }
 
 /// The attribute name and the imported dotted name of `self.name = callee(...)`,
