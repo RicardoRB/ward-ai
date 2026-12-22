@@ -12,3 +12,7 @@ import email.message as message
 import email
 
 print(message, email)
+import os.path
+import logging.config
+
+print(os.path, logging.config)
