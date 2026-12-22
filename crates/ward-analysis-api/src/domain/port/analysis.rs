@@ -189,6 +189,11 @@ pub trait DependencyResolver: Send + Sync {
     /// The edges between `summaries`.
     fn resolve(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge>;
 
+    /// The edges along which a taint rule reads other files, `resolve`'s by default.
+    fn flow_edges(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
+        self.resolve(summaries)
+    }
+
     /// The files that start the program, none by default.
     fn entry_files(&self) -> BTreeSet<String> {
         BTreeSet::new()

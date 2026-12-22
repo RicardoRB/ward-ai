@@ -42,3 +42,8 @@ fn check(name: &str) {
 fn a_value_passed_to_a_method_of_a_used_namespace_is_followed() {
     check("used-namespace");
 }
+
+#[test]
+fn a_value_passed_to_a_method_of_a_type_visible_without_a_using_is_followed() {
+    check("visible-namespaces");
+}

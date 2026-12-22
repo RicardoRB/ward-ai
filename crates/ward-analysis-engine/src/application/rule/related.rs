@@ -7,7 +7,7 @@
 
 use super::frontend::FrontendSupport;
 use super::subtypes;
-use super::symbols::edges;
+use super::symbols::flow_edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -100,7 +100,7 @@ impl Related {
             return Self::default();
         }
         let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies);
-        let found = edges(units, dependencies, &summaries);
+        let found = flow_edges(units, dependencies, &summaries);
         let names: Vec<String> = units
             .iter()
             .map(|unit| unit.path().to_owned())

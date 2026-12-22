@@ -5,7 +5,7 @@
 //! TypeScript and JavaScript, whose units read the trees and types of the files around them.
 //!
 //! Each project also has a flow inside one file, so it finds something whatever crosses files. In
-//! Kotlin, C#, Rust and Swift the taint rules find no flow through the call into the other file
+//! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
 //! of these projects (nor did they before #1201), so there the summary change changes no finding.
 #![forbid(unsafe_code)]
 
@@ -165,7 +165,7 @@ fn with(files: &[(&'static str, &'static str)], extra: &[(String, String)]) -> V
 
 fn run(language: &str, glob: &str, rule: &str, files: Vec<(String, String)>, steps: Vec<Step>) {
     let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
-    let crosses = matches!(language, "python" | "java" | "typescript");
+    let crosses = matches!(language, "python" | "java" | "typescript" | "csharp");
     equivalent(language, crosses, configuration(glob, rule), &borrowed, steps);
 }
 

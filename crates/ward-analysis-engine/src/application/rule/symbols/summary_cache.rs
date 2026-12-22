@@ -100,6 +100,9 @@ fn decode(text: &str) -> Option<Entry> {
         declared: symbols(value.get("declared")?)?,
         used_names: names(value.get("used")?)?,
         assigned_names: names(value.get("assigned")?)?,
+        // Only the flows of taint rules read these, from summaries that are never cached.
+        declared_types: BTreeSet::new(),
+        global_imports: BTreeSet::new(),
     })))
 }
 
@@ -158,6 +161,8 @@ mod tests {
             declared: vec![symbol("helper", 4)],
             used_names: BTreeSet::from(["os".to_owned()]),
             assigned_names: BTreeSet::from(["x".to_owned()]),
+            declared_types: BTreeSet::new(),
+            global_imports: BTreeSet::new(),
         }
     }
 
