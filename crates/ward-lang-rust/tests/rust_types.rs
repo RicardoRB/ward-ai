@@ -282,3 +282,31 @@ fn a_function_pointer_taken_in_another_file_keeps_the_signature_of_the_function(
     assert_eq!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", calls)], wanted), ["needless-pass:by-value"], "a call elsewhere changes nothing");
     assert!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", pointer)], wanted).is_empty(), "the pointer fixes the signature");
 }
+
+fn identifiers<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "identifier" {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| identifiers(child, found));
+}
+
+/// How many identifiers of `src/lib.rs` carry the `boxed-local` note.
+fn boxed_local_count(source: &str) -> usize {
+    let (units, facts) = project(&[("src/lib.rs", source)]);
+    let unit = units.iter().find(|unit| unit.path() == "src/lib.rs").expect("file");
+    let tree = RustFrontend.parse(unit).tree;
+    let mut all = Vec::new();
+    identifiers(&tree, &mut all);
+    let spans: Vec<Span> = all.iter().map(|node| node.span).collect();
+    let known = facts.facts_of(unit, &spans, &BTreeSet::from([FactKind::Type]));
+    all.iter().flat_map(|node| known.at(&node.span).annotations.clone()).filter(|note| note == "gate:boxed-local").count()
+}
+
+#[test]
+fn a_box_parameter_read_through_is_noted_only_in_a_function_the_author_owns() {
+    assert_eq!(boxed_local_count("pub fn f(b: Box<i32>) -> i32 { *b + 1 }"), 1, "a free function");
+    assert_eq!(boxed_local_count("pub trait T { fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 0, "a default method of a trait declaration");
+    assert_eq!(boxed_local_count("pub fn outer() -> i32 { fn inner(b: Box<i32>) -> i32 { *b + 1 } inner(Box::new(1)) }"), 0, "a function nested in a function");
+    assert_eq!(boxed_local_count("pub trait T { fn f(b: Box<i32>) -> i32; } pub struct S; impl T for S { fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 0, "a method of a trait impl");
+    assert_eq!(boxed_local_count("pub struct S; impl S { pub fn f(b: Box<i32>) -> i32 { *b + 1 } }"), 1, "a method of an inherent impl");
+}
