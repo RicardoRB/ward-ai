@@ -51,3 +51,10 @@ export function ListedInputs(props: { id: string }) {
     run(props.id);
   }, [props.id]);
 }
+
+export function UnreadCallback(props: { id: string }) {
+  const clear = useCallback(() => run(), []);
+  useEffect(() => {
+    run(props.id);
+  }, [props.id, clear]);
+}

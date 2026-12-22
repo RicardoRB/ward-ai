@@ -307,7 +307,7 @@ fn leaves_a_union_or_unknown_unjudged_after_a_test_of_the_name_may_have_narrowed
 #[test]
 fn a_name_counts_as_tested_only_under_a_condition_a_ternary_a_logical_or_comparing_operator_not_or_typeof() {
     for (unit, expected) in [
-        ("function f(pid: number | undefined) { const b = pid ? 1 : 0; return pid; }", "-"),
+        ("function f(pid: number | undefined) { const b = pid ? 1 : 0; return pid; }", "number | undefined"),
         ("function f(pid: number | undefined) { const b = !pid; return pid; }", "-"),
         ("function f(pid: number | undefined) { const b = -pid; return pid; }", "number | undefined"),
         ("function f(pid: number | undefined) { return pid === 1; }", "number | undefined"),
@@ -328,4 +328,58 @@ fn a_number_written_without_a_leading_zero_is_a_number_type() {
     assert_eq!(type_of(&p, ".5e3"), ".5e3");
     assert_eq!(type_of(&p, "2 + .125"), NUMBER);
     assert_eq!(type_of(&p, ".5.toFixed(1)"), "string");
+}
+
+#[test]
+fn a_test_of_a_name_holds_only_where_it_guards() {
+    let union = "number | undefined";
+    for (body, expected) in [
+        ("if (total === done) { send(done); } use(total);", union),
+        ("if (total === done) { send(done); } else { use(total); }", union),
+        ("if (total === done) { return; } use(total);", union),
+        ("if (total !== undefined) { send(total); } use(total);", union),
+        ("if (total) { send(total); } else { send(0); } use(total);", union),
+        ("const b = total ? 1 : 0; use(total);", union),
+        ("if (total === done) { use(total); }", "-"),
+        ("if (total !== done) { send(0); } else { use(total); }", "-"),
+        ("if (total === undefined) { send(0); } else { use(total); }", "-"),
+        ("if (total === undefined) { return; } use(total);", "-"),
+        ("if (!total) { throw new Error(); } use(total);", "-"),
+        ("if (total === undefined) { fail(); } use(total);", "-"),
+        ("if (total === undefined) { switch (done) { default: return; } } use(total);", "-"),
+        ("if (total === undefined) { try { return; } catch { throw new Error(); } } use(total);", "-"),
+        ("if (total === undefined) { for (const n of [done]) { return n; } } use(total);", "-"),
+        ("if (total === undefined) { while (true) { send(done); } } use(total);", "-"),
+        ("if (total === undefined) { for (;;) { send(done); } } use(total);", "-"),
+        ("if (total === undefined) { out: for (;;) { break out; } } use(total);", "-"),
+        ("if (total === undefined) { switch (done) { case 1: send(done); } } use(total);", union),
+        ("if (total === undefined) { for (const n of [done]) { [n].forEach((m) => { return m; }); } } use(total);", union),
+        ("if (total === undefined) { total = 0; } use(total);", "-"),
+        ("if (total !== undefined) { return; } else { send(0); } use(total);", "-"),
+        ("while (total === undefined) { total = next(); } use(total);", "-"),
+        ("assert(total !== undefined); use(total);", "-"),
+        ("const known = total !== undefined; if (known) { use(total); }", "-"),
+    ] {
+        let unit = format!("declare function send(n: number | undefined): void; declare function fail(): never; function f(total: number | undefined, done: number) {{ {body} }}");
+        assert_eq!(type_of(&project(&unit), "total"), expected, "{body}");
+    }
+}
+
+#[test]
+fn a_union_of_literals_is_never_once_every_member_is_ruled_out() {
+    let shape = "type Shape = 'a' | 'b';";
+    for (body, expected) in [
+        ("switch (s) { case 'a': return 1; case 'b': return 2; default: use(s); }", "never"),
+        ("switch (s) { case 'a': case \"b\": break; default: use(s); }", "never"),
+        ("if (s === 'a') return 1; if (s === 'b') { return 2; } use(s);", "never"),
+        ("if (s === 'a' || s === 'b') return 1; use(s);", "never"),
+        ("switch (s) { case 'a': return 1; default: use(s); }", "-"),
+        ("switch (s) { case 'a': return 1; case 'b': default: use(s); }", "-"),
+        ("switch (s) { case 'a': return 1; case 'b': log(); default: use(s); }", "-"),
+        ("if (s === 'a') return 1; if (s === 'b') { log(); } use(s);", "-"),
+        ("if (s === 'a') return 1; use(s);", "-"),
+    ] {
+        let unit = format!("{shape} function f(s: Shape) {{ {body} }}");
+        assert_eq!(type_of(&project(&unit), "s"), expected, "{body}");
+    }
 }

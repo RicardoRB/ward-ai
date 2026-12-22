@@ -113,8 +113,12 @@ fn exported_declarations_are_candidates_and_nested_ones_are_not() {
     let body = "{ if (on) { go(); } }";
     assert_eq!(flagged("a.ts", &format!("export default function f(on: boolean) {body}\nf(true);")).len(), 1);
     assert!(flagged("a.ts", &format!("export function outer() {{ function f(on: boolean) {body} f(true); }}")).is_empty());
-    assert!(flagged("a.ts", &format!("function f(on: boolean) {body}\nexport {{ f }};\nf(true);")).is_empty());
-    assert!(flagged("a.ts", &format!("export const f = (on: boolean) => {body};\nf(true);")).is_empty());
+    for exported in [
+        format!("function f(on: boolean) {body}\nexport {{ f }};\nf(true);"),
+        format!("export const f = (on: boolean) => {body};\nf(true);"),
+    ] {
+        assert_eq!(flagged("a.ts", &exported).len(), 1, "{exported}");
+    }
 }
 
 #[test]

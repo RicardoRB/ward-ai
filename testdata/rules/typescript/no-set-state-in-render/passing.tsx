@@ -54,3 +54,20 @@ export function Outside() {
   props.setCount(1);
   return <p />;
 }
+
+function Helper() {
+  const [, setItems] = useState([]);
+  setItems([]);
+  return 1;
+}
+
+function SilentHelper(list) {
+  list.setItems([]);
+  return null;
+}
+
+function plain() {
+  const [, setItems] = useState([]);
+  setItems([]);
+  return null;
+}

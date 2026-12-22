@@ -85,6 +85,21 @@ fn function_candidate(function: &SyntaxNode) -> Option<Candidate<'_>> {
     Some(Candidate { name, method: false, parameters: parameter_nodes(signature), body })
 }
 
+/// `const name = (...) => ...` or `const name = function (...) {...}`, without a written type: an
+/// annotation dictates the signature.
+fn variable_candidate(declaration: &SyntaxNode) -> Option<Candidate<'_>> {
+    if child(declaration, "typeAnnotation").is_some() {
+        return None;
+    }
+    let value = child(declaration, EXPRESSION).and_then(|value| child(value, "anonymousFunction"))?;
+    // a function expression without a name may keep its parts in the `anonymousFunction` itself
+    let function = value.children.iter().find(|part| matches!(part.kind.as_str(), "functionDeclaration" | "arrowFunctionDeclaration")).unwrap_or(value);
+    let signature = child(function, "callSignature").or_else(|| child(function, "arrowFunctionParameters")).unwrap_or(function);
+    let body = child(function, "functionBody").or_else(|| child(function, "arrowFunctionBody"))?;
+    let name = child(declaration, "identifierOrKeyWord").map(words)?.concat();
+    Some(Candidate { name, method: false, parameters: parameter_nodes(signature), body })
+}
+
 fn method_candidate(member: &SyntaxNode) -> Option<Candidate<'_>> {
     let body = child(member, "functionBody")?;
     let signature = child(member, "callSignature")?;
@@ -94,26 +109,48 @@ fn method_candidate(member: &SyntaxNode) -> Option<Candidate<'_>> {
     (!private).then(|| Candidate { name: words(name).concat(), method: true, parameters: parameter_nodes(signature), body })
 }
 
-/// Whether a declaration with these ancestors is exported: its statement is the one of an
-/// `export` element, or it is the declaration of an export statement.
+/// Whether a declaration with these ancestors is exported where it is written: its statement is
+/// the one of an `export` element, or it is the declaration of an export statement.
 fn is_exported(ancestors: &[&SyntaxNode]) -> bool {
-    let [.., owner, wrapper] = ancestors else { return false };
-    match wrapper.kind.as_str() {
+    let Some(at) = ancestors.iter().rposition(|node| matches!(node.kind.as_str(), "statement" | "declaration")) else { return false };
+    let Some(owner) = at.checked_sub(1).map(|owner| ancestors[owner]) else { return false };
+    match ancestors[at].kind.as_str() {
         "statement" => owner.kind == "sourceElement" && child(owner, "'export'").is_some(),
-        "declaration" => owner.kind == "exportStatement",
-        _ => false,
+        _ => owner.kind == "exportStatement",
     }
 }
 
-/// The exported functions of the file and the methods of every class that are not private.
-fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
+/// The names the file exports apart from their declaration: `export { a, b as c }` (not from
+/// another module) and `export default a`.
+fn exported_names(root: &SyntaxNode) -> Vec<String> {
     let mut found = Vec::new();
-    for visit in visits(root, &|kind| matches!(kind, "functionDeclaration" | "classElement")) {
+    for visit in visits(root, &|kind| kind == "exportStatement") {
+        if let Some(block) = child(visit.node, "exportFromBlock").filter(|block| child(block, "importFrom").is_none()) {
+            let aliases = child(block, "exportModuleItems").into_iter().flat_map(|items| children_of(items, "exportAliasName"));
+            found.extend(aliases.filter_map(|alias| child(alias, "moduleExportName").map(|name| words(name).concat())));
+        } else if child(visit.node, "'default'").is_some() {
+            found.extend(child(visit.node, EXPRESSION).map(|value| words(value).concat()));
+        }
+    }
+    found
+}
+
+/// The exported functions of the file, declared or held in a variable, and the methods of every
+/// class that are not private.
+fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
+    let named = exported_names(root);
+    let mut found = Vec::new();
+    for visit in visits(root, &|kind| matches!(kind, "functionDeclaration" | "variableDeclaration" | "classElement")) {
         if visit.node.kind == "classElement" {
             found.extend(child(visit.node, "propertyMemberDeclaration").and_then(method_candidate));
-        } else if is_exported(&visit.ancestors) {
-            found.extend(function_candidate(visit.node));
+            continue;
         }
+        let top_level = !visit.ancestors.iter().any(|node| node.kind == "functionBody");
+        let candidate = match visit.node.kind.as_str() {
+            "variableDeclaration" => variable_candidate(visit.node),
+            _ => function_candidate(visit.node),
+        };
+        found.extend(candidate.filter(|candidate| is_exported(&visit.ancestors) || (top_level && named.contains(&candidate.name))));
     }
     found
 }

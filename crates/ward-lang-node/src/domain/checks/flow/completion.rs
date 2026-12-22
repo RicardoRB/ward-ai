@@ -10,6 +10,9 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const IF_WITHOUT_ELSE_PARTS: usize = 5;
 const THEN_AT: usize = 4;
 const ELSE_AT: usize = 6;
+/// Where the condition of `while (condition) body` and `do body while (condition)` sits.
+const WHILE_CONDITION_AT: usize = 2;
+const DO_CONDITION_AT: usize = 4;
 
 const STATEMENT: &str = "statement";
 const BREAK: &str = "breakStatement";
@@ -93,17 +96,35 @@ fn labelled_completes(labelled: &SyntaxNode) -> bool {
     let inner = parts(labelled);
     inner
         .last()
-        .is_none_or(|statement| statement_completes(statement) || breaks_out(statement, true))
+        .is_none_or(|statement| {
+            statement_completes(statement)
+                || inner.first().is_some_and(|label| breaks_out(statement, Some(&text(label))))
+        })
 }
 
-/// A loop completes unless it is `while (true)` that nothing breaks out of.
+/// A loop completes unless its condition is always true and no `break` of its own leaves it; a
+/// labelled `break` is read by the labelled statement.
 fn loop_completes(iteration: &SyntaxNode) -> bool {
     let inner = parts(iteration);
-    let forever = inner.first().is_some_and(|first| text(first) == "while")
-        && inner
-            .get(2)
-            .is_some_and(|condition| text(condition) == "true");
-    !forever || inner.last().is_some_and(|body| breaks_out(body, false))
+    let is_true = |at: usize| inner.get(at).is_some_and(|condition| text(condition) == "true");
+    let body_at = match inner.first().map(|first| text(first)).as_deref() {
+        Some("do") if is_true(DO_CONDITION_AT) => Some(1),
+        Some("while") if is_true(WHILE_CONDITION_AT) => inner.len().checked_sub(1),
+        Some("for") if tests_nothing(&inner) => inner.len().checked_sub(1),
+        _ => None,
+    };
+    body_at
+        .and_then(|at| inner.get(at))
+        .is_none_or(|body| breaks_out(body, None))
+}
+
+/// Whether the header of a `for` has no test, or the test `true`.
+fn tests_nothing(inner: &[&SyntaxNode]) -> bool {
+    let mut semicolons = (0..inner.len()).filter(|&at| text(inner[at]) == ";");
+    let (Some(first), Some(second)) = (semicolons.next(), semicolons.next()) else {
+        return false;
+    };
+    inner[first + 1..second].iter().all(|test| text(test) == "true")
 }
 
 /// A `switch` completes without a `default`, when its last clause completes, or when a `break`
@@ -117,7 +138,7 @@ fn switch_completes(inner: &[&SyntaxNode]) -> bool {
     let last_completes = clauses
         .last()
         .is_none_or(|clause| sequence_completes(&statements(clause)));
-    !has_default || last_completes || breaks_out(block, false)
+    !has_default || last_completes || breaks_out(block, None)
 }
 
 fn clauses_of(case_block: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -132,13 +153,21 @@ fn clauses_of(case_block: &SyntaxNode) -> Vec<&SyntaxNode> {
     found
 }
 
-/// Whether a `break` below `node` leaves it: any `break` when `labelled`, else one that is not
-/// inside a nested loop or `switch`. Nested functions are skipped.
-fn breaks_out(node: &SyntaxNode, labelled: bool) -> bool {
+/// Whether a `break` below `node` leaves it: `break label` for the label asked for, else an
+/// unlabelled one that is not inside a nested loop or `switch`. Nested functions are skipped.
+fn breaks_out(node: &SyntaxNode, label: Option<&str>) -> bool {
     node.children.iter().any(|child| {
-        child.kind == BREAK
+        (child.kind == BREAK && break_label(child).as_deref() == label)
             || (!NESTED_BODIES.contains(&child.kind.as_str())
-                && (labelled || ![LOOP, SWITCH].contains(&child.kind.as_str()))
-                && breaks_out(child, labelled))
+                && (label.is_some() || ![LOOP, SWITCH].contains(&child.kind.as_str()))
+                && breaks_out(child, label))
     })
+}
+
+/// The label a `break` names.
+fn break_label(statement: &SyntaxNode) -> Option<String> {
+    parts(statement)
+        .iter()
+        .map(|part| text(part))
+        .find(|part| !matches!(part.as_str(), "break" | ";" | ""))
 }

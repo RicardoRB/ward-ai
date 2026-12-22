@@ -10,7 +10,7 @@
 //! of `useRef`, `useEffectEvent` and the setters of `useState`, `useReducer` and `useTransition`,
 //! and `const` bindings of a literal never need listing; neither does a `useCallback` whose own
 //! dependency array lists only such values. A listed value built from values the callback reads (a
-//! memo key) is not reported as unnecessary.
+//! memo key) is not reported as unnecessary, nor is a stable `useCallback` that the hook reads.
 //!
 //! shortcut: a dependency counts as covering a value when its first name is that value (`props.a`
 //! covers `props`), and no missing value is reported when the array holds an entry that is not a
@@ -119,9 +119,12 @@ impl ExhaustiveDependenciesCheck {
                 .find(|r| first_leaf(expression).is_some_and(|leaf| leaf.span == r.span))
                 .and_then(|r| r.resolved.as_ref())
                 .filter(|binding| !matches!(scopes.scopes()[binding.scope].kind, ScopeKind::Module | ScopeKind::Builtin))
-                .map(|binding| facts.stable.contains(&binding.declaration.start_offset()));
+                .map(|binding| binding.declaration.start_offset());
+            // React's own lint asks for a callback to be listed, so naming one the hook reads is fine.
+            let listed_callback = read.contains(name.as_str()) && stable.is_some_and(|offset| facts.callbacks.contains(&offset));
+            let stable = stable.map(|offset| facts.stable.contains(&offset));
             let unread = stable == Some(false) && !read.contains(name.as_str()) && !derived_from_reads(expression, scopes, facts, &read);
-            if (stable == Some(true) || unread)
+            if (stable == Some(true) && !listed_callback || unread)
                 && let Some(leaf) = first_leaf(expression)
             {
                 found.push(RuleMatch::at(leaf.span, fill(&self.unnecessary, name)));

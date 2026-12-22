@@ -1491,6 +1491,7 @@ ward:typescript/sort-keys | test/redirects.ts:4843 | tp | the key stands before 
 ward:typescript/sort-keys | test/retry.ts:2351 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/retry.ts:791 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/stream.ts:1665 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/strict-boolean-expressions | source/core/index.ts:307 | tp | total is an optional number, so the condition treats zero like a missing value
 ward:typescript/swallowed-exception | source/core/options.ts:1003 | tp | the catch drops the error and returns a fallback value that a normal result can also be
 ward:typescript/swallowed-exception | source/core/options.ts:3861 | tp | the catch drops the error and returns a fallback value that a normal result can also be
 ward:typescript/swallowed-exception | source/core/options.ts:987 | un | a predicate whose false is the failure of the URL parse

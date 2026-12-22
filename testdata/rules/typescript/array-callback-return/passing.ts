@@ -52,3 +52,16 @@ xs.map((x) => { do { return 1; } while (x); });
 xs.map((x) => { for (;;) { return 1; } });
 xs.map((x) => { l: for (;;) { return 1; } });
 xs.map((x) => { g(() => { try { a(); } catch (e) { b(); } }); do { return 1; } while (x); });
+
+xs.map((x) => { while (true) { if (read() > x) { return x; } } });
+xs.map((x) => { do { if (read() > x) { return x; } } while (true); });
+xs.map((x) => { for (;true;) { if (read() > x) { return x; } } });
+xs.map((x) => { while (true) { for (const y of x) { if (y) { break; } return y; } } });
+xs.map((x) => { while (true) { switch (read()) { case x: break; default: return x; } } });
+xs.map((x) => { try { while (true) { if (read() > x) { return x; } } } finally { done(); } });
+xs.map((x) => { try { do { if (read() > x) { return x; } } while (true); } finally { done(); } });
+xs.map((x) => { try { for (;;) { if (read() > x) { return x; } } } finally { done(); } });
+xs.map((x) => { try { out: while (true) { for (;;) { if (x) { break; } return x; } } } finally { done(); } });
+xs.map((x) => { try { a(); } catch (e) { b(); } for (;;) { return 1; } });
+xs.map((x) => { try { a(); } catch (e) { b(); } do { return 1; } while (true); });
+xs.map((x) => { l: while (true) { for (;;) { break; } } });

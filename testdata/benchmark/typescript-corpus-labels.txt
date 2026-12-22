@@ -84,6 +84,7 @@ ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/to-
 ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/util.ts:983 | tp | 4 logical operators in one condition in a library source, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:23 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:35 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
+ward:typescript/boolean-flag-parameter | hono/src/utils/html.ts:153 | tp | the parameter only chooses which of two results the exported function returns
 ward:typescript/boolean-flag-parameters | hono/src/jsx/dom/intrinsic-element/components.ts:59 | tp | documentMetadataTag takes two boolean parameters (supportSort, supportBlocking), so a call passes a row of true and false
 ward:typescript/capitalized-comments | hono/src/jsx/hooks/index.ts:280 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
 ward:typescript/capitalized-comments | zod/packages/docs/components/inkeep-bubble.tsx:17 | tp | the comment starts with a lower-case word in a docs site code, which the rule asks to capitalize
@@ -3034,6 +3035,8 @@ ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/ka.ts:7
 ward:typescript/require-unicode-regexp | zod/scripts/triage-signal.ts:84 | tp | keyword regex has only the i flag
 ward:typescript/require-unicode-regexp | zod/scripts/update-iso-4217.ts:11 | tp | source-matching regex has only the m flag
 ward:typescript/restrict-template-expressions | hono/src/utils/jwt/types.ts:111 | tp | aud is string | string[] and is interpolated straight into the template, so an array is stringified implicitly
+ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:1099 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
+ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:904 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
 ward:typescript/return-count | hono/src/helper/handler/define-handler.ts:258 | tp | toResponse has three return statements (reported at the body start), over the limit of 2
 ward:typescript/return-count | hono/src/jsx/components.ts:132 | tp | catchCallback has three returns, over the limit of 2
 ward:typescript/return-count | hono/src/jsx/jsx-runtime.ts:26 | tp | the attribute helper has four returns, over the limit of 2

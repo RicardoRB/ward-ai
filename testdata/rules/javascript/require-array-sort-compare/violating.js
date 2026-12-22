@@ -5,3 +5,13 @@ const mixed = Array.from(values).sort();
 const wrapped = new Array(count).sort();
 const other = Buffer.from(values).sort();
 const named = new Float32List(4).sort();
+function plain(values) {
+  const list = [...values];
+  list.sort();
+}
+class Scores {
+  held = [];
+  order() {
+    this.held.sort();
+  }
+}

@@ -166,7 +166,7 @@ impl Lowering {
         self.flow
             .edge(self.flow.current(), header, FlowEdgeKind::Normal);
         self.flow.move_to(header);
-        self.condition(condition, body_block, after);
+        self.loop_condition(condition, body_block, after);
         self.loop_body(label, body, body_block, after, header)
     }
 
@@ -185,7 +185,7 @@ impl Lowering {
         self.flow
             .edge(self.flow.current(), check, FlowEdgeKind::Normal);
         self.flow.move_to(check);
-        self.condition(condition, body_block, after);
+        self.loop_condition(condition, body_block, after);
         self.flow.move_to(after);
         Ok(())
     }
@@ -252,7 +252,7 @@ impl Lowering {
             None => self
                 .flow
                 .edge(header_block, body_block, FlowEdgeKind::Normal),
-            Some(condition) => self.condition(condition, body_block, after),
+            Some(condition) => self.loop_condition(condition, body_block, after),
         }
         let blocks = LoopBlocks {
             body: body_block,
@@ -266,6 +266,16 @@ impl Lowering {
             blocks,
             (header_block, clauses[2].last().copied()),
         )
+    }
+
+    /// The test of a loop. A loop on `true` is left only by a jump, so it has no edge past itself,
+    /// like a `for` without a test.
+    fn loop_condition(&mut self, condition: &SyntaxNode, body: usize, after: usize) {
+        if text(condition) == "true" {
+            self.flow.edge(self.flow.current(), body, FlowEdgeKind::Normal);
+        } else {
+            self.condition(condition, body, after);
+        }
     }
 
     fn loop_body(

@@ -112,3 +112,14 @@ export function NestedCalls() {
     live();
   }, [live]);
 }
+
+export function ListedCallback({ id }: { id: string }) {
+  const [, setRows] = useState<string[]>([]);
+  const clear = useCallback(() => setRows([]), []);
+  const reset = useCallback(() => clear(), [clear]);
+  useEffect(() => {
+    clear();
+    reset();
+    run(id);
+  }, [clear, reset, id]);
+}

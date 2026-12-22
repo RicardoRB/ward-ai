@@ -2,6 +2,7 @@
 
 use super::message_only;
 use crate::domain::checks::scoped::support::{Scoped, ViewedCheck};
+use crate::domain::checks::symbols::array_sort::ArraySortCompareCheck;
 use crate::domain::checks::symbols::atomic::AtomicUpdateCheck;
 use crate::domain::checks::symbols::effects::{AsyncEffectCheck, EffectCleanupCheck};
 use crate::domain::checks::symbols::hooks::ExhaustiveDependenciesCheck;
@@ -21,6 +22,7 @@ fn scoped_message<C: ViewedCheck + 'static>(build: fn(String) -> C) -> CheckFact
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        ("node-array-sort-compare".to_owned(), scoped_message(ArraySortCompareCheck)),
         ("node-unnecessary-qualifier".to_owned(), message_only(UnnecessaryQualifierCheck::new)),
         (
             "node-atomic-updates".to_owned(),
