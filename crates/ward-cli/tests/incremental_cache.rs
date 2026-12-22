@@ -765,3 +765,18 @@ fn typescript_warm_and_cold_runs_agree_after_every_edit() {
         ),
     );
 }
+
+const CSHARP_SEARCH: &str = "using Microsoft.AspNetCore.Mvc;\nusing Microsoft.Data.SqlClient;\nusing Shop.Data;\n\nnamespace Shop.Web;\n\npublic class SearchController : ControllerBase\n{\n    public void Search(SqlConnection db)\n    {\n        ProductStore store = new ProductStore();\n        store.Find(Request.Query[\"term\"], db);\n    }\n}\n";
+const CSHARP_STORE: &str = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class ProductStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n        var command = new SqlCommand(\"SELECT * FROM p WHERE n = '\" + text + \"'\", db);\n        command.ExecuteReader();\n    }\n}\n";
+
+/// #1336: an edit of only the method another file calls, and a sanitizer added there, are read by
+/// the warm run of the caller.
+#[test]
+fn csharp_method_called_from_another_file_is_part_of_the_cache_key() {
+    let sanitized = CSHARP_STORE.replace("' + text", "' + int.Parse(text)").replace("'\" + text", "'\" + int.Parse(text)");
+    assert_ne!(sanitized, CSHARP_STORE);
+    let body = CSHARP_STORE.replace("command.ExecuteReader();", "command.ExecuteReader();\n        var unused = 3;");
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", CSHARP_SEARCH), ("Store.cs", CSHARP_STORE)];
+    let edits = [("body", body.as_str(), false), ("sanitized", sanitized.as_str(), true), ("restored", CSHARP_STORE, false)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Store.cs", &edits);
+}

@@ -1,11 +1,12 @@
-# Injection rules for C#: untrusted input from an ASP.NET Core request reaches a sensitive call within one body, or
-# through the functions of one file. Each follows the taint specifications taint/csharp/ward-<weakness>.toml and
-# taint/csharp/sources.toml, written from the ASP.NET Core, ADO.NET and System.IO documentation named in the catalog rows.
+# Injection rules for C#: untrusted input from an ASP.NET Core request reaches a sensitive call within one body,
+# through the functions of one file, or through those of the files it names types of. Each follows the taint
+# specifications taint/csharp/ward-<weakness>.toml and taint/csharp/sources.toml, written from the ASP.NET Core,
+# ADO.NET and System.IO documentation named in the catalog rows.
 
 [[rules]]
 id = "ward:csharp/command-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -20,7 +21,7 @@ message = "untrusted data from {source} reaches {sink}, which decides the progra
 [[rules]]
 id = "ward:csharp/path-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -35,7 +36,7 @@ message = "untrusted data from {source} is part of the file path that {sink} ope
 [[rules]]
 id = "ward:csharp/sql-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -50,7 +51,7 @@ message = "untrusted data from {source} is part of the SQL text that {sink} runs
 [[rules]]
 id = "ward:csharp/server-side-request-forgery"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -65,7 +66,7 @@ message = "untrusted data from {source} decides the address that {sink} calls; c
 [[rules]]
 id = "ward:csharp/ldap-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -80,7 +81,7 @@ message = "untrusted data from {source} is part of the directory query that {sin
 [[rules]]
 id = "ward:csharp/xpath-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -95,7 +96,7 @@ message = "untrusted data from {source} is part of the XPath expression that {si
 [[rules]]
 id = "ward:csharp/header-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -110,7 +111,7 @@ message = "untrusted data from {source} is written into a response header by {si
 [[rules]]
 id = "ward:csharp/log-forging"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -125,7 +126,7 @@ message = "untrusted data from {source} is written to the log by {sink}; strip l
 [[rules]]
 id = "ward:csharp/untrusted-redirect"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -140,7 +141,7 @@ message = "untrusted data from {source} decides where {sink} sends the browser; 
 [[rules]]
 id = "ward:csharp/nosql-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -155,7 +156,7 @@ message = "untrusted data from {source} is part of the JSON that {sink} parses a
 [[rules]]
 id = "ward:csharp/regex-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -170,7 +171,7 @@ message = "untrusted data from {source} is part of the pattern that {sink} compi
 [[rules]]
 id = "ward:csharp/code-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -185,7 +186,7 @@ message = "untrusted data from {source} is compiled or run as code by {sink}; ne
 [[rules]]
 id = "ward:csharp/template-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -200,7 +201,7 @@ message = "untrusted data from {source} becomes the text of a template in {sink}
 [[rules]]
 id = "ward:csharp/environment-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -215,7 +216,7 @@ message = "untrusted data from {source} is written to the environment by {sink};
 [[rules]]
 id = "ward:csharp/expression-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -230,7 +231,7 @@ message = "untrusted data from {source} is evaluated as an expression by {sink};
 [[rules]]
 id = "ward:csharp/unsafe-reflection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -245,7 +246,7 @@ message = "untrusted data from {source} names the type or assembly that {sink} l
 [[rules]]
 id = "ward:csharp/session-attribute-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -260,7 +261,7 @@ message = "untrusted data from {source} is stored in the session by {sink}; vali
 [[rules]]
 id = "ward:csharp/unsafe-framework-trust"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -275,7 +276,7 @@ message = "untrusted data from {source} is marked as safe markup by {sink} and w
 [[rules]]
 id = "ward:csharp/html-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -290,7 +291,7 @@ message = "untrusted data from {source} is written by {sink} as raw HTML, so it 
 [[rules]]
 id = "ward:csharp/xml-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -305,7 +306,7 @@ message = "untrusted data from {source} is written by {sink} as raw XML, so it c
 [[rules]]
 id = "ward:csharp/xaml-injection"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -320,7 +321,7 @@ message = "untrusted data from {source} reaches {sink}, which creates the object
 [[rules]]
 id = "ward:csharp/dataset-read-xml-untrusted-input"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -335,7 +336,7 @@ message = "untrusted data from {source} is read by {sink} as a DataSet or DataTa
 [[rules]]
 id = "ward:csharp/information-disclosure-flow"
 language = "csharp"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
