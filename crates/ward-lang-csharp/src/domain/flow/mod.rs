@@ -9,7 +9,7 @@ mod sites;
 mod types;
 
 pub use sites::CSharpFlowSites;
-pub use types::{local_types, simple};
+pub use types::{local_types, member_types, simple};
 
 use crate::domain::scopes::CSharpScopes;
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
@@ -56,7 +56,7 @@ impl ControlFlowLowering for CSharpControlFlow {
             write_ends: ends,
         };
         let mut graphs = Vec::new();
-        visit(tree, "", &flow, &mut graphs);
+        visit(tree, &Enclosing::default(), &flow, &mut graphs);
         ControlFlowResult {
             graphs,
             failures: Vec::new(),
@@ -64,26 +64,38 @@ impl ControlFlowLowering for CSharpControlFlow {
     }
 }
 
-fn visit(node: &SyntaxNode, owner: &str, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
-    let scope = if TYPES.contains(&node.kind.as_str()) {
-        let name = name_text(node);
-        if owner.is_empty() { name } else { format!("{owner}.{name}") }
-    } else {
-        owner.to_owned()
-    };
+/// The type around a node: its name chain and the types its members write.
+#[derive(Default)]
+struct Enclosing {
+    scope: String,
+    members: HashMap<String, String>,
+}
+
+impl Enclosing {
+    fn inside(&self, declaration: &SyntaxNode) -> Self {
+        let name = name_text(declaration);
+        let scope = if self.scope.is_empty() { name } else { format!("{}.{name}", self.scope) };
+        Self { scope, members: member_types(declaration) }
+    }
+}
+
+fn visit(node: &SyntaxNode, owner: &Enclosing, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
+    let inner = TYPES.contains(&node.kind.as_str()).then(|| owner.inside(node));
+    let owner = inner.as_ref().unwrap_or(owner);
     if BODIES.contains(&node.kind.as_str())
         && let Some(block) = body(node)
-        && let Some(graph) = lower_body(&graph_name(&scope, node), node, block, flow)
+        && let Some(graph) = lower_body(&graph_name(&owner.scope, node), owner, node, block, flow)
     {
         graphs.push(graph);
     }
     for c in &node.children {
-        visit(c, &scope, flow, graphs);
+        visit(c, owner, flow, graphs);
     }
 }
 
 fn lower_body(
     name: &str,
+    enclosing: &Enclosing,
     owner: &SyntaxNode,
     block: &SyntaxNode,
     flow: &Flow,
@@ -92,7 +104,7 @@ fn lower_body(
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = CSharpFlowSites::new(local_types(parameters, block));
+    let sites = CSharpFlowSites::new(local_types(parameters, block, &enclosing.members));
     let entry = parameters
         .map(|list| ScopedAccesses::parameters(&flow.scopes, &list.span))
         .unwrap_or_default();

@@ -1,6 +1,7 @@
 //! The scopes and control-flow graphs of the C# syntax fixtures equal the dumps of the Java
 //! `CSharpScopeAnalysis` and `CSharpControlFlow` (`ScopeDump`, then `== <body>` and
 //! `ControlFlowDump` for each graph).
+//! A receiver that is a member of the enclosing type also has the type the member writes.
 
 use std::fs;
 use std::path::Path;

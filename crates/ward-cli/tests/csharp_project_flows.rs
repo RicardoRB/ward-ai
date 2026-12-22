@@ -47,3 +47,8 @@ fn a_value_passed_to_a_method_of_a_used_namespace_is_followed() {
 fn a_value_passed_to_a_method_of_a_type_visible_without_a_using_is_followed() {
     check("visible-namespaces");
 }
+
+#[test]
+fn a_call_through_a_field_a_property_or_a_primary_constructor_parameter_is_followed() {
+    check("member-receivers");
+}
