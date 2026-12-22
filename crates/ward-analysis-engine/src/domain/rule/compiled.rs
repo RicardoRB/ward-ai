@@ -60,6 +60,20 @@ pub trait CompiledRule: Send + Sync {
         self.matches(root, unit)
     }
 
+    /// The matches given both the type facts and the scopes and graphs of the unit.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        _views: &UnitViews,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        self.matches_typed(root, unit, types)
+    }
+
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
     fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
@@ -119,9 +133,19 @@ mod tests {
             &self.0
         }
 
-        fn matches(&self, _: &SyntaxNode, _: &SourceUnit) -> Result<Vec<RuleMatch>, AnalysisFailed> {
-            Ok(Vec::new())
+        fn matches(&self, root: &SyntaxNode, _: &SourceUnit) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+            Ok(vec![RuleMatch::at(root.span, "once".to_owned())])
         }
+    }
+
+    #[test]
+    fn a_rule_that_reads_no_views_gives_its_typed_matches() {
+        let definition = RuleDefinition::new("ward:java/x", [Java], RuleCapability::Types, AnalysisSeverity::Warning, "").expect("rule");
+        let unit = SourceUnit::new("A.java", Java, "class A {}").expect("unit");
+        let root = SyntaxNode::leaf("x", ward_analysis_api::domain::ir::Span::new(1, 1, 1, 2, 0, 1).expect("span"));
+        let views = UnitViews { scopes: None, flow: None };
+        let found = Plain(definition).matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views).expect("matches");
+        assert_eq!(found.len(), 1);
     }
 
     #[test]

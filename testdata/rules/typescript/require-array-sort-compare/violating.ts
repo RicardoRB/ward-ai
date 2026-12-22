@@ -19,3 +19,5 @@ class Scores {
 function shadow(data: Uint8Array) {
   return (data: number[]) => data.sort();
 }
+values.slice(1).sort();
+Array.from(values).filter(Boolean).toSorted();

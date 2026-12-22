@@ -15,3 +15,5 @@ class Scores {
     this.held.sort();
   }
 }
+values.slice(1).sort();
+Array.from(values).filter(Boolean).toSorted();

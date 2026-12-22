@@ -6,6 +6,7 @@ use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{child, parts, text};
+use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{Binding, ReferenceAccess};
 
@@ -171,14 +172,14 @@ fn jumps(node: &SyntaxNode) -> bool {
 /// without a test.
 fn endless(statement: &SyntaxNode) -> bool {
     let inner = parts(statement);
-    let is_true = |at: usize| inner.get(at).is_some_and(|test| text(test) == "true");
+    let is_true = |at: usize| inner.get(at).is_some_and(|test| always_holds(test));
     match inner.first().map(|first| text(first)).as_deref() {
         Some("while") => is_true(CONDITION_AT),
         Some("do") => is_true(DO_CONDITION_AT),
         Some("for") => {
             let mut semicolons = (0..inner.len()).filter(|&at| text(inner[at]) == ";");
             let (first, second) = (semicolons.next(), semicolons.next());
-            first.zip(second).is_some_and(|(first, second)| inner[first + 1..second].iter().all(|test| text(test) == "true"))
+            first.zip(second).is_some_and(|(first, second)| inner[first + 1..second].iter().all(|test| always_holds(test)))
         }
         _ => false,
     }

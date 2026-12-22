@@ -3,7 +3,7 @@
 //! cannot say whether the code after it is reached; the completion of each part can.
 
 use super::support::NESTED_BODIES;
-use crate::domain::syntax::{all_of, first_of, parts, text};
+use crate::domain::syntax::{all_of, always_holds, first_of, parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The children of an `if` statement without `else`, and where its two branches sit.
@@ -102,11 +102,11 @@ fn labelled_completes(labelled: &SyntaxNode) -> bool {
         })
 }
 
-/// A loop completes unless its condition is always true and no `break` of its own leaves it; a
+/// A loop completes unless its condition always holds and no `break` of its own leaves it; a
 /// labelled `break` is read by the labelled statement.
 fn loop_completes(iteration: &SyntaxNode) -> bool {
     let inner = parts(iteration);
-    let is_true = |at: usize| inner.get(at).is_some_and(|condition| text(condition) == "true");
+    let is_true = |at: usize| inner.get(at).is_some_and(|condition| always_holds(condition));
     let body_at = match inner.first().map(|first| text(first)).as_deref() {
         Some("do") if is_true(DO_CONDITION_AT) => Some(1),
         Some("while") if is_true(WHILE_CONDITION_AT) => inner.len().checked_sub(1),
@@ -118,13 +118,13 @@ fn loop_completes(iteration: &SyntaxNode) -> bool {
         .is_none_or(|body| breaks_out(body, None))
 }
 
-/// Whether the header of a `for` has no test, or the test `true`.
+/// Whether the header of a `for` has no test, or a test that always holds.
 fn tests_nothing(inner: &[&SyntaxNode]) -> bool {
     let mut semicolons = (0..inner.len()).filter(|&at| text(inner[at]) == ";");
     let (Some(first), Some(second)) = (semicolons.next(), semicolons.next()) else {
         return false;
     };
-    inner[first + 1..second].iter().all(|test| text(test) == "true")
+    inner[first + 1..second].iter().all(|test| always_holds(test))
 }
 
 /// A `switch` completes without a `default`, when its last clause completes, or when a `break`

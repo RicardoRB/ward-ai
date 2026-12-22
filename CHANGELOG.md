@@ -22,6 +22,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
   Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
   `cargo clippy` keeps running, as a plain command check.
+- TypeScript and JavaScript type-aware rules know a typed array that comes from a call or a type
+  alias, so `require-array-sort-compare` stays quiet on its `sort()`, and `while (1)` is an endless
+  loop as `while (true)` is (#1341).
 
 ## [0.13.1] - 2026-12-16
 

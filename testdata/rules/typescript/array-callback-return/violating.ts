@@ -37,3 +37,4 @@ xs.map((x) => { do { if (x) { break; } return x; } while (true); });
 xs.map((x) => { out: while (true) { for (;;) { break out; } } });
 xs.map((x) => { try { out: while (true) { for (;;) { break out; } } } finally { done(); } });
 xs.map((x) => { try { do { if (x) { break; } return x; } while (true); } finally { done(); } });
+xs.map((x) => { while (1) { if (x) { break; } } });

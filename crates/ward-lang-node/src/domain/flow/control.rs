@@ -3,7 +3,7 @@
 
 use super::lowering::{Failure, Lowered, Lowering};
 use super::syntax::may_throw;
-use crate::domain::syntax::{all_of, first_of, parts, text};
+use crate::domain::syntax::{all_of, always_holds, first_of, parts, text};
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowEdgeKind, SyntaxNode};
 use ward_analysis_engine::domain::flow::branches::{BranchLowering, LoopBlocks, LoopLowering, loop_body, stepped_loop};
 
@@ -268,10 +268,10 @@ impl Lowering {
         )
     }
 
-    /// The test of a loop. A loop on `true` is left only by a jump, so it has no edge past itself,
+    /// The test of a loop. A loop on `true` or `1` is left only by a jump, so it has no edge past itself,
     /// like a `for` without a test.
     fn loop_condition(&mut self, condition: &SyntaxNode, body: usize, after: usize) {
-        if text(condition) == "true" {
+        if always_holds(condition) {
             self.flow.edge(self.flow.current(), body, FlowEdgeKind::Normal);
         } else {
             self.condition(condition, body, after);

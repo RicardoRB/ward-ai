@@ -31,3 +31,12 @@ class Frames {
 }
 
 const lambda = (channel: Uint8ClampedArray, more?: Int16Array) => [channel.sort(), more.sort()];
+
+function derived(bytes: Float64Array, raw: ArrayBuffer, view: unknown) {
+  const held = new Uint8Array(raw);
+  held.slice(1).sort();
+  bytes.map(Math.abs).toSorted();
+  bytes.filter(Boolean).slice().sort();
+  new Int16Array(raw).toReversed().sort();
+  return (view as Holder).data.subarray(1).sort();
+}

@@ -107,7 +107,7 @@ fn matches_of(
         (*facts.facts_of(unit, &spans, &need.facts)).clone().with_project(facts.project_properties(unit))
     });
     // A place whose type is unknown gives no finding: partial type facts stay silent.
-    rule.matches_typed(root, unit, &known)
+    rule.matches_typed_viewed(root, unit, &known, views)
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.

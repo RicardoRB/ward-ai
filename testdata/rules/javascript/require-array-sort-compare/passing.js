@@ -24,3 +24,10 @@ class Frames {
     this.counts.sort();
   }
 }
+
+function derived(raw, view) {
+  const held = new Uint8Array(raw);
+  held.slice(1).sort();
+  Float32Array.from(view).map(Math.abs).toSorted();
+  return view.data.subarray(1).sort();
+}
