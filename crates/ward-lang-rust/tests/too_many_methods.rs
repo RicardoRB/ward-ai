@@ -41,7 +41,7 @@ fn an_assignment_of_a_name_that_is_no_parameter_is_a_method() {
 
 #[test]
 fn a_getter_is_not_counted_but_a_longer_body_is() {
-    let source = block(&["fn a(&self) -> &u32 { &self.a }", "fn b(&self) -> u32 { self.0 }", "fn c(&self) -> u32 { self.a + 1 }", "fn d(&self) -> u32 { self.a.b }"]);
+    let source = block(&["fn a(&self) -> &u32 { &self.a }", "fn b(&self) -> u32 { self.0 }", "fn c(&self) -> u32 { self.a + 1 }", "fn d(&self) -> usize { self.a.len() }"]);
     assert_eq!(reported(&source, 0), ["2/0"]);
 }
 
