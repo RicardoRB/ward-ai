@@ -46,3 +46,28 @@ def returns_nothing(value):
     if not isinstance(value, int):
         return
     print(value)
+
+
+def positive_guard_before_a_raise(v):
+    if isinstance(v, int):
+        return v * 2
+    raise TypeError("v")
+
+
+def asserted(v):
+    assert isinstance(v, int)
+    return v
+
+
+def positive_guard_with_a_raising_else(v, use):
+    if isinstance(v, (int, float)):
+        use(v)
+    else:
+        raise TypeError("v")
+
+
+def one_of_two_types(v, use):
+    if isinstance(v, str) or isinstance(v, int):
+        use(v)
+    else:
+        raise TypeError("v")

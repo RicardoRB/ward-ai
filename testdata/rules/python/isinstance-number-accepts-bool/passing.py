@@ -111,3 +111,45 @@ def isinstance(value, kind):
 def local_isinstance(value):
     if not isinstance(value, int):
         raise ValueError("value")
+
+
+def positive_guard_that_excludes_bool(v):
+    if isinstance(v, int) and not isinstance(v, bool):
+        return v * 2
+    raise TypeError("v")
+
+
+def asserted_without_bool(v):
+    assert not isinstance(v, bool)
+    assert isinstance(v, int)
+    return v
+
+
+def asserted_something_else(v):
+    assert not isinstance(v, int)
+    assert isinstance(v, str)
+
+
+def picks_a_branch(v):
+    if isinstance(v, int):
+        return v * 2
+    return v
+
+
+def picks_a_branch_with_an_else(v, use):
+    if isinstance(v, int):
+        use(v)
+    else:
+        use(str(v))
+
+
+def raises_inside_the_branch(v):
+    if isinstance(v, int):
+        raise ValueError("no numbers here")
+    raise TypeError("v")
+
+
+def falls_through_to_a_raise(v, log):
+    if isinstance(v, int):
+        log(v)
+    raise TypeError("v")

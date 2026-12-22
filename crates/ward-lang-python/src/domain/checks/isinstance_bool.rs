@@ -1,10 +1,11 @@
 //! `isinstance(value, int)` guards that let `True` and `False` through, because `bool` is an `int`.
 //!
-//! Only a negated check whose branch leaves the function is read: `if not isinstance(v, (int,
-//! float)): raise ...` or `... return`. A branch that does anything else, a check that is not
-//! negated, and a name the function also tests against `bool` or with `type()` are left alone.
+//! A guard rejects values: a negated check whose branch leaves the function, an `assert`, or a
+//! positive check whose refusal is a `raise`. A check that only picks a branch, and a name the
+//! function also tests against `bool` or with `type()`, are left alone.
 use super::batch14::{parse_call, resolve};
 use super::helpers::{is_token, module_definitions, of_kinds, unwrap_any};
+use super::returns::statement_leaves;
 use super::statements::{body, words};
 use super::support::Hit;
 use crate::domain::flow::{Aliases, import_aliases};
@@ -103,8 +104,59 @@ fn guards(statement: &SyntaxNode) -> impl Iterator<Item = (&SyntaxNode, &SyntaxN
     })
 }
 
-/// A negated `isinstance(name, int)` or `isinstance(name, (int, float))` that stops the function
-/// and lets `True` and `False` through.
+/// The operands of an `or` or `and` condition that test `isinstance(name, number types)`.
+fn positive_checks<'t>(condition: &'t SyntaxNode, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
+    let condition = unwrap_any(condition);
+    let parts = match condition.kind.as_str() {
+        "or_test" | "and_test" => condition.children.iter().filter(|c| !is_token(c, "or") && !is_token(c, "and")).collect(),
+        _ => vec![condition],
+    };
+    parts.into_iter().filter_map(|part| Some((part, names.number_check(part)?))).collect()
+}
+
+fn raises(block: &SyntaxNode) -> bool {
+    body(block).last().and_then(|last| words(last).into_iter().next()).is_some_and(|w| w == "raise")
+}
+
+/// The `raise` statement right after `statement` in the block that holds it.
+fn followed_by_raise(visit: &Visit<'_>) -> bool {
+    let Some(parent) = visit.ancestors.iter().rev().find(|a| a.kind == "block" || a.kind == "file_input") else {
+        return false;
+    };
+    let siblings = statement_leaves(parent);
+    let next = siblings.iter().position(|s| std::ptr::eq(*s, visit.node)).and_then(|at| siblings.get(at + 1));
+    next.is_some_and(|next| words(next).first().is_some_and(|w| w == "raise"))
+}
+
+/// The conditions of an `if` that lets only some values through: its `else` raises, or every branch
+/// leaves and a `raise` follows. A branch that itself raises rejects the numbers instead.
+fn accepting_conditions<'t>(visit: &Visit<'t>) -> Vec<&'t SyntaxNode> {
+    let branches: Vec<(&SyntaxNode, &SyntaxNode)> = guards(visit.node).collect();
+    let blocks = visit.node.children.iter().filter(|c| c.kind == "block").count();
+    let otherwise = (blocks > branches.len()).then(|| visit.node.children.iter().rev().find(|c| c.kind == "block")).flatten();
+    let rejects = match otherwise {
+        Some(block) => raises(block),
+        None => branches.iter().all(|(_, block)| leaves_the_function(block)) && followed_by_raise(visit),
+    };
+    branches.into_iter().filter(|(_, block)| rejects && !raises(block)).map(|(condition, _)| condition).collect()
+}
+
+/// The `isinstance` checks of `statement` that stop or refuse everything but numbers.
+fn rejections<'t>(visit: &Visit<'t>, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
+    if visit.node.kind == "assert_stmt" {
+        return visit.node.children.get(1).map(|test| positive_checks(test, names)).unwrap_or_default();
+    }
+    let mut found: Vec<_> = guards(visit.node)
+        .filter(|(_, block)| leaves_the_function(block))
+        .flat_map(|(condition, _)| operands(condition))
+        .filter_map(|operand| Some((operand, names.number_check(negated(operand)?)?)))
+        .collect();
+    found.extend(accepting_conditions(visit).into_iter().flat_map(|condition| positive_checks(condition, names)));
+    found
+}
+
+/// An `isinstance(name, int)` or `isinstance(name, (int, float))` that guards a function, so that
+/// `True` and `False` get through: negated before leaving, asserted, or positive before a `raise`.
 #[must_use]
 pub fn isinstance_number_accepts_bool(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let names = Names {
@@ -112,16 +164,10 @@ pub fn isinstance_number_accepts_bool(root: &SyntaxNode, unit: &SourceUnit) -> V
         defined: module_definitions(root).into_keys().collect(),
     };
     let mut hits = Vec::new();
-    for visit in of_kinds(root, &["if_stmt"]) {
-        for (condition, block) in guards(visit.node) {
-            if !leaves_the_function(block) {
-                continue;
-            }
-            for operand in operands(condition) {
-                let Some(subject) = negated(operand).and_then(|checked| names.number_check(checked)) else { continue };
-                if !excludes_bool(scope_of(&visit, root), &subject) {
-                    hits.push(Hit::at(operand.span));
-                }
+    for visit in of_kinds(root, &["if_stmt", "assert_stmt"]) {
+        for (operand, subject) in rejections(&visit, &names) {
+            if !excludes_bool(scope_of(&visit, root), &subject) {
+                hits.push(Hit::at(operand.span));
             }
         }
     }
