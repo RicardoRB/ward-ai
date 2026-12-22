@@ -555,3 +555,33 @@ impl RuleCheck for LowCertainty {
         every.matches(root, unit).into_iter().map(|found| found.with_certainty(Certainty::Low)).collect()
     }
 }
+
+// ---- zombie_processes and the facts of structs ----
+
+/// The lines `zombie-processes` reports in one function, over a shape check of `kinds` and with `note`
+/// on the expression that builds `Holder`.
+fn held(kinds: &[&'static str], note: &str, body: &str) -> Vec<usize> {
+    let check = lints::zombie_processes(Box::new(EveryNode { kinds: kinds.to_vec() }), "m".to_owned());
+    let facts = SpanFacts { annotations: vec![note.to_owned()], ..SpanFacts::default() };
+    let written = body.split_once("Holder(").map(|(_, rest)| format!("Holder({})", &rest[..rest.find(");").expect("call")]));
+    let source = format!("fn f() {{\n{body}\n}}\n");
+    fact_support::run(&*check, &source, &[spec("expression", &written.expect("a holder"), facts)])
+}
+
+#[test]
+fn a_child_moved_into_a_struct_that_is_thrown_away_is_reported_however_it_is_thrown_away() {
+    let spawned = "let child = Command::new(\"z\").spawn()?;";
+    for thrown in ["let _h = Holder(child);", "Holder(child);", "_ = Holder(child);"] {
+        assert_eq!(held(&[], lints::PLAIN_STRUCT, &format!("{spawned}\n{thrown}")), [2], "{thrown}");
+        assert!(held(&[], lints::DROPPING_STRUCT, &format!("{spawned}\n{thrown}")).is_empty(), "{thrown} with a Drop");
+    }
+}
+
+#[test]
+fn a_tuple_struct_the_facts_know_binds_no_child_of_its_own() {
+    let body = "let _h = Holder(Command::new(\"z\"));";
+    for note in [lints::PLAIN_STRUCT, lints::DROPPING_STRUCT] {
+        assert!(held(&["letStatement"], note, body).is_empty(), "{note}");
+    }
+    assert_eq!(held(&["letStatement"], "unrelated", body), [2]);
+}
