@@ -854,3 +854,24 @@ fn typescript_types_declared_in_another_file_are_part_of_the_cache_key() {
         }
     }
 }
+
+/// #1343: a flag parameter is reported for a call in another file, so an edit of the caller is part
+/// of the cache key.
+#[test]
+fn typescript_calls_of_a_flag_in_another_file_are_part_of_the_cache_key() {
+    let library = "export function paint(dense: boolean): void {\n  if (dense) {\n    console.log('dense');\n  }\n}\n";
+    let literal = "import { paint } from './library.js';\n\npaint(true);\n";
+    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("src/library.ts", library), ("src/main.ts", literal)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("src/**/*.ts", "typescript.boolean-flag-parameter") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "{base:?}");
+    for text in [literal.replace("paint(true)", "paint(Math.random() > 0.5)"), literal.to_owned()] {
+        warm.write("src/main.ts", &text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found == base, text == literal, "{found:?}");
+    }
+}

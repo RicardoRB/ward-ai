@@ -2,8 +2,9 @@
 //!
 //! The comments come from the comment tokens of the syntax tree, so the text of a string or a
 //! template never counts. A run is the lines of adjacent line comments that stand alone on their
-//! line. It is code when its text, without the `//` markers, parses as a program and holds a
-//! statement that does something: a declaration, a control statement, or a call, an assignment, a
+//! line. A place mark (`TODO`, `FIXME`, ..) splits a run, and a few lines of prose before
+//! or after the code are set aside, unless they introduce it as an example. It is code when the
+//! lines left, without the `//` markers, parse as a program and hold a statement that does something: a declaration, a control statement, or a call, an assignment, a
 //! `return` or a `throw` that is certain to be code rather than a sentence.
 
 use super::tree::{child, children_of};
@@ -28,10 +29,17 @@ const DECLARATIONS: [&str; 11] = [
 /// The statements that are code only when something else shows it is not a sentence.
 const SIMPLE: [&str; 3] = ["expressionStatement", "returnStatement", "throwStatement"];
 /// The words a comment starts with when it talks to a tool.
-const DIRECTIVES: [&str; 12] = [
-    "eslint", "@", "prettier-ignore", "istanbul", "c8", "#region", "#endregion", "/", "```", "tslint:", "v8 ignore",
+const DIRECTIVES: [&str; 11] = [
+    "eslint", "@", "prettier-ignore", "istanbul", "c8", "#region", "#endregion", "/", "tslint:", "v8 ignore",
     "biome-ignore",
 ];
+/// The words a comment starts with when it marks a place to come back to.
+const MARKS: [&str; 5] = ["TODO", "FIXME", "XXX", "HACK", "NOTE"];
+/// The lines of prose set aside at each end of a run.
+/// shortcut: longer prose hides the code, raise it if reports show that.
+const PROSE_LINES: usize = 3;
+/// The words of a comment that shows code instead of switching it off.
+const EXAMPLE_WORDS: [&str; 3] = ["example", "usage", "e.g."];
 /// Parses a fragment as the language of the unit: the tree, or none when the text has a syntax error.
 pub type ParseFragment = fn(&str, AnalysisLanguage, bool) -> Option<SyntaxNode>;
 
@@ -75,7 +83,25 @@ fn standalone<'a>(root: &'a SyntaxNode, lines: &[&str]) -> Vec<LineComment<'a>> 
 
 fn is_directive(body: &str) -> bool {
     let text = body.trim();
-    DIRECTIVES.iter().any(|start| text.starts_with(start)) || body.starts_with('/') || text.contains("```")
+    DIRECTIVES.iter().any(|start| text.starts_with(start)) || body.starts_with('/')
+}
+
+fn is_mark(body: &str) -> bool {
+    MARKS.iter().any(|mark| body.trim().starts_with(mark))
+}
+
+/// Whether a run is left alone whole: it talks to a tool or shows a fenced block.
+fn is_set_aside(run: &[LineComment<'_>]) -> bool {
+    run.iter().any(|comment| is_directive(comment.body) || comment.body.contains("```"))
+}
+
+/// Whether the prose before code introduces it: it names an example, or ends with `:`.
+fn introduces_example(prose: &[LineComment<'_>]) -> bool {
+    prose.last().is_some_and(|line| line.body.trim_end().ends_with(':'))
+        || prose.iter().any(|line| {
+            let text = line.body.to_lowercase();
+            EXAMPLE_WORDS.iter().any(|word| text.contains(word))
+        })
 }
 
 /// The runs of adjacent lines, each as its comments.
@@ -200,9 +226,6 @@ fn jsx_path(unit: &SourceUnit) -> bool {
 
 impl CommentedOutCodeCheck {
     fn holds_code(&self, run: &[LineComment<'_>], unit: &SourceUnit) -> bool {
-        if run.iter().any(|comment| is_directive(comment.body)) {
-            return false;
-        }
         let text = run.iter().map(|comment| comment.body.trim_end()).collect::<Vec<_>>().join("\n");
         let Some(tree) = (self.parse)(&text, unit.language(), jsx_path(unit)) else { return false };
         if !covers_text(&tree, &text) {
@@ -212,6 +235,21 @@ impl CommentedOutCodeCheck {
         let chars: Vec<char> = text.chars().collect();
         !statements.is_empty() && is_code(&statements, &chars) && !is_usage_note(run.len(), &statements)
     }
+
+    /// The first line of the largest block of code of `segment`, the prose at its ends set aside.
+    fn code_in<'a, 'b>(&self, segment: &'b [LineComment<'a>], unit: &SourceUnit) -> Option<&'b LineComment<'a>> {
+        let heads = 0..=PROSE_LINES.min(segment.len());
+        let shown = |head: usize| introduces_example(&segment[..head]) && !self.holds_code(&segment[..head], unit);
+        if heads.clone().skip(1).any(shown) {
+            return None;
+        }
+        heads.into_iter().find_map(|head| {
+            let rest = &segment[head..];
+            let mut blocks = (0..=PROSE_LINES.min(rest.len())).map(|tail| &rest[..rest.len() - tail]);
+            let code = blocks.any(|block| !block.is_empty() && self.holds_code(block, unit));
+            rest.first().filter(|_| code)
+        })
+    }
 }
 
 impl RuleCheck for CommentedOutCodeCheck {
@@ -220,8 +258,10 @@ impl RuleCheck for CommentedOutCodeCheck {
         let comments = standalone(root, &lines);
         runs(&comments)
             .into_iter()
-            .filter(|run| self.holds_code(run, unit))
-            .map(|run| RuleMatch::at(run[0].node.span, self.message.clone()))
+            .filter(|run| !is_set_aside(run))
+            .flat_map(|run| run.split(|comment| is_mark(comment.body)))
+            .filter_map(|segment| self.code_in(segment, unit))
+            .map(|first| RuleMatch::at(first.node.span, self.message.clone()))
             .collect()
     }
 }

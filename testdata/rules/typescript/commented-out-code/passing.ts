@@ -130,3 +130,19 @@ export const p3 = 3;
 
 // Size in bytes (approx.)
 export const p4 = 4;
+
+// TODO: send the user
+// once the server is back
+export const onlyMark = 1;
+
+// Call it like this:
+// send(user);
+export const introduced = 2;
+
+// @example
+// send(user);
+export const documented = 3;
+
+// The callback is bound in the constructor
+// app.get(path, handler)
+export const usage = 4;
