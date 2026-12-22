@@ -27,7 +27,7 @@ impl LinesCheck {
             return self.body_code_lines(node);
         }
         if self.count_empty {
-            node.span.end_line() - node.span.start_line() + 1
+            node.span.end_line() - first_line(node) + 1
         } else {
             code_lines(node)
         }
@@ -52,6 +52,11 @@ impl LinesCheck {
         }
         lines.len()
     }
+}
+
+/// The line of the first token of code: a Kotlin file starts with the line breaks after the comments above it.
+fn first_line(node: &SyntaxNode) -> usize {
+    leaves(node).iter().find(|leaf| !leaf_text(leaf).trim().is_empty()).map_or(node.span.start_line(), |leaf| leaf.span.start_line())
 }
 
 /// The distinct lines that start a token of code.

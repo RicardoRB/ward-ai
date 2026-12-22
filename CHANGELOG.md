@@ -10,6 +10,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
+  no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
   primary-constructor parameters and interfaces with one implementor. A call through an interface or a
   base class with one implementor is followed into it in every language (#1336).

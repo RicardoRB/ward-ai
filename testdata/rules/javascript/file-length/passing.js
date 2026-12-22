@@ -1,3 +1,5 @@
+// Comments above the first line of code, such as a licence, are not counted.
+//
 void 0;
 void 0;
 void 0;

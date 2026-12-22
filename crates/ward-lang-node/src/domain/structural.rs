@@ -151,8 +151,9 @@ fn per_function(root: &SyntaxNode, limit: usize, measure: impl Fn(&SyntaxNode) -
         .collect()
 }
 
+/// The lines from the first token to the last: a licence or note above the code is not counted.
 fn file_length(root: &SyntaxNode, limit: usize) -> Vec<Structural> {
-    let lines = last_line(root);
+    let lines = (last_line(root) + 1).saturating_sub(root.span.start_line());
     if lines <= limit {
         return Vec::new();
     }
