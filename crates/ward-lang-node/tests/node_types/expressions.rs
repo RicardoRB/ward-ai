@@ -356,3 +356,22 @@ fn a_test_of_a_name_holds_only_where_it_guards() {
         assert_eq!(type_of(&project(&unit), "total"), expected, "{body}");
     }
 }
+
+#[test]
+fn a_union_of_literals_is_never_once_every_member_is_ruled_out() {
+    let shape = "type Shape = 'a' | 'b';";
+    for (body, expected) in [
+        ("switch (s) { case 'a': return 1; case 'b': return 2; default: use(s); }", "never"),
+        ("switch (s) { case 'a': case \"b\": break; default: use(s); }", "never"),
+        ("if (s === 'a') return 1; if (s === 'b') { return 2; } use(s);", "never"),
+        ("if (s === 'a' || s === 'b') return 1; use(s);", "never"),
+        ("switch (s) { case 'a': return 1; default: use(s); }", "-"),
+        ("switch (s) { case 'a': return 1; case 'b': default: use(s); }", "-"),
+        ("switch (s) { case 'a': return 1; case 'b': log(); default: use(s); }", "-"),
+        ("if (s === 'a') return 1; if (s === 'b') { log(); } use(s);", "-"),
+        ("if (s === 'a') return 1; use(s);", "-"),
+    ] {
+        let unit = format!("{shape} function f(s: Shape) {{ {body} }}");
+        assert_eq!(type_of(&project(&unit), "s"), expected, "{body}");
+    }
+}

@@ -1,5 +1,6 @@
 //! Where a test of a name may have narrowed it. The facts follow no flow and compute no narrowed
 //! type, so a use that a test may guard is unknown, and every other use keeps the declared type.
+//! The one narrowed type read is `never` (see `exhaustion`).
 
 use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
@@ -18,14 +19,24 @@ const THEN_AT: usize = 4;
 const ELSE_AT: usize = 6;
 
 impl<'t> Typer<'t> {
-    /// The declared type of a name at `node`, or unknown when a test may have narrowed it.
+    /// The declared type of a name at `node`: unknown when a test may have narrowed it, `never`
+    /// when tests have ruled out every member of it.
     pub(super) fn narrowed(&self, node: &'t SyntaxNode, binding: &Binding, declared: TsType) -> TsType {
-        let narrowable = matches!(&declared, TsType::Union(_)) || matches!(&declared, TsType::Named(name, _, _) if name == "unknown");
-        let tested = narrowable
-            && self.model.references_to(binding).any(|earlier| {
-                earlier.span.start_offset() < node.span.start_offset()
-                    && self.model.nodes_at(&earlier.span).into_iter().any(|found| self.guards(found, node, binding))
-            });
+        let narrowable = matches!(&declared, TsType::Union(_) | TsType::Named(_, _, Some(_)))
+            || matches!(&declared, TsType::Named(name, _, _) if name == "unknown");
+        if !narrowable {
+            return declared;
+        }
+        if self.exhausted(node, binding, &declared) {
+            return TsType::named("never");
+        }
+        if !matches!(&declared, TsType::Union(_)) && !matches!(&declared, TsType::Named(name, _, _) if name == "unknown") {
+            return declared;
+        }
+        let tested = self.model.references_to(binding).any(|earlier| {
+            earlier.span.start_offset() < node.span.start_offset()
+                && self.model.nodes_at(&earlier.span).into_iter().any(|found| self.guards(found, node, binding))
+        });
         if tested { TsType::Unknown } else { declared }
     }
 
@@ -81,7 +92,7 @@ impl<'t> Typer<'t> {
         if other.is_some_and(|other| contains(other, later)) {
             return holds(false);
         }
-        let leaves = |branch: Option<&SyntaxNode>| branch.is_some_and(|branch| self.leaves(branch));
+        let leaves = |branch: Option<&SyntaxNode>| branch.is_some_and(|branch| self.leaves(branch, true));
         match (leaves(then), leaves(other)) {
             (true, true) => true,
             (true, false) => holds(false),
@@ -109,17 +120,18 @@ impl<'t> Typer<'t> {
         outcome == equal || !wide
     }
 
-    /// Whether `statement` may never run to its end.
-    fn leaves(&self, statement: &'t SyntaxNode) -> bool {
+    /// Whether `statement` never runs to its end. With `maybe`, a call that may return `never`
+    /// counts too.
+    pub(super) fn leaves(&self, statement: &'t SyntaxNode, maybe: bool) -> bool {
         let Some(&inner) = parts(statement).first() else { return false };
         match inner.kind.as_str() {
             "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement" => true,
-            "block" => statements(inner).into_iter().any(|each| self.leaves(each)),
+            "block" => statements(inner).into_iter().any(|each| self.leaves(each, maybe)),
             IF => {
                 let inner = parts(inner);
-                [THEN_AT, ELSE_AT].iter().all(|at| inner.get(*at).is_some_and(|branch| self.leaves(branch)))
+                [THEN_AT, ELSE_AT].iter().all(|at| inner.get(*at).is_some_and(|branch| self.leaves(branch, maybe)))
             }
-            "expressionStatement" => self.may_not_return(inner),
+            "expressionStatement" if maybe => self.may_not_return(inner),
             _ => false,
         }
     }
@@ -140,7 +152,6 @@ impl<'t> Typer<'t> {
                 && reference.span.end_offset() <= branch.span.end_offset()
         })
     }
-
 }
 
 fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
@@ -152,8 +163,8 @@ fn kind_of(statement: &SyntaxNode) -> &str {
     parts(statement).first().map_or("", |inner| inner.kind.as_str())
 }
 
-/// The statements of a block.
-fn statements(container: &SyntaxNode) -> Vec<&SyntaxNode> {
+/// The statements of a block or `case` clause.
+pub(super) fn statements(container: &SyntaxNode) -> Vec<&SyntaxNode> {
     parts(container)
         .into_iter()
         .flat_map(|part| match part.kind.as_str() {

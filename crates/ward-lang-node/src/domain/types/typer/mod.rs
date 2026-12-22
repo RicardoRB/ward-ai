@@ -2,6 +2,7 @@
 //! `MemberTypes` compute it; a type that would need full checking is unknown.
 
 mod calls;
+mod exhaustion;
 mod functions;
 mod names;
 mod narrowing;
