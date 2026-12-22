@@ -61,3 +61,9 @@ fn a_mark_prose_or_a_doc_example_alone_is_left_alone() {
         assert_eq!(commented(text), 0, "{text}");
     }
 }
+
+#[test]
+fn a_mark_between_two_pieces_of_code_splits_them_into_two_findings() {
+    assert_eq!(commented("// send(user);\n// TODO: tell them\n// notify(user);"), 2);
+    assert_eq!(commented("// send(user);\n// notify(user);"), 1);
+}
