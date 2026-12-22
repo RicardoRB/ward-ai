@@ -3,6 +3,7 @@
 use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
+use super::member_lookup;
 use super::shared::{ExternalIndex, Externals, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
@@ -461,14 +462,18 @@ pub(super) fn reach_through<'g>(
     found
 }
 
-/// The `name/arity` of every call of the graphs.
+/// The `name/arity` of every call of the graphs; a call that may be of an extension method also has
+/// the arity that passes its receiver.
 pub(super) fn call_keys(graphs: &[ControlFlowGraph]) -> BTreeSet<String> {
     graphs
         .iter()
         .flat_map(|graph| graph.blocks().iter())
         .flat_map(|block| block.sites.iter())
         .filter(|site| site.kind == FlowSiteKind::Call)
-        .map(|site| LocalMethod::key_of(&site.name, site.arguments.len()))
+        .flat_map(|site| {
+            let extended = site.annotations.iter().any(|note| note.starts_with(member_lookup::RECEIVER)).then(|| LocalMethod::key_of(&site.name, site.arguments.len() + 1));
+            [Some(LocalMethod::key_of(&site.name, site.arguments.len())), extended].into_iter().flatten()
+        })
         .collect()
 }
 

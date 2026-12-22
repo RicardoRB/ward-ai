@@ -33,6 +33,14 @@ references
   7:59 Amount read -> class parameter Amount @3:29
   7:68 other read -> function parameter other @7:28
   10:68 Name read -> class parameter Name @10:44
+== Money#ward:member:Zero:Money
+graph Money#ward:member:Zero:Money
+B0 [entry]
+B1 [exit]
+== Money#ward:returns:Add/1:Money
+graph Money#ward:returns:Add/1:Money
+B0 [entry]
+B1 [exit]
 == Money#Add(1)
 graph Money#Add(1)
 B0 [expression@7] -> B1

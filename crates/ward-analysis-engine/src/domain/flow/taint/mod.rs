@@ -6,6 +6,7 @@ mod callers;
 mod carried;
 mod catalog;
 mod dispatched;
+mod member_lookup;
 mod entry;
 mod fields;
 mod file;

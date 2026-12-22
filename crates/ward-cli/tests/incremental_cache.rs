@@ -828,3 +828,41 @@ fn csharp_second_implementor_of_an_interface_is_part_of_the_cache_key() {
     let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", search.as_str()), ("Store.cs", store.as_str()), ("Cached.cs", alone)];
     csharp_cross_file_edit("csharp.sql-injection", &files, "Cached.cs", &[("second", second, true), ("restored", alone, false)]);
 }
+
+/// One edit of each shape of `tests/fixtures/csharp-project-flows`: a file, and a text of it with
+/// its replacement. Each changes what a call of another file reaches, mostly by a declaration
+/// alone, so the key of that file must hold it.
+const CSHARP_SHAPES: &[(&str, &str, &str, &str)] = &[
+    ("inherited-members", "QueryBase.cs", " Run(", " Go("),
+    ("inherited-members", "ProductStore.cs", ": Middle", ": object"),
+    ("static-usings", "Shell.cs", " Run(", " Go("),
+    ("static-usings", "Usings.cs", "global using static App.Data.Global;", "global using App.Data;"),
+    ("type-aliases", "Usings.cs", "App.Data.ProductStore", "App.Data.AuditLog"),
+    ("other-part-fields", "SearchController.Fields.cs", "ProductStore _store", "AuditLog _store"),
+    ("other-part-fields", "SearchBase.cs", "ProductStore inherited", "AuditLog inherited"),
+    ("factory-receivers", "Stores.cs", "static ProductStore Create() => new ProductStore()", "static AuditLog Create() => new AuditLog()"),
+    ("factory-receivers", "Stores.cs", "Task<ProductStore>", "Task<AuditLog>"),
+    ("extension-methods", "Queries.cs", "this ProductStore store", "this AuditLog store"),
+    ("extension-methods", "ProductStore.cs", ": StoreBase", ": object"),
+];
+
+#[test]
+fn csharp_declarations_that_a_call_of_another_file_reads_are_part_of_the_cache_key() {
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/csharp-project-flows");
+    for (case, file, from, to) in CSHARP_SHAPES {
+        let warm = Project::new(&[]);
+        copy_tree(&fixtures.join(case).join("src"), &warm.0.join("src"));
+        for (path, text) in &configuration("**/*.cs", "csharp.sql-injection") {
+            warm.write(path, text);
+        }
+        let (base, _) = warm.check();
+        let path = format!("src/{file}");
+        let text = fs::read_to_string(warm.0.join(&path)).expect("source");
+        assert!(text.contains(from), "{case}: {file} holds {from}");
+        warm.write(&path, &text.replace(from, to));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{case} {to}: warm and cold differ");
+        assert_ne!(found, base, "{case} {to}: the edit changes what is found");
+    }
+}

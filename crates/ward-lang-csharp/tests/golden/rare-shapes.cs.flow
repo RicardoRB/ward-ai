@@ -169,14 +169,14 @@ B0 [declaration_statement@10, declaration_statement@11, declaration_statement@12
   p:o p:x r:x w:a r:x w:b r:o w:c r:o r:x w:d r:o w:e r:x
   s:member Int32@System:System(1)
   s:member Object@global::System(1)
-  s:call ToString@(T)()(0)
+  s:call ToString@(T)() @ward:lookup @ward:receiver:15,20,15,25,393,399(0)
 B1 [exit]
 == Shapes#Keywords(1)
 graph Shapes#Keywords(1)
 B0 [declaration_statement@20, declaration_statement@21, declaration_statement@22, declaration_statement@23, declaration_statement@24, declaration_statement@25, declaration_statement@26, declaration_statement@27, declaration_statement@28, declaration_statement@29, declaration_statement@30, declaration_statement@31, declaration_statement@32, declaration_statement@33, declaration_statement@34, declaration_statement@35, declaration_statement@36, declaration_statement@37, return_statement@38] -> B1
   p:x w:size r:x w:y r:x w:z w:w w:v w:s w:t w:p r:x w:r r:r w:q r:r w:n r:i w:f w:g r:s w:items r:x w:anon w:list w:map w:obj r:size r:y r:z r:w r:v r:n
-  s:call Yield@Task:Task(0)
-  s:call ToArray@s:Span(0)
+  s:call Yield@Task:Task @ward:lookup @ward:field:Task @ward:written:Task @ward:receiver:32,47,32,50,1016,1020(0)
+  s:call ToArray@s:Span @ward:lookup @ward:written:Span @ward:receiver:33,34,33,34,1066,1067(0)
 B1 [exit]
 == Shapes#Patterns(3)
 graph Shapes#Patterns(3)
@@ -228,4 +228,4 @@ B32 [empty] -> B34
 B33 [empty] -> B34
 B34 [return_statement@54] -> B1
   r:o w:i r:i w:len r:len
-  s:call ToString@len(0)
+  s:call ToString@len @ward:lookup @ward:receiver:57,47,57,49,2089,2092(0)

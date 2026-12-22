@@ -92,8 +92,9 @@ impl CSharpTypeFacts {
 }
 
 impl CSharpTypeFacts {
-    /// What the facts hold once they know the project: none before. References are resolved a file
-    /// at a time when its facts are asked for, so they are not counted here.
+    /// What the facts hold once they know the project: none before. The references of bodies are
+    /// resolved a file at a time when its facts are asked for, so only those of declarations are
+    /// counted here.
     #[must_use]
     pub fn holds(&self) -> Option<IndexCounts> {
         self.project.as_ref().map(|project| project.index.counts())
@@ -143,16 +144,21 @@ impl TypeFacts for CSharpTypeFacts {
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let known = Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone());
-        let held = known.holds().unwrap_or_default();
-        log::debug!(
-            "event=csharp-types projects={} files={} types={} library_types={} parts={} unresolved_bases={}",
-            known.settings.len(),
-            held.files,
-            held.types,
-            held.library_types,
-            held.parts,
-            held.unresolved_bases
-        );
+        // Counting the references resolves each of them, so only a run that logs it does.
+        if log::log_enabled!(log::Level::Debug) {
+            let held = known.holds().unwrap_or_default();
+            log::debug!(
+                "event=csharp-types projects={} files={} types={} library_types={} parts={} unresolved_bases={} references_resolved={} references_unresolved={}",
+                known.settings.len(),
+                held.files,
+                held.types,
+                held.library_types,
+                held.parts,
+                held.unresolved_bases,
+                held.resolved_references,
+                held.unresolved_references
+            );
+        }
         Some(Arc::new(known))
     }
 

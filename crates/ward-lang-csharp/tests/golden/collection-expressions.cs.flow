@@ -41,7 +41,7 @@ B0 [declaration_statement@15, declaration_statement@16, declaration_statement@17
   w:span w:items w:grid w:count r:span r:items r:grid r:count
   s:member Length@Numbers:Numbers(1)
   s:member Length@span:Span(1)
-  s:call Count@items:IEnumerable(0)
+  s:call Count@items:IEnumerable @ward:lookup @ward:written:IEnumerable @ward:receiver:19,41,19,45,535,540(0)
   s:member Length@grid(1)
-  s:call WriteLine@Console:Console(1)
+  s:call WriteLine@Console:Console @ward:lookup @ward:field:Console @ward:written:Console @ward:receiver:19,9,19,15,503,510(1)
 B1 [exit]

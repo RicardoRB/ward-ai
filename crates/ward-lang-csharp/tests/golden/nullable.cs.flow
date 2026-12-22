@@ -49,6 +49,14 @@ references
   20:34 Label read -> class variable Label @12:20
   26:62 value read -> function parameter value @26:35
   27:97 text read -> function parameter text @27:88
+== Node#ward:member:Value:T
+graph Node#ward:member:Value:T
+B0 [entry]
+B1 [exit]
+== Node#ward:member:Next:Node
+graph Node#ward:member:Next:Node
+B0 [entry]
+B1 [exit]
 == Node#.get(0)
 graph Node#.get(0)
 B0 [entry] -> B1
@@ -79,7 +87,11 @@ B0 [declaration_statement@16, declaration_statement@17, expression_statement@18,
   p:hint p:counts r:hint w:length r:counts w:first r:length r:first
   s:member Length@hint(1)
   s:member ]@counts:Dictionary(1)
-  s:call ThrowIfNull@ArgumentNullException:ArgumentNullException(1)
+  s:call ThrowIfNull@ArgumentNullException:ArgumentNullException @ward:lookup @ward:field:ArgumentNullException @ward:written:ArgumentNullException @ward:receiver:18,9,18,29,415,436(1)
+B1 [exit]
+== Guard#ward:returns:NotNull/1:T
+graph Guard#ward:returns:NotNull/1:T
+B0 [entry]
 B1 [exit]
 == Guard#NotNull<T>(1)
 graph Guard#NotNull<T>(1)

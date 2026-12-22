@@ -103,6 +103,71 @@ pub fn local_types(parameters: Option<&SyntaxNode>, body: &SyntaxNode, members: 
     types
 }
 
+/// The names that a parameter or a declaration of the body gives to a variable.
+#[must_use]
+pub fn variable_names(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> HashSet<String> {
+    let mut found = HashSet::new();
+    for node in parameters.into_iter().chain([body]) {
+        collect_variables(node, &mut found);
+    }
+    found
+}
+
+fn collect_variables(node: &SyntaxNode, found: &mut HashSet<String>) {
+    if VARIABLES.contains(&node.kind.as_str()) {
+        found.insert(name_text(node));
+    }
+    node.children.iter().for_each(|c| collect_variables(c, found));
+}
+
+/// A written predefined type, such as `string` or `int`, without `?`.
+fn predefined(written: &str) -> Option<String> {
+    let plain = written.trim_end_matches('?');
+    (is_plain(plain) && plain != "var" && plain.starts_with(|c: char| c.is_ascii_lowercase())).then(|| plain.to_owned())
+}
+
+/// The predefined types of the parameters and locals of a body, which an extension method can name.
+#[must_use]
+pub fn predefined_types(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMap<String, String> {
+    let mut types = HashMap::new();
+    for parameter in parameters.into_iter().flat_map(|list| children(list, "parameter")) {
+        if let Some(found) = child(parameter, "type_").and_then(|t| predefined(&text(t))) {
+            types.insert(name_text(parameter), found);
+        }
+    }
+    predefined_locals(body, &mut types);
+    types
+}
+
+fn predefined_locals(node: &SyntaxNode, types: &mut HashMap<String, String>) {
+    if OTHER_BODIES.contains(&node.kind.as_str()) {
+        return;
+    }
+    if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration")
+        && let Some(found) = child(node, "local_variable_type").and_then(|t| predefined(&text(t)))
+    {
+        for declarator in children(node, "local_variable_declarator") {
+            types.insert(name_text(declarator), found.clone());
+        }
+    }
+    node.children.iter().for_each(|c| predefined_locals(c, types));
+}
+
+/// The `var` locals of a body with their initializers, which do not create the value they hold.
+pub fn inferred_locals<'n>(node: &'n SyntaxNode, found: &mut Vec<(String, &'n SyntaxNode)>) {
+    if OTHER_BODIES.contains(&node.kind.as_str()) {
+        return;
+    }
+    if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration")
+        && child(node, "local_variable_type").is_some_and(|t| text(t) == "var")
+    {
+        for declarator in children(node, "local_variable_declarator").filter(|d| created(d).is_none()) {
+            found.extend(child(declarator, "local_variable_initializer").map(|value| (name_text(declarator), value)));
+        }
+    }
+    node.children.iter().for_each(|c| inferred_locals(c, found));
+}
+
 /// Removes the names that a declaration under `node` hides.
 fn hide(node: &SyntaxNode, types: &mut HashMap<String, String>) {
     if VARIABLES.contains(&node.kind.as_str()) {

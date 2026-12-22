@@ -15,6 +15,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
   primary-constructor parameters and interfaces with one implementor. A call through an interface or a
   base class with one implementor is followed into it in every language (#1336).
+- The C# security rules also follow data into inherited members and `base.` calls, extension methods,
+  `using static` types, type aliases, fields of another part of a `partial` class and receivers that a
+  factory returns. The `csharp-types` log event counts the type references of declarations that
+  resolve and that do not (#1336).
 - `ward check --format json` gives every finding a `certainty` (`high` or `low`) and always writes
   `findingsLow`, so `findingsTotal - findingsHidden + findingsLow` is the length of `findings` when
   the list is not truncated (#1330). `confidence` stays on low findings.
