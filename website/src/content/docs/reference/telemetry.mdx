@@ -1,0 +1,103 @@
+---
+title: Telemetry
+description: Usage metrics that Ward sends only if you agree, every field it sends, and how to turn them off.
+---
+
+Ward can send usage metrics: which languages, build tools and rules are used, where setup
+fails and how long checks take. **It is off until you agree.**
+
+The events go to an address of the Ward project, which passes them to an analytics service hosted in
+the EU, without your IP address. Only a `ward` built with that address has telemetry. A build without
+it, such as one you compile yourself, never asks and never sends anything, and `ward telemetry
+status` says so.
+
+## Agreeing and turning it off
+
+`ward init` asks once, after it has written the files, when all of these are true: the build has
+telemetry, input and output are a terminal, you have not answered before, `--yes` and `--dry-run` are
+not used, and neither `DO_NOT_TRACK` nor `CI` is set. The default is no. The answer is kept for your
+user in `$XDG_CONFIG_HOME/ward/telemetry`, or `~/.config/ward/telemetry`, never in a project.
+
+```sh
+ward telemetry status
+ward telemetry on
+ward telemetry off
+```
+
+| Command | What it does |
+|---|---|
+| `status` | Shows the answer, the installation id, if there is one, and whether `DO_NOT_TRACK` or `CI` turns telemetry off now. |
+| `on` | Agrees. Creates a random installation id if there is none. Fails in a build without telemetry. |
+| `off` | Stops sending and deletes the installation id. |
+
+Nothing is sent while `DO_NOT_TRACK` is set to a value other than empty or `0`, or while `CI` is set
+to any non-empty value, even after you agreed.
+
+## What is sent
+
+Each event is one HTTPS `POST` of a JSON document of at most 32 KiB; a check whose per-rule counts
+would not fit is sent without them. The exact contract is
+[`event.schema.json`](https://github.com/RicardoRB/ward-ai/blob/main/testdata/telemetry/event.schema.json),
+with an [example of each event](https://github.com/RicardoRB/ward-ai/tree/main/testdata/telemetry/examples).
+It is sent by a separate `ward` process that the command does not
+wait for, so a slow or missing network changes neither the output nor the exit code of a command and
+does not slow a Git hook. A failed request is dropped.
+
+Every event has these fields, with those of its own in `properties`:
+
+| Field | Value |
+|---|---|
+| `schema` | The version of the contract, `1`. |
+| `event` | `init_finished`, `check_finished` or `internal_error`. |
+| `ward_version` | The version of Ward. |
+| `os`, `arch` | The operating system and processor architecture, such as `macos` and `aarch64`. |
+| `installation_id` | A random id created when you agree. It comes from nothing on your machine. |
+
+`init_finished`, after `ward init` wrote files or failed:
+
+| Field | Value |
+|---|---|
+| `languages`, `build_tools` | Those of the configured projects, such as `Java` and `Maven`. |
+| `presets` | `standard`, `strict`, `agent`, or `custom`. |
+| `gates` | The chosen gates that Ward ships, without `secrets`. |
+| `custom_gates` | How many chosen gates Ward does not know. |
+| `succeeded` | Whether init succeeded. |
+| `failed_step` | Only when it failed: `detection`, `selection`, `plan`, `conflict` or `write`. |
+
+`check_finished`, after `ward check`:
+
+| Field | Value |
+|---|---|
+| `profiles` | `default`, `edit`, `pre-commit`, `pre-push`, `ci`, `strict`, or `custom` for your own. Empty with `--gate`. |
+| `languages` | Those of the project. |
+| `duration_ms` | How long the check took. |
+| `project_size` | The number of files as a range only: `<100`, `100-999`, `1000-9999` or `>=10000`. Left out for a partial check or when no gate counts files. |
+| `cache_used` | Whether any file was read from the analysis cache. Left out when no gate counts files. |
+| `passed` | Whether every gate that ran passed, without the `secrets` gate. |
+| `gates_passed`, `gates_failed` | The types of the gates that ran, such as `ward` or `coverage`, not their names in `ward.toml`. |
+| `custom_gates` | How many gates have a type Ward does not know. |
+| `rule_findings`, `rule_suppressions` | The number of findings and of suppressions for each rule Ward ships. Left out when the event would be over 32 KiB. |
+| `custom_rules` | How many other rules the `ward` gate reported. |
+
+`internal_error`, when Ward itself crashes:
+
+| Field | Value |
+|---|---|
+| `error_kind` | `panic`. |
+| `command` | The command, such as `check`. |
+
+## What is never sent
+
+- Code, finding texts, paths, and file, repository, branch or user names.
+- The message or the trace of an error.
+- The names of your own gates, profiles and rules: only how many there are.
+- Anything about the `secrets` gate: not its findings or their number, not its rules, not whether it
+  passed. With `--fail-fast`, a check that stops at the `secrets` gate sends nothing.
+- The exact number of files.
+
+## Deleting your data
+
+The events hold no name, but the installation id links those of one installation. `ward telemetry
+status` shows it: quote it to have its events deleted, and do so before `ward telemetry off`, which
+deletes it from your machine. No released Ward has telemetry yet; this page will give the contact for
+these requests before one does.

@@ -16,6 +16,8 @@ use crate::domain::init::descriptions::description;
 use crate::domain::init::{InitSelection, Preset};
 use crate::domain::paths;
 use crate::domain::project::{BuildTool, DiscoveredProject, Project};
+use crate::application::telemetry::Telemetry;
+use crate::domain::telemetry::InitStep;
 use std::io::Write;
 use std::path::Path;
 
@@ -29,25 +31,79 @@ const ERROR: i32 = 2;
 const DEFAULT_ARCHITECTURE: &str = "layered";
 const ROLLBACK: &str = "[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\n";
 const DETAIL_INDENT: &str = "               ";
+const TELEMETRY_QUESTION: &str = "Help improve Ward? It would send usage metrics: its version, OS, languages, build tools, chosen gates, check durations, project size as a range, counts per Ward rule and crashes, under a random id.\nNever code, paths or names. `ward telemetry off` turns it off. Details: https://ricardorb.github.io/ward-ai/reference/telemetry/\nSend usage metrics? [y/N]: ";
+
+/// How a run that did not fail ended.
+enum Finished {
+    /// The files of every chosen project are written.
+    Written,
+    /// Nothing to report: a preview, a refusal or only the hooks; with the exit code.
+    Other(i32),
+}
 
 pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let mut chosen = Vec::new();
+    let outcome = configure(args, env, services, &mut chosen, (out, err));
+    let failed_step = match outcome {
+        Ok(Finished::Other(code)) => return code,
+        Ok(Finished::Written) => None,
+        Err(step) => Some(step),
+    };
+    if !args.dry_run {
+        if failed_step.is_none() && !args.approval.yes {
+            ask_telemetry(&services.telemetry, services.agents.console.as_ref(), out);
+        }
+        let projects: Vec<(&Project, &InitSelection)> = chosen.iter().map(|target| (&target.project, &target.selection)).collect();
+        services.telemetry.init_finished(&projects, failed_step);
+    }
+    failed_step.map_or(OK, |_| ERROR)
+}
+
+/// Asks once, after the files are written; the end of the input is no answer.
+fn ask_telemetry(telemetry: &Telemetry, console: &dyn Console, out: &mut dyn Write) {
+    if !telemetry.should_ask() {
+        return;
+    }
+    emit(out, TELEMETRY_QUESTION);
+    let Some(answer) = console.read_line() else { return };
+    if let Err(why) = telemetry.answer(matches!(answer.trim().to_lowercase().as_str(), "y" | "yes")) {
+        emit(out, &format!("{why}\n"));
+    }
+}
+
+/// Resolves the selection of every project into `chosen` and writes the files.
+fn configure(args: &InitArgs, env: &Environment, services: &Services, chosen: &mut Vec<Target>, (out, err): (&mut dyn Write, &mut dyn Write)) -> Result<Finished, InitStep> {
     let base = directory(env, args.directory.as_deref());
     let service = &services.init;
     let console = services.agents.console.as_ref();
     let wizard = &mut Wizard::new(console, services.terminal.as_ref());
     let mut projects = match targets(args, &base, services, wizard, out) {
         Ok(projects) => projects,
-        Err(message) => return fail(err, &message),
+        Err(message) => return Err(failed(err, InitStep::Detection, &message)),
     };
     projects.iter_mut().for_each(|project| project.xcode_scheme.clone_from(&args.scheme));
     if args.hooks.remove {
-        return remove_hooks(service, &projects, args.dry_run, out, err);
+        return Ok(Finished::Other(remove_hooks(service, &projects, args.dry_run, out, err)));
     }
     if only_hooks_asked(args) && projects.iter().all(|project| service.configuration_exists(project)) {
-        return finish_hooks(run_hooks(service, &projects.iter().collect::<Vec<_>>(), args, console, out), err);
+        return Ok(Finished::Other(finish_hooks(run_hooks(service, &projects.iter().collect::<Vec<_>>(), args, console, out), err)));
     }
+    choose(args, projects, service, wizard, chosen, (&mut *out, &mut *err))?;
+    let Some(Target { selection, .. }) = chosen.first() else { return Ok(Finished::Other(OK)) };
+    report_prompt_hook(selection, out);
+    let finished = match chosen.as_slice() {
+        [target] => run_one(target, args, service, wizard, out, err),
+        _ => run_all(chosen, &base, args, service, wizard, out, err),
+    } ?;
+    if args.shared_hooks.is_none() || matches!(finished, Finished::Other(code) if code != OK) || finish_hooks(run_hooks(service, &chosen_projects(chosen), args, console, out), err) == OK {
+        return Ok(finished);
+    }
+    Err(InitStep::Write)
+}
+
+/// Asks for, or reads, the selection of each project that is to be written.
+fn choose(args: &InitArgs, projects: Vec<Project>, service: &InitService, wizard: &mut Wizard, chosen: &mut Vec<Target>, (out, err): (&mut dyn Write, &mut dyn Write)) -> Result<(), InitStep> {
     let several = projects.len() > 1;
-    let mut chosen: Vec<Target> = Vec::new();
     for project in projects {
         if several {
             emit(out, &format!("Project {}:\n", project.root.display()));
@@ -61,23 +117,19 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         let previous = if exists && earlier.is_none() { service.previous_gates(&project) } else { Vec::new() };
         let selection = match earlier.map_or_else(|| selection(args, &project, service, wizard, &previous, out), Ok) {
             Ok(selection) => selection,
-            Err(message) => return fail(err, &message),
+            Err(message) => return Err(failed(err, InitStep::Selection, &message)),
         };
         if let Err(message) = report_gates(service, &project, &selection, out) {
-            return fail(err, &message);
+            return Err(failed(err, InitStep::Selection, &message));
         }
         chosen.push(Target { project, selection, overwrite: args.overwrite || exists });
     }
-    let Some(Target { selection, .. }) = chosen.first() else { return OK };
-    report_prompt_hook(selection, out);
-    let exit = match chosen.as_slice() {
-        [target] => run_one(target, args, service, wizard, out, err),
-        _ => run_all(&chosen, &base, args, service, wizard, out, err),
-    };
-    if exit != OK || args.shared_hooks.is_none() {
-        return exit;
-    }
-    finish_hooks(run_hooks(service, &chosen_projects(&chosen), args, console, out), err)
+    Ok(())
+}
+
+fn failed(err: &mut dyn Write, step: InitStep, message: &str) -> InitStep {
+    fail(err, message);
+    step
 }
 
 /// True when the options ask for Git hooks and for nothing else to set up.
@@ -159,11 +211,11 @@ fn remove_hooks(service: &InitService, projects: &[Project], dry_run: bool, out:
 }
 
 /// Plans one project, prints the plan for `--dry-run` or a conflict, then writes the files.
-fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> Result<Finished, InitStep> {
     let (project, mut selection, console) = (&target.project, target.selection.clone(), wizard.console());
     let plan = match service.plan(project, &selection, args.approval.yes || args.approval.accept_compatibility_updates) {
         Ok(plan) => plan,
-        Err(message) => return fail(err, &message),
+        Err(message) => return Err(failed(err, InitStep::Plan, &message)),
     };
     let conflicts: Vec<&PlannedFileChange> = plan.iter().filter(|change| change.action == FileAction::Conflict).collect();
     if args.dry_run || !conflicts.is_empty() {
@@ -171,16 +223,16 @@ fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wiz
     }
     if !conflicts.is_empty() && !args.dry_run {
         let reasons: Vec<String> = conflicts.iter().map(|change| if change.details.is_empty() { relative(&project.root, &change.file) } else { change.details.join("; ") }).collect();
-        return fail(err, &format!("Cannot initialize {}: the selected changes conflict with user-owned content ({}). No files were changed.", project.root.display(), reasons.join(", ")));
+        return Err(failed(err, InitStep::Conflict, &format!("Cannot initialize {}: the selected changes conflict with user-owned content ({}). No files were changed.", project.root.display(), reasons.join(", "))));
     }
     if args.dry_run {
-        return OK;
+        return Ok(Finished::Other(OK));
     }
     if !selection.replace_scripts {
         match service.script_replacements(project, &selection) {
             Ok(replacements) if !replacements.is_empty() => selection.replace_scripts = confirm_replacements(&replacements, console, out),
             Ok(_) => {}
-            Err(message) => return fail(err, &message),
+            Err(message) => return Err(failed(err, InitStep::Plan, &message)),
         }
     }
     if reviews(args, wizard) {
@@ -189,67 +241,67 @@ fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wiz
             Ok(true) => {}
             Ok(false) => {
                 emit(out, "No changes made.\n");
-                return OK;
+                return Ok(Finished::Other(OK));
             }
-            Err(message) => return fail(err, &message),
+            Err(message) => return Err(failed(err, InitStep::Write, &message)),
         }
     }
     let mut approve = |finding: &Finding| args.approval.yes || args.approval.accept_compatibility_updates || confirm_update(finding, console, out);
     match service.initialize(project, &selection, target.overwrite, &mut approve) {
         Ok(result) => {
             emit(out, &result_text(&result));
-            OK
+            Ok(Finished::Written)
         }
         Err(message) => {
             emit(err, ROLLBACK);
-            fail(err, &message)
+            Err(failed(err, InitStep::Write, &message))
         }
     }
 }
 
 /// Plans every project, prints one grouped plan for `--dry-run` or a conflict, asks once about
 /// member scripts, then configures the projects in order; a failure names those already done.
-fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> Result<Finished, InitStep> {
     let (console, review) = (wizard.console(), reviews(args, wizard));
     let approved = args.approval.yes || args.approval.accept_compatibility_updates;
     let plans = match plan_all(chosen, service, approved) {
         Ok(plans) => plans,
-        Err(message) => return fail(err, &message),
+        Err(message) => return Err(failed(err, InitStep::Plan, &message)),
     };
-    if let Some(exit) = preview(chosen, &plans, base, (args.dry_run, review), out, err) {
-        return exit;
+    if let Some(end) = preview(chosen, &plans, base, (args.dry_run, review), out, err) {
+        return end;
     }
     let replacements = match all_replacements(chosen, service) {
         Ok(replacements) => replacements,
-        Err(message) => return fail(err, &message),
+        Err(message) => return Err(failed(err, InitStep::Plan, &message)),
     };
     let replace = args.approval.yes || args.approval.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
-    if let Some(exit) = review_exit(review.then(|| wizard.review(out)), out, err) {
-        return exit;
+    if let Some(end) = review_exit(review.then(|| wizard.review(out)), out, err) {
+        return end;
     }
     initialize_all(chosen, base, replace, approved, (service, console), out, err)
 }
 
-/// Prints the plan for `--dry-run`, a conflict or a review; the exit code when that ends the run.
-fn preview(chosen: &[Target], plans: &[Vec<PlannedFileChange>], base: &Path, (dry_run, review): (bool, bool), out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+/// Prints the plan for `--dry-run`, a conflict or a review; how the run ends when that ends it.
+fn preview(chosen: &[Target], plans: &[Vec<PlannedFileChange>], base: &Path, (dry_run, review): (bool, bool), out: &mut dyn Write, err: &mut dyn Write) -> Option<Result<Finished, InitStep>> {
     let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
     if dry_run || conflict || review {
         emit(out, &multi_plan_text(&chosen_projects(chosen), plans, base));
     }
     if dry_run {
-        return Some(OK);
+        return Some(Ok(Finished::Other(OK)));
     }
-    conflict.then(|| fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed."))
+    conflict.then(|| Err(failed(err, InitStep::Conflict, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed.")))
 }
 
-/// The exit code when the review ends the run: declined, or failed.
-fn review_exit(review: Option<Result<bool, String>>, out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+/// How the run ends when the review ends it: declined, or failed.
+fn review_exit(review: Option<Result<bool, String>>, out: &mut dyn Write, err: &mut dyn Write) -> Option<Result<Finished, InitStep>> {
     match review {
         Some(Ok(false)) => {
             emit(out, "No changes made.\n");
-            Some(OK)
+            Some(Ok(Finished::Other(OK)))
         }
-        Some(Err(message)) => Some(fail(err, &message)),
+        Some(Err(message)) => Some(Err(failed(err, InitStep::Selection, &message))),
         _ => None,
     }
 }
@@ -267,7 +319,7 @@ fn all_replacements(chosen: &[Target], service: &InitService) -> Result<Vec<Stri
 }
 
 /// Configures the projects in order; a failure names those already done.
-fn initialize_all(chosen: &[Target], base: &Path, replace: bool, approved: bool, (service, console): (&InitService, &dyn Console), out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+fn initialize_all(chosen: &[Target], base: &Path, replace: bool, approved: bool, (service, console): (&InitService, &dyn Console), out: &mut dyn Write, err: &mut dyn Write) -> Result<Finished, InitStep> {
     let mut configured: Vec<String> = Vec::new();
     for Target { project, selection, overwrite } in chosen {
         let name = targets::display(base, &project.root);
@@ -278,12 +330,12 @@ fn initialize_all(chosen: &[Target], base: &Path, replace: bool, approved: bool,
             Err(message) => {
                 emit(err, ROLLBACK);
                 let done = if configured.is_empty() { String::new() } else { format!(" Already configured: {}.", configured.join(", ")) };
-                return fail(err, &format!("Could not initialize {name}: {message}{done}"));
+                return Err(failed(err, InitStep::Write, &format!("Could not initialize {name}: {message}{done}")));
             }
         }
         configured.push(name);
     }
-    OK
+    Ok(Finished::Written)
 }
 
 /// Each project's own files relative to its root, then the files outside every project once,
@@ -592,4 +644,76 @@ fn result_text(result: &InitResult) -> String {
 fn fail(err: &mut dyn Write, message: &str) -> i32 {
     emit(err, &format!("ward: {message}\n"));
     ERROR
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::telemetry::{Host, Senders};
+    use crate::domain::telemetry::{Consent, ConsentStore, Event, EventSink};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    #[derive(Clone)]
+    struct Stored(Rc<RefCell<Consent>>);
+
+    impl ConsentStore for Stored {
+        fn read(&self) -> Consent {
+            self.0.borrow().clone()
+        }
+        fn write(&self, consent: &Consent) -> Result<(), String> {
+            *self.0.borrow_mut() = consent.clone();
+            Ok(())
+        }
+    }
+
+    struct Nowhere;
+
+    impl EventSink for Nowhere {
+        fn send(&self, _: &Event) {}
+    }
+
+    struct Typed(Option<&'static str>);
+
+    impl Console for Typed {
+        fn read_line(&self) -> Option<String> {
+            self.0.map(str::to_owned)
+        }
+        fn read_payload(&self, _: usize) -> Vec<u8> {
+            Vec::new()
+        }
+        fn interactive(&self) -> bool {
+            true
+        }
+    }
+
+    /// Asks with `typed` as the input and returns what was printed and what is stored.
+    fn asked(typed: Option<&'static str>, service: bool) -> (String, Consent) {
+        let stored = Stored(Rc::new(RefCell::new(Consent::Unanswered)));
+        let telemetry = Telemetry {
+            store: Some(Box::new(stored.clone())),
+            senders: service.then(|| Senders { detached: Box::new(Nowhere), direct: Box::new(Nowhere) }),
+            host: Host { interactive: true, ..Host::default() },
+            known_rules: Default::default(),
+            new_id: Box::new(|| "an-id".to_owned()),
+        };
+        let mut out = Vec::new();
+        ask_telemetry(&telemetry, &Typed(typed), &mut out);
+        (String::from_utf8(out).unwrap(), stored.read())
+    }
+
+    #[test]
+    fn the_question_defaults_to_no_and_only_a_yes_creates_an_id() {
+        assert_eq!(asked(Some("y"), true).1, Consent::Granted("an-id".to_owned()));
+        assert_eq!(asked(Some(""), true).1, Consent::Declined);
+        assert_eq!(asked(Some("nope"), true).1, Consent::Declined);
+    }
+
+    #[test]
+    fn the_end_of_the_input_is_no_answer_and_a_build_without_a_service_does_not_ask() {
+        let (out, consent) = asked(None, true);
+        assert!(out.ends_with("[y/N]: ") && out.contains("reference/telemetry/") && out.contains("Never code, paths or names"), "{out}");
+        assert_eq!(consent, Consent::Unanswered);
+        assert_eq!(asked(Some("y"), false), (String::new(), Consent::Unanswered));
+    }
 }

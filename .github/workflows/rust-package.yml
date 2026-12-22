@@ -19,6 +19,11 @@ on:
         description: The platforms to build, separated by spaces; empty builds all six.
         type: string
         default: ''
+    secrets:
+      # Where the opt-in telemetry sends its events (#1360), for release builds only: a binary built
+      # without it has no telemetry. A secret, not a variable, which the logs of a public repository show.
+      WARD_TELEMETRY_URL:
+        required: false
 
 permissions:
   contents: read
@@ -104,6 +109,8 @@ jobs:
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
           # Names the build in the analysis cache key, so a runner that installs this binary reads a shared cache (#1285).
           WARD_BUILD_ID: ${{ github.sha }}
+          # Empty unless release.yml passes the secret, which is the same as unset (#1360).
+          WARD_TELEMETRY_URL: ${{ secrets.WARD_TELEMETRY_URL }}
         run: |
           set -euo pipefail
           if [ "${{ matrix.zig }}" = true ]; then

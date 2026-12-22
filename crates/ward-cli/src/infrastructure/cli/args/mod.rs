@@ -19,6 +19,7 @@ mod integrate;
 mod looping;
 mod rules;
 mod scan;
+mod telemetry;
 #[cfg(test)]
 mod tests;
 mod vulnerabilities;
@@ -32,6 +33,7 @@ pub use init::InitArgs;
 pub use integrate::IntegrateArgs;
 pub use looping::LoopArgs;
 pub use rules::RulesArgs;
+pub use telemetry::TelemetryArgs;
 
 use check::check_action;
 use detect::{detect_action, doctor_action};
@@ -43,12 +45,13 @@ use init::init_action;
 use integrate::integrate_action;
 use looping::loop_action;
 use rules::rules_action;
+use telemetry::telemetry_action;
 use std::path::PathBuf;
 use vulnerabilities::vulnerabilities_action;
 use scan::{Scanner, HELP, ROOT_OPTIONS, VERBOSE, VERSION};
 
 /// The commands of the 0.12.x CLI, in the order of its help.
-pub const COMMANDS: [&str; 13] = [
+pub const COMMANDS: [&str; 14] = [
     "detect",
     "init",
     "check",
@@ -62,6 +65,7 @@ pub const COMMANDS: [&str; 13] = [
     "vulnerabilities",
     "sbom",
     "licenses",
+    "telemetry",
 ];
 
 /// The command whose help a message or a request shows.
@@ -88,6 +92,7 @@ pub enum Topic {
     Hook,
     HookClaudeCode,
     HookNative,
+    Telemetry,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,6 +123,7 @@ pub enum Action {
     VulnerabilitiesUpdate(Option<PathBuf>),
     Integrate(IntegrateArgs),
     Hook(HookArgs),
+    Telemetry(TelemetryArgs),
     /// Nothing is printed and the run exits with the code, as 0.12.x does for `ward hook` alone.
     Silent(i32),
     Other(String),
@@ -198,6 +204,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "rules" => rules_action(rest, base),
         "integrate" => integrate_action(rest, base),
         "hook" => hook_action(rest, base),
+        "telemetry" => telemetry_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
 }

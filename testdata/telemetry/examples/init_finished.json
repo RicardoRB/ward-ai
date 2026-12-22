@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "event": "init_finished",
+  "installation_id": "3f2b8c1a-9d4e-4a7b-8c21-5e6f7a8b9c0d",
+  "ward_version": "1.2.3",
+  "os": "linux",
+  "arch": "x86_64",
+  "properties": {
+    "languages": [
+      "Java"
+    ],
+    "build_tools": [
+      "Maven"
+    ],
+    "presets": [
+      "custom"
+    ],
+    "gates": [
+      "tests"
+    ],
+    "custom_gates": 1,
+    "succeeded": false,
+    "failed_step": "write"
+  }
+}

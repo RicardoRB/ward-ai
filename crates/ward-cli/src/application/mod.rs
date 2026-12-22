@@ -21,3 +21,4 @@ pub mod rules;
 pub mod vulnerabilities;
 pub mod runner;
 pub mod selection;
+pub mod telemetry;

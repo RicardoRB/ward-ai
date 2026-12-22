@@ -241,3 +241,18 @@ fn format_takes_paths_and_its_own_options() {
     );
     assert_eq!(message("format --bogus"), "Unknown option: '--bogus'");
 }
+
+#[test]
+fn telemetry_takes_one_of_its_subcommands() {
+    assert_eq!(action("telemetry"), Action::Usage(Topic::Telemetry));
+    assert_eq!(action("telemetry --help"), Action::Help(Topic::Telemetry));
+    assert_eq!(action("telemetry status"), Action::Telemetry(TelemetryArgs::Status));
+    assert_eq!(action("telemetry on --verbose"), Action::Telemetry(TelemetryArgs::On));
+    assert_eq!(action("telemetry off"), Action::Telemetry(TelemetryArgs::Off));
+    assert_eq!(action("telemetry send"), Action::Telemetry(TelemetryArgs::Send));
+    assert_eq!(action("telemetry off -h"), Action::Help(Topic::Telemetry));
+    for wrong in ["telemetry maybe", "telemetry --nope", "telemetry on now"] {
+        assert!(matches!(action(wrong), Action::Error { topic: Topic::Telemetry, .. }), "{wrong}");
+    }
+    assert!(!super::super::help::text(Topic::Telemetry).contains("  send "));
+}

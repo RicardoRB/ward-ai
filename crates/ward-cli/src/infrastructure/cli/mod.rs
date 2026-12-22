@@ -19,11 +19,12 @@ pub mod logging;
 mod loop_command;
 mod rules_command;
 mod sarif;
+mod telemetry_command;
 mod text;
 mod update_notice;
 mod vulnerabilities_command;
 
-pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, HotspotsArgs, Parsed, Topic};
+pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, HotspotsArgs, Parsed, TelemetryArgs, Topic, COMMANDS};
 pub use check_command::{run, Environment, Services};
 pub use doctor_command::DoctorServices;
 pub use integrate_command::AgentServices;
