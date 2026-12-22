@@ -301,8 +301,37 @@ fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, 
     }
 }
 
+/// The identifiers that `node` spells, without those of a path from the root of the standard library
+/// (`::std::rc::Rc`), which names no import or item of the project.
 fn idents(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = String> {
-    node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(|t| t.kind() == ra_ap_syntax::SyntaxKind::IDENT).map(|t| t.text().to_owned())
+    let tokens: Vec<_> = node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(|t| !t.kind().is_trivia()).collect();
+    let words = paths_merged(&tokens);
+    let names = (0..words.len()).filter(|&at| words[at].1 && !in_standard_path(&words, at)).map(|at| words[at].0.clone());
+    names.collect::<Vec<_>>().into_iter()
+}
+
+/// The text of each token and whether it is an identifier, with the two `:` of a `::` as one.
+fn paths_merged(tokens: &[ra_ap_syntax::SyntaxToken]) -> Vec<(String, bool)> {
+    let mut words: Vec<(String, bool)> = Vec::new();
+    for token in tokens {
+        if token.text() == ":" && words.last().is_some_and(|(last, _)| last == ":") {
+            words.pop();
+            words.push(("::".to_owned(), false));
+        } else {
+            words.push((token.text().to_owned(), token.kind() == ra_ap_syntax::SyntaxKind::IDENT));
+        }
+    }
+    words
+}
+
+/// Whether the identifier at `at` is a segment of a path written `::std::..`, `::core::..` or `::alloc::..`.
+fn in_standard_path(words: &[(String, bool)], at: usize) -> bool {
+    let mut first = at;
+    while first >= 2 && words[first - 1].0 == "::" && words[first - 2].1 {
+        first -= 2;
+    }
+    let rooted = first >= 1 && words[first - 1].0 == "::" && (first < 2 || !matches!(words[first - 2].0.as_str(), ">" | "crate" | "self" | "super" | "Self"));
+    rooted && matches!(words[first].0.as_str(), "std" | "core" | "alloc")
 }
 
 /// The path of the file an `include!("file.rs")` in the file at `from` names, relative to it.

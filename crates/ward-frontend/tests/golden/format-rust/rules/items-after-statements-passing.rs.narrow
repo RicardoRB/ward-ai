@@ -65,3 +65,15 @@ pub fn braced_custom_macro_then_fn() -> u32 {
   }
   tail(2)
 }
+
+pub fn macro_with_semicolon_before_any_statement() -> u32 {
+  declare_items! {};
+  fn helper() {}
+  1
+}
+
+pub fn empty_statement_between_items() -> u32 {
+  struct A; ;
+  struct B;
+  1
+}

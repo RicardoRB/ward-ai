@@ -25,6 +25,12 @@ fn text() {
 	let _ = note;
 }
 struct KillOnDrop(Child);
+impl Drop for KillOnDrop {
+	fn drop(&mut self) {
+		let _ = self.0.kill();
+		let _ = self.0.wait();
+	}
+}
 struct Guard {
 	child: Child,
 }
@@ -109,4 +115,74 @@ async fn configured_apart() -> std::io::Result<()> {
 	let child = command.spawn()?;
 	let _ = child.id();
 	Ok(())
+}
+struct Plain {
+	child: Child,
+}
+pub struct Shared {
+	child: Child,
+}
+struct Tuple(Child);
+fn waited_on_the_spot() -> std::io::Result<()> {
+	Command::new("z").spawn()?.wait()?;
+	let _ = Command::new("z").spawn()?.wait_with_output()?;
+	let _ = Command::new("z").spawn()?.wait();
+	Ok(())
+}
+fn handed_to_a_call(registry: &mut Vec<Child>) -> std::io::Result<()> {
+	registry.push(Command::new("z").spawn()?);
+	drop(Command::new("z").spawn()?);
+	Ok(())
+}
+fn tail() -> std::io::Result<Child> {
+	Command::new("z").spawn()
+}
+async fn killed_as_a_statement() -> std::io::Result<()> {
+	tokio::process::Command::new("z").kill_on_drop(true).spawn()?;
+	Ok(())
+}
+fn held_and_waited() -> std::io::Result<()> {
+	let child = Command::new("z").spawn()?;
+	let mut held = Plain { child };
+	held.child.wait()?;
+	Ok(())
+}
+fn held_and_returned() -> std::io::Result<Plain> {
+	let child = Command::new("z").spawn()?;
+	let held = Plain { child };
+	Ok(held)
+}
+fn held_and_passed_on(keep: fn(Plain)) -> std::io::Result<()> {
+	let child = Command::new("z").spawn()?;
+	let held = Plain { child };
+	keep(held);
+	Ok(())
+}
+fn held_in_a_public_struct() -> std::io::Result<()> {
+	let child = Command::new("z").spawn()?;
+	let _held = Shared { child };
+	Ok(())
+}
+fn sent_to_a_thread() -> std::io::Result<()> {
+	let child = Command::new("z").spawn()?;
+	std::thread::spawn(move || {
+		let held = Tuple(child);
+		held
+	});
+	Ok(())
+}
+fn gathered_in_an_array(all: &mut Vec<Child>) -> std::io::Result<()> {
+	let child = Command::new("z").spawn()?;
+	all.extend([child]);
+	Ok(())
+}
+fn gathered_in_a_tuple() -> std::io::Result<(Child, u8)> {
+	let child = Command::new("z").spawn()?;
+	let pair = (child, 1);
+	Ok(pair)
+}
+fn gathered_by_a_macro() -> std::io::Result<Vec<Child>> {
+	let child = Command::new("z").spawn()?;
+	let all = vec![child];
+	Ok(all)
 }

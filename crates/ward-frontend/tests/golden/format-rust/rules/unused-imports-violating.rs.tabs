@@ -12,3 +12,13 @@ pub fn count(items: &[u8]) -> usize {
 pub fn lookup(map: &BTreeMap<u8, u8>) -> usize {
 	map.len()
 }
+use std::cell::RefCell;
+use std::sync::Mutex;
+macro_rules! shared {
+	() => {
+		::std::cell::RefCell::new(0)
+	};
+}
+pub fn absolute_in_an_unknown_macro() {
+	unknown!(::std::sync::Mutex::new(0));
+}

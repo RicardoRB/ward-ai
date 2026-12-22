@@ -41,6 +41,22 @@ fn runtime_sql() -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape of a spawned child bound to a name, with the children dropped in other ways.
+fn zombie_processes() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(facts::zombie_processes(Box::new(inner), body.required("message")?)))
+    })
+}
+
+/// A `forbidden-node` shape of `min` and `max`, kept where both bounds are known and in order.
+fn known_clamp() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(facts::known_clamp(Box::new(inner))))
+    })
+}
+
 /// The checks of the rules that suggest a method of the standard library.
 fn receiver_checks() -> Vec<(String, CheckFactory)> {
     vec![
@@ -49,7 +65,7 @@ fn receiver_checks() -> Vec<(String, CheckFactory)> {
         ("rust-manual-instant-elapsed".to_owned(), refining(facts::INSTANT_ELAPSED, true)),
         ("rust-unused-io-amount".to_owned(), refining(facts::IO_AMOUNT, true)),
         ("rust-unused-peekable".to_owned(), refining(facts::PEEKABLE_BINDING, true)),
-        ("rust-manual-clamp".to_owned(), refining(facts::CLAMP_BOUNDS, false)),
+        ("rust-manual-clamp".to_owned(), known_clamp()),
     ]
 }
 
@@ -73,6 +89,7 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
         ("rust-sql-built-from-parameter".to_owned(), runtime_sql()),
+        ("rust-zombie-processes".to_owned(), zombie_processes()),
         ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
         ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),

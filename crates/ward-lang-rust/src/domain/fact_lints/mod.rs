@@ -2,6 +2,7 @@
 //! facts say what its decision rests on, and nothing where a type or a target is unknown.
 mod batch14;
 mod blocks_and_numbers;
+mod clamp;
 mod expression_types;
 mod expressions;
 mod gate;
@@ -13,6 +14,7 @@ mod slicing;
 mod typed;
 mod uninhabited;
 mod usage;
+mod zombie;
 
 pub use receivers::{BOOL_ASSERT, CLAMP_BOUNDS, GET_THEN_CHECK, INSTANT_ELAPSED, IO_AMOUNT, PEEKABLE_BINDING};
 pub use refined::{Refine, Verdict, refined};
@@ -33,7 +35,9 @@ pub use resolution::{
 };
 pub use blocks_and_numbers::{index_refutable_slice, multiple_unsafe_ops_per_block, non_zero_suggestions, pointers_in_nomem_asm_block};
 pub use gate::{boxed_local, chunks_exact_to_as_chunks, inherent_to_string_shadow_display, needless_borrows_for_generic_args};
+pub use clamp::known_clamp;
 pub use slicing::redundant_slicing;
+pub use zombie::zombie_processes;
 pub use uninhabited::uninhabited_references;
 pub use typed::{
     assert_is_empty, by_ref_peekable_peek, coerce_container_to_any, invalid_upcast_comparisons, iter_out_of_bounds,

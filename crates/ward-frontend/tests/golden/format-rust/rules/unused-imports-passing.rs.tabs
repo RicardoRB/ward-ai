@@ -33,3 +33,14 @@ pub fn biggest() -> i32 {
 	assert_eq!(max(1, 2), 2);
 	max(3, 4)
 }
+use std::cell::Cell;
+use std::collections::VecDeque;
+// A macro body that names the import bare may use it.
+macro_rules! counter {
+	() => {
+		Cell::new(::std::primitive::u8::MAX)
+	};
+}
+pub fn bare_in_an_unknown_macro() {
+	unknown!(VecDeque::new(), ::std::mem::drop);
+}

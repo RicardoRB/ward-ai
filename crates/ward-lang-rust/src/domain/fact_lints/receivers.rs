@@ -2,6 +2,7 @@
 //! type of the receiver or the call target and keeps a match only where the standard method is
 //! the one that applies. A type the project declares, a type the analyzer cannot settle and a
 //! file without facts keep nothing.
+use super::clamp::{bounds, ordered};
 use super::refined::{Refine, Verdict};
 use super::shapes::{binary, call, every, method_call, unwrapped};
 use super::typed::{integer_value, looked_through};
@@ -138,12 +139,5 @@ pub(super) fn bounds_in_order(lower: Bound, upper: Bound) -> bool {
     }
 }
 
-/// `value.max(low).min(high)` or `value.min(high).max(low)`: both bounds are literals and `low <= high`,
-/// where `clamp` is the same value and does not panic.
-pub const CLAMP_BOUNDS: Refine = |node, _types| {
-    let outer = method_call(node).filter(|m| matches!(m.name.as_str(), "min" | "max") && m.arguments.len() == 1)?;
-    let inner = method_call(outer.receiver).filter(|m| m.name != outer.name && matches!(m.name.as_str(), "min" | "max") && m.arguments.len() == 1)?;
-    let (low, high) = if outer.name == "min" { (inner.arguments[0], outer.arguments[0]) } else { (outer.arguments[0], inner.arguments[0]) };
-    let ordered = literal_bound(low).zip(literal_bound(high)).is_some_and(|(low, high)| bounds_in_order(low, high));
-    Some(Verdict::when(ordered))
-};
+/// `value.max(low).min(high)` with literal bounds in order; `known_clamp` also reads constants.
+pub const CLAMP_BOUNDS: Refine = |node, _types| bounds(node).map(|pair| Verdict::when(ordered(pair, &literal_bound)));
