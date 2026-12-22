@@ -79,7 +79,6 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "csharp-scan"
-rule = "flag-parameter-only-selects-branch"
+check = "csharp-flag-parameter"
 message = "the bool parameter only picks a branch of the method and callers pass a literal; split the method in two"
 '''

@@ -92,9 +92,11 @@ pub fn the_corpora_give_the_committed_counts() {
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
-        let syntax = result.findings().iter().filter(|f| f.rule_id() == "syntax").count();
+        let mut found = result.findings().to_vec();
+        found.extend(engine.0.run_project(&units, &supports, &rules));
+        let syntax = found.iter().filter(|f| f.rule_id() == "syntax").count();
         lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
-        let gated = target_gate::gated(result.findings().to_vec(), &rules, vec![(format!("{name}/"), repository().join("target/corpus/out/csharp").join(folder))]);
+        let gated = target_gate::gated(found, &rules, vec![(format!("{name}/"), repository().join("target/corpus/out/csharp").join(folder))]);
         findings.extend(gated.iter().cloned());
         // As `CorpusRun`: one finding per rule and line.
         let places: std::collections::BTreeSet<(&str, &str, usize)> = gated

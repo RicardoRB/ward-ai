@@ -1,24 +1,27 @@
 //! `swift-flag-parameter-only-selects-branch`: a visible function whose `Bool` parameter only picks
-//! a branch and that a call in the same file gives a literal `true` or `false`.
+//! a branch and that a call gives a literal `true` or `false`. A call in the same file is matched by
+//! name; a call in another file only when its receiver is known (see `flag_callers`).
 use super::trees::{child, children, compact, descendants, token};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A parameter of a function.
-struct Parameter<'a> {
+#[derive(Clone)]
+pub(super) struct Parameter<'a> {
     external: &'a str,
-    local: &'a SyntaxNode,
+    pub(super) local: &'a SyntaxNode,
     is_bool: bool,
     has_default: bool,
 }
 
 /// A function the check looks at.
-struct Function<'a> {
-    name: &'a str,
+#[derive(Clone)]
+pub(super) struct Function<'a> {
+    pub(super) name: &'a str,
     parameters: Vec<Parameter<'a>>,
-    body: &'a SyntaxNode,
+    pub(super) body: &'a SyntaxNode,
 }
 
-fn declared_name(node: &SyntaxNode) -> Option<&str> {
+pub(super) fn declared_name(node: &SyntaxNode) -> Option<&str> {
     descendants(node, "Identifier").first().and_then(|leaf| token(leaf))
 }
 
@@ -36,7 +39,7 @@ fn parameters_of(declaration: &SyntaxNode) -> Option<Vec<Parameter<'_>>> {
 }
 
 /// The access words and `override` of the modifiers of a function.
-fn modifier_words(declaration: &SyntaxNode) -> Vec<&str> {
+pub(super) fn modifier_words(declaration: &SyntaxNode) -> Vec<&str> {
     child(child(declaration, "function_head").unwrap_or(declaration), "declaration_modifiers")
         .map(|modifiers| super::trees::leaves(modifiers).into_iter().filter_map(token).collect())
         .unwrap_or_default()
@@ -167,7 +170,7 @@ fn only_selects_branch(function: &Function<'_>, local: &SyntaxNode) -> bool {
 }
 
 /// The argument expressions of a call and their labels.
-fn arguments_of(clause: &SyntaxNode) -> Vec<(Option<&str>, &SyntaxNode)> {
+pub(super) fn arguments_of(clause: &SyntaxNode) -> Vec<(Option<&str>, &SyntaxNode)> {
     let Some(list) = child(clause, "function_call_argument_list") else { return Vec::new() };
     children(list, "function_call_argument")
         .filter_map(|argument| {
@@ -194,7 +197,7 @@ fn callee_name(call: &SyntaxNode) -> Option<&str> {
 }
 
 /// Whether the call passes a literal `true` or `false` for parameter `at` of `function`.
-fn passes_literal(arguments: &[(Option<&str>, &SyntaxNode)], function: &Function<'_>, at: usize) -> bool {
+pub(super) fn passes_literal(arguments: &[(Option<&str>, &SyntaxNode)], function: &Function<'_>, at: usize) -> bool {
     let parameter = &function.parameters[at];
     if parameter.external != "_" {
         return arguments.iter().any(|(label, value)| *label == Some(parameter.external) && is_bool_literal(value));
@@ -214,25 +217,33 @@ fn signature<'a>(function: &'a Function<'a>) -> Vec<&'a str> {
     function.parameters.iter().map(|parameter| parameter.external).collect()
 }
 
-/// `swift-flag-parameter-only-selects-branch`: the name of each `Bool` parameter of a visible
-/// function that only decides an `if`, `guard` or `?:` when a call in the file passes a literal.
-#[must_use]
-pub fn flag_parameter(root: &SyntaxNode) -> Vec<(Span, String)> {
+/// A `Bool` parameter of a visible function that only decides an `if`, `guard` or `?:`: the
+/// function, its position, and whether a call of the same file passes a literal for it.
+pub(super) struct Flag<'a> {
+    pub(super) function: Function<'a>,
+    pub(super) at: usize,
+    pub(super) called_here: bool,
+}
+
+impl<'a> Flag<'a> {
+    pub(super) fn parameter(&self) -> &Parameter<'a> {
+        &self.function.parameters[self.at]
+    }
+}
+
+/// The flag parameters of the file, those without a caller in it included.
+pub(super) fn flags(root: &SyntaxNode) -> Vec<Flag<'_>> {
     let mut functions = Vec::new();
     visible_functions(root, &mut functions);
     let declared: Vec<Function<'_>> = descendants(root, "function_declaration").into_iter().filter_map(function_of).collect();
     let mut found = Vec::new();
-    for function in &functions {
-        let twins = declared.iter().filter(|other| other.name == function.name && signature(other) == signature(function)).count();
-        if twins > 1 {
-            continue;
-        }
-        for (at, parameter) in function.parameters.iter().enumerate().filter(|(_, parameter)| parameter.is_bool) {
-            if only_selects_branch(function, parameter.local) && is_called_with_literal(root, function, at) {
-                found.push((parameter.local.span, token(parameter.local).unwrap_or_default().to_owned()));
-            }
+    for function in functions {
+        let twins = declared.iter().filter(|other| other.name == function.name && signature(other) == signature(&function)).count();
+        let tested: Vec<usize> = function.parameters.iter().enumerate().filter(|(_, parameter)| parameter.is_bool && only_selects_branch(&function, parameter.local)).map(|(at, _)| at).collect();
+        for at in tested {
+            let called_here = twins <= 1 && is_called_with_literal(root, &function, at);
+            found.push(Flag { function: function.clone(), at, called_here });
         }
     }
-    found.sort_by_key(|(span, _)| span.start_offset());
     found
 }

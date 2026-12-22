@@ -124,3 +124,44 @@ public static class Extensions
         if (loud) { Console.WriteLine(text); }
     }
 }
+
+// support/Callers.cs calls these names, but never on a receiver that is known to be the type
+public class Silent
+{
+    public void Trace(bool all)
+    {
+        if (all) { Console.WriteLine("t"); }
+    }
+
+    public void Flush(bool now)
+    {
+        if (now) { Console.WriteLine("f"); }
+    }
+}
+
+public partial class Split
+{
+    public void Merge(bool hard)
+    {
+        if (hard) { Console.WriteLine("m"); }
+    }
+}
+
+public class Twin
+{
+    public void Sync(bool all)
+    {
+        if (all) { Console.WriteLine("s"); }
+    }
+}
+
+namespace Shop.Hidden
+{
+    public class Vault
+    {
+        public void Seal(bool hard)
+        {
+            if (hard) { Console.WriteLine("v"); }
+        }
+    }
+}

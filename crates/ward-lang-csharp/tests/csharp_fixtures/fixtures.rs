@@ -37,10 +37,12 @@ impl CaseRunner for CSharp {
         if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
             return Err(format!("not run: {:?} {:?}", result.execution_errors(), result.not_run()));
         }
+        let project = self.engine.0.run_project(&units, &supports, rules);
         let duplicates = self.engine.0.run_duplicates(&units, &supports, rules);
         Ok(result
             .findings()
             .iter()
+            .chain(project.iter())
             .chain(duplicates.iter())
             .filter(|f| f.rule_id() == rule.id() && f.file().is_none_or(|path| path == name))
             .map(|f| {

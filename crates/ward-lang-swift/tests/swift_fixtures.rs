@@ -67,6 +67,22 @@ fn dependencies() -> Vec<DependencySupport> {
     }]
 }
 
+/// The other files of the project a case is built in: the `.swift` files of `support/` beside the
+/// fixture. Findings of those files are not compared.
+fn support_units(file: &Path) -> Vec<SourceUnit> {
+    let Ok(entries) = fs::read_dir(file.with_file_name("support")) else { return Vec::new() };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|e| e == "swift")).collect();
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let text = fs::read_to_string(path).expect("support file");
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            SourceUnit::new(format!("support/{name}"), AnalysisLanguage::Swift, &text).expect("unit")
+        })
+        .collect()
+}
+
 /// The engine over the Swift rules and the checks the registry runs.
 struct Swift {
     engine: (RuleEngine, Vec<FrontendSupport>),
@@ -79,10 +95,13 @@ impl Swift {
         let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let unit = SourceUnit::new(unit_name(file), AnalysisLanguage::Swift, &text).expect("unit");
         let supports = supports_for(&self.engine, file);
-        let found = all_findings(&self.engine.0, &[unit], &supports, rule, &dependencies())?;
+        let mut units = vec![unit];
+        units.extend(support_units(file));
+        let name = unit_name(file);
+        let found = all_findings(&self.engine.0, &units, &supports, rule, &dependencies())?;
         Ok(found
             .iter()
-            .filter(|f| f.rule_id() == rule.id())
+            .filter(|f| f.rule_id() == rule.id() && f.file().is_none_or(|path| path == name))
             // a `low` finding is checked by `expected-low.txt`, or by the unknown-type contract (#1030)
             .filter(|f| f.certainty() == certainty)
             .map(position)
