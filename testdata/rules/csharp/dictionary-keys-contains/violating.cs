@@ -34,3 +34,14 @@ public class Interfaces
             || this.Writable.Keys.Contains(key);
     }
 }
+
+// classes of support/Registries.cs that derive from a dictionary
+public class Derivatives
+{
+    public bool Check(Registry registry, Catalog catalog, Ranking ranking, string key)
+    {
+        return registry.Keys.Contains(key)
+            || catalog.Values.Contains(1)
+            || ranking.Keys.Contains(key);
+    }
+}

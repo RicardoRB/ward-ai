@@ -43,3 +43,17 @@ public class Users
             || map.Keys.ToList().Contains(key);
     }
 }
+
+// classes of support/Registries.cs that hide the lookup, or whose base is not known
+public class Hidden
+{
+    public bool Check(Aliases aliases, Insensitive insensitive, Derived derived, Box box, string key)
+    {
+        return aliases.Keys.Contains(key)
+            || aliases.Values.Contains(1)
+            || insensitive.Keys.Contains(key)
+            || insensitive.Values.Contains(1)
+            || derived.Keys.Contains(key)
+            || box.Keys.Contains(key);
+    }
+}

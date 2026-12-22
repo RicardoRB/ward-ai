@@ -288,7 +288,7 @@ const RULES: &[(&str, Entry)] = &[
     ("search-values-not-cached", (search_values::KINDS, &[FactKind::Type], search_values::find)),
     ("span-instead-of-readonly-span", (readonly_span::KINDS, &[FactKind::Type, FactKind::Members], readonly_span::find)),
     ("redundant-boolean-comparison", (boolean_comparison::KINDS, &[FactKind::Type], boolean_comparison::find)),
-    ("dictionary-keys-contains", (dictionary_keys::KINDS, &[FactKind::Type], dictionary_keys::find)),
+    ("dictionary-keys-contains", (dictionary_keys::KINDS, &[FactKind::Type, FactKind::Members], dictionary_keys::find)),
     ("string-search-without-comparison", (string_search::KINDS, &[FactKind::Type], string_search::without_comparison)),
     ("index-of-contains-comparison", (string_search::KINDS, &[FactKind::Type], string_search::index_of_contains)),
     ("string-comparison-kind", (string_comparison::KINDS, &[FactKind::Type, FactKind::Call], string_comparison::find)),
