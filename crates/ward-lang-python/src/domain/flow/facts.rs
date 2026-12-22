@@ -228,6 +228,14 @@ fn is_no_return_call(written: &str, facts: &FileFacts) -> bool {
     })
 }
 
+/// Whether the `with` item is `contextlib.suppress(...)`, which swallows what its block raises.
+#[must_use]
+pub fn swallows(item: &SyntaxNode, imports: &Aliases) -> bool {
+    let written = words(item).concat();
+    let callee = written.split_once('(').and_then(|(callee, _)| resolve_import(callee, imports));
+    callee.as_deref() == Some("contextlib.suppress")
+}
+
 /// The callee of `name(...)` text, when the text is exactly one call.
 fn call_callee(written: &str) -> Option<&str> {
     let mut chars = written.char_indices();

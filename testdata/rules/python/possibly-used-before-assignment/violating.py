@@ -265,3 +265,201 @@ def only_a_finally_with_a_test(x):
     finally:
         if res:
             res.close()
+
+
+import contextlib
+from contextlib import suppress
+
+
+def a_for_in_finally(x):
+    try:
+        res = x.open()
+    finally:
+        for _ in range(2):
+            res.close()
+
+
+def a_with_in_finally(x, lock):
+    try:
+        res = x.open()
+    finally:
+        with lock:
+            res.close()
+
+
+def a_try_in_finally(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            res.close()
+        except OSError:
+            pass
+
+
+def bound_by_with(x):
+    try:
+        with x.open() as res:
+            res.read()
+    finally:
+        res.close()
+
+
+def bound_in_with(x):
+    try:
+        with x.lock():
+            res = x.open()
+    finally:
+        res.close()
+
+
+def bound_in_for(x):
+    try:
+        for item in x.items():
+            res = item
+    finally:
+        res.close()
+
+
+def bound_in_while(x):
+    try:
+        while x.more():
+            res = x.next()
+    finally:
+        res.close()
+
+
+def bound_in_if(x, flag):
+    try:
+        if flag:
+            res = x.open()
+    finally:
+        res.close()
+
+
+def finally_if_else(x, flag):
+    try:
+        if flag:
+            res = x.open()
+        else:
+            res = x.other()
+    finally:
+        res.close()
+
+
+def finally_while_true(x):
+    try:
+        while True:
+            res = x.open()
+            break
+    finally:
+        res.close()
+
+
+def finally_nested_finally(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            x.done()
+        finally:
+            res.close()
+
+
+def after_for(x, log):
+    try:
+        for item in x.items():
+            res = item
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_match(x, log):
+    try:
+        match x:
+            case 1:
+                res = 1
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_suppress(x, log):
+    try:
+        with contextlib.suppress(KeyError):
+            res = x.read()
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_suppress_no_finally(x):
+    with contextlib.suppress(KeyError):
+        res = x.read()
+    return res
+
+
+def after_suppress_no_handler(x, log):
+    try:
+        with contextlib.suppress(KeyError):
+            res = x.read()
+    finally:
+        log.close()
+    return res
+
+
+def bound_in_for_range(x):
+    try:
+        for i in range(3):
+            res = x.read(i)
+    finally:
+        res.close()
+
+
+def break_before_the_binding(x, log):
+    try:
+        while True:
+            if x.done():
+                break
+            res = x.read()
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def a_while_in_finally(x):
+    try:
+        res = x.open()
+    finally:
+        while x.busy():
+            res.wait()
+
+
+def a_try_that_misses_the_error(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            res.close()
+        finally:
+            x.done()
+
+
+def suppressed_under_a_guard(x, log, flag):
+    try:
+        with suppress(OSError):
+            res = x.read()
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res

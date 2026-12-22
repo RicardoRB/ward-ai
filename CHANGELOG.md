@@ -28,6 +28,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   attribute that stores it (#1351).
 - `ward:python/isinstance-number-accepts-bool` also reports positive guards followed by `return None`,
   `while` conditions, comprehension filters and `all`/`any` over the check (#1352).
+- `ward:python/possibly-used-before-assignment` follows more of what Python does: names bound by
+  `with`, loops or nested blocks of a `try` and read anywhere unguarded in its `finally` are reported,
+  as are names bound under `contextlib.suppress`; names a loop that runs has bound are not (#1313).
 
 ## [0.13.1] - 2026-12-16
 
