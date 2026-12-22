@@ -1570,6 +1570,9 @@ ward:python/pointless-string-statement | tests/api/v1/test_topics.py:53 | tp | m
 ward:python/pointless-string-statement | tests/users/test_scoreboard.py:38 | tp | mid-body string statement describing the scoreboard top teams case
 ward:python/possibly-used-before-assignment | CTFd/forms/teams.py:98 | tp | input_field is only set for text and boolean field types, then used unconditionally
 ward:python/possibly-used-before-assignment | CTFd/forms/users.py:82 | tp | input_field is only set for text and boolean field types, then used unconditionally
+ward:python/possibly-used-before-assignment | tests/helpers.py:98 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
+ward:python/possibly-used-before-assignment | tests/helpers.py:110 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
+ward:python/possibly-used-before-assignment | tests/helpers.py:122 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
 ward:python/prefer-typing-namedtuple | CTFd/plugins/__init__.py:22 | tp | collections.namedtuple with literal field names
 ward:python/prefer-typing-namedtuple | CTFd/utils/challenges/__init__.py:33 | tp | collections.namedtuple with literal field names
 ward:python/prefer-typing-namedtuple | CTFd/utils/plugins/__init__.py:54 | tp | collections.namedtuple with literal field names
