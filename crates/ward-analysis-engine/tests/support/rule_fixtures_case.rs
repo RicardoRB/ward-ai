@@ -23,7 +23,7 @@ pub trait CaseRunner {
     }
 
     /// The cases of a folder: the one with no name when a `violating` file stands for it, then
-    /// each `violating-<case>` file.
+    /// each `violating-<case>` or `passing-<case>` file.
     fn cases(&self, directory: &Path) -> Vec<String> {
         let mut found = case_names(directory, self.extensions());
         if self.fixture(directory, "violating").is_some() {
@@ -38,22 +38,21 @@ pub trait CaseRunner {
     }
 }
 
-/// `None` when the case passes, else what differed.
+/// `None` when the case passes, else what differed. A named case may have only its `passing` file.
 pub fn run_case(runner: &impl CaseRunner, rule: &RuleDefinition, directory: &Path, case: &str) -> Option<String> {
     let suffix = case_suffix(case);
     let configured = configured(rule, directory, &suffix);
-    let Some(violating) = runner.fixture(directory, &format!("violating{suffix}")) else {
-        return Some(format!("no violating{suffix} fixture"));
-    };
-    match runner.positions(&configured, &violating) {
-        Err(reason) => return Some(reason),
-        Ok(found) if found != expected(directory, &suffix) => {
-            return Some(format!("violating{suffix}: {found:?} != {:?}", expected(directory, &suffix)));
+    if let Some(violating) = runner.fixture(directory, &format!("violating{suffix}")) {
+        match runner.positions(&configured, &violating) {
+            Err(reason) => return Some(reason),
+            Ok(found) if found != expected(directory, &suffix) => {
+                return Some(format!("violating{suffix}: {found:?} != {:?}", expected(directory, &suffix)));
+            }
+            Ok(_) => {}
         }
-        Ok(_) => {}
-    }
-    if let Some(difference) = runner.further_difference(&configured, directory, &suffix, &violating) {
-        return Some(difference);
+        if let Some(difference) = runner.further_difference(&configured, directory, &suffix, &violating) {
+            return Some(difference);
+        }
     }
     let passing = runner.fixture(directory, &format!("passing{suffix}"))?;
     match runner.positions(&configured, &passing) {

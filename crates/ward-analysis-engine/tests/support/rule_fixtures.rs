@@ -49,18 +49,20 @@ pub fn case_suffix(case: &str) -> String {
     if case.is_empty() { String::new() } else { format!("-{case}") }
 }
 
-/// The sorted names `<case>` of the `violating-<case>.<extension>` files of a folder.
+/// The sorted names `<case>` of the `violating-<case>.<extension>` and `passing-<case>.<extension>`
+/// files of a folder.
 pub fn case_names(directory: &Path, extensions: &[&str]) -> Vec<String> {
     let mut found: Vec<String> = fs::read_dir(directory)
         .expect("fixture folder")
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
         .filter_map(|name| {
             let (stem, extension) = name.rsplit_once('.')?;
-            let case = stem.strip_prefix("violating-")?;
+            let case = stem.strip_prefix("violating-").or_else(|| stem.strip_prefix("passing-"))?;
             extensions.contains(&extension).then(|| case.to_owned())
         })
         .collect();
     found.sort();
+    found.dedup();
     found
 }
 
