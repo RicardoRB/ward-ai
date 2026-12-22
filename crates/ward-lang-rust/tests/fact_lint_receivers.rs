@@ -1,9 +1,11 @@
 //! The expression lints of #1281 that read a call's receiver and the type of the call (#1350), run on small
 //! sources with the facts written by hand: `Mutex::lock`, `NonZero::get`, `as_deref`, `as_ref`, `to_owned`,
 //! `type_id` and `sort`.
+mod fact_cases;
 mod fact_support;
 
-use fact_support::{Case, assert_cases, calls, case, of_type, prim, refs, spec, ty, ty_of};
+use fact_cases::{Case, assert_cases, calls, case, prim};
+use fact_support::{of_type, refs, spec, ty, ty_of};
 use ward_analysis_api::domain::types::{SpanFacts, TypeRef};
 use ward_lang_rust::domain::fact_lints as lints;
 
@@ -209,7 +211,7 @@ fn a_lint_of_a_note_reports_the_node_that_carries_it_and_no_other_note() {
     for (name, kind, code, written, note) in NOTED_LINTS {
         let check = noted_lint(name)("m".to_owned());
         let cases = [case(code, vec![spec(kind, written, noted(note))], true), case(code, vec![spec(kind, written, noted("unrelated-note"))], false), case(code, Vec::new(), false)];
-        let found: Vec<bool> = cases.iter().map(|each| fact_support::reported(&*check, std::slice::from_ref(each))[0]).collect();
+        let found: Vec<bool> = cases.iter().map(|each| fact_cases::reported(&*check, std::slice::from_ref(each))[0]).collect();
         assert_eq!(found, [true, false, false], "{name}");
     }
 }

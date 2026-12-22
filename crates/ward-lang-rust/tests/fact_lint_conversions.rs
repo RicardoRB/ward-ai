@@ -1,9 +1,11 @@
 //! The expression lints of #1281 that read what a conversion or a call gives back (#1350): `as_ref`, `to_owned`,
 //! `type_id` and `sort`, and the patterns that match through a reference, run on small sources with the facts
 //! written by hand.
+mod fact_cases;
 mod fact_support;
 
-use fact_support::{Case, assert_cases, run, calls, case, of_type, prim, refs, spec, ty, ty_of};
+use fact_cases::{Case, assert_cases, calls, case, prim};
+use fact_support::{of_type, refs, run, spec, ty, ty_of};
 use ward_analysis_api::domain::types::{SpanFacts, TypeRef};
 use ward_lang_rust::domain::fact_lints as lints;
 

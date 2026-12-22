@@ -163,7 +163,7 @@ fn a_defined_footnote_an_escaped_reference_or_a_definition_line_is_fine() {
     assert!(reported(FOOTNOTES, &documented(&["a claim[^1] here", "", "[^1]: the note"])).is_empty());
     assert!(reported(FOOTNOTES, &documented(&["a claim\\[^1] here"])).is_empty());
     assert!(reported(FOOTNOTES, &documented(&["[^1]: the note"])).is_empty());
-    assert!(reported(FOOTNOTES, &documented(&["a claim[^1] here", "[^2]: the note"])).len() == 1);
+    assert_eq!(reported(FOOTNOTES, &documented(&["a claim[^1] here", "[^2]: the note"])).len(), 1);
     assert!(reported(FOOTNOTES, &documented(&["`a claim[^1] here`"])).is_empty());
 }
 

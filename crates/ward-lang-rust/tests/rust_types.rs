@@ -1,6 +1,9 @@
 //! The compiler's facts of Rust files (#1276): the type of an expression, the function a call
 //! reaches and the traits a type implements, answered from the rust-analyzer library crates behind
 //! the `TypeFacts` port. The standard library sources are pinned by `rust-toolchain.toml`.
+mod fact_project;
+
+use fact_project::project;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
@@ -10,20 +13,11 @@ use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::trees::text;
 use ward_lang_rust::infrastructure::facts::CompilerFacts;
 
-const MANIFEST: &str = "[package]\nname = \"app\"\nedition = \"2021\"\n";
-
 fn expressions<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>) {
     if matches!(node.kind.as_str(), "expression" | "pathExpression" | "literalExpression" | "typePath" | "type_" | "structPattern") {
         found.push((node, text(node)));
     }
     node.children.iter().for_each(|child| expressions(child, found));
-}
-
-fn project(files: &[(&str, &str)]) -> (Vec<SourceUnit>, Arc<dyn TypeFacts>) {
-    let units: Vec<SourceUnit> = files.iter().map(|(path, source)| SourceUnit::new(*path, AnalysisLanguage::Rust, *source).expect("unit")).collect();
-    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), MANIFEST.to_owned())]);
-    let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
-    (units, CompilerFacts::new().for_project(&context).expect("facts of the project"))
 }
 
 /// The facts of each node of the file `at` whose text is `wanted`, by position.

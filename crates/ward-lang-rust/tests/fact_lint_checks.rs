@@ -1,42 +1,16 @@
 //! The checks that read the type facts of a file (#1280, #1281), run on small sources with the facts written by
 //! hand: each reports a place only where the notes and types of the facts say so.
-use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeRef, UnitTypeFacts};
+mod fact_support;
+
+use fact_support::{Spec, of_type, refs, run, spec, ty, ty_of};
+use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeRef};
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckProvider, RuleBody};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::application::checks::RustCheckProvider;
 use ward_lang_rust::domain::fact_lints as lints;
-use ward_lang_rust::domain::trees::text;
-
-/// A fact written for every node of a kind whose text, with no spaces, is the given one.
-type Spec = (&'static str, String, SpanFacts);
-
-fn spec(kind: &'static str, written: &str, facts: SpanFacts) -> Spec {
-    (kind, written.to_owned(), facts)
-}
-
-fn ty(name: &str) -> TypeRef {
-    TypeRef::of(name).expect("type")
-}
-
-fn ty_of(name: &str, arguments: Vec<TypeRef>) -> TypeRef {
-    TypeRef { arguments, ..ty(name) }
-}
-
-/// `depth` references around `inner`.
-fn refs(depth: usize, inner: TypeRef) -> TypeRef {
-    (0..depth).fold(inner, |held, _| ty_of("&", vec![held]))
-}
 
 fn typed(name: &str) -> SpanFacts {
-    SpanFacts { ty: Some(ty(name)), ..SpanFacts::default() }
-}
-
-fn of_type(held: TypeRef) -> SpanFacts {
-    SpanFacts { ty: Some(held), ..SpanFacts::default() }
+    of_type(ty(name))
 }
 
 fn noted(note: &str) -> SpanFacts {
@@ -45,31 +19,6 @@ fn noted(note: &str) -> SpanFacts {
 
 fn typed_noted(name: &str, note: &str) -> SpanFacts {
     SpanFacts { ty: Some(ty(name)), annotations: vec![note.to_owned()], ..SpanFacts::default() }
-}
-
-fn collect<'a>(node: &'a SyntaxNode, kind: &str, wanted: &str, found: &mut Vec<&'a SyntaxNode>) {
-    if node.kind == kind && text(node) == wanted {
-        found.push(node);
-    }
-    node.children.iter().for_each(|part| collect(part, kind, wanted, found));
-}
-
-/// The lines of the places `check` reports in `source`, given the facts of `specs`.
-fn run(check: &dyn RuleCheck, source: &str, specs: &[Spec]) -> Vec<usize> {
-    let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, source).expect("unit");
-    let tree = RustFrontend.parse(&unit).tree;
-    let mut facts = BTreeMap::new();
-    for (kind, written, known) in specs {
-        let wanted: String = written.split_whitespace().collect();
-        let mut nodes = Vec::new();
-        collect(&tree, kind, &wanted, &mut nodes);
-        assert!(!nodes.is_empty(), "no {kind} spelled {wanted}");
-        nodes.into_iter().for_each(|node| {
-            facts.insert(UnitTypeFacts::key(&node.span), known.clone());
-        });
-    }
-    let types = UnitTypeFacts::new(facts);
-    check.matches_typed(&tree, &unit, &types).iter().filter_map(|found| found.span.map(|span| span.start_line())).collect()
 }
 
 /// The facts of a cast `x{row} as {to}` of an operand of type `from`.
@@ -97,6 +46,13 @@ fn lines_of(rows: &[bool]) -> Vec<usize> {
     rows.iter().enumerate().filter(|(_, wanted)| **wanted).map(|(row, _)| row + LINE_OF_FIRST_ROW).collect()
 }
 
+/// `cast_lossless` reports exactly the rows `(from, to, lossless)` marked lossless.
+fn assert_lossless(rows: &[(&str, &str, bool)]) {
+    let casts: Vec<(&str, &str)> = rows.iter().map(|(from, to, _)| (*from, *to)).collect();
+    let wanted: Vec<bool> = rows.iter().map(|(_, _, lossless)| *lossless).collect();
+    assert_eq!(reported_rows(&*lints::cast_lossless("m".to_owned()), &casts), lines_of(&wanted));
+}
+
 #[test]
 fn a_cast_to_a_wider_integer_is_lossless_only_where_from_exists_on_every_target() {
     let rows = [
@@ -119,9 +75,7 @@ fn a_cast_to_a_wider_integer_is_lossless_only_where_from_exists_on_every_target(
         ("isize", "i128", false),
         ("u128", "usize", false),
     ];
-    let casts: Vec<(&str, &str)> = rows.iter().map(|(from, to, _)| (*from, *to)).collect();
-    let wanted: Vec<bool> = rows.iter().map(|(_, _, lossless)| *lossless).collect();
-    assert_eq!(reported_rows(&*lints::cast_lossless("m".to_owned()), &casts), lines_of(&wanted));
+    assert_lossless(&rows);
 }
 
 #[test]
@@ -140,9 +94,7 @@ fn a_cast_between_integers_floats_and_bools_is_lossless_by_the_from_impls_of_the
         ("f32", "u8", false),
         ("u8", "char", false),
     ];
-    let casts: Vec<(&str, &str)> = rows.iter().map(|(from, to, _)| (*from, *to)).collect();
-    let wanted: Vec<bool> = rows.iter().map(|(_, _, lossless)| *lossless).collect();
-    assert_eq!(reported_rows(&*lints::cast_lossless("m".to_owned()), &casts), lines_of(&wanted));
+    assert_lossless(&rows);
 }
 
 #[test]

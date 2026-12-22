@@ -1,8 +1,10 @@
 //! The `Debug` formatting lint of #1281 (#1350): which placeholders of a format string format a path with
 //! `{:?}`, run on small sources with the facts written by hand.
+mod fact_cases;
 mod fact_support;
 
-use fact_support::{Case, assert_cases, calls, case, of_type, prim, refs, run, spec, ty, ty_of};
+use fact_cases::{Case, assert_cases, calls, case, prim};
+use fact_support::{of_type, refs, run, spec, ty, ty_of};
 use ward_analysis_api::domain::types::{SpanFacts, TypeRef};
 use ward_lang_rust::domain::fact_lints as lints;
 

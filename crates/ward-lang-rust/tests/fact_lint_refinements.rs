@@ -1,8 +1,10 @@
 //! The refinements of the rules that suggest a standard method (#1327), the full-range slicing lint and the
 //! integer comparison lints, run through `matches_typed` on small sources with the facts written by hand.
+mod fact_cases;
 mod fact_support;
 
-use fact_support::{Case, assert_cases, calls, case, of_type, prim, refs, spec, ty, ty_of};
+use fact_cases::{Case, assert_cases, calls, case, prim};
+use fact_support::{of_type, refs, spec, ty, ty_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;

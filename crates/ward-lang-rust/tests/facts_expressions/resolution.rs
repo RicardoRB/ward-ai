@@ -3,7 +3,6 @@
 use super::support::Probe;
 use ward_analysis_api::domain::types::Resolved;
 
-
 fn resolved_in(files: &[(&str, &str)], at: &str, wanted: &str) -> Vec<Resolved> {
     Probe::of(files, at).facts(wanted).into_iter().flat_map(|found| found.resolved).collect()
 }

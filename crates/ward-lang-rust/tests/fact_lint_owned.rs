@@ -1,8 +1,10 @@
 //! The `unnecessary_to_owned` lint of #1281 (#1350): a copy made where the value it is made from already
 //! serves, run on small sources with the facts written by hand.
+mod fact_cases;
 mod fact_support;
 
-use fact_support::{Case, Spec, assert_cases, calls, case, of_type, prim, refs, run, spec, ty, ty_of};
+use fact_cases::{Case, assert_cases, calls, case, prim};
+use fact_support::{Spec, of_type, refs, run, spec, ty, ty_of};
 use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeRef};
 use ward_lang_rust::domain::fact_lints as lints;
 

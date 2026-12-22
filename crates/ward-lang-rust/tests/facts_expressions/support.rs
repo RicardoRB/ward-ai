@@ -1,26 +1,17 @@
 //! Helpers of the tests that read the facts rust-analyzer gives for a small project: the facts of
 //! every node of Ward's tree whose text, with no spaces, is the one asked for.
-use std::collections::{BTreeMap, BTreeSet};
+use crate::fact_project::project;
+use std::collections::BTreeSet;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::trees::text;
-use ward_lang_rust::infrastructure::facts::CompilerFacts;
-
-const MANIFEST: &str = "[package]\nname = \"app\"\nedition = \"2021\"\n";
 
 fn nodes<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>) {
     found.push((node, text(node)));
     node.children.iter().for_each(|child| nodes(child, found));
-}
-
-fn project(files: &[(&str, &str)]) -> (Vec<SourceUnit>, Arc<dyn TypeFacts>) {
-    let units: Vec<SourceUnit> = files.iter().map(|(path, source)| SourceUnit::new(*path, AnalysisLanguage::Rust, *source).expect("unit")).collect();
-    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), MANIFEST.to_owned())]);
-    let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
-    (units, CompilerFacts::new().for_project(&context).expect("facts of the project"))
 }
 
 /// A project analysed once: its facts are asked as many times as a test needs.
