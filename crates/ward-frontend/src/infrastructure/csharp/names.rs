@@ -5,7 +5,8 @@
 //! declaration with that modifier, and `with`, `and` and `or` after a type are read as the
 //! operator of the next pattern or expression. The C# grammar (ECMA-334, grammars-v4
 //! `csharp/v8-spec`) gives these words no meaning outside those positions, so they are ordinary
-//! identifiers elsewhere.
+//! identifiers elsewhere. `await` outside async code is a name too, which tree-sitter does not
+//! read where an operand could start.
 //!
 //! [`rename`] writes such a name with a capital first letter, which is an identifier for
 //! tree-sitter and has the same length, so every byte offset stays; the shaped tree takes its
@@ -16,6 +17,9 @@
 /// Words that start a statement as a name: the next token is an operator, a member access, a call
 /// or an index, none of which can follow the modifier or the record keyword.
 const STATEMENT_NAMES: [&str; 3] = ["partial", "required", "record"];
+
+/// What follows `await` when it is a name: a token no operand of an `await` expression starts with.
+const AFTER_AWAIT_NAME: &[u8] = b"=.),;:}?+-*/%<>&|^]";
 
 /// Words that are the name of a declaration or pattern variable: the next token ends it.
 const DECLARED_NAMES: [&str; 3] = ["with", "and", "or"];
@@ -60,21 +64,61 @@ fn is_name_use(bytes: &[u8], start: usize, end: usize) -> bool {
     let candidate = |list: &[&str]| list.iter().any(|keyword| keyword.as_bytes() == word);
     let statement = candidate(&STATEMENT_NAMES);
     let modifier = word == b"async";
-    if !statement && !modifier && !candidate(&DECLARED_NAMES) {
+    let awaited = word == b"await";
+    if !statement && !modifier && !awaited && !candidate(&DECLARED_NAMES) {
         return false;
     }
     if start > 0 && matches!(bytes[start - 1], b'.' | b'@') {
         return false;
     }
     let next = next_token(bytes, end);
-    if modifier {
+    if awaited {
+        // In async code `await` is never a name, and no operand starts like this.
+        next.first().is_some_and(|b| AFTER_AWAIT_NAME.contains(b)) || next.starts_with(b"!=") || is_keyword(next, &["is", "as", "switch"])
+    } else if modifier {
         // The `async` modifier is followed by a name, a type, `delegate` or a parameter list.
         next.first().is_some_and(|b| !is_word(*b) && !b"(@".contains(b))
     } else if statement {
-        next.first().is_some_and(|b| b"=.([+-?:|^%/!<".contains(b))
+        next.first().is_some_and(|b| b"=.([+-?:|^%/!<".contains(b)) && !declares_after_tuple(next)
     } else {
         next.first().is_some_and(|b| b"=;,)".contains(b)) || next.starts_with(b"in") && !next.get(2).is_some_and(|b| is_word(*b))
     }
+}
+
+/// Whether `next` starts with one of `words`, whole.
+fn is_keyword(next: &[u8], words: &[&str]) -> bool {
+    words.iter().any(|word| &next[..word_end(next, 0)] == word.as_bytes())
+}
+
+/// Whether `next` is a tuple type and the name it declares, as in `required (int, int) P`: a
+/// statement cannot continue with a name after the arguments of a call.
+fn declares_after_tuple(next: &[u8]) -> bool {
+    if next.first() != Some(&b'(') {
+        return false;
+    }
+    let mut depth = 0_usize;
+    let mut tuple = false;
+    for (at, byte) in next.iter().enumerate() {
+        match byte {
+            b'(' | b'<' | b'[' => depth += 1,
+            b')' | b'>' | b']' => depth = depth.saturating_sub(1),
+            b',' => tuple |= depth == 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return tuple && names_after(&next[at + 1..]);
+        }
+    }
+    false
+}
+
+/// Whether a name follows the `?` and `[..]` of a type.
+fn names_after(rest: &[u8]) -> bool {
+    let mut rest = next_token(rest, 0);
+    while rest.first().is_some_and(|b| b"?[],".contains(b)) {
+        rest = next_token(rest, 1);
+    }
+    rest.first().is_some_and(|b| is_word(*b) || *b == b'@')
 }
 
 /// The bytes from the next token after `from`.

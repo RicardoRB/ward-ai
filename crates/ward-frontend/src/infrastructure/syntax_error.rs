@@ -6,6 +6,13 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::ParseResult;
 
+/// The 1-based line and code-point column of the byte `at` of `text`.
+pub(crate) fn position_at(text: &str, at: usize) -> (usize, usize) {
+    let before = text.get(..at).unwrap_or(text);
+    let line = before.rsplit('\n').next().unwrap_or_default();
+    (before.matches('\n').count() + 1, line.chars().count() + 1)
+}
+
 /// The rule id of every syntax finding.
 const SYNTAX_RULE_ID: &str = "syntax";
 

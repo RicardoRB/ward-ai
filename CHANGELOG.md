@@ -10,6 +10,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
+  member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the
+  `syntax` finding sits on the first token the parser could not accept (#1333).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
