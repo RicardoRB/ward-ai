@@ -21,6 +21,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The C# `flag-parameter-only-selects-branch` rule reports constructors, overloads a call tells
   apart, flags combined with `&&` or `||` in a condition, and calls written `x?.M(true)`, with a
   namespace or through `using static`; types of the same name are told apart by namespace (#1338).
+- `zombie-processes` also reports a child spawned on a command held in a variable, thrown away with `_ =`, or
+  moved or spawned into a struct that has no `Drop` and that nothing waits on, wherever the struct is declared (#1329).
+- `manual-clamp` also reports constant bounds that are floats, computed, `static` or imported from another file,
+  where the lower one is no greater than the upper one, and reads them from the compiler's facts (#1327).
+- `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test
+  code, an integration test under `tests/`, and a module under `#[cfg(all(test, ..))]` (#1349).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,

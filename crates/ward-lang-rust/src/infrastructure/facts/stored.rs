@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use ward_analysis_api::domain::types::{CallTarget, FieldRef, Resolved, SpanFacts, TypeMembers, TypeRef};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, Resolved, SpanFacts, TypeMembers, TypeRef};
 
 /// Where the flag of a primitive type sits in the stored form of a type: after the name, the arguments and the array depth.
 const PRIMITIVE_AT: usize = 3;
@@ -30,7 +30,25 @@ fn span(facts: &SpanFacts) -> Value {
         "a": facts.annotations,
         "r": facts.resolved.iter().filter_map(|resolved| RESOLVED.iter().find(|(known, _)| known == resolved).map(|(_, name)| name)).collect::<Vec<_>>(),
         "m": facts.members.as_ref().map(|members| members.fields.iter().map(field).collect::<Vec<_>>()),
+        "k": facts.constant.as_ref().and_then(number),
     })
+}
+
+/// A constant number: an integer or a float, which JSON keeps apart. A text or a boolean is not
+/// a fact of a Rust file.
+fn number(constant: &ConstantValue) -> Option<Value> {
+    match constant {
+        ConstantValue::Long(amount) => Some(json!(amount)),
+        ConstantValue::Double(amount) => Some(json!(amount)),
+        ConstantValue::Text(_) | ConstantValue::Bool(_) => None,
+    }
+}
+
+fn read_number(value: &Value) -> Option<ConstantValue> {
+    match value.as_i64() {
+        Some(amount) => Some(ConstantValue::Long(amount)),
+        None => value.as_f64().map(ConstantValue::Double),
+    }
 }
 
 fn type_ref(ty: &TypeRef) -> Value {
@@ -63,6 +81,7 @@ fn read_span(value: &Value) -> Option<SpanFacts> {
             Some(Arc::new(TypeMembers { fields, ..TypeMembers::default() }))
         })
         .ok()?,
+        constant: read_optional(value.get("k")?, read_number).ok()?,
         ..SpanFacts::default()
     })
 }
@@ -121,8 +140,8 @@ mod tests {
     fn what_the_facts_of_a_file_hold_comes_back_as_it_was() {
         let call = CallTarget { declaring_type: Some(named("a::B")), name: "run".to_owned(), parameters: vec![named("c")], return_type: Some(named("d")), is_static: true, annotations: vec!["async".to_owned()], ..CallTarget::default() };
         let members = TypeMembers { fields: vec![FieldRef { name: "x".to_owned(), ty: Some(named("e")), annotations: vec!["pub".to_owned()], ..FieldRef::default() }], ..TypeMembers::default() };
-        let facts = SpanFacts { ty: Some(named("f")), call: Some(call), annotations: vec!["note".to_owned()], resolved: vec![Resolved::UnusedItem, Resolved::CloneOnCopy], members: Some(Arc::new(members)), ..SpanFacts::default() };
-        let answer = BTreeMap::from([("1:1-1:2".to_owned(), facts), ("2:1".to_owned(), SpanFacts::default())]);
+        let facts = SpanFacts { ty: Some(named("f")), call: Some(call), annotations: vec!["note".to_owned()], resolved: vec![Resolved::UnusedItem, Resolved::CloneOnCopy], members: Some(Arc::new(members)), constant: Some(ConstantValue::Long(-3)), ..SpanFacts::default() };
+        let answer = BTreeMap::from([("1:1-1:2".to_owned(), facts), ("2:1".to_owned(), SpanFacts::default()), ("3:1".to_owned(), SpanFacts { constant: Some(ConstantValue::Double(2.0)), ..SpanFacts::default() })]);
         let text = encode(&answer).expect("text");
         assert_eq!(decode(&text), Some(answer));
     }

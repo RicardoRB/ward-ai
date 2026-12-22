@@ -13,6 +13,7 @@ static CFG_ALL: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r"^#!?\[cfg\(\s*all\((.*)\)\s*\)\]$"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
+const SOURCE_DIRECTORY: &str = "src";
 const NON_PRODUCTION_DIRECTORIES: [&str; 2] = ["examples", "benches"];
 const BUILD_SCRIPT: &str = "build.rs";
 
@@ -84,6 +85,13 @@ pub fn is_test_path(path: &str) -> bool {
     parts.contains(&TESTS_DIRECTORY) || parts.last() == Some(&TESTS_FILE)
 }
 
+/// Whether the file belongs to an integration test by its path: it sits under a `tests` directory
+/// that is not part of the sources under `src`, so it is never compiled into the library.
+#[must_use]
+pub fn is_integration_test_path(path: &str) -> bool {
+    path.split(['/', '\\']).take_while(|part| *part != SOURCE_DIRECTORY).any(|part| part == TESTS_DIRECTORY)
+}
+
 /// Whether the file holds tests or samples by its path: a test file, or a file under `examples`
 /// or `benches`.
 #[must_use]
@@ -99,7 +107,7 @@ pub fn is_non_production_path(path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_non_production_path, is_test_attribute, is_test_path};
+    use super::{is_integration_test_path, is_non_production_path, is_test_attribute, is_test_path};
 
     #[test]
     fn cfg_test_and_test_attributes_mark_test_code_with_any_path_to_the_attribute() {
@@ -127,6 +135,14 @@ mod tests {
         assert!(is_test_path("tests\\it.rs"));
         assert!(!is_test_path("src/lib.rs"));
         assert!(!is_test_path("src/attests.rs"));
+    }
+
+    #[test]
+    fn a_tests_directory_under_src_is_no_integration_test() {
+        assert!(is_integration_test_path("tests/it.rs"));
+        assert!(is_integration_test_path("crates/a/tests/common/mod.rs"));
+        assert!(!is_integration_test_path("src/tests/it.rs"));
+        assert!(!is_integration_test_path("crates/a/src/tests.rs"));
     }
 
     #[test]

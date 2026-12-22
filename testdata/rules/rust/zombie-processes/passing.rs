@@ -145,10 +145,6 @@ struct Plain {
     child: Child,
 }
 
-pub struct Shared {
-    child: Child,
-}
-
 struct Tuple(Child);
 
 fn waited_on_the_spot() -> std::io::Result<()> {
@@ -190,12 +186,6 @@ fn held_and_passed_on(keep: fn(Plain)) -> std::io::Result<()> {
     let child = Command::new("z").spawn()?;
     let held = Plain { child };
     keep(held);
-    Ok(())
-}
-
-fn held_in_a_public_struct() -> std::io::Result<()> {
-    let child = Command::new("z").spawn()?;
-    let _held = Shared { child };
     Ok(())
 }
 

@@ -1,12 +1,16 @@
 //! `manual-clamp` (#1327): `value.max(low).min(high)` or `value.min(high).max(low)` where both bounds are known and
-//! `low <= high`, so `clamp` is the same value and does not panic. A bound is a literal or an integer `const` of the
-//! file; a float `const` is left alone, since a `NaN` value gives another result with `clamp`.
+//! `low <= high`, so `clamp` is the same value and does not panic. A bound is a literal, or what the compiler's facts
+//! say an argument is worth: constant arithmetic and the `const` and immutable `static` items of the project.
 use super::receivers::{Bound, bounds_in_order, literal_bound};
-use super::shapes::{every, method_call, unwrapped};
-use crate::domain::trees::{child, name, text};
-use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
+use super::shapes::{every, method_call};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::types::{ConstantValue, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+/// What a float `clamp` does differently: `max` and `min` give a bound for a `NaN` value.
+const NAN_NOTE: &str = ", which keeps a NaN value where max and min give a bound";
 
 struct Clamp {
     inner: Box<dyn RuleCheck>,
@@ -18,21 +22,42 @@ pub fn known_clamp(inner: Box<dyn RuleCheck>) -> Box<dyn RuleCheck> {
     Box::new(Clamp { inner })
 }
 
-impl RuleCheck for Clamp {
-    fn node_kinds(&self) -> std::collections::BTreeSet<String> {
-        self.inner.node_kinds()
-    }
-
-    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        let found = self.inner.matches(root, unit).into_iter();
-        let in_order = found.filter(|found| found.span.as_ref().is_some_and(|span| ordered_at(root, span)));
-        in_order.map(|found| RuleMatch { certainty: Certainty::High, ..found }).collect()
+impl Clamp {
+    fn kept(&self, root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        self.inner.matches(root, unit).into_iter().filter_map(|found| confirmed(root, found, types)).collect()
     }
 }
 
-fn ordered_at(root: &SyntaxNode, span: &Span) -> bool {
-    let at = every(root, "expression").into_iter().filter(|e| e.span == *span);
-    at.into_iter().filter_map(bounds).any(|pair| ordered(pair, &|bound| literal_bound(bound).or_else(|| constant_bound(root, bound))))
+impl RuleCheck for Clamp {
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.inner.node_kinds()
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&["expression"], &[FactKind::Constant])
+    }
+
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.kept(root, unit, &UnitTypeFacts::default())
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        self.kept(root, unit, types)
+    }
+}
+
+/// The finding at `found` when its bounds are known and in order; with float bounds the message
+/// says what `clamp` does with a `NaN`.
+fn confirmed(root: &SyntaxNode, found: RuleMatch, types: &UnitTypeFacts) -> Option<RuleMatch> {
+    let span = found.span?;
+    let known = |bound: &SyntaxNode| literal_bound(bound).or_else(|| constant_bound(types, bound));
+    let at = every(root, "expression").into_iter().filter(|e| e.span == span);
+    let pair = at.into_iter().filter_map(bounds).find(|pair| ordered(*pair, &known))?;
+    let message = match known(pair.0) {
+        Some(Bound::Float(_)) => format!("{}{NAN_NOTE}", found.message),
+        _ => found.message,
+    };
+    Some(RuleMatch { message, certainty: Certainty::High, ..found })
 }
 
 /// The lower and upper bound of `value.max(low).min(high)` or `value.min(high).max(low)`.
@@ -48,59 +73,11 @@ pub(super) fn ordered((low, high): (&SyntaxNode, &SyntaxNode), resolve: &dyn Fn(
     resolve(low).zip(resolve(high)).is_some_and(|(low, high)| bounds_in_order(low, high))
 }
 
-/// The value of the integer constant that `argument` names, `LOW` or `Self::LOW`, when the file says which it is.
-fn constant_bound(root: &SyntaxNode, argument: &SyntaxNode) -> Option<Bound> {
-    let written = text(unwrapped(argument));
-    let mut scopes = Vec::new();
-    enclosing(root, &argument.span, &mut scopes);
-    let value = match written.strip_prefix("Self::") {
-        Some(associated) => scopes.iter().rev().find(|s| matches!(s.kind.as_str(), "inherentImpl" | "traitImpl")).map(|s| constants_of(s, associated)),
-        None => visible_constants(&scopes, &written),
-    };
-    let [value] = value?[..] else { return None };
-    literal_bound(value).filter(|bound| matches!(bound, Bound::Integer(_)))
-}
-
-/// The nodes that hold declarations around `span`, the outermost first.
-fn enclosing<'a>(node: &'a SyntaxNode, span: &Span, scopes: &mut Vec<&'a SyntaxNode>) {
-    if node.span.start_offset() > span.start_offset() || node.span.end_offset() < span.end_offset() {
-        return;
-    }
-    if matches!(node.kind.as_str(), "crate" | "module" | "statements" | "inherentImpl" | "traitImpl") {
-        scopes.push(node);
-    }
-    node.children.iter().for_each(|c| enclosing(c, span, scopes));
-}
-
-/// The values of the `const wanted` of the innermost scope which says anything about the name. An import of the
-/// name, a glob other than `super::*`, or a module that does not take its parent's names ends the search.
-fn visible_constants<'a>(scopes: &[&'a SyntaxNode], wanted: &str) -> Option<Vec<&'a SyntaxNode>> {
-    for scope in scopes.iter().rev().filter(|s| !matches!(s.kind.as_str(), "inherentImpl" | "traitImpl")) {
-        let values = constants_of(scope, wanted);
-        if !values.is_empty() {
-            return Some(values);
-        }
-        let imports: Vec<String> = scope.children.iter().filter_map(|member| declaration(member, "useDeclaration")).map(text).collect();
-        let parent = imports.iter().any(|import| import.ends_with("super::*;"));
-        let unknown = imports.iter().any(|import| import.contains(wanted) || (import.contains('*') && !import.ends_with("super::*;")));
-        if unknown || (scope.kind == "module" && !parent) {
-            return None;
-        }
-    }
-    None
-}
-
-/// The values that `scope` itself gives `const wanted`, more than one when a `cfg` chooses between them.
-fn constants_of<'a>(scope: &'a SyntaxNode, wanted: &str) -> Vec<&'a SyntaxNode> {
-    let named = scope.children.iter().filter_map(|member| declaration(member, "constantItem")).filter(|constant| child(constant, "identifier").is_some_and(|i| name(i) == wanted));
-    named.filter_map(|constant| child(constant, "expression")).collect()
-}
-
-/// The declaration of `kind` that a member of a scope is, through the wrappers around an item.
-fn declaration<'a>(member: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    match member.kind.as_str() {
-        k if k == kind => Some(member),
-        "statement" | "item" | "visItem" | "associatedItem" => member.children.iter().find_map(|c| declaration(c, kind)),
+/// The number the compiler's facts say `argument` is worth.
+fn constant_bound(types: &UnitTypeFacts, argument: &SyntaxNode) -> Option<Bound> {
+    match types.at(&argument.span).constant {
+        Some(ConstantValue::Long(amount)) => Some(Bound::Integer(amount.into())),
+        Some(ConstantValue::Double(amount)) => Some(Bound::Float(amount)),
         _ => None,
     }
 }
