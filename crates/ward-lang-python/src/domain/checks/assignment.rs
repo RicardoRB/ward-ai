@@ -3,7 +3,7 @@ use super::bodies::own_scope;
 use super::helpers::{bare_name, binding_targets, binding_value};
 use super::returns::statement_leaves;
 use super::support::Hit;
-use crate::domain::flow::{always_runs, is_catch_all};
+use crate::domain::flow::{always_runs, is_catch_all, may_throw};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
@@ -644,7 +644,90 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
     });
     let partnered = partnered_tries(root);
     found.retain(|hit| problem != Problem::PossiblyUnbound || !guarded_by_partner(root, &partnered, hit));
+    if problem == Problem::PossiblyUnbound {
+        found.extend(finally_reads(root, flow));
+    }
     found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
+
+/// A name the body of a `try` without `except` binds with a statement that can raise, read in its
+/// `finally`. The graph enters the `finally` only from a completed body, so the raise is read here.
+fn finally_reads(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
+    let mut found = Vec::new();
+    for visit in visits(root, &|kind| kind == "try_stmt") {
+        let node = visit.node;
+        if !has_word(node, "finally") || node.children.iter().any(|c| c.kind == "except_clause") {
+            continue;
+        }
+        let blocks: Vec<&SyntaxNode> = node.children.iter().filter(|c| c.kind == "block").collect();
+        let ([body, .., last], Some(graph)) = (blocks.as_slice(), graph_of(flow, &node.span)) else {
+            continue;
+        };
+        for name in bound_by_a_raising_statement(body) {
+            if !bound_outside(flow, graph, &name, &node.span) {
+                found.extend(unguarded_reads(last, graph, &name));
+            }
+        }
+    }
+    found
+}
+
+/// The names whose first binding among the direct statements of `body` can raise.
+fn bound_by_a_raising_statement(body: &SyntaxNode) -> BTreeSet<String> {
+    let mut first = std::collections::BTreeMap::new();
+    for statement in statement_leaves(body).into_iter().filter(|s| s.kind == "expr_stmt") {
+        for name in binding_targets(statement).into_iter().flat_map(target_names) {
+            first.entry(name).or_insert_with(|| may_throw(binding_value(statement)));
+        }
+    }
+    first.into_iter().filter_map(|(name, raises)| raises.then_some(name)).collect()
+}
+
+/// The innermost graph around `place`.
+fn graph_of<'g>(flow: &'g FlowView, place: &Span) -> Option<&'g ControlFlowGraph> {
+    flow.graphs
+        .iter()
+        .filter(|graph| contains(&graph.span(), place))
+        .min_by_key(|graph| graph.span().end_offset() - graph.span().start_offset())
+}
+
+/// Whether the name has a value the `try` at `place` does not give it: a binding before it (a
+/// parameter or `None` too), a `global` or `nonlocal` declaration, or a binding of an outer body.
+fn bound_outside(flow: &FlowView, graph: &ControlFlowGraph, name: &str, place: &Span) -> bool {
+    let before = writes_of(graph, name).iter().any(|write| write.start_offset() < place.start_offset());
+    before
+        || flow.graphs.iter().any(|outer| {
+            outer.span() != graph.span() && contains(&outer.span(), &graph.span()) && !writes_of(outer, name).is_empty()
+        })
+}
+
+/// The reads of `name` by the direct statements and `if` tests of the `finally` block, up to the
+/// first one that binds it. A read nested deeper has a guard, as does a test that asks `locals()`.
+fn unguarded_reads(block: &SyntaxNode, graph: &ControlFlowGraph, name: &str) -> Vec<Hit> {
+    let mut found = Vec::new();
+    for statement in statement_leaves(block) {
+        let read_here = match statement.kind.as_str() {
+            "expr_stmt" | "atom_expr" => statement,
+            "if_stmt" => match statement.children.get(1) {
+                Some(test) if !["locals", "vars", "dir"].iter().any(|ask| text(test).contains(ask)) => test,
+                _ => continue,
+            },
+            _ => continue,
+        };
+        let span = read_here.span;
+        if writes_of(graph, name).iter().any(|write| contains(&span, write)) {
+            break;
+        }
+        found.extend(
+            graph
+                .blocks()
+                .iter()
+                .flat_map(|b| &b.accesses)
+                .filter(|a| a.kind == AccessKind::Read && a.name == name && contains(&span, &a.span))
+                .map(|a| Hit::with(a.span, name)),
+        );
+    }
     found
 }
 

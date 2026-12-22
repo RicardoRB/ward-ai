@@ -419,3 +419,71 @@ def conditional_value_under_the_same_flag(audio, probe):
     if audio:
         info = probe(audio)
     return info.get("rate") if audio else []
+
+
+def none_before_the_try(x):
+    res = None
+    try:
+        res = x.open()
+    finally:
+        if res:
+            res.close()
+
+
+def parameter_before_the_try(res):
+    try:
+        res = res.open()
+    finally:
+        res.close()
+
+
+HANDLE = None
+
+
+def outer_binding(x):
+    global HANDLE
+    try:
+        HANDLE = x.open()
+    finally:
+        HANDLE.close()
+
+
+def binding_cannot_raise(x):
+    try:
+        res = x
+    finally:
+        res.close()
+
+
+def guarded_read(x, opened):
+    try:
+        res = x.open()
+    finally:
+        if opened:
+            res.close()
+
+
+def guarded_by_locals(x):
+    try:
+        res = x.open()
+    finally:
+        if "res" in locals():
+            res.close()
+
+
+def guarded_in_a_try(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            res.close()
+        except NameError:
+            pass
+
+
+def read_after_the_try(x):
+    try:
+        res = x.open()
+    finally:
+        x.done()
+    return res
