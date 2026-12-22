@@ -10,8 +10,9 @@ use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
-/// The notes of the facts on an expression that builds a struct: one without a `Drop`, and one with it.
+/// The note on an expression that builds a struct without a `Drop`.
 pub const PLAIN_STRUCT: &str = "struct-without-drop";
+/// The note on an expression that builds a struct with a `Drop`.
 pub const DROPPING_STRUCT: &str = "struct-with-drop";
 /// The name of the standard library's `Command`, as the facts spell a type of the standard library.
 const COMMAND: &str = "Command";
@@ -177,12 +178,16 @@ impl Body<'_> {
         let Some(made) = made else { return false };
         let written = written(self.node, made.span.end_offset());
         let mut uses = written.iter().enumerate().filter(|(_, leaf)| *leaf == spelled);
-        uses.all(|(at, _)| {
-            let after = |offset: usize| written.get(at + offset).map(String::as_str);
-            after(1) == Some(".") && !(after(2) == Some("kill_on_drop") && after(4) != Some("false"))
+        uses.all(|(at, _)| match &written[at + 1..] {
+            // `v.kill_on_drop(true)`: the argument is the second token after the name.
+            [dot, method, rest @ ..] => dot == "." && (method != "kill_on_drop" || rest.get(1).is_some_and(|argument| argument == "false")),
+            _ => false,
         })
     }
+}
 
+/// The structs that hold a child.
+impl Body<'_> {
     /// Whether `value` builds a struct, as its syntax or the facts say.
     fn builds_struct(&self, value: &SyntaxNode) -> bool {
         let value = unwrapped(value);
@@ -218,10 +223,9 @@ impl Body<'_> {
         let Some(holder) = find(pattern, "identifierPattern").and_then(|p| child(p, "identifier")).map(name) else { return false };
         let written = written(self.node, statement.span.end_offset());
         let mut uses = written.iter().enumerate().filter(|(_, leaf)| **leaf == holder);
-        uses.all(|(at, _)| {
-            let after = |offset: usize| written.get(at + offset).map(String::as_str);
-            let Some(member) = after(2).filter(|_| after(1) == Some(".") && after(3) != Some("(")) else { return false };
-            !fields.iter().any(|field| field == member) || after(3) == Some(".") && after(4).is_some_and(|method| !WAITS.contains(&method))
+        uses.all(|(at, _)| match &written[at + 1..] {
+            [dot, member, rest @ ..] => dot == "." && only_reads(fields, member, rest),
+            _ => false,
         })
     }
 
@@ -243,6 +247,17 @@ impl Body<'_> {
             read += usize::from(reads(expression, spelled));
         }
         moved > 0 && moved + read == variables(self.node, spelled, from)
+    }
+}
+
+/// Whether `holder.member`, followed by `rest`, reads the holder without waiting for the child of one of its
+/// `fields`: no method of the holder, and on a child only a method that does not wait.
+fn only_reads(fields: &[String], member: &str, rest: &[String]) -> bool {
+    match rest {
+        [open, ..] if open == "(" => false,
+        _ if !fields.iter().any(|field| field == member) => true,
+        [dot, method, ..] => dot == "." && !WAITS.contains(&method.as_str()),
+        _ => false,
     }
 }
 
