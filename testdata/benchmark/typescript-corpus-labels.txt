@@ -3035,6 +3035,7 @@ ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/ka.ts:7
 ward:typescript/require-unicode-regexp | zod/scripts/triage-signal.ts:84 | tp | keyword regex has only the i flag
 ward:typescript/require-unicode-regexp | zod/scripts/update-iso-4217.ts:11 | tp | source-matching regex has only the m flag
 ward:typescript/restrict-template-expressions | hono/src/utils/jwt/types.ts:111 | tp | aud is string | string[] and is interpolated straight into the template, so an array is stringified implicitly
+ward:typescript/restrict-template-expressions | zod/packages/bench/metabench.ts:23 | tp | every value of BENCH is handled by an earlier branch, so the value in the template has type never
 ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:1099 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
 ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:904 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
 ward:typescript/return-count | hono/src/helper/handler/define-handler.ts:258 | tp | toResponse has three return statements (reported at the body start), over the limit of 2

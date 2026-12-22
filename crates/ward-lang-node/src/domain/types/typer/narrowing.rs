@@ -28,7 +28,8 @@ impl<'t> Typer<'t> {
     /// The type of a name at `node`: what the tests that hold there keep of its declared type, and
     /// unknown when a test may have narrowed it in a way that cannot be read.
     pub(super) fn narrowed(&self, node: &'t SyntaxNode, binding: &Binding, declared: TsType) -> TsType {
-        let named = matches!(&declared, TsType::Named(name, _, reference) if reference.is_some() || name == "unknown");
+        // `any` too: `instanceof` and a type predicate narrow it
+        let named = matches!(&declared, TsType::Named(name, _, reference) if reference.is_some() || matches!(name.as_str(), "unknown" | "any"));
         if !named && !matches!(&declared, TsType::Union(_)) {
             return declared;
         }

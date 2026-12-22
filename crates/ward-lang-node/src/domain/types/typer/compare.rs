@@ -120,10 +120,15 @@ impl<'t> Typer<'t> {
 
     /// The members that are, or with a false `outcome` are not, one of `wanted`.
     fn of_class(&self, members: Vec<TsType>, wanted: &[TsType], outcome: bool) -> Option<Vec<TsType>> {
-        if members.iter().any(|member| member.name() == Some("unknown")) {
+        // `any` stays `any` when it is an `Object` or a `Function`, which say nothing of its members
+        let wide = wanted.iter().any(|class| matches!(class.name(), Some("Object" | "Function")));
+        if members.iter().any(|member| member.name() == Some("unknown") || (member.name() == Some("any") && !wide)) {
             return Some(if outcome { wanted.to_vec() } else { members });
         }
         let is_wanted = |member: &TsType| wanted.iter().any(|class| self.is_a(member, &class.print(), 0));
+        if members.iter().any(|member| member.name() == Some("any")) {
+            return Some(members);
+        }
         if outcome && members.iter().any(|member| !is_wanted(member) && kind_of(member).is_none()) {
             return None;
         }

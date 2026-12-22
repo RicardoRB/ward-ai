@@ -404,6 +404,10 @@ fn a_name_has_the_members_that_the_tests_over_it_keep() {
         ("interface Cat { purr(): void } function isCat(v: unknown): v is Cat { return true; } function f(v: unknown) { if (!isCat(v)) { return 1; } return v; }".to_owned(), "v", "Cat"),
         ("function f(v: unknown) { if (check(v)) { return v; } return 1; }".to_owned(), "v", "-"),
         ("function f(v: number | undefined) { if (v === undefined) { v = 1; } return v; }".to_owned(), "v", "-"),
+        ("function f(v: any) { if (v instanceof Promise) { return v; } return 1; }".to_owned(), "v", "Promise"),
+        ("function f(v: any) { if (v) { return v; } return 1; }".to_owned(), "v", "any"),
+        ("function f(v: any) { if (v instanceof Object) { return v; } return 1; }".to_owned(), "v", "any"),
+        ("function f(v: any) { if (v === 'a') { return v; } return 1; }".to_owned(), "v", "any"),
     ] {
         assert_eq!(type_of(&project(&unit), token), expected, "{unit}");
     }
