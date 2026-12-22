@@ -65,6 +65,7 @@ shape = [
 not-shape = [
   "(^ (argument #samesite '=' (! 'None')))",
   "(^ (argument '**' _))",
+  "(^ (argument #expires|max_age '=' NUMBER/^0+$/))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug)) (import_from 'from' (| #flask|django|werkzeug (dotted_name #flask|django|werkzeug '.' ..)) 'import' ..))))",

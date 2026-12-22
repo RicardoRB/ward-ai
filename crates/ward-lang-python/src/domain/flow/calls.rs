@@ -127,11 +127,32 @@ pub fn call_site(
 }
 
 /// The spans of the arguments that a `%r` or `%a` placeholder of the format string (the first
-/// argument, a plain literal) prints as their representation, which escapes line breaks.
+/// of `values`, a plain literal) prints as their representation, which escapes line breaks.
 pub fn represented(values: &[&SyntaxNode]) -> Vec<Span> {
     let Some((format, rest)) = values.split_first() else {
         return Vec::new();
     };
+    placeholders(format, rest.iter().map(|value| value.span))
+}
+
+/// The spans of `"...%r..." % value` or `% (a, b)` that a `%r` or `%a` placeholder prints.
+pub fn represented_operands(node: &SyntaxNode) -> Vec<Span> {
+    let [format, operator, operand] = node.children.as_slice() else {
+        return Vec::new();
+    };
+    if !matches!(node.kind.as_str(), "expr" | "term") || text(operator) != "%" {
+        return Vec::new();
+    }
+    let listed = match operand.children.as_slice() {
+        [open, list, _] if operand.kind == "atom" && text(open) == "(" && list.kind == "testlist_comp" => {
+            list.children.iter().filter(|item| text(item) != ",").map(|item| item.span).collect()
+        }
+        _ => vec![operand.span],
+    };
+    placeholders(format, listed.into_iter())
+}
+
+fn placeholders(format: &SyntaxNode, values: impl Iterator<Item = Span>) -> Vec<Span> {
     let all = tokens(format);
     let [token] = all.as_slice() else {
         return Vec::new();
@@ -141,9 +162,9 @@ pub fn represented(values: &[&SyntaxNode]) -> Vec<Span> {
     };
     conversions(body)
         .into_iter()
-        .enumerate()
-        .filter(|(_, conversion)| matches!(conversion, 'r' | 'a'))
-        .filter_map(|(index, _)| rest.get(index).map(|value| value.span))
+        .zip(values)
+        .filter(|(conversion, _)| matches!(conversion, 'r' | 'a'))
+        .map(|(_, value)| value)
         .collect()
 }
 

@@ -4,7 +4,7 @@ use crate::domain::syntax::{ASSIGNMENT_PARTS, BRACKETED_PARTS};
 use super::super::fstring::{is_f_string, literal_choices, represented};
 use super::super::spans::within;
 use super::super::syntax::{is_token, text};
-use super::calls::{call_site, opens, represented as represented_arguments, spans, values, with_vector};
+use super::calls::{call_site, opens, represented as represented_arguments, represented_operands, spans, values, with_vector};
 use super::facts::{Callee, resolve_callee};
 use super::literals::is_constant;
 use super::fcalls::calls as fstring_calls;
@@ -39,6 +39,10 @@ static LITERAL_KEY: LazyLock<Option<Regex>> =
 static HANDLE_SOURCE: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(r"(?s)^(?:[A-Za-z_][A-Za-z0-9_.]*\.)?(?:connect|cursor)\(.*\)$").ok()
 });
+
+fn repr_site(span: Span) -> FlowSite {
+    call_site("repr", "", None, span, vec![span])
+}
 
 /// Records the sites of the statements a body adds to its graph.
 pub struct Sites {
@@ -92,6 +96,7 @@ impl Sites {
         found.extend(query_part(node));
         found.extend(comparison(node));
         found.extend(ternary(node));
+        found.extend(represented_operands(node).into_iter().map(repr_site));
         let sum = operands_of(node);
         if !sum.is_empty() {
             for operand in sum {
@@ -233,9 +238,9 @@ impl Sites {
             found.extend(self.call(chain, &arguments, trailer));
             found.extend(self.fixed_get(chain, &arguments));
             // an argument printed by a `%r` placeholder is written as its representation
-            for span in represented_arguments(&arguments) {
-                found.push(call_site("repr", "", None, span, vec![span]));
-            }
+            // `log(level, format, ...)` takes its format second
+            let format_at = usize::from(chain.name == "log").min(arguments.len());
+            found.extend(represented_arguments(&arguments[format_at..]).into_iter().map(repr_site));
             chain.after_call(trailer);
         } else if opens(trailer, "[") {
             for child in &trailer.children {
