@@ -85,8 +85,12 @@ fn function_candidate(function: &SyntaxNode) -> Option<Candidate<'_>> {
     Some(Candidate { name, method: false, parameters: parameter_nodes(signature), body })
 }
 
-/// `const name = (...) => ...` or `const name = function (...) {...}`.
+/// `const name = (...) => ...` or `const name = function (...) {...}`, without a written type: an
+/// annotation dictates the signature.
 fn variable_candidate(declaration: &SyntaxNode) -> Option<Candidate<'_>> {
+    if child(declaration, "typeAnnotation").is_some() {
+        return None;
+    }
     let value = child(declaration, EXPRESSION).and_then(|value| child(value, "anonymousFunction"))?;
     // a function expression without a name may keep its parts in the `anonymousFunction` itself
     let function = value.children.iter().find(|part| matches!(part.kind.as_str(), "functionDeclaration" | "arrowFunctionDeclaration")).unwrap_or(value);
