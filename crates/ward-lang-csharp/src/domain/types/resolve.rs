@@ -234,6 +234,10 @@ impl Index {
                 Typed { ty: TypeRef { name: (*name).to_owned(), arguments: Vec::new(), array_depth: 0, primitive: *primitive }, decl }
             }
             Head::Path(segments) => self.path(segments, at, bindings)?,
+            Head::Tuple(elements) => {
+                let typed = elements.iter().map(|(name, element)| Some((name.clone(), self.resolve_with(element, at, bindings)?)));
+                tuple(typed.collect::<Option<Vec<_>>>()?)
+            }
         };
         let value = base.ty.primitive || base.decl.as_ref().and_then(|k| self.types.get(k)).is_some_and(Decl::is_value_type);
         let base = if written.nullable && value {
@@ -473,6 +477,25 @@ impl Index {
     pub fn is_open(&self, key: &str) -> bool {
         std::iter::once(key.to_owned()).chain(self.ancestors(key)).any(|k| self.types.get(&k).is_none_or(Decl::has_unresolved_base))
     }
+}
+
+/// The name of a tuple type, before the names of its elements: they are part of the type, so
+/// that `value.Name` can be read.
+const TUPLE: &str = "System.ValueTuple:";
+
+/// The tuple of the elements and their names.
+pub(super) fn tuple(elements: Vec<(String, Typed)>) -> Typed {
+    let (names, types): (Vec<String>, Vec<Typed>) = elements.into_iter().unzip();
+    let ty = TypeRef { name: format!("{TUPLE}{}", names.join(",")), arguments: types.into_iter().map(|typed| typed.ty).collect(), array_depth: 0, primitive: false };
+    Typed { ty, decl: None }
+}
+
+/// The type of the element `name` of a tuple type: by its name or as `ItemN`.
+pub(super) fn tuple_element<'t>(tuple: &'t TypeRef, name: &str) -> Option<&'t TypeRef> {
+    let names = tuple.name.strip_prefix(TUPLE).filter(|_| tuple.array_depth == 0)?;
+    let numbered = || name.strip_prefix("Item")?.parse::<usize>().ok()?.checked_sub(1);
+    let at = names.split(',').position(|own| own == name).or_else(numbered)?;
+    tuple.arguments.get(at)
 }
 
 /// A type reference of a name with no arguments.

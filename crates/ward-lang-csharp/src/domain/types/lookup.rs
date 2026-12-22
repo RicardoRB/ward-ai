@@ -42,8 +42,8 @@ pub(super) struct Cand<'a> {
 pub(super) enum Pick {
     /// No candidate can apply.
     Absent,
-    /// Some can, and none is the one.
-    Unsure,
+    /// Some can, and none is the one; the type all the candidates return, when it is one.
+    Unsure(Option<Typed>),
     Found(Box<Resolved>),
 }
 
@@ -306,7 +306,7 @@ impl Index {
         // Without a framework the table cannot say which overloads exist; after .NET 8 more may.
         let unsure = in_library > 1 && !self.framework().overloads_settled() || in_library > 0 && self.framework().min.is_none();
         if unsure {
-            return if cands.is_empty() { Pick::Absent } else { Pick::Unsure };
+            return if cands.is_empty() { Pick::Absent } else { Pick::Unsure(self.common_return(cands)) };
         }
         let mut all: Vec<Arg> = extension.map(|receiver| Arg::Known(receiver.clone())).into_iter().collect();
         all.extend_from_slice(args);
@@ -318,14 +318,42 @@ impl Index {
                 let mut exact = possible.iter().filter(|(_, applied)| applied.exact);
                 match (exact.next(), exact.next()) {
                     (Some(first), None) => first,
-                    _ => return Pick::Unsure,
+                    _ => return Pick::Unsure(self.common_return(cands)),
                 }
             }
         };
         if chosen.0.member.mods.contains(super::bcl::VARIES) {
-            return Pick::Unsure;
+            return Pick::Unsure(self.common_return(cands));
         }
-        self.resolved(chosen.0, &chosen.1.binds).map_or(Pick::Unsure, |found| Pick::Found(Box::new(found)))
+        self.resolved(chosen.0, &chosen.1.binds).map_or_else(|| Pick::Unsure(self.common_return(cands)), |found| Pick::Found(Box::new(found)))
+    }
+
+    /// The one type every candidate returns: whichever the call binds to.
+    fn common_return(&self, cands: &[Cand<'_>]) -> Option<Typed> {
+        let mut returns = cands.iter().map(|cand| {
+            let member = cand.member;
+            let at = Where { levels: &cand.part.levels, outer: &cand.part.outer, own: Some(cand.key), type_params: &cand.part.type_params, method_params: &member.type_params };
+            let written = member.ty.as_ref()?;
+            // A return type that depends on the method's own type parameters is not one type.
+            if written.last_name().is_some_and(|name| member.type_params.iter().any(|p| p == name)) {
+                return None;
+            }
+            self.resolve_with(written, &at, &cand.bindings)
+        });
+        let first = returns.next()??;
+        returns.all(|other| other.as_ref() == Some(&first)).then_some(first)
+    }
+
+    /// The type of the `out` parameter at `position` of the methods `cands` with `arity` parameters,
+    /// when they agree.
+    pub fn out_type(&self, cands: &[Cand<'_>], arity: usize, position: usize) -> Option<Typed> {
+        let mut types = cands.iter().filter(|cand| cand.member.params.len() == arity).filter_map(|cand| {
+            let param = cand.member.params.get(position).filter(|p| p.modifier == Some(ParameterModifier::Out))?;
+            let at = Where { levels: &cand.part.levels, outer: &cand.part.outer, own: Some(cand.key), type_params: &cand.part.type_params, method_params: &cand.member.type_params };
+            Some(param.ty.as_ref().and_then(|written| self.resolve_with(written, &at, &cand.bindings)))
+        });
+        let first = types.next()??;
+        types.all(|other| other.as_ref() == Some(&first)).then_some(first)
     }
 
     fn resolved(&self, cand: &Cand<'_>, binds: &[(String, Typed)]) -> Option<Resolved> {

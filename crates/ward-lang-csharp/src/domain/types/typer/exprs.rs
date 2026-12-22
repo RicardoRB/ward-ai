@@ -5,7 +5,7 @@ use super::{Ctx, Typer, operators};
 use crate::domain::types::literal;
 use crate::domain::syntax::{child, name_text, text};
 use crate::domain::types::expr::TypeExpr;
-use crate::domain::types::resolve::{Typed, Where, named};
+use crate::domain::types::resolve::{Typed, Where, named, tuple};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 impl Typer<'_> {
@@ -28,6 +28,7 @@ impl Typer<'_> {
     pub(super) fn composite(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
         match node.kind.as_str() {
             "interpolated_string_expression" => self.keyword("string"),
+            "tuple_expression" => self.tuple_of(node, ctx, depth),
             "parenthesized_expression" => self.expression(node.children.get(1)?, ctx, depth),
             "cast_expression" => self.written(child(node, "type_")?, ctx),
             "typeof_expression" => Some(self.index.typed_of(&named("System.Type"))),
@@ -35,6 +36,7 @@ impl Typer<'_> {
             "await_expression" => self.awaited(node.children.get(1)?, ctx, depth),
             "conditional_expression" => self.conditional(node, ctx, depth),
             "unary_expression" => self.unary(node, ctx, depth),
+            "shift_expression" if node.children.get(1).is_some_and(|word| text(word) == "switch") => self.switched(node, ctx, depth),
             "operator_expression" | "shift_expression" => self.binary(node, ctx, depth),
             _ => None,
         }
@@ -61,6 +63,26 @@ impl Typer<'_> {
         (yes.ty == no.ty).then_some(yes)
     }
 
+    /// A `switch` expression whose arms all give one type.
+    fn switched(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
+        let arms = child(node, "switch_expression_arms")?;
+        let mut types = arms.children.iter().filter(|arm| arm.kind == "switch_expression_arm").map(|arm| self.expression(child(arm, "switch_expression_arm_expression")?.children.first()?, ctx, depth));
+        let first = types.next()??;
+        types.all(|other| other.as_ref() == Some(&first)).then_some(first)
+    }
+
+    /// A tuple literal whose elements are all known; an element written as a name or a member
+    /// access gives its name to the element.
+    fn tuple_of(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
+        let elements = node.children.iter().filter(|c| c.kind == "tuple_element").map(|element| {
+            let value = element.children.last()?;
+            let written = child(element, "argument_name").map_or_else(|| text(value), name_text);
+            let name = written.rsplit('.').next().unwrap_or_default().trim_end_matches(':').to_owned();
+            Some((name, self.expression(value, ctx, depth)?))
+        });
+        Some(tuple(elements.collect::<Option<Vec<_>>>()?))
+    }
+
     fn unary(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
         let [op, operand] = node.children.as_slice() else { return None };
         let typed = self.expression(operand, ctx, depth)?;
@@ -72,6 +94,10 @@ impl Typer<'_> {
         match text(op).as_str() {
             "is" => self.keyword("bool"),
             "as" => self.written(right, ctx),
+            "??" => {
+                let (l, r) = (self.expression(left, ctx, depth)?, self.expression(right, ctx, depth)?);
+                (l.ty == r.ty).then_some(l)
+            }
             op => {
                 let (l, r) = (self.expression(left, ctx, depth)?, self.expression(right, ctx, depth)?);
                 match operators::binary(op, &l.ty, &r.ty) {

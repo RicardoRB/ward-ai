@@ -8,7 +8,7 @@
 //! `index-of-contains-comparison` reports, that rule owns it, because `Contains` also settles the
 //! culture, and `string-search-without-comparison` leaves the call out.
 
-use super::library::{MemberCall, as_call, core, is_type, member_calls, type_of};
+use super::library::{MemberCall, as_call, conditional_calls, core, is_type, member_calls, type_of};
 use crate::domain::syntax::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -22,6 +22,7 @@ pub(super) fn without_comparison(root: &SyntaxNode, types: &UnitTypeFacts) -> Ve
     let owned: BTreeSet<Span> = contains_comparisons(root).iter().map(|(_, call)| call.node.span).collect();
     member_calls(root)
         .into_iter()
+        .chain(conditional_calls(root))
         .filter(|call| SEARCHES.contains(&call.name.as_str()) && call.args.len() == 1 && is_string_literal(call.args[0]))
         .filter(|call| is_type(type_of(types, call.receiver), STRING) && !owned.contains(&call.node.span))
         .map(|call| call.node.span)
@@ -59,12 +60,27 @@ fn asks_whether_found(node: &SyntaxNode) -> Option<MemberCall<'_>> {
     if node.kind != "operator_expression" {
         return None;
     }
-    let call = as_call(core(left)).filter(|call| call.name == "IndexOf" && call.args.len() == 1)?;
-    let limit = text(core(right));
-    let fits = match text(op).as_str() {
+    let index_of = |side| as_call(core(side)).filter(|call| call.name == "IndexOf" && call.args.len() == 1);
+    let op = text(op);
+    // `0 <= x.IndexOf(y)` is `x.IndexOf(y) >= 0` read from the other side.
+    let (call, op, limit) = match index_of(left) {
+        Some(call) => (call, op.as_str(), text(core(right))),
+        None => (index_of(right)?, mirrored(&op), text(core(left))),
+    };
+    let fits = match op {
         ">=" | "<" => limit == "0",
         ">" | "==" | "!=" => limit == "-1",
         _ => false,
     };
     fits.then_some(call)
+}
+
+fn mirrored(op: &str) -> &str {
+    match op {
+        "<=" => ">=",
+        ">=" => "<=",
+        "<" => ">",
+        ">" => "<",
+        same => same,
+    }
 }

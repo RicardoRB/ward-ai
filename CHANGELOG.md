@@ -13,6 +13,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 - C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
   member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the
   `syntax` finding sits on the first token the parser could not accept (#1333).
+- The C# type rules know more types: strings behind `using static`, `!`, `??`, ranges, `switch`
+  expressions, tuples and `var (a, b)`, `out var`, `is string s`, `ToString()` and more of the
+  library; `string-search-without-comparison` reports `x?.IndexOf("..")`,
+  `index-of-contains-comparison` reads `0 <= x.IndexOf(y)`, and `dictionary-keys-contains` reports a
+  bare `Keys.Contains` in a class that derives from a dictionary (#1334).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,

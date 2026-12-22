@@ -14,6 +14,9 @@ const DICTIONARY: [&str; 2] = ["System.Collections.Generic.IDictionary", "System
 const ENUMERABLE: &str = "System.Collections.Generic.IEnumerable";
 const ENUMERABLE_CLASS: &str = "System.Linq.Enumerable";
 
+/// The `Enumerable` methods that give one element of what they are called on.
+const ELEMENT_RESULTS: [&str; 6] = ["First", "FirstOrDefault", "Last", "LastOrDefault", "Single", "SingleOrDefault"];
+
 /// The `Enumerable` methods whose lambda, when it has one parameter, takes an element.
 const ELEMENT_LAMBDAS: [&str; 20] = [
     "Any",
@@ -45,12 +48,15 @@ impl Typer<'_> {
         if text(open) != "[" || text(close) != "]" || list.kind != "argument_list" {
             return None;
         }
-        // A range slices instead of picking one element.
         let [argument] = list.children.as_slice() else { return None };
-        if argument.kind != "argument" || !matches!(argument.children.as_slice(), [value] if value.kind == "argument_value") || text(argument).contains("..") {
+        if argument.kind != "argument" || !matches!(argument.children.as_slice(), [value] if value.kind == "argument_value") {
             return None;
         }
         let owner = self.expression(receiver, ctx, depth)?;
+        // A range slices instead of picking one element: a slice of a string is a string.
+        if text(argument).contains("..") {
+            return (owner.ty.name == "System.String" && owner.ty.array_depth == 0).then_some(owner);
+        }
         if owner.ty.array_depth > 0 {
             return self.of_array(&owner);
         }
@@ -63,6 +69,15 @@ impl Typer<'_> {
             found.all(|other| other.ty.arguments == first.ty.arguments).then(|| self.index.typed_of(element))
         };
         pick(&LIST, 1).or_else(|| pick(&DICTIONARY, 2))
+    }
+
+    /// `values.First()` and the like on an array or a library collection give an element.
+    pub(super) fn picked_element(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
+        let [receiver, dot, name] = node.children.first()?.children.as_slice() else { return None };
+        if text(dot) != "." || !ELEMENT_RESULTS.contains(&text(name).as_str()) {
+            return None;
+        }
+        self.enumerated(&self.expression(receiver, ctx, depth.checked_sub(1)?)?)
     }
 
     /// The type of the items a `foreach` over a value of type `owner` declares.
@@ -91,8 +106,8 @@ impl Typer<'_> {
 
     /// The type of the parameter `m` of `receiver.Method(m => ...)`, where the call is an `Enumerable` method.
     pub(super) fn lambda_parameter(&self, call: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
-        let resolved = self.invocation(call, ctx, depth)?;
-        if resolved.target.declaring_type.as_ref().is_none_or(|owner| owner.name != ENUMERABLE_CLASS) {
+        // A call that picks no overload still hands its lambda an element of the receiver.
+        if self.invocation(call, ctx, depth).is_some_and(|resolved| resolved.target.declaring_type.as_ref().is_none_or(|owner| owner.name != ENUMERABLE_CLASS)) {
             return None;
         }
         let receiver = call.children.first()?.children.first()?;
