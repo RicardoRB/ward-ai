@@ -221,6 +221,14 @@ fn identifier_pattern_checks_the_whole_name_and_honours_an_exempt_attribute() {
 }
 
 #[test]
+fn lines_count_from_the_first_token_that_is_not_blank() {
+    let tree = || branch("file", vec![leaf("NL", "\n", 3, 1), leaf("ID", "a", 4, 1), leaf("ID", "b", 6, 1)]);
+    let body = |max: usize| format!("check = \"lines\"\nkinds = [\"file\"]\nmax = {max}\nmessage = \"{{value}} over {{max}}\"\n");
+    assert_eq!(reported(&body(2), "a.py", "x\n", tree()), vec!["3:1:3 over 2"]);
+    assert!(reported(&body(3), "a.py", "x\n", tree()).is_empty());
+}
+
+#[test]
 fn a_body_with_a_missing_or_negative_number_is_rejected() {
     assert!(
         failure("check = \"count\"\nkinds = [\"a\"]\ncounted = [\"b\"]\nmessage = \"m\"\n")
