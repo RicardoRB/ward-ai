@@ -21,6 +21,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 #[path = "support/copy_tree.rs"]
 mod copy_tree;
@@ -165,18 +166,25 @@ fn assert_clean(problems: Vec<String>) {
 }
 
 /// `init` runs `ward init` first; the Node, Python and Swift projects skip it, because their init starts
-/// `npm`, `uv`, `poetry`, `swift` or `xcodebuild`, which a unit test cannot count on.
+/// `npm`, `uv`, `poetry`, `swift` or `xcodebuild`, which a unit test cannot count on. As many fixtures run
+/// at a time as there are cores.
 fn single_fixture_matrix(matrix: &str, install: bool, init: bool) -> Vec<String> {
-    fixture_names(matrix)
-        .into_iter()
-        .flat_map(|name| {
-            let project = Project::from_layers(&[fixtures().join(matrix).join(&name)]);
-            if install {
-                project.install_node();
-            }
-            problems(&name, &project, init)
-        })
-        .collect()
+    let check = |name: &str| {
+        let project = Project::from_layers(&[fixtures().join(matrix).join(name)]);
+        if install {
+            project.install_node();
+        }
+        problems(name, &project, init)
+    };
+    let names = fixture_names(matrix);
+    let mut found = Vec::new();
+    for group in names.chunks(thread::available_parallelism().map_or(1, usize::from)) {
+        thread::scope(|scope| {
+            let running: Vec<_> = group.iter().map(|name| scope.spawn(|| check(name))).collect();
+            found.extend(running.into_iter().flat_map(|fixture| fixture.join().expect("a fixture run")));
+        });
+    }
+    found
 }
 
 #[test]
