@@ -459,3 +459,19 @@ fn a_binary_operator_after_a_jump_that_has_a_value_stays_a_binary_expression() {
     assert_eq!(after(&valued, "'break'", 3), ["'break'", "expression", "expression"]);
     assert!(in_order(&valued, &["'break'", "literalExpression", "'-'", "literalExpression"]));
 }
+
+#[test]
+fn a_dollar_crate_path_is_one_token_and_a_longer_name_is_not() {
+    let whole = tree("macro_rules! m { () => { $crate::run() }; }\n");
+    assert!(whole.contains("$crate"), "{whole}");
+    let longer = tree("macro_rules! m { () => { $crater::run() }; }\n");
+    assert!(!longer.contains("'$crate'"), "{longer}");
+    assert_ne!(whole, longer);
+}
+
+#[test]
+fn a_lone_quote_is_a_syntax_error_and_does_not_hang_the_lexer() {
+    let parsed = RustFrontend.parse(&unit("fn f() { ' }\n"));
+    assert_eq!(parsed.diagnostics.len(), 1);
+    assert_eq!(parsed.diagnostics[0].rule_id(), "syntax");
+}
