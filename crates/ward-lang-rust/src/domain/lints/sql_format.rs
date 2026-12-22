@@ -2,7 +2,10 @@
 //! `const`/`static` item: such a statement is fixed at compile time and no run-time value can change it.
 use super::Found;
 use crate::domain::trees::{child, children, find, name, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::rule::RuleMatch;
 
 const METHODS: [&str; 13] = [
     "execute",
@@ -20,6 +23,76 @@ const METHODS: [&str; 13] = [
     "sql_query",
 ];
 const FUNCTIONS: [&str; 4] = ["query", "query_as", "query_scalar", "sql_query"];
+
+/// The check of a shape that finds a query method handed a binding of a `format!`, without the
+/// matches whose text is fixed at compile time.
+struct RuntimeText {
+    inner: Box<dyn RuleCheck>,
+}
+
+/// `inner`, without the matches whose binding, one that is not `mut` and so takes no more text,
+/// holds a `format!` of literals and constants only.
+#[must_use]
+pub fn without_constant_text(inner: Box<dyn RuleCheck>) -> Box<dyn RuleCheck> {
+    Box::new(RuntimeText { inner })
+}
+
+impl RuleCheck for RuntimeText {
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.inner.node_kinds()
+    }
+
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let found = self.inner.matches(root, unit).into_iter();
+        found.filter(|found| !found.span.as_ref().is_some_and(|call| holds_constant_text(root, call))).collect()
+    }
+}
+
+/// Whether the first argument of the call at `span` is bound to a constant `format!`.
+fn holds_constant_text(root: &SyntaxNode, span: &Span) -> bool {
+    let Some(argument) = argument_of(root, span) else { return false };
+    let mut binding = None;
+    binding_before(root, &argument, span, &mut binding);
+    let Some(statement) = binding else { return false };
+    let mutable = find(statement, "identifierPattern").is_some_and(|pattern| child(pattern, "'mut'").is_some());
+    let format = child(statement, "expression").and_then(|value| child(value, "macroInvocation"));
+    !mutable && format.is_some_and(constant_only)
+}
+
+/// The name that the call at `span` passes first, possibly borrowed.
+fn argument_of(node: &SyntaxNode, span: &Span) -> Option<String> {
+    if node.span == *span
+        && let Some(first) = child(node, "callParams").and_then(|params| child(params, "expression"))
+    {
+        return Some(text(first).trim_start_matches('&').to_owned());
+    }
+    node.children.iter().find_map(|c| argument_of(c, span))
+}
+
+/// The last `let` of `name` that is in scope at `span`: in a block around it and written before it.
+fn binding_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, binding: &mut Option<&'a SyntaxNode>) {
+    let inside = node.span.start_offset() <= span.start_offset() && span.end_offset() <= node.span.end_offset();
+    if !inside {
+        return;
+    }
+    for member in &node.children {
+        let statement = find_let(member).filter(|l| l.span.end_offset() <= span.start_offset());
+        let bound = statement.and_then(|l| find(l, "identifierPattern")).and_then(|p| child(p, "identifier"));
+        if bound.is_some_and(|identifier| name(identifier) == name_bound) {
+            *binding = statement;
+        }
+        binding_before(member, name_bound, span, binding);
+    }
+}
+
+/// The `let` that a member of a block is, directly or as a `statement`.
+fn find_let(member: &SyntaxNode) -> Option<&SyntaxNode> {
+    match member.kind.as_str() {
+        "letStatement" => Some(member),
+        "statement" => child(member, "letStatement"),
+        _ => None,
+    }
+}
 
 pub(super) fn sql_string_formatting(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
