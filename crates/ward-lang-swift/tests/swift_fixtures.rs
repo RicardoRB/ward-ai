@@ -139,10 +139,6 @@ impl Sweep for Swift {
     fn known(&self) -> &[String] {
         &self.known
     }
-
-    fn runs_other_matchers(&self) -> bool {
-        false
-    }
 }
 
 impl UnknownTypes for Swift {
