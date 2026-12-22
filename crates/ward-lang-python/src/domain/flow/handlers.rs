@@ -1,6 +1,7 @@
 //! `try`, `with` and `match` statements.
 
 use super::super::syntax::children;
+use super::facts::swallows;
 use super::lowering::Lowering;
 use super::syntax::{child, has_token, is_catch_all, may_throw};
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
@@ -39,12 +40,29 @@ impl Lowering {
     }
 
     pub(super) fn with_statement(&mut self, node: &SyntaxNode) {
-        for item in children(node, "with_item") {
+        let items = children(node, "with_item");
+        for item in &items {
             self.simple(item, may_throw(item));
         }
-        if let Some(block) = children(node, "block").first() {
+        let Some(block) = children(node, "block").first().copied() else {
+            return;
+        };
+        if may_throw(block) && items.iter().any(|item| swallows(item, &self.facts.imports)) {
+            self.swallowing(block);
+        } else {
             self.statements(block);
         }
+    }
+
+    /// A block whose exceptions end it and nothing else, as a `try` with a handler that passes.
+    fn swallowing(&mut self, block: &SyntaxNode) {
+        self.flow.tries().push_try(true, false);
+        self.statements(block);
+        self.flow.tries().end_try_body();
+        self.flow.tries().begin_catch();
+        self.flow.tries().end_catch();
+        self.flow.tries().begin_finally();
+        self.flow.tries().pop_try();
     }
 
     pub(super) fn match_statement(&mut self, node: &SyntaxNode) {

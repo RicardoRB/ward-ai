@@ -487,3 +487,127 @@ def read_after_the_try(x):
     finally:
         x.done()
     return res
+
+
+import contextlib
+
+
+def after_nested_try(x, log):
+    try:
+        try:
+            res = x.read()
+        except KeyError:
+            raise
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_for_range(x, log):
+    try:
+        for item in range(3):
+            res = x.read(item)
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_for_else(x, log):
+    try:
+        for item in x.items():
+            res = item
+            break
+        else:
+            raise ValueError
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def after_while_true(x, log):
+    try:
+        while True:
+            res = x.read()
+            if res:
+                break
+    except ValueError:
+        return None
+    finally:
+        log.close()
+    return res
+
+
+def finally_suppress(x):
+    try:
+        res = x.open()
+    finally:
+        with contextlib.suppress(NameError):
+            res.close()
+
+
+def finally_except_name_error(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            res.close()
+        except Exception:
+            pass
+
+
+def bare_except_in_finally(x):
+    try:
+        res = x.open()
+    finally:
+        try:
+            res.close()
+        except:
+            pass
+
+
+def rebound_in_finally(x):
+    try:
+        res = x.open()
+    finally:
+        for res in x.items():
+            res.close()
+
+
+def suppressed_but_cannot_raise(x):
+    with contextlib.suppress(KeyError):
+        res = x
+    return res
+
+
+def suppressed_and_bound_before(x):
+    res = None
+    with contextlib.suppress(KeyError):
+        res = x.read()
+    return res
+
+
+def another_context_manager(x):
+    with x.lock():
+        res = x.read()
+    return res
+
+
+def own_suppress(x, suppress):
+    with suppress(KeyError):
+        res = x.read()
+    return res
+
+
+def nested_block_with_a_flag(x, opened):
+    try:
+        res = x.open()
+    finally:
+        for item in x.items():
+            if opened:
+                res.drop(item)

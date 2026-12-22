@@ -314,7 +314,7 @@ const DECLARED_ATTR_FORMS: [&str; 2] = ["directive", "cascading"];
 
 /// Whether a decorator of the function with these ancestors is SQLAlchemy's `declared_attr`, or
 /// its `directive` or `cascading` form, however the file imports it.
-fn declared_attr(ancestors: &[&SyntaxNode], origins: &Origins) -> bool {
+pub(super) fn declared_attr(ancestors: &[&SyntaxNode], origins: &Origins) -> bool {
     decorator_names_near(ancestors).iter().any(|written| {
         let resolved = origins.resolve(written);
         let base = resolved.rsplit_once('.').filter(|(_, form)| DECLARED_ATTR_FORMS.contains(form));

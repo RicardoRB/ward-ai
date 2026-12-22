@@ -15,6 +15,13 @@ static INIT_CALL: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\.__init__\\(s
 // `self.name = ...`, with `self` a whole word: `cls_self.name = ...` assigns an attribute of
 // another object.
 static SELF_ASSIGN: Pattern = Pattern::new(|| java_pattern("(?<![\\w.])self\\.(\\w+)=(?!=)"));
+// Decorators whose result takes or replaces an assigned value, so `self.name = ...` hides nothing.
+const WRITABLE_DESCRIPTORS: [&str; 4] = [
+    "functools.cached_property",
+    "django.utils.functional.cached_property",
+    "cached_property.cached_property",
+    "sqlalchemy.ext.hybrid.hybrid_property",
+];
 static BASES: Pattern =
     Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
 
@@ -364,7 +371,17 @@ fn overrides(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
     found
 }
 
+/// Whether the function is wrapped in a descriptor, not left as a method of the class.
+fn descriptor(ancestors: &[&SyntaxNode], origins: &Origins) -> bool {
+    super::helpers::property_accessor(ancestors)
+        || super::batch12::declared_attr(ancestors, origins)
+        || decorator_names_near(ancestors)
+            .iter()
+            .any(|name| WRITABLE_DESCRIPTORS.contains(&origins.resolve(name).as_str()))
+}
+
 fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
+    let origins = Origins::of(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|visit| {
@@ -375,7 +392,7 @@ fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
                     .members
                     .get(&class)
                     .is_some_and(|own| own.attributes.contains(&name))
-                    && !super::helpers::property_accessor(&visit.ancestors)
+                    && !descriptor(&visit.ancestors, &origins)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

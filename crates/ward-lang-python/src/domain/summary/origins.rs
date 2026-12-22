@@ -157,10 +157,10 @@ fn held_binding(node: &SyntaxNode, imports: &Aliases) -> Option<(String, String)
 
 /// The first dotted name of an annotation that an import binds to a module other than `typing`.
 fn annotated_import(annotation: &SyntaxNode, imports: &Aliases) -> Option<String> {
-    let words: Vec<&str> = tokens(annotation).into_iter().map(text).collect();
+    let words: Vec<&str> = tokens(annotation).into_iter().flat_map(|token| annotation_words(text(token))).collect();
     let mut at = 0;
     while at < words.len() {
-        if !is_identifier(words[at]) {
+        if !is_identifier(words[at]) || words[at] == "None" {
             at += 1;
             continue;
         }
@@ -177,6 +177,23 @@ fn annotated_import(annotation: &SyntaxNode, imports: &Aliases) -> Option<String
         }
     }
     None
+}
+
+/// The words of an annotation token: a string annotation is read as the code it spells.
+fn annotation_words(token: &str) -> Vec<&str> {
+    let quotes = ['"', '\''];
+    let Some(mut rest) = token.strip_prefix(quotes).and_then(|inside| inside.strip_suffix(quotes)) else {
+        return vec![token];
+    };
+    let mut found = Vec::new();
+    while let Some(first) = rest.trim_start().chars().next() {
+        rest = rest.trim_start();
+        let name = rest.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(rest.len());
+        let (word, after) = rest.split_at(name.max(first.len_utf8()));
+        found.push(word);
+        rest = after;
+    }
+    found
 }
 
 fn collect_built(node: &SyntaxNode, imports: &Aliases, built: &mut BTreeMap<String, String>) {

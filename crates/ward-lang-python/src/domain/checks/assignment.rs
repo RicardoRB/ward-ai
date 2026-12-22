@@ -3,8 +3,8 @@ use super::bodies::own_scope;
 use super::helpers::{bare_name, binding_targets, binding_value};
 use super::returns::statement_leaves;
 use super::support::Hit;
-use crate::domain::flow::{always_runs, is_catch_all, may_throw};
-use std::collections::{BTreeSet, HashSet};
+use crate::domain::flow::{Aliases, always_runs, import_aliases, is_always_true, is_catch_all, may_throw, swallows};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
@@ -314,23 +314,63 @@ fn target_names(target: &SyntaxNode) -> Vec<String> {
     }
 }
 
-/// The names a block binds whenever it completes: its own assignments, those of a `with` body, and
-/// those every branch of an `if` with an `else`, of a `match` with a catch-all case or of a `try`
+/// The names a block binds whenever it completes: its own assignments, those of a `with` body and
+/// of a loop that runs, and those every branch of an `if` with an `else`, of a `match` with a catch-all case or of a `try`
 /// binds (a branch that leaves the block binds nothing the code after it could read, so it does not
 /// count).
 fn assigned_directly(block: &SyntaxNode) -> BTreeSet<String> {
+    assigned_by(&statement_leaves(block))
+}
+
+fn assigned_by(statements: &[&SyntaxNode]) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    for statement in statement_leaves(block) {
+    for &statement in statements {
         match statement.kind.as_str() {
             "expr_stmt" => names.extend(binding_targets(statement).into_iter().flat_map(target_names)),
             "with_stmt" => names.extend(statement.children.iter().filter(|c| c.kind == "block").flat_map(assigned_directly)),
             "if_stmt" => names.extend(bound_by_every_branch(statement)),
             "try_stmt" => names.extend(bound_by_try(statement)),
             "match_stmt" => names.extend(bound_by_every_case(statement)),
+            "for_stmt" | "while_stmt" => names.extend(bound_by_loop(statement)),
             _ => {}
         }
     }
     names
+}
+
+/// The names a loop has bound when the code after it runs: those its body assigns before anything
+/// can `break` or `continue`, when the loop certainly runs or an `else` covers the empty case.
+fn bound_by_loop(statement: &SyntaxNode) -> BTreeSet<String> {
+    let blocks: Vec<&SyntaxNode> = statement.children.iter().filter(|c| c.kind == "block").collect();
+    let runs = match statement.kind.as_str() {
+        "for_stmt" => statement.children.iter().any(|c| c.kind == "testlist_star_expr" && always_runs(c)),
+        _ => statement.children.get(1).is_some_and(is_always_true),
+    };
+    let otherwise = blocks.get(1).copied();
+    if !runs && otherwise.is_none() {
+        return BTreeSet::new();
+    }
+    let jumps = |s: &&SyntaxNode| !visits(s, &|kind| kind == "break_stmt" || kind == "continue_stmt").is_empty();
+    let body = blocks.first().map(|block| statement_leaves(block)).unwrap_or_default();
+    let mut names = assigned_by(&body[..body.iter().position(jumps).unwrap_or(body.len())]);
+    if let Some(block) = otherwise.filter(|block| !runs && !leaves_block(block)) {
+        let bound = assigned_directly(block);
+        names.retain(|name| bound.contains(name));
+    }
+    names
+}
+
+/// The names bound inside a `with` block that can raise into a context manager that swallows it,
+/// with the place of the `with`.
+fn swallowed_bindings(root: &SyntaxNode, imports: &Aliases) -> Vec<(Span, BTreeSet<String>)> {
+    visits(root, &|kind| kind == "with_stmt")
+        .into_iter()
+        .filter(|visit| visit.node.children.iter().any(|c| c.kind == "with_item" && swallows(c, imports)))
+        .filter_map(|visit| {
+            let block = visit.node.children.iter().find(|c| c.kind == "block").filter(|b| may_throw(b))?;
+            Some((visit.node.span, assigned_directly(block)))
+        })
+        .collect()
 }
 
 fn leaves_block(block: &SyntaxNode) -> bool {
@@ -633,9 +673,12 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
         problem != Problem::PossiblyUnbound
             || !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
     });
+    let imports = import_aliases(root, None);
     let completed = completed_tries(root);
+    let swallowed = swallowed_bindings(root, &imports);
     found.retain(|hit| {
         problem != Problem::PossiblyUnbound
+            || swallowed.iter().any(|(at, names)| at.end_offset() <= hit.span.start_offset() && names.contains(&hit.value))
             || !completed.iter().any(|run| {
                 run.from <= hit.span.start_offset()
                     && hit.span.end_offset() <= run.to
@@ -645,7 +688,9 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
     let partnered = partnered_tries(root);
     found.retain(|hit| problem != Problem::PossiblyUnbound || !guarded_by_partner(root, &partnered, hit));
     if problem == Problem::PossiblyUnbound {
-        found.extend(finally_reads(root, flow));
+        let late = finally_reads(root, flow, &imports);
+        let late: Vec<Hit> = late.into_iter().filter(|hit| found.iter().all(|known| known.span != hit.span)).collect();
+        found.extend(late);
     }
     found.sort_by_key(|hit| hit.span.start_offset());
     found
@@ -653,7 +698,7 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
 
 /// A name the body of a `try` without `except` binds with a statement that can raise, read in its
 /// `finally`. The graph enters the `finally` only from a completed body, so the raise is read here.
-fn finally_reads(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
+fn finally_reads(root: &SyntaxNode, flow: &FlowView, imports: &Aliases) -> Vec<Hit> {
     let mut found = Vec::new();
     for visit in visits(root, &|kind| kind == "try_stmt") {
         let node = visit.node;
@@ -666,22 +711,122 @@ fn finally_reads(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
         };
         for name in bound_by_a_raising_statement(body) {
             if !bound_outside(flow, graph, &name, &node.span) {
-                found.extend(unguarded_reads(last, graph, &name));
+                let mut reads = UnguardedReads { graph, name: &name, imports, found: Vec::new() };
+                reads.block(last);
+                found.append(&mut reads.found);
             }
         }
     }
     found
 }
 
-/// The names whose first binding among the direct statements of `body` can raise.
+/// The names whose first binding in `body` can raise, or sits under a statement that can.
 fn bound_by_a_raising_statement(body: &SyntaxNode) -> BTreeSet<String> {
-    let mut first = std::collections::BTreeMap::new();
-    for statement in statement_leaves(body).into_iter().filter(|s| s.kind == "expr_stmt") {
-        for name in binding_targets(statement).into_iter().flat_map(target_names) {
-            first.entry(name).or_insert_with(|| may_throw(binding_value(statement)));
+    let mut first = BTreeMap::new();
+    first_bindings(body, false, &mut first);
+    first.into_iter().filter_map(|(name, raises)| raises.then_some(name)).collect()
+}
+
+/// Whether each name `block` binds can be left unbound by an exception, by its first binding.
+/// A nested `try` with handlers is left to the graph, as the outer one is.
+fn first_bindings(block: &SyntaxNode, raising: bool, first: &mut BTreeMap<String, bool>) {
+    for statement in statement_leaves(block) {
+        match statement.kind.as_str() {
+            "expr_stmt" => {
+                for name in binding_targets(statement).into_iter().flat_map(target_names) {
+                    first.entry(name).or_insert_with(|| raising || may_throw(binding_value(statement)));
+                }
+            }
+            "if_stmt" | "for_stmt" | "while_stmt" | "with_stmt" => compound_bindings(statement, raising, first),
+            "try_stmt" if !statement.children.iter().any(|c| c.kind == "except_clause") => {
+                for block in statement.children.iter().filter(|c| c.kind == "block") {
+                    first_bindings(block, raising, first);
+                }
+            }
+            _ => {}
         }
     }
-    first.into_iter().filter_map(|(name, raises)| raises.then_some(name)).collect()
+}
+
+fn compound_bindings(statement: &SyntaxNode, raising: bool, first: &mut BTreeMap<String, bool>) {
+    let raising = raising || statement.children.iter().any(|c| c.kind != "block" && may_throw(c));
+    for item in statement.children.iter().filter(|c| c.kind == "with_item") {
+        let target = item.children.iter().skip_while(|c| text(c) != "as").nth(1);
+        for name in target.map(target_names).unwrap_or_default() {
+            first.entry(name).or_insert(raising);
+        }
+    }
+    for block in statement.children.iter().filter(|c| c.kind == "block") {
+        first_bindings(block, raising, first);
+    }
+}
+
+/// The reads of `name` in a `finally` that nothing guards: those of its statements, of its `if`
+/// tests and of its `for`, `while`, `with` and `try` blocks, up to the first one that binds it. A
+/// read under an `if` has a guard, as has a test that asks `locals()` and a block whose
+/// `NameError` is caught. Each step answers whether the name is bound from there on.
+struct UnguardedReads<'a> {
+    graph: &'a ControlFlowGraph,
+    name: &'a str,
+    imports: &'a Aliases,
+    found: Vec<Hit>,
+}
+
+/// The exceptions that include the `UnboundLocalError` of a read.
+const UNBOUND_ERRORS: [&str; 4] = ["NameError", "UnboundLocalError", "Exception", "BaseException"];
+
+fn names_an_unbound_error(node: &SyntaxNode) -> bool {
+    leaves(node).iter().any(|leaf| UNBOUND_ERRORS.contains(&text(leaf).as_str()))
+}
+
+impl UnguardedReads<'_> {
+    fn block(&mut self, block: &SyntaxNode) -> bool {
+        statement_leaves(block).into_iter().any(|statement| self.statement(statement))
+    }
+
+    fn statement(&mut self, statement: &SyntaxNode) -> bool {
+        match statement.kind.as_str() {
+            "if_stmt" => match statement.children.get(1) {
+                Some(test) if !["locals", "vars", "dir"].iter().any(|ask| text(test).contains(ask)) => self.node(test),
+                _ => false,
+            },
+            "for_stmt" | "while_stmt" => statement.children.iter().any(|child| self.part(child)),
+            "with_stmt" => self.with_statement(statement),
+            "try_stmt" => self.try_statement(statement),
+            "match_stmt" | "funcdef" | "classdef" | "decorated" => false,
+            _ => self.node(statement),
+        }
+    }
+
+    fn part(&mut self, child: &SyntaxNode) -> bool {
+        if child.kind == "block" { self.block(child) } else { self.node(child) }
+    }
+
+    fn with_statement(&mut self, statement: &SyntaxNode) -> bool {
+        let caught = statement.children.iter().any(|item| {
+            item.kind == "with_item" && swallows(item, self.imports) && names_an_unbound_error(item)
+        });
+        statement.children.iter().filter(|c| !caught || c.kind != "block").any(|child| self.part(child))
+    }
+
+    fn try_statement(&mut self, statement: &SyntaxNode) -> bool {
+        let caught = statement.children.iter().any(|c| {
+            c.kind == "except_clause" && (leaves(c).len() == 1 || names_an_unbound_error(c))
+        });
+        let blocks = statement.children.iter().filter(|c| c.kind == "block");
+        blocks.skip(usize::from(caught)).any(|block| self.block(block))
+    }
+
+    fn node(&mut self, node: &SyntaxNode) -> bool {
+        let span = node.span;
+        if writes_of(self.graph, self.name).iter().any(|write| contains(&span, write)) {
+            return true;
+        }
+        let accesses = self.graph.blocks().iter().flat_map(|b| &b.accesses);
+        let reads = accesses.filter(|a| a.kind == AccessKind::Read && a.name == self.name && contains(&span, &a.span));
+        self.found.extend(reads.map(|a| Hit::with(a.span, self.name)));
+        false
+    }
 }
 
 /// The innermost graph around `place`.
@@ -700,35 +845,6 @@ fn bound_outside(flow: &FlowView, graph: &ControlFlowGraph, name: &str, place: &
         || flow.graphs.iter().any(|outer| {
             outer.span() != graph.span() && contains(&outer.span(), &graph.span()) && !writes_of(outer, name).is_empty()
         })
-}
-
-/// The reads of `name` by the direct statements and `if` tests of the `finally` block, up to the
-/// first one that binds it. A read nested deeper has a guard, as does a test that asks `locals()`.
-fn unguarded_reads(block: &SyntaxNode, graph: &ControlFlowGraph, name: &str) -> Vec<Hit> {
-    let mut found = Vec::new();
-    for statement in statement_leaves(block) {
-        let read_here = match statement.kind.as_str() {
-            "expr_stmt" | "atom_expr" => statement,
-            "if_stmt" => match statement.children.get(1) {
-                Some(test) if !["locals", "vars", "dir"].iter().any(|ask| text(test).contains(ask)) => test,
-                _ => continue,
-            },
-            _ => continue,
-        };
-        let span = read_here.span;
-        if writes_of(graph, name).iter().any(|write| contains(&span, write)) {
-            break;
-        }
-        found.extend(
-            graph
-                .blocks()
-                .iter()
-                .flat_map(|b| &b.accesses)
-                .filter(|a| a.kind == AccessKind::Read && a.name == name && contains(&span, &a.span))
-                .map(|a| Hit::with(a.span, name)),
-        );
-    }
-    found
 }
 
 /// A local read when no path to it assigns it.

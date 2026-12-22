@@ -1,8 +1,9 @@
 //! `isinstance(value, int)` guards that let `True` and `False` through, because `bool` is an `int`.
 //!
 //! A guard rejects values: a negated check whose branch leaves the function, an `assert`, or a
-//! positive check whose refusal is a `raise`. A check that only picks a branch, and a name the
-//! function also tests against `bool` or with `type()`, are left alone.
+//! positive check whose refusal is a `raise` or `return None`. A `while` condition, a comprehension
+//! filter and an `all` or `any` over the checks select values too. A check that only picks a branch,
+//! and a name the function also tests against `bool` or with `type()`, are left alone.
 use super::batch14::{parse_call, resolve};
 use super::helpers::{is_token, module_definitions, of_kinds, unwrap_any};
 use super::returns::statement_leaves;
@@ -114,38 +115,78 @@ fn positive_checks<'t>(condition: &'t SyntaxNode, names: &Names) -> Vec<(&'t Syn
     parts.into_iter().filter_map(|part| Some((part, names.number_check(part)?))).collect()
 }
 
-fn raises(block: &SyntaxNode) -> bool {
-    body(block).last().and_then(|last| words(last).into_iter().next()).is_some_and(|w| w == "raise")
+/// Whether the statement turns the value down: `raise`, `return` or `return None`.
+fn refusal(statement: &SyntaxNode) -> bool {
+    let spelled = words(statement);
+    spelled.first().is_some_and(|w| w == "raise") || spelled == ["return"] || spelled == ["return", "None"]
 }
 
-/// The `raise` statement right after `statement` in the block that holds it.
-fn followed_by_raise(visit: &Visit<'_>) -> bool {
+fn refuses(block: &SyntaxNode) -> bool {
+    body(block).last().is_some_and(|last| refusal(last))
+}
+
+/// The refusal right after `statement` in the block that holds it.
+fn followed_by_refusal(visit: &Visit<'_>) -> bool {
     let Some(parent) = visit.ancestors.iter().rev().find(|a| a.kind == "block" || a.kind == "file_input") else {
         return false;
     };
     let siblings = statement_leaves(parent);
     let next = siblings.iter().position(|s| std::ptr::eq(*s, visit.node)).and_then(|at| siblings.get(at + 1));
-    next.is_some_and(|next| words(next).first().is_some_and(|w| w == "raise"))
+    next.is_some_and(|next| refusal(next))
 }
 
-/// The conditions of an `if` that lets only some values through: its `else` raises, or every branch
-/// leaves and a `raise` follows. A branch that itself raises rejects the numbers instead.
+/// The conditions of an `if` that lets only some values through: its `else` refuses, or every
+/// branch leaves and a refusal follows. A branch that itself refuses rejects the numbers instead.
 fn accepting_conditions<'t>(visit: &Visit<'t>) -> Vec<&'t SyntaxNode> {
     let branches: Vec<(&SyntaxNode, &SyntaxNode)> = guards(visit.node).collect();
     let blocks = visit.node.children.iter().filter(|c| c.kind == "block").count();
     let otherwise = (blocks > branches.len()).then(|| visit.node.children.iter().rev().find(|c| c.kind == "block")).flatten();
     let rejects = match otherwise {
-        Some(block) => raises(block),
-        None => branches.iter().all(|(_, block)| leaves_the_function(block)) && followed_by_raise(visit),
+        Some(block) => refuses(block),
+        None => branches.iter().all(|(_, block)| leaves_the_function(block)) && followed_by_refusal(visit),
     };
-    branches.into_iter().filter(|(_, block)| rejects && !raises(block)).map(|(condition, _)| condition).collect()
+    branches.into_iter().filter(|(_, block)| rejects && !refuses(block)).map(|(condition, _)| condition).collect()
 }
 
-/// The `isinstance` checks of `statement` that stop or refuse everything but numbers.
-fn rejections<'t>(visit: &Visit<'t>, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
-    if visit.node.kind == "assert_stmt" {
-        return visit.node.children.get(1).map(|test| positive_checks(test, names)).unwrap_or_default();
+/// Every check inside `condition`, under `and`, `or` and `not`.
+fn all_checks<'t>(condition: &'t SyntaxNode, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
+    let condition = unwrap_any(condition);
+    if let Some(inner) = negated(condition) {
+        return all_checks(inner, names);
     }
+    if matches!(condition.kind.as_str(), "or_test" | "and_test") {
+        let parts = condition.children.iter().filter(|c| !is_token(c, "or") && !is_token(c, "and"));
+        return parts.flat_map(|part| all_checks(part, names)).collect();
+    }
+    names.number_check(condition).map(|subject| (condition, subject)).into_iter().collect()
+}
+
+/// The element of the comprehension that the call `all(...)` or `any(...)` reads.
+fn quantified<'t>(call: &'t SyntaxNode, names: &Names) -> Option<&'t SyntaxNode> {
+    let [function, trailer] = call.children.as_slice() else { return None };
+    let quantifier = ["all", "any"].iter().any(|word| is_token(unwrap_any(function), word) && names.builtin(word));
+    let mut inside = unwrap_any(trailer.children.get(1).filter(|_| quantifier)?);
+    if inside.kind == "atom" {
+        inside = unwrap_any(inside.children.get(1)?);
+    }
+    match inside.children.as_slice() {
+        [element, generator] if generator.kind.ends_with("comp_for") => Some(element),
+        _ => None,
+    }
+}
+
+/// The `isinstance` checks of `statement` that stop, refuse or filter out everything but numbers.
+fn rejections<'t>(visit: &Visit<'t>, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
+    let second = visit.node.children.get(1);
+    match visit.node.kind.as_str() {
+        "assert_stmt" => second.map(|test| positive_checks(test, names)).unwrap_or_default(),
+        "while_stmt" | "comp_if" => second.map(|test| all_checks(test, names)).unwrap_or_default(),
+        "atom_expr" => quantified(visit.node, names).map(|test| all_checks(test, names)).unwrap_or_default(),
+        _ => branch_rejections(visit, names),
+    }
+}
+
+fn branch_rejections<'t>(visit: &Visit<'t>, names: &Names) -> Vec<(&'t SyntaxNode, Vec<String>)> {
     let mut found: Vec<_> = guards(visit.node)
         .filter(|(_, block)| leaves_the_function(block))
         .flat_map(|(condition, _)| operands(condition))
@@ -156,7 +197,8 @@ fn rejections<'t>(visit: &Visit<'t>, names: &Names) -> Vec<(&'t SyntaxNode, Vec<
 }
 
 /// An `isinstance(name, int)` or `isinstance(name, (int, float))` that guards a function, so that
-/// `True` and `False` get through: negated before leaving, asserted, or positive before a `raise`.
+/// `True` and `False` get through: negated before leaving, asserted, positive before a refusal, or
+/// selecting what a loop or comprehension keeps.
 #[must_use]
 pub fn isinstance_number_accepts_bool(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let names = Names {
@@ -164,7 +206,7 @@ pub fn isinstance_number_accepts_bool(root: &SyntaxNode, unit: &SourceUnit) -> V
         defined: module_definitions(root).into_keys().collect(),
     };
     let mut hits = Vec::new();
-    for visit in of_kinds(root, &["if_stmt", "assert_stmt"]) {
+    for visit in of_kinds(root, &["if_stmt", "assert_stmt", "while_stmt", "comp_if", "atom_expr"]) {
         for (operand, subject) in rejections(&visit, &names) {
             if !excludes_bool(scope_of(&visit, root), &subject) {
                 hits.push(Hit::at(operand.span));

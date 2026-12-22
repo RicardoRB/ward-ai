@@ -22,6 +22,15 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
   Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
   `cargo clippy` keeps running, as a plain command check.
+- `ward:python/method-hidden` no longer reports a `declared_attr`, `hybrid_property` or
+  `cached_property` that the class also assigns (#1317).
+- `ward:python/unused-attribute` reads a parameter annotation written as a string as the type of the
+  attribute that stores it (#1351).
+- `ward:python/isinstance-number-accepts-bool` also reports positive guards followed by `return None`,
+  `while` conditions, comprehension filters and `all`/`any` over the check (#1352).
+- `ward:python/possibly-used-before-assignment` follows more of what Python does: names bound by
+  `with`, loops or nested blocks of a `try` and read anywhere unguarded in its `finally` are reported,
+  as are names bound under `contextlib.suppress`; names a loop that runs has bound are not (#1313).
 
 ## [0.13.1] - 2026-12-16
 

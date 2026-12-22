@@ -104,15 +104,6 @@ def shadowed_builtins(value, int):
     return isinstance(value, int)
 
 
-def isinstance(value, kind):
-    return True
-
-
-def local_isinstance(value):
-    if not isinstance(value, int):
-        raise ValueError("value")
-
-
 def positive_guard_that_excludes_bool(v):
     if isinstance(v, int) and not isinstance(v, bool):
         return v * 2
@@ -153,3 +144,42 @@ def falls_through_to_a_raise(v, log):
     if isinstance(v, int):
         log(v)
     raise TypeError("v")
+
+
+def filters_without_bool(values):
+    return [v for v in values if isinstance(v, int) and not isinstance(v, bool)]
+
+
+def every_one_without_bool(values):
+    return all(isinstance(n, int) and not isinstance(n, bool) for n in values)
+
+
+def asks_until_an_exact_number(value, ask):
+    while type(value) is not int:
+        value = ask()
+
+
+def picks_per_item(values):
+    return [v * 2 if isinstance(v, int) else v for v in values]
+
+
+def lists_the_answers(values):
+    return [isinstance(x, int) for x in values]
+
+
+def filters_strings(values):
+    while isinstance(values, list):
+        values = [w for w in values if isinstance(w, str)]
+
+
+def returns_none_from_the_number_branch(v):
+    if isinstance(v, int):
+        return None
+    return None
+
+
+def returns_none_from_the_number_branch_only(v, use):
+    if isinstance(v, int):
+        return
+    else:
+        use(v)

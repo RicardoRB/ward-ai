@@ -1,7 +1,13 @@
+from __future__ import annotations
+
 import sqlite3
 from threading import Thread
+from typing import TYPE_CHECKING, Optional
 from flask import Flask
 from flask_login import LoginManager
+
+if TYPE_CHECKING:
+    from httpx import Client
 
 app = Flask(__name__)
 login = LoginManager()
@@ -39,3 +45,22 @@ class Runner:
     def start(self):
         self._thread.daemon = True
         self._rows.arraysize = 10
+
+
+class Caller:
+    def __init__(self, first: "Client", second: Optional["Client"], third: "Optional[Client]",
+                 fourth: "sqlite3.Cursor | None", fifth: None | Client):
+        self._first = first
+        self._second = second
+        self._third = third
+        self._fourth = fourth
+        self._fifth = fifth
+        self._sixth: "Client" = make_client()
+
+    def start(self):
+        self._first.timeout = 1
+        self._second.timeout = 1
+        self._third.timeout = 1
+        self._fourth.arraysize = 10
+        self._fifth.timeout = 1
+        self._sixth.timeout = 1
