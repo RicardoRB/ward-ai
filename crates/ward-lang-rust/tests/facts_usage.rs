@@ -1441,6 +1441,8 @@ fn a_cloned_iterator_with_other_closures_or_methods_is_judged_by_its_closure() {
     b.yes(unused, "v.iter().cloned().map(|s| 1)", ITER_CLONED);
     let copied = "pub fn f(v: &[u8]) -> usize { v.iter().copied().count() }";
     b.no(copied, "v.iter().copied().count()", ITER_CLONED);
+    let by_ref = "pub fn f(v: &[String]) -> usize { v.iter().by_ref().count() }";
+    b.no(by_ref, "v.iter().by_ref().count()", ITER_CLONED);
     let by_method = "pub fn f(v: &[String]) -> usize { v.iter().cloned().filter(|s| s.is_empty()).count() }";
     b.no(by_method, "v.iter().cloned().filter(|s| s.is_empty())", ITER_CLONED);
     b.run();
@@ -1497,7 +1499,7 @@ fn a_name_captured_in_a_format_string_in_each_spelling_keeps_the_syntax_walk_sil
         let source = format!("pub fn f(v: Vec<u8>) -> Vec<u8> {{ println!(\"{spelled}\"); v.clone() }}");
         b.count(&source, "v.clone()", CLONE, 1);
     }
-    let other = "pub fn f(v: Vec<u8>) -> Vec<u8> { println!(\"{vv} {v_}\"); v.clone() }";
+    let other = "pub fn f(v: Vec<u8>, vv: u8, v_: u8) -> Vec<u8> { println!(\"{vv} {v_}\"); v.clone() }";
     b.count(other, "v.clone()", CLONE, 2);
     b.run();
 }
@@ -1506,5 +1508,17 @@ fn a_name_captured_in_a_format_string_in_each_spelling_keeps_the_syntax_walk_sil
 fn a_collection_with_an_at_pattern_is_not_read_as_a_plain_binding() {
     let mut b = Batch::new();
     b.collection(&collection("Vec::<u8>", "v.push(1);").replace("let mut v =", "let mut v @ _ ="), false);
+    b.run();
+}
+
+#[test]
+fn a_clone_in_the_condition_of_an_if_is_followed_by_the_clones_of_its_branches() {
+    let mut b = Batch::new();
+    let in_else = "pub fn f(v: Vec<u8>) -> usize { if v.clone().is_empty() { 0 } else { v.clone().len() } }";
+    b.add(in_else, "v.clone()", 0, "v.clone()", CLONE, Want::Count(0));
+    b.add(in_else, "v.clone()", 1, "v.clone()", CLONE, Want::Count(2));
+    let in_then = "pub fn f(v: Vec<u8>) -> usize { if v.clone().is_empty() { v.clone().len() } else { 0 } }";
+    b.add(in_then, "v.clone()", 0, "v.clone()", CLONE, Want::Count(0));
+    b.add(in_then, "v.clone()", 1, "v.clone()", CLONE, Want::Count(2));
     b.run();
 }
