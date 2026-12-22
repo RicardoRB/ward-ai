@@ -488,3 +488,30 @@ fn a_struct_pattern_names_tuple_struct_fields_by_their_index() {
         assert!(in_order(&dumped, &["structPatternField", "tupleIndex"]), "{text}\n{dumped}");
     }
 }
+
+#[test]
+fn attributes_around_inline_const_blocks_and_match_guards_stay_in_the_tree() {
+    for text in [
+        "fn f() { #[allow(unused)] const { () }; }\n",
+        "fn f() { #[cfg(a)]\n const { let y = 1; } g(); }\n",
+        "fn f() { g(#[allow(unused)] const { 1 }, [#[a] const { 2 }]); }\n",
+        "fn f() { let x = const { #![allow(unused)] 3 }; }\n",
+        "fn f() { match o { Some(x) if g(#[a] x) => {} _ => {} } }\n",
+        "fn f() { match o { Some(x) if #[a] { x > 1 } => {} _ => {} } }\n",
+    ] {
+        let dumped = tree(text);
+        assert!(dumped.contains("Attribute"), "{text}\n{dumped}");
+    }
+}
+
+#[test]
+fn an_attribute_where_the_language_takes_no_attribute_is_a_syntax_error() {
+    for text in [
+        "fn f(p: P) { let P(#[cfg(a)] a, b) = p; }\n",
+        "fn f(p: P) { let (#[cfg(a)] a, b) = p; }\n",
+        "fn f(p: [u8; 2]) { let [#[cfg(a)] a, b] = p; }\n",
+        "fn f() { match o { Some(x) #[cfg(a)] if x => {} _ => {} } }\n",
+    ] {
+        syntax_place(text);
+    }
+}
