@@ -83,6 +83,8 @@ pub(super) fn state_pairs(root: &SyntaxNode, imports: &Imports) -> Vec<StatePair
 pub(super) struct Declared {
     /// Declaration offsets of the bindings that never change between renders.
     pub(super) stable: BTreeSet<usize>,
+    /// Declaration offsets of the stable `useCallback` bindings. A list may name one its hook reads.
+    pub(super) callbacks: BTreeSet<usize>,
     /// Declaration offsets of the `const` bindings of a literal.
     pub(super) literal: BTreeSet<usize>,
     /// Declaration offset of each binding of a declaration with an initializer, with the span of
@@ -135,6 +137,7 @@ fn settle_callbacks(callbacks: &[CallbackDeclaration<'_>], scopes: &UnitScopes, 
         for callback in callbacks {
             if !found.stable.contains(&callback.binding) && callback.dependencies.iter().all(|entry| holds_still(entry, scopes, found)) {
                 found.stable.insert(callback.binding);
+                found.callbacks.insert(callback.binding);
             }
         }
         if found.stable.len() == before {

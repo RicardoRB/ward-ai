@@ -98,3 +98,8 @@ export function NestedCalls() {
     live();
   }, [live]);
 }
+
+export function ListedCallback() {
+  const add = useCallback(() => run('x'), []);
+  useEffect(() => add('x'), [add]);
+}
