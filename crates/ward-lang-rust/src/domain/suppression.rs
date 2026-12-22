@@ -57,6 +57,10 @@ const TEST_EXEMPT: [&str; 26] = [
     "unwrap_in_result",
 ];
 
+/// The rule about tests outside a test module. Every finding of it sits in a test function, so
+/// the exemptions above would hide them all: only the file it sits in can leave it out.
+const OUTSIDE_TEST_MODULE: &str = "tests_outside_test_module";
+
 /// The suppression of Rust files.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RustSuppression;
@@ -122,8 +126,12 @@ impl FindingSuppression for RustSuppression {
     fn project(&self, units: &[SourceUnit]) -> ProjectHides {
         let files = test_modules::files(units);
         Box::new(move |finding: &AnalysisFinding| {
-            finding.file().is_some_and(|file| files.contains(file))
-                && TEST_EXEMPT.contains(&lint(finding.rule_id()).as_str())
+            let lint = lint(finding.rule_id());
+            finding.file().is_some_and(|file| {
+                let declared = files.contains(file);
+                declared && TEST_EXEMPT.contains(&lint.as_str())
+                    || lint == OUTSIDE_TEST_MODULE && (declared || test_code::is_integration_test_path(file))
+            })
         })
     }
 

@@ -7,11 +7,12 @@ use ward_analysis_api::domain::ir::SourceUnit;
 
 static MODULE: LazyLock<StdBuiltin> = LazyLock::new(|| {
     StdBuiltin::new(
-        r"((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z_0-9]*)\s*;",
+        r"((?:(?:#\[[^\]]*\]|//[^\n]*)\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z_0-9]*)\s*;",
     )
 });
 static PATH_ATTRIBUTE: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r#"#\[path\s*=\s*"([^"]*)"\s*\]"#));
+static COMMENT: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"//[^\n]*"));
 static ATTRIBUTE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"#!?\[[^\]]*\]"));
 const MODULE_ROOTS: [&str; 3] = ["lib.rs", "main.rs", "mod.rs"];
 
@@ -72,7 +73,8 @@ fn declared(path: &str, source: &str, test_only: bool) -> Vec<String> {
     };
     let mut found = Vec::new();
     for module in MODULE.captures_iter(source) {
-        let attributes = &module[1];
+        // The comments between the attributes go first, so a commented-out one does not count.
+        let attributes = &*COMMENT.replace_all(&module[1], "");
         if test_only && !has_test_attribute(attributes) {
             continue;
         }

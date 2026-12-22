@@ -10,6 +10,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test
+  code, an integration test under `tests/`, and a module under `#[cfg(all(test, ..))]` (#1349).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
