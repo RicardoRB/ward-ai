@@ -10,6 +10,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `manual-clamp` also reports constant bounds that are floats, computed, `static` or imported from another file,
+  where the lower one is no greater than the upper one, and reads them from the compiler's facts (#1327).
 - `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test
   code, an integration test under `tests/`, and a module under `#[cfg(all(test, ..))]` (#1349).
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript

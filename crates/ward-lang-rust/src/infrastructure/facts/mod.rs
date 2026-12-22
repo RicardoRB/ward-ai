@@ -144,13 +144,16 @@ fn keep_asked(known: &mut SpanFacts, facts: &SpanFacts, kinds: &BTreeSet<FactKin
     if kinds.contains(&FactKind::Members) {
         known.members.clone_from(&facts.members);
     }
+    if kinds.contains(&FactKind::Constant) {
+        known.constant.clone_from(&facts.constant);
+    }
     known.annotations.clone_from(&facts.annotations);
 }
 
 /// The parts of a file the `kinds` ask for.
 fn parts_asked(kinds: &BTreeSet<FactKind>) -> Vec<Part> {
     let resolution = kinds.contains(&FactKind::Resolution).then_some(Part::Resolution);
-    let typed = kinds.iter().any(|kind| matches!(kind, FactKind::Type | FactKind::Call | FactKind::Members)).then_some(Part::Typed);
+    let typed = kinds.iter().any(|kind| matches!(kind, FactKind::Type | FactKind::Call | FactKind::Members | FactKind::Constant)).then_some(Part::Typed);
     resolution.into_iter().chain(typed).collect()
 }
 

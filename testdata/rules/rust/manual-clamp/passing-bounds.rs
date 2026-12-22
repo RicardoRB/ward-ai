@@ -29,11 +29,11 @@ pub fn constants_crossed(x: i32) -> i32 {
 }
 
 pub fn float_constants(x: f64) -> f64 {
-    x.max(FLOOR).min(CEILING)
+    x.max(CEILING).min(FLOOR)
 }
 
 pub fn computed_or_imported(x: i32) -> i32 {
-    x.max(HIGH).min(COMPUTED).max(limits::MIN).min(limits::MAX)
+    x.max(COMPUTED).min(HIGH).max(limits::MIN).min(limits::MAX)
 }
 
 pub mod shadowed {

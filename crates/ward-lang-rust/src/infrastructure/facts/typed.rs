@@ -10,7 +10,9 @@
 use super::asm;
 use super::borrows;
 use super::expression_types;
+use super::constants;
 mod batch14;
+mod bounds;
 mod call_target;
 mod dependent;
 mod expressions;
@@ -157,6 +159,7 @@ impl Reader<'_> {
     fn expression(&mut self, expr: &ast::Expr, node: &SyntaxNode, body: Option<Body>) {
         let Some(key) = self.free_key(node) else { return };
         let mut facts = self.type_facts(expr);
+        facts.constant = bounds::of_argument(self.sema, self.db, expr);
         facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
         facts.annotations.extend(batch14::expression_notes(self.sema, self.db, expr));
         facts.annotations.extend(borrows::notes(self.sema, expr));
