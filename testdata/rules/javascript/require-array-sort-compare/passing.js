@@ -8,3 +8,19 @@ new Float64Array(count).sort();
 Int32Array.from(values).toSorted();
 Uint8Array.of(3, 1, 2).sort();
 new BigInt64Array(8).toSorted();
+
+function samplesOf(raw) {
+  const ids = new Int32Array([3, 1, 2]);
+  const bytes = new Uint8Array(raw);
+  const wide = BigUint64Array.of(2n, 1n);
+  ids.sort();
+  wide.sort();
+  return bytes.toSorted();
+}
+
+class Frames {
+  counts = new Uint32Array(4);
+  order() {
+    this.counts.sort();
+  }
+}

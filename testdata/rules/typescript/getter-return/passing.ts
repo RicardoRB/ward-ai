@@ -38,3 +38,5 @@ export class Kinds {
     failWith("unknown kind");
   }
 }
+
+const forever = { get next() { while (true) { if (read()) { return 1; } } } };
