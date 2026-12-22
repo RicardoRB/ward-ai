@@ -18,6 +18,7 @@ pub mod escaping;
 pub mod file_types;
 pub mod files;
 pub mod flag_callers;
+mod flag_types;
 pub mod flag_parameter;
 pub mod layout;
 pub mod magic;

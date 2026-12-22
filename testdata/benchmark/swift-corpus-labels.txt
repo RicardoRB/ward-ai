@@ -2574,3 +2574,4 @@ ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc
 ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:956 | tp | a whole struct declaration is commented out under a TODO line
 ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImage.swift:170 | tp | isResizable only decides the guard, and callers in a test file pass true and false
 ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageFrameStore.swift:240 | tp | isSeeking only guards one call, and callers in another file pass true and false
+ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:1529 | tp | handler and request count assertions then response checks, pasted in other retry tests of the file with other counts

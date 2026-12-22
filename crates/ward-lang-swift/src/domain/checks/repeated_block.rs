@@ -1,4 +1,5 @@
 //! `swift-repeated-statement-block`: a run of statements pasted again and again in one file.
+use super::trees::{descendants, token};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -33,40 +34,79 @@ fn statement_lists<'a>(node: &'a SyntaxNode, lists: &mut Vec<Vec<&'a SyntaxNode>
     node.children.iter().for_each(|part| statement_lists(part, lists));
 }
 
+/// The variable a member chain starts at: `a` of `a.b?.c`.
+fn chain_head(node: &SyntaxNode) -> Option<&str> {
+    match node.kind.as_str() {
+        "postfix_expression" => chain_head(node.children.first()?),
+        "primary_expression" => {
+            let name = token(descendants(node, "Identifier").first()?)?;
+            let variable = node.children.first()?.kind == "declaration_identifier" && name.starts_with(char::is_lowercase);
+            variable.then_some(name)
+        }
+        _ => None,
+    }
+}
+
+/// The variables that `node` reads a member of, in the order of their first member, added to `names`.
+fn receivers<'a>(node: &'a SyntaxNode, names: &mut Vec<&'a str>) {
+    if let [object, dot, _] = node.children.as_slice()
+        && dot.kind == "'.'"
+        && let Some(name) = chain_head(object).filter(|name| !names.contains(name))
+    {
+        names.push(name);
+    }
+    node.children.iter().for_each(|part| receivers(part, names));
+}
+
+/// The place of a receiver in `names`, for a token that reads or declares it.
+fn renamed(node: &SyntaxNode, above: [&str; 2], names: &[&str]) -> Option<usize> {
+    let [grand, parent] = above;
+    let named = parent == "declaration_identifier" && matches!(grand, "primary_expression" | "identifier_pattern");
+    named.then(|| names.iter().position(|name| token(node) == Some(name)))?
+}
+
 /// Feeds the shape of `node` to the hasher: node kinds and the text of every token that is not a
-/// literal, so two statements that differ only in their literals have the same shape.
-fn shape(node: &SyntaxNode, in_literal: bool, hasher: &mut DefaultHasher) {
+/// literal, a receiver by its place in `names`. So two statements that differ only in their literals,
+/// or in which variable takes the same calls, have the same shape.
+fn shape(node: &SyntaxNode, in_literal: bool, above: [&str; 2], names: &[&str], hasher: &mut DefaultHasher) {
     node.kind.hash(hasher);
     if node.children.is_empty() {
-        if !in_literal {
+        if let Some(place) = renamed(node, above, names) {
+            place.hash(hasher);
+        } else if !in_literal {
             node.fields.get("text").hash(hasher);
         }
         return;
     }
     let literal = in_literal || node.kind == "literal";
-    node.children.iter().filter(|part| part.kind != "comment").for_each(|part| shape(part, literal, hasher));
+    let below = [above[1], node.kind.as_str()];
+    node.children.iter().filter(|part| part.kind != "comment").for_each(|part| shape(part, literal, below, names, hasher));
     0_u8.hash(hasher);
 }
 
-fn statement_shape(statement: &SyntaxNode) -> u64 {
+/// The shape of a run of statements, their receivers named by first use.
+fn run_shape(statements: &[&SyntaxNode]) -> u64 {
+    let mut names = Vec::new();
+    statements.iter().for_each(|statement| receivers(statement, &mut names));
     let mut hasher = DefaultHasher::new();
-    shape(statement, false, &mut hasher);
+    statements.iter().for_each(|statement| shape(statement, false, ["", ""], &names, &mut hasher));
     hasher.finish()
 }
 
 /// The windows of `BLOCK_LENGTH` statements, grouped by shape, each group in source order. A window
 /// of one statement shape four times is a sequence of like statements, not a pasted block.
 fn windows(lists: &[Vec<&SyntaxNode>]) -> Vec<Vec<Place>> {
-    let mut groups: HashMap<Vec<u64>, Vec<Place>> = HashMap::new();
-    let mut order: Vec<Vec<u64>> = Vec::new();
+    let mut groups: HashMap<u64, Vec<Place>> = HashMap::new();
+    let mut order: Vec<u64> = Vec::new();
     for (list_at, list) in lists.iter().enumerate() {
-        let shapes: Vec<u64> = list.iter().map(|statement| statement_shape(statement)).collect();
-        for (at, window) in shapes.windows(BLOCK_LENGTH).enumerate() {
-            if window.iter().all(|statement| *statement == window[0]) {
+        let alone: Vec<u64> = list.iter().map(|statement| run_shape(std::slice::from_ref(statement))).collect();
+        for (at, window) in list.windows(BLOCK_LENGTH).enumerate() {
+            if alone[at..at + BLOCK_LENGTH].iter().all(|statement| *statement == alone[at]) {
                 continue;
             }
-            let places = groups.entry(window.to_vec()).or_insert_with(|| {
-                order.push(window.to_vec());
+            let key = run_shape(window);
+            let places = groups.entry(key).or_insert_with(|| {
+                order.push(key);
                 Vec::new()
             });
             places.push((list_at, at));

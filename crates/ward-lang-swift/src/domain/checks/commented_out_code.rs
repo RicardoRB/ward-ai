@@ -14,9 +14,20 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The lines a run has at least.
 const RUN_LENGTH: usize = 3;
-/// The lines of prose set aside at each end of a run.
-/// shortcut: longer prose hides the code, raise it if reports show that.
+/// The lines set aside at each end of a run when they are prose that does not read as a sentence.
+/// shortcut: a longer tail of such lines hides the code, raise it if reports show that.
 const PROSE_LINES: usize = 3;
+/// The words that may stand before another word in Swift code.
+const KEYWORDS: [&str; 52] = [
+    "actor", "any", "associatedtype", "async", "await", "borrowing", "case", "catch", "class", "consuming", "convenience",
+    "defer", "deinit", "distributed", "do", "dynamic", "else", "enum", "extension", "fileprivate", "final", "for", "func",
+    "guard", "if", "import", "indirect", "infix", "init", "inout", "internal", "lazy", "let", "mutating", "nonisolated",
+    "nonmutating", "open", "operator", "override", "postfix", "precedencegroup", "prefix", "private", "protocol", "public",
+    "repeat", "required", "return", "some", "static", "struct", "subscript",
+];
+const MORE_KEYWORDS: [&str; 9] = ["switch", "throw", "try", "typealias", "unowned", "var", "weak", "where", "while"];
+/// The words that may follow an expression: `x as T`, `x is T`, `x in`.
+const INFIX_WORDS: [&str; 3] = ["as", "is", "in"];
 /// The words of a comment that shows code instead of switching it off.
 const EXAMPLE_WORDS: [&str; 3] = ["example", "usage", "e.g."];
 /// The words a comment starts with when it talks to a tool or marks a place.
@@ -68,6 +79,16 @@ fn is_directive(body: &str) -> bool {
     DIRECTIVES.iter().any(|start| text.starts_with(start)) || body.starts_with(':') || body.starts_with('!')
 }
 
+/// Whether the line starts with two words no Swift code puts side by side, so it is prose.
+fn is_sentence(body: &str) -> bool {
+    let mut words = body.split_whitespace();
+    let (Some(first), Some(second)) = (words.next(), words.next()) else { return false };
+    let plain = |word: &str| word.trim_end_matches([',', '.']).chars().all(|c| c.is_alphabetic() || c == '\'');
+    let keyword = KEYWORDS.iter().chain(&MORE_KEYWORDS).any(|word| *word == first);
+    let follows = second.starts_with(|c: char| c.is_alphabetic()) && !INFIX_WORDS.iter().any(|word| second == *word || second.starts_with(&format!("{word}?")) || second.starts_with(&format!("{word}!")));
+    plain(first) && !keyword && follows
+}
+
 /// The runs of adjacent lines, each as its comments.
 fn runs<'a, 'b>(comments: &'b [LineComment<'a>]) -> Vec<&'b [LineComment<'a>]> {
     let breaks = |at: usize| at == 0 || comments[at].line != comments[at - 1].line + 1;
@@ -105,7 +126,7 @@ fn assigns(statement: &SyntaxNode) -> bool {
 
 /// Whether a line shows code: it names an example, or ends with `:` right before the code.
 fn introduces_example(prose: &[LineComment<'_>]) -> bool {
-    prose.last().is_some_and(|line| line.body.trim_end().ends_with(':'))
+    prose.iter().rev().find(|line| !line.body.trim().is_empty()).is_some_and(|line| line.body.trim_end().ends_with(':'))
         || prose.iter().any(|line| {
             let text = line.body.to_lowercase();
             EXAMPLE_WORDS.iter().any(|word| text.contains(word))
@@ -113,7 +134,7 @@ fn introduces_example(prose: &[LineComment<'_>]) -> bool {
 }
 
 impl CommentedOutCode {
-    fn holds_code(&self, run: &[LineComment<'_>]) -> bool {
+    fn holds_code(&self, run: &[&LineComment<'_>]) -> bool {
         if run.len() < RUN_LENGTH {
             return false;
         }
@@ -124,15 +145,17 @@ impl CommentedOutCode {
         !statements.is_empty() && statements.iter().all(|statement| does_something(statement))
     }
 
-    /// The first line of the largest block of code of `segment`, the prose at its ends set aside.
+    /// The first line of the largest block of code of `segment`, the prose in it set aside.
     fn code_in<'a, 'b>(&self, segment: &'b [LineComment<'a>]) -> Option<&'b LineComment<'a>> {
-        for head in 0..=PROSE_LINES.min(segment.len()) {
-            let rest = &segment[head..];
-            if introduces_example(&segment[..head]) {
-                continue;
+        let lines: Vec<(usize, &'b LineComment<'a>)> = segment.iter().enumerate().filter(|(_, line)| !is_sentence(line.body)).collect();
+        for head in 0..=PROSE_LINES.min(lines.len()) {
+            let rest: Vec<&LineComment<'_>> = lines[head..].iter().map(|(_, line)| *line).collect();
+            let Some((at, first)) = lines.get(head) else { break };
+            if introduces_example(&segment[..*at]) {
+                break;
             }
             if (0..=PROSE_LINES.min(rest.len())).any(|tail| self.holds_code(&rest[..rest.len() - tail])) {
-                return rest.first();
+                return Some(first);
             }
         }
         None
