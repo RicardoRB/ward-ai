@@ -147,6 +147,8 @@ fn a_call_that_does_not_resolve_to_the_declaring_type_is_not_followed() {
         (stat, "", "S(true);"),
         (ctor, "using Lib;", "var t = new Other.T(true);"),
         (ctor, "using Lib;", "Use(new(true));"),
+        (instance, "", "new Other.T().M(true);"),
+        (stat, "using static Other.T;", "S(true);"),
     ];
     for (member, usings, call) in cases {
         assert!(across(member, usings, call).is_empty(), "{usings} {call}");
@@ -194,4 +196,79 @@ fn only_the_protected_dispose_of_the_dispose_pattern_is_skipped() {
     for source in near {
         assert_eq!(reported(source).len(), 1, "{source}");
     }
+}
+
+#[test]
+fn a_call_on_a_value_whose_type_is_not_written_counts_when_its_file_declares_the_name_once() {
+    let source = "class A {\n  public void M(bool f) { if (f) { } }\n  A Next() => this;\n  void U() { Next().M(true); }\n}\n";
+    assert_eq!(reported(source), ["2:17"]);
+}
+
+#[test]
+fn an_overload_that_requires_more_arguments_than_the_call_passes_is_not_a_rival() {
+    let members = "public void M(bool f) { if (f) { } } public void M(bool g, int x) { }";
+    assert_eq!(across(members, "using Lib;", "n.M(true);").len(), 1);
+}
+
+#[test]
+fn optional_parameters_may_be_left_out_or_passed() {
+    let members = "public void M(bool f, int x = 0, int y = 0) { if (f) { } }";
+    for call in ["n.M(true);", "n.M(true, 1);", "n.M(true, 1, 2);"] {
+        assert_eq!(across(members, "using Lib;", call).len(), 1, "{call}");
+    }
+}
+
+#[test]
+fn a_params_parameter_takes_any_number_of_further_arguments() {
+    let member = "public void M(bool f, params int[] rest) { if (f) { } }";
+    for call in ["n.M(true);", "n.M(true, 1, 2);"] {
+        assert_eq!(across(member, "using Lib;", call).len(), 1, "{call}");
+    }
+}
+
+#[test]
+fn a_using_of_a_namespace_whose_name_begins_with_static_imports_its_types() {
+    let lib = "namespace statics { public class T { public void M(bool f) { if (f) { } } } }\n";
+    let app = "using statics;\nnamespace App { class U { void V(T t) { t.M(true); } } }\n";
+    assert_eq!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).len(), 1);
+}
+
+#[test]
+fn each_namespace_block_of_a_file_is_the_namespace_of_its_own_calls() {
+    let lib = "namespace Lib { public class T { public void M(bool f) { if (f) { } } } }\n";
+    let app = "namespace Lib { class U { void V(T t) { t.M(true); } } }\nnamespace Other { class W { } }\n";
+    assert_eq!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).len(), 1);
+}
+
+#[test]
+fn a_static_import_reaches_a_call_from_the_global_namespace() {
+    let lib = "namespace Lib { public class T { public static void S(bool f) { if (f) { } } } }\n";
+    let app = "using static Lib.T;\nclass U { void V() { S(true); } }\n";
+    assert_eq!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).len(), 1);
+}
+
+/// A bare `S(true)` under `using static Lib.T` in a class whose base `base` the project does not declare.
+fn imported_under(base: &str) -> Vec<String> {
+    let lib = "namespace Lib { public class T { public static void S(bool f) { if (f) { } } } }\n";
+    let app = format!("using static Lib.T;\nnamespace App {{ class U : {base} {{ void V() {{ S(true); }} }} }}\n");
+    reported_in(&[("lib.cs", lib), ("app.cs", &app)])
+}
+
+#[test]
+fn an_unknown_interface_cannot_hide_a_static_import() {
+    assert_eq!(imported_under("IDisposable").len(), 1);
+}
+
+#[test]
+fn an_unknown_base_class_may_hide_a_static_import() {
+    for base in ["Base", "Item", "UIElement"] {
+        assert!(imported_under(base).is_empty(), "{base}");
+    }
+}
+
+#[test]
+fn a_call_through_a_pointer_to_the_enclosing_struct_reaches_it() {
+    let lib = "public partial struct T { public void M(bool f) { if (f) { } } }\n";
+    let app = "public partial struct T { unsafe void V(T* other) { other->M(true); } }\n";
+    assert_eq!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).len(), 1);
 }

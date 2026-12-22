@@ -807,3 +807,56 @@ fn a_value_of_every_string_shaped_form_is_a_string() {
     let expected: Vec<(&str, Option<&str>)> = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "l", "m", "n", "r", "u"].iter().map(|name| (*name, Some("System.String"))).collect();
     locals(&p, &expected);
 }
+
+#[test]
+fn generic_overloads_that_return_one_concrete_type_give_it_even_when_the_call_binds_to_neither_for_sure() {
+    let source = "class Label {} class K { static Label Name<T>(T value) => new Label(); static Label Name<T>(string prefix) => new Label(); void M() { var n = Name(Missing); } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("n", Some("Label"))]);
+}
+
+#[test]
+fn an_out_var_has_the_type_the_overloads_of_that_arity_agree_on() {
+    let source = "class K { bool Find(string key, out int v) { v = 0; return true; } bool Find(int key, out int v) { v = 0; return true; } bool Read(string key, out int v) { v = 0; return true; } bool Read(int key, out long v) { v = 0; return true; } void M() { if (Find(Missing, out var found)) { var a = found; } if (Read(Missing, out var read)) { var b = read; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.Int32")), ("b", None)]);
+}
+
+#[test]
+fn an_out_var_of_an_unqualified_call_has_the_type_of_the_parameter_of_the_enclosing_method() {
+    let source = "class K { bool TryCount(string key, out int count) { count = 0; return true; } void M(string key) { if (TryCount(key, out var c)) { var a = c; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.Int32"))]);
+}
+
+#[test]
+fn an_out_argument_declared_with_a_type_gives_that_type_to_the_later_uses_of_the_name() {
+    let source = "class K { static void Fill(out string text) { text = \"\"; } void M() { Fill(out string s); var a = s; } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.String"))]);
+}
+
+#[test]
+fn raising_a_static_event_through_the_type_name_is_not_a_call_of_an_extension_method() {
+    let source = "namespace N { class Job { public static event System.Action Run; static void Start() { Job.Run(); } } static class JobRunner { public static void Run(this Job job) {} } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "Job.Run()"), None);
+}
+
+#[test]
+fn a_member_read_through_a_field_that_using_static_imports_is_a_value_and_not_a_type_name() {
+    let p = project(&[
+        ("Defaults.cs", "class Settings { public int Level; } static class Defaults { public static Settings Log; }"),
+        ("K.cs", "using static Defaults;\nclass K { void M() { var a = Log.Level; } }"),
+    ]);
+    locals(&p, &[("a", Some("System.Int32"))]);
+}
+
+#[test]
+fn a_pointer_member_access_on_an_imported_name_is_not_the_collection_the_enclosing_class_inherits() {
+    let p = project(&[
+        ("Native.cs", "public unsafe static class Native { public struct Table { public bool Contains(int key) => true; } public static Table* Keys; }"),
+        ("K.cs", "using static Native;\nunsafe class K { bool M() { return Keys->Contains(1); } }"),
+    ]);
+    assert!(p.facts_at("K.cs", "simple_name", "Keys").members.is_none());
+}

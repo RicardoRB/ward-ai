@@ -225,4 +225,14 @@ mod tests {
         assert_eq!(read("A::B"), None);
         assert_eq!(read(""), None);
     }
+
+    #[test]
+    fn the_last_name_of_a_dotted_type_is_its_own_name_and_a_keyword_or_tuple_has_none() {
+        let last = |text: &str| read(text).and_then(|t| t.last_name().map(str::to_owned));
+        assert_eq!(last("System.Collections.Generic.List<int>"), Some("List".to_owned()));
+        assert_eq!(last("T?[]"), Some("T".to_owned()));
+        assert_eq!(last("T?"), Some("T".to_owned()));
+        assert_eq!(last("int"), None);
+        assert_eq!(last("(int A, string B)"), None);
+    }
 }
