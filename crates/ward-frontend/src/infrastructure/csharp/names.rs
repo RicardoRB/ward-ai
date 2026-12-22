@@ -59,15 +59,19 @@ fn is_name_use(bytes: &[u8], start: usize, end: usize) -> bool {
     let word = &bytes[start..end];
     let candidate = |list: &[&str]| list.iter().any(|keyword| keyword.as_bytes() == word);
     let statement = candidate(&STATEMENT_NAMES);
-    if !statement && !candidate(&DECLARED_NAMES) {
+    let modifier = word == b"async";
+    if !statement && !modifier && !candidate(&DECLARED_NAMES) {
         return false;
     }
     if start > 0 && matches!(bytes[start - 1], b'.' | b'@') {
         return false;
     }
     let next = next_token(bytes, end);
-    if statement {
-        next.first().is_some_and(|b| b"=.([+-?:|^%/!".contains(b))
+    if modifier {
+        // The `async` modifier is followed by a name, a type, `delegate` or a parameter list.
+        next.first().is_some_and(|b| !is_word(*b) && !b"(@".contains(b))
+    } else if statement {
+        next.first().is_some_and(|b| b"=.([+-?:|^%/!<".contains(b))
     } else {
         next.first().is_some_and(|b| b"=;,)".contains(b)) || next.starts_with(b"in") && !next.get(2).is_some_and(|b| is_word(*b))
     }
@@ -91,6 +95,7 @@ mod tests {
         assert_eq!(rename("partial = 1;").as_deref(), Some("Partial = 1;"));
         assert_eq!(rename("  required.Add(x);").as_deref(), Some("  Required.Add(x);"));
         assert_eq!(rename("record[0] += 1;").as_deref(), Some("Record[0] += 1;"));
+        assert_eq!(rename("record<int> x;").as_deref(), Some("Record<int> x;"));
     }
 
     #[test]
@@ -107,6 +112,13 @@ mod tests {
         assert_eq!(rename("F(out var and);").as_deref(), Some("F(out var And);"));
         assert_eq!(rename("var b = a with { X = 1 };"), None);
         assert_eq!(rename("if (o is int and > 1) {}"), None);
+    }
+
+    #[test]
+    fn a_parameter_named_async_is_renamed_and_the_modifier_is_not() {
+        assert_eq!(rename("bool F(bool async) { if (async) { } return !async; }").as_deref(), Some("bool F(bool Async) { if (Async) { } return !Async; }"));
+        assert_eq!(rename("x = async && F(async: 1);").as_deref(), Some("x = Async && F(Async: 1);"));
+        assert_eq!(rename("async Task M() => await F(async x => x, async () => 1, async delegate { });"), None);
     }
 
     #[test]
