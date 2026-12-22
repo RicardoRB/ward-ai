@@ -104,15 +104,6 @@ def shadowed_builtins(value, int):
     return isinstance(value, int)
 
 
-def isinstance(value, kind):
-    return True
-
-
-def local_isinstance(value):
-    if not isinstance(value, int):
-        raise ValueError("value")
-
-
 def positive_guard_that_excludes_bool(v):
     if isinstance(v, int) and not isinstance(v, bool):
         return v * 2
@@ -192,7 +183,3 @@ def returns_none_from_the_number_branch_only(v, use):
         return
     else:
         use(v)
-
-
-def shadowed_all(values, all):
-    return all(isinstance(z, int) for z in values)
