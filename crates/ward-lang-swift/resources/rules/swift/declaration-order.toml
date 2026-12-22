@@ -27,6 +27,7 @@ presets = ["strict"]
 body = '''
 check = "swift-type-contents-order"
 message = "member out of order: {kind}"
+description = "a type declares a member after one that belongs later: cases, type aliases, nested types, properties, initializers, methods, subscripts, deinitializer"
 '''
 
 [[rules]]
