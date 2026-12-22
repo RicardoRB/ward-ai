@@ -75,7 +75,8 @@ fn bound(scopes: &UnitScopes, at: usize, name: &str) -> bool {
         .scopes()
         .iter()
         .filter(|s| s.span.start_offset() <= at && at <= s.span.end_offset() && s.parent.is_some())
-        .min_by_key(|s| s.span.end_offset() - s.span.start_offset());
+        // the module and its only definition cover the same text: the one opened later is inside
+        .min_by_key(|s| (s.span.end_offset() - s.span.start_offset(), std::cmp::Reverse(s.id)));
     let inner = current.map(|s| s.id);
     while let Some(scope) = current {
         let found = scope.bindings.iter().any(|b| {
