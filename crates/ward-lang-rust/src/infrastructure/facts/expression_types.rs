@@ -5,7 +5,8 @@
 //! of the place the lint reports, and a note is left out whenever the analyzer does not know every
 //! type it rests on, so the checks that read it stay silent.
 use ra_ap_hir::{self as hir, AsAssocItem, HasAttrs, HasSource, ModuleDef, PathResolution, Semantics};
-use ra_ap_ide_db::RootDatabase;
+use ra_ap_ide_db::{RootDatabase, famous_defs::FamousDefs};
+use crate::domain::fact_lints::{DROPPING_STRUCT, PLAIN_STRUCT};
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList as _, ast::HasAttrs as _, ast::HasVisibility as _};
 use ward_analysis_api::domain::types::SpanFacts;
 
@@ -34,11 +35,35 @@ pub(super) fn notes<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatab
     match expr {
         ast::Expr::CastExpr(cast) => cast_notes(sema, db, cast, expr, &mut found),
         ast::Expr::MethodCallExpr(call) => method_notes(sema, db, call, &mut found),
-        ast::Expr::CallExpr(call) => dropped_notes(sema, db, call, &mut found),
+        ast::Expr::CallExpr(call) => {
+            dropped_notes(sema, db, call, &mut found);
+            struct_note(sema, db, expr, constructed(sema, call), &mut found);
+        }
+        ast::Expr::RecordExpr(_) => struct_note(sema, db, expr, true, &mut found),
         ast::Expr::RefExpr(borrow) if auto_deref_argument(sema, db, borrow) => note(&mut found, "auto_deref_argument".to_owned()),
         _ => {}
     }
     found
+}
+
+/// Whether `call` builds a tuple struct by its name, which a function that returns one does not.
+fn constructed(sema: &Semantics<'_, RootDatabase>, call: &ast::CallExpr) -> bool {
+    let Some(ast::Expr::PathExpr(callee)) = call.expr() else { return false };
+    let resolved = callee.path().and_then(|path| sema.resolve_path(&path));
+    matches!(resolved, Some(PathResolution::Def(ModuleDef::Adt(hir::Adt::Struct(_))) | PathResolution::SelfType(_)))
+}
+
+/// Notes on the expression that builds a struct whether the struct has a `Drop`.
+fn struct_note(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, expr: &ast::Expr, builds: bool, found: &mut Vec<String>) {
+    if !builds {
+        return;
+    }
+    let Some(ty) = sema.type_of_expr(expr).map(|info| info.original) else { return };
+    let Some(hir::Adt::Struct(_)) = ty.as_adt() else { return };
+    let Some(scope) = sema.scope(expr.syntax()) else { return };
+    let Some(dropping) = FamousDefs(sema, scope.module().krate(db)).core_ops_Drop() else { return };
+    let kind = if ty.impls_trait(db, dropping, &[]) { DROPPING_STRUCT } else { PLAIN_STRUCT };
+    note(found, kind.to_owned());
 }
 
 /// How many bits the discriminants of a fieldless enum need, at most.

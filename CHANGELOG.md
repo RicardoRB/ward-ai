@@ -10,6 +10,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `zombie-processes` also reports a child spawned on a command held in a variable, thrown away with `_ =`, or
+  moved or spawned into a struct that has no `Drop` and that nothing waits on, wherever the struct is declared (#1329).
 - `manual-clamp` also reports constant bounds that are floats, computed, `static` or imported from another file,
   where the lower one is no greater than the upper one, and reads them from the compiler's facts (#1327).
 - `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test

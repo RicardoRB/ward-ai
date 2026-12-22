@@ -143,8 +143,8 @@ body = '''
 check = "rust-zombie-processes"
 kinds = ["letStatement"]
 shape = [
-  "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
-  "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ (expression _ '.' #spawn '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ (expression _ '.' #spawn '(' ')')))",
 ]
 not-shape = [
   "(^ (expression _ '.' #kill_on_drop '(' (callParams (expression 'true')) ')'))",
