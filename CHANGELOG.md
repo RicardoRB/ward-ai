@@ -10,6 +10,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The C# security rules follow untrusted data into methods of other files, through fields, properties,
+  primary-constructor parameters and interfaces with one implementor. A call through an interface or a
+  base class with one implementor is followed into it in every language (#1336).
 - `ward check --format json` gives every finding a `certainty` (`high` or `low`) and always writes
   `findingsLow`, so `findingsTotal - findingsHidden + findingsLow` is the length of `findings` when
   the list is not truncated (#1330). `confidence` stays on low findings.
