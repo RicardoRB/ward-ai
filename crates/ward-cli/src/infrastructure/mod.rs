@@ -14,6 +14,7 @@ pub mod openapi;
 pub mod process;
 pub mod project;
 pub mod report;
+pub mod telemetry;
 
 mod bootstrap;
 

@@ -33,7 +33,9 @@ locally. It makes only these network requests, and you can turn each off:
 - the `vulnerabilities` check downloads public advisory data, and `ward check --offline` skips it;
 - the `dependency-trust` check asks each package registry whether a dependency exists, and
   `--offline` skips it;
-- an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off.
+- an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off;
+- [anonymous usage metrics](/reference/telemetry/) are sent only if you agree, and
+  `ward telemetry off` stops them.
 
 None of them sends your source. The agent integration returns findings to the agent you already use;
 Ward calls no model of its own; [`ward loop`](/commands/loop/) only runs the agent command you give it. See the [security model](/security/) and

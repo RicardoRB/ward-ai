@@ -38,7 +38,7 @@ ward --verbose check > report.txt 2> ward-diagnostics.log
 
 ## Network requests
 
-Ward makes three kinds of network request of its own. The `vulnerabilities` check downloads the OSV
+Ward makes four kinds of network request of its own. The `vulnerabilities` check downloads the OSV
 advisory archives of the ecosystems it finds, over HTTPS, and the request carries only the
 ecosystem, an `ETag` and the client name; `ward check --offline` skips it, and the check is
 enabled only when you choose it. The [`dependency-trust`](/configuration/dependency-trust/) check asks the public registry of each ecosystem (Maven Central, npm, PyPI, crates.io, nuget.org, and the GitHub tags of SwiftPM packages) whether each
@@ -47,6 +47,8 @@ client name, `ward check --offline` skips it, names listed as `internal` are nev
 enabled only when you choose it. The update check is the third: after an interactive command, at
 most once a day, it sends an HTTPS `HEAD` request to
 `https://github.com/RicardoRB/ward-ai/releases/latest` and reads the release tag from the redirect.
+The fourth is [telemetry](/reference/telemetry/): only in a build that has a service, and only after
+you agree, Ward sends anonymous usage metrics with no code, path or name of your projects.
 
 The update check:
 

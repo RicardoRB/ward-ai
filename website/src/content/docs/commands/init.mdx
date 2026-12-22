@@ -939,6 +939,10 @@ Each question is answered by the first of these that applies:
    `--overwrite`) and never installs a tool.
 3. An answer read from input.
 
+After writing the files, a build with [telemetry](/reference/telemetry/) asks once on a terminal
+whether to send anonymous usage metrics. The default is no, `--yes` never agrees, and the answer is
+kept for your user, not in `ward.toml`.
+
 On a terminal, options never hide the questions they don't answer, so
 `ward init --integration claude-code` still asks for the preset, gates, and quality hooks.
 

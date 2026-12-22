@@ -59,6 +59,8 @@ jobs:
   build:
     needs: preflight
     uses: ./.github/workflows/rust-package.yml
+    secrets:
+      WARD_TELEMETRY_URL: ${{ secrets.WARD_TELEMETRY_URL }}
 
   publish:
     needs: [verify, build]

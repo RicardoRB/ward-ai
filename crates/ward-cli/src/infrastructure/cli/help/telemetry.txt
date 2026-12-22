@@ -1,0 +1,7 @@
+Usage: ward telemetry [--verbose] [COMMAND]
+Show and change whether Ward sends anonymous usage metrics. Off until you agree.
+      --verbose   Enable diagnostic logs on stderr.
+Commands:
+  status  Show the answer, the installation id and what turns telemetry off.
+  on      Agree to send anonymous usage metrics.
+  off     Stop sending and delete the installation id.

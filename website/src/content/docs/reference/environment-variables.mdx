@@ -8,7 +8,9 @@ description: Environment variables that change Ward's behavior, including the up
 | `WARD_JOBS` | Default for `ward check --jobs`: a number of threads, or `auto`. The option wins. See [Parallel analysis](/commands/check/#parallel-analysis). |
 | `WARD_CACHE_DIR` | The folder of the analysis cache, absolute or relative to the folder of `ward.toml`, instead of `.ward/cache`. It wins over `[cache] directory` of `ward.toml`. See [Analysis cache](/configuration/ward-toml/#analysis-cache). |
 | `WARD_NO_UPDATE_CHECK` | Any non-empty value turns the update check off, including the `ward` finding in `doctor`. |
-| `CI` | Any non-empty value turns off the automatic update check. `doctor` still checks. |
+| `CI` | Any non-empty value turns off the automatic update check (`doctor` still checks) and [telemetry](/reference/telemetry/). |
+| `DO_NOT_TRACK` | Set to anything but empty or `0`, turns [telemetry](/reference/telemetry/) off. |
+| `XDG_CONFIG_HOME` | Base directory for your answer about [telemetry](/reference/telemetry/). Defaults to `~/.config`. |
 | `XDG_CACHE_HOME` | Base directory for the update-check cache. Defaults to `~/.cache`. |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` | Proxy for Ward's own HTTPS requests. `NO_PROXY` lists the hosts that bypass it. Lower-case names are read too. |
 

@@ -24,6 +24,7 @@ const INTEGRATE: &str = include_str!("help/integrate.txt");
 const HOOK: &str = include_str!("help/hook.txt");
 const HOOK_CLAUDE_CODE: &str = include_str!("help/hook-claude-code.txt");
 const HOOK_NATIVE: &str = include_str!("help/hook-native.txt");
+const TELEMETRY: &str = include_str!("help/telemetry.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
@@ -48,6 +49,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Hook => HOOK,
         Topic::HookClaudeCode => HOOK_CLAUDE_CODE,
         Topic::HookNative => HOOK_NATIVE,
+        Topic::Telemetry => TELEMETRY,
     }
 }
 

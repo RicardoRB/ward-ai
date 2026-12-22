@@ -328,6 +328,10 @@ ward init --preset strict --architecture hexagonal --integration claude-code --q
 - Exit `2`: show the error. Init rolls back its own changes on failure. Do not retry with different
   options without asking.
 
+Some builds ask, once per user and only on a terminal, whether to send anonymous usage metrics,
+after writing the files. That answer is the user's: never give it for them, and do not run
+`ward telemetry on`. `ward telemetry off` turns it off.
+
 ## Step 8: Summarize and hand off
 
 Tell the user:

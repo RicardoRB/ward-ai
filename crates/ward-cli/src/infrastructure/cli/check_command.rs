@@ -3,7 +3,7 @@
 use super::args::{self, Action, CheckArgs, Format, ScopeFilter, Topic};
 use super::integrate_command::AgentServices;
 use super::doctor_command::{self, DoctorServices};
-use super::{init_command, hook_command, integrate_command, detect_command, document_command, hotspots_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
+use super::{telemetry_command, init_command, hook_command, integrate_command, detect_command, document_command, hotspots_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::documents::Documents;
 use crate::application::format::FormatService;
@@ -13,6 +13,8 @@ use crate::application::prompt_guard::PromptGuard;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::rules::RulesService;
 use crate::application::runner::{CheckProgress, NoProgress};
+use crate::application::telemetry::{CheckRun, Telemetry};
+use crate::domain::config::EDIT_PROFILE;
 use crate::application::vulnerabilities::VulnerabilityDatabases;
 use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
@@ -21,6 +23,7 @@ use crate::domain::paths;
 use std::io::Write;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 use ward_analysis_api::domain::port::{FileWork, phase};
 use std::path::{Path, PathBuf};
 
@@ -51,6 +54,8 @@ pub struct Services {
     pub init: crate::application::init::service::InitService,
     /// The raw-key menus of the init wizard.
     pub terminal: Box<dyn crate::domain::init::terminal::RawTerminal>,
+    /// The usage metrics of `ward telemetry`, `check` and `init`.
+    pub telemetry: Telemetry,
 }
 
 /// What the process gives a run: its directory and `$WARD_JOBS`.
@@ -108,6 +113,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         Action::Integrate(args) => integrate_command::run(&args, env, services, out, err),
         Action::Hook(args) => hook_command::run(&args, env, services, out, err),
         Action::Silent(code) => code,
+        Action::Telemetry(args) => telemetry_command::run(args, &services.telemetry, services.agents.console.as_ref(), out, err),
         Action::Other(name) => unavailable(err, &name),
         Action::Check(check) => run_check(&check, env, services, out, err),
     }
@@ -155,6 +161,7 @@ fn run_check(check: &CheckArgs, env: &Environment, services: &Services, out: &mu
     if let Err(message) = validate(check) {
         return usage_error(err, message, Topic::Check);
     }
+    let started = Instant::now();
     let shows_text = check.format == Format::Text || check.output.is_some();
     if shows_text {
         emit(out, &text::header(&services.version));
@@ -165,7 +172,11 @@ fn run_check(check: &CheckArgs, env: &Environment, services: &Services, out: &mu
         execute(check, env, &services.check, &mut NoProgress)
     };
     match result {
-        Ok(report) => phase(services.timing.as_ref(), "report", || finish(check, &report, shows_text, (&services.agents.learning, services.sink.as_ref()), out, err)),
+        Ok(report) => {
+            let code = phase(services.timing.as_ref(), "report", || finish(check, &report, shows_text, (&services.agents.learning, services.sink.as_ref()), out, err));
+            measure(check, &report, started, &services.telemetry);
+            code
+        }
         Err(error) => {
             if check.format == Format::Json && check.output.is_none() {
                 emit(out, &format!("{}\n", json::error(&error.0)));
@@ -173,6 +184,18 @@ fn run_check(check: &CheckArgs, env: &Environment, services: &Services, out: &mu
             fail(err, &error.0)
         }
     }
+}
+
+fn measure(check: &CheckArgs, report: &CheckReport, started: Instant, telemetry: &Telemetry) {
+    let profiles: Vec<String> = check.profiles.iter().map(|profile| profile.trim().to_owned()).collect();
+    let run = CheckRun {
+        partial: !check.paths.is_empty() || profiles.iter().any(|profile| profile == EDIT_PROFILE),
+        profiles: &profiles,
+        gates_named: !check.gates.is_empty(),
+        fail_fast: check.fail_fast,
+        elapsed: started.elapsed(),
+    };
+    telemetry.check_finished(report, &run);
 }
 
 fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
