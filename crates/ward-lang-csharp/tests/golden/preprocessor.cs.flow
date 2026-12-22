@@ -12,5 +12,5 @@ references
 graph Conditional#Log(1)
 B0 [expression_statement@15] -> B1
   p:message r:message
-  s:call WriteLine@Console:Console(1)
+  s:call WriteLine@Console:Console @ward:lookup @ward:field:Console @ward:written:Console @ward:receiver:15,9,15,15,278,285(1)
 B1 [exit]

@@ -751,6 +751,9 @@ fn the_facts_count_what_the_project_declares_and_know_nothing_before_it() {
     .holds()
     .expect("the facts know the project");
     assert_eq!((held.files, held.types, held.parts, held.unresolved_bases), (2, 3, 4, 1));
+    assert_eq!((held.resolved_references, held.unresolved_references), (0, 1), "the base that no declaration answers");
+    let written = project(&[("A.cs", "namespace N { class A { int size; A next; Gone lost; T Pick<T>(T item) => item; } }")]).facts.holds().expect("known");
+    assert_eq!((written.resolved_references, written.unresolved_references), (4, 1));
 }
 
 #[test]

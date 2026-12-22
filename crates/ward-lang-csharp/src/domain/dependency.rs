@@ -62,8 +62,11 @@ fn names(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
                 summary.used_names.insert(name);
             }
         }
-        "using_directive" if has_token(node, "global") => {
-            summary.global_imports.extend(child(node, "namespace_or_type_name").map(text));
+        "using_directive" if has_token(node, "global") => global_using(node, scope, summary),
+        "method_declaration" if is_extension(node) => {
+            // A call of an extension method names no type: its name links to the file.
+            let method = child(node, "member_name").map(name_text);
+            summary.declared_types.extend(method.map(|method| format!("{scope}.{method}")));
         }
         kind if TYPE_DECLARATIONS.contains(&kind) => {
             summary.declared_types.insert(format!("{scope}.{}", name_text(node)));
@@ -75,6 +78,29 @@ fn names(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
         names(c, &inner, summary);
     }
 }
+
+/// A global alias is a type of every file; a global `using static` links every file to this one.
+fn global_using(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
+    let Some(target) = child(node, "namespace_or_type_name").or_else(|| child(node, "type_")).map(text) else {
+        return;
+    };
+    if has_token(node, "=") {
+        summary.declared_types.insert(format!("{scope}.{}", name_text(node)));
+        summary.global_imports.insert(target);
+    } else if has_token(node, "static") {
+        summary.global_imports.insert(format!("{STATIC_IMPORT}{target}"));
+    } else {
+        summary.global_imports.insert(target);
+    }
+}
+
+fn is_extension(method: &SyntaxNode) -> bool {
+    child(method, "parameter_list")
+        .and_then(|list| child(list, "parameter"))
+        .is_some_and(|first| children(first, "parameter_modifier").any(|word| text(word) == "this"))
+}
+
+const STATIC_IMPORT: &str = "static ";
 
 /// Records the namespace and returns the scope its members are in.
 fn declare(node: &SyntaxNode, scope: &str, namespaces: &mut Vec<Symbol>) -> String {
@@ -151,6 +177,9 @@ fn type_edges(summaries: &[FileSummary]) -> Vec<DependencyEdge> {
     let global: BTreeSet<&str> = summaries.iter().flat_map(|summary| summary.global_imports.iter().map(String::as_str)).collect();
     let bases: BTreeMap<&str, &BTreeSet<String>> = summaries.iter().map(|summary| (summary.path.as_str(), &summary.base_types)).collect();
     let mut edges: Vec<DependencyEdge> = summaries.iter().flat_map(|summary| named_types(summary, &types, &global)).collect();
+    let importing = summaries.iter().filter(|summary| summary.global_imports.iter().any(|import| import.starts_with(STATIC_IMPORT)));
+    let imported: Vec<DependencyEdge> = importing.flat_map(|holder| linked(summaries, holder)).collect();
+    edges.extend(imported);
     let derived: Vec<DependencyEdge> = edges
         .iter()
         .filter(|edge| bases.get(edge.from.as_str()).is_some_and(|names| names.contains(&edge.reference.specifier)))
@@ -158,6 +187,15 @@ fn type_edges(summaries: &[FileSummary]) -> Vec<DependencyEdge> {
         .collect();
     edges.extend(derived);
     edges
+}
+
+/// An edge from every other file to `holder`.
+fn linked<'s>(summaries: &'s [FileSummary], holder: &'s FileSummary) -> impl Iterator<Item = DependencyEdge> + 's {
+    summaries.iter().filter(|summary| summary.path != holder.path).map(|summary| DependencyEdge {
+        from: summary.path.clone(),
+        to: holder.path.clone(),
+        reference: Reference { specifier: STATIC_IMPORT.to_owned(), span: Span::NOWHERE, deferred: false },
+    })
 }
 
 fn named_types(summary: &FileSummary, types: &BTreeMap<&str, Vec<(&str, &str)>>, global: &BTreeSet<&str>) -> Vec<DependencyEdge> {

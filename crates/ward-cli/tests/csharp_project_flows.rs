@@ -62,3 +62,33 @@ fn two_methods_of_one_name_in_one_file_are_told_apart_by_their_class() {
 fn a_call_through_an_interface_with_one_implementor_is_followed() {
     check("injected-interface");
 }
+
+#[test]
+fn an_inherited_member_and_a_base_call_are_followed() {
+    check("inherited-members");
+}
+
+#[test]
+fn a_bare_call_of_a_using_static_type_is_followed() {
+    check("static-usings");
+}
+
+#[test]
+fn a_call_through_a_type_alias_is_followed() {
+    check("type-aliases");
+}
+
+#[test]
+fn a_call_through_a_field_of_another_part_or_of_a_base_class_is_followed() {
+    check("other-part-fields");
+}
+
+#[test]
+fn a_call_on_what_a_factory_returns_is_followed() {
+    check("factory-receivers");
+}
+
+#[test]
+fn a_call_of_an_extension_method_is_followed() {
+    check("extension-methods");
+}

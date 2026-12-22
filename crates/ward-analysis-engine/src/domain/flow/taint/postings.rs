@@ -236,8 +236,8 @@ impl DeclarationPostings {
                     declaring.push((file, at));
                     push_once(&mut named.entry(Arc::clone(name_key)).or_default().1, file);
                 }
-                if let Some((supertype, subtype)) = &facts.subtype {
-                    push_once(subtypes.entry(supertype.clone()).or_default().entry(subtype.clone()).or_default(), file);
+                for (key, value) in &facts.marks {
+                    push_once(subtypes.entry(key.clone()).or_default().entry(value.clone()).or_default(), file);
                 }
                 if let Some(name_key) = &facts.declared {
                     push_once(declared.entry(Arc::clone(name_key)).or_default(), file);

@@ -5,6 +5,7 @@
 
 mod accesses;
 mod lowering;
+mod members;
 mod sites;
 mod types;
 
@@ -16,8 +17,9 @@ use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
 use accesses::write_ends;
 use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
+use members::{TypeUsings, mark, member_marks};
 use std::collections::{HashMap, HashSet};
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
 use ward_analysis_api::domain::scope::UnitScopes;
 
@@ -45,18 +47,20 @@ pub struct CSharpControlFlow;
 struct Flow {
     scopes: UnitScopes,
     write_ends: HashMap<usize, usize>,
+    usings: TypeUsings,
 }
 
 impl ControlFlowLowering for CSharpControlFlow {
     fn lower(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
         let mut ends = HashMap::new();
         write_ends(tree, &mut ends);
+        let mut graphs = Vec::new();
         let flow = Flow {
             scopes: CSharpScopes::of(tree),
             write_ends: ends,
+            usings: TypeUsings::read(tree, &mut graphs),
         };
-        let mut graphs = Vec::new();
-        visit(tree, &Enclosing::default(), &flow, &mut graphs);
+        visit(tree, &Enclosing::default(), false, &flow, &mut graphs);
         ControlFlowResult {
             graphs,
             failures: Vec::new(),
@@ -80,7 +84,7 @@ impl Enclosing {
     }
 }
 
-fn visit(node: &SyntaxNode, owner: &Enclosing, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
+fn visit(node: &SyntaxNode, owner: &Enclosing, partial: bool, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
     let inner = TYPES.contains(&node.kind.as_str()).then(|| owner.inside(node));
     let owner = inner.as_ref().unwrap_or(owner);
     if BODIES.contains(&node.kind.as_str())
@@ -90,18 +94,16 @@ fn visit(node: &SyntaxNode, owner: &Enclosing, flow: &Flow, graphs: &mut Vec<Con
         graphs.push(graph);
     }
     if inner.is_some() {
-        graphs.extend(base_names(node).iter().filter_map(|base| supertype_mark(&owner.scope, base, node.span)));
+        // `super` records that the type derives from a base, which is how a taint run knows the
+        // implementors and the inherited members of a receiver's type.
+        graphs.extend(base_names(node).iter().filter_map(|base| mark(&owner.scope, "super", base, node.span)));
+        member_marks(&owner.scope, node, partial, graphs);
     }
+    // The modifiers of a type are siblings of what holds its declaration.
+    let partial = node.children.iter().any(|c| c.kind == "modifier" && text(c) == "partial") || partial && inner.is_none();
     for c in &node.children {
-        visit(c, owner, flow, graphs);
+        visit(c, owner, partial, flow, graphs);
     }
-}
-
-/// An empty graph that records that the type `scope` derives from `base`, which is how a taint run
-/// knows the implementors of a receiver's type.
-fn supertype_mark(scope: &str, base: &str, span: Span) -> Option<ControlFlowGraph> {
-    let blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
-    ControlFlowGraph::new(format!("{scope}#ward:super:{base}"), span, blocks, 0, 1).ok()
 }
 
 fn lower_body(
@@ -116,7 +118,8 @@ fn lower_body(
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
     let sites = CSharpFlowSites::new(local_types(parameters, block, &enclosing.members))
-        .within(&enclosing.scope, &enclosing.methods);
+        .within(&enclosing.scope, &enclosing.methods)
+        .calling_out(&flow.usings, &enclosing.members, parameters, block);
     let entry = parameters
         .map(|list| ScopedAccesses::parameters(&flow.scopes, &list.span))
         .unwrap_or_default();

@@ -1,7 +1,8 @@
 //! The flow sites of a C# statement: each call and creation, each member read that is not
 //! called, and each assignment to a member, with the type of the receiver when it is known.
 
-use super::types::{is_plain, simple};
+use super::members::TypeUsings;
+use super::types::{inferred_locals, is_plain, predefined_types, simple, variable_names};
 use crate::domain::syntax::{
     OTHER_BODIES, arguments_of, between, child, is_assignment, name_text, sole_descendant, text,
 };
@@ -13,6 +14,17 @@ const PRIMARY: &str = "primary_expression";
 /// The name of the site of a call that removes the line breaks of its receiver; a taint specification
 /// names it as a sanitizer, because a sanitizer cleans the arguments of its site and the receiver is the text.
 pub const LINE_BREAKS_STRIPPED: &str = "<line-breaks-stripped>";
+
+/// What the body knows about a call that may leave it, which the engine reads as annotations.
+#[derive(Default)]
+struct Outward {
+    usings: TypeUsings,
+    /// The variables of the body and the typed members of this part.
+    names: HashSet<String>,
+    predefined: HashMap<String, String>,
+    /// The call that gave each `var` local its value, as `Type#name/arity`.
+    returned: HashMap<String, String>,
+}
 
 /// Whether the call `name(arguments)` removes line breaks: `ReplaceLineEndings`, or `Replace` of a
 /// literal that holds a line feed or a carriage return.
@@ -32,13 +44,14 @@ pub struct CSharpFlowSites {
     types: HashMap<String, String>,
     scope: String,
     methods: HashSet<String>,
+    outward: Outward,
 }
 
 impl CSharpFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
     #[must_use]
     pub fn new(types: HashMap<String, String>) -> Self {
-        Self { types, scope: String::new(), methods: HashSet::new() }
+        Self { types, scope: String::new(), methods: HashSet::new(), outward: Outward::default() }
     }
 
     /// The same sites inside the type `scope`, which declares `methods`: a bare call of one of them
@@ -50,9 +63,70 @@ impl CSharpFlowSites {
         self
     }
 
+    /// The same sites, which also say how each call can reach another file.
+    #[must_use]
+    pub fn calling_out(mut self, usings: &TypeUsings, members: &HashMap<String, String>, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Self {
+        self.outward.usings.clone_from(usings);
+        self.outward.names = variable_names(parameters, body);
+        self.outward.names.extend(members.keys().cloned());
+        self.outward.predefined = predefined_types(parameters, body);
+        let mut inferred = Vec::new();
+        inferred_locals(body, &mut inferred);
+        for (name, value) in inferred {
+            if let Some(made) = self.made_by(value) {
+                self.outward.returned.insert(name, made);
+            }
+        }
+        self
+    }
+
+    /// The call whose result is the whole of `value`, awaited or not.
+    fn made_by(&self, value: &SyntaxNode) -> Option<String> {
+        let mut current = value;
+        while current.kind != PRIMARY {
+            current = match current.children.as_slice() {
+                [only] => only,
+                [word, awaited] if text(word) == "await" => awaited,
+                _ => return None,
+            };
+        }
+        let call = self.of(current).into_iter().rfind(|site| site.kind == FlowSiteKind::Call && site.span == current.span)?;
+        Some(key(&call))
+    }
+
     /// The type of a typed local, or the last name of a qualifier that names a type.
     fn receiver(&self, qualifier: &str) -> Option<String> {
-        self.types.get(qualifier).cloned().or_else(|| simple(qualifier))
+        let found = self.types.get(qualifier).cloned().or_else(|| simple(qualifier))?;
+        Some(self.outward.usings.aliases.get(&found).cloned().unwrap_or(found))
+    }
+
+    /// The annotations of the call `site`, whose receiver `chain` is.
+    fn lookup(&self, site: &FlowSite, chain: &Chain) -> Vec<String> {
+        let mut notes = vec!["ward:lookup".to_owned()];
+        let qualifier = chain.qualifier.as_str();
+        let name = qualifier.strip_prefix("this.").or_else(|| qualifier.strip_prefix("base.")).unwrap_or(qualifier);
+        if !chain.member || matches!(qualifier, "this" | "base") {
+            if chain.member || !self.methods.contains(&chain.name) {
+                notes.push(if qualifier == "base" { "ward:base" } else { "ward:inherited" }.to_owned());
+                let statics = self.outward.usings.statics.iter().filter(|_| !chain.member);
+                notes.extend(statics.map(|imported| format!("ward:static:{imported}")));
+            }
+            return notes;
+        }
+        if is_plain(name) && !self.outward.names.contains(name) {
+            notes.push(format!("ward:field:{name}"));
+        }
+        if let Some(made) = self.outward.returned.get(qualifier) {
+            notes.push(format!("ward:returned:{made}"));
+        } else if let Some(made) = chain.made.as_ref().filter(|_| qualifier.ends_with("()")) {
+            notes.push(format!("ward:returned:{made}"));
+        }
+        if let Some(written) = self.outward.predefined.get(qualifier).or(site.receiver_type.as_ref()) {
+            notes.push(format!("ward:written:{written}"));
+        }
+        let at = chain.receiver;
+        notes.push(format!("ward:receiver:{},{},{},{},{},{}", at.start_line(), at.start_column(), at.end_line(), at.end_column(), at.start_offset(), at.end_offset()));
+        notes
     }
 
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
@@ -144,6 +218,13 @@ impl CSharpFlowSites {
             self.creation(first, found);
             return Chain::new(first.span, "()".to_owned(), String::new());
         }
+        if first.kind == "base_access"
+            && let Some(member) = child(first, "identifier")
+        {
+            let mut chain = Chain::new(first.children[0].span, "base".to_owned(), String::new());
+            chain.member(text(member), member.span);
+            return chain;
+        }
         self.walk(first, found);
         Chain::named(first, text(first))
     }
@@ -211,6 +292,8 @@ impl CSharpFlowSites {
             if !chain.member && self.methods.contains(&chain.name) {
                 site.receiver_type = Some(self.scope.clone());
             }
+            site.annotations = self.lookup(&site, chain);
+            chain.made = Some(key(&site));
             found.push(site);
             if chain.member && strips_line_breaks(&chain.name, &arguments) {
                 found.push(FlowSite {
@@ -236,6 +319,11 @@ impl FlowSites for CSharpFlowSites {
     }
 }
 
+/// A call as `Type#name/arity`, with no type when the receiver's is not known.
+fn key(site: &FlowSite) -> String {
+    format!("{}#{}/{}", site.receiver_type.as_deref().unwrap_or(""), site.name, site.arguments.len())
+}
+
 /// The running state of one primary expression and its postfixes.
 struct Chain {
     start: Span,
@@ -246,6 +334,8 @@ struct Chain {
     member: bool,
     /// The text the current member is read from.
     receiver: Span,
+    /// The last call of the chain, as `Type#name/arity`.
+    made: Option<String>,
 }
 
 impl Chain {
@@ -258,6 +348,7 @@ impl Chain {
             qualifier: String::new(),
             member: false,
             receiver: span,
+            made: None,
         }
     }
 

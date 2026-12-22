@@ -58,6 +58,10 @@ pub struct IndexCounts {
     pub library_types: usize,
     pub parts: usize,
     pub unresolved_bases: usize,
+    /// The types that the declarations of the project write as a base, a member type or a
+    /// parameter type, by whether they name a type that is known.
+    pub resolved_references: usize,
+    pub unresolved_references: usize,
 }
 
 /// The types of the project.
@@ -205,7 +209,31 @@ impl Index {
     pub fn counts(&self) -> IndexCounts {
         let files: BTreeSet<&str> = self.sites.keys().map(|(path, _)| path.as_str()).collect();
         let types = self.types.values().filter(|decl| decl.library == Library::Project).count();
-        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len() }
+        let (resolved_references, unresolved_references) = self.references();
+        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references, unresolved_references }
+    }
+
+    /// How many of the written type references of the project's declarations resolve, and how
+    /// many do not.
+    fn references(&self) -> (usize, usize) {
+        let mut counted = (0, 0);
+        let project = self.types.iter().filter(|(_, decl)| decl.library == Library::Project);
+        for (key, part) in project.flat_map(|(key, decl)| decl.parts.iter().map(move |part| (key, part))) {
+            let mut count = |written: &TypeExpr, method_params: &[String]| {
+                let at = Where { levels: &part.levels, outer: &part.outer, own: Some(key), type_params: &part.type_params, method_params };
+                if self.resolve(written, &at).is_some() || matches!(&written.head, Head::Path(path) if path.len() == 1 && at.type_params.iter().chain(method_params).any(|p| *p == path[0].name)) {
+                    counted.0 += 1;
+                } else {
+                    counted.1 += 1;
+                }
+            };
+            part.bases.iter().flatten().for_each(|base| count(base, &[]));
+            for member in &part.members {
+                let written = member.ty.iter().chain(member.params.iter().filter_map(|parameter| parameter.ty.as_ref()));
+                written.for_each(|written| count(written, &member.type_params));
+            }
+        }
+        counted
     }
 
     pub fn has_file(&self, file: &str) -> bool {

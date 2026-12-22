@@ -48,6 +48,6 @@ B1 [exit]
 graph Wrapper#Run(1)
 B0 [declaration_statement@13, declaration_statement@14, declaration_statement@15, declaration_statement@17] -> B1
   p:n r:n w:values w:handler r:id w:other r:x w:plain
-  s:call Ok(0)
-  s:call Load(1)
+  s:call Ok @ward:lookup @ward:inherited(0)
+  s:call Load @ward:lookup @ward:inherited(1)
 B1 [exit]
