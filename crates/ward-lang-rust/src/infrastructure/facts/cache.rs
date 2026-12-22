@@ -153,8 +153,8 @@ mod tests {
     fn the_answers_of_the_last_files_are_kept_and_the_oldest_is_dropped_first() {
         let mut recent = Recent::default();
         let answers: Vec<Answer> = (0..=KEPT_ANSWERS).map(|_| answer()).collect();
-        for index in 0..KEPT_ANSWERS {
-            recent.insert(key(index), Arc::clone(&answers[index]));
+        for (index, answer) in answers.iter().enumerate().take(KEPT_ANSWERS) {
+            recent.insert(key(index), Arc::clone(answer));
         }
         assert!((0..KEPT_ANSWERS).all(|index| recent.get(&key(index)).is_some_and(|kept| Arc::ptr_eq(&kept, &answers[index]))), "a full cache keeps every answer");
         recent.insert(key(KEPT_ANSWERS), Arc::clone(&answers[KEPT_ANSWERS]));
