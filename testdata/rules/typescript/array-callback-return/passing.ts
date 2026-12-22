@@ -65,3 +65,7 @@ xs.map((x) => { try { out: while (true) { for (;;) { if (x) { break; } return x;
 xs.map((x) => { try { a(); } catch (e) { b(); } for (;;) { return 1; } });
 xs.map((x) => { try { a(); } catch (e) { b(); } do { return 1; } while (true); });
 xs.map((x) => { l: while (true) { for (;;) { break; } } });
+xs.map((x) => { while (1) { if (read() > x) { return x; } } });
+xs.map((x) => { do { if (read() > x) { return x; } } while (1); });
+xs.map((x) => { for (;1;) { if (read() > x) { return x; } } });
+xs.map((x) => { try { while (1) { if (read() > x) { return x; } } } finally { done(); } });

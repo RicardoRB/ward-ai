@@ -16,7 +16,7 @@ fn method_limit(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn flag_parameter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    Ok(BuiltCheck::Unit(Box::new(FlagParameterCheck::new(body.required("message")?))))
+    Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))
 }
 
 fn commented_out_code(parse: ParseFragment) -> CheckFactory {

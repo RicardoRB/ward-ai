@@ -1,15 +1,15 @@
 //! The declarations of a package file as bytes, in the format of 0.12.x's `DeclCodec` (Java
-//! `DataOutputStream`: big-endian integers and modified UTF-8 strings), so that an index either
-//! version stored reads in the other. A type reads back without its scope, as in 0.12.x.
+//! `DataOutputStream`: big-endian integers and modified UTF-8 strings), with the type predicate of a
+//! signature added in version 2. A type reads back without its scope, as in 0.12.x.
 
-use super::model::{Decl, DeclKind, Export, FileDecls, Header, Import, Member, Param, Sig, TsType};
+use super::model::{Decl, DeclKind, Export, FileDecls, Guard, Header, Import, Member, Param, Sig, TsType};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The bytes of a unit that the modified UTF-8 writes in three.
 const THREE_BYTE_WIDTH: usize = 3;
 
-const VERSION: i32 = 1;
+const VERSION: i32 = 2;
 const NAMED: u8 = 0;
 const UNION: u8 = 1;
 const INTER: u8 = 2;
@@ -134,7 +134,12 @@ impl Out {
     fn sig(&mut self, sig: &Sig) -> Option<()> {
         self.list(&sig.type_params, |out, text| out.text(text))?;
         self.list(&sig.params, Self::param)?;
-        self.ty(&sig.returns)
+        self.ty(&sig.returns)?;
+        self.bool(sig.guard.is_some());
+        sig.guard.as_ref().map_or(Some(()), |guard| {
+            self.text(&guard.param)?;
+            self.ty(&guard.ty)
+        })
     }
 
     fn param(&mut self, param: &Param) -> Option<()> {
@@ -265,7 +270,9 @@ impl In<'_> {
     }
 
     fn sig(&mut self) -> Option<Sig> {
-        Some(Sig { type_params: self.list(In::text)?, params: self.list(In::param)?, returns: self.ty()? })
+        let (type_params, params, returns) = (self.list(In::text)?, self.list(In::param)?, self.ty()?);
+        let guard = if self.bool()? { Some(Box::new(Guard { param: self.text()?, ty: self.ty()? })) } else { None };
+        Some(Sig { type_params, params, returns, guard })
     }
 
     fn param(&mut self) -> Option<Param> {
@@ -301,7 +308,7 @@ mod tests {
 
     #[test]
     fn declarations_read_back_as_they_were_written_and_corrupt_bytes_read_as_none() {
-        let sig = Sig { type_params: vec!["T".into()], params: vec![Param { name: "v".into(), ty: TsType::named("T"), optional: true, rest: false }], returns: TsType::Arr(Box::new(TsType::named("T"))) };
+        let sig = Sig { type_params: vec!["T".into()], params: vec![Param { name: "v".into(), ty: TsType::named("T"), optional: true, rest: false }], returns: TsType::Arr(Box::new(TsType::named("T"))), guard: Some(Box::new(Guard { param: "v".into(), ty: TsType::named("T") })) };
         let member = Member { name: "m".into(), ty: TsType::Union(vec![TsType::named("a"), TsType::Tuple(vec![])]), sigs: vec![sig.clone()], flags: 3, decorators: vec!["D".into()] };
         let decl = Arc::new(Decl {
             kind: DeclKind::Class,

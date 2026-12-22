@@ -44,6 +44,18 @@ pub trait RuleCheck: Send + Sync {
         self.matches(root, unit)
     }
 
+    /// Like [`Self::matches_typed`], with the scopes and graphs of the unit; a check that reads both
+    /// overrides it, and its rule has a capability that builds them.
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        _views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.matches_typed(root, unit, types)
+    }
+
     /// Prepares what the check reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
     fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
@@ -73,5 +85,28 @@ pub trait ProjectCheck: Send + Sync {
         _files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
         self.project(trees)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::{AnalysisLanguage, Span};
+
+    struct Once;
+
+    impl RuleCheck for Once {
+        fn matches(&self, root: &SyntaxNode, _: &SourceUnit) -> Vec<RuleMatch> {
+            vec![RuleMatch::at(root.span, "once".to_owned())]
+        }
+    }
+
+    #[test]
+    fn a_check_that_reads_no_views_gives_its_typed_matches() {
+        let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, "class A {}").expect("unit");
+        let root = SyntaxNode::leaf("x", Span::new(1, 1, 1, 2, 0, 1).expect("span"));
+        let views = UnitViews { scopes: None, flow: None };
+        let found = Once.matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views);
+        assert_eq!(found.len(), 1);
     }
 }

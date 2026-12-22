@@ -1,7 +1,8 @@
 //! The decisions of the smell checks (#1343) on small pieces of source text.
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::domain::check::RuleCheck;
+use std::collections::BTreeMap;
+use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::checks::smells::commented_out_code::CommentedOutCodeCheck;
 use ward_lang_node::domain::checks::smells::flag_parameter::FlagParameterCheck;
@@ -123,7 +124,8 @@ fn javascript_methods_count_the_same_way() {
 }
 
 fn flags(text: &str) -> Vec<(usize, usize)> {
-    places(&FlagParameterCheck::new("{value}".to_owned()), "a.ts", text)
+    let trees = BTreeMap::from([("a.ts".to_owned(), parsed("a.ts", text).1)]);
+    FlagParameterCheck::new("{value}".to_owned()).project(&trees).iter().filter_map(|found| found.span).map(|span| (span.start_line(), span.start_column())).collect()
 }
 
 const TESTED: &str = "export function f(a: string, on: boolean) { if (on) { return a; } return ''; }\n";
@@ -253,7 +255,7 @@ fn text_inside_a_string_or_template_is_not_a_comment() {
 #[test]
 fn a_blank_line_ends_a_run_so_each_part_is_judged_alone() {
     assert_eq!(commented("a.ts", "// a = f(1);\n\n// Note: b\n// c = g(2);"), vec![(1, 1), (3, 1)]);
-    assert!(commented("a.ts", "// a = f(1);\n// Note: b\n// c d").is_empty());
+    assert_eq!(commented("a.ts", "// a = f(1);\n// Note: b\n// c d"), vec![(1, 1)], "code next to a line of prose");
 }
 
 #[test]

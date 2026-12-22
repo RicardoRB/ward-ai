@@ -272,17 +272,21 @@ impl RuleEngine {
         });
     }
 
-    /// The graphs of the related files, read only when a taint rule is among `rules`.
+    /// The graphs of the related files, read only when a rule of `rules` reads what other files
+    /// hold: a taint rule, or a TypeScript or JavaScript rule that reads types, whose facts come
+    /// from the files a unit imports.
     fn related(
         &self,
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         rules: &[RuleDefinition],
     ) -> Related {
-        let taint = rules
-            .iter()
-            .any(|rule| rule.capability() == crate::domain::rule::RuleCapability::Taint);
-        if taint {
+        let imported = [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+        let crosses = rules.iter().any(|rule| {
+            rule.capability() == RuleCapability::Taint
+                || (rule.capability() == RuleCapability::Types && imported.iter().any(|language| rule.languages().contains(language)))
+        });
+        if crosses {
             phase(self.file_work.as_ref(), "taint preparation", || {
                 Related::build(units, frontends, &self.dependencies)
             })
@@ -497,6 +501,37 @@ mod tests {
     fn nothing_is_prefetched_when_no_rule_reads_type_facts() {
         let syntax = RuleDefinition::new("ward:csharp/s", [AnalysisLanguage::CSharp], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
         assert!(prefetched(&[syntax]).is_empty());
+    }
+
+    /// Whether the related files are read for a rule of `language` and `capability`.
+    fn reads_related(language: AnalysisLanguage, capability: RuleCapability) -> bool {
+        use crate::application::rule::related::tests::{DeclaresItsFile, Edges, OneLeaf};
+        let dependencies = vec![DependencySupport { language, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(Vec::new())) }];
+        let engine = RuleEngine::new(Arc::new(NoRules)).with_dependencies(dependencies);
+        let units = [SourceUnit::new("a", language, "x").expect("unit")];
+        let id = format!("ward:{}/r", format!("{language:?}").to_lowercase());
+        let rule = RuleDefinition::new(&id, [language], capability, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule]).len() > 0
+    }
+
+    use crate::domain::rule::CompiledRule;
+    use ward_analysis_api::domain::port::AnalysisFailed;
+
+    struct NoRules;
+
+    impl RuleMatcher for NoRules {
+        fn compile(&self, _: &RuleDefinition) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+            Err(AnalysisFailed::new("none"))
+        }
+    }
+
+    #[test]
+    fn other_files_are_read_for_taint_rules_and_for_typed_typescript_and_javascript_rules() {
+        assert!(reads_related(AnalysisLanguage::TypeScript, RuleCapability::Types));
+        assert!(reads_related(AnalysisLanguage::JavaScript, RuleCapability::Types));
+        assert!(reads_related(AnalysisLanguage::Java, RuleCapability::Taint));
+        assert!(!reads_related(AnalysisLanguage::CSharp, RuleCapability::Types));
+        assert!(!reads_related(AnalysisLanguage::TypeScript, RuleCapability::Syntax));
     }
 
     #[test]

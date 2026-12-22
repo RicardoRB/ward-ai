@@ -1,13 +1,17 @@
-//! Where a test of a name may have narrowed it. The facts follow no flow and compute no narrowed
-//! type, so a use that a test may guard is unknown, and every other use keeps the declared type.
-//! The one narrowed type read is `never` (see `exhaustion`).
+//! The type of a name after tests of it. The facts follow no flow: a use has the members that the
+//! tests over it keep (see `tests_over` and `compare`), and where a test may hold that cannot be
+//! read, it is unknown.
 
+use super::compare::Comparison;
+use super::filter::add;
+use super::tests_over::Test;
 use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{child, parts, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::scope::{Binding, ReferenceAccess};
+use crate::domain::syntax::always_holds;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
 
 const IF: &str = "ifStatement";
 const SEQUENCE: &str = "expressionSequence";
@@ -21,25 +25,85 @@ const ELSE_AT: usize = 6;
 const DO_CONDITION_AT: usize = 4;
 
 impl<'t> Typer<'t> {
-    /// The declared type of a name at `node`: unknown when a test may have narrowed it, `never`
-    /// when tests have ruled out every member of it.
+    /// The type of a name at `node`: what the tests that hold there keep of its declared type, and
+    /// unknown when a test may have narrowed it in a way that cannot be read.
     pub(super) fn narrowed(&self, node: &'t SyntaxNode, binding: &Binding, declared: TsType) -> TsType {
-        let narrowable = matches!(&declared, TsType::Union(_) | TsType::Named(_, _, Some(_)))
-            || matches!(&declared, TsType::Named(name, _, _) if name == "unknown");
-        if !narrowable {
+        // `any` too: `instanceof` and a type predicate narrow it
+        let named = matches!(&declared, TsType::Named(name, _, reference) if reference.is_some() || matches!(name.as_str(), "unknown" | "any"));
+        if !named && !matches!(&declared, TsType::Union(_)) {
             return declared;
         }
-        if self.exhausted(node, binding, &declared) {
-            return TsType::named("never");
+        if let Some(computed) = self.computed(node, binding, &declared) {
+            return computed;
         }
-        if !matches!(&declared, TsType::Union(_)) && !matches!(&declared, TsType::Named(name, _, _) if name == "unknown") {
+        // a name of one type, such as an interface, stays that type whatever is tested
+        if self.expand(&declared, 0).len() < 2 && declared.name() != Some("unknown") {
             return declared;
         }
-        let tested = self.model.references_to(binding).any(|earlier| {
-            earlier.span.start_offset() < node.span.start_offset()
-                && self.model.nodes_at(&earlier.span).into_iter().any(|found| self.guards(found, node, binding))
-        });
+        let tested = self.earlier_tests(node, binding).next().is_some();
         if tested { TsType::Unknown } else { declared }
+    }
+
+    /// The references to the name before `node` that test it for what holds there.
+    fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding) -> impl Iterator<Item = &'t SyntaxNode> {
+        self.model
+            .references_to(binding)
+            .filter(|earlier| earlier.span.start_offset() < node.span.start_offset())
+            .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
+    }
+
+    /// The type that the tests over `node` leave, when every test of the name is one of them, each
+    /// can be read and the name is never written.
+    fn computed(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> Option<TsType> {
+        let assigned = self.model.references_to(binding).any(|reference| {
+            reference.access == ReferenceAccess::Write && reference.span != binding.declaration
+        });
+        if assigned {
+            return None;
+        }
+        let all = self.expand(declared, 0);
+        let tests = self.tests_over(node);
+        let mut kept = all.clone();
+        for test in &tests {
+            kept = match test {
+                Test::Condition(condition, outcome) => self.keep(kept, condition, *outcome, binding)?,
+                Test::Cases(subject, values, equal) => self.cases(kept, (subject, values), *equal, binding)?,
+            };
+        }
+        let read = |tested: &SyntaxNode| {
+            tests.iter().any(|test| match test {
+                Test::Condition(condition, _) => contains(condition, tested),
+                Test::Cases(subject, ..) => contains(subject, tested),
+            })
+        };
+        if !self.earlier_tests(node, binding).all(read) {
+            return None;
+        }
+        // the facts have no type for some of the members of an enum
+        left(declared, &all, kept).filter(|left| !self.has_enum(declared, 0) || left.print() == declared.print() || left.name() == Some("never"))
+    }
+
+    /// The members that are, or with a false `equal` are not, one of the `case` values.
+    fn cases(
+        &self,
+        members: Vec<TsType>,
+        (subject, values): (&'t SyntaxNode, &[&'t SyntaxNode]),
+        equal: bool,
+        binding: &Binding,
+    ) -> Option<Vec<TsType>> {
+        if !self.mentions(subject, binding) {
+            return Some(members);
+        }
+        let comparison = Comparison { equal, loose: false };
+        let mut kept = if equal { Vec::new() } else { members.clone() };
+        for &value in values {
+            if equal {
+                add(&mut kept, self.compared(members.clone(), (subject, value), comparison, binding)?);
+            } else {
+                kept = self.compared(kept, (subject, value), comparison, binding)?;
+            }
+        }
+        Some(kept)
     }
 
     /// Whether `name` sits in a test whose outcome may hold where `later` is.
@@ -99,7 +163,7 @@ impl<'t> Typer<'t> {
             (true, true) => true,
             (true, false) => holds(false),
             (false, true) => holds(true),
-            (false, false) => [then, other].into_iter().flatten().any(|branch| self.writes(branch, binding)),
+            (false, false) => [then, other].into_iter().flatten().any(|branch| writes(self.model.references_to(binding), branch)),
         }
     }
 
@@ -133,32 +197,45 @@ impl<'t> Typer<'t> {
                 let inner = parts(inner);
                 [THEN_AT, ELSE_AT].iter().all(|at| inner.get(*at).is_some_and(|branch| self.leaves(branch, maybe)))
             }
-            "expressionStatement" if maybe => self.may_not_return(inner),
+            "expressionStatement" => self.call_return(inner).is_some_and(|ty| match ty {
+                TsType::Unknown => maybe,
+                TsType::Named(name, _, _) => name == "never",
+                _ => false,
+            }),
             "switchStatement" | "tryStatement" | "labelledStatement" | "iterationStatement" if maybe => jumps(inner) || endless(inner),
             _ => false,
         }
     }
 
-    fn may_not_return(&self, statement: &'t SyntaxNode) -> bool {
-        let call = child(statement, SEQUENCE).and_then(|sequence| parts(sequence).last().copied());
-        call.filter(|call| child(call, "arguments").is_some()).is_some_and(|call| match self.type_of(call) {
-            TsType::Unknown => true,
-            TsType::Named(name, _, _) => name == "never",
-            _ => false,
-        })
-    }
-
-    fn writes(&self, branch: &SyntaxNode, binding: &Binding) -> bool {
-        self.model.references_to(binding).any(|reference| {
-            reference.access == ReferenceAccess::Write
-                && reference.span.start_offset() >= branch.span.start_offset()
-                && reference.span.end_offset() <= branch.span.end_offset()
-        })
+    /// What the call that `statement` makes returns.
+    fn call_return(&self, statement: &'t SyntaxNode) -> Option<TsType> {
+        let call = child(statement, SEQUENCE).and_then(|sequence| parts(sequence).last().copied())?;
+        child(call, "arguments").is_some().then(|| self.type_of(call))
     }
 }
 
+/// The type of the members `kept` of `all`.
+fn left(declared: &TsType, all: &[TsType], mut kept: Vec<TsType>) -> Option<TsType> {
+    if kept.is_empty() {
+        return Some(TsType::named("never"));
+    }
+    if kept.len() == all.len() && kept.iter().zip(all).all(|(kept, all)| kept.print() == all.print()) {
+        return Some(declared.clone());
+    }
+    Some(if kept.len() == 1 { kept.remove(0) } else { TsType::Union(kept) })
+}
+
+/// Whether one of the references writes the name inside `branch`.
+fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>, branch: &SyntaxNode) -> bool {
+    references.any(|reference| reference.access == ReferenceAccess::Write && contains_span(branch, &reference.span))
+}
+
+fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {
+    outer.span.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.span.end_offset()
+}
+
 fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
-    outer.span.start_offset() <= inner.span.start_offset() && inner.span.end_offset() <= outer.span.end_offset()
+    contains_span(outer, &inner.span)
 }
 
 /// Whether `node` holds a jump of its own, outside the functions nested in it.
@@ -171,14 +248,14 @@ fn jumps(node: &SyntaxNode) -> bool {
 /// without a test.
 fn endless(statement: &SyntaxNode) -> bool {
     let inner = parts(statement);
-    let is_true = |at: usize| inner.get(at).is_some_and(|test| text(test) == "true");
+    let is_true = |at: usize| inner.get(at).is_some_and(|test| always_holds(test));
     match inner.first().map(|first| text(first)).as_deref() {
         Some("while") => is_true(CONDITION_AT),
         Some("do") => is_true(DO_CONDITION_AT),
         Some("for") => {
             let mut semicolons = (0..inner.len()).filter(|&at| text(inner[at]) == ";");
             let (first, second) = (semicolons.next(), semicolons.next());
-            first.zip(second).is_some_and(|(first, second)| inner[first + 1..second].iter().all(|test| text(test) == "true"))
+            first.zip(second).is_some_and(|(first, second)| inner[first + 1..second].iter().all(|test| always_holds(test)))
         }
         _ => false,
     }

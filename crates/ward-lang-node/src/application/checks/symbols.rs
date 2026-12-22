@@ -22,7 +22,12 @@ fn scoped_message<C: ViewedCheck + 'static>(build: fn(String) -> C) -> CheckFact
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
-        ("node-array-sort-compare".to_owned(), scoped_message(ArraySortCompareCheck)),
+        (
+            "node-array-sort-compare".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                Ok(BuiltCheck::Unit(Box::new(ArraySortCompareCheck(body.required("message")?))))
+            }),
+        ),
         ("node-unnecessary-qualifier".to_owned(), message_only(UnnecessaryQualifierCheck::new)),
         (
             "node-atomic-updates".to_owned(),

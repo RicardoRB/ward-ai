@@ -605,13 +605,13 @@ fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[D
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, Reference, Span, SyntaxNode, Symbol};
     use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
 
     /// Parses every file into one leaf, which is all the lowering of a test needs.
-    struct OneLeaf;
+    pub(in crate::application::rule) struct OneLeaf;
 
     impl LanguageFrontend for OneLeaf {
         fn parse(&self, _: &SourceUnit) -> ParseResult {
@@ -620,7 +620,7 @@ mod tests {
     }
 
     /// Declares one type per file, named like the file.
-    struct DeclaresItsFile;
+    pub(in crate::application::rule) struct DeclaresItsFile;
 
     impl FileSummarizer for DeclaresItsFile {
         fn summarize(&self, unit: &SourceUnit, _: &SyntaxNode) -> FileSummary {
@@ -631,7 +631,7 @@ mod tests {
     }
 
     /// Reports the edges it was built with.
-    struct Edges(Vec<(&'static str, &'static str)>);
+    pub(in crate::application::rule) struct Edges(pub(in crate::application::rule) Vec<(&'static str, &'static str)>);
 
     impl DependencyResolver for Edges {
         fn resolve(&self, _: &[FileSummary]) -> Vec<DependencyEdge> {

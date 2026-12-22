@@ -866,3 +866,50 @@ fn csharp_declarations_that_a_call_of_another_file_reads_are_part_of_the_cache_k
         assert_ne!(found, base, "{case} {to}: the edit changes what is found");
     }
 }
+
+/// #1341, #1309: the typed rules of a file read a return type, a type alias and a type predicate
+/// that another file declares, so an edit of that file is part of the cache key.
+#[test]
+fn typescript_types_declared_in_another_file_are_part_of_the_cache_key() {
+    let guards = "export interface Stream { on(name: string): void }\nexport type Bytes = Uint8Array;\nexport function makeBytes(): Bytes { return new Uint8Array(1); }\nexport function isStream(value: unknown): value is Stream { return typeof value === 'object'; }\n";
+    let changed = guards.replace("type Bytes = Uint8Array", "type Bytes = number[]").replace("value is Stream {", "boolean {");
+    assert_ne!(changed, guards);
+    let main = "import { isStream, makeBytes, type Stream } from './guards.js';\n\nexport function destroy(body: unknown): void {\n  makeBytes().sort();\n  if (isStream(body)) {\n    (body as Stream & { destroy(): void }).destroy();\n  }\n}\n\nexport function raw(body: unknown): string {\n  return body as string;\n}\n";
+    let library = "interface Uint8Array { sort(): this }\ninterface Array<T> { sort(): this; length: number; [n: number]: T }\n";
+    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("node_modules/typescript/lib/lib.esnext.full.d.ts", library), ("src/main.ts", main), ("src/guards.ts", guards)];
+    for rules in ["typescript.no-unsafe-type-assertion", "typescript.no-unsafe-type-assertion\", \"typescript.require-array-sort-compare"] {
+        let warm = Project::new(&files);
+        for (path, text) in &configuration("src/**/*.ts", rules) {
+            warm.write(path, text);
+        }
+        let (base, _) = warm.check();
+        assert_eq!(base.len(), 2, "the assertion after the predicate and the one of an unknown value: {base:?}");
+        for text in [changed.as_str(), guards] {
+            warm.write("src/guards.ts", text);
+            let (found, _) = warm.check();
+            assert_eq!(found, warm.cold().check().0, "{rules}: warm and cold differ");
+            assert_eq!(found == base, text == guards, "{rules}: {found:?}");
+        }
+    }
+}
+
+/// #1343: a flag parameter is reported for a call in another file, so an edit of the caller is part
+/// of the cache key.
+#[test]
+fn typescript_calls_of_a_flag_in_another_file_are_part_of_the_cache_key() {
+    let library = "export function paint(dense: boolean): void {\n  if (dense) {\n    console.log('dense');\n  }\n}\n";
+    let literal = "import { paint } from './library.js';\n\npaint(true);\n";
+    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("src/library.ts", library), ("src/main.ts", literal)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("src/**/*.ts", "typescript.boolean-flag-parameter") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "{base:?}");
+    for text in [literal.replace("paint(true)", "paint(Math.random() > 0.5)"), literal.to_owned()] {
+        warm.write("src/main.ts", &text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found == base, text == literal, "{found:?}");
+    }
+}

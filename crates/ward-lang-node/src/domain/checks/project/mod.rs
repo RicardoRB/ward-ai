@@ -10,7 +10,7 @@ pub mod framework;
 pub mod members;
 pub mod ns_exports;
 pub mod peers;
-mod symbols;
+pub(in crate::domain::checks) mod symbols;
 pub mod tagged_imports;
 pub mod tagged_uses;
 pub mod unlisted;

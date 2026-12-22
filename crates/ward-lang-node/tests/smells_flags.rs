@@ -2,7 +2,8 @@
 //! text: what each reads of a declaration, a call and a handler.
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::domain::check::RuleCheck;
+use std::collections::BTreeMap;
+use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::checks::smells::flag_parameter::FlagParameterCheck;
 use ward_lang_node::domain::checks::smells::swallowed_rejection::SwallowedRejectionCheck;
@@ -22,7 +23,23 @@ fn findings(check: &dyn RuleCheck, path: &str, text: &str) -> Vec<(usize, usize,
 }
 
 fn flagged(path: &str, text: &str) -> Vec<(usize, usize, String)> {
-    findings(&FlagParameterCheck::new("flag {value}".to_owned()), path, text)
+    across(&[(path, text)]).into_iter().map(|(_, line, column, message)| (line, column, message)).collect()
+}
+
+/// The path, line, column and message of each flag parameter of a project of these files.
+fn across(files: &[(&str, &str)]) -> Vec<(String, usize, usize, String)> {
+    let trees: BTreeMap<String, _> = files
+        .iter()
+        .map(|(path, text)| {
+            let unit = SourceUnit::new(*path, AnalysisLanguage::TypeScript, *text).expect("a valid unit");
+            ((*path).to_owned(), TypeScriptFrontend.parse(&unit).tree)
+        })
+        .collect();
+    let found = FlagParameterCheck::new("flag {value}".to_owned()).project(&trees);
+    found.into_iter().map(|item| {
+        let span = item.span.expect("a span");
+        (item.path, span.start_line(), span.start_column(), item.message)
+    }).collect()
 }
 
 fn swallowed(path: &str, text: &str) -> Vec<(usize, usize, String)> {
@@ -250,4 +267,96 @@ fn javascript_lists_the_argument_without_an_argument_list() {
 fn a_trailing_comma_does_not_make_a_second_argument() {
     assert_eq!(swallowed("a.ts", "p.catch(() => null,);"), vec![(1, 3, "dropped".to_owned())]);
     assert_eq!(swallowed("a.js", "p.catch(() => null,);"), vec![(1, 3, "dropped".to_owned())]);
+}
+
+/// Whether the flag of `library`, `src/lib.ts`, is reported when `caller` is the only other file.
+fn reported_from(library: &str, caller: &str) -> bool {
+    !across(&[("src/lib.ts", library), ("src/main.ts", caller)]).is_empty()
+}
+
+const NAMED: &str = "export function f(on: boolean) { if (on) { go(); } }";
+
+#[test]
+fn a_call_in_a_file_that_imports_the_function_counts() {
+    for caller in [
+        "import { f } from './lib';\nf(true);",
+        "import { f as g } from './lib';\ng(false);",
+        "import * as lib from './lib';\nlib.f(true);",
+    ] {
+        assert!(reported_from(NAMED, caller), "{caller}");
+    }
+    for caller in [
+        "import { f } from './lib';\nf(x);",
+        "import { g as f } from './lib';\nf(true);",
+        "import { f } from './other';\nf(true);",
+        "import { f } from './lib';\nfunction run(f: (on: boolean) => void) { f(true); }",
+        "function f(on: boolean) {}\nf(true);",
+        "other.f(true);",
+    ] {
+        assert!(!reported_from(NAMED, caller), "{caller}");
+    }
+}
+
+#[test]
+fn a_call_through_a_module_that_passes_the_name_on_counts() {
+    for barrel in [
+        "export * from './lib';",
+        "export { f as g, f } from './lib';",
+        "import { f } from './lib';\nexport { f };",
+    ] {
+        let found = across(&[("src/lib.ts", NAMED), ("src/index.ts", barrel), ("src/main.ts", "import { f } from './index';\nf(true);")]);
+        assert_eq!(found.len(), 1, "{barrel}");
+    }
+}
+
+#[test]
+fn default_and_equals_exports_are_called_through_the_names_their_importers_choose() {
+    for (library, caller) in [
+        ("export default (on: boolean) => (on ? a : b);", "import pick from './lib';\npick(true);"),
+        ("export default function (on: boolean) { if (on) { go(); } }", "import pick from './lib';\npick(true);"),
+        ("export default function f(on: boolean) { if (on) { go(); } }", "import pick from './lib';\npick(true);"),
+        ("export = (on: boolean) => (on ? a : b);", "import pick = require('./lib');\npick(true);"),
+        ("function f(on: boolean) { return on ? a : b; }\nexport = f;", "import pick from './lib';\npick(true);"),
+    ] {
+        assert!(reported_from(library, caller), "{library}");
+        assert!(!reported_from(library, &caller.replace("true", "x")), "{library}");
+    }
+    assert!(!reported_from(NAMED, "import pick from './lib';\npick(true);"));
+}
+
+#[test]
+fn a_function_wrapped_in_a_call_is_checked_under_the_name_it_is_stored_in() {
+    for library in [
+        "export const f = memo((on: boolean) => (on ? a : b));",
+        "export const f = memo(forwardRef(function (on: boolean) { return on ? a : b; }));",
+        "export const f = debounce((on: boolean) => { if (on) { go(); } }, 100);",
+    ] {
+        assert!(reported_from(library, "import { f } from './lib';\nf(true);"), "{library}");
+        assert_eq!(flagged("a.ts", &format!("{library}\nf(true);")).len(), 1, "{library}");
+    }
+    assert!(!reported_from("export const f = build(options, (on: boolean) => (on ? a : b));", "import { f } from './lib';\nf(true);"));
+}
+
+#[test]
+fn a_method_is_called_through_an_imported_class() {
+    let library = "export class Panel { show(on: boolean) { if (on) { go(); } } }";
+    for body in [
+        "new Panel().show(true);",
+        "Panel.show(true);",
+        "const panel = new Panel();\npanel.show(true);",
+        "function run(panel: Panel) { panel.show(true); }",
+        "class Screen { private panel = new Panel(); run() { this.panel.show(true); } }",
+        "class Screen { constructor(private panel: Panel) {} run() { this.panel.show(true); } }",
+    ] {
+        assert!(reported_from(library, &format!("import {{ Panel }} from './lib';\n{body}")), "{body}");
+    }
+    for body in [
+        "new Other().show(true);",
+        "panel.show(true);",
+        "function run(panel: Panel | Other) { panel.show(true); }",
+        "function run(panel: Panel) {}\nfunction other(panel) { panel.show(true); }",
+        "new Panel().hide(true);",
+    ] {
+        assert!(!reported_from(library, &format!("import {{ Panel }} from './lib';\n{body}")), "{body}");
+    }
 }

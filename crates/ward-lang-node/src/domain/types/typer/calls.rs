@@ -100,8 +100,8 @@ impl<'t> Typer<'t> {
         let arguments = found.get(2).map(|arguments| exprs::arguments(arguments)).unwrap_or_default();
         let args = self.argument_types(&arguments, &[]);
         let instance = TsType::Named(type_name.clone(), self.type_arguments(&parts(target)), Some(reference));
-        let declared = pick(&constructors(&sym), &args).map_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: instance.clone() }, |(sig, _)| sig);
-        let chosen = Sig { type_params: declared.type_params, params: declared.params, returns: instance.clone() };
+        let declared = pick(&constructors(&sym), &args).map_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: instance.clone(), guard: None }, |(sig, _)| sig);
+        let chosen = Sig { type_params: declared.type_params, params: declared.params, returns: instance.clone(), guard: None };
         Some(Call { owner: type_name, name: "<init>".to_owned(), sig: chosen, returns: instance, is_static: false })
     }
 

@@ -16,6 +16,12 @@ pub fn parts(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
+/// Whether `test`, as a loop condition, always holds: `true` or `1`.
+#[must_use]
+pub fn always_holds(test: &SyntaxNode) -> bool {
+    matches!(text(test).as_str(), "true" | "1")
+}
+
 /// The first of `parts` of `kind`.
 #[must_use]
 pub fn first_of<'t>(parts: &[&'t SyntaxNode], kind: &str) -> Option<&'t SyntaxNode> {

@@ -79,7 +79,7 @@ message = "use includes() instead of comparing the result of indexOf()"
 [[rules]]
 id = "ward:typescript/require-array-sort-compare"
 language = "TYPESCRIPT"
-capability = "SCOPES"
+capability = "TYPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
@@ -91,7 +91,7 @@ message = "sort() without a compare function orders the elements as strings; pas
 [[rules]]
 id = "ward:javascript/require-array-sort-compare"
 language = "JAVASCRIPT"
-capability = "SCOPES"
+capability = "TYPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]

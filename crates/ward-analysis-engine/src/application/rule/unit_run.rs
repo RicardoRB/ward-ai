@@ -38,13 +38,7 @@ pub(super) fn analyze_unit(
         }
         time(file_work, unit.path(), FilePhase::Analysis, id, || {
             if let Some(root) = tree.get(unit, frontend, &mut collector) {
-                let wants = matches!(
-                    compiled.definition().capability(),
-                    RuleCapability::Scopes
-                        | RuleCapability::Cfg
-                        | RuleCapability::Dataflow
-                        | RuleCapability::Taint
-                );
+                let wants = reads_views(compiled.definition().capability());
                 let none = UnitViews::default();
                 let seen = if wants {
                     views.get_or_insert_with(|| views_of(unit, root, frontend, related))
@@ -107,7 +101,7 @@ fn matches_of(
         (*facts.facts_of(unit, &spans, &need.facts)).clone().with_project(facts.project_properties(unit))
     });
     // A place whose type is unknown gives no finding: partial type facts stay silent.
-    rule.matches_typed(root, unit, &known)
+    rule.matches_typed_viewed(root, unit, &known, views)
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.
@@ -167,6 +161,15 @@ fn finding_of(
         })
 }
 
+/// Whether a rule of `capability` is given the views of a unit: a check of types may read the
+/// scopes too.
+fn reads_views(capability: RuleCapability) -> bool {
+    matches!(
+        capability,
+        RuleCapability::Scopes | RuleCapability::Cfg | RuleCapability::Dataflow | RuleCapability::Taint | RuleCapability::Types
+    )
+}
+
 /// The scopes and graphs of `unit` that its frontend provides, built once for all rules.
 fn views_of(
     unit: &SourceUnit,
@@ -188,5 +191,18 @@ fn views_of(
                 taint: std::sync::Arc::new(taint),
             }
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_rules_that_read_scopes_or_graphs_get_the_views() {
+        for capability in [RuleCapability::Scopes, RuleCapability::Cfg, RuleCapability::Dataflow, RuleCapability::Taint, RuleCapability::Types] {
+            assert!(reads_views(capability), "{capability:?}");
+        }
+        assert!(!reads_views(RuleCapability::Syntax));
     }
 }

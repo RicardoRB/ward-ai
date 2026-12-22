@@ -58,3 +58,15 @@ class Box {
 // stream.pipe(res);
 
 // t.assert.deepStrictEqual(a, b);
+
+// TODO: bring this back
+// send(user);
+export const afterMark = 1;
+
+// Disabled until the server is back
+// await send(user);
+export const afterProse = 2;
+
+// const total = a + b;
+// kept for now, the report needs it
+export const beforeProse = 3;

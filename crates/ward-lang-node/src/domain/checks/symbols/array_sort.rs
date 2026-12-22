@@ -1,17 +1,15 @@
 //! Reports `sort()` and `toSorted()` without a compare function, like typescript-eslint
-//! `require-array-sort-compare`. A typed array sorts by number, so one written inline, or held in
-//! a variable, parameter or field that declares it, is not reported.
-//!
-//! shortcut: a typed array returned by a call (`bytes.subarray(1)`, a function declared to return
-//! one) or named by a type alias is still reported at low certainty; reading type facts would
-//! cover it.
+//! `require-array-sort-compare`. A typed array sorts by number, so one is not reported: written
+//! inline, held in a variable, parameter or field that declares it, made from one by a method that
+//! keeps its class, or known to be one by the type facts (a call, a type alias).
 
 use super::tree::dotted_name;
-use crate::domain::checks::scoped::support::{ViewedCheck, sort_by_start};
+use crate::domain::checks::scoped::support::sort_by_start;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{ScopeView, first_leaf, leaf_text, leaves, visits};
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, first_leaf, leaf_text, leaves, visits};
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 const EXPRESSION: &str = "singleExpression";
 const TYPED_ARRAYS: [&str; 12] = [
@@ -22,22 +20,60 @@ const TYPED_ARRAYS: [&str; 12] = [
 const DECLARATIONS: [&str; 5] =
     ["variableDeclaration", "formalParameterArg", "parameter", "propertyMemberDeclaration", "fieldDefinition"];
 const CLASSES: [&str; 2] = ["classDeclaration", "classExpression"];
+/// The methods of a typed array that give one of the same class. `subarray` is theirs alone.
+const KEEPS_CLASS: [&str; 9] =
+    ["copyWithin", "fill", "filter", "map", "reverse", "slice", "toReversed", "toSorted", "with"];
 
 /// The check with the message of each finding.
 #[derive(Debug, Clone)]
 pub struct ArraySortCompareCheck(pub String);
 
-impl ViewedCheck for ArraySortCompareCheck {
-    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
-        let typed: BTreeSet<usize> = visits(root, &|kind| DECLARATIONS.contains(&kind))
+impl RuleCheck for ArraySortCompareCheck {
+    /// Finds nothing: the check reads the scopes of the unit.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+    }
+
+    fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
+        self.unsorted(root, views, &UnitTypeFacts::default())
+    }
+
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.unsorted(root, views, types)
+    }
+}
+
+/// What the check knows the typed arrays of a unit by.
+struct Known<'u> {
+    view: &'u ScopeView,
+    types: &'u UnitTypeFacts,
+    /// Where the names that declare a typed array start.
+    declared: BTreeSet<usize>,
+}
+
+impl ArraySortCompareCheck {
+    fn unsorted(&self, root: &SyntaxNode, views: &UnitViews, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let Some(view) = views.scopes.as_ref() else { return Vec::new() };
+        let declared = visits(root, &|kind| DECLARATIONS.contains(&kind))
             .into_iter()
             .filter(|visit| declares_typed_array(visit.node))
             .filter_map(|visit| declared_name(visit.node).map(|name| name.span.start_offset()))
             .collect();
+        let known = Known { view, types, declared };
         let mut found = Vec::new();
         for visit in visits(root, &|kind| kind == EXPRESSION) {
             let Some(receiver) = sorted_receiver(visit.node) else { continue };
-            if is_typed_value(receiver) || holds_typed(receiver, &visit.ancestors, view, &typed) {
+            if known.is_typed_array(receiver, &visit.ancestors) {
                 continue;
             }
             let certainty = if starts_with_number(receiver) { Certainty::High } else { Certainty::Low };
@@ -48,12 +84,39 @@ impl ViewedCheck for ArraySortCompareCheck {
     }
 }
 
-/// The receiver of `receiver.sort()` or `receiver.toSorted()`.
-fn sorted_receiver(call: &SyntaxNode) -> Option<&SyntaxNode> {
+impl Known<'_> {
+    fn is_typed_array(&self, value: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        is_typed_value(value)
+            || self.types.type_of(&value.span).is_some_and(is_typed_type)
+            || holds_typed(value, ancestors, self.view, &self.declared)
+            || self.made_from_typed(value, ancestors)
+    }
+
+    /// `bytes.subarray(1)`, or `bytes.slice(1)` on a typed array `bytes`.
+    fn made_from_typed(&self, value: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        let Some((receiver, member)) = method_call(value) else { return false };
+        member == "subarray" || (KEEPS_CLASS.contains(&member.as_str()) && self.is_typed_array(receiver, ancestors))
+    }
+}
+
+/// Whether every member of a type is a typed array, such as `Uint8Array<ArrayBufferLike>`.
+fn is_typed_type(ty: &TypeRef) -> bool {
+    ty.array_depth == 0
+        && ty.name.split(" | ").all(|member| TYPED_ARRAYS.contains(&member.split('<').next().unwrap_or(member)))
+}
+
+/// The receiver and the member of `receiver.member(...)`.
+fn method_call(call: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
     let [callee, arguments] = call.children.as_slice() else { return None };
     let [receiver, dot, member] = callee.children.as_slice() else { return None };
-    let sorts = matches!(joined(member).as_str(), "sort" | "toSorted");
-    (arguments.kind == "arguments" && joined(arguments) == "()" && joined(dot) == "." && sorts).then_some(receiver)
+    (arguments.kind == "arguments" && joined(dot) == ".").then(|| (receiver, joined(member)))
+}
+
+/// The receiver of `receiver.sort()` or `receiver.toSorted()`.
+fn sorted_receiver(call: &SyntaxNode) -> Option<&SyntaxNode> {
+    let (receiver, member) = method_call(call)?;
+    let without_compare = call.children.get(1).is_some_and(|arguments| joined(arguments) == "()");
+    (without_compare && matches!(member.as_str(), "sort" | "toSorted")).then_some(receiver)
 }
 
 fn joined(node: &SyntaxNode) -> String {

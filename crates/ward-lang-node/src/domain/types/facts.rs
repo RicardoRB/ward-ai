@@ -164,6 +164,6 @@ impl<'t> FactBuilder<'t> {
 }
 
 fn inherited_target(found: &Found, name: &str) -> CallTarget {
-    let sig = found.sigs.first().cloned().unwrap_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: found.ty.clone() });
+    let sig = found.sigs.first().cloned().unwrap_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: found.ty.clone(), guard: None });
     target(&found.owner, name, &sig, false)
 }

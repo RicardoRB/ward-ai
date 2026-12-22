@@ -11,13 +11,13 @@ const NAMESPACE: &str = "*";
 const DEFAULT: &str = "default";
 
 /// The parsed files of the project and the resolver of the specifiers they write.
-pub(super) struct Project<'t> {
-    pub trees: &'t BTreeMap<String, SyntaxNode>,
+pub(in crate::domain::checks) struct Project<'t> {
+    pub(in crate::domain::checks) trees: &'t BTreeMap<String, SyntaxNode>,
     resolver: ModuleResolver,
 }
 
 /// A named import that resolves to a parsed file of the project.
-pub(super) struct NamedImport<'t> {
+pub(in crate::domain::checks) struct NamedImport<'t> {
     /// The import.
     pub name: ImportedName,
     /// The project file it names.
@@ -25,14 +25,14 @@ pub(super) struct NamedImport<'t> {
 }
 
 impl<'t> Project<'t> {
-    pub fn new(trees: &'t BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Self {
+    pub(in crate::domain::checks) fn new(trees: &'t BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Self {
         let mut known: BTreeSet<String> = trees.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
         Self { trees, resolver: ModuleResolver::of_project(known, files) }
     }
 
     /// The parsed file that `specifier`, written in `from`, names.
-    pub fn target(&self, from: &str, specifier: &str) -> Option<&'t str> {
+    pub(in crate::domain::checks) fn target(&self, from: &str, specifier: &str) -> Option<&'t str> {
         let path = self.resolver.resolve(from, specifier)?;
         self.trees.get_key_value(&path).map(|(key, _)| key.as_str())
     }
