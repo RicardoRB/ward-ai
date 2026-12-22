@@ -3,15 +3,16 @@
 //! The syntax tree decides what is a magic number, never the text around it: a number inside a string or a comment is
 //! no literal node. A literal is left alone where the language already names it or where it is not a value of the
 //! program: the initializer of a `const`, a `static` or an enum discriminant, an attribute, an array length, a
-//! macro argument the parser leaves as tokens, a `let` that binds the literal to a name, and test code (a `#[test]`
-//! function, a `#[cfg(test)]` item, a file under `tests`, `benches` or `examples`, a file named `tests.rs`). The
+//! macro argument the parser leaves as tokens, a `let` that binds the literal to a name, and test code (what
+//! `test_code` calls test code, and a file under `benches` or `examples`). The
 //! values 0, 1, 2, 10, 100 and 1000 are never reported, whatever their base, suffix or separators. Bit work is not
 //! counting either: a hexadecimal, octal or binary literal states a bit layout, and an operand of a shift or of
 //! `&`, `|` and `^` is a width or a mask, and so is a bit width (8, 16, 32, 63, 64, 127, 128) in arithmetic
 //! (`64 - x.leading_zeros()`, `byte % 64`, `size * 8`); the same numbers as a limit, a capacity or a loop bound are
 //! still reported. The length argument of a serializer call (`serialize_struct("X", 3)`, `serialize_seq(Some(3))`) is
 //! the count of the fields or items written next, and is not reported either. The position in an index (`parts[3]`) is where an element sits, not a quantity.
-use crate::domain::trees::{child, children, text};
+use crate::domain::test_code;
+use crate::domain::trees::{children, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
@@ -39,9 +40,6 @@ const COMMON: [u128; 6] = [0, 1, 2, 10, 100, 1000];
 /// The same values as floats.
 const COMMON_FLOATS: [f64; 6] = [0.0, 1.0, 2.0, 10.0, 100.0, 1000.0];
 
-/// The directories of a package whose files are test code.
-const TEST_DIRECTORIES: [&str; 3] = ["tests", "benches", "examples"];
-
 /// The bit widths of the integer types and their largest bit index, which arithmetic on bits uses.
 const WIDTHS: [u128; 7] = [8, 16, 32, 63, 64, 127, 128];
 
@@ -49,17 +47,13 @@ const WIDTHS: [u128; 7] = [8, 16, 32, 63, 64, 127, 128];
 const SERIALIZER_METHODS: [&str; 7] =
     ["serialize_struct", "serialize_struct_variant", "serialize_tuple", "serialize_tuple_struct", "serialize_tuple_variant", "serialize_seq", "serialize_map"];
 
-/// The attribute names that make a function a test.
-const TEST_ATTRIBUTES: [&str; 4] = ["test", "rstest", "test_case", "bench"];
-
 struct MagicNumber {
     message: String,
 }
 
 impl RuleCheck for MagicNumber {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        let path = unit.path().replace('\\', "/");
-        if is_test_path(&path) {
+        if test_code::is_test_or_sample_path(unit.path()) {
             return Vec::new();
         }
         let mut found = Vec::new();
@@ -68,15 +62,10 @@ impl RuleCheck for MagicNumber {
     }
 }
 
-/// Whether the file holds test code by its path: a test directory, or the `tests.rs` of a `#[cfg(test)] mod tests;`.
-fn is_test_path(path: &str) -> bool {
-    path.split('/').any(|part| TEST_DIRECTORIES.contains(&part) || part == "tests.rs")
-}
-
 fn visit<'a>(node: &'a SyntaxNode, ancestors: &mut Vec<&'a SyntaxNode>, found: &mut Vec<&'a SyntaxNode>) {
     match node.kind.as_str() {
         "constantItem" | "staticItem" | "enumItemDiscriminant" | "outerAttribute" | "innerAttribute" | "tokenTree" | "delimTokenTree" => {}
-        "item" | "associatedItem" if is_test_item(node) => {}
+        _ if test_code::is_test_item(node) => {}
         "literalExpression" => report(node, ancestors, found),
         _ => {
             ancestors.push(node);
@@ -187,37 +176,6 @@ fn is_wrapper(node: &SyntaxNode) -> bool {
         [sign, _] => sign.kind == "'-'",
         _ => false,
     }
-}
-
-fn is_test_item(item: &SyntaxNode) -> bool {
-    children(item, "outerAttribute").any(is_test_attribute)
-}
-
-fn is_test_attribute(attribute: &SyntaxNode) -> bool {
-    let Some(attr) = child(attribute, "attr") else { return false };
-    let Some(path) = child(attr, "simplePath") else { return false };
-    let segments: Vec<String> = children(path, "simplePathSegment").map(text).collect();
-    match (segments.last().map(String::as_str), child(attr, "attrInput")) {
-        (Some(last), None) => TEST_ATTRIBUTES.contains(&last),
-        (Some("cfg"), Some(input)) => {
-            let names = identifiers(input);
-            names.iter().any(|name| name == "test") && !names.windows(2).any(|pair| pair[0] == "not" && pair[1] == "test")
-        }
-        _ => false,
-    }
-}
-
-fn identifiers(node: &SyntaxNode) -> Vec<String> {
-    let mut names = Vec::new();
-    collect_identifiers(node, &mut names);
-    names
-}
-
-fn collect_identifiers(node: &SyntaxNode, names: &mut Vec<String>) {
-    if node.kind == "identifier" {
-        names.push(text(node));
-    }
-    node.children.iter().for_each(|part| collect_identifiers(part, names));
 }
 
 /// Whether the literal spells one of the common values.

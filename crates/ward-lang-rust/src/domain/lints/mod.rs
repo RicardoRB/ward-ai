@@ -95,6 +95,8 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
+pub use sql_format::without_constant_text;
+
 /// A link whose target breaks across two lines of a doc comment.
 pub fn doc_broken_link(message: String) -> Box<dyn RuleCheck> {
     boxed(message, doc_markup::doc_broken_link)

@@ -1,5 +1,8 @@
 //! Valid Rust that tree-sitter-rust 0.24 rejects, and where a file that does not parse breaks.
 //!
+//! tree-sitter reads no tuple-struct field by its index in a struct pattern (`S { 0: x }`), so the
+//! first digit of such an index is written as a letter, which makes it a field name.
+//!
 //! tree-sitter has no place for an outer attribute on a struct-pattern field, a closure parameter
 //! or an expression outside a statement or a list, and it reads `dyn 'a + T` with a lifetime
 //! first as an error. When the plain parse fails, the text is rewritten at those places, without
@@ -76,12 +79,12 @@ pub(super) fn parse(text: &str) -> Option<Parsed> {
     if !plain.root_node().has_error() {
         return Some(Parsed { tree: plain, hidden: Vec::new(), failure: NO_FAILURE });
     }
-    let base = blank_safe(&parsed);
+    let tokens = lex(text).tokens;
+    let base = name_index_fields(blank_safe(&parsed), &tokens);
     let tree = if base == parsed { plain } else { parser.parse(&base, None)? };
     if !tree.root_node().has_error() {
         return Some(Parsed { tree, hidden: Vec::new(), failure: NO_FAILURE });
     }
-    let tokens = lex(text).tokens;
     let rewrites = rewrites_of(&tokens);
     if rewrites.is_empty() {
         let failure = first_unaccepted(tree.root_node(), &tokens, base.as_bytes());
@@ -234,6 +237,22 @@ pub(super) fn attribute_tree(text: &str, range: &Range<usize>) -> Option<Tree> {
     parser.set_language(&tree_sitter_rust::LANGUAGE.into()).ok()?;
     let tree = parser.parse(only(&text.replace('\0', "\u{1}"), range), None)?;
     (!tree.root_node().has_error()).then_some(tree)
+}
+
+/// The kinds of the tokens that can stand before the name of a struct field.
+const BEFORE_FIELD: [&str; 3] = ["'{'", "','", "']'"];
+
+/// `text` with each integer that names a field, after `{`, `,` or an attribute and before `:`,
+/// written as a name of the same length. The shape pass takes the token from the original text.
+fn name_index_fields(text: String, tokens: &[Lexeme]) -> String {
+    let mut bytes = text.into_bytes();
+    for (at, index) in tokens.iter().enumerate().skip(1) {
+        let named = BEFORE_FIELD.contains(&tokens[at - 1].kind.as_str()) && tokens.get(at + 1).is_some_and(|next| next.kind == "':'");
+        if named && index.kind == "INTEGER_LITERAL" {
+            bytes[index.start] = b'f';
+        }
+    }
+    String::from_utf8(bytes).unwrap_or_default()
 }
 
 /// A `safe` item qualifier of an extern block (Rust 2024), which tree-sitter-rust 0.24 does not

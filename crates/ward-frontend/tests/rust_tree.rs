@@ -475,3 +475,16 @@ fn a_lone_quote_is_a_syntax_error_and_does_not_hang_the_lexer() {
     assert_eq!(parsed.diagnostics.len(), 1);
     assert_eq!(parsed.diagnostics[0].rule_id(), "syntax");
 }
+
+#[test]
+fn a_struct_pattern_names_tuple_struct_fields_by_their_index() {
+    for text in [
+        "fn f(p: Pair) { let Pair { 0: first, 1: second, .. } = p; }\n",
+        "fn f(p: Pair) { match p { Pair { 0: 1, 1: ref b } => {} } }\n",
+        "fn f(Pair { 0: a, 1: mut b }: Pair) { let q = Pair { 0: a, 1: b }; }\n",
+        "fn f(p: Pair) { let Pair { #[cfg(a)] 0: a, .. } = p; }\n",
+    ] {
+        let dumped = tree(text);
+        assert!(in_order(&dumped, &["structPatternField", "tupleIndex"]), "{text}\n{dumped}");
+    }
+}

@@ -7,6 +7,3 @@ fn maps(hash: &HashMap<String, u8>, tree: &BTreeMap<u8, u8>) -> (bool, bool) {
 fn sets(hash: &HashSet<u8>, tree: &BTreeSet<u8>) -> bool {
 	hash.get(&1).is_some() && tree.get(&2).is_none()
 }
-fn slice(items: &[u8]) -> bool {
-	items.get(2).is_some()
-}

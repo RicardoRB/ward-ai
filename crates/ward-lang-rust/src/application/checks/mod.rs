@@ -33,6 +33,14 @@ fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape of a query handed a `format!`, kept where the text has a run-time value.
+fn runtime_sql() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(lints::without_constant_text(Box::new(inner))))
+    })
+}
+
 /// The checks of the rules that suggest a method of the standard library.
 fn receiver_checks() -> Vec<(String, CheckFactory)> {
     vec![
@@ -64,6 +72,7 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unused-imports".to_owned(), message_only(facts::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
         ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
+        ("rust-sql-built-from-parameter".to_owned(), runtime_sql()),
         ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
         ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),

@@ -9,17 +9,17 @@ use crate::domain::trees::{child, children, find, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef};
 
-/// The method that tests membership, by the standard type a `get` is called on.
+/// The method that tests membership, by the standard type a `get` is called on. A slice, an array
+/// or a vector takes an index in `get`, and their `contains` looks for a value, so they have none.
 fn membership_method(ty: &TypeRef) -> Option<&'static str> {
     match ty.name.as_str() {
         "HashMap" | "BTreeMap" => Some("contains_key"),
-        "HashSet" | "BTreeSet" | "Vec" | "[]" => Some("contains"),
-        array if array.starts_with("[;") => Some("contains"),
+        "HashSet" | "BTreeSet" => Some("contains"),
         _ => None,
     }
 }
 
-/// `receiver.get(key).is_some()` and `.is_none()`: the receiver is a standard map, set or slice,
+/// `receiver.get(key).is_some()` and `.is_none()`: the receiver is a standard map or set,
 /// which has the method that tests membership.
 pub const GET_THEN_CHECK: Refine = |node, types| {
     let check = method_call(node).filter(|m| matches!(m.name.as_str(), "is_some" | "is_none") && m.arguments.is_empty())?;
