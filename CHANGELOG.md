@@ -25,6 +25,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - TypeScript and JavaScript type-aware rules know a typed array that comes from a call or a type
   alias, so `require-array-sort-compare` stays quiet on its `sort()`, and `while (1)` is an endless
   loop as `while (true)` is (#1341).
+- A TypeScript name has the type that the tests around a use leave: discriminated unions, enum
+  members, `!==`, `typeof`, `instanceof` and type predicates. `no-unsafe-type-assertion` also reports an
+  assertion that adds a required member to the type of a value a guard narrowed (#1309).
 
 ## [0.13.1] - 2026-12-16
 

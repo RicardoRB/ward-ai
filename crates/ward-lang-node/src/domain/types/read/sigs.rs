@@ -2,7 +2,7 @@
 //! `SimpleInit` read them.
 
 use crate::domain::types::literals;
-use crate::domain::types::model::{Param, Sig, TsType};
+use crate::domain::types::model::{Guard, Param, Sig, TsType};
 use crate::domain::types::parse::parse;
 use crate::domain::types::tree::{child, children, has_token, leaves, parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -11,7 +11,16 @@ const TYPE_ANNOTATION: &str = "typeAnnotation";
 
 /// The signature that `holder` declares.
 pub fn of(holder: &SyntaxNode) -> Sig {
-    Sig { type_params: type_params(child(holder, "typeParameters")), params: params(holder), returns: returns(holder) }
+    let guard = predicate(holder);
+    let returns = if guard.is_some() { TsType::named(literals::BOOLEAN) } else { returns(holder) };
+    Sig { type_params: type_params(child(holder, "typeParameters")), params: params(holder), returns, guard }
+}
+
+/// The `param is T` a return type writes.
+fn predicate(holder: &SyntaxNode) -> Option<Box<Guard>> {
+    let written = child(child(holder, TYPE_ANNOTATION)?, "type_").map(leaves)?;
+    let [param, is, rest @ ..] = written.as_slice() else { return None };
+    (is == "is" && param != "asserts").then(|| Box::new(Guard { param: param.clone(), ty: parse(rest.to_vec()) }))
 }
 
 /// The type of an annotation, unknown without one.

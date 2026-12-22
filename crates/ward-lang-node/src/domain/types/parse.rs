@@ -89,7 +89,8 @@ impl TyParser {
             return self.cursor.fail();
         }
         self.cursor.skip(1);
-        let mut name = first;
+        // a string literal type is written with either quote and read with one
+        let mut name = first.strip_prefix('\'').and_then(|rest| rest.strip_suffix('\'')).map_or_else(|| first.clone(), |inner| format!("\"{inner}\""));
         while self.cursor.at(".") && !self.cursor.peek(1).is_empty() {
             name.push('.');
             name.push_str(self.cursor.peek(1));
@@ -146,7 +147,7 @@ impl TyParser {
         self.cursor.require(")");
         self.cursor.require(arrow);
         let returns = self.return_type();
-        Sig { type_params, params, returns }
+        Sig { type_params, params, returns, guard: None }
     }
 
     fn return_type(&mut self) -> TsType {

@@ -81,7 +81,7 @@ pub fn class_tail(tail: &SyntaxNode, sink: &mut MemberSink) {
 fn script_method(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink) {
     let flags = if has_token(node, "static") { Member::STATIC } else { 0 };
     if let Some(name) = child(node, CLASS_ELEMENT_NAME) {
-        let sig = Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown };
+        let sig = Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown, guard: None };
         let name = text(name);
         if name == "constructor" {
             sink.constructs.push(sig);
@@ -94,7 +94,7 @@ fn script_method(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSin
 }
 
 fn constructor(node: &SyntaxNode, sink: &mut MemberSink) {
-    sink.constructs.push(Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown });
+    sink.constructs.push(Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown, guard: None });
     for list in children(node, "formalParameterList") {
         for argument in children(list, "formalParameterArg") {
             parameter_property(argument, sink);
@@ -185,7 +185,7 @@ pub fn object_type(object_type: &SyntaxNode, sink: &mut MemberSink) {
 }
 
 fn empty_sig() -> Sig {
-    Sig { type_params: Vec::new(), params: Vec::new(), returns: TsType::Unknown }
+    Sig { type_params: Vec::new(), params: Vec::new(), returns: TsType::Unknown, guard: None }
 }
 
 fn property_signature(node: &SyntaxNode, sink: &mut MemberSink) {

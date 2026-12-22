@@ -2,10 +2,13 @@
 //! `MemberTypes` compute it; a type that would need full checking is unknown.
 
 mod calls;
-mod exhaustion;
+mod compare;
+mod filter;
 mod functions;
 mod names;
 mod narrowing;
+mod tests_over;
+mod values;
 
 pub use calls::Call;
 

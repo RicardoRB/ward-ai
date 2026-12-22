@@ -146,6 +146,15 @@ pub struct Sig {
     pub type_params: Vec<String>,
     pub params: Vec<Param>,
     pub returns: TsType,
+    /// What the signature tells of an argument when it returns `true`, as `value is Stream` does.
+    pub guard: Option<Box<Guard>>,
+}
+
+/// `param is ty`, the return type of a type predicate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Guard {
+    pub param: String,
+    pub ty: TsType,
 }
 
 impl Sig {

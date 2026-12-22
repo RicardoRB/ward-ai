@@ -57,11 +57,39 @@ fn narrows(source: &[String], target: &[String]) -> bool {
     source.len() > target.len() && !source.iter().any(|part| part == "any") && target.iter().all(|part| source.contains(part))
 }
 
+/// Whether the target is the source with a member more that a value must have, as
+/// `Stream & { destroy(): void }` is of a `Stream`.
+fn adds_member(source: &[String], target: &[String]) -> bool {
+    let ([source], [target]) = (source, target) else { return false };
+    if matches!(source.as_str(), "any" | "never") {
+        return false;
+    }
+    let added = target
+        .strip_prefix(source.as_str())
+        .and_then(|rest| rest.strip_prefix("&{"))
+        .or_else(|| target.strip_suffix(source.as_str()).and_then(|rest| rest.strip_suffix('&')).and_then(|rest| rest.strip_prefix('{')));
+    added.and_then(|members| members.strip_suffix('}')).is_some_and(has_required_member)
+}
+
+/// Whether one of the members of an object type, compacted, is not optional.
+fn has_required_member(members: &str) -> bool {
+    let mut depth = 0_i32;
+    let outer = members.split(|c| {
+        depth += match c {
+            '{' | '(' | '[' | '<' => 1,
+            '}' | ')' | ']' => -1,
+            _ => 0,
+        };
+        depth == 0 && matches!(c, ';' | ',')
+    });
+    outer.filter(|member| !member.is_empty()).any(|member| !member.split([':', '(']).next().unwrap_or(member).ends_with('?'))
+}
+
 impl TypedFind for UnsafeTypeAssertionCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
         nodes_of(root, EXPRESSION)
             .into_iter()
-            .filter(|node| assertion_parts(types, node).is_some_and(|(source, target)| narrows(&source, &target)))
+            .filter(|node| assertion_parts(types, node).is_some_and(|(source, target)| narrows(&source, &target) || adds_member(&source, &target)))
             .map(|node| RuleMatch::at(node.span, self.message.clone()))
             .collect()
     }
@@ -98,5 +126,27 @@ impl TypedFind for NonNullableAssertionStyleCheck {
             .filter(|node| assertion_parts(types, node).is_some_and(|(source, target)| removes_nullish(&source, &target)))
             .map(|node| RuleMatch::at(node.span, self.message.clone()))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_intersection_with_a_required_member_more_narrows() {
+        let part = |text: &str| vec![text.to_owned()];
+        for (target, adds) in [
+            ("Stream&{destroy():void;}", true),
+            ("{id:string}&Stream", true),
+            ("Stream&{on:(name:string)=>void;}", true),
+            ("Stream&{code?:string;}", false),
+            ("Stream&{code?:{deep:string};}", false),
+            ("Stream&Other", false),
+            ("Other&{destroy():void;}", false),
+        ] {
+            assert_eq!(adds_member(&part("Stream"), &part(target)), adds, "{target}");
+        }
+        assert!(!adds_member(&part("any"), &part("any&{a:string}")));
     }
 }

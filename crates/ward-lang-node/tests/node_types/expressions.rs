@@ -291,14 +291,14 @@ function describe({ id, size }: Options, [first]: string[], plain: Options) {
 fn leaves_a_union_or_unknown_unjudged_after_a_test_of_the_name_may_have_narrowed_it() {
     for (unit, token, expected) in [
         ("function f(pid: number | undefined) { return pid; }", "pid", "number | undefined"),
-        ("function f(pid: number | undefined) { if (!pid) return 0; return pid; }", "pid", "-"),
-        ("function f(a: number | undefined) { return a !== undefined ? a : 0; }", "a", "-"),
-        ("function f(a: number | undefined) { return a && a; }", "a", "-"),
-        ("function f(v: unknown) { return typeof v === \"number\" ? v : 0; }", "v", "-"),
+        ("function f(pid: number | undefined) { if (!pid) return 0; return pid; }", "pid", "number"),
+        ("function f(a: number | undefined) { return a !== undefined ? a : 0; }", "a", "number"),
+        ("function f(a: number | undefined) { return a && a; }", "a", "number"),
+        ("function f(v: unknown) { return typeof v === \"number\" ? v : 0; }", "v", "number"),
         ("function f(v: unknown) { return v; }", "v", "unknown"),
         ("function f(n: number) { if (n > 1) return 1; return n; }", "n", NUMBER),
         ("function f(a: any) { if (a) return a; return a; }", "a", "any"),
-        ("function f(pid: number | undefined) { if (pid) { return 1; } return () => pid; }", "pid", "-"),
+        ("function f(pid: number | undefined) { if (pid) { return 1; } return () => pid; }", "pid", "number | undefined"),
     ] {
         assert_eq!(type_of(&project(unit), token), expected, "{unit}");
     }
@@ -342,10 +342,10 @@ fn a_test_of_a_name_holds_only_where_it_guards() {
         ("const b = total ? 1 : 0; use(total);", union),
         ("if (total === done) { use(total); }", "-"),
         ("if (total !== done) { send(0); } else { use(total); }", "-"),
-        ("if (total === undefined) { send(0); } else { use(total); }", "-"),
-        ("if (total === undefined) { return; } use(total);", "-"),
-        ("if (!total) { throw new Error(); } use(total);", "-"),
-        ("if (total === undefined) { fail(); } use(total);", "-"),
+        ("if (total === undefined) { send(0); } else { use(total); }", "number"),
+        ("if (total === undefined) { return; } use(total);", "number"),
+        ("if (!total) { throw new Error(); } use(total);", "number"),
+        ("if (total === undefined) { fail(); } use(total);", "number"),
         ("if (total === undefined) { switch (done) { default: return; } } use(total);", "-"),
         ("if (total === undefined) { try { return; } catch { throw new Error(); } } use(total);", "-"),
         ("if (total === undefined) { for (const n of [done]) { return n; } } use(total);", "-"),
@@ -355,7 +355,7 @@ fn a_test_of_a_name_holds_only_where_it_guards() {
         ("if (total === undefined) { switch (done) { case 1: send(done); } } use(total);", union),
         ("if (total === undefined) { for (const n of [done]) { [n].forEach((m) => { return m; }); } } use(total);", union),
         ("if (total === undefined) { total = 0; } use(total);", "-"),
-        ("if (total !== undefined) { return; } else { send(0); } use(total);", "-"),
+        ("if (total !== undefined) { return; } else { send(0); } use(total);", "undefined"),
         ("while (total === undefined) { total = next(); } use(total);", "-"),
         ("assert(total !== undefined); use(total);", "-"),
         ("const known = total !== undefined; if (known) { use(total); }", "-"),
@@ -373,13 +373,38 @@ fn a_union_of_literals_is_never_once_every_member_is_ruled_out() {
         ("switch (s) { case 'a': case \"b\": break; default: use(s); }", "never"),
         ("if (s === 'a') return 1; if (s === 'b') { return 2; } use(s);", "never"),
         ("if (s === 'a' || s === 'b') return 1; use(s);", "never"),
-        ("switch (s) { case 'a': return 1; default: use(s); }", "-"),
-        ("switch (s) { case 'a': return 1; case 'b': default: use(s); }", "-"),
-        ("switch (s) { case 'a': return 1; case 'b': log(); default: use(s); }", "-"),
+        ("switch (s) { case 'a': return 1; default: use(s); }", "\"b\""),
+        ("switch (s) { case 'a': return 1; case 'b': default: use(s); }", "\"b\""),
+        ("switch (s) { case 'a': return 1; case 'b': log(); default: use(s); }", "\"b\""),
         ("if (s === 'a') return 1; if (s === 'b') { log(); } use(s);", "-"),
-        ("if (s === 'a') return 1; use(s);", "-"),
+        ("if (s === 'a') return 1; use(s);", "\"b\""),
     ] {
         let unit = format!("{shape} function f(s: Shape) {{ {body} }}");
         assert_eq!(type_of(&project(&unit), "s"), expected, "{body}");
+    }
+}
+
+#[test]
+fn a_name_has_the_members_that_the_tests_over_it_keep() {
+    const SHAPES: &str = "interface Circle { kind: 'circle'; r: number } interface Square { kind: 'square'; side: number } type Shape = Circle | Square; ";
+    const COLORS: &str = "enum Color { Red, Green } ";
+    for (unit, token, expected) in [
+        (format!("{SHAPES}function f(s: Shape) {{ if (s.kind === 'circle') {{ return 0; }} return s; }}"), "s", "Square"),
+        (format!("{SHAPES}function f(s: Shape) {{ return s.kind !== 'circle' ? 0 : s; }}"), "s", "Circle"),
+        (format!("{SHAPES}function f(s: Shape) {{ switch (s.kind) {{ case 'circle': return s.r; default: return s; }} }}"), "s", "Square"),
+        (format!("{SHAPES}function f(s: Shape) {{ switch (s.kind) {{ case 'circle': case 'square': return 1; default: return s; }} }}"), "s", "never"),
+        (format!("{SHAPES}function f(s: Shape) {{ const round = s.kind === 'circle'; return round ? s : 0; }}"), "s", "-"),
+        (format!("{COLORS}function f(c: Color) {{ if (c === Color.Red || c === Color.Green) {{ return 1; }} return c; }}"), "c", "never"),
+        (format!("{COLORS}function f(c: Color) {{ if (c !== Color.Red) {{ return 1; }} return c; }}"), "c", "-"),
+        ("function f(v: string | null) { if (v !== null) { return 1; } return v; }".to_owned(), "v", "null"),
+        ("function f(v: string | number | undefined) { if (v !== undefined && typeof v !== 'string') { return v; } return 1; }".to_owned(), "v", "number"),
+        ("function f(v: 'a' | 'b' | 'c') { if (v !== 'c') { return v; } return 1; }".to_owned(), "v", "\"a\" | \"b\""),
+        ("function f(v: string | number) { if (v === 'a') { return v; } return 1; }".to_owned(), "v", "\"a\""),
+        ("class Cat { purr() {} } function f(v: unknown) { if (v instanceof Cat) { return v; } return 1; }".to_owned(), "v", "Cat"),
+        ("interface Cat { purr(): void } function isCat(v: unknown): v is Cat { return true; } function f(v: unknown) { if (!isCat(v)) { return 1; } return v; }".to_owned(), "v", "Cat"),
+        ("function f(v: unknown) { if (check(v)) { return v; } return 1; }".to_owned(), "v", "-"),
+        ("function f(v: number | undefined) { if (v === undefined) { v = 1; } return v; }".to_owned(), "v", "-"),
+    ] {
+        assert_eq!(type_of(&project(&unit), token), expected, "{unit}");
     }
 }
