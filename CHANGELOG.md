@@ -24,6 +24,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `cargo clippy` keeps running, as a plain command check.
 - `ward:python/method-hidden` no longer reports a `declared_attr`, `hybrid_property` or
   `cached_property` that the class also assigns (#1317).
+- `ward:python/unused-attribute` reads a parameter annotation written as a string as the type of the
+  attribute that stores it (#1351).
 
 ## [0.13.1] - 2026-12-16
 
