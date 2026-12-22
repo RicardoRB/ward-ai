@@ -146,6 +146,8 @@ fn a_name_read_in_its_own_condition_keeps_its_declared_type() {
     let declared = "string | undefined";
     check("", declared, &[
         ("if (v) { return 1; }", declared),
+        ("if (v !== undefined) { return 1; }", declared),
+        ("const x = v !== undefined ? 1 : 2;", declared),
         ("while (v) { break; }", declared),
     ]);
 }
@@ -209,6 +211,21 @@ fn a_type_predicate_narrows_the_argument_it_names_to_the_type_it_names() {
         ("if (isCat(w, v)) { send(v); }", "Cat"),
         ("if (isCat(v, w)) { send(v); }", "-"),
         ("if (isPet(v)) { send(v); }", "Cat | Dog"),
+    ]);
+}
+
+#[test]
+fn a_type_predicate_written_on_an_arrow_function_names_a_type_of_the_unit() {
+    let preamble = "class Cat {} class Dog {} type Pet = Cat | Dog; const isPet = (a: unknown): a is Pet => true;";
+    check(preamble, "unknown", &[("if (isPet(v)) { send(v); }", "Cat | Dog")]);
+}
+
+#[test]
+fn a_nested_if_leaves_only_when_both_of_its_branches_do() {
+    let declared = "string | undefined";
+    check("", declared, &[
+        ("if (v === undefined) { if (w) { return 1; } else { return 2; } } send(v);", "string"),
+        ("if (v === undefined) { if (w) { return 1; } } send(v);", declared),
     ]);
 }
 
