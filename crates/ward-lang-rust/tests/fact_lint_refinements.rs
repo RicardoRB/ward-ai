@@ -89,15 +89,15 @@ fn lookup_case(row: usize, code: &str, held: Option<TypeRef>, reported: bool) ->
 }
 
 #[test]
-fn a_get_then_check_is_reported_only_on_a_standard_map_set_or_slice() {
+fn a_get_then_check_is_reported_only_on_a_standard_map_or_set() {
     let rows = [
         ("let _ = m{row}.get(k).is_some();", Some(ty("HashMap")), true),
         ("let _ = m{row}.get(k).is_none();", Some(ty("BTreeMap")), true),
         ("let _ = m{row}.get(k).is_some();", Some(ty("HashSet")), true),
         ("let _ = m{row}.get(k).is_some();", Some(ty("BTreeSet")), true),
-        ("let _ = m{row}.get(k).is_some();", Some(ty("Vec")), true),
-        ("let _ = m{row}.get(k).is_some();", Some(ty("[]")), true),
-        ("let _ = m{row}.get(k).is_some();", Some(ty("[;3]")), true),
+        ("let _ = m{row}.get(k).is_some();", Some(ty("Vec")), false),
+        ("let _ = m{row}.get(k).is_some();", Some(ty("[]")), false),
+        ("let _ = m{row}.get(k).is_some();", Some(ty("[;3]")), false),
         ("let _ = m{row}.get(k).is_some();", Some(refs(2, ty("HashMap"))), true),
         ("let _ = m{row}.get(k).is_some();", Some(ty("Foo")), false),
         ("let _ = m{row}.get(k).is_some();", Some(ty("[3]")), false),
@@ -114,7 +114,7 @@ fn a_get_then_check_is_reported_only_on_a_standard_map_set_or_slice() {
 
 #[test]
 fn a_get_then_check_names_the_method_that_tests_membership_for_its_receiver() {
-    let names = [("HashMap", "contains_key"), ("BTreeMap", "contains_key"), ("HashSet", "contains"), ("BTreeSet", "contains"), ("Vec", "contains"), ("[]", "contains"), ("[;4]", "contains")];
+    let names = [("HashMap", "contains_key"), ("BTreeMap", "contains_key"), ("HashSet", "contains"), ("BTreeSet", "contains")];
     for (held, method) in names {
         let specs = [spec("expression", "m", of_type(ty(held)))];
         let found = matches_of(&*refined_check(GET_THEN_CHECK, &["expression"], true), "fn f() { let _ = m.get(k).is_some(); }", &specs, true);

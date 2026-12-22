@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 enum Value {
 	Null,
 	Object(HashMap<String, Value>),
@@ -30,4 +30,14 @@ fn used(map: &HashMap<String, u8>, key: &str) -> Option<u8> {
 	let text = "map.get(key).is_some()";
 	let _ = text;
 	found
+}
+struct Window<'a> {
+	items: &'a [u8],
+}
+fn in_bounds(items: &[u8], list: &Vec<u8>, array: [u8; 3], queue: &VecDeque<u8>, window: &Window<'_>, at: usize) -> bool {
+	items.get(at).is_some()
+		&& list.get(at).is_none()
+		&& array.get(at).is_some()
+		&& queue.get(at).is_some()
+		&& window.items.get(at).is_none()
 }

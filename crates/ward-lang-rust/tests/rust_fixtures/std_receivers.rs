@@ -19,10 +19,9 @@ fn a_membership_test_names_the_method_the_receiver_type_has() {
         }\n";
     let found = findings("unnecessary-get-then-check", source);
     let lines: Vec<usize> = found.iter().map(|(line, _, _)| *line).collect();
-    assert_eq!(lines, [3, 4, 5]);
+    assert_eq!(lines, [3, 4], "a slice takes an index in get, so it is left alone");
     assert!(found[0].1.contains("contains_key"), "{}", found[0].1);
     assert!(found[1].1.contains("contains") && !found[1].1.contains("contains_key"), "{}", found[1].1);
-    assert!(found[2].1.contains("contains") && !found[2].1.contains("contains_key"), "{}", found[2].1);
     assert!(found.iter().all(|(_, _, certainty)| *certainty == Certainty::High));
 }
 
