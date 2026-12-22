@@ -71,3 +71,51 @@ def one_of_two_types(v, use):
         use(v)
     else:
         raise TypeError("v")
+
+
+def positive_guard_before_return_none(v):
+    if isinstance(v, int):
+        return v * 2
+    return None
+
+
+def positive_guard_before_a_bare_return(v, use):
+    if isinstance(v, int):
+        use(v)
+        return
+    return
+
+
+def positive_guard_with_an_else_that_returns_none(v, use):
+    if isinstance(v, int):
+        use(v)
+    else:
+        return None
+
+
+def asks_until_a_number(value, ask):
+    while not isinstance(value, int):
+        value = ask()
+    return value
+
+
+def loops_over_numbers(node):
+    while node is not None and isinstance(node.value, int):
+        node = node.next
+
+
+def keeps_numbers(values):
+    return [v for v in values if isinstance(v, int)]
+
+
+def keeps_others(values):
+    return {v for v in values if not isinstance(v, (int, float))}
+
+
+def every_one(values):
+    if not all(isinstance(v, int) for v in values):
+        raise TypeError("values")
+
+
+def any_of_a_list(values):
+    return any([isinstance(v, int) for v in values])

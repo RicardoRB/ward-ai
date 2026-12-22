@@ -26,6 +26,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `cached_property` that the class also assigns (#1317).
 - `ward:python/unused-attribute` reads a parameter annotation written as a string as the type of the
   attribute that stores it (#1351).
+- `ward:python/isinstance-number-accepts-bool` also reports positive guards followed by `return None`,
+  `while` conditions, comprehension filters and `all`/`any` over the check (#1352).
 
 ## [0.13.1] - 2026-12-16
 
