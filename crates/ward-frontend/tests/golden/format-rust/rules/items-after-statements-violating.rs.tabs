@@ -62,3 +62,14 @@ pub fn call_macro_then_item() -> u32 {
 	fn late() {}
 	1
 }
+pub fn after_a_braced_macro_with_semicolon() -> u32 {
+	let x = 1;
+	declare_items! {};
+	fn helper() {}
+	x
+}
+pub fn after_an_empty_statement() -> u32 {
+	let x = 1; ;
+	struct Late;
+	x
+}

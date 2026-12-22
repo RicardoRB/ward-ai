@@ -206,6 +206,7 @@ previous-shape = [
 # A braced macro call with no `;` expands to items, so the check looks past it to the statement before.
 previous-skip-shape = [
   "(& (macroInvocationSemi .. '{' ..) (! (macroInvocationSemi .. ';')))",
+  "(statement ';')",
 ]
 message = "an item is declared after statements in the block; put items at the top of the block"
 '''
