@@ -16,7 +16,7 @@ const WRAPPERS: [&str; 2] = ["memo", "forwardRef"];
 const BOUNDARIES: [&str; 4] = [ANONYMOUS, FUNCTION, ARROW, BODY];
 
 /// The functions of the file that are components: a function named with a capital letter that
-/// returns markup (a declaration, or an arrow or function expression assigned to such a name), and
+/// renders (returns markup, or only `null` after calling a hook) (a declaration, or an arrow or function expression assigned to such a name), and
 /// a function passed to `memo` or `forwardRef` of React.
 pub(super) fn components<'t>(root: &'t SyntaxNode, imports: &Imports) -> Vec<&'t SyntaxNode> {
     functions(root)
@@ -50,14 +50,34 @@ fn is_component(function: &SyntaxNode, ancestors: &[&SyntaxNode], imports: &Impo
     };
     if outside.len() == ancestors.len() && function.kind == FUNCTION {
         let named = function.children.iter().find(|c| c.kind == "identifier").is_some_and(|name| capitalised(&text(name)));
-        return named && returns_markup(function);
+        return named && renders(function, imports);
     }
     let Some(position) = outside.len().checked_sub(2) else { return false };
     match outside[position].kind.as_str() {
-        "variableDeclaration" => declared_name(outside[position]).is_some_and(|name| capitalised(&name)) && returns_markup(function),
+        "variableDeclaration" => declared_name(outside[position]).is_some_and(|name| capitalised(&name)) && renders(function, imports),
         "argument" => wrapped_by_react(&outside[..position], imports),
         _ => false,
     }
+}
+
+/// Whether a function renders: it returns markup, or it calls a hook of React and returns only
+/// `null`, as a component that only keeps state or runs effects does.
+fn renders(function: &SyntaxNode, imports: &Imports) -> bool {
+    returns_markup(function) || renders_nothing(function, imports)
+}
+
+fn renders_nothing(function: &SyntaxNode, imports: &Imports) -> bool {
+    let (mut hooks, mut nulls, mut others) = (false, false, false);
+    walk_shallow(&body_roots(function), &mut |node, _| {
+        if node.kind == "returnStatement" {
+            let returns_null = matches!(text(node).trim_end_matches(';'), "returnnull");
+            nulls |= returns_null;
+            others |= !returns_null;
+        }
+        let callee = call_parts(node).and_then(|(callee, _)| dotted_name(callee));
+        hooks |= callee.is_some_and(|callee| hook_named(&callee, imports).is_some_and(|name| name.starts_with("use")));
+    });
+    hooks && nulls && !others
 }
 
 /// Whether the argument whose ancestors are given is passed to `memo` or `forwardRef` of React.

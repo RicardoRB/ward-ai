@@ -4,3 +4,4 @@
 11:3 setCount is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering
 17:3 setValue is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering
 23:3 setValue is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering
+30:5 setItems is called while the component renders, which renders it again; set state in an effect or an event handler, or derive the value while rendering

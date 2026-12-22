@@ -23,3 +23,11 @@ export const Wrapped = memo(() => {
   setValue(3);
   return <i>{value}</i>;
 });
+
+function NullOnly({ done }) {
+  const [, setItems] = useState([]);
+  if (!done) {
+    setItems([]);
+  }
+  return null;
+}
