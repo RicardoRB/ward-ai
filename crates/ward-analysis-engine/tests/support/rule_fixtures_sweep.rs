@@ -6,6 +6,8 @@
 use crate::rule_fixtures_case::{CaseRunner, run_case};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 use toml::Value;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 
@@ -81,6 +83,21 @@ impl Summary {
         }
     }
 
+    fn add(&mut self, other: Self) {
+        for (name, (passed, total)) in other.tally {
+            let entry = self.tally.entry(name).or_default();
+            entry.0 += passed;
+            entry.1 += total;
+        }
+        for (check, count) in other.pending_by {
+            *self.pending_by.entry(check).or_default() += count;
+        }
+        self.failures.extend(other.failures);
+        self.pending += other.pending;
+        self.awaiting += other.awaiting;
+        self.other += other.other;
+    }
+
     fn print(&self) {
         for (check, (passed, total)) in &self.tally {
             eprintln!("fixtures {check}: {passed}/{total}");
@@ -118,19 +135,30 @@ fn visit(runner: &impl Sweep, summary: &mut Summary, rule: &RuleDefinition, dire
     }
 }
 
-/// Runs every implemented rule on its fixtures and returns what differed, one line for each rule.
-pub fn sweep(runner: &impl Sweep) -> Vec<String> {
+/// Runs every implemented rule on its fixtures and returns what differed, one line for each rule. The rules are
+/// shared out among the cores: each thread takes the next rule that none has taken.
+pub fn sweep(runner: &(impl Sweep + Sync)) -> Vec<String> {
     let only = checks_limited_to();
+    let rules = runner.rules();
+    let next = AtomicUsize::new(0);
+    let run = || {
+        let mut summary = Summary::default();
+        while let Some(rule) = rules.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let directory = runner.directory_of(rule);
+            if directory.is_dir() && runner.takes(&directory) && (only.is_empty() || only.contains(&check_of(rule))) {
+                visit(runner, &mut summary, rule, &directory);
+            }
+        }
+        summary
+    };
     let mut summary = Summary::default();
-    for rule in runner.rules() {
-        let directory = runner.directory_of(&rule);
-        if !directory.is_dir() || !runner.takes(&directory) {
-            continue;
+    thread::scope(|scope| {
+        let threads: Vec<_> = (0..thread::available_parallelism().map_or(1, usize::from)).map(|_| scope.spawn(run)).collect();
+        for thread in threads {
+            summary.add(thread.join().expect("a thread that runs fixtures"));
         }
-        if only.is_empty() || only.contains(&check_of(&rule)) {
-            visit(runner, &mut summary, &rule, &directory);
-        }
-    }
+    });
+    summary.failures.sort();
     summary.print();
     summary.failures
 }
