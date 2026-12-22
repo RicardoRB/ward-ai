@@ -31,7 +31,7 @@ const ERROR: i32 = 2;
 const DEFAULT_ARCHITECTURE: &str = "layered";
 const ROLLBACK: &str = "[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\n";
 const DETAIL_INDENT: &str = "               ";
-const TELEMETRY_QUESTION: &str = "Help improve Ward? It would send anonymous usage metrics: its version, OS, languages, build tools, chosen gates, check durations, project size as a range, counts per Ward rule and crashes, under a random id.\nNever code, paths or names. `ward telemetry off` turns it off. Details: https://ricardorb.github.io/ward-ai/reference/telemetry/\nSend anonymous usage metrics? [y/N]: ";
+const TELEMETRY_QUESTION: &str = "Help improve Ward? It would send usage metrics: its version, OS, languages, build tools, chosen gates, check durations, project size as a range, counts per Ward rule and crashes, under a random id.\nNever code, paths or names. `ward telemetry off` turns it off. Details: https://ricardorb.github.io/ward-ai/reference/telemetry/\nSend usage metrics? [y/N]: ";
 
 /// How a run that did not fail ended.
 enum Finished {

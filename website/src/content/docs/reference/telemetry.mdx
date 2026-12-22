@@ -1,9 +1,9 @@
 ---
 title: Telemetry
-description: Anonymous usage metrics that Ward sends only if you agree, every field it sends, and how to turn them off.
+description: Usage metrics that Ward sends only if you agree, every field it sends, and how to turn them off.
 ---
 
-Ward can send anonymous usage metrics: which languages, build tools and rules are used, where setup
+Ward can send usage metrics: which languages, build tools and rules are used, where setup
 fails and how long checks take. **It is off until you agree.**
 
 The events go to an address of the Ward project, which passes them to an analytics service hosted in
@@ -97,6 +97,7 @@ Every event has these fields, with those of its own in `properties`:
 
 ## Deleting your data
 
-Run `ward telemetry status`, copy the installation id, and ask for its deletion in an
-[issue of the Ward repository](https://github.com/RicardoRB/ward-ai/issues). Do it before
-`ward telemetry off`, which deletes the id from your machine.
+The events hold no name, but the installation id links those of one installation. `ward telemetry
+status` shows it: quote it to have its events deleted, and do so before `ward telemetry off`, which
+deletes it from your machine. No released Ward has telemetry yet; this page will give the contact for
+these requests before one does.

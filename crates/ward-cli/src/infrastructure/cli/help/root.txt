@@ -18,6 +18,6 @@ Commands:
   sbom             Write the CycloneDX 1.6 JSON software bill of materials of
                      the project.
   licenses         Write the third-party license notice of the project.
-  telemetry        Show, turn on or turn off anonymous usage metrics.
+  telemetry        Show, turn on or turn off usage metrics.
 
 Exit codes: 0 = ok, 1 = failed, 2 = error

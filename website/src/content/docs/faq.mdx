@@ -34,7 +34,7 @@ locally. It makes only these network requests, and you can turn each off:
 - the `dependency-trust` check asks each package registry whether a dependency exists, and
   `--offline` skips it;
 - an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off;
-- [anonymous usage metrics](/reference/telemetry/) are sent only if you agree, and
+- [usage metrics](/reference/telemetry/) are sent only if you agree, and
   `ward telemetry off` stops them.
 
 None of them sends your source. The agent integration returns findings to the agent you already use;
