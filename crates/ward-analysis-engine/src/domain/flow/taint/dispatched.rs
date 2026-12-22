@@ -289,6 +289,14 @@ mod tests {
     }
 
     #[test]
+    fn a_bare_call_of_a_typed_receiver_is_renamed_and_a_read_is_not() {
+        let users = [graph("Users#byName(1)", Vec::new())];
+        assert_eq!(qualifier_after(call("", Some("Users")), &users), "Users");
+        let read = FlowSite { kind: FlowSiteKind::MemberRead, ..call("users", Some("Users")) };
+        assert_eq!(qualifier_after(read, &users), "users");
+    }
+
+    #[test]
     fn a_mark_declares_its_keys_and_values() {
         let marks = |body: &str| declared_marks(&graph(body, Vec::new()));
         let pair = |key: &str, value: &str| (key.to_owned(), value.to_owned());

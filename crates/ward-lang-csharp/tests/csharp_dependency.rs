@@ -49,3 +49,35 @@ fn a_using_is_an_edge_to_the_other_files_of_the_namespace_and_a_static_using_res
 fn a_namespace_no_file_declares_is_no_edge() {
     assert!(CSharpNamespaceResolver.resolve(&[summarize("a.cs", "using System.Text;\nclass A {}")]).is_empty());
 }
+
+fn flows(files: &[(&str, &str)]) -> Vec<String> {
+    let summaries: Vec<FileSummary> = files.iter().map(|(path, source)| summarize(path, source)).collect();
+    let mut shown: Vec<String> = CSharpNamespaceResolver.flow_edges(&summaries).iter().map(|e| format!("{} -> {}", e.from, e.to)).collect();
+    shown.sort();
+    shown.dedup();
+    shown
+}
+
+#[test]
+fn a_file_links_to_the_types_and_the_extension_methods_it_names() {
+    let found = flows(&[
+        ("App.cs", "using Ns; class A { void M(string s) { Store.Run(); s.Archive(); s.Plain(); } }"),
+        ("Store.cs", "namespace Ns; class Store {}"),
+        ("Ext.cs", "namespace Ns; static class Queries { public static void Archive(this string s) {} public static void Plain(string s) {} }"),
+    ]);
+    assert_eq!(found, ["App.cs -> Ext.cs", "App.cs -> Store.cs"]);
+}
+
+#[test]
+fn a_global_alias_and_a_global_static_using_link_every_file_that_can_use_them() {
+    let shell = ("Shell.cs", "namespace Ns; static class Shell {}");
+    let app = ("App.cs", "class A { void M() { Short.Go(); } }");
+    let alias = flows(&[app, ("Usings.cs", "global using Short = Ns.Shell;"), shell]);
+    assert_eq!(alias, ["App.cs -> Usings.cs", "Usings.cs -> Shell.cs"]);
+    let imported = flows(&[app, ("Usings.cs", "global using static Ns.Shell;"), shell]);
+    assert_eq!(imported, ["App.cs -> Usings.cs", "Shell.cs -> Usings.cs", "Usings.cs -> Shell.cs"]);
+    let local = flows(&[app, ("Usings.cs", "using static Ns.Shell;"), shell]);
+    assert!(local.iter().all(|edge| !edge.ends_with("-> Usings.cs")), "{local:?}");
+    let namespace = flows(&[("App.cs", "class A { Shell s; }"), ("Usings.cs", "global using Ns;"), shell]);
+    assert_eq!(namespace, ["App.cs -> Shell.cs"]);
+}
