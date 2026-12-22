@@ -69,6 +69,14 @@ references
   36:13 GC read -> unresolved open
   44:9 Low write -> class constant Low @44:9
   45:9 High write -> class constant High @45:9
+== Base#ward:super:IDisposable
+graph Base#ward:super:IDisposable
+B0 [entry]
+B1 [exit]
+== Base#ward:super:IComparable
+graph Base#ward:super:IComparable
+B0 [entry]
+B1 [exit]
 == Base#.get(0)
 graph Base#.get(0)
 B0 [entry] -> B1
@@ -101,11 +109,6 @@ B1 [exit]
 == Base#.finalizer(0)
 graph Base#.finalizer(0)
 B0 [entry] -> B1
-B1 [exit]
-== Base#Create<V>(1)
-graph Base#Create<V>(1)
-B0 [entry] -> B1
-  p:seed
 B1 [exit]
 == Base#.operator(2)
 graph Base#.operator(2)

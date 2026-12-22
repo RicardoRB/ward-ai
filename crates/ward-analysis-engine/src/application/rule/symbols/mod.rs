@@ -137,6 +137,24 @@ pub(in crate::application::rule) fn edges(
     dependencies: &[DependencySupport],
     summaries: &BTreeMap<String, FileSummary>,
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
+    edges_of(units, dependencies, summaries, |resolver, found| resolver.resolve(found))
+}
+
+/// The edges along which the taint rules read other files.
+pub(in crate::application::rule) fn flow_edges(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
+    edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
+}
+
+fn edges_of(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+    link: impl Fn(&dyn DependencyResolver, &[FileSummary]) -> Vec<ward_analysis_api::domain::ir::DependencyEdge>,
+) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
     resolver_groups(dependencies)
         .into_iter()
         .flat_map(|(resolver, languages)| {
@@ -145,7 +163,7 @@ pub(in crate::application::rule) fn edges(
                 .filter(|unit| languages.contains(&unit.language()))
                 .filter_map(|unit| summaries.get(unit.path()).cloned())
                 .collect();
-            resolver.resolve(&of_languages)
+            link(resolver.as_ref(), &of_languages)
         })
         .collect()
 }

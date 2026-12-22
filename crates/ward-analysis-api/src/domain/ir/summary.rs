@@ -43,6 +43,13 @@ pub struct FileSummary {
     pub used_names: BTreeSet<String>,
     /// The names the file assigns.
     pub assigned_names: BTreeSet<String>,
+    /// The types the file declares, with their namespace, when a resolver of value flows reads
+    /// them ([`DependencyResolver::flow_edges`](crate::domain::port::DependencyResolver::flow_edges)).
+    pub declared_types: BTreeSet<String>,
+    /// The simple names of the types that the file's types derive from, for the same resolvers.
+    pub base_types: BTreeSet<String>,
+    /// The imports of the file that hold for every file of the project, for the same resolvers.
+    pub global_imports: BTreeSet<String>,
 }
 
 impl FileSummary {
@@ -61,6 +68,9 @@ impl FileSummary {
             declared,
             used_names: BTreeSet::new(),
             assigned_names: BTreeSet::new(),
+            declared_types: BTreeSet::new(),
+            base_types: BTreeSet::new(),
+            global_imports: BTreeSet::new(),
         }
     }
 }

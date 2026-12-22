@@ -23,6 +23,9 @@ impl FileSummarizer for PythonFileSummarizer {
             declared: definitions::declared(tree),
             used_names: definitions::used_names(tree),
             assigned_names: std::collections::BTreeSet::new(),
+            declared_types: std::collections::BTreeSet::new(),
+            base_types: std::collections::BTreeSet::new(),
+            global_imports: std::collections::BTreeSet::new(),
         }
     }
 }

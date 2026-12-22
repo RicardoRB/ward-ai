@@ -5,7 +5,7 @@
 //! TypeScript and JavaScript, whose units read the trees and types of the files around them.
 //!
 //! Each project also has a flow inside one file, so it finds something whatever crosses files. In
-//! Kotlin, C#, Rust and Swift the taint rules find no flow through the call into the other file
+//! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
 //! of these projects (nor did they before #1201), so there the summary change changes no finding.
 #![forbid(unsafe_code)]
 
@@ -165,7 +165,7 @@ fn with(files: &[(&'static str, &'static str)], extra: &[(String, String)]) -> V
 
 fn run(language: &str, glob: &str, rule: &str, files: Vec<(String, String)>, steps: Vec<Step>) {
     let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
-    let crosses = matches!(language, "python" | "java" | "typescript");
+    let crosses = matches!(language, "python" | "java" | "typescript" | "csharp");
     equivalent(language, crosses, configuration(glob, rule), &borrowed, steps);
 }
 
@@ -800,4 +800,31 @@ fn typescript_warm_and_cold_runs_agree_after_every_edit() {
             None,
         ),
     );
+}
+
+const CSHARP_SEARCH: &str = "using Microsoft.AspNetCore.Mvc;\nusing Microsoft.Data.SqlClient;\nusing Shop.Data;\n\nnamespace Shop.Web;\n\npublic class SearchController : ControllerBase\n{\n    public void Search(SqlConnection db)\n    {\n        ProductStore store = new ProductStore();\n        store.Find(Request.Query[\"term\"], db);\n    }\n}\n";
+const CSHARP_STORE: &str = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class ProductStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n        var command = new SqlCommand(\"SELECT * FROM p WHERE n = '\" + text + \"'\", db);\n        command.ExecuteReader();\n    }\n}\n";
+
+/// #1336: an edit of only the method another file calls, and a sanitizer added there, are read by
+/// the warm run of the caller.
+#[test]
+fn csharp_method_called_from_another_file_is_part_of_the_cache_key() {
+    let sanitized = CSHARP_STORE.replace("' + text", "' + int.Parse(text)").replace("'\" + text", "'\" + int.Parse(text)");
+    assert_ne!(sanitized, CSHARP_STORE);
+    let body = CSHARP_STORE.replace("command.ExecuteReader();", "command.ExecuteReader();\n        var unused = 3;");
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", CSHARP_SEARCH), ("Store.cs", CSHARP_STORE)];
+    let edits = [("body", body.as_str(), false), ("sanitized", sanitized.as_str(), true), ("restored", CSHARP_STORE, false)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Store.cs", &edits);
+}
+
+/// #1336: a call through an interface follows its only implementor, so a second one written in
+/// another file takes the finding away, and removing it brings it back.
+#[test]
+fn csharp_second_implementor_of_an_interface_is_part_of_the_cache_key() {
+    let search = CSHARP_SEARCH.replace("ProductStore store = new ProductStore();", "IStore store = Services.Get();");
+    let store = CSHARP_STORE.replace("public class ProductStore", "public interface IStore\n{\n    void Find(string text, SqlConnection db);\n}\n\npublic class ProductStore : IStore");
+    let second = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class CachedStore : IStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n    }\n}\n";
+    let alone = "namespace Shop.Data;\n\npublic class CachedStore\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", search.as_str()), ("Store.cs", store.as_str()), ("Cached.cs", alone)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Cached.cs", &[("second", second, true), ("restored", alone, false)]);
 }

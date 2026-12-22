@@ -211,7 +211,7 @@ fn called_methods(
     let graphs = dispatched::apply(graphs, shared.known(graphs, related), spec);
     let called = call_keys(&graphs);
     let mut methods = LocalMethod::index(&graphs);
-    methods.retain(|key, _| called.contains(key));
+    methods.retain(|_, method| called.contains(&method.name_key()));
     methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
     (graphs, methods)
 }
