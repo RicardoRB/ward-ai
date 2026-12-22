@@ -365,10 +365,14 @@ pub fn first_argument(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let origins = Origins::of(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
-        .filter(|v| {
-            judged(&v.ancestors)
-                && if declared_attr(&v.ancestors, &origins) { wrong_declared_first(v.node) } else { wrong_first(v.node) }
+        .filter(|v| judged(&v.ancestors))
+        .filter_map(|v| {
+            let (wrong, expected) = if declared_attr(&v.ancestors, &origins) {
+                (wrong_declared_first(v.node), "cls")
+            } else {
+                (wrong_first(v.node), "self")
+            };
+            wrong.then(|| Hit::with(v.node.span, expected))
         })
-        .map(|v| Hit::at(v.node.span))
         .collect()
 }
