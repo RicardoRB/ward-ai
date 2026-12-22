@@ -146,3 +146,19 @@ export function tested(flag: boolean): void {
 }
 tested(variable());
 declare function variable(): boolean;
+
+const hidden = (flag: boolean): string => (flag ? "a" : "b");
+hidden(true);
+
+export const storedArrow = (flag: boolean): boolean => flag;
+storedArrow(true);
+
+export const unpassed = (flag: boolean): string => (flag ? "a" : "b");
+unpassed(variable());
+
+export function outer(): void {
+  const inner = (flag: boolean): string => (flag ? "a" : "b");
+  inner(true);
+}
+
+export { hidden as reexported } from "./elsewhere";

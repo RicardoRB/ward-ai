@@ -52,3 +52,29 @@ const panel = new Panel();
 panel.hide(false);
 Panel.build(true);
 new Local().run(true);
+
+export const pickArrow = (all: boolean): string => (all ? "a" : "b");
+pickArrow(true);
+
+export const pickBlock = (all: boolean): string => {
+  return all ? "a" : "b";
+};
+pickBlock(false);
+
+export const pickExpression = function (all: boolean): string {
+  return all ? "a" : "b";
+};
+pickExpression(true);
+
+const listed = (all: boolean): string => (all ? "a" : "b");
+function renamed(all: boolean): string {
+  return all ? "a" : "b";
+}
+function defaulted(all: boolean): string {
+  return all ? "a" : "b";
+}
+listed(true);
+renamed(true);
+defaulted(true);
+export { listed, renamed as other };
+export default defaulted;
