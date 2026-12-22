@@ -360,3 +360,30 @@ fn a_method_is_called_through_an_imported_class() {
         assert!(!reported_from(library, &format!("import {{ Panel }} from './lib';\n{body}")), "{body}");
     }
 }
+
+#[test]
+fn a_call_of_what_a_constructor_call_returns_is_not_a_call_of_the_function() {
+    assert_eq!(flag_in_body("if (on) { go(); }"), 1);
+    assert!(flagged("a.ts", "export function f(on: boolean) { if (on) { go(); } }\nnew Factory()(true);").is_empty());
+}
+
+#[test]
+fn a_module_that_passes_on_some_names_does_not_pass_on_the_others() {
+    let found = across(&[
+        ("src/lib.ts", NAMED),
+        ("src/index.ts", "export { other } from './lib';"),
+        ("src/main.ts", "import { f } from './index';\nf(true);"),
+    ]);
+    assert!(found.is_empty());
+}
+
+#[test]
+fn an_export_list_names_the_top_level_declaration_and_no_other() {
+    for library in [
+        "export { f };\nfunction outer() { function f(on: boolean) { if (on) { go(); } } }",
+        "export { g };\nfunction g() {}\nfunction f(on: boolean) { if (on) { go(); } }",
+    ] {
+        assert!(!reported_from(library, "import { f, g } from './lib';\nf(true);\ng(true);"), "{library}");
+    }
+    assert!(reported_from("export { f };\nfunction f(on: boolean) { if (on) { go(); } }", "import { f } from './lib';\nf(true);"));
+}

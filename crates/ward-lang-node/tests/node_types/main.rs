@@ -3,5 +3,6 @@
 mod declarations;
 mod expressions;
 mod members;
+mod narrowing;
 mod number_literals;
 mod scenarios;
