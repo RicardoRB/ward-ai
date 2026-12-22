@@ -179,3 +179,19 @@ fn a_static_import_is_hidden_by_a_member_of_the_calling_type() {
     let app = "using static Lib.T;\nnamespace App { class U { void S(int x) { } void V() { S(true); } } }\n";
     assert!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).is_empty());
 }
+
+#[test]
+fn only_the_protected_dispose_of_the_dispose_pattern_is_skipped() {
+    for name in ["Dispose", "DisposeAsync"] {
+        let source = format!("class A {{ protected virtual void {name}(bool f) {{ if (f) {{ }} }} void U() {{ {name}(true); }} }}");
+        assert!(reported(&source).is_empty(), "{name}");
+    }
+    let near = [
+        "class A { public void Dispose(bool f) { if (f) { } } void U() { Dispose(true); } }",
+        "class A { protected void Close(bool f) { if (f) { } } void U() { Close(true); } }",
+        "class A { protected void Dispose(bool f, int n) { if (f) { } } void U() { Dispose(true, 1); } }",
+    ];
+    for source in near {
+        assert_eq!(reported(source).len(), 1, "{source}");
+    }
+}

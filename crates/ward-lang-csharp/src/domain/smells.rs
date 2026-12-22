@@ -8,6 +8,7 @@
 //! other overload can take it (see `flag_callers`). It is silent where it cannot tell:
 //! - private members, overrides, abstract and extern methods, extension methods, test methods and
 //!   the methods of a test class are skipped;
+//! - `protected Dispose(bool)` and `DisposeAsync(bool)` of the dispose pattern are skipped;
 //! - a parameter with `ref`, `out`, `in` or `params` is skipped;
 //! - a parameter used in any other way (stored, returned, passed on, compared, named in `nameof`,
 //!   or `&&`/`||` outside a condition) is skipped, and so is a parameter never used;
@@ -193,6 +194,9 @@ fn member_candidates(member: &SyntaxNode) -> Vec<Candidate<'_>> {
         return Vec::new();
     }
     let name = if constructor { name_text(method) } else { child(method, "member_name").map(text).unwrap_or_default() };
+    if is_dispose_pattern(&name, &modifiers, list.len()) {
+        return Vec::new();
+    }
     list.iter()
         .enumerate()
         .filter(|(_, p)| is_plain_bool(p))
@@ -205,6 +209,11 @@ fn member_candidates(member: &SyntaxNode) -> Vec<Candidate<'_>> {
 pub(super) fn callable(member: &SyntaxNode) -> Option<(&SyntaxNode, bool)> {
     let body = child(member, "member_body")?;
     child(body, "method_declaration").map(|m| (m, false)).or_else(|| child(body, "constructor_declaration").map(|c| (c, true)))
+}
+
+/// `protected virtual void Dispose(bool disposing)`: the flag is the .NET dispose pattern's.
+fn is_dispose_pattern(name: &str, modifiers: &[String], parameters: usize) -> bool {
+    matches!(name, "Dispose" | "DisposeAsync") && parameters == 1 && modifiers.iter().any(|m| m == "protected")
 }
 
 fn is_plain_bool(parameter: &SyntaxNode) -> bool {

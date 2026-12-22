@@ -166,6 +166,26 @@ mod tests {
     }
 
     #[test]
+    fn await_is_renamed_where_no_operand_can_follow_it() {
+        for text in ["await = 1;", "F(await);", "await != 1;", "await is int;", "await as string;", "await switch { };", "x = await;", "await.ToString();"] {
+            assert!(rename(text).is_some(), "{text}");
+        }
+        for text in ["await x;", "await !x;", "await new T();", "await (x);", "await isDone;", "await switched;", "await @is;"] {
+            assert_eq!(rename(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_tuple_type_before_a_name_keeps_the_modifier_and_a_call_is_renamed() {
+        for text in ["required (int, int) P;", "partial (int A, (int, int) B)? M();", "required (int, List<int>)[] R;", "required (int, int)[,] R;", "required (int, int) @p;"] {
+            assert_eq!(rename(text), None, "{text}");
+        }
+        for text in ["partial(a, b);", "required(a) x", "record((a, b)) x", "partial(a, b)?.C();", "required(a, b)[0] = 1;", "partial(a, b"] {
+            assert!(rename(text).is_some(), "{text}");
+        }
+    }
+
+    #[test]
     fn a_member_access_and_a_longer_word_are_left_alone() {
         assert_eq!(rename("x.partial = 1; partials = 2; @record = 3;"), None);
     }

@@ -164,3 +164,31 @@ namespace Shop.Hidden
         }
     }
 }
+
+// the dispose pattern sets the signature
+public class Resource : IDisposable
+{
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing) { Console.WriteLine("d"); }
+    }
+}
+
+public class AsyncResource
+{
+    protected void DisposeAsync(bool disposing)
+    {
+        if (disposing) { Console.WriteLine("a"); }
+    }
+
+    public void Use()
+    {
+        DisposeAsync(false);
+    }
+}

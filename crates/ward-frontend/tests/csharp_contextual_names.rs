@@ -219,3 +219,16 @@ fn a_rewrite_that_breaks_the_file_earlier_does_not_replace_the_first_error() {
     let text = "// allows\nref struct S { int x; }\nclass A {\n  void M() {\n    int y = 1 2;\n  }\n}\n";
     assert_eq!(position_of(text), (5, 15));
 }
+
+#[test]
+fn comments_before_the_rejected_token_are_passed_over_and_the_end_of_a_file_names_its_last_character() {
+    let cases = [
+        ("class A { void M() {\n  int x = // ;\n  ;\n} }", (3, 3)),
+        ("class A { void M() {\n  int x = /* ;\n ; */ ;\n} }", (3, 7)),
+        ("class A { void M() { int x = /**/ /**/ ; } }", (1, 40)),
+        ("class A {\n  void M() {\n\n\n", (2, 12)),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(position_of(text), expected, "{text}");
+    }
+}
