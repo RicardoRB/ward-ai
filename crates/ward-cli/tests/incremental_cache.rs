@@ -775,6 +775,15 @@ fn swift_flag_passed_in_another_file_is_part_of_the_cache_key() {
 }
 
 #[test]
+fn swift_flag_passed_through_a_singleton_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.swift", "final class Printer {\n    static let shared = Printer()\n\n    func show(loud: Bool) {\n        if loud {}\n    }\n}\n"),
+        ("Caller.swift", "final class Caller {\n    func run(given: Bool) {\n        Printer.shared.show(loud: given)\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.swift", "swift.flag-parameter-only-selects-branch", &files, ("loud: given", "loud: true"));
+}
+
+#[test]
 fn typescript_warm_and_cold_runs_agree_after_every_edit() {
     let files = vec![
         pair("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"),

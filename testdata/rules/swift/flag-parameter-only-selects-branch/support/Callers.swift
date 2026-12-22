@@ -15,7 +15,7 @@ final class Uses {
     }
 
     // none of these receivers is known
-    func unknown(items: [Silent], printer: Printer) {
+    func unknown(items: [Mystery], printer: Printer) {
         make().trace(all: true)
         items.forEach { item in item.trace(all: true) }
         Silent.shared.flush(now: true)

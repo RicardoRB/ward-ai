@@ -27,6 +27,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   where the lower one is no greater than the upper one, and reads them from the compiler's facts (#1327).
 - `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test
   code, an integration test under `tests/`, and a module under `#[cfg(all(test, ..))]` (#1349).
+- The strict Swift smell rules report more (#1358): a flag parameter also when its caller reaches the
+  method through a singleton, a factory, a closure, the element of an array or an inherited method;
+  commented-out code with any amount of prose around or inside it; and a pasted block whose copies
+  call the same members on other variables.
 - `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
   no longer count the comments above it, as the other languages already did (#1331).
 - The C# security rules follow untrusted data into methods of other files, through fields, properties,
