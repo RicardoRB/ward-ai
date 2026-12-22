@@ -45,10 +45,12 @@ pub struct Typer<'t> {
     constructs: RefCell<HashMap<usize, Option<Call>>>,
     inferring: RefCell<HashSet<usize>>,
     contextual: RefCell<HashMap<usize, TsType>>,
+    /// An element read by index may be `undefined`.
+    unchecked_index: bool,
 }
 
 impl<'t> Typer<'t> {
-    pub fn new(model: &'t UnitModel<'t>, members: &'t Members) -> Self {
+    pub fn new(model: &'t UnitModel<'t>, members: &'t Members, unchecked_index: bool) -> Self {
         Self {
             model,
             members,
@@ -57,6 +59,7 @@ impl<'t> Typer<'t> {
             constructs: RefCell::default(),
             inferring: RefCell::default(),
             contextual: RefCell::default(),
+            unchecked_index,
         }
     }
 
@@ -203,16 +206,23 @@ impl<'t> Typer<'t> {
 
     fn element(&self, found: &[&'t SyntaxNode]) -> TsType {
         match widen(self.type_of(found[0])) {
-            TsType::Arr(element) => *element,
+            TsType::Arr(element) => self.indexed(*element),
             TsType::Tuple(elements) => {
                 let index = found.get(2).map(|part| text(part)).unwrap_or_default();
                 let inside = index.chars().all(|c| c.is_ascii_digit()) && index.parse::<usize>().is_ok_and(|at| at < elements.len());
                 if inside { elements[index.parse::<usize>().unwrap_or(0)].clone() } else { TsType::Unknown }
             }
-            obj @ TsType::Obj(_) => self.find_member(&obj, "[]").map_or(TsType::Unknown, |found| found.ty),
-            TsType::Named(name, _, _) if name == "string" => TsType::named(STRING),
+            obj @ TsType::Obj(_) => self.find_member(&obj, "[]").map_or(TsType::Unknown, |found| self.indexed(found.ty)),
+            TsType::Named(name, _, _) if name == "string" => self.indexed(TsType::named(STRING)),
             _ => TsType::Unknown,
         }
+    }
+
+    /// The type of an element read by an index that may be outside the value.
+    fn indexed(&self, element: TsType) -> TsType {
+        // `any` and `unknown` already include `undefined`
+        let includes_it = matches!(element.name(), Some("any" | "unknown"));
+        if self.unchecked_index && element.is_known() && !includes_it { TsType::Union(vec![element, TsType::named("undefined")]) } else { element }
     }
 
     fn array_literal(&self, node: &'t SyntaxNode) -> TsType {

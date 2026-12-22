@@ -11,5 +11,5 @@ pub mod tsconfig_text;
 pub use module_resolver::ModuleResolver;
 pub use layout::{ExportEntry, NodePackage, NodeProjectLayout, NodeTsConfig};
 pub use resolver::NodeResolver;
-pub use specifiers::{declares_alias, resolve};
+pub use specifiers::{declares_alias, index_may_be_undefined, resolve};
 pub use summarizer::NodeFileSummarizer;

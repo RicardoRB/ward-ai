@@ -350,7 +350,7 @@ fn receiver_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let receiver = match node.children.as_slice() {
         [receiver, question, ..] if text(question) == "?" => receiver,
         [callee, ..] => match callee.children.as_slice() {
-            [receiver, dot, ..] if dot.kind == "'.'" => receiver,
+            [receiver, access, ..] if matches!(text(access).as_str(), "." | "->") => receiver,
             _ => return None,
         },
         [] => return None,
@@ -368,11 +368,11 @@ fn enclosing<'t>(path: &[&'t SyntaxNode], kinds: &[&str]) -> Option<&'t SyntaxNo
     path.iter().rev().find(|node| kinds.contains(&node.kind.as_str())).copied()
 }
 
-/// The type a written type or a creation names, without `?` and type arguments.
+/// The type a written type or a creation names, without `?`, `*` and type arguments.
 fn type_name(written: &SyntaxNode) -> String {
     let written = text(written);
     let bare = written.split('<').next().unwrap_or_default();
-    bare.trim_end_matches('?').to_owned()
+    bare.trim_end_matches(['?', '*']).to_owned()
 }
 
 /// The type a base names, without the arguments a primary constructor passes it.

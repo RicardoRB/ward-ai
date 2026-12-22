@@ -2,7 +2,9 @@
 //! as the Java `NativeNodeExpressionFactsTest` and `NativeNodeOperatorFactsTest` check them.
 
 use super::scenarios::{ES5, LIB, TypeProject, UNIT, project, span, type_of};
-use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeKind};
 
 const NUMBER: &str = "number";
 
@@ -411,4 +413,29 @@ fn a_name_has_the_members_that_the_tests_over_it_keep() {
     ] {
         assert_eq!(type_of(&project(&unit), token), expected, "{unit}");
     }
+}
+
+#[test]
+fn an_element_read_by_index_may_be_undefined_when_the_config_says_so() {
+    let unit = "declare const names: string[];
+declare const ages: { [name: string]: number };
+declare const pair: [string, number];
+const a = names[0];
+const b = ages[a];
+const c = pair[0];
+const d = \"abc\"[1];
+declare const loose: any[];
+const e = loose[0];
+";
+    let tokens = ["names[0]", "ages[a]", "pair[0]", "\"abc\"[1]", "loose[0]"];
+    let types = |option: bool| {
+        let p = project(unit);
+        let text = p.text(UNIT);
+        let spans: Vec<_> = tokens.iter().map(|token| span(&text, token)).collect();
+        let source = SourceUnit::new(UNIT, AnalysisLanguage::TypeScript, &text).unwrap();
+        let facts = p.facts().with_index_option(Box::new(move |path| option && path == UNIT)).facts_of(&source, &spans, &[FactKind::Type].into());
+        spans.iter().map(|at| facts.type_of(at).map_or_else(|| "-".to_owned(), |ty| ty.display())).collect::<Vec<_>>()
+    };
+    assert_eq!(types(false), ["string", "number", "string", "string", "any"]);
+    assert_eq!(types(true), ["string | undefined", "number | undefined", "string", "string | undefined", "any"]);
 }

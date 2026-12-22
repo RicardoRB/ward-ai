@@ -177,6 +177,10 @@ low confidence never fails a gate. Cold runs use less CPU and memory than 0.13.0
 
 ### Fixed
 
+- The TypeScript type rules read `noUncheckedIndexedAccess`: where a project sets it, `list[i]` may be
+  `undefined`, so `no-unnecessary-type-assertion` no longer reports the assertion that removes it.
+- The C# `flag-parameter-only-selects-branch` rule no longer takes `p->M(true)`, a call through a pointer to
+  another struct, for a call of the enclosing type's own method (#1338).
 - **False positives from the corpora of every language** (#1215, #1238-#1244). Rules no longer report
   the shapes they do not describe:
   - Kotlin: annotations above a declaration, bracketed `@param` names and names in their own

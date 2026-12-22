@@ -17,7 +17,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_lang_node::domain::dependency::resolve;
+use ward_lang_node::domain::dependency::{index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program};
@@ -62,7 +62,8 @@ impl TypeFacts for NodeTypes {
 fn open(root: &Path) -> CachedTypeFacts {
     let files = project_files(root);
     log::debug!("event=native-node-types-opened files={}", files.len());
-    let layout = layout(root, files);
+    let layout = Arc::new(layout(root, files));
+    let options = Arc::clone(&layout);
     let project_files = layout.files.clone();
     let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
     let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
@@ -70,7 +71,8 @@ fn open(root: &Path) -> CachedTypeFacts {
     let cache = Arc::new(DiskDeclarationCache { directory: root.join(CACHE_DIRECTORY) });
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
-    CachedTypeFacts::new(Arc::new(NativeNodeTypeFacts::new(program, frontend, scopes)), "")
+    let facts = NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)));
+    CachedTypeFacts::new(Arc::new(facts), "")
 }
 
 /// Parses a file with the frontend of its language, as 0.12.x's shared frontend does.

@@ -41,14 +41,24 @@ pub struct NativeNodeTypeFacts {
     frontend: Arc<dyn LanguageFrontend>,
     scopes: Arc<dyn ScopeAnalysis>,
     lock: Mutex<()>,
+    may_be_undefined: IndexOption,
 }
+
+/// Whether an element read by index in the file at a path may be `undefined`.
+pub type IndexOption = Box<dyn Fn(&str) -> bool + Send + Sync>;
 
 impl NativeNodeTypeFacts {
     /// The facts over `program`, parsing units with `frontend` and resolving their names with
     /// `scopes`.
     #[must_use]
     pub fn new(program: Arc<Program>, frontend: Arc<dyn LanguageFrontend>, scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { program, frontend, scopes, lock: Mutex::new(()) }
+        Self { program, frontend, scopes, lock: Mutex::new(()), may_be_undefined: Box::new(|_| false) }
+    }
+
+    /// The facts with `may_be_undefined` read for each unit, as `noUncheckedIndexedAccess` sets it.
+    #[must_use]
+    pub fn with_index_option(self, may_be_undefined: IndexOption) -> Self {
+        Self { may_be_undefined, ..self }
     }
 }
 
@@ -64,7 +74,7 @@ impl TypeFacts for NativeNodeTypeFacts {
         let module = self.program.unit_module(unit.path(), read::read(&tree, unit.text()));
         let model = UnitModel::new(&tree, &scopes, module);
         let members = Members::new(Arc::clone(&self.program));
-        let typer = Typer::new(&model, &members);
+        let typer = Typer::new(&model, &members, (self.may_be_undefined)(unit.path()));
         let builder = FactBuilder::new(&typer, unit.path());
         let facts: BTreeMap<String, _> = spans.iter().filter_map(|span| builder.at(span, kinds).map(|known| (UnitTypeFacts::key(span), known))).collect();
         Arc::new(UnitTypeFacts::new(facts))

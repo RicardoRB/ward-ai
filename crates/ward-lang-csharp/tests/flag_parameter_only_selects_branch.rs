@@ -272,3 +272,10 @@ fn a_call_through_a_pointer_to_the_enclosing_struct_reaches_it() {
     let app = "public partial struct T { unsafe void V(T* other) { other->M(true); } }\n";
     assert_eq!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).len(), 1);
 }
+
+#[test]
+fn a_call_through_a_pointer_to_another_struct_does_not_reach_the_enclosing_one() {
+    let lib = "public partial struct T { public void M(bool f) { if (f) { } } }\n";
+    let app = "public struct Other { public void M(bool g) { } }\npublic partial struct T { unsafe void V(Other* other) { other->M(true); } }\n";
+    assert!(reported_in(&[("lib.cs", lib), ("app.cs", app)]).is_empty());
+}

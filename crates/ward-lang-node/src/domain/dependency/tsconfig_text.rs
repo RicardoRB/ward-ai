@@ -33,6 +33,7 @@ pub fn read(texts: &BTreeMap<String, String>) -> Vec<NodeTsConfig> {
                 base_url: effective.base_url,
                 paths_base: effective.paths_base,
                 paths: effective.paths,
+                ..NodeTsConfig::default()
             }
         })
         .collect()

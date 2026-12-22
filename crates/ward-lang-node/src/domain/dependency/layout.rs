@@ -25,6 +25,8 @@ pub struct NodeTsConfig {
     pub paths_base: Option<String>,
     /// The `paths` patterns and their targets, in declaration order.
     pub paths: Vec<(String, Vec<String>)>,
+    /// `noUncheckedIndexedAccess`, when the config or one it extends sets it.
+    pub unchecked_index: Option<bool>,
 }
 
 /// A workspace package read from its `package.json`.
