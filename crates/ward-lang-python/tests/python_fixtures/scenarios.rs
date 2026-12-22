@@ -326,3 +326,17 @@ fn the_two_method_count_rules_say_what_each_counts() {
     );
     assert!(messages("method-count", &source).is_empty());
 }
+
+#[test]
+fn the_messages_name_the_wanted_first_argument_and_the_repeated_import() {
+    let declared = "from sqlalchemy.orm import declared_attr\n\n\nclass A:\n    @declared_attr\n    def owner(self):\n        return 1\n\n    def size(x):\n        return x\n";
+    assert_eq!(
+        messages("invalid-first-argument-name-for-method", declared),
+        vec!["method should have \"cls\" as its first argument", "method should have \"self\" as its first argument"]
+    );
+    let repeated = "from os import sep\nfrom os import sep\n\nprint(sep)\n";
+    assert_eq!(
+        messages("reimported", repeated),
+        vec!["'from os import sep' repeats an earlier import of the same module; remove the duplicate"]
+    );
+}
