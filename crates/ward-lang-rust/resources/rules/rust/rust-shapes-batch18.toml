@@ -135,7 +135,7 @@ message = "the borrow of the RefCell is still alive at the await below, so anoth
 [[rules]]
 id = "ward:rust/zombie-processes"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]

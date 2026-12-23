@@ -4,7 +4,7 @@
 [[rules]]
 id = "ward:rust/manual-clamp"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
