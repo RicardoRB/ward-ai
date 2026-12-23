@@ -104,6 +104,7 @@ pub(super) fn field_ref(field: &JvmField) -> FieldRef {
         name: field.name.clone(),
         ty: erased(&field.ty, &Bindings::new()),
         is_static: field.access & super::model::STATIC != 0,
+        is_final: field.access & FINAL != 0,
         annotations: display_all(&field.annotations),
         accessibility: None,
     }

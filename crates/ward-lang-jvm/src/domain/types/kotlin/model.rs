@@ -115,6 +115,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         annotation_values: Default::default(),
         member_classes: Vec::new(),
         sealed: false,
+        unresolved_supertype: false,
     };
     Declared { class, node, scope: inner, members }
 }

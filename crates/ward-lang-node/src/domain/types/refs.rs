@@ -248,7 +248,7 @@ fn own(members: &[Member], owner: &str) -> Own {
         if member.is_method() {
             methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
         } else {
-            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), annotations: Vec::new(), accessibility: None });
+            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations: Vec::new(), accessibility: None });
         }
     }
     Own { methods, fields }

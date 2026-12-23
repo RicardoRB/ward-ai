@@ -109,6 +109,7 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         thrown: many(fact.get("thrown"), type_ref)?,
         constant: fact.get("constant").map(constant).transpose()?,
         members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+        field: optional(fact, "field", field)?,
         reach: None,
         function_result: optional(fact, "functionResult", type_ref)?,
         thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
@@ -145,6 +146,8 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         annotation_values: values(members.get("annotationValues"))?,
         components: many(members.get("components"), component)?,
         own_data_methods: Vec::new(),
+        unreadable_ancestor: flag(members.get("unreadableAncestor")),
+        generated_equals: flag(members.get("generatedEquals")),
     })
 }
 
@@ -180,6 +183,7 @@ fn field(value: &Value) -> Parsed<FieldRef> {
         name: text(field.get("name"))?,
         ty: optional(field, "type", type_ref)?,
         is_static: flag(field.get("static")),
+        is_final: flag(field.get("final")),
         annotations: strings(field.get("annotations"))?,
         accessibility: optional_accessibility(field)?,
     })

@@ -113,6 +113,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         annotation_values: modifiers::annotation_values(&entry.modifiers, &scope, exists),
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),
         sealed: modifiers::has(&entry.modifiers, "sealed"),
+        unresolved_supertype: unresolved_supertype(declaration, &written),
     };
     let bodies: Vec<own_data::Body<'_>> = members
         .iter()
@@ -162,6 +163,22 @@ fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<
         Kind::Interface | Kind::Annotation => None,
     };
     (implicit, interfaces, unresolved)
+}
+
+/// Whether a class the declaration extends or implements does not resolve.
+fn unresolved_supertype(declaration: &SyntaxNode, written: &Written<'_>) -> bool {
+    let mut keyword = "";
+    declaration.children.iter().any(|part| {
+        let word = token(part);
+        if !word.is_empty() {
+            keyword = word;
+        }
+        match part.kind.as_str() {
+            "typeType" if keyword == "extends" => written.ty(part).is_none(),
+            "typeList" if keyword != "permits" => written.type_list(part).len() < children(part, "typeType").len(),
+            _ => false,
+        }
+    })
 }
 
 const NULLNESS_SCOPES: [&str; 2] = ["org.jspecify.annotations.NullMarked", "org.jspecify.annotations.NullUnmarked"];

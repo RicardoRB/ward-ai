@@ -1,7 +1,9 @@
 //! Types a name, a field access and a qualified name.
 use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use super::{Typed, Typer};
+use std::sync::Arc;
 use crate::domain::types::jtype::JType;
+use crate::domain::types::refs::field_ref;
 use crate::domain::types::scope::binary_of;
 use crate::domain::types::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -37,7 +39,8 @@ impl Typer {
     pub(super) fn field_typed(&self, site: &JType, name: &str) -> Option<Typed> {
         let found = self.classes.field(site, name)?;
         let ty = found.member.ty.substitute(&found.bindings);
-        Some(Typed::of(ty).with_constant(found.member.constant))
+        let field = Arc::new(field_ref(&found.member));
+        Some(Typed { field: Some(field), ..Typed::of(ty).with_constant(found.member.constant) })
     }
 
     /// Types `qualifier.name` and `qualifier.call(...)`.
