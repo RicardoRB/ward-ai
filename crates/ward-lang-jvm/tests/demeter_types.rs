@@ -59,3 +59,11 @@ fn an_interface_accessor_with_a_setter_twin_and_a_choice_of_own_data_are_no_reac
     assert_eq!(reported(pair, &caller("owner.other().use()")), 1);
     assert_eq!(reported(choice, &caller("owner.end(true).use()")), 0);
 }
+
+#[test]
+fn a_method_that_returns_its_own_object_behind_a_cast_is_no_reach() {
+    let owner = "package shop;\npublic class Owner {\n  public Part cast() { return (Part) (Object) this; }\n  public Part self() { return (Part) this; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.self().use()")), 0);
+    assert_eq!(reported(owner, &caller("owner.cast().use()")), 1);
+}
