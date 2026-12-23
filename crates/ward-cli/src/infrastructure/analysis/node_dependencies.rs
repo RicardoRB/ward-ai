@@ -5,6 +5,7 @@
 use crate::application::analysis::DependencyAdapters;
 use crate::infrastructure::project::node_workspace_members;
 use serde_json::{Map, Value};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -185,15 +186,30 @@ fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[
     })
 }
 
-/// The compiler option `key` of `config`, else of the last config it extends that writes it.
-pub(super) fn compiler_option(root: &Path, config: &Path, key: &str) -> Option<Value> {
-    option_of(root, config, key, &packages(root), 0)
+/// The `compilerOptions` of `config` over those of the configs it extends, the later one winning.
+/// The workspace packages are listed into `listed` only when an `extends` names one.
+pub(super) fn compiler_options(root: &Path, config: &Path, listed: &OnceCell<Vec<NodePackage>>) -> Map<String, Value> {
+    options_at(root, config, listed, 0)
 }
 
-fn option_of(root: &Path, config: &Path, key: &str, packages: &[NodePackage], depth: usize) -> Option<Value> {
+fn options_at(root: &Path, config: &Path, listed: &OnceCell<Vec<NodePackage>>, depth: usize) -> Map<String, Value> {
     let json = read(config);
-    let own = json.get("compilerOptions").and_then(|options| options.get(key)).cloned();
-    own.or_else(|| extended(&json, depth).into_iter().rev().find_map(|base| option_of(root, &extends_target(root, directory_of(config), base, packages)?, key, packages, depth + 1)))
+    let mut options = Map::new();
+    for base in extended(&json, depth) {
+        let known: &[NodePackage] = if is_path(base) { &[] } else { listed.get_or_init(|| packages(root)) };
+        if let Some(base) = extends_target(root, directory_of(config), base, known) {
+            options.extend(options_at(root, &base, listed, depth + 1));
+        }
+    }
+    if let Some(Value::Object(own)) = json.get("compilerOptions") {
+        options.extend(own.clone());
+    }
+    options
+}
+
+/// Whether an `extends` value is a path rather than the name of a package.
+fn is_path(extended: &str) -> bool {
+    extended.starts_with('.') || extended.starts_with('/')
 }
 
 /// The config an `extends` value names, with its own inherited values.
@@ -210,7 +226,7 @@ fn base(root: &Path, config: &Path, extended: &str, packages: &[NodePackage], de
 /// The file an `extends` value names: a path, else the config of a workspace package or of one
 /// installed at the root.
 fn extends_target(root: &Path, directory: &Path, extended: &str, packages: &[NodePackage]) -> Option<PathBuf> {
-    if extended.starts_with('.') || extended.starts_with('/') {
+    if is_path(extended) {
         let path = normalize(&directory.join(extended));
         return existing(path.clone()).or_else(|| existing(PathBuf::from(format!("{}{JSON_EXTENSION}", path.display()))));
     }

@@ -25,18 +25,15 @@ const NEEDS_AT_METHOD: &str = "ward:typescript/use-at-index";
 
 /// The findings of `findings` whose advice compiles in the project of their file.
 fn compilable(findings: Vec<AnalysisFinding>, root: &Path, targets: &dyn TargetVersions) -> Vec<AnalysisFinding> {
-    let mut commonjs: HashMap<String, bool> = HashMap::new();
-    let mut without_at: HashMap<String, bool> = HashMap::new();
+    let mut settings = targets.compile_settings(root);
     findings
         .into_iter()
         .filter(|finding| {
             let Some(file) = finding.file() else { return true };
             if NEEDS_ES_MODULES.contains(&finding.rule_id()) {
-                !*commonjs.entry(file.to_owned()).or_insert_with(|| targets.is_commonjs(root, file))
-            } else if finding.rule_id() == NEEDS_AT_METHOD {
-                !*without_at.entry(file.to_owned()).or_insert_with(|| targets.lacks_at_method(root, file))
+                !settings.is_commonjs(file)
             } else {
-                true
+                finding.rule_id() != NEEDS_AT_METHOD || !settings.lacks_at_method(file)
             }
         })
         .collect()
