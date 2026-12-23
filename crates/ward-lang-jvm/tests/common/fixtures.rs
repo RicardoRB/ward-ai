@@ -34,6 +34,11 @@ pub fn facts_of(rule: &str, source: &str) -> UnitTypeFacts {
     if let Some(json) = fixture(rule, "types.json") {
         return parse_type_facts(&json).expect("facts");
     }
+    native_facts_of(source)
+}
+
+/// The native facts of the JDK that runs the test for every span of `source`.
+pub fn native_facts_of(source: &str) -> UnitTypeFacts {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     let mut spans = BTreeSet::new();
