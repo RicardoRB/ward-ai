@@ -2,12 +2,13 @@
 //! `toString()` of a nullable value, and a `requireNotNull` of a value that
 //! cannot be null. A name whose nullness is unknown, such as one smart-cast by an earlier check, is
 //! never reported.
+use super::class_guard::has_own_class;
 use super::{ATOMIC, OPERATION, POSTFIX, nodes};
 use crate::domain::checks::kotlin::support::expression;
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, Nullness, UnitTypeFacts};
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const TYPE_RHS: &str = "typeRHS";
@@ -33,19 +34,25 @@ fn check(message: String, find: impl Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Span
     TypedCheck::new(message, need(), find)
 }
 
+/// Whether the cast is of a name that may be null and that no guard by class has ruled out.
+fn casts_nullable(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    let [operand, operator, target] = visit.node.children.as_slice() else {
+        return false;
+    };
+    text(operator) == "as"
+        && !text(target).ends_with('?')
+        && nullness_of(operand, types) == Nullness::Nullable
+        && !bare_name(operand).is_some_and(|name| has_own_class(&visit.ancestors, visit.node, &text(name)))
+}
+
 /// Reports `name as Type` where `name` may be null and `Type` is not nullable.
 #[must_use]
 pub fn cast_nullable_to_non_nullable(message: String) -> TypedCheck {
     check(message, |root, types| {
-        nodes(root, TYPE_RHS)
+        visits(root, &|kind| kind == TYPE_RHS)
             .into_iter()
-            .filter(|cast| match cast.children.as_slice() {
-                [operand, operator, target] => {
-                    text(operator) == "as" && !text(target).ends_with('?') && nullness_of(operand, types) == Nullness::Nullable
-                }
-                _ => false,
-            })
-            .map(|cast| cast.span)
+            .filter(|visit| casts_nullable(visit, types))
+            .map(|visit| visit.node.span)
             .collect()
     })
 }

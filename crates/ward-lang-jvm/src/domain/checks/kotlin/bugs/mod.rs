@@ -1,5 +1,6 @@
 //! The Kotlin checks of detekt's rule sets for potential bugs and coroutines: statements that never
 //! run or do nothing, empty ranges, rethrown exceptions, and the checks that read type facts.
+mod class_guard;
 pub mod nullable_uses;
 pub mod nullness;
 pub mod platform;
