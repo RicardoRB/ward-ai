@@ -1,5 +1,6 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
 use crate::domain::checks::call_facts;
+use crate::domain::checks::buffer_bounds::TYPE_DECLARATIONS;
 use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes_more;
@@ -69,6 +70,8 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let mut read = need();
     if exempt(body)? == Exempt::AccountedArray {
         read.facts.insert(FactKind::Members);
+        read.node_kinds
+            .extend(TYPE_DECLARATIONS.map(str::to_owned));
     }
     let check = TypedCheck::new(body.required("message")?, read, call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))

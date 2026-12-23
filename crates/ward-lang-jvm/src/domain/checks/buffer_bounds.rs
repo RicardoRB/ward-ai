@@ -7,7 +7,7 @@ use super::buffer_fill::array_of_filled_allocation;
 use super::call_match::call_arguments;
 use super::jnodes::kid;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, TypeMembers, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const EXPRESSION: &str = "expression";
@@ -28,6 +28,12 @@ const GIVE_BACKS: [&str; 6] = [
     "returnObject",
     "free",
     "offerBack",
+];
+/// The declarations of types, whose members a call with no receiver can name.
+pub const TYPE_DECLARATIONS: [&str; 3] = [
+    "classDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
 ];
 const OBJECT: &str = "java.lang.Object";
 
@@ -118,29 +124,83 @@ fn given_back(visit: &Visit, types: &UnitTypeFacts) -> bool {
     let Some(target) = types.call_target(&call.span) else {
         return false;
     };
-    let receiver = call.children.first().filter(|part| part.kind == EXPRESSION);
-    GIVE_BACKS.contains(&target.name.as_str())
-        && receiver.is_some_and(|receiver| hands_out(receiver, target, index, types))
+    if !GIVE_BACKS.contains(&target.name.as_str()) {
+        return false;
+    }
+    match call.children.first().filter(|part| part.kind == EXPRESSION) {
+        Some(receiver) => types
+            .members_of(&receiver.span)
+            .or_else(|| named_type(&visit.ancestors, target, types))
+            .is_some_and(|members| {
+                hands_out(members, target, index, || holds_arrays(receiver, types))
+            }),
+        None => own_type(&visit.ancestors, target, types)
+            .is_some_and(|members| hands_out(members, target, index, || false)),
+    }
 }
 
-/// Whether the type of `receiver` has a method with no parameter that returns the type of the
+/// The members of the enclosing type that a call with no receiver is made on: the innermost one
+/// that has the called method.
+fn own_type<'t>(
+    ancestors: &[&SyntaxNode],
+    target: &CallTarget,
+    types: &'t UnitTypeFacts,
+) -> Option<&'t TypeMembers> {
+    ancestors
+        .iter()
+        .rev()
+        .filter(|node| TYPE_DECLARATIONS.contains(&node.kind.as_str()))
+        .filter_map(|node| types.members_of(&node.span))
+        .find(|members| {
+            all_methods(members).any(|method| {
+                method.name == target.name && method.declaring_type == target.declaring_type
+            })
+        })
+}
+
+/// The members of the type of this file that declares a static method: the facts answer no
+/// members for the name of a type written before a call.
+fn named_type<'t>(
+    ancestors: &[&SyntaxNode],
+    target: &CallTarget,
+    types: &'t UnitTypeFacts,
+) -> Option<&'t TypeMembers> {
+    let root = ancestors.first().filter(|_| target.is_static)?;
+    visits(root, &|kind| TYPE_DECLARATIONS.contains(&kind))
+        .into_iter()
+        .filter_map(|declaration| types.members_of(&declaration.node.span))
+        .find(|members| {
+            members.methods.iter().any(|method| {
+                method.name == target.name && method.declaring_type == target.declaring_type
+            })
+        })
+}
+
+fn all_methods(members: &TypeMembers) -> impl Iterator<Item = &CallTarget> {
+    members
+        .methods
+        .iter()
+        .chain(members.inherited_methods.iter())
+}
+
+/// Whether a type has a method with no parameter that returns the type of the
 /// parameter at `index`. A parameter of a type variable erases to `Object`, so then the receiver
 /// must also name a byte array as a type argument.
-fn hands_out(receiver: &SyntaxNode, target: &CallTarget, index: usize, types: &UnitTypeFacts) -> bool {
+fn hands_out(
+    members: &TypeMembers,
+    target: &CallTarget,
+    index: usize,
+    holds_arrays: impl Fn() -> bool,
+) -> bool {
     let Some(taken) = target.parameters.get(index) else {
         return false;
     };
-    if taken.name == OBJECT && taken.array_depth == 0 && !holds_arrays(receiver, types) {
+    if taken.name == OBJECT && taken.array_depth == 0 && !holds_arrays() {
         return false;
     }
-    types.members_of(&receiver.span).is_some_and(|members| {
-        members
-            .methods
-            .iter()
-            .chain(members.inherited_methods.iter())
-            .filter(|method| !declared_by_object(method))
-            .any(|method| method.parameters.is_empty() && returns(method, taken))
-    })
+    all_methods(members)
+        .filter(|method| !declared_by_object(method))
+        .any(|method| method.parameters.is_empty() && returns(method, taken))
 }
 
 /// `Object.clone` returns the type every type variable erases to, and hands nothing out.

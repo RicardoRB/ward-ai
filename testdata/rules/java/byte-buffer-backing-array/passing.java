@@ -77,4 +77,40 @@ final class Buffers {
 
     void recycle(T value);
   }
+
+  static final class Pages {
+    private final ByteBuffer page = ByteBuffer.allocate(64);
+
+    byte[] borrow() {
+      return new byte[64];
+    }
+
+    void release(byte[] bytes) {}
+
+    void drop() {
+      release(page.array());
+    }
+
+    void dropThis() {
+      this.release(page.array());
+    }
+
+    class Cursor {
+      void close(ByteBuffer buffer) {
+        release(buffer.array());
+      }
+    }
+  }
+
+  static final class Shared {
+    static byte[] take() {
+      return new byte[64];
+    }
+
+    static void release(byte[] bytes) {}
+  }
+
+  void shared(ByteBuffer buffer) {
+    Shared.release(buffer.array());
+  }
 }

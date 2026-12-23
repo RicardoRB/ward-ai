@@ -96,4 +96,26 @@ final class Buffers {
 
     void release(byte[] bytes);
   }
+
+  static final class Trash {
+    private final ByteBuffer page = ByteBuffer.allocate(64);
+
+    void release(byte[] bytes) {}
+
+    void drop() {
+      release(page.array());
+    }
+
+    void dropThis() {
+      this.release(page.array());
+    }
+  }
+
+  static final class Gone {
+    static void release(byte[] bytes) {}
+  }
+
+  void gone(ByteBuffer buffer) {
+    Gone.release(buffer.array());
+  }
 }
