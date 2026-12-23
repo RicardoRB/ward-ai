@@ -172,6 +172,15 @@ impl UnitTypeFacts {
         self.at(span).hidden_cast
     }
 
+    /// The constant value at `span`.
+    #[must_use]
+    pub fn constant(&self, span: &Span) -> Option<&ConstantValue> {
+        self.at(span).constant.as_ref()
+    }
+}
+
+// Asking the facts about a call and the function it reaches.
+impl UnitTypeFacts {
     /// Whether the call at `span` needs the array it passes as its variadic argument.
     #[must_use]
     pub fn varargs_array_needed(&self, span: &Span) -> bool {
@@ -188,12 +197,6 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn thrown_complete(&self, span: &Span) -> bool {
         self.at(span).thrown_complete
-    }
-
-    /// The constant value at `span`.
-    #[must_use]
-    pub fn constant(&self, span: &Span) -> Option<&ConstantValue> {
-        self.at(span).constant.as_ref()
     }
 }
 

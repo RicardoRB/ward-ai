@@ -258,8 +258,8 @@ impl<'a> Body<'a, '_> {
     fn mutates_outside(&self, node: &SyntaxNode) -> bool {
         matches!(node.children.as_slice(), [receiver, _, call]
             if call.kind == METHOD_CALL
-                && MUTATORS.contains(&name_of(call).as_str())
-                && !self.fresh.contains(&root(receiver)))
+            && MUTATORS.contains(&name_of(call).as_str())
+            && !self.fresh.contains(&root(receiver)))
     }
 }
 

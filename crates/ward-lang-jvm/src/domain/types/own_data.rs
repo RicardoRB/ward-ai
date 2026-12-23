@@ -125,32 +125,42 @@ fn is_own(value: &SyntaxNode, scope: &Scope<'_>, own: &HashSet<String>) -> bool 
     if is_own_constant(value, &scope.names.around) || is_static_result(value, scope) {
         return true;
     }
-    let parts = &value.children;
     if let Some(choices) = ternary(value) {
         return choices.into_iter().all(|choice| is_own(choice, scope, own));
     }
-    let through_this = parts.len() == 3 && text(&parts[0]) == "this";
-    let member = if through_this { &parts[2] } else { value };
+    let of_this = member_of_this(value);
+    let member = of_this.unwrap_or(value);
     if let Some(call) = called(member) {
         return scope.methods.contains(&call);
     }
     let written = text(member);
-    if through_this || !scope.locals.contains(&written) {
+    if of_this.is_some() || !scope.locals.contains(&written) {
         scope.names.fields.contains(written.as_str())
     } else {
         own.contains(&written)
     }
 }
 
+/// The member that `this.member` names.
+fn member_of_this(value: &SyntaxNode) -> Option<&SyntaxNode> {
+    match value.children.as_slice() {
+        [this, _, member] if text(this) == "this" => Some(member),
+        _ => None,
+    }
+}
+
 /// The value a cast passes through.
 fn cast_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
-    (value.children.len() == 4 && text(&value.children[0]) == "(").then(|| &value.children[3])
+    match value.children.as_slice() {
+        [open, _, _, inner] if text(open) == "(" => Some(inner),
+        _ => None,
+    }
 }
 
 /// `Type.constant`, where `Type` is the class or one around it.
 fn is_own_constant(value: &SyntaxNode, around: &HashSet<&str>) -> bool {
-    let parts = &value.children;
-    parts.len() == 3 && parts[2].kind == "identifier" && around.contains(text(&parts[0]).as_str())
+    matches!(value.children.as_slice(), [owner, _, constant]
+        if constant.kind == "identifier" && around.contains(text(owner).as_str()))
 }
 
 /// `Type.method(...)`, which makes the object for its caller.
@@ -167,8 +177,10 @@ fn is_static_result(value: &SyntaxNode, scope: &Scope<'_>) -> bool {
 
 /// The two results of `condition ? a : b`.
 fn ternary(value: &SyntaxNode) -> Option<[&SyntaxNode; 2]> {
-    let parts = &value.children;
-    (parts.len() == 5 && text(&parts[1]) == "?").then(|| [&parts[2], &parts[4]])
+    match value.children.as_slice() {
+        [_, question, yes, _, no] if text(question) == "?" => Some([yes, no]),
+        _ => None,
+    }
 }
 
 /// The name and argument count of an unqualified call.

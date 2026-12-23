@@ -996,3 +996,12 @@ fn argument_body(probe: &Probe, text: &str, token: &str) -> Option<EqualsBody> {
     let facts = probe.at(&span);
     equals_of(facts.members_of(&span)?)?.equals_body.as_deref().cloned()
 }
+
+#[test]
+fn a_throwing_method_of_an_enum_can_be_overridden_by_a_constant_and_a_static_one_cannot() {
+    let text = "class App {\n  void run(Unit unit) {\n    unit.size();\n    Unit.fail();\n  }\n}\nenum Unit {\n  ONE { @Override int size() { return 1; } };\n  int size() { throw new AssertionError(); }\n  static int fail() { throw new AssertionError(); }\n}\n";
+    let probe = Probe::of(text);
+
+    assert!(!probe.call("unit.size()").expect("target").never_returns);
+    assert!(probe.call("Unit.fail()").expect("target").never_returns);
+}
