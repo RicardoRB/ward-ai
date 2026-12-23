@@ -25,7 +25,7 @@ pub fn local_declaration(name: &str, ancestors: &[&SyntaxNode], node: &SyntaxNod
 }
 
 /// The declaration of `name` that `scope` gives to its part `child`.
-fn declared_by(scope: &SyntaxNode, child: &SyntaxNode, name: &str) -> Option<Span> {
+pub(super) fn declared_by(scope: &SyntaxNode, child: &SyntaxNode, name: &str) -> Option<Span> {
     let ids = match scope.kind.as_str() {
         "methodDeclaration" | "constructorDeclaration" | "interfaceCommonBodyDeclaration" => {
             kid(scope, "formalParameters").map_or_else(Vec::new, parameter_ids)

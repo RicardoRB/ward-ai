@@ -39,6 +39,7 @@ pub mod comparison_contract;
 pub mod concatenation_in_append;
 pub mod concurrency;
 pub mod conditional_trace;
+pub mod constant_variable;
 pub mod constructor_calls;
 pub mod curly;
 pub mod declaration_bugs;

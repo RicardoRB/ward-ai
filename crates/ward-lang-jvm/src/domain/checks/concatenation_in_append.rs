@@ -1,18 +1,16 @@
 //! A `+` that builds a `String` only to hand it to a `StringBuilder` or `StringBuffer`, which
 //! could take each part by itself.
-use super::bindings::local_declaration;
 use super::call_match::call_arguments;
-use super::jnodes::{kid, kids};
+use super::constant_variable::{Place, is_constant, literal, sum, unwrapped};
+use super::jnodes::kid;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::check::{Visit, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
-const PRIMARY: &str = "primary";
-const PLUS: &str = "'+'";
 const STRING: &str = "java.lang.String";
 
 /// What the check reads from the facts.
@@ -90,29 +88,14 @@ fn concatenates(argument: &SyntaxNode, call: &Visit, types: &UnitTypeFacts) -> b
         Some(ty) => ty.name == STRING && ty.array_depth == 0,
         None => operands.iter().any(|operand| is_string_literal(operand)),
     };
+    let place = Place {
+        ancestors: &call.ancestors,
+        node: call.node,
+    };
     string
         && !operands
             .iter()
-            .all(|operand| is_constant(operand, types) || is_local_constant(operand, call))
-}
-
-/// The expression inside any parentheses.
-fn unwrapped(expression: &SyntaxNode) -> &SyntaxNode {
-    match expression.children.as_slice() {
-        [primary] if primary.kind == PRIMARY => match primary.children.as_slice() {
-            [_, inner, _] if inner.kind == EXPRESSION => unwrapped(inner),
-            _ => expression,
-        },
-        _ => expression,
-    }
-}
-
-/// The two sides of a `+` between two expressions.
-fn sum(expression: &SyntaxNode) -> Option<[&SyntaxNode; 2]> {
-    match expression.children.as_slice() {
-        [left, plus, right] if plus.kind == PLUS => Some([left, right]),
-        _ => None,
-    }
+            .all(|operand| is_constant(operand, place, types))
 }
 
 fn collect_operands<'a>(expression: &'a SyntaxNode, operands: &mut Vec<&'a SyntaxNode>) {
@@ -123,46 +106,6 @@ fn collect_operands<'a>(expression: &'a SyntaxNode, operands: &mut Vec<&'a Synta
             .for_each(|side| collect_operands(side, operands)),
         None => operands.push(inner),
     }
-}
-
-fn literal(operand: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(operand, PRIMARY).and_then(|primary| kid(primary, "literal"))
-}
-
-fn is_constant(operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    literal(operand).is_some() || types.constant(&operand.span).is_some()
-}
-
-/// Whether the operand names a `final` local that a literal initializes: a constant variable,
-/// which the compiler folds, though the facts keep the values of fields only.
-fn is_local_constant(operand: &SyntaxNode, call: &Visit) -> bool {
-    let Some(name) = kid(operand, PRIMARY).and_then(|primary| kid(primary, "identifier")) else {
-        return false;
-    };
-    local_declaration(&text(name), &call.ancestors, call.node).is_some_and(|declared| {
-        call.ancestors
-            .iter()
-            .any(|ancestor| declares_constant(ancestor, &declared))
-    })
-}
-
-/// Whether a statement of `block` declares the name at `declared` as `final` with a literal.
-fn declares_constant(block: &SyntaxNode, declared: &Span) -> bool {
-    block
-        .children
-        .iter()
-        .filter_map(|statement| kid(statement, "localVariableDeclaration"))
-        .filter(|declaration| {
-            kid(declaration, "variableModifier").is_some_and(|m| kid(m, "'final'").is_some())
-        })
-        .filter_map(|declaration| kid(declaration, "variableDeclarators"))
-        .flat_map(|list| kids(list, "variableDeclarator"))
-        .any(|declarator| {
-            kid(declarator, "variableDeclaratorId").is_some_and(|id| id.span == *declared)
-                && kid(declarator, "variableInitializer")
-                    .and_then(|initializer| kid(initializer, EXPRESSION))
-                    .is_some_and(|value| literal(value).is_some())
-        })
 }
 
 fn is_string_literal(operand: &SyntaxNode) -> bool {

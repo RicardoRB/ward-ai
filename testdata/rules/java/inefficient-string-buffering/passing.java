@@ -31,6 +31,27 @@ class Buffers {
     new StringBuilder("a" + mark + "b");
   }
 
+  static final String JOINED = "a" + "b";
+
+  void g(StringBuilder sb) {
+    sb.append(JOINED + "x");
+    sb.append(Marks.OPEN_CLOSE);
+    final String p = "a" + 1;
+    final String q = p + "x";
+    final var r = (q + JOINED) + 'y';
+    sb.append(q + "!");
+    new StringBuilder(r + p);
+  }
+
+  interface Marks {
+    String OPEN = "(" + "";
+    String OPEN_CLOSE = OPEN + ")";
+
+    default void wrap(StringBuilder sb) {
+      sb.append(OPEN + "x");
+    }
+  }
+
   String wrap(String value) {
     return value;
   }
