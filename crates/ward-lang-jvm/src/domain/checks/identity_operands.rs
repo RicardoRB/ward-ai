@@ -1,9 +1,12 @@
-//! Operands that identity is the right question for: `this`, a sentinel, what a call gave back
-//! for the other operand, and the proxy of an `InvocationHandler`.
+//! Operands that identity is the right question for: `this`, a sentinel, a fresh object that
+//! equals no other, what a call gave back for the other operand, and the proxy of an
+//! `InvocationHandler`.
 use super::dominance::{member_start, written_targets};
 use super::identity_shortcut::{strip, uncast};
+use super::identity_types::{equals_is_identity, equals_is_unknown};
 use super::jnodes::{flat, kid, kids, name};
 use super::support::all_descendants;
+use super::value_class::is_value;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FieldRef, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -12,16 +15,10 @@ const EXPRESSION: &str = "expression";
 const STRING: &str = "java.lang.String";
 const HANDLER: &str = "java.lang.reflect.InvocationHandler";
 const INVOKE: &str = "invoke";
-/// The boxes whose equal values may be different objects; `Boolean` has two constants only.
-const BOXES: [&str; 7] = [
-    "java.lang.Byte",
-    "java.lang.Short",
-    "java.lang.Character",
-    "java.lang.Integer",
-    "java.lang.Long",
-    "java.lang.Float",
-    "java.lang.Double",
-];
+/// Its two constants are the only boxes of it in practice, unlike those of the other value types.
+const BOOLEAN: &str = "java.lang.Boolean";
+const NUMBER: &str = "java.lang.Number";
+const OBJECT: &str = "java.lang.Object";
 const TYPE_DECLARATIONS: [&str; 4] = [
     "classDeclaration",
     "interfaceDeclaration",
@@ -52,39 +49,147 @@ pub(super) fn constant_or_fixed(operand: &SyntaxNode, types: &UnitTypeFacts) -> 
     types.constant(&operand.span).is_some() || static_final(operand, types).is_some()
 }
 
-/// Whether the operand is a `static final` field whose value has an identity of its own. A string
-/// or a box has one only when the field creates it with `new`.
+/// Whether the operand is a `static final` field whose value has an identity of its own. A string,
+/// a number or a value-based object has one only when the field creates it with `new`.
 pub(super) fn is_sentinel(root: &SyntaxNode, visit: &Visit, operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let Some(field) = static_final(operand, types) else {
         return false;
     };
-    let shared = |ty: &TypeRef| ty.name == STRING || BOXES.contains(&ty.name.as_str());
-    field.ty.as_ref().is_some_and(|ty| !shared(ty)) || created(root, visit, operand, &field.name)
+    let distinct = field.ty.as_ref().is_some_and(|ty| !compares_by_value(operand, ty, types));
+    distinct || created(root, visit, operand, &field.name)
+}
+
+/// Whether equal values of the operand's type may be different objects.
+fn compares_by_value(operand: &SyntaxNode, ty: &TypeRef, types: &UnitTypeFacts) -> bool {
+    ty.name == STRING || (is_value(ty) && ty.name != BOOLEAN) || is_number(operand, ty, types)
+}
+
+fn is_number(operand: &SyntaxNode, ty: &TypeRef, types: &UnitTypeFacts) -> bool {
+    let below = || {
+        types
+            .members_of(&operand.span)
+            .is_some_and(|members| members.ancestors.iter().any(|above| above.name == NUMBER))
+    };
+    ty.array_depth == 0 && !ty.primitive && (ty.name == NUMBER || below())
 }
 
 /// Whether the declaration of the field `wanted` in this file creates it with `new`.
 fn created(root: &SyntaxNode, visit: &Visit, operand: &SyntaxNode, wanted: &str) -> bool {
-    let declaring = match operand.children.as_slice() {
-        [qualifier, _, _] => {
-            let written = flat(qualifier);
-            let simple = written.rsplit('.').next().unwrap_or_default().to_owned();
+    let qualifier = match operand.children.as_slice() {
+        [qualifier, _, _] => Some(flat(qualifier)),
+        _ => None,
+    };
+    field_value(root, visit, qualifier.as_deref(), wanted).is_some_and(is_new)
+}
+
+/// The initializer of the field `wanted`, declared by the type that `qualifier` names in this
+/// file, or else by a type around the comparison.
+fn field_value<'a>(root: &'a SyntaxNode, visit: &Visit<'a>, qualifier: Option<&str>, wanted: &str) -> Option<&'a SyntaxNode> {
+    let is_type = |node: &&SyntaxNode| TYPE_DECLARATIONS.contains(&node.kind.as_str());
+    let declaring = match qualifier {
+        Some(written) => {
+            let simple = written.rsplit('.').next().unwrap_or_default();
             all_descendants(root)
                 .into_iter()
-                .filter(|node| TYPE_DECLARATIONS.contains(&node.kind.as_str()) && name(node) == simple)
+                .filter(|node| is_type(node) && name(node) == simple)
                 .collect()
         }
-        _ => visit
-            .ancestors
-            .iter()
-            .rev()
-            .copied()
-            .filter(|node| TYPE_DECLARATIONS.contains(&node.kind.as_str()))
-            .collect::<Vec<_>>(),
+        None => visit.ancestors.iter().rev().copied().filter(is_type).collect::<Vec<_>>(),
     };
-    declaring
+    declaring.into_iter().find_map(|ty| initializer(ty, wanted))
+}
+
+fn is_new(value: &SyntaxNode) -> bool {
+    value.children.first().is_some_and(|first| text(first) == "new")
+}
+
+/// Whether the operand holds an object made here that equals no other: a local or a `final` field
+/// whose only value is `new` of a class that compares by identity.
+fn is_fresh(root: &SyntaxNode, visit: &Visit, operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let value = match types.field_of(&operand.span) {
+        Some(field) if field.is_final && !field.is_static => final_field_value(root, visit, operand, &field.name, types),
+        Some(_) => None,
+        None => local_value(visit, operand),
+    };
+    value.is_some_and(|value| makes_identity(value, types))
+}
+
+/// The initializer of the `final` field the operand reads.
+fn final_field_value<'a>(
+    root: &'a SyntaxNode,
+    visit: &Visit<'a>,
+    operand: &SyntaxNode,
+    wanted: &str,
+    types: &UnitTypeFacts,
+) -> Option<&'a SyntaxNode> {
+    let qualifier = match operand.children.as_slice() {
+        [qualifier, _, _] if !is_this(qualifier) => Some(types.type_of(&qualifier.span)?.name.clone()),
+        _ => None,
+    };
+    field_value(root, visit, qualifier.as_deref(), wanted)
+}
+
+/// The initializer of the local the operand names, when its member never writes it again.
+fn local_value<'a>(visit: &Visit<'a>, operand: &SyntaxNode) -> Option<&'a SyntaxNode> {
+    let [primary] = operand.children.as_slice() else {
+        return None;
+    };
+    let [identifier] = primary.children.as_slice() else {
+        return None;
+    };
+    if primary.kind != "primary" || identifier.kind != "identifier" {
+        return None;
+    }
+    let wanted = text(identifier);
+    let path = &visit.ancestors[member_start(&visit.ancestors)?..];
+    let rewritten = written_targets(path.first()?)
         .into_iter()
-        .find_map(|ty| initializer(ty, wanted))
-        .is_some_and(|value| value.children.first().is_some_and(|first| text(first) == "new"))
+        .any(|(target, _)| flat(target) == wanted);
+    if rewritten {
+        return None;
+    }
+    declared_before(path, visit.node, &wanted)
+}
+
+/// The initializer of the declaration of `wanted` in a block on `path`, ahead of where the path
+/// goes on. No other local or parameter may have that name there.
+fn declared_before<'a>(path: &[&'a SyntaxNode], node: &SyntaxNode, wanted: &str) -> Option<&'a SyntaxNode> {
+    let children = path.iter().skip(1).copied().chain([node]);
+    path.iter()
+        .zip(children)
+        .filter(|(parent, _)| parent.kind == "block")
+        .flat_map(|(parent, child)| {
+            parent
+                .children
+                .iter()
+                .take_while(move |statement| statement.span != child.span)
+        })
+        .filter_map(|statement| kid(statement, "localVariableDeclaration"))
+        .find_map(|declaration| local_initializer(declaration, wanted))
+}
+
+/// The value a local variable declaration gives `wanted`, written with its type or with `var`.
+fn local_initializer<'a>(declaration: &'a SyntaxNode, wanted: &str) -> Option<&'a SyntaxNode> {
+    match kid(declaration, "variableDeclarators") {
+        Some(list) => kids(list, "variableDeclarator")
+            .into_iter()
+            .find_map(|declarator| given_value(declarator, wanted)),
+        None => given_value(declaration, wanted),
+    }
+}
+
+/// Whether `value` creates a plain object, or one of a class whose `equals` compares identity.
+fn makes_identity(value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let anonymous = kid(value, "creator")
+        .and_then(|creator| kid(creator, "classCreatorRest"))
+        .is_some_and(|rest| kid(rest, "classBody").is_some());
+    let Some(ty) = types.type_of(&value.span) else {
+        return false;
+    };
+    is_new(value)
+        && !anonymous
+        && ty.array_depth == 0
+        && (ty.name == OBJECT || (!equals_is_unknown(value, types) && equals_is_identity(value, types)))
 }
 
 /// The initializer of the field `wanted` that the type declares itself.
@@ -276,6 +381,7 @@ pub(super) fn identity_is_meant(root: &SyntaxNode, visit: &Visit, types: &UnitTy
     [left, right].into_iter().any(|operand| {
         is_this(operand)
             || is_sentinel(root, visit, operand, types)
+            || is_fresh(root, visit, operand, types)
             || is_proxy(visit, operand, types)
     }) || returned_argument(visit, left, right)
 }
