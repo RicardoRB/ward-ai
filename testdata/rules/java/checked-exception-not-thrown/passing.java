@@ -31,3 +31,13 @@ class Referenced {
     return Failable.function(this::convert);
   }
 }
+
+class Generic {
+  private void forward(Task<Exception> task) throws IOException {
+    task.run();
+  }
+
+  interface Task<E extends Exception> {
+    void run() throws E;
+  }
+}
