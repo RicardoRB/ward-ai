@@ -162,14 +162,17 @@ impl Related {
         self.graphs.iter().all(Vec::is_empty)
     }
 
-    /// The graphs of every file of `languages`, in path order.
+    /// The graphs of every file of `languages` and of the files of other languages that they reach,
+    /// such as the Java files a Kotlin file calls, in path order.
     pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
-        self.graphs
-            .iter()
-            .zip(&self.languages)
-            .filter(|(_, language)| language.is_some_and(|language| languages.contains(&language)))
-            .flat_map(|(graphs, _)| graphs.iter().cloned())
-            .collect()
+        let mut read = Bits::new(self.names.len());
+        for (file, language) in (0..).zip(&self.languages) {
+            if language.is_some_and(|language| languages.contains(&language)) {
+                read.insert(file);
+                read.union(&self.closure[file as usize]);
+            }
+        }
+        self.graphs_of(&read.ids())
     }
 
     /// What the unit at `path` reads from other files, as a digest of their text: empty when it
@@ -752,6 +755,16 @@ pub(super) mod tests {
         }
         let (_, alone) = related.of("C.java", &own(&related, "C.java"));
         assert!(!alone.in_component(), "C reads A and B, but neither reads C");
+    }
+
+    #[test]
+    fn the_rules_of_a_language_read_the_files_of_other_languages_that_its_files_reach() {
+        let mut related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}"), ("C.java", "class C {}")], vec![("A.java", "B.java")]);
+        related.languages[0] = Some(AnalysisLanguage::Kotlin);
+        let names = |language| related.graphs_in(&[language]).iter().map(|graph| graph.body().to_owned()).collect::<Vec<_>>();
+        assert_eq!(names(AnalysisLanguage::Kotlin), ["A#run(0)", "B#run(0)"]);
+        assert_eq!(names(AnalysisLanguage::Java), ["B#run(0)", "C#run(0)"]);
+        assert!(names(AnalysisLanguage::Swift).is_empty());
     }
 
     #[test]
