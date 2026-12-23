@@ -108,9 +108,23 @@ fn compares(node: &SyntaxNode, aliases: &Aliases, method: &str, types: &UnitType
             value(left) && value(right) && both(&[left, right], aliases)
         }
         _ => call(node).is_some_and(|(called, parts)| {
-            both(&parts, aliases) && decides(node, &called, method, types)
+            (both(&parts, aliases) || chained(node, aliases)) && decides(node, &called, method, types)
         }),
     }
+}
+
+/// Whether a call that `node` is made on, such as a step of a builder, takes both operands.
+fn chained(node: &SyntaxNode, aliases: &Aliases) -> bool {
+    let mut at = node;
+    while let [receiver, dot, _] = at.children.as_slice()
+        && text(dot) == "."
+    {
+        if call(receiver).is_some_and(|(_, parts)| both(&parts, aliases)) {
+            return true;
+        }
+        at = receiver;
+    }
+    false
 }
 
 /// Whether one of `parts` reads the first operand and another one the second.
