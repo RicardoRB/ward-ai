@@ -72,7 +72,8 @@ pub fn incompatible_equals_operand() -> TypedFind {
             ) else {
                 continue;
             };
-            for method in methods_of(class.node).into_iter().filter(|m| name(m) == "equals") {
+            let equals = methods_of(class.node).into_iter().filter(|m| name(m) == "equals" && parameter_types(m).len() == 1);
+            for method in equals {
                 found.extend(
                     all_descendants(method)
                         .into_iter()
