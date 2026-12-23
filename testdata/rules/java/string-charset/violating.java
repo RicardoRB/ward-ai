@@ -16,3 +16,20 @@ final class Texts {
     return new InputStreamReader(in, "UTF-8");
   }
 }
+
+final class Constants {
+  private static final String CHARSET = "UTF-8";
+
+  byte[] a(String text) throws Exception {
+    return text.getBytes(CHARSET);
+  }
+
+  String b(byte[] bytes) throws Exception {
+    String charset = "UTF-8";
+    return new String(bytes, charset);
+  }
+
+  byte[] c(String text) throws Exception {
+    return text.getBytes("UTF" + "-8");
+  }
+}

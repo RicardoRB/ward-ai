@@ -13,6 +13,7 @@ fn call_without_companion(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.strings("declaring-types")?,
         body.strings("names")?,
         body.strings("companions")?,
+        body.boolean_or("divided-part-alone", false)?,
     );
     Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(body.required("message")?, companion_calls::need(), find))))
 }

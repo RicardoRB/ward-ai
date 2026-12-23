@@ -1,6 +1,5 @@
 //! Reports each call whose resolved target meets every given criterion.
-use super::discards::run_for_its_work;
-use super::buffer_fill::array_of_filled_allocation;
+pub use super::call_exempt::Exempt;
 use super::narrowed_operands::compared_as_strings;
 use super::ordinal_position::positional;
 use super::support::{TypedFind, descendants};
@@ -54,17 +53,6 @@ pub struct Criteria {
     pub exempt: Exempt,
 }
 
-/// A shape of call that a criteria set leaves out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Exempt {
-    /// No call is left out.
-    Nothing,
-    /// `array()` on `ByteBuffer.allocate(n)` whose chain writes exactly `n` bytes.
-    FilledAllocation,
-    /// `hashCode()`, and a `parse` or `valueOf` of a text, whose dropped result is deliberate.
-    DeliberateDiscard,
-}
-
 /// Where a call must, and must not, sit; a selector is a node kind or `parent>child`.
 #[derive(Debug, Clone, Default)]
 pub struct CallContext {
@@ -112,8 +100,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && !converts_library_result(c, call, target, types)
             && !positional(visit, target, types)
             && !compared_as_strings(visit, target, types)
-            && !(c.exempt == Exempt::FilledAllocation && array_of_filled_allocation(call, types))
-            && !(c.exempt == Exempt::DeliberateDiscard && run_for_its_work(target))
+            && !c.exempt.covers(visit, types)
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
             && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))

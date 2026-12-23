@@ -1,6 +1,7 @@
 //! Reads what typing a unit found as the facts asked for, span by span.
 use super::classes::Classes;
 use super::equals_facts::equals_body;
+use super::hierarchy::Found;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
@@ -58,7 +59,7 @@ impl FactTable<'_> {
             facts.shape = self.class_of(typed, declaration).map(|class| shape(&class));
         }
         if wants(FactKind::Call) {
-            facts.call = typed.call.as_ref().and_then(|found| target(&found.owner, &found.member)).or_else(|| declared_target(declaration));
+            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration));
             facts.varargs_array_needed = typed.varargs_array_needed;
         }
         if wants(FactKind::Annotations) {
@@ -97,6 +98,13 @@ impl FactTable<'_> {
             let around = self.unit.around.get(&key(span), || narrowest_around(expressions, span));
             around.and_then(|found| expressions.get(&found))
         })
+    }
+
+    /// The target of a resolved call, with what its result holds.
+    fn called(&self, found: &Found<JvmMethod>) -> Option<CallTarget> {
+        let mut called = target(&found.owner, &found.member)?;
+        called.result_holds = self.classes().result_holds(found);
+        Some(called)
     }
 
     fn declared_class_type(&self, declaration: Option<&DeclInfo>) -> Option<TypeRef> {

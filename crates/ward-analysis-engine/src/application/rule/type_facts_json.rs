@@ -242,6 +242,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         parameter_names: strings(call.get("paramNames"))?,
         overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
         equals_body: None,
+        result_holds: None,
     })
 }
 

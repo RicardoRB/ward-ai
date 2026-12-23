@@ -260,7 +260,7 @@ fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attrib
     let annotations = annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut annotation_values);
     let (param_annotations, compatible_with) = parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations"));
     let param_names = parameter_names(pool, attribute(attrs, "MethodParameters"), params.len());
-    Some(JvmMethod { hands_out_own: false, name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names, equals: None })
+    Some(JvmMethod { hands_out_own: false, name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names, equals: None, holds: None })
 }
 
 /// A method with the instructions of its `Code` attribute, when it has one.

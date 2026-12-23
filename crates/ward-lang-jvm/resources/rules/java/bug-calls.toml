@@ -14,6 +14,7 @@ check = "call-match"
 declaring-types = ["java.lang.String"]
 names = ["toLowerCase", "toUpperCase"]
 text = "\\(\\)$"
+exempt = "locale-overload"
 message = "toLowerCase and toUpperCase without a Locale depend on the default locale; pass Locale.ROOT or the locale you mean"
 '''
 
@@ -29,6 +30,7 @@ check = "call-match"
 declaring-types = ["java.lang.String"]
 names = ["getBytes"]
 text = "getBytes\\(\\)$"
+exempt = "compared-with-default-charset"
 message = "getBytes without a charset uses the platform default; pass StandardCharsets.UTF_8 or the charset you mean"
 '''
 
@@ -220,5 +222,6 @@ declaring-types = ["java.lang.Throwable"]
 names = ["printStackTrace"]
 text = "printStackTrace\\(\\)$"
 inside = ["catchClause"]
+exempt = "conditional-trace"
 message = "printStackTrace in a catch block writes to the standard error and handles nothing; log the exception or rethrow it"
 '''

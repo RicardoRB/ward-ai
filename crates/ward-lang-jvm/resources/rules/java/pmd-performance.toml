@@ -156,11 +156,10 @@ severity = "error"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "call-facts"
+check = "concatenation-in-append"
 declaring-types = ["java.lang.StringBuilder", "java.lang.StringBuffer"]
 names = ["append", "<init>"]
-text = '(?:^new(?:java\.lang\.)?String(?:Buffer|Builder)|append)\((?=[^()]*?(?:"[^"\\]*+(?:\\.[^"\\]*+)*+"\+[A-Za-z_(]|[A-Za-z_)\]]\+))[^()]*+(?:\([^()]*\)[^()]*+)*+\)$'
-message = "a non-literal is concatenated inside a StringBuffer or StringBuilder call; append each part instead"
+message = "a value that is not constant is concatenated inside a StringBuffer or StringBuilder call; append each part instead"
 '''
 
 [[rules]]

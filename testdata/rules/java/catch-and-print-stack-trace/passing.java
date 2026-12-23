@@ -17,4 +17,40 @@ final class Loader {
   }
 
   void read() throws Exception {}
+
+  boolean checked(boolean debug) {
+    try {
+      read();
+    } catch (Exception e) {
+      if (debug) {
+        e.printStackTrace();
+      }
+      return false;
+    }
+    return true;
+  }
+
+  Exception failure;
+
+  void kept(boolean debug) {
+    try {
+      read();
+    } catch (Exception e) {
+      failure = e;
+      if (debug) e.printStackTrace();
+    }
+  }
+
+  void reported(boolean debug) {
+    try {
+      read();
+    } catch (Exception e) {
+      report(e);
+      if (debug) {
+        e.printStackTrace();
+      }
+    }
+  }
+
+  void report(Exception e) {}
 }

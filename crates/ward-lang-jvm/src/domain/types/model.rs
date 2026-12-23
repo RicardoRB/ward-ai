@@ -1,6 +1,8 @@
 //! The classes the typer knows: from a class file, or from a source declaration.
+use super::holds::Summary;
 use super::jtype::JType;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
 pub(super) const PUBLIC: u16 = 0x0001;
@@ -70,6 +72,9 @@ pub(super) struct JvmMethod {
     pub param_names: Vec<String>,
     /// What the body does, when the method is an `equals(Object)` whose body was read.
     pub equals: Option<RawEquals>,
+    /// What the body says its result, or the object a constructor builds, holds; only for a
+    /// method of a Java source.
+    pub holds: Option<Arc<Summary>>,
 }
 
 /// What the body of an `equals(Object)` does on its own, before the inherited `equals` it asks is

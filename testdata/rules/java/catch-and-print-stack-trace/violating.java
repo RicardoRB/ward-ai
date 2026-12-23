@@ -9,5 +9,50 @@ final class Loader {
     }
   }
 
+  void onlyWhenDebugging(boolean debug) {
+    try {
+      read();
+    } catch (Exception e) {
+      if (debug) {
+        e.printStackTrace();
+      }
+    }
+  }
+
+  boolean unconditional() {
+    try {
+      read();
+    } catch (Exception e) {
+      e.printStackTrace();
+      return false;
+    }
+    return true;
+  }
+
+  boolean around(boolean debug) {
+    if (debug) {
+      try {
+        read();
+      } catch (Exception e) {
+        e.printStackTrace();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void twoConditions(boolean debug, boolean trace) {
+    try {
+      read();
+    } catch (Exception e) {
+      if (debug) {
+        e.printStackTrace();
+      }
+      if (trace) {
+        e.printStackTrace();
+      }
+    }
+  }
+
   void read() throws Exception {}
 }

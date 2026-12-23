@@ -216,6 +216,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.io.ObjectInputStream", "java.io.ObjectInput"]
 names = ["readObject", "readUnshared"]
+exempt = "trusted-stream"
 message = "reading a serialized object can run attacker-chosen code; read a data format such as JSON instead"
 '''
 

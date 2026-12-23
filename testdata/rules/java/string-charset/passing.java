@@ -18,3 +18,27 @@ final class Texts {
     return new String(other);
   }
 }
+
+final class Computed {
+  private String configured;
+
+  byte[] a(String text, String charset) throws Exception {
+    return text.getBytes(charset);
+  }
+
+  byte[] b(String text) throws Exception {
+    return text.getBytes(java.nio.charset.StandardCharsets.US_ASCII.name());
+  }
+
+  byte[] c(String text) throws Exception {
+    return text.getBytes(configured);
+  }
+
+  String d(byte[] bytes) throws Exception {
+    String charset = "UTF-8";
+    if (bytes.length > 0) {
+      charset = configured;
+    }
+    return new String(bytes, charset);
+  }
+}
