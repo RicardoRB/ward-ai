@@ -667,6 +667,7 @@ ward:java/java-local-time-get-nano
 ward:java/java-ncss
 ward:java/java-period-get-days
 ward:java/java-time-default-time-zone
+ward:java/java-util-date
 ward:java/java8-api-checker
 ward:java/javadoc-block-tag-location
 ward:java/javadoc-content-location
@@ -1194,6 +1195,7 @@ ward:java/stream-to-iterable
 ward:java/stream-to-string
 ward:java/string-buffer-instantiation-with-char
 ward:java/string-builder-init-with-char
+ward:java/string-case-locale-usage
 ward:java/string-charset
 ward:java/string-concat-to-text-block
 ward:java/string-format-with-literal
@@ -1232,6 +1234,7 @@ ward:java/theory-but-no-theories
 ward:java/thread-builder-name-with-placeholder
 ward:java/thread-join-loop
 ward:java/thread-local-usage
+ward:java/thread-priority-check
 ward:java/thread-safe
 ward:java/three-letter-time-zone-id
 ward:java/throw-if-unchecked-known-checked

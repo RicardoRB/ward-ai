@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-23
-- Issues: #724, #726, #759, #760, #762
+- Changed: 2026-12-23, a rule may apply to production code only (#1375)
+- Issues: #724, #726, #759, #760, #762, #1375
 
 ## Context
 
@@ -41,9 +42,20 @@ Ward keeps false positives down with four mechanisms, one for each way a false p
 
 The rule set is never made quieter by any of these means:
 
-- suppressions, exclusions, or turning a rule off in a preset;
+- suppressions, exclusions, or turning a rule off in a preset, except for the narrow exception below;
 - weakening a security rule to make a corpus pass, such as treating a non-sanitizer as a sanitizer or exempting a whole class of sinks;
 - options named after a tool. A behaviour that differs between tools becomes a separate Ward rule.
+
+### Exception: a rule for production code only
+
+Some defects matter in the code that users run and not in a test. A rule may then say that it applies to production code only, with `test-code = "skip"` in its body. This is decided rule by rule:
+
+- The rule is listed in `testdata/catalog/test-code-skip.txt` with the reason why its defect does not matter in a test. Low precision alone is not a reason.
+- A rule of the category `security` never does this.
+- The differential report of the change names the true positives in test code that are lost.
+- The minimum precision of a preset does not change, and a rule that then reports nothing on the corpora stays out of the presets: no findings prove no precision.
+
+It is not a general exclusion of tests: every other rule keeps reporting them. `catalog_contract.rs` checks the list and the category. The older `sources = "main"` parameter, which some rules already use, is not changed by this decision.
 
 ## Consequences
 

@@ -20,9 +20,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   through is no test (#1341).
 - `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
   an error joined with other members (#1341).
-- Eight Java rules are opt-in, because with project types they report too much correct code: `ban-serializable-read`,
-  `byte-buffer-backing-array`, `close-resource`, `dmi-collections-should-not-contain-themselves`, `java-util-date`,
-  `lock-not-before-try`, `string-case-locale-usage` and `thread-priority-check` (#1373, #1375).
+- Five Java rules are opt-in, because with project types they report too much correct code or nothing shows that they
+  are precise: `ban-serializable-read`, `byte-buffer-backing-array`, `close-resource`,
+  `dmi-collections-should-not-contain-themselves` and `lock-not-before-try` (#1373, #1375).
   Name a rule in `ward-rules.toml` to keep it. `ward:java/untrusted-deserialization` still reports data from outside
   that is deserialized.
 - `ward:java/field-no-init` accepts a field that a method named `init...` always gives a value that is not null, and
@@ -30,6 +30,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:java/lock-not-before-try` leaves `lock()` alone when it opens the `try` whose `finally` releases the same
   lock, and `ban-serializable-read` a read in `readExternal` of an `Externalizable` (#1375).
 - `ward:java/close-resource` reports a stream of `Files.lines`, `list`, `walk` or `find` that is never closed (#1375).
+- Six Java rules no longer report test code: `byte-buffer-backing-array`, `close-resource`,
+  `dmi-collections-should-not-contain-themselves`, `java-util-date`, `string-case-locale-usage` and
+  `thread-priority-check` (#1375). The rule parameter `test-code = "skip"` now works for Java.
+- `ward:java/java-util-date` accepts a `Date` that a private method makes only for calls that ask for one (#1375).
 - The Java charset rules leave `"".getBytes()` alone: an empty text has no bytes in any charset (#1373).
 - `ward:java/law-of-demeter` is opt-in: with project types it also reports ordinary lookups in a tree or
   document (#1373). `ward:java/bc-unconfirmed-cast` leaves `(Sub) this` alone in an abstract class that only

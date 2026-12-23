@@ -6,9 +6,10 @@ use super::call_exempt::{arguments_of, call_on, call_taking, called_name};
 use super::date_comparisons::{compared_with_declared, new_date_compared};
 use super::date_elements::element_is_date;
 use super::date_reads::{READS, declared_elsewhere};
+use super::jnodes::{kid, kids};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{Visit, text};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 pub(super) const DATE: &str = "java.util.Date";
 pub(super) const TO_INSTANT: &str = "toInstant";
@@ -22,6 +23,7 @@ pub(super) fn date_boundary(visit: &Visit, types: &UnitTypeFacts) -> bool {
             "<init>" => {
                 asked_for(visit, types)
                     || held_for_askers(visit, types)
+                    || made_for_askers(visit, types)
                     || compared_with_declared(visit, types)
             }
             "clone" => asked_for(&wrapping(visit), types),
@@ -122,6 +124,35 @@ fn declared_as<'a>(visit: &Visit<'a>) -> Option<(String, &'a SyntaxNode)> {
 /// Whether the expression gives a local that only goes where a `Date` is asked for.
 fn held_for_askers(visit: &Visit, types: &UnitTypeFacts) -> bool {
     declared_as(visit).is_some_and(|(name, block)| only_for_askers(visit, block, &name, types))
+}
+
+/// Whether a private method returns the expression, and every call of it in the file goes where a
+/// `Date` is asked for: `token.setExpiration(expiration())`.
+fn made_for_askers(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    let up = &visit.ancestors;
+    let returned = up.last().is_some_and(|holder| {
+        holder.kind == "statement" && holder.children.first().is_some_and(|word| text(word) == "return")
+    });
+    let (true, Some(root), Some(name)) = (returned, up.first(), private_method(up)) else {
+        return false;
+    };
+    let calls: Vec<Visit> = visits(root, &|kind| kind == "expression")
+        .into_iter()
+        .filter(|call| called_name(call.node).is_some_and(|called| called == name))
+        .collect();
+    !calls.is_empty() && calls.iter().all(|call| asked_for(call, types))
+}
+
+/// The name of the method that directly holds the code under `up`, when it is private.
+fn private_method(up: &[&SyntaxNode]) -> Option<String> {
+    const HOLDERS: [&str; 3] = ["methodDeclaration", "constructorDeclaration", "lambdaExpression"];
+    let at = up.iter().rposition(|node| HOLDERS.contains(&node.kind.as_str()))?;
+    let method = up[at];
+    let member = up[..at].iter().rev().find(|node| node.kind == "classBodyDeclaration")?;
+    let private = kids(member, "modifier").into_iter().any(|modifier| text(modifier) == "private");
+    (method.kind == "methodDeclaration" && private)
+        .then(|| kid(method, "identifier").map(text))
+        .flatten()
 }
 
 /// Whether the local `name` of `scope`, seen from `visit`, keeps its value and is handed to a call

@@ -181,3 +181,14 @@ final class Copied {
 
   void take(java.util.Date day) {}
 }
+
+final class Made {
+  void issue(Widget widget, java.util.Calendar calendar) {
+    widget.expires(expiration());
+    calendar.setTime(this.expiration());
+  }
+
+  private java.util.Date expiration() {
+    return new java.util.Date(System.currentTimeMillis() + 60L);
+  }
+}

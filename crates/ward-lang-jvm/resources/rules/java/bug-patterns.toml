@@ -368,12 +368,13 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = []
+presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.util.Date"]
 not-on-library-result = ["toInstant", "getTime"]
 exempt = "date-boundary"
+test-code = "skip"
 message = "java.util.Date is mutable and its calendar methods are error prone; use java.time"
 '''
 
@@ -383,11 +384,12 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = []
+presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.lang.Thread"]
 names = ["setPriority", "yield"]
+test-code = "skip"
 message = "thread priorities and yield have no portable effect; use the concurrency utilities"
 '''
 
@@ -432,6 +434,7 @@ check = "call-match"
 declaring-types = ["java.nio.ByteBuffer"]
 names = ["array"]
 exempt = "accounted-array"
+test-code = "skip"
 message = "array() returns the whole backing array and ignores the position, limit and array offset; read through the buffer"
 '''
 

@@ -5845,3 +5845,8 @@ ward:java/use-index-of-char | commons-lang/src/test/java/org/apache/commons/lang
 ward:java/use-index-of-char | commons-lang/src/test/java/org/apache/commons/lang3/text/StrBuilderTest.java:857 | tp | indexOf/lastIndexOf with a one-character string
 ward:java/use-try-with-resources | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:958 | tp | local FileInputStream closed in a finally block
 ward:java/wait-not-in-loop | commons-lang/src/test/java/org/apache/commons/lang3/ThreadUtilsTest.java:68 | tp | wait() with no loop, so a spurious wakeup ends the test thread
+ward:java/java-util-date | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1263 | tp | changes a Date only to hand it back to the Calendar, which takes the milliseconds itself
+ward:java/java-util-date | spring-petclinic-microservices/spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/model/Visit.java:42 | tp | entity field is a java.util.Date initialised with new Date()
+ward:java/string-case-locale-usage | commons-lang/src/main/java/org/apache/commons/lang3/text/WordUtils.java:183 | tp | capitalizeFully lowercases with the default locale and offers no choice
+ward:java/string-case-locale-usage | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/PetController.java:204 | tp | case mapping for comparison or lookup follows the default locale
+ward:java/thread-priority-check | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/BasicThreadFactory.java:381 | tp | factory applies a configured thread priority

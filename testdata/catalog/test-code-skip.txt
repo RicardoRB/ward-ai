@@ -1,0 +1,13 @@
+# Rules that leave test code out with `test-code = "skip"` (ADR 0001, #1375). `id | reason`; never a rule of the category `security`.
+# The reason says why the defect does not matter in a test. Low precision alone is not a reason.
+ward:java/byte-buffer-backing-array | a test makes its own buffer, so it knows that the backing array holds exactly the bytes it checks
+ward:java/close-resource | a test process is short and its resources often hold only memory, so a leak in it reaches no user
+ward:java/dmi-collections-should-not-contain-themselves | a test adds a collection to itself on purpose, to check how the code handles a cycle
+ward:java/java-util-date | a test uses the old date type to check the code that still accepts it
+ward:java/string-case-locale-usage | a test folds the case of its own fixed text, and often checks the default locale on purpose
+ward:java/thread-priority-check | a test sets a priority to check that the code keeps it, and does not schedule work with it
+ward:rust/inline-modules | a test module belongs inside the file it tests
+ward:rust/missing-docs-in-private-items | the name of a test says what it checks
+ward:rust/must-use-candidate | no caller outside the tests can drop the value of a test helper
+ward:rust/panic-in-result-fn | an assertion in a test that returns a Result is how the test fails
+ward:rust/unwrap-in-result | an unwrap in a test that returns a Result is how the test fails

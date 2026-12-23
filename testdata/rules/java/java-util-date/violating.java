@@ -158,3 +158,23 @@ final class Copied {
 
   void any(Object value) {}
 }
+
+final class Made {
+  void issue(java.util.Calendar calendar) {
+    calendar.setTime(open());
+    calendar.setTime(shared());
+    long at = shared().getTime();
+  }
+
+  java.util.Date open() {
+    return new java.util.Date();
+  }
+
+  private java.util.Date shared() {
+    return new java.util.Date();
+  }
+
+  private java.util.Date unused() {
+    return new java.util.Date();
+  }
+}

@@ -8,13 +8,14 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = []
+presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.lang.String"]
 names = ["toLowerCase", "toUpperCase"]
 text = "\\(\\)$"
 exempt = "locale-overload"
+test-code = "skip"
 message = "toLowerCase and toUpperCase without a Locale depend on the default locale; pass Locale.ROOT or the locale you mean"
 '''
 

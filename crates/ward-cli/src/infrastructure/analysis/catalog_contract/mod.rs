@@ -7,13 +7,14 @@
 //! One file for each concern, so a change to one concern touches one file: `planned` (planned
 //! rows and their roadmap issues), `implemented` (rule, fixtures and reference of implemented rows),
 //! `opt_in` (rules in no preset on purpose), `reader` (the catalog format), `security` (CWE ids and
-//! sources) and `upstream` (pinned tool lists and out-of-scope rules).
+//! sources), `test_code` (rules that leave test code out) and `upstream` (pinned tool lists and out-of-scope rules).
 
 mod implemented;
 mod opt_in;
 mod planned;
 mod reader;
 mod security;
+mod test_code;
 mod upstream;
 
 use crate::infrastructure::analysis::rule_reference::Status;
