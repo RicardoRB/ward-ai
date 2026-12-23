@@ -3,11 +3,11 @@
 //! walking the old collection after the variable is given another one.
 //!
 //! The collection is changed when the body calls a method of `Collection` or `List` that does so on
-//! it, hands it to a method or constructor, or assigns its variable. An array never changes its
-//! length, so only the assignment counts for one. An element can also take itself out of its
-//! container: `element.remove()` or `element.detach()`, or a `remove` or `removeChild` that is
-//! given the element, where the method is not one of the JDK. That says nothing about a list the
-//! method made itself with `new`.
+//! it, hands it to a method or constructor that is not one of the JDK that only reads it, or assigns
+//! its variable. An array never changes its length, so only the assignment counts for one. An element
+//! can also take itself out of its container: `element.remove()` or `element.detach()`, or a `remove`
+//! or `removeChild` that is given the element, where the method is not one of the JDK. That says
+//! nothing about a list the method made itself with `new`.
 use super::jnodes::{field_names, kid};
 use super::support::all_descendants;
 use std::collections::BTreeSet;
@@ -62,7 +62,7 @@ impl Loop<'_> {
         let is_collection = |node: &SyntaxNode| names.contains(&text(node));
         let assigned = nodes.iter().any(|n| matches!(n.children.as_slice(), [target, op, _] if op.kind == "'='" && text(target) == self.collection));
         let handed_on = !self.array
-            && nodes.iter().filter(|n| n.kind == "arguments").flat_map(|n| expressions(n)).any(is_collection);
+            && nodes.iter().filter(|n| hands_on(n, &is_collection)).any(|n| !types.is_some_and(|facts| only_read_by_jdk(n, facts)));
         let mutated = !self.array
             && nodes.iter().filter_map(|n| call(n)).any(|c| c.receiver.is_some_and(is_collection) && MUTATORS.contains(&c.name.as_str()));
         assigned || handed_on || mutated || types.is_some_and(|facts| self.element_leaves(&nodes, facts))
@@ -112,6 +112,25 @@ impl Loop<'_> {
                 && kid(d, "variableInitializer").and_then(|i| kid(i, EXPRESSION)).is_some_and(|value| value.children.first().is_some_and(|c| c.kind == "'new'"))
         })
     }
+}
+
+/// Whether the call or creation has an argument that `wanted` accepts.
+fn hands_on(node: &SyntaxNode, wanted: &impl Fn(&SyntaxNode) -> bool) -> bool {
+    let holder = match (kid(node, "methodCall"), kid(node, "creator")) {
+        _ if node.kind != EXPRESSION => return false,
+        (Some(method), _) => Some(method),
+        (None, creator) => creator.and_then(|c| kid(c, "classCreatorRest")),
+    };
+    holder.and_then(|h| kid(h, "arguments")).is_some_and(|a| expressions(a).into_iter().any(wanted))
+}
+
+/// Whether the call reaches a method or constructor of the JDK that only reads the collections it
+/// is given: all but the static methods of `Collections`, such as `sort`.
+fn only_read_by_jdk(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types
+        .call_target(&call.span)
+        .and_then(|target| target.declaring_type.as_ref())
+        .is_some_and(|owner| owner.name.starts_with("java.") && owner.name != "java.util.Collections")
 }
 
 fn declared_outside_jdk(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {

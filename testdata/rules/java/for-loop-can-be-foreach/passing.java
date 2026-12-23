@@ -54,6 +54,14 @@ final class Changing {
     }
   }
 
+  void sorted(List<Item> list) {
+    for (int i = 0; i < list.size(); i++) {
+      if (list.get(i).dirty()) {
+        java.util.Collections.shuffle(list);
+      }
+    }
+  }
+
   void aliased(List<Item> list) {
     for (int i = 0; i < list.size(); i++) {
       List<Item> same = list;
