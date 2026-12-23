@@ -26,6 +26,8 @@ pub mod call_match;
 pub mod catch_throws;
 pub mod canonical_duration;
 pub mod cast_checks;
+mod cast_classes;
+mod cast_conditions;
 mod cast_proofs;
 mod held_types;
 mod known_conditions;

@@ -1,23 +1,19 @@
 //! What proves the type of a cast operand: a test of the operand, of its class or of the class that
 //! a caller names for it, and the type of the value that was written to it.
 use super::call_match::call_arguments;
-use super::held_types::{PRIMITIVES, boxes_to, constants, holds, is_a, last_written, same, writes};
+use super::cast_classes::{class_literal, class_receiver};
+use super::held_types::{constants, last_written, writes};
 use super::jnodes::{kid, kids};
 use super::known_conditions::{Known, bare, known_at, parts};
 use super::returned_types::proven_result;
 use super::support::all_descendants;
-use super::type_compat::{EXPRESSION, invoked_name, only_argument, only_component, receiver_of};
-use std::collections::BTreeSet;
+use super::type_compat::{EXPRESSION, invoked_name, receiver_of};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;
 
-const CLASS: &str = "java.lang.Class";
-const COLLECTION: &str = "java.util.Collection";
-const MAP: &str = "java.util.Map";
-const OBJECT: &str = "java.lang.Object";
 /// How many locals and calls lead from a class value back to the operand.
-const STEPS: usize = 8;
+pub(super) const STEPS: usize = 8;
 
 /// Whether the code around `cast` proves that its operand is of the cast type, or tests it.
 pub(super) fn proven(cast: &SyntaxNode, ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
@@ -43,27 +39,14 @@ pub(super) fn proven(cast: &SyntaxNode, ancestors: &[&SyntaxNode], types: &UnitT
         || last_written(&evidence.path, &evidence.names[0], to, types)
 }
 
-/// How a class value relates to the operand of the cast.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Origin {
-    /// `operand.getClass()`.
-    Class,
-    /// The component type of an array operand.
-    Component,
-    /// A `Class` parameter: the caller names the class or the component type.
-    Given,
-    /// A class that a call computes from one of the others, such as the primitive of a box.
-    Derived,
-}
-
 /// What is known where a cast is evaluated.
-struct Evidence<'a> {
+pub(super) struct Evidence<'a> {
     cast: &'a SyntaxNode,
     /// The nodes from the method to the cast.
     path: Vec<&'a SyntaxNode>,
-    to: &'a TypeRef,
-    types: &'a UnitTypeFacts,
-    constants: Vec<(String, &'a SyntaxNode)>,
+    pub(super) to: &'a TypeRef,
+    pub(super) types: &'a UnitTypeFacts,
+    pub(super) constants: Vec<(String, &'a SyntaxNode)>,
     /// The operand, then the locals that hold the same value.
     names: Vec<String>,
 }
@@ -79,16 +62,16 @@ impl<'a> Evidence<'a> {
         Self { cast, path, to, types, constants, names }
     }
 
-    fn method(&self) -> &'a SyntaxNode {
+    pub(super) fn method(&self) -> &'a SyntaxNode {
         self.path[0]
     }
 
-    fn is_operand(&self, expression: &SyntaxNode) -> bool {
+    pub(super) fn is_operand(&self, expression: &SyntaxNode) -> bool {
         self.names.contains(&text(bare(expression)))
     }
 
     /// Whether the method tests one of `names` with `instanceof`, or its class.
-    fn tested(&self, names: &[String]) -> bool {
+    pub(super) fn tested(&self, names: &[String]) -> bool {
         all_descendants(self.method()).into_iter().any(|node| {
             matches!(parts(node).as_slice(), [value, test, ..] if test.kind == "'instanceof'" && names.contains(&text(value)))
                 || compares_class(node, names)
@@ -143,165 +126,6 @@ impl<'a> Evidence<'a> {
                     .any(|caught| text(caught).split('|').any(|ty| ty.rsplit('.').next() == Some("ClassCastException")))
         })
     }
-
-    /// `kind == Sub.class`.
-    fn is_class(&self, kind: &SyntaxNode, literal: &SyntaxNode) -> bool {
-        let Some(origin) = self.origin(kind, STEPS) else {
-            return false;
-        };
-        named_class(literal, self.types).is_some_and(|class| self.fits(&class, origin))
-            || origin != Origin::Component && self.to.array_depth == 0 && self.names_subtype(literal)
-    }
-
-    /// Whether a value whose class, or component type, is `class` has the cast type.
-    fn fits(&self, class: &TypeRef, origin: Origin) -> bool {
-        let deeper = |by: usize| TypeRef { array_depth: class.array_depth + by, ..class.clone() };
-        let (whole, element) = match origin {
-            Origin::Class => (true, false),
-            Origin::Component => (false, true),
-            Origin::Given | Origin::Derived => (true, true),
-        };
-        let boxed = |ty: &TypeRef| ty.array_depth == self.to.array_depth && boxes_to(ty, self.to);
-        let value = deeper(0);
-        let array = deeper(1);
-        whole && (same(&value, self.to) || value.array_depth == 0 && boxed(&value))
-            || element && (same(&array, self.to) || origin == Origin::Derived && boxed(&array))
-    }
-
-    /// Where a `Class` value comes from, none when it is not known to describe the operand.
-    fn origin(&self, kind: &SyntaxNode, steps: usize) -> Option<Origin> {
-        let kind = bare(kind);
-        let steps = steps.checked_sub(1)?;
-        if kind.children.iter().any(|part| part.kind == "methodCall") {
-            return self.computed(kind, steps);
-        }
-        let name = text(kind);
-        if let Some((_, value)) = self.constants.iter().find(|(constant, _)| *constant == name) {
-            return self.origin(value, steps);
-        }
-        (self.is_class_value(kind) && is_parameter(self.method(), &name) && !writes(self.method(), &name))
-            .then_some(Origin::Given)
-    }
-
-    fn computed(&self, call: &SyntaxNode, steps: usize) -> Option<Origin> {
-        let arguments = call_arguments(call);
-        if let (Some(receiver), true) = (receiver_of(call), arguments.is_empty()) {
-            return match invoked_name(call).as_str() {
-                "getClass" => self.is_operand(receiver).then_some(Origin::Class),
-                "getComponentType" | "componentType" => self.origin(receiver, steps).map(|_| Origin::Component),
-                _ => None,
-            };
-        }
-        (self.is_class_value(call) && arguments.iter().any(|argument| self.origin(argument, steps).is_some()))
-            .then_some(Origin::Derived)
-    }
-
-    fn is_class_value(&self, expression: &SyntaxNode) -> bool {
-        self.types.type_of(&expression.span).is_some_and(|ty| ty.name == CLASS && ty.array_depth == 0)
-    }
-
-    /// `operand.getClass() == other.getClass()` where `other` is a value of the cast type, or is tested.
-    fn shares_class(&self, one: &SyntaxNode, other: &SyntaxNode) -> bool {
-        let (Some(mine), Some(theirs)) = (class_receiver(one), class_receiver(other)) else {
-            return false;
-        };
-        self.is_operand(mine) && (holds(theirs, self.to, self.types) || self.tested(&[text(theirs)]))
-    }
-
-    /// `collection.contains(operand)` where the elements are values of the cast type, and the same
-    /// for the keys and the values of a map.
-    fn is_element(&self, call: &SyntaxNode) -> bool {
-        let (at, holder) = match invoked_name(call).as_str() {
-            "contains" => (0, COLLECTION),
-            "containsKey" => (0, MAP),
-            "containsValue" => (1, MAP),
-            _ => return false,
-        };
-        let (Some(receiver), Some(argument)) = (receiver_of(call), only_argument(call)) else {
-            return false;
-        };
-        let Some(members) = self.types.members_of(&receiver.span) else {
-            return false;
-        };
-        let holds_elements = self.types.type_of(&receiver.span).is_some_and(|ty| ty.name == holder)
-            || members.ancestors.iter().any(|above| above.name == holder);
-        self.is_operand(argument)
-            && holds_elements
-            && members.components.get(at).is_some_and(|element| {
-                element.ty.as_ref().is_some_and(|ty| is_a(ty, element.members.as_ref(), self.to))
-            })
-    }
-
-    /// `Sub.class.isInstance(operand)`, `Sub.class.isAssignableFrom(operand.getClass())` and
-    /// `kind.isAnnotation()`, `isEnum()` or `isRecord()`.
-    fn is_instance(&self, call: &SyntaxNode) -> bool {
-        let Some(receiver) = receiver_of(call) else {
-            return false;
-        };
-        let argument = only_argument(call);
-        let family = match invoked_name(call).as_str() {
-            "isInstance" => return argument.is_some_and(|a| self.is_operand(a)) && self.names_subtype(receiver),
-            "isAssignableFrom" => {
-                let origin = argument.and_then(|a| self.origin(a, STEPS));
-                return matches!(origin, Some(Origin::Class | Origin::Given)) && self.names_subtype(receiver);
-            }
-            "isAnnotation" => "java.lang.annotation.Annotation",
-            "isEnum" => "java.lang.Enum",
-            "isRecord" => "java.lang.Record",
-            _ => return false,
-        };
-        let origin = self.origin(receiver, STEPS);
-        let class = TypeRef::of(family).ok();
-        origin.zip(class).is_some_and(|(origin, class)| origin != Origin::Derived && self.fits(&class, origin))
-    }
-
-    /// `assertInstanceOf(Sub.class, operand)` and `assertThat(operand).isInstanceOf(Sub.class)`.
-    fn is_asserted(&self, call: &SyntaxNode) -> bool {
-        let arguments = call_arguments(call);
-        match (invoked_name(call).as_str(), arguments.as_slice()) {
-            ("assertInstanceOf", [class, value, ..]) => self.is_operand(value) && self.names_subtype(class),
-            ("isInstanceOf" | "isExactlyInstanceOf", [class]) => {
-                receiver_of(call).is_some_and(|subject| self.is_subject(subject)) && self.names_subtype(class)
-            }
-            // The rest of a chain of assertions: `assertThat(o).isInstanceOf(Sub.class).isNotNull()`.
-            _ => receiver_of(call).is_some_and(|before| self.is_asserted(before)),
-        }
-    }
-
-    /// `assertThat(operand)`, also after assertions that keep their subject.
-    fn is_subject(&self, call: &SyntaxNode) -> bool {
-        match invoked_name(call).as_str() {
-            "assertThat" => only_argument(call).is_some_and(|value| self.is_operand(value)),
-            "isNotNull" | "as" | "describedAs" => receiver_of(call).is_some_and(|before| self.is_subject(before)),
-            _ => false,
-        }
-    }
-
-    /// Whether `class` names the cast type or a subtype; a literal of a class that is not resolved counts.
-    fn names_subtype(&self, class: &SyntaxNode) -> bool {
-        if let Some(element) = only_component(class, self.types) {
-            return element.ty.as_ref().is_some_and(|ty| is_a(ty, element.members.as_ref(), self.to));
-        }
-        class_literal(class).is_some() && named_class(class, self.types).is_none_or(|ty| same(&ty, self.to))
-    }
-
-    /// Whether the component type was compared with every primitive class and is none of them, so
-    /// the array is an `Object[]`.
-    fn no_primitive_left(&self, known: &[Known<'a>]) -> bool {
-        let excluded: BTreeSet<String> = known
-            .iter()
-            .filter_map(|(condition, truth)| equality(condition, !truth))
-            .filter(|(_, _, equal)| *equal)
-            .flat_map(|(left, right, _)| [(left, right), (right, left)])
-            .filter(|(kind, _)| matches!(self.origin(kind, STEPS), Some(Origin::Component | Origin::Given)))
-            .filter_map(|(_, literal)| named_class(literal, self.types))
-            .filter(|class| class.primitive && class.array_depth == 0)
-            .map(|class| class.name)
-            .collect();
-        self.to.name == OBJECT
-            && self.to.array_depth == 1
-            && PRIMITIVES.iter().all(|(primitive, _)| excluded.contains(*primitive))
-    }
 }
 
 /// Whether `value` is `operand`, or `operand != null ? operand : other`.
@@ -330,7 +154,7 @@ fn compares_class(node: &SyntaxNode, names: &[String]) -> bool {
 
 /// The sides of `a == b`, `a != b`, `a.equals(b)` or `Objects.equals(a, b)`, and whether they are
 /// equal when the condition is `truth`.
-fn equality(condition: &SyntaxNode, truth: bool) -> Option<(&SyntaxNode, &SyntaxNode, bool)> {
+pub(super) fn equality(condition: &SyntaxNode, truth: bool) -> Option<(&SyntaxNode, &SyntaxNode, bool)> {
     match parts(condition).as_slice() {
         [left, operator, right] if matches!(operator.kind.as_str(), "'=='" | "'!='") => {
             Some((*left, *right, truth == (operator.kind == "'=='")))
@@ -342,37 +166,4 @@ fn equality(condition: &SyntaxNode, truth: bool) -> Option<(&SyntaxNode, &Syntax
         },
         _ => None,
     }
-}
-
-/// `x` of `x.getClass()`.
-fn class_receiver(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    let call = bare(expression);
-    receiver_of(call).filter(|_| invoked_name(call) == "getClass" && call_arguments(call).is_empty())
-}
-
-/// The type written in a class literal.
-fn class_literal(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    let primary = kid(bare(expression), "primary")?;
-    kid(primary, "'class'")?;
-    kid(primary, "typeTypeOrVoid")
-}
-
-/// The type that `long.class`, `Sub.class` or `Long.TYPE` names; none for any other expression and
-/// for a type that is not resolved.
-pub(super) fn named_class(expression: &SyntaxNode, types: &UnitTypeFacts) -> Option<TypeRef> {
-    if let Some(written) = class_literal(expression) {
-        return kid(written, "typeType").and_then(|ty| types.type_of(&ty.span)).cloned();
-    }
-    let field = bare(expression);
-    let class = types.type_of(&field.span).filter(|ty| ty.name == CLASS)?;
-    let named = kids(field, "identifier").last().is_some_and(|name| text(name) == "TYPE");
-    let boxed = class.arguments.first().filter(|_| named)?;
-    let (primitive, _) = PRIMITIVES.iter().find(|(_, whole)| *whole == boxed.name)?;
-    TypeRef::of(*primitive).ok().map(|ty| TypeRef { primitive: true, ..ty })
-}
-
-fn is_parameter(method: &SyntaxNode, name: &str) -> bool {
-    kid(method, "formalParameters").is_some_and(|list| {
-        all_descendants(list).into_iter().any(|node| node.kind == "variableDeclaratorId" && text(node) == name)
-    })
 }

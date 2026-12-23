@@ -1,6 +1,6 @@
 //! Calls whose result has a known type although the method declares a wider one.
 use super::call_match::call_arguments;
-use super::cast_proofs::named_class;
+use super::cast_classes::named_class;
 use super::held_types::{holds, same};
 use super::jnodes::{kid, name, parameter_types};
 use super::known_conditions::{bare, parts};

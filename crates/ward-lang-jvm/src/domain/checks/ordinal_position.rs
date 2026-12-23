@@ -69,8 +69,8 @@ fn is_position(parent: &SyntaxNode, value: &SyntaxNode) -> bool {
     let parts = &parent.children;
     let token = |i: usize| parts.get(i).map(text).unwrap_or_default();
     let index = token(1) == "[" && at(parts.get(2));
-    let angle = |i: usize| matches!(token(i).as_str(), "<" | ">");
-    let shift = parts.len() > 3 && angle(1) && angle(2) && at(parts.last());
+    let angle = |node: &SyntaxNode| matches!(text(node).as_str(), "<" | ">");
+    let shift = matches!(parts.as_slice(), [_, first, second, .., last] if angle(first) && angle(second) && at(Some(last)));
     let assigned = SHIFT_ASSIGNMENTS.contains(&token(1).as_str()) && at(parts.get(2));
     parent.kind == EXPRESSION && (index || shift || assigned)
 }

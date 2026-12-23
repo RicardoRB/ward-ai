@@ -69,15 +69,10 @@ fn guarded(parent: &SyntaxNode, child: &SyntaxNode, leaf: Establishes<'_>) -> bo
                 early_exit(statement).is_some_and(|condition| known(condition, false))
             });
     }
-    let parts = &parent.children;
-    let token = |i: usize| parts.get(i).map(text).unwrap_or_default();
-    if parent.kind == STATEMENT && token(0) == "if" {
-        return parts.get(2).is_some_and(|condition| {
-            (parts.get(4).is_some_and(is) && known(condition, true))
-                || (parts.get(6).is_some_and(is) && known(condition, false))
-        });
-    }
-    match parts.as_slice() {
+    match parent.children.as_slice() {
+        [first, _, condition, _, yes, otherwise @ ..] if parent.kind == STATEMENT && text(first) == "if" => {
+            (is(yes) && known(condition, true)) || (otherwise.last().is_some_and(is) && known(condition, false))
+        }
         [left, operator, right] if is(right) => match text(operator).as_str() {
             "&&" => known(left, true),
             "||" => known(left, false),
@@ -92,10 +87,10 @@ fn guarded(parent: &SyntaxNode, child: &SyntaxNode, leaf: Establishes<'_>) -> bo
 
 /// The condition of an `if` whose first branch always leaves.
 fn early_exit(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let parts = &statement.children;
-    (parts.first().is_some_and(|first| text(first) == "if") && parts.get(4).is_some_and(leaves))
-        .then(|| parts.get(2))
-        .flatten()
+    match statement.children.as_slice() {
+        [first, _, condition, _, then, ..] if text(first) == "if" && leaves(then) => Some(condition),
+        _ => None,
+    }
 }
 
 /// Whether a statement ends by leaving: `return`, `throw`, `continue` or `break`.

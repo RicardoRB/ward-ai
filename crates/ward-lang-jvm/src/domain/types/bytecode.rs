@@ -27,6 +27,18 @@ const IDENTITY_TAIL: [u8; 9] = [IF_ACMPNE, 0x00, 0x07, 0x04, 0xa7, 0x00, 0x04, I
 /// The bytes of a switch table entry and of its default.
 const WORD: usize = 4;
 
+/// The header of a `tableswitch`: its default, its low and its high value.
+const TABLE_HEADER: usize = 3 * WORD;
+/// The lengths of instructions, the opcode included, by the operands they have.
+const BYTE_OPERAND: usize = 2;
+const INDEX_OPERAND: usize = 3;
+const INDEX_AND_BYTE: usize = 4;
+const LONG_OPERAND: usize = 5;
+const WIDE_LOCAL: usize = 4;
+const WIDE_INCREMENT: usize = 6;
+/// The instructions of `getClass() == o.getClass()`: two loads, two calls and a branch.
+const CLASS_COMPARISON: usize = 5;
+
 /// A method an instruction refers to.
 pub(super) struct MethodRef {
     pub owner: String,
@@ -81,15 +93,15 @@ fn length(code: &[u8], at: usize) -> Option<usize> {
 }
 
 fn wide_length(widened: u8) -> usize {
-    if widened == IINC { 6 } else { 4 }
+    if widened == IINC { WIDE_INCREMENT } else { WIDE_LOCAL }
 }
 
 fn fixed_length(opcode: u8) -> Option<usize> {
     Some(match opcode {
-        0x10 | 0x12 | 0x15..=0x19 | 0x36..=0x3a | 0xa9 | 0xbc => 2,
-        0x11 | 0x13 | 0x14 | IINC | 0x99..=0xa8 | 0xb2..=0xb8 | 0xbb | 0xbd | 0xc0 | 0xc1 | 0xc6 | 0xc7 => 3,
-        0xc5 => 4,
-        0xb9 | 0xba | 0xc8 | 0xc9 => 5,
+        0x10 | 0x12 | 0x15..=0x19 | 0x36..=0x3a | 0xa9 | 0xbc => BYTE_OPERAND,
+        0x11 | 0x13 | 0x14 | IINC | 0x99..=0xa8 | 0xb2..=0xb8 | 0xbb | 0xbd | 0xc0 | 0xc1 | 0xc6 | 0xc7 => INDEX_OPERAND,
+        0xc5 => INDEX_AND_BYTE,
+        0xb9 | 0xba | 0xc8 | 0xc9 => LONG_OPERAND,
         0x00..=0xc3 => 1,
         _ => return None,
     })
@@ -110,7 +122,7 @@ fn table_length(code: &[u8], at: usize) -> Option<usize> {
     let low = word(code, start + WORD)?;
     let high = word(code, start + 2 * WORD)?;
     let entries = usize::try_from(high.checked_sub(low)?.checked_add(1)?).ok()?;
-    (start - at + 3 * WORD).checked_add(entries.checked_mul(WORD)?)
+    (start - at + TABLE_HEADER).checked_add(entries.checked_mul(WORD)?)
 }
 
 fn lookup_length(code: &[u8], at: usize) -> Option<usize> {
@@ -153,7 +165,7 @@ fn asks_super_only(all: &[Instruction<'_>], resolve: &Resolve<'_>) -> bool {
 
 fn compares_class(all: &[Instruction<'_>], resolve: &Resolve<'_>) -> bool {
     let gets_class = |i: &Instruction<'_>| invoked(i, &[INVOKEVIRTUAL], resolve).is_some_and(|m| m.name == "getClass" && m.descriptor == CLASS_DESCRIPTOR);
-    all.windows(5).any(|w| {
+    all.windows(CLASS_COMPARISON).any(|w| {
         loads_this_and_argument(&w[0], &w[2]) && gets_class(&w[1]) && gets_class(&w[3]) && matches!(w[4].opcode, IF_ACMPEQ | IF_ACMPNE)
     })
 }

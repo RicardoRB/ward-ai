@@ -158,15 +158,14 @@ pub(super) fn shortcut_before_content(visit: &Visit, types: &UnitTypeFacts) -> b
     let Some((left, right, equal)) = operands(visit) else {
         return false;
     };
-    let found = chain(visit, if equal { "||" } else { "&&" });
-    let mut rest = found.rest.clone();
+    let mut found = chain(visit, if equal { "||" } else { "&&" });
     if let [above @ .., statement] = found.above
         && equal
         && leaving_if(statement, found.top)
     {
-        rest.extend(following(statement, above));
+        found.rest.extend(following(statement, above));
     }
-    !rest.is_empty() && content_compared(visit, [left, right], &rest, types)
+    !found.rest.is_empty() && content_compared(visit, [left, right], &found.rest, types)
 }
 
 /// The nodes of `rest` and everything under them, in the order of the source.
