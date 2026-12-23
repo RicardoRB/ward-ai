@@ -69,8 +69,8 @@ checked per ecosystem and lists the others with the reason:
   crate from a Git source is in this group; a crate from a registry other than crates.io is asked about
   crates.io, so list it in `internal`.
 - **No publication date**: the registry knows the package but gives no date for the resolved version
-  (for example a SwiftPM version without a tag on GitHub, or a Maven version whose POM is not on Maven
-  Central).
+  (for example a SwiftPM version without a tag on GitHub, a Maven version whose POM is not on Maven
+  Central, or an unlisted NuGet version, which nuget.org dates in 1900).
 - **A source the registry cannot answer for**: a SwiftPM package on a host other than `github.com`, whose tag
   dates Ward does not read.
 - **A transitive package the registry does not know**, which is usually a private or internal one.

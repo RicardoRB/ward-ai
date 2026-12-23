@@ -114,7 +114,7 @@ fn encode_segments(name: &str) -> String {
 }
 
 /// Percent-encodes every byte but the unreserved characters, as the Package URL specification says.
-fn encode(text: &str) -> String {
+pub fn encode(text: &str) -> String {
     text.bytes()
         .map(|byte| match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),

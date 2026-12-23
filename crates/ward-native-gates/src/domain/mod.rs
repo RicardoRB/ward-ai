@@ -10,6 +10,7 @@ pub mod path_glob;
 pub mod patterns;
 pub mod process;
 pub mod project;
+pub mod trust;
 pub mod vulnerability;
 
 #[cfg(test)]

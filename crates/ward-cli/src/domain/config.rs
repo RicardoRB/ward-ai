@@ -178,11 +178,30 @@ impl Default for VulnerabilityOptions {
     }
 }
 
+/// `minimum-age-days` and `internal` of a `dependency-trust` check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrustSettings {
+    /// How many days old a resolved version must be; 0 turns the age rule off.
+    pub minimum_age_days: u32,
+    /// Package names no public registry holds: an exact name, or a prefix that ends in `*`.
+    pub internal: Vec<String>,
+}
+
+/// How many days old a resolved version must be when a `dependency-trust` check does not say.
+const DEFAULT_TRUST_MINIMUM_AGE_DAYS: u32 = 2;
+
+impl Default for TrustSettings {
+    fn default() -> TrustSettings {
+        TrustSettings { minimum_age_days: DEFAULT_TRUST_MINIMUM_AGE_DAYS, internal: Vec::new() }
+    }
+}
+
 /// The keys of the checks that read the dependency inventory.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DependencySettings {
     pub license: LicenseOptions,
     pub vulnerabilities: VulnerabilityOptions,
+    pub trust: TrustSettings,
 }
 
 /// The options of a `secrets` check besides `exclude-paths`.

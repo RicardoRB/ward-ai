@@ -34,6 +34,8 @@ pub struct Suppressed {
 pub enum Status {
     Passed,
     Failed,
+    /// The gate could not verify anything; its summary says why.
+    Skipped,
     ExecutionError,
 }
 

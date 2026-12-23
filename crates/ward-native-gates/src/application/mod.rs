@@ -4,6 +4,7 @@ pub mod api_compat;
 pub mod build_policy;
 pub mod build_policy_config;
 pub mod license;
+pub mod trust;
 pub mod vulnerability;
 pub mod secrets;
 pub mod secrets_history;
