@@ -39,6 +39,9 @@ impl<'t> Typer<'t> {
 
     /// The member, unless its discriminant `property` cannot have the outcome.
     fn truthy_property(&self, member: TsType, property: &str, outcome: bool) -> Option<Vec<TsType>> {
+        if member.name() == Some("any") {
+            return Some(vec![member]);
+        }
         if literal(&member).is_some_and(|value| nullish(&value)) {
             return Some(only_if(!outcome, member));
         }
@@ -96,6 +99,9 @@ impl<'t> Typer<'t> {
     }
 
     fn equal_property(&self, member: TsType, property: &str, other: &str, comparison: Comparison) -> Option<Vec<TsType>> {
+        if member.name() == Some("any") {
+            return Some(vec![member]);
+        }
         if literal(&member).is_some_and(|value| nullish(&value)) {
             // `member?.property` is then `undefined`
             let stays = comparison.matches("undefined", other) == comparison.equal;

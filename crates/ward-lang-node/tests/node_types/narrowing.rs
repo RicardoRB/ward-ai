@@ -224,6 +224,8 @@ fn any_keeps_what_a_test_says_nothing_of_and_takes_the_type_a_test_names() {
         ("if (v) { send(v); }", "any"),
         ("if (!v) { send(v); }", "any"),
         ("if (v === 1) { send(v); }", "any"),
+        ("if (v.name) { send(v); }", "any"),
+        ("if (v.name === 'a') { send(v); }", "any"),
         ("if (isCat(v)) { send(v); }", "Cat"),
         ("if (isCat(v) && isCat(v.name)) { send(v); }", "Cat"),
         ("if (check(v)) { send(v); }", "-"),
