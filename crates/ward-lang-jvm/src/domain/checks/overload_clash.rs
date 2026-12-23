@@ -1,11 +1,16 @@
 //! Overloads that take functional interfaces of the same arity in the same place, so a lambda passed
 //! to them is ambiguous. The facts must show both interfaces, otherwise nothing is reported.
+//! Some JDK interfaces with one abstract method say what an object can do with itself, not what a
+//! caller hands over, and are never written as a lambda (the JDK does not mark them
+//! `@FunctionalInterface`).
 use super::jnodes::{kid, methods_of, name, type_text};
 use super::support::TypedFind;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
+
+const OBJECT_CAPABILITIES: [&str; 4] = ["java.lang.Iterable", "java.lang.AutoCloseable", "java.io.Closeable", "java.lang.Comparable"];
 
 /// What the check reads.
 #[must_use]
@@ -30,7 +35,8 @@ fn parameter_types(method: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The number of parameters of the one abstract method of an interface, none when it has not
 /// exactly one.
 fn arity(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<usize> {
-    let interface = types.shape_of(&node.span).is_some_and(|s| s.kind == TypeKind::Interface);
+    let capability = types.type_of(&node.span).is_some_and(|ty| OBJECT_CAPABILITIES.contains(&ty.name.as_str()));
+    let interface = !capability && types.shape_of(&node.span).is_some_and(|s| s.kind == TypeKind::Interface);
     let members: &TypeMembers = types.members_of(&node.span).filter(|_| interface)?;
     let mut methods: Vec<_> = members
         .methods
