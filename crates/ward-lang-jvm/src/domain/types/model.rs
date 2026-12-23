@@ -1,6 +1,8 @@
 //! The classes the typer knows: from a class file, or from a source declaration.
+use super::holds::Summary;
 use super::jtype::JType;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
 pub(super) const PUBLIC: u16 = 0x0001;
@@ -64,6 +66,9 @@ pub(super) struct JvmMethod {
     pub annotation_values: AnnotationValues,
     /// The name of each parameter, in order of `params`; empty when the declaration does not give them.
     pub param_names: Vec<String>,
+    /// What the body says its result, or the object a constructor builds, holds; only for a
+    /// method of a Java source.
+    pub holds: Option<Arc<Summary>>,
 }
 
 impl JvmMethod {

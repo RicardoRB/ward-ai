@@ -47,6 +47,16 @@ fn the_java_project_digest_changes_with_a_declaration_and_not_with_a_body() {
     assert_ne!(java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n  int size;\n}\n"), base, "a field");
 }
 
+/// #1373: what a method gives, which `close-resource` reads from other files, is a declaration
+/// of the digest; the rest of a body is not.
+#[test]
+fn the_java_project_digest_holds_what_a_method_gives() {
+    let cart = |body: &str| java_digest(&format!("package shop;\nclass Cart {{\n  Cart items;\n  Cart items() {{ {body} }}\n}}\n"));
+    let lent = cart("return items;");
+    assert_eq!(cart("System.gc(); return this.items;"), lent, "the field is still what it gives");
+    assert_ne!(cart("return new Cart();"), lent, "a new object");
+}
+
 #[test]
 fn the_kotlin_project_digest_changes_with_a_declaration_and_not_with_a_body() {
     let base = kotlin_digest("package shop\nclass Cart {\n  fun total(): Int { return 1 }\n}\n");

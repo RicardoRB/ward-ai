@@ -1,5 +1,6 @@
 //! Reads the fields and methods a Java type declares, and the members the language adds: the
 //! default constructor, enum constants, `values`, `valueOf` and what a record declares.
+use super::holds::{self, Declared, Summary};
 use super::jtype::{JType, STRING};
 use super::literals;
 use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR};
@@ -8,6 +9,7 @@ use super::scope::{Exists, TypeScope};
 use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
 use super::written::Written;
 use ward_analysis_api::domain::ir::SyntaxNode;
+use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
 const ENUM_CONSTANT: u16 = 0x4000;
@@ -201,6 +203,7 @@ impl MemberReader<'_> {
             })
             .collect();
         let name = if constructor { CONSTRUCTOR.to_owned() } else { name_of(core) };
+        let holds = self.holds(core, body, &variables, &inner, returns.as_ref()).map(Arc::new);
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
             name,
             access: flags,
@@ -213,8 +216,19 @@ impl MemberReader<'_> {
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
             param_names,
+            holds,
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
+    }
+
+    /// The summary of a constructor, or of a method that returns an object.
+    fn holds(&self, core: &SyntaxNode, body: Option<&SyntaxNode>, params: &[Variable], scope: &TypeScope, returns: Option<&JType>) -> Option<Summary> {
+        let declared = Declared { core, body: body?, params, scope, exists: self.exists, owner: self.owner };
+        if core.kind == "constructorDeclaration" {
+            holds::constructed(&declared)
+        } else {
+            returns.filter(|ty| !matches!(ty, JType::Primitive(_))).and_then(|_| holds::returned(&declared))
+        }
     }
 
     fn enum_constants<'n>(&self, type_node: &'n SyntaxNode) -> Vec<Member<'n>> {
@@ -270,7 +284,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new() }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), holds: None }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

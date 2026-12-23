@@ -1,7 +1,7 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::name;
-use super::name_scope::{bare_name, is_local_or_parameter};
+use super::name_scope::{bare_name, declared};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -525,7 +525,7 @@ fn closes_own(visit: &Visit<'_>) -> bool {
     closes
         && text(dot) == "."
         && bare_name(receiver)
-            .is_some_and(|name| is_local_or_parameter(&visit.ancestors, visit.node, &name))
+            .is_some_and(|name| declared(&visit.ancestors, visit.node, &name).is_some())
 }
 
 /// What `close-in-finally` reads.

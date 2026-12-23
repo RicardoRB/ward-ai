@@ -14,24 +14,33 @@ pub(super) fn bare_name(expression: &SyntaxNode) -> Option<String> {
     }
 }
 
-/// Whether `name`, used at `node` below `ancestors`, is a local variable or a parameter of a
-/// method, constructor or lambda around it, and no field of a class in between shadows it.
-pub(super) fn is_local_or_parameter(
+/// What a name that is declared around its use is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Declared {
+    Local,
+    Parameter,
+}
+
+/// What `name`, used at `node` below `ancestors`, is declared as by a method, constructor or
+/// lambda around it; none when it is not, or a field of a class in between shadows it.
+pub(super) fn declared(
     ancestors: &[&SyntaxNode],
     node: &SyntaxNode,
     name: &str,
-) -> bool {
+) -> Option<Declared> {
     let mut inner = node;
     for &outer in ancestors.iter().rev() {
         if outer.kind == "classBody" && declares_field(outer, name) {
-            return false;
+            return None;
         }
         if declared_by(outer, inner).iter().any(|found| found == name) {
-            return true;
+            let parameters = ["methodDeclaration", "constructorDeclaration", "lambdaExpression"];
+            let parameter = parameters.contains(&outer.kind.as_str());
+            return Some(if parameter { Declared::Parameter } else { Declared::Local });
         }
         inner = outer;
     }
-    false
+    None
 }
 
 /// The names `outer` brings into the scope of its child `inner`.

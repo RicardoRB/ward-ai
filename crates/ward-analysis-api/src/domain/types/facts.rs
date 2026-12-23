@@ -120,6 +120,18 @@ pub struct FieldRef {
     pub accessibility: Option<Accessibility>,
 }
 
+/// What the result of a call, or the object a constructor builds, holds, as far as the bodies of
+/// the project's methods show it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultHolds {
+    /// A stream or writer over memory only, which holds nothing to release.
+    Memory,
+    /// What the argument at this place holds: the method returns it, or wraps it.
+    Parameter(usize),
+    /// A field the called object keeps, which its owner releases.
+    Owner,
+}
+
 /// The method a call resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CallTarget {
@@ -171,6 +183,8 @@ pub struct CallTarget {
     /// name and this number of parameters, so a rule can see which overloads the call could have
     /// chosen; empty when there is none or the language does not give them.
     pub overloads: Vec<Vec<TypeRef>>,
+    /// What the result holds; none when it is not known.
+    pub result_holds: Option<ResultHolds>,
 }
 
 /// The members of a type and what it inherits.

@@ -237,6 +237,39 @@ fn python_no_return_function_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const JAVA_LENDER: &str = "package shop;\n\npublic class Lender {\n    private java.io.Writer writer;\n\n    public java.io.Writer writer() {\n        return writer;\n    }\n\n    public static java.io.Reader over(String text) {\n        return new java.io.StringReader(text);\n    }\n}\n";
+const JAVA_BORROWER: &str = "package shop;\n\npublic class Borrower {\n    void use(Lender lender, String text) throws Exception {\n        java.io.Writer out = lender.writer();\n        out.write(1);\n        java.io.Reader in = Lender.over(text);\n        in.read();\n    }\n}\n";
+
+/// #1373: `close-resource` reads what the methods of another file give, so an edit that changes
+/// it changes the findings of the file that calls them, and one that keeps it leaves that file
+/// cached.
+#[test]
+fn java_what_another_files_method_gives_is_part_of_the_cache_key() {
+    let (lender, borrower) = ("src/main/java/shop/Lender.java", "src/main/java/shop/Borrower.java");
+    let warm = Project::new(&[(lender, JAVA_LENDER), (borrower, JAVA_BORROWER)]);
+    for (path, text) in &configuration("**/*.java", "java.close-resource") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "both values are lent or in memory: {base:?}");
+    let kept = JAVA_LENDER.replace("return writer;", "System.gc();\n        return writer;");
+    let fresh = JAVA_LENDER.replace("return writer;", "return new java.io.FileWriter(\"log\");");
+    let fresh = fresh.replace("writer() {", "writer() throws Exception {");
+    let opened = JAVA_LENDER.replace("new java.io.StringReader(text)", "new java.io.FileReader(text)");
+    let opened = opened.replace("over(String text) {", "over(String text) throws Exception {");
+    let edits = [("body", &kept, 0), ("fresh getter", &fresh, 1), ("base", &JAVA_LENDER.to_owned(), 0), ("opening factory", &opened, 1)];
+    for (name, text, expected) in edits {
+        warm.write(lender, text);
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), expected, "{name}: {found:?}");
+        if name == "body" {
+            assert!(analysed <= 1, "{name}: only the edited file is analysed, not {analysed}");
+        }
+    }
+}
+
 const JAVA_WEB: &str = "package shop;\n\nimport javax.servlet.http.HttpServletRequest;\n\npublic class Web {\n    public void handle(HttpServletRequest request) throws Exception {\n        Shell.run(request.getParameter(\"cmd\"));\n    }\n}\n";
 const JAVA_BASE: &str = "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n";
 

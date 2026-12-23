@@ -176,6 +176,7 @@ fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
         compatible_with: Vec::new(),
         annotation_values: Default::default(),
         param_names: Vec::new(),
+        holds: None,
     }
 }
 
