@@ -52,6 +52,13 @@ final class Reading {
   }
 
   void take(Item item, Item[] all) {}
+
+  void printed(List<Item> list) {
+    for (int i = 0; i < list.size(); i++) {
+      list.get(i).touch();
+      System.out.println(list);
+    }
+  }
 }
 
 class Item {
