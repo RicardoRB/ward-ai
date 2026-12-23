@@ -1,6 +1,7 @@
 //! Which methods of a source class only hand out what is theirs to give: every value they return
-//! is the object itself, a field of the class or an object they made, with `new` or a static factory,
-//! directly, through a local or through another method of the class that does the same. A caller of such a method reaches no stranger.
+//! is the object itself, a field of the class or an object they made, with `new` or a static
+//! factory, directly, through a local that holds nothing else or through another method of the
+//! class that does the same. A caller of such a method reaches no stranger.
 use super::model::JvmClass;
 use super::syntax::{child, name_of, text};
 use std::collections::HashSet;
@@ -67,17 +68,32 @@ fn hands_out(block: &SyntaxNode, names: &Names<'_>, methods: &HashSet<(String, u
     let mut locals = Vec::new();
     collect(block, &mut returned, &mut locals);
     let scope = Scope { names, methods, locals: locals.iter().map(|(name, _)| name.clone()).collect() };
-    let mut own: HashSet<String> = HashSet::new();
-    for (name, value) in locals {
-        if value.is_some_and(|value| is_own(value, &scope, &own)) {
-            own.insert(name);
-        }
-    }
+    let own = own_locals(&locals, &scope);
     let values: Vec<&SyntaxNode> = returned.into_iter().filter(|value| text(value) != "null").collect();
     !values.is_empty() && values.into_iter().all(|value| is_own(value, &scope, &own))
 }
 
-/// The returned expressions and the local variables with their initial values.
+/// The locals whose every value, but `null`, is own data. A value may read a local declared before.
+fn own_locals(locals: &[(String, Option<&SyntaxNode>)], scope: &Scope<'_>) -> HashSet<String> {
+    let mut own: HashSet<String> = HashSet::new();
+    for (name, _) in locals {
+        let given: Vec<&SyntaxNode> = locals
+            .iter()
+            .filter(|(other, _)| other == name)
+            .filter_map(|(_, value)| *value)
+            .filter(|value| text(value) != "null")
+            .collect();
+        if !given.is_empty() && given.into_iter().all(|value| is_own(value, scope, &own)) {
+            own.insert(name.clone());
+        } else {
+            own.remove(name);
+        }
+    }
+    own
+}
+
+/// The returned expressions and the values given to the local variables, one entry for each
+/// declaration and each assignment to a name.
 fn collect<'a>(node: &'a SyntaxNode, returned: &mut Vec<&'a SyntaxNode>, locals: &mut Vec<(String, Option<&'a SyntaxNode>)>) {
     if DEFERRED.contains(&node.kind.as_str()) {
         return;
@@ -88,6 +104,13 @@ fn collect<'a>(node: &'a SyntaxNode, returned: &mut Vec<&'a SyntaxNode>, locals:
     if node.kind == "variableDeclarator" {
         let id = child(node, "variableDeclaratorId").unwrap_or(node);
         locals.push((name_of(id), child(node, "variableInitializer").and_then(|initial| child(initial, EXPRESSION))));
+    }
+    if let [target, operator, value] = node.children.as_slice()
+        && node.kind == EXPRESSION
+        && text(operator) == "="
+        && locals.iter().any(|(name, _)| *name == text(target))
+    {
+        locals.push((text(target), Some(value)));
     }
     node.children.iter().for_each(|next| collect(next, returned, locals));
 }

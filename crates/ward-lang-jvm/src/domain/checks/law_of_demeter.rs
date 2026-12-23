@@ -2,13 +2,17 @@
 //! trust radius of 1: `value.get().use()` reaches one call too far through a value of a type
 //! outside the class. The value and the call's result must have a type whose class is read, so an
 //! unknown one reports nothing: whether the result is one the rule trusts (`Optional`, a stream, a
-//! collection by its supertypes) depends on it. A call
-//! is trusted, and not reported, when it returns the type of its receiver (a builder), when the
-//! receiver's type or the type the call returns is in `java.` or `javax.` or is a collection, map,
-//! iterator or reactive stream by its supertypes, when the receiver is a record, when the call is a getter without
-//! arguments or returns only fields and objects it made, when the object is made for the caller (the result
-//! of a static method, or of `build()`), when the receiver is an element of a collection the class
-//! holds in a field or a local that holds an object the method made, or when the receiver's type matches a trusted pattern.
+//! collection by its supertypes) depends on it. A call is trusted, and not reported, when
+//!
+//! - it returns the type of its receiver (a builder),
+//! - the receiver's type or the type the call returns is in `java.` or `javax.`, or is a
+//!   collection, map, iterator or reactive stream by its supertypes,
+//! - the receiver is a record,
+//! - the call is a getter without arguments, or returns only fields and objects it made,
+//! - the object is made for the caller: the result of a static method, or of `build()`,
+//! - the receiver is an element of a collection the class holds in a field, or a local that holds
+//!   an object the method made,
+//! - the receiver's type matches a trusted pattern.
 use super::call_match::call_arguments;
 use super::demeter_friends;
 use super::jnodes::{name, simple_name};
