@@ -1,4 +1,4 @@
-// passes
+package p; // passes
 final class Check {
   private void use(String value) {
     if (value != null) {

@@ -1,4 +1,4 @@
-final class Check {
+package p; final class Check {
   @javax.annotation.Nonnull
   String name = "";
 

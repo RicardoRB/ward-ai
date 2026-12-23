@@ -160,7 +160,8 @@ fn body(
     let name = graph.body();
     let hash = name.find('#');
     let owner = hash.map_or("", |hash| &name[..hash]);
-    let type_name = owner.rsplit(['.', '$']).next().unwrap_or_default();
+    // A graph names a type of a package `package:Type`.
+    let type_name = owner.rsplit(['.', '$', ':']).next().unwrap_or_default();
     let method = hash.and_then(|hash| scope.methods.get(&format!("{type_name}{}", &name[hash..])));
     let sites = QualSites {
         types,

@@ -1,4 +1,4 @@
-// passes
+package p; // passes
 final class Check {
   String plain() {
     return null;

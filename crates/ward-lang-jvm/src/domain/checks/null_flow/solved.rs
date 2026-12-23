@@ -91,14 +91,13 @@ impl<'a> NullSolved<'a> {
         let name = body.body();
         let hash = name.find('#');
         let owner = hash.map_or("", |hash| &name[..hash]);
+        // A graph names a type of a package `package:Type`.
         let type_name = owner
-            .rsplit(['.', '$'])
+            .rsplit(['.', '$', ':'])
             .next()
             .unwrap_or_default()
             .to_owned();
-        // A graph names a type of a package `package:Type`.
-        let simple = type_name.rsplit(':').next().unwrap_or_default();
-        let graph = NullGraph::of(body, scope, simple);
+        let graph = NullGraph::of(body, scope, &type_name);
         let method = hash.and_then(|hash| {
             scope
                 .methods
