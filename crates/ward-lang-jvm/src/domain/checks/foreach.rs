@@ -1,5 +1,6 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::foreach_mutation::Loop;
 use super::support::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -19,7 +20,8 @@ const ASSIGNED: &str = "(?!(?:[-+*/%&|^]|<<|>>>?)?=(?!=)|\\+\\+|--)";
 const CONTROL_PARTS: usize = 3;
 const EXPRESSION: &str = "expression";
 
-/// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]`.
+/// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]` and
+/// does not change `c`.
 pub struct ForeachCheck {
     message: String,
     bound: Builtin,
@@ -37,12 +39,13 @@ impl ForeachCheck {
         visits(root, &|k| k == "statement")
             .into_iter()
             .filter_map(|visit| {
+                let chain = visit.chain();
                 let control = visit
                     .node
                     .children
                     .iter()
                     .find(|c| c.kind == "forControl")?;
-                let collection = self.collection_of(control, visit.node, types)?;
+                let collection = self.collection_of(control, &chain, types)?;
                 Some(RuleMatch::at(
                     visit.node.span,
                     self.message.replace("{value}", &collection),
@@ -54,7 +57,7 @@ impl ForeachCheck {
     fn collection_of(
         &self,
         control: &SyntaxNode,
-        node: &SyntaxNode,
+        chain: &[&SyntaxNode],
         types: Option<&UnitTypeFacts>,
     ) -> Option<String> {
         let parts: Vec<&SyntaxNode> = control
@@ -74,8 +77,10 @@ impl ForeachCheck {
             return None;
         }
         let collection = bound.text(2).to_owned();
-        let body = node.children.last()?;
-        only_reads(body, &index, &collection, types, bound.text(SUFFIX_GROUP) == ".length")
+        let body = chain.last()?.children.last()?;
+        let array = bound.text(SUFFIX_GROUP) == ".length";
+        let walked = Loop { body, chain, collection: &collection, index: &index, array };
+        (only_reads(body, &index, &collection, types, array) && !walked.changes_collection(types))
             .then_some(collection)
     }
 }
@@ -150,7 +155,7 @@ impl RuleCheck for ForeachCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members, FactKind::Call])
     }
 
     fn matches_typed(
