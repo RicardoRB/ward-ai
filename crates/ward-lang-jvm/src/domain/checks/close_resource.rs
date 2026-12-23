@@ -94,26 +94,43 @@ fn made_here(declarator: &SyntaxNode, resources: &Resources) -> bool {
     !resources.created_here || text(declarator).contains("=new")
 }
 
-fn declared_names(declarator: &SyntaxNode) -> Vec<String> {
-    all_descendants(declarator)
-        .into_iter()
-        .filter(|n| n.kind == "variableDeclaratorId")
-        .flat_map(|id| id.children.iter())
-        .filter(|c| c.kind == "identifier")
+/// The name a declarator declares. The names declared below its value, such as the fields of an
+/// anonymous class, are not names of this declaration.
+fn declared_name(declarator: &SyntaxNode) -> Option<String> {
+    child(declarator, "variableDeclaratorId")
+        .and_then(|id| child(id, "identifier"))
         .map(text)
-        .collect()
 }
 
-/// The declarators of a declaration that `keep` accepts, each with a name it declares.
+fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+    node.children.iter().find(|c| c.kind == kind)
+}
+
+/// The declarators of a declaration that `keep` accepts, each with the name it declares.
 fn named(
     declaration: &SyntaxNode,
     keep: impl Fn(&SyntaxNode) -> bool,
 ) -> Vec<(&SyntaxNode, String)> {
-    all_descendants(declaration)
+    child(declaration, "variableDeclarators")
         .into_iter()
+        .flat_map(|list| list.children.iter())
         .filter(|n| n.kind == "variableDeclarator" && keep(n))
-        .flat_map(|d| declared_names(d).into_iter().map(move |name| (d, name)))
+        .filter_map(|d| declared_name(d).map(|name| (d, name)))
         .collect()
+}
+
+/// The variable declarators of a method, those of the classes declared inside it left out: their
+/// names are not in scope.
+fn own_declarators(method: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    let mut pending = vec![method];
+    while let Some(node) = pending.pop() {
+        if node.kind == "variableDeclarator" {
+            found.push(node);
+        }
+        pending.extend(node.children.iter().rev().filter(|c| c.kind != "classBody"));
+    }
+    found
 }
 
 /// The statement holding the declaration and the block above it, when the declaration is one.
@@ -144,12 +161,7 @@ fn in_memory(declarator: &SyntaxNode, visit: &Visit<'_>, types: &UnitTypeFacts) 
         .children
         .last()
         .and_then(|init| init.children.first());
-    let locals = method.map_or_else(Vec::new, |method| {
-        all_descendants(method)
-            .into_iter()
-            .filter(|n| n.kind == "variableDeclarator")
-            .collect()
-    });
+    let locals = method.map_or_else(Vec::new, |method| own_declarators(method));
     value.is_some_and(|value| memory_backed(value, &locals, types, locals.len() + NESTING))
 }
 

@@ -59,3 +59,26 @@ class Memory {
     return bytes.toByteArray();
   }
 }
+
+class Anonymous {
+  java.io.InputStream counting() {
+    java.io.InputStream counted =
+        new java.io.InputStream() {
+          private int position;
+          private boolean done;
+
+          @Override
+          public int read(byte[] target, int offset, int length) {
+            final int copied = done ? -1 : Math.min(length, 1);
+            position += copied;
+            return copied;
+          }
+
+          @Override
+          public int read() {
+            return -1;
+          }
+        };
+    return counted;
+  }
+}
