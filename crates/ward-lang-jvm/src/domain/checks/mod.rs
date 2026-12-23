@@ -49,6 +49,7 @@ pub mod descendant_count;
 pub mod design;
 pub mod enclosing_method;
 pub mod enum_switch;
+pub mod equality;
 pub mod equals_checks;
 pub mod equals_inheritance;
 pub mod exposed_state;

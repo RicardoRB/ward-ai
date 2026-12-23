@@ -9,3 +9,14 @@ class Name {
     return o instanceof String;
   }
 }
+
+class Code {
+  boolean equals(Object left, Object right) {
+    return left instanceof String && right instanceof String;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof Integer;
+  }
+}
