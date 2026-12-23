@@ -89,6 +89,6 @@ fn is_object_input(creation: &SyntaxNode, types: &UnitTypeFacts) -> bool {
             .type_of(&creation.span)
             .is_some_and(|ty| ty.name == OBJECT_INPUT)
             || types
-                .members_of(&creation.span)
-                .is_some_and(|m| m.ancestors.iter().any(|a| a.name == OBJECT_INPUT)))
+            .members_of(&creation.span)
+            .is_some_and(|m| m.ancestors.iter().any(|a| a.name == OBJECT_INPUT)))
 }

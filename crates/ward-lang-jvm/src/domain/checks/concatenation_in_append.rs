@@ -36,7 +36,7 @@ pub fn concatenation_in_append(
                     .call_target(&visit.node.span)
                     .is_some_and(|target| wanted(&declaring, &names, target))
                     && only_argument(visit.node)
-                        .is_some_and(|argument| concatenates(argument, visit, types))
+                    .is_some_and(|argument| concatenates(argument, visit, types))
             })
             .map(|visit| visit.node.span)
             .collect()
