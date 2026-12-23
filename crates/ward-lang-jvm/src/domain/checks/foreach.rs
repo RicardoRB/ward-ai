@@ -1,6 +1,7 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
 use ward_analysis_engine::domain::regex::Builtin;
 use super::support::all_descendants;
+use super::written_names::is_word;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -93,11 +94,17 @@ fn index_name(init: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
+/// Whether `init` is the declaration or the assignment `index=0`, after a type or a qualifier.
+fn starts_at_zero(init: &str, index: &str) -> bool {
+    init.strip_suffix("=0")
+        .and_then(|target| target.strip_suffix(index))
+        .is_some_and(|before| before.chars().all(|c| is_word(c) || c == '.'))
+}
+
 fn counts_up_from_zero(parts: &[&SyntaxNode], index: &str) -> bool {
     let update = text(parts[2]);
-    let init = Builtin::new(&format!("[\\w.]*\\Q{index}\\E=0"));
     !index.is_empty()
-        && init.is_whole_match(&text(parts[0]))
+        && starts_at_zero(&text(parts[0]), index)
         && (update == format!("{index}++") || update == format!("++{index}"))
 }
 
@@ -164,5 +171,30 @@ impl RuleCheck for ForeachCheck {
 
     fn node_kinds(&self) -> BTreeSet<String> {
         BTreeSet::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::starts_at_zero;
+    use ward_analysis_engine::domain::regex::Builtin;
+
+    #[test]
+    fn a_start_at_zero_is_what_the_pattern_of_the_name_matches() {
+        let mut starts = 0;
+        for index in ["i", "i$", "é"] {
+            let expected = Builtin::new(&format!("[\\w.]*\\Q{index}\\E=0"));
+            for before in ["", "int", "java.lang.Integer", "final int", "List<", "$", "é"] {
+                for name in [index, "j", ""] {
+                    for after in ["=0", "=1", "=00", "==0", "=0,n=9", ""] {
+                        let init = format!("{before}{name}{after}");
+                        let matched = expected.is_whole_match(&init);
+                        assert_eq!(starts_at_zero(&init, index), matched, "{init}");
+                        starts += usize::from(matched);
+                    }
+                }
+            }
+        }
+        assert!(starts > 0);
     }
 }

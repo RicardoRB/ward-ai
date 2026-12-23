@@ -4,6 +4,7 @@ use super::jnodes::{Member, field_names, holder_modifiers, imported, kid, member
 use super::members;
 use super::support::all_descendants;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -153,21 +154,18 @@ impl CallGraph {
     }
 }
 
-struct LockRegions {
-    acquire: Builtin,
-    try_lock: Builtin,
-}
+/// The call that takes a lock, with the name of the lock.
+static ACQUIRE: LazyLock<Builtin> = LazyLock::new(|| {
+    regex("^(?:this\\.)?(\\w+)(\\.writeLock\\(\\))?\\.(?:lock|lockInterruptibly)\\(\\);$")
+});
+/// The call that tries to take a lock, with the name of the lock.
+static TRY_LOCK: LazyLock<Builtin> = LazyLock::new(|| {
+    regex("^(?:this\\.)?(\\w+)(\\.writeLock\\(\\))?\\.tryLock\\([^;]*\\)$")
+});
+
+struct LockRegions;
 
 impl LockRegions {
-    fn new() -> Self {
-        Self {
-            acquire: regex(
-                "^(?:this\\.)?(\\w+)(\\.writeLock\\(\\))?\\.(?:lock|lockInterruptibly)\\(\\);$",
-            ),
-            try_lock: regex("^(?:this\\.)?(\\w+)(\\.writeLock\\(\\))?\\.tryLock\\([^;]*\\)$"),
-        }
-    }
-
     fn key(call: &Builtin, written: &str, fields: &BTreeMap<String, Field>) -> Option<String> {
         let found = call.captures(written)?;
         let name = found.text(1);
@@ -181,7 +179,7 @@ impl LockRegions {
         known.then(|| format!("{name}{}", if write { ".writeLock()" } else { "" }))
     }
 
-    fn held(&self, node: &SyntaxNode, fields: &BTreeMap<String, Field>) -> Vec<bool> {
+    fn held(node: &SyntaxNode, fields: &BTreeMap<String, Field>) -> Vec<bool> {
         let mut held = vec![false; node.children.len()];
         if node.kind != "block" {
             return held;
@@ -189,7 +187,7 @@ impl LockRegions {
         let mut open = String::new();
         for (index, child) in node.children.iter().enumerate() {
             if open.is_empty() {
-                open = Self::key(&self.acquire, &text(child), fields).unwrap_or_default();
+                open = Self::key(&ACQUIRE, &text(child), fields).unwrap_or_default();
             } else {
                 held[index] = true;
                 if releases(child, &open) {
@@ -201,7 +199,6 @@ impl LockRegions {
     }
 
     fn try_locks(
-        &self,
         statement: &SyntaxNode,
         index: usize,
         fields: &BTreeMap<String, Field>,
@@ -211,7 +208,7 @@ impl LockRegions {
             && parts.first().is_some_and(|p| p.kind == "'if'")
             && index > 0
             && parts[index - 1].kind == "parExpression"
-            && Self::key(&self.try_lock, &inner(&parts[index - 1]), fields).is_some()
+            && Self::key(&TRY_LOCK, &inner(&parts[index - 1]), fields).is_some()
     }
 }
 
@@ -321,7 +318,6 @@ pub struct FieldAccessScan<'a> {
     /// The accesses found.
     pub accesses: Vec<Access<'a>>,
     graph: CallGraph,
-    locks: LockRegions,
 }
 
 // Building the scan and answering about it.
@@ -348,7 +344,6 @@ impl<'a> FieldAccessScan<'a> {
             fields: BTreeMap::new(),
             accesses: Vec::new(),
             graph: CallGraph::default(),
-            locks: LockRegions::new(),
         };
         let all = members_of(class);
         for member in all.iter().filter(|m| m.node.kind == members::FIELD) {
@@ -429,7 +424,7 @@ impl<'a> FieldAccessScan<'a> {
         }
         self.record(node, site, path);
         path.push(node);
-        let locked = self.locks.held(node, &self.fields);
+        let locked = LockRegions::held(node, &self.fields);
         for (index, child) in node.children.iter().enumerate() {
             let inner = self.inner(node, index, site, &locked);
             self.walk(child, inner, path);
@@ -452,7 +447,7 @@ impl<'a> FieldAccessScan<'a> {
                 Lock::Other
             });
         }
-        if locked[index] || self.locks.try_locks(node, index, &self.fields) {
+        if locked[index] || LockRegions::try_locks(node, index, &self.fields) {
             return site.under(if site.lock == Lock::This {
                 Lock::This
             } else {
@@ -553,11 +548,14 @@ fn locks(holder: &SyntaxNode) -> bool {
         })
 }
 
+/// The `@NotThreadSafe` annotation.
+static NOT_THREAD_SAFE: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^@(?:[\\w.]*\\.)?NotThreadSafe(?:\\(.*)?$"));
+
 /// Whether the modifiers carry `@NotThreadSafe`.
 #[must_use]
 pub fn not_thread_safe(modifiers: &[String]) -> bool {
-    let marker = regex("^@(?:[\\w.]*\\.)?NotThreadSafe(?:\\(.*)?$");
-    modifiers.iter().any(|m| marker.is_match(m))
+    modifiers.iter().any(|m| NOT_THREAD_SAFE.is_match(m))
 }
 
 /// Whether other code runs the class in several threads.

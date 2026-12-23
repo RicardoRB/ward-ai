@@ -3,6 +3,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -170,6 +171,10 @@ fn is_wait(call: &SyntaxNode) -> bool {
     kid(call, "identifier").is_some_and(|name| text(name) == "wait") && arguments <= MAX_ARGUMENTS
 }
 
+/// The name of a class, qualified or not.
+static CLASS_NAME: LazyLock<Builtin> =
+    LazyLock::new(|| regex("(?:\\w+\\.)*[A-Z]\\w*[a-z]\\w*"));
+
 /// A receiver named like a class, as in `ObjectUtils.wait(..)`, is a static helper.
 fn static_receiver(call: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let Some(parent) = ancestors.last() else {
@@ -178,7 +183,7 @@ fn static_receiver(call: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let parts = &parent.children;
     parts.len() > 2
         && std::ptr::eq(&parts[2], call)
-        && regex("(?:\\w+\\.)*[A-Z]\\w*[a-z]\\w*").is_whole_match(&text(&parts[0]))
+        && CLASS_NAME.is_whole_match(&text(&parts[0]))
 }
 
 fn block_lock<'a>(

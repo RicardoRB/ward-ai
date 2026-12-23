@@ -4,6 +4,7 @@ use super::call_match::call_arguments;
 use super::format_constants;
 use super::support::{Hit, TypedHitFind};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -58,9 +59,13 @@ fn pattern(source: &str) -> Builtin {
     Builtin::new(source)
 }
 
+/// A format specifier.
+static SPECIFIER: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("%(\\d+\\$)?([-#+ 0,(<]*)(\\d+)?(\\.\\d+)?([tT]?[a-zA-Z%])"));
+
 fn specifiers(format: &str) -> Vec<Spec> {
-    let spec = pattern("%(\\d+\\$)?([-#+ 0,(<]*)(\\d+)?(\\.\\d+)?([tT]?[a-zA-Z%])");
-    spec.captures_all(format)
+    SPECIFIER
+        .captures_all(format)
         .iter()
         .filter(|found| !matches!(found.text(5), "%" | "n"))
         .map(|found| {
@@ -144,6 +149,10 @@ struct Format {
     text: String,
 }
 
+/// A string literal, with its content.
+static LITERAL: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("^\"((?:[^\"\\\\]|\\\\.)*+)\"$"));
+
 /// The value of an argument that is a literal, a constant the type facts give, or a final field of
 /// the file that holds literals.
 fn value_of(
@@ -152,7 +161,7 @@ fn value_of(
     fields: &BTreeMap<String, String>,
 ) -> Option<String> {
     let written = text(argument);
-    if let Some(literal) = pattern("^\"((?:[^\"\\\\]|\\\\.)*+)\"$").whole_captures(&written) {
+    if let Some(literal) = LITERAL.whole_captures(&written) {
         return Some(literal.text(1).to_owned());
     }
     match types.constant(&argument.span) {

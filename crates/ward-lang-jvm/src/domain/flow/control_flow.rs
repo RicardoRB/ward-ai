@@ -2,10 +2,10 @@
 //! lambda, and one marker graph for each supertype a type names.
 
 use super::accesses::Accesses;
-use super::fields::{Field, merged, of};
+use super::fields::of;
 use super::guards::{Guards, string_constants};
 use super::lowering::BodyLowering;
-use super::sites::JavaSites;
+use super::sites::{FieldFacts, JavaSites};
 use super::syntax::{all_of, child_of, first_of, parts, text};
 use super::types::TypeNames;
 use std::collections::HashSet;
@@ -33,12 +33,11 @@ impl ControlFlowLowering for JavaControlFlow {
     fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
         let mut collector = Collector {
             unit,
-            types: TypeNames::of(tree),
-            constants: Rc::new(constants(tree)),
+            types: Rc::new(TypeNames::of(tree)),
             graphs: Vec::new(),
             failures: Vec::new(),
         };
-        collector.visit(tree, "", &[]);
+        collector.visit(tree, "", &Fields::outside_types(tree));
         ControlFlowResult {
             graphs: collector.graphs,
             failures: collector.failures,
@@ -61,10 +60,34 @@ fn constants(node: &SyntaxNode) -> HashSet<String> {
     found
 }
 
+/// What the bodies of a type read of its fields and of those of its enclosing types. It is made
+/// once for each type and shared by its bodies, so a type with many methods and many constants
+/// does not read every constant again for every method.
+struct Fields {
+    facts: Rc<FieldFacts>,
+    guards: Rc<Guards>,
+}
+
+impl Fields {
+    fn outside_types(tree: &SyntaxNode) -> Self {
+        Self {
+            facts: Rc::default(),
+            guards: Rc::new(Guards::outside_types(constants(tree))),
+        }
+    }
+
+    fn of_type(&self, type_node: &SyntaxNode, types: &TypeNames) -> Self {
+        let declared = of(type_node);
+        Self {
+            facts: Rc::new(self.facts.of_type(&declared, types)),
+            guards: Rc::new(self.guards.of_type(&declared)),
+        }
+    }
+}
+
 struct Collector<'a> {
     unit: &'a SourceUnit,
-    types: TypeNames,
-    constants: Rc<HashSet<String>>,
+    types: Rc<TypeNames>,
     graphs: Vec<ControlFlowGraph>,
     failures: Vec<AnalysisFinding>,
 }
@@ -72,11 +95,11 @@ struct Collector<'a> {
 /// Walking the tree to find bodies.
 impl Collector<'_> {
     /// Only a type declaration adds fields and a scope; every other node borrows those of its
-    /// type, so the fields (with their initializers) are not copied once per node.
-    fn visit(&mut self, node: &SyntaxNode, owner: &str, outer: &[Field]) {
+    /// type, so the fields are not read once per node.
+    fn visit(&mut self, node: &SyntaxNode, owner: &str, outer: &Fields) {
         if TYPES.contains(&node.kind.as_str()) {
             let scope = self.type_scope(node, owner);
-            let fields = merged(outer, node);
+            let fields = outer.of_type(node, &self.types);
             self.lower_body(node, &scope, &fields);
             self.supertypes(node, &scope);
             self.visit_children(node, &scope, &fields);
@@ -86,7 +109,7 @@ impl Collector<'_> {
         }
     }
 
-    fn visit_children(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
+    fn visit_children(&mut self, node: &SyntaxNode, scope: &str, fields: &Fields) {
         for child in &node.children {
             self.visit(child, scope, fields);
         }
@@ -142,7 +165,7 @@ impl Collector<'_> {
 
 /// Lowering each kind of body.
 impl Collector<'_> {
-    fn lower_body(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
+    fn lower_body(&mut self, node: &SyntaxNode, scope: &str, fields: &Fields) {
         match node.kind.as_str() {
             "methodDeclaration" => self.lower_method(node, scope, fields),
             "constructorDeclaration" => self.lower_constructor(node, scope, fields),
@@ -152,7 +175,7 @@ impl Collector<'_> {
         }
     }
 
-    fn lower_method(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
+    fn lower_method(&mut self, node: &SyntaxNode, scope: &str, fields: &Fields) {
         let inner = parts(node);
         let Some(block) = first_of(&inner, "methodBody").and_then(|body| child_of(body, "block"))
         else {
@@ -163,7 +186,7 @@ impl Collector<'_> {
         self.lower(&label, first_of(&inner, "formalParameters"), block, fields);
     }
 
-    fn lower_constructor(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
+    fn lower_constructor(&mut self, node: &SyntaxNode, scope: &str, fields: &Fields) {
         let Some(block) = child_of(node, "block") else {
             return;
         };
@@ -171,7 +194,7 @@ impl Collector<'_> {
         self.lower(&label, child_of(node, "formalParameters"), block, fields);
     }
 
-    fn lower_initializer(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
+    fn lower_initializer(&mut self, node: &SyntaxNode, scope: &str, fields: &Fields) {
         let Some(block) = child_of(node, "block") else {
             return;
         };
@@ -187,7 +210,7 @@ impl Collector<'_> {
         self.lower(&label, None, block, fields);
     }
 
-    fn lower_lambda(&mut self, node: &SyntaxNode, fields: &[Field]) {
+    fn lower_lambda(&mut self, node: &SyntaxNode, fields: &Fields) {
         let Some(body) =
             child_of(node, "lambdaBody").and_then(|b| parts(b).first().copied().cloned())
         else {
@@ -203,17 +226,17 @@ impl Collector<'_> {
         name: &str,
         parameters: Option<&SyntaxNode>,
         node: &SyntaxNode,
-        fields: &[Field],
+        fields: &Fields,
     ) {
         let accesses = Accesses::new();
         let sites = Rc::new(JavaSites::new(
-            self.types.clone(),
+            Rc::clone(&self.types),
             Rc::clone(&accesses),
-            fields,
+            Rc::clone(&fields.facts),
         ));
         sites.shadowed_by(&[parameters, Some(node)]);
         sites.json_response(super::responses::is_json(node));
-        match BodyLowering::new(accesses, sites, Guards::new(fields, &self.constants))
+        match BodyLowering::new(accesses, sites, Rc::clone(&fields.guards))
             .lower(name, parameters, node, node.span)
         {
             Ok(graph) => self.graphs.push(graph),

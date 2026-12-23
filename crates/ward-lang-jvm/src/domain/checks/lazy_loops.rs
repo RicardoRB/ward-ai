@@ -3,6 +3,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::holder_modifiers;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
 
@@ -21,12 +22,15 @@ fn regex(source: &str) -> Builtin {
 
 // ---- lazy-initialization ----
 
+/// An `if (x == null) x = new T(...)`, with the name.
+static LAZY_STORE: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^if\\((\\w+)==null\\)\\{?\\1=new[\\w.]+\\("));
+
 fn lazy_name(statement: &SyntaxNode) -> Option<String> {
     if statement.children.first()?.kind != "'if'" {
         return None;
     }
-    let lazy = regex("^if\\((\\w+)==null\\)\\{?\\1=new[\\w.]+\\(");
-    lazy.captures(&text(statement))?.get(1).map(str::to_owned)
+    LAZY_STORE.captures(&text(statement))?.get(1).map(str::to_owned)
 }
 
 fn static_field(name: &str, ancestors: &[&SyntaxNode]) -> bool {
@@ -89,14 +93,16 @@ fn declared_here(name: &str, ancestors: &[&SyntaxNode]) -> bool {
     declared.is_some_and(|ty| !ty.is_empty())
 }
 
+/// A class literal.
+static CLASS_LITERAL: LazyLock<Builtin> = LazyLock::new(|| regex("^\\w+(\\.\\w+)*\\.class$"));
+
 /// Whether the statement runs holding the lock of the class: it sits in a `static synchronized`
 /// method, or in a `synchronized (T.class)` block.
 fn holds_class_lock(ancestors: &[&SyntaxNode]) -> bool {
-    let block = regex("^\\w+(\\.\\w+)*\\.class$");
     let in_block = ancestors.iter().any(|a| {
         a.kind == "statement"
             && a.children.first().is_some_and(|c| c.kind == "'synchronized'")
-            && a.children.get(2).is_some_and(|lock| block.is_match(&text(lock)))
+            && a.children.get(2).is_some_and(|lock| CLASS_LITERAL.is_match(&text(lock)))
     });
     in_block
         || ancestors
@@ -239,12 +245,15 @@ pub fn loop_condition() -> FindBoxed {
 
 // ---- private-lambda-field ----
 
+/// The start of a lambda, or a method reference.
+static FUNCTION_VALUE: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^(?:\\w+|\\([^()]*\\))->|^[\\w.<>]+::\\w+$"));
+
 fn holds_lambda(declarator: &SyntaxNode) -> bool {
     let written = text(declarator);
-    let pattern = regex("^(?:\\w+|\\([^()]*\\))->|^[\\w.<>]+::\\w+$");
     written
         .split_once('=')
-        .is_some_and(|(_, value)| pattern.is_match(value))
+        .is_some_and(|(_, value)| FUNCTION_VALUE.is_match(value))
 }
 
 /// A private field that holds a lambda or method reference and is read at most once.

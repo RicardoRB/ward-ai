@@ -13,13 +13,7 @@ pub(super) struct Field {
     pub(super) initializer: Option<SyntaxNode>,
 }
 
-/// The fields of the enclosing types followed by those of `type_node`.
-pub(super) fn merged(outer: &[Field], type_node: &SyntaxNode) -> Vec<Field> {
-    let mut fields = outer.to_vec();
-    fields.extend(of(type_node));
-    fields
-}
-
+/// The fields that `type_node` itself declares.
 pub(super) fn of(type_node: &SyntaxNode) -> Vec<Field> {
     let mut found = Vec::new();
     if let Some(body) = first_of(&parts(type_node), "classBody") {

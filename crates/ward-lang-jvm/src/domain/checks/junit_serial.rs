@@ -5,6 +5,7 @@ use super::members;
 use super::serialization::simple;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -64,10 +65,13 @@ pub fn junit3_test_not_run() -> FindBoxed {
 
 // ---- junit-parameter-method ----
 
+/// A `@Parameters` annotation, with the methods it names.
+static PARAMETERS_METHOD: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^@(?:\\w+\\.)*Parameters\\(.*?method=\"([^\"]*)\""));
+
 /// A JUnitParams `@Parameters(method = "...")` that names a method the class does not declare.
 pub fn junit_parameter_method() -> FindBoxed {
     Box::new(|root, _| {
-        let pattern = regex("^@(?:\\w+\\.)*Parameters\\(.*?method=\"([^\"]*)\"");
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == CLASS) {
             let all = members_of(visit.node);
@@ -81,7 +85,7 @@ pub fn junit_parameter_method() -> FindBoxed {
                     .into_iter()
                     .filter(|n| n.kind == "annotation")
                 {
-                    let Some(found) = pattern.captures(&text(node)) else {
+                    let Some(found) = PARAMETERS_METHOD.captures(&text(node)) else {
                         continue;
                     };
                     let listed = found.get(1).unwrap_or_default().to_owned();
@@ -200,8 +204,10 @@ pub fn serial_constructor(externalizable: bool) -> FindBoxed {
 
 // ---- incompatible-modifiers ----
 
+/// A constant of `Modifier`.
+static MODIFIER_NAME: LazyLock<Builtin> = LazyLock::new(|| regex("Modifier\\.([A-Z_]+)"));
+
 fn forbidden(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
-    let pattern = regex("Modifier\\.([A-Z_]+)");
     let mut map = BTreeMap::new();
     for visit in visits(root, &|k| k == "annotationTypeDeclaration") {
         let mut found = BTreeSet::new();
@@ -209,7 +215,7 @@ fn forbidden(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
             .into_iter()
             .filter(|t| t.starts_with("@IncompatibleModifiers"))
         {
-            for capture in pattern.captures_all(&written) {
+            for capture in MODIFIER_NAME.captures_all(&written) {
                 found.extend(capture.get(1).map(str::to_lowercase));
             }
         }

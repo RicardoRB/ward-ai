@@ -2,7 +2,9 @@
 use super::jnodes::{holder_modifiers, kid, kids};
 use super::jsyntax::{assignment_target, class_members, is_assignment, method_of};
 use super::support::{FindBoxed, Hit, all_descendants};
+use super::written_names::writes;
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
@@ -13,22 +15,6 @@ const IDENTIFIER: &str = "identifier";
 const PARAMETER: &str = "formalParameter";
 const PARAMETER_ID: &str = "variableDeclaratorId";
 const WRAPPED: usize = 3;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
-
-fn escaped(name: &str) -> String {
-    name.chars()
-        .flat_map(|c| {
-            if c.is_alphanumeric() || c == '_' {
-                vec![c]
-            } else {
-                vec!['\\', c]
-            }
-        })
-        .collect()
-}
 
 fn parameter_name(parameter: &SyntaxNode) -> String {
     kids(parameter, PARAMETER_ID)
@@ -90,13 +76,9 @@ fn owner_with_body<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
 }
 
 fn assigned(name: &str, owner: &SyntaxNode) -> bool {
-    let quoted = escaped(name);
-    let assignment = pattern(&format!(
-        "^([\\w$]+\\.)?{quoted}(=(?!=)|[-+*/%&|^]=|>>>?=|<<=|\\+\\+|--)|^(\\+\\+|--)([\\w$]+\\.)?{quoted}$"
-    ));
     all_descendants(owner)
         .iter()
-        .any(|n| n.kind == EXPRESSION && assignment.is_match(&text(n)))
+        .any(|n| n.kind == EXPRESSION && writes(&text(n), name))
 }
 
 fn used(name: &str, owner: &SyntaxNode) -> bool {
@@ -324,8 +306,10 @@ fn first_leaf(node: &SyntaxNode) -> Option<&SyntaxNode> {
     leaves(node).into_iter().next()
 }
 
+static NAME: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*"));
+
 fn is_name(written: &str) -> bool {
-    pattern("[A-Za-z_$][\\w$]*").is_whole_match(written)
+    NAME.is_whole_match(written)
 }
 
 fn never_final_locals<'a>(

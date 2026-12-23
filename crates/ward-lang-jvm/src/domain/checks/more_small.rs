@@ -3,6 +3,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -52,8 +53,10 @@ const HOLDERS: [&str; 4] = [
     "annotationTypeElementDeclaration",
 ];
 
+/// A retention that ends in `RUNTIME`.
+static RUNTIME: LazyLock<Builtin> = LazyLock::new(|| regex("RUNTIME\\)?$"));
+
 fn is_runtime(ancestors: &[&SyntaxNode]) -> bool {
-    let runtime = regex("RUNTIME\\)?$");
     ancestors
         .iter()
         .rev()
@@ -61,7 +64,7 @@ fn is_runtime(ancestors: &[&SyntaxNode]) -> bool {
         .is_some_and(|holder| {
             annotation_texts(holder)
                 .iter()
-                .any(|a| annotation_simple_name(a) == "Retention" && runtime.is_match(a))
+                .any(|a| annotation_simple_name(a) == "Retention" && RUNTIME.is_match(a))
         })
 }
 

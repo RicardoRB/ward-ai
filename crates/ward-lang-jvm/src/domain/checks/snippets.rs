@@ -4,6 +4,7 @@ use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids};
 use super::jsyntax::{annotations_of, class_members, is_test, method_of, name_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
@@ -60,15 +61,17 @@ pub fn wrong_test_annotation() -> FindBoxed {
     })
 }
 
+/// An import of JUnit 4 or JUnit 3.
+static JUNIT4_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("^import(?:static)?(?:org\\.junit\\.(?!jupiter|platform)|junit\\.framework\\.).*"));
+
 pub(super) fn uses_junit4(root: &SyntaxNode) -> bool {
     let imports: Vec<String> = visits(root, &|k| k == "importDeclaration")
         .into_iter()
         .map(|v| text(v.node))
         .collect();
-    let junit4 =
-        pattern("^import(?:static)?(?:org\\.junit\\.(?!jupiter|platform)|junit\\.framework\\.).*");
     imports.iter().all(|t| !t.contains("org.junit.jupiter"))
-        && imports.iter().any(|t| junit4.is_whole_match(t))
+        && imports.iter().any(|t| JUNIT4_IMPORT.is_whole_match(t))
 }
 
 pub(super) fn has_no_parameters(method: &SyntaxNode) -> bool {
@@ -100,6 +103,9 @@ pub fn unit_test_lifecycle(
     })
 }
 
+/// A retention that ends in `RUNTIME`.
+static RUNTIME: LazyLock<Builtin> = LazyLock::new(|| pattern("RUNTIME\\)?$"));
+
 fn is_runtime_retained(annotation_type: &Visit<'_>) -> bool {
     annotation_type
         .ancestors
@@ -114,10 +120,9 @@ fn is_runtime_retained(annotation_type: &Visit<'_>) -> bool {
             )
         })
         .is_some_and(|holder| {
-            let runtime = pattern("RUNTIME\\)?$");
             annotation_texts(holder)
                 .iter()
-                .any(|t| annotation_simple_name(t) == "Retention" && runtime.is_match(t))
+                .any(|t| annotation_simple_name(t) == "Retention" && RUNTIME.is_match(t))
         })
 }
 

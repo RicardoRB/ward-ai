@@ -1,5 +1,6 @@
 //! Checks on where Javadoc text, tags and leading asterisks sit.
 use super::javadoc::COMMENT_OPENING;
+use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Row, comment_text, is_javadoc, rows_of, tags_of};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -81,9 +82,11 @@ pub fn javadoc_paragraph(markdown: bool) -> FindBoxed {
 
 // ---- layout ----
 
+static INLINE_TAG: LazyLock<Builtin> = LazyLock::new(|| regex("\\{@[^}]*}"));
+
 fn blank_inline_tags(row: &str) -> String {
     let mut chars: Vec<char> = row.chars().collect();
-    for found in regex("\\{@[^}]*}").captures_all(row) {
+    for found in INLINE_TAG.captures_all(row) {
         if let Some((start, end)) = found.range(0) {
             chars[start..end].fill(' ');
         }

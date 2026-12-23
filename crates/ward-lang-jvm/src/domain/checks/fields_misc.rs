@@ -8,6 +8,7 @@ use super::junit_serial::{annotation_name, annotations};
 use super::members::{self, FIELD};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 
@@ -117,14 +118,17 @@ fn names_in_set_up(class: &SyntaxNode, arity: Option<usize>) -> BTreeSet<String>
     names
 }
 
+/// A literal.
+static CONSTANT: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^-?(?:\\d[\\w.]*|\"[^\"]*\"|'[^']*'|true|false)$"));
+
 fn late_final(later: &[(&SyntaxNode, &SyntaxNode)], set_up: &BTreeSet<String>) -> Option<String> {
-    let constant = regex("^-?(?:\\d[\\w.]*|\"[^\"]*\"|'[^']*'|true|false)$");
     later
         .iter()
         .filter(|(member, _)| has_modifier(member, "static") && has_modifier(member, "final"))
         .filter(|(member, _)| {
             let written = initializer(member);
-            !written.is_empty() && !constant.is_whole_match(&written)
+            !written.is_empty() && !CONSTANT.is_whole_match(&written)
         })
         .flat_map(|(_, declaration)| field_names(declaration))
         .find(|name| set_up.contains(name))

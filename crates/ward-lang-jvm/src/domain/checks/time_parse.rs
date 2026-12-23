@@ -1,7 +1,8 @@
 //! Whether a constant text parses as a `java.time` value, by the ISO formats of the JDK. A
 //! validator accepts a little more than the JDK does where the rules are intricate (leap seconds,
 //! the zone of a zoned date), so it never reports a text that parses.
-use ward_analysis_engine::domain::regex::JavaRegex;
+use std::sync::LazyLock;
+use ward_analysis_engine::domain::regex::Builtin;
 
 /// The cycles of the Gregorian calendar that decide a leap year.
 const LEAP_YEAR_INTERVAL: i64 = 4;
@@ -28,9 +29,14 @@ const MIN_YEAR_DIGITS: usize = 4;
 const MAX_FRACTION_DIGITS: usize = 9;
 const MAX_HOUR: u32 = 23;
 const MAX_MINUTE: u32 = 59;
-const DURATION: &str =
-    "(?i)[-+]?P(?:[-+]?[0-9]+D)?(?:T(?:[-+]?[0-9]+H)?(?:[-+]?[0-9]+M)?(?:[-+]?[0-9]+(?:[.,][0-9]{0,9})?S)?)?";
-const PERIOD: &str = "(?i)[-+]?P(?:[-+]?[0-9]+Y)?(?:[-+]?[0-9]+M)?(?:[-+]?[0-9]+W)?(?:[-+]?[0-9]+D)?";
+static DURATION: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(
+        "(?i)[-+]?P(?:[-+]?[0-9]+D)?(?:T(?:[-+]?[0-9]+H)?(?:[-+]?[0-9]+M)?(?:[-+]?[0-9]+(?:[.,][0-9]{0,9})?S)?)?",
+    )
+});
+static PERIOD: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("(?i)[-+]?P(?:[-+]?[0-9]+Y)?(?:[-+]?[0-9]+M)?(?:[-+]?[0-9]+W)?(?:[-+]?[0-9]+D)?")
+});
 
 /// Whether `text` is accepted by `parse` of the `java.time` type named `kind`; an unknown kind
 /// accepts everything.
@@ -196,17 +202,13 @@ fn offset_time(text: &str) -> bool {
     split_offset(text).is_some_and(|(clock, _)| time(clock, false))
 }
 
-fn matches_iso(pattern: &str, text: &str) -> bool {
-    JavaRegex::new(pattern).is_ok_and(|regex| regex.is_whole_match(text))
-}
-
 fn duration(text: &str) -> bool {
     let body = text.trim_start_matches(['+', '-']);
     let has_part = body.len() > 1 && !body.eq_ignore_ascii_case("pt");
-    has_part && matches_iso(DURATION, text)
+    has_part && DURATION.is_whole_match(text)
 }
 
 fn period(text: &str) -> bool {
     let body = text.trim_start_matches(['+', '-']);
-    body.len() > 1 && matches_iso(PERIOD, text)
+    body.len() > 1 && PERIOD.is_whole_match(text)
 }
