@@ -18,3 +18,24 @@ final class Closer {
     }
   }
 }
+
+final class Borrower {
+  private InputStream stream;
+
+  void ofAnotherObject(Borrower other) throws Exception {
+    try {
+      other.hashCode();
+    } finally {
+      other.stream.close();
+    }
+  }
+
+  void ownField() throws Exception {
+    try {
+      stream.read();
+    } finally {
+      stream.close();
+      this.stream.close();
+    }
+  }
+}

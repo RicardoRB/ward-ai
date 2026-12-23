@@ -1,13 +1,14 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::name;
+use super::name_scope::{bare_name, is_local_or_parameter};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
     CallTarget, ConstantValue, FactKind, TypeKind, TypeRef, UnitTypeFacts,
 };
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -500,17 +501,31 @@ fn closeable(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         .is_some_and(|members| members.ancestors.iter().any(|ty| ty.name == AUTO_CLOSEABLE))
 }
 
-/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable`.
+/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable` local variable or
+/// parameter of the method.
 pub fn close_in_finally() -> TypedFind {
     Box::new(|root, types| {
-        visits(root, &|kind| kind == "finallyBlock")
+        visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
-            .flat_map(|visit| all_descendants(visit.node))
-            .filter(|node| node.kind == EXPRESSION && text(node).ends_with(".close()"))
-            .filter(|node| closeable(node, types))
-            .map(|node| node.span)
+            .filter(|visit| visit.ancestors.iter().any(|a| a.kind == "finallyBlock"))
+            .filter(|visit| closes_own(visit) && closeable(visit.node, types))
+            .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// Whether the expression is `name.close()` on a local variable or a parameter.
+fn closes_own(visit: &Visit<'_>) -> bool {
+    let [receiver, dot, call] = visit.node.children.as_slice() else {
+        return false;
+    };
+    let closes = call.kind == "methodCall"
+        && matches!(call.children.as_slice(), [method, arguments]
+            if text(method) == "close" && arguments.children.len() == 2);
+    closes
+        && text(dot) == "."
+        && bare_name(receiver)
+            .is_some_and(|name| is_local_or_parameter(&visit.ancestors, visit.node, &name))
 }
 
 /// What `close-in-finally` reads.

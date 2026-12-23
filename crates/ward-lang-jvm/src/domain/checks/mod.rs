@@ -141,6 +141,7 @@ pub mod more2;
 pub mod more3;
 pub mod modifier_style;
 pub mod modifiers;
+mod name_scope;
 pub mod module_order;
 pub mod numeric_checks;
 pub mod misc_checks;
