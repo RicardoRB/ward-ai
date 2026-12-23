@@ -137,6 +137,7 @@ pub mod wildcard_checks;
 pub mod partial_construction;
 pub mod more_small;
 pub mod names;
+mod narrowed_operands;
 pub mod non_serializable;
 pub mod non_terminating_loop;
 pub mod npath;
