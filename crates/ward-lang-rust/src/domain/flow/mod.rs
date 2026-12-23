@@ -6,6 +6,7 @@ mod body;
 mod build_scripts;
 mod outcomes;
 mod params;
+mod results;
 mod sites;
 mod values;
 
@@ -14,6 +15,7 @@ use crate::domain::trees::{all, child, children, find, name, text};
 use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
 use body::BodyLowering;
 use params::{Handler, is_routed, parameter_sites};
+use results::Variables;
 use sites::{RustFlowSites, locals};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -159,18 +161,20 @@ impl Collector<'_> {
             write_ends: Rc::clone(&self.write_ends),
             lowered: Rc::clone(&lowered),
         };
+        let variables = Rc::new(Variables::of(params, body));
         let sites = RustFlowSites {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
             build_script: self.build_script,
             stored: outcomes::stored_halves(body),
+            variables: Rc::clone(&variables),
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),
             lowered,
             never: &self.never,
             leaves: returned.map(values::returned).unwrap_or_default(),
-            stored: values::stored_calls(params, body),
+            variables,
         };
         let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
         match lowering.lower(graph, entry, marks, body, span) {

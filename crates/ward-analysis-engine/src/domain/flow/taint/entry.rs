@@ -21,6 +21,7 @@ pub enum Halves {
     Both,
     ErrorOnly,
     SuccessOnly,
+    Neither,
 }
 
 /// A source, sink, sanitizer or propagator.
@@ -143,12 +144,13 @@ impl TaintEntry {
 
     /// Whether `site` takes only the half of a result that this source gives nothing to.
     fn takes_other_half(&self, site: &FlowSite) -> bool {
-        let other = match self.halves {
+        let others: &[&str] = match self.halves {
             Halves::Both => return false,
-            Halves::ErrorOnly => SUCCESS_VALUE,
-            Halves::SuccessOnly => ERROR_VALUE,
+            Halves::ErrorOnly => &[SUCCESS_VALUE],
+            Halves::SuccessOnly => &[ERROR_VALUE],
+            Halves::Neither => &[SUCCESS_VALUE, ERROR_VALUE],
         };
-        site.annotations.iter().any(|a| a == other)
+        site.annotations.iter().any(|a| others.contains(&a.as_str()))
     }
 
     /// Whether the entry matches only sites of its kind with its name.

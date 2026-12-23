@@ -63,9 +63,12 @@ pub const SUCCESS_VALUE: &str = "ward:success-value";
 /// method whose tainted returns are all success values gives it no taint.
 pub const ERROR_VALUE: &str = "ward:error-value";
 
-/// The name of the site that marks a value whose error a method passes on to its caller (`value?`);
-/// the site's span is that value.
-pub const PROPAGATED_ERROR: &str = "ward:propagated-error";
+/// The name of the site that marks a value that one half of a returned result comes from: the site's
+/// qualifier is that half, its first annotation the half of the value it takes, its span the value.
+pub const RESULT_VALUE: &str = "ward:result-value";
+
+/// As [`RESULT_VALUE`], for a value that only says how the calls in it are taken.
+pub const RESULT_TAKEN: &str = "ward:result-taken";
 
 /// The name of the site that marks a value a method gives back without a `return`, such as the last
 /// expression of a body; the site's span is that value, and it is in the block that computes it.

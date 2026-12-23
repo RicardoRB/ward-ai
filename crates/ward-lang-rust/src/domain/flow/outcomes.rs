@@ -1,7 +1,8 @@
 //! Which calls have their value taken as only one half of a `Result`, its success value or its
 //! error value, so that the taint of the other half stays out (#1370, #1372).
 
-use super::values::BOUND;
+use super::results::{Variables, method_call, unwrapped};
+use super::values::{BOUND, JOINED};
 use crate::domain::trees::{child, find, is_token, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{ERROR_VALUE, FlowSite, FlowSiteKind, SUCCESS_VALUE, Span, SyntaxNode};
@@ -10,16 +11,16 @@ use ward_analysis_api::domain::ir::{ERROR_VALUE, FlowSite, FlowSiteKind, SUCCESS
 const TAKES_SUCCESS: [&str; 5] = ["unwrap", "expect", "ok", "unwrap_or", "unwrap_or_default"];
 /// The methods whose value is the error value of their receiver.
 const TAKES_ERROR: [&str; 3] = ["unwrap_err", "expect_err", "err"];
-const METHOD_PARTS: usize = 4;
-const AWAIT_PARTS: usize = 3;
+const ASKS: [&str; 4] = ["is_ok", "is_err", "is_some", "is_none"];
 
 /// Annotates the call sites of `node` whose value is taken as a success value: by `?`, by one of
 /// [`TAKES_SUCCESS`], or by an `Ok(..)` pattern, or as an error value: by one of [`TAKES_ERROR`] or
 /// by an `Err(..)` pattern; each also through `map_err` and `.await`, and those in `stored`; a
 /// matched call by the pattern of each arm.
 pub(super) fn mark_taken_values(node: &SyntaxNode, stored: &[(Span, &'static str)], sites: &mut [FlowSite]) {
+    let variables = Variables::default();
     let mut taken = Vec::new();
-    collect_taken(node, &mut taken);
+    collect_taken(node, &variables, &mut taken);
     let spans: Vec<(Span, &str)> = taken.iter().map(|(value, half)| (value.span, *half)).collect();
     for site in sites.iter_mut().filter(|s| s.kind == FlowSiteKind::Call) {
         for (span, half) in spans.iter().chain(stored) {
@@ -31,23 +32,54 @@ pub(super) fn mark_taken_values(node: &SyntaxNode, stored: &[(Span, &'static str
 }
 
 /// The expressions inside `node` of which one half is taken.
-fn collect_taken<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, &'static str)>) {
-    if let Some((value, half)) = taken_of(node) {
-        let mut passed = Vec::new();
-        chain(value, &mut passed);
-        found.extend(passed.into_iter().map(|value| (value, half)));
+fn collect_taken<'a>(node: &'a SyntaxNode, variables: &'a Variables, found: &mut Vec<(&'a SyntaxNode, &'static str)>) {
+    match node.children.as_slice() {
+        [value, _] if node.kind == BOUND && value.kind == JOINED => {
+            for source in &value.children {
+                let half = if source.kind == SUCCESS_VALUE { SUCCESS_VALUE } else { ERROR_VALUE };
+                source.children.iter().for_each(|inner| passed(inner, half, variables, found));
+            }
+        }
+        _ => {
+            if let Some((value, half)) = taken_of(node) {
+                passed(value, half, variables, found);
+            }
+            found.extend(variables.passed_over(node).iter().map(|source| (source.node, source.half)));
+        }
     }
-    node.children.iter().for_each(|c| collect_taken(c, found));
+    node.children.iter().for_each(|c| collect_taken(c, variables, found));
+}
+
+/// `value` and each expression that its `half` comes from.
+fn passed<'a>(
+    value: &'a SyntaxNode,
+    half: &'static str,
+    variables: &'a Variables,
+    found: &mut Vec<(&'a SyntaxNode, &'static str)>,
+) {
+    found.push((value, half));
+    found.extend(variables.sources(value, half).iter().map(|source| (source.node, source.half)));
+}
+
+/// How often each half of each expression is taken inside `node`.
+fn collect_uses(node: &SyntaxNode, uses: &mut HashMap<(String, &'static str), usize>) {
+    if let Some((value, half)) = taken_of(node) {
+        let variables = Variables::default();
+        let mut taken = Vec::new();
+        passed(value, half, &variables, &mut taken);
+        let mut named: Vec<(String, &'static str)> =
+            taken.iter().map(|(value, half)| (text(unwrapped(value)), *half)).collect();
+        named.sort_unstable();
+        named.dedup();
+        named.into_iter().for_each(|used| *uses.entry(used).or_default() += 1);
+    }
+    node.children.iter().for_each(|c| collect_uses(c, uses));
 }
 
 /// The calls kept in a variable of `body` whose every other mention takes the same half.
 pub(super) fn stored_halves(body: &SyntaxNode) -> Vec<(Span, &'static str)> {
-    let mut taken = Vec::new();
-    collect_taken(body, &mut taken);
     let mut uses: HashMap<(String, &'static str), usize> = HashMap::new();
-    for (used, half) in &taken {
-        *uses.entry((text(used), *half)).or_default() += 1;
-    }
+    collect_uses(body, &mut uses);
     let mut found = Vec::new();
     collect_stored(body, body, &uses, &mut found);
     found
@@ -64,9 +96,10 @@ fn collect_stored(
             let count = uses.get(&(name.clone(), half)).copied().unwrap_or(0);
             // one mention is the declaration itself
             if count > 0 && mentions(body, &name) == count + 1 {
+                let variables = Variables::default();
                 let mut calls = Vec::new();
-                chain(value, &mut calls);
-                found.extend(calls.iter().map(|call| (call.span, half)));
+                passed(value, half, &variables, &mut calls);
+                found.extend(calls.iter().map(|(call, half)| (call.span, *half)));
             }
         }
     }
@@ -83,8 +116,13 @@ fn binding(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     Some((text(pattern), node.children.get(at + 1)?))
 }
 
-/// How often `name` is written in `node`, also as a capture of a format string.
-fn mentions(node: &SyntaxNode, name: &str) -> usize {
+/// How often `name` is written in `node`, also as a capture of a format string; a question about
+/// its variant takes neither half.
+pub(super) fn mentions(node: &SyntaxNode, name: &str) -> usize {
+    let asks = method_call(node).is_some_and(|(method, receiver, _)| ASKS.contains(&method.as_str()) && text(receiver) == name);
+    if asks {
+        return 0;
+    }
     if !node.children.is_empty() {
         return node.children.iter().map(|c| mentions(c, name)).sum();
     }
@@ -109,7 +147,7 @@ fn taken_of(node: &SyntaxNode) -> Option<(&SyntaxNode, &'static str)> {
     }
     match parts.as_slice() {
         [value, mark] if is_token(mark, "'?'") => Some((value, SUCCESS_VALUE)),
-        _ => method_of(node).and_then(|(name, receiver)| Some((receiver, method_half(&name)?))),
+        _ => method_call(node).and_then(|(name, receiver, _)| Some((receiver, method_half(&name)?))),
     }
 }
 
@@ -130,28 +168,6 @@ fn matched(node: &SyntaxNode) -> Option<(&SyntaxNode, &'static str)> {
         })
     };
     [SUCCESS_VALUE, ERROR_VALUE].into_iter().find(|half| only(half)).map(|half| (subject, half))
-}
-
-/// The name and receiver of a method call.
-fn method_of(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
-    let parts = &node.children;
-    let method = parts.len() >= METHOD_PARTS && is_token(&parts[1], "'.'") && parts[2].kind == "pathExprSegment";
-    method.then(|| (text(&parts[2]), &parts[0]))
-}
-
-/// `value` and each expression it passes a success value on from.
-fn chain<'a>(value: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
-    let parts = &value.children;
-    let awaited = parts.len() == AWAIT_PARTS && is_token(&parts[1], "'.'") && text(&parts[2]) == "await";
-    let inner = if awaited {
-        parts.first()
-    } else {
-        method_of(value).filter(|(name, _)| name == "map_err").map(|(_, receiver)| receiver)
-    };
-    if let Some(inner) = inner {
-        chain(inner, found);
-    }
-    found.push(value);
 }
 
 /// The half that a whole `Ok(..)` or `Err(..)` pattern takes.

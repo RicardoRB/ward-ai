@@ -5,44 +5,51 @@ use super::analysis::{Origins, taint_of};
 use super::entry::Halves;
 use super::origins;
 use super::returns::{self, Flow};
-use super::spans::contains;
 use super::spec::TaintSpec;
 use crate::domain::flow::ReachingDefinitions;
 use std::cell::OnceCell;
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, ERROR_VALUE, SUCCESS_VALUE, Span};
+use ward_analysis_api::domain::ir::{
+    BasicBlock, ControlFlowGraph, ERROR_VALUE, FlowSite, RESULT_TAKEN, RESULT_VALUE, SUCCESS_VALUE, Span,
+};
 
-/// Which halves of the values that `graph` gives back are tainted.
+/// Which halves of the values that `graph` gives back are tainted; both when the frontend does not
+/// say where they come from.
 pub(super) fn of(graph: &ControlFlowGraph, spec: &TaintSpec, reaching: &OnceCell<ReachingDefinitions>) -> Halves {
+    let marks: Vec<&FlowSite> = graph
+        .blocks()
+        .iter()
+        .flat_map(|block| block.sites.iter())
+        .filter(|site| site.name == RESULT_VALUE || site.name == RESULT_TAKEN)
+        .collect();
+    if marks.is_empty() {
+        return Halves::Both;
+    }
     let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
-    let values: Vec<Span> = returns::values(graph)
-        .filter(|(block, value)| !returns::is_written(block, *value, returns::ERR))
-        .map(|(_, value)| value)
-        .collect();
-    let error_only = clean(&taking(graph, &values, &[], SUCCESS_VALUE), &values, spec, reaching);
-    let mut values: Vec<Span> = returns::values(graph)
-        .filter(|(block, value)| !returns::is_written(block, *value, returns::OK))
-        .map(|(_, value)| value)
-        .collect();
-    let propagated: Vec<Span> = returns::propagated(graph).collect();
-    let taken = taking(graph, &values, &propagated, ERROR_VALUE);
-    values.extend(&propagated);
-    match (error_only, clean(&taken, &values, spec, reaching)) {
+    let is_clean = |half: &str| {
+        let marks: Vec<&FlowSite> = marks.iter().copied().filter(|mark| mark.qualifier == half).collect();
+        let values: Vec<Span> = marks.iter().filter(|mark| mark.name == RESULT_VALUE).map(|mark| mark.span).collect();
+        clean(&taking(graph, &marks), &values, spec, reaching)
+    };
+    match (is_clean(SUCCESS_VALUE), is_clean(ERROR_VALUE)) {
+        (true, true) => Halves::Neither,
         (true, false) => Halves::ErrorOnly,
         (false, true) => Halves::SuccessOnly,
-        _ => Halves::Both,
+        (false, false) => Halves::Both,
     }
 }
 
-/// `graph` with the calls that are one of `values` or `propagated` taken as the half `half`. A
-/// propagated value passes on its error even where its own calls are taken as success values.
-fn taking(graph: &ControlFlowGraph, values: &[Span], propagated: &[Span], half: &str) -> ControlFlowGraph {
+/// `graph` with the calls of each of `marks` taken as the half it says.
+fn taking(graph: &ControlFlowGraph, marks: &[&FlowSite]) -> ControlFlowGraph {
     let mut blocks: Vec<BasicBlock> = graph.blocks().to_vec();
     for site in blocks.iter_mut().flat_map(|block| block.sites.iter_mut()) {
-        if propagated.iter().any(|value| contains(*value, site.span)) {
-            site.annotations.retain(|a| a != SUCCESS_VALUE);
-        }
-        if values.contains(&site.span) || propagated.contains(&site.span) {
-            site.annotations.push(half.to_owned());
+        let taken: Vec<&String> = marks
+            .iter()
+            .filter(|mark| mark.span == site.span)
+            .filter_map(|mark| mark.annotations.first())
+            .collect();
+        if !taken.is_empty() {
+            site.annotations.retain(|a| a != SUCCESS_VALUE && a != ERROR_VALUE);
+            site.annotations.extend(taken.into_iter().cloned());
         }
     }
     ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit())

@@ -8,7 +8,7 @@ use super::spec::TaintSpec;
 use super::carried::Taint;
 use crate::domain::flow::ReachingDefinitions;
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, PROPAGATED_ERROR, RETURNED_VALUE, Span, SyntaxNode,
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, RETURNED_VALUE, Span, SyntaxNode,
 };
 
 const RETURN: &str = "return";
@@ -16,8 +16,6 @@ const RETURN_STATEMENT: &str = "returnStatement";
 const TEXT: &str = "text";
 const SEMICOLON: &str = ";";
 const VALUE_INDEX: usize = 1;
-pub(super) const ERR: &str = "Err";
-pub(super) const OK: &str = "Ok";
 
 /// The span of the value that `node` returns, when it is a return statement with a value.
 pub(super) fn value(node: &SyntaxNode) -> Option<Span> {
@@ -35,22 +33,6 @@ pub(super) fn values(graph: &ControlFlowGraph) -> impl Iterator<Item = (&BasicBl
         let written = block.nodes.iter().filter_map(value);
         let marked = block.sites.iter().filter(|site| site.name == RETURNED_VALUE).map(|site| site.span);
         written.chain(marked).map(move |value| (block, value))
-    })
-}
-
-/// The values of `graph` whose error it passes on.
-pub(super) fn propagated(graph: &ControlFlowGraph) -> impl Iterator<Item = Span> {
-    let sites = graph.blocks().iter().flat_map(|block| block.sites.iter());
-    sites.filter(|site| site.name == PROPAGATED_ERROR).map(|site| site.span)
-}
-
-/// Whether the returned `value` of `block` is written as the variant `variant` of a result.
-pub(super) fn is_written(block: &BasicBlock, value: Span, variant: &str) -> bool {
-    block.sites.iter().any(|site| {
-        site.kind == FlowSiteKind::Call
-            && site.name == variant
-            && matches!(site.qualifier.as_str(), "" | "Result")
-            && site.span == value
     })
 }
 

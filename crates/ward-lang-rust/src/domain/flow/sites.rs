@@ -5,10 +5,11 @@
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
 use super::outcomes;
-use super::values::marker;
+use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, PROPAGATED_ERROR, Span, SyntaxNode};
+use std::rc::Rc;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -29,6 +30,8 @@ pub(super) struct RustFlowSites {
     pub(super) build_script: bool,
     /// The calls kept in a variable of whose result one half is all that is taken.
     pub(super) stored: Vec<(Span, &'static str)>,
+    /// The variables of the body.
+    pub(super) variables: Rc<Variables>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -40,15 +43,17 @@ impl FlowSites for RustFlowSites {
     }
 }
 
-/// The mark of the value whose error `node` passes on, when it is a `value?`.
-fn propagated(node: &SyntaxNode) -> Option<FlowSite> {
-    match node.children.as_slice() {
-        [value, mark] if is_token(mark, "'?'") => Some(marker(PROPAGATED_ERROR, value.span)),
-        _ => None,
-    }
-}
-
 impl RustFlowSites {
+    /// The marks of what `node` passes on to the caller: the error of a `value?` and the value of
+    /// a `return`.
+    fn marks(&self, node: &SyntaxNode) -> Vec<FlowSite> {
+        match node.children.as_slice() {
+            [value, mark] if is_token(mark, "'?'") => self.variables.passed_on(value),
+            [keyword, value] if is_token(keyword, "'return'") => self.variables.marks(value),
+            _ => Vec::new(),
+        }
+    }
+
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if OTHER_BODIES.contains(&node.kind.as_str())
             || self.lowered.borrow().iter().any(|s| contains(*s, node.span))
@@ -58,7 +63,7 @@ impl RustFlowSites {
         node.children.iter().for_each(|c| self.walk(c, found));
         if node.kind == "expression" {
             found.extend(self.sites(node));
-            found.extend(propagated(node));
+            found.extend(self.marks(node));
         } else if matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
             found.extend(macro_call(node));
         }

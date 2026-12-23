@@ -4,12 +4,15 @@
 
 use super::body::{diverging_macro, label_of, offsets};
 use super::outcomes::pattern_half;
+use super::results::{Variables, unwrapped};
 use crate::domain::trees::{child, find, is_token, text};
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{ERROR_VALUE, FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 /// The kind of the node of a value and the pattern it binds.
 pub(super) const BOUND: &str = "boundValue";
+/// The kind of the value of a [`BOUND`] node made of the expressions one half comes from.
+pub(super) const JOINED: &str = "joinedValues";
 
 /// What the value of an expression, by its offsets, is used for once it is computed.
 pub(super) type Leaves = HashMap<(usize, usize), Use>;
@@ -17,59 +20,6 @@ pub(super) type Leaves = HashMap<(usize, usize), Use>;
 pub(super) enum Use {
     Returned,
     Bound(SyntaxNode),
-}
-
-/// A call kept in a variable, and where its `let` starts.
-pub(super) type Stored = (Span, SyntaxNode);
-
-/// The calls kept by a `let` in a variable that can be taken again where it is matched: neither
-/// the variable nor a name in the call is `mut` or declared twice in `params` and `body`.
-pub(super) fn stored_calls(params: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMap<String, Stored> {
-    let mut declared = HashMap::new();
-    params.into_iter().chain([body]).for_each(|node| declarations(node, &mut declared));
-    let mut found = HashMap::new();
-    collect_calls(body, &declared, &mut found);
-    found
-}
-
-/// How often each name is declared, and whether one of them is `mut`.
-fn declarations(node: &SyntaxNode, found: &mut HashMap<String, (usize, bool)>) {
-    if node.kind == "identifierPattern"
-        && let Some(name) = find(node, "identifier")
-    {
-        let entry = found.entry(text(name)).or_default();
-        entry.0 += 1;
-        entry.1 |= node.children.iter().any(|c| is_token(c, "'mut'"));
-    }
-    node.children.iter().for_each(|c| declarations(c, found));
-}
-
-fn collect_calls(node: &SyntaxNode, declared: &HashMap<String, (usize, bool)>, found: &mut HashMap<String, Stored>) {
-    if let Some((name, value)) = stored_call(node) {
-        let fixed = |name: &str| declared.get(name).is_none_or(|(count, mutable)| *count == 1 && !mutable);
-        if fixed(&name) && mentioned(value).iter().all(|name| fixed(name)) {
-            found.insert(name, (node.span, value.clone()));
-        }
-    }
-    node.children.iter().for_each(|c| collect_calls(c, declared, found));
-}
-
-/// The name and value of a `let` of one plain name to a call.
-fn stored_call(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
-    if node.kind != "letStatement" || child(node, "blockExpression").is_some() {
-        return None;
-    }
-    let name = text(child(node, "patternNoTopAlt")?);
-    let at = node.children.iter().position(|p| is_token(p, "'='"))?;
-    let value = node.children.get(at + 1)?;
-    value.children.last().is_some_and(|last| is_token(last, "')'")).then_some((name, value))
-}
-
-fn mentioned(node: &SyntaxNode) -> Vec<String> {
-    if node.kind == "identifier" {
-        return vec![text(node)];
-    }
-    node.children.iter().flat_map(mentioned).collect()
 }
 
 /// The values that end the body of a function.
@@ -92,20 +42,78 @@ pub(super) fn bind(leaves: &mut Leaves, value: &SyntaxNode, pattern: &SyntaxNode
     !found.is_empty()
 }
 
-/// The node that binds the names of the arm `pattern` to the `subject` of the `match` at `keyword`,
-/// or none when it binds no name.
-pub(super) fn arm_binding(
+/// The nodes that bind the names of the arm `pattern` to the `subject` of the `match` at `keyword`,
+/// the elements of a tuple one by one.
+pub(super) fn arm_bindings(
     keyword: Span,
     subject: &SyntaxNode,
     pattern: &SyntaxNode,
-    stored: &HashMap<String, Stored>,
+    variables: &Variables,
+) -> Vec<SyntaxNode> {
+    tuple_parts(subject, pattern).map_or_else(
+        || arm_binding(keyword, subject, pattern, variables).into_iter().collect(),
+        |parts| parts.iter().filter_map(|(value, part)| arm_binding(keyword, value, part, variables)).collect(),
+    )
+}
+
+/// The node that binds the names of the arm `pattern` to the `subject` of the `match` at `keyword`,
+/// or none when it binds no name, or none that can be untrusted. A pattern of one half of a result
+/// binds what that half comes from.
+fn arm_binding(
+    keyword: Span,
+    subject: &SyntaxNode,
+    pattern: &SyntaxNode,
+    variables: &Variables,
 ) -> Option<SyntaxNode> {
     find(pattern, "identifierPattern")?;
-    // a stored result is taken again from its call, as the half the pattern takes
-    let call = pattern_half(pattern).and_then(|_| stored.get(&text(subject)));
-    // the write goes where the node starts, which has to be before the sources of the value
-    let (from, value) = call.map_or((keyword, subject), |(start, value)| (*start, value));
-    Some(binding(joined(from, pattern.span)?, value, pattern))
+    if variables.vouched(subject, keyword) {
+        return None;
+    }
+    let Some(half) = pattern_half(pattern) else {
+        return Some(binding(joined(keyword, pattern.span)?, subject, pattern));
+    };
+    // the error value of a variable whose writes are not known cannot be told from its success value
+    let named = unwrapped(subject).children.iter().all(|c| c.kind == "pathExpression");
+    if half == ERROR_VALUE && named && !variables.knows(&text(unwrapped(subject))) {
+        return None;
+    }
+    let sources: Vec<SyntaxNode> = variables
+        .sources(subject, half)
+        .iter()
+        .filter(|source| source.value)
+        .map(|source| taken(source.half, source.node))
+        .collect();
+    // the write goes where the node starts, which has to be before the sources of the values
+    let first = sources
+        .iter()
+        .filter_map(|source| variables.kept_from(source.span))
+        .chain([keyword])
+        .min_by_key(Span::start_offset)?;
+    let last = sources.iter().map(|source| source.span).chain([pattern.span]).max_by_key(Span::end_offset)?;
+    let span = joined(first, last)?;
+    let mut value = SyntaxNode::leaf(JOINED, joined(first, keyword).unwrap_or(first));
+    (!sources.is_empty()).then(|| {
+        value.children = sources.into();
+        binding(span, &value, pattern)
+    })
+}
+
+/// The elements of a tuple subject with those of the tuple pattern that matches it.
+fn tuple_parts<'a>(subject: &'a SyntaxNode, pattern: &'a SyntaxNode) -> Option<Vec<(&'a SyntaxNode, &'a SyntaxNode)>> {
+    let values: Vec<&SyntaxNode> = child(subject, "tupleElements")?.children.iter().filter(|c| c.kind == "expression").collect();
+    let patterns: Vec<&SyntaxNode> = child(find(pattern, "tuplePattern")?, "tuplePatternItems")?
+        .children
+        .iter()
+        .filter(|c| c.kind == "pattern")
+        .collect();
+    (patterns.len() == values.len()).then(|| values.into_iter().zip(patterns).collect())
+}
+
+/// The node of an expression of which the `half` is taken.
+fn taken(half: &'static str, source: &SyntaxNode) -> SyntaxNode {
+    let mut node = SyntaxNode::leaf(half, source.span);
+    node.children = vec![source.clone()].into();
+    node
 }
 
 /// A call site that marks `span` for the engine.

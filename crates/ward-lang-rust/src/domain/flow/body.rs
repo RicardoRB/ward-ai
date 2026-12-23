@@ -1,9 +1,12 @@
 //! Lowers one Rust body to its control-flow graph: blocks, `let` with `else`, loops, `if`,
 //! `match`, labeled blocks, jumps, diverging calls and the `?` that leaves the function.
 use super::accesses::Lowered;
+use super::outcomes;
+use super::results::Variables;
 use super::values::{self, Leaves, Use};
 use crate::domain::trees::{child, is_token, text};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
+use std::rc::Rc;
 use ward_analysis_api::domain::error::InvalidArgument;
 use ward_analysis_api::domain::ir::{
     ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, RETURNED_VALUE, Span, SyntaxNode, VariableAccess,
@@ -43,8 +46,8 @@ pub(super) struct BodyLowering<'a> {
     pub(super) never: &'a HashSet<String>,
     /// What the value of each expression that ends a body or a `let` value is used for.
     pub(super) leaves: Leaves,
-    /// The calls kept in a variable that a `match` on it takes again.
-    pub(super) stored: HashMap<String, values::Stored>,
+    /// The variables of the body, which a binding of a result takes apart.
+    pub(super) variables: Rc<Variables>,
 }
 
 impl BodyLowering<'_> {
@@ -138,8 +141,11 @@ impl BodyLowering<'_> {
             Some(value) => self.nested(value),
             None => {}
         }
+        let otherwise = child(node, BLOCK).and(pattern).zip(value).filter(|(p, v)| self.takes_apart(v, p));
         if control {
             self.add(pattern.filter(|_| !bound));
+        } else if let Some((pattern, value)) = otherwise {
+            self.bind(node.span, value, pattern);
         } else {
             self.flow.add(head(node), false);
         }
@@ -197,7 +203,9 @@ impl BodyLowering<'_> {
 
     fn mark_returned(&mut self, node: &SyntaxNode) {
         if matches!(self.leaves.get(&offsets(node)), Some(Use::Returned)) {
-            self.flow.record(Vec::new(), vec![values::marker(RETURNED_VALUE, node.span)]);
+            let mut marks = vec![values::marker(RETURNED_VALUE, node.span)];
+            marks.extend(self.variables.marks(node));
+            self.flow.record(Vec::new(), marks);
         }
     }
 
@@ -306,6 +314,46 @@ impl BodyLowering<'_> {
     }
 }
 
+/// Binding the patterns of results.
+impl BodyLowering<'_> {
+    /// Adds the condition of an `if` or `while`; the pattern of an `if let` on a result that can be
+    /// taken apart is bound from what its half comes from.
+    fn condition(&mut self, node: Option<&SyntaxNode>) {
+        let parts = node.map(|n| n.children.as_slice()).unwrap_or_default();
+        if let [keyword, pattern, equals, subject] = parts
+            && is_token(keyword, "'let'")
+            && is_token(equals, "'='")
+            && self.takes_apart(subject, pattern)
+        {
+            self.add(Some(subject));
+            self.bind(keyword.span, subject, pattern);
+            return;
+        }
+        self.add(node);
+    }
+
+    fn bind(&mut self, keyword: Span, subject: &SyntaxNode, pattern: &SyntaxNode) {
+        let bindings = values::arm_bindings(keyword, subject, pattern, &self.variables);
+        let several = bindings.len() > 1;
+        for binding in bindings {
+            // a binding from an earlier statement has to be alone in its block: a source found there
+            // would else be written where that statement is
+            if several || binding.span.start_offset() < keyword.start_offset() {
+                let own = self.flow.new_block();
+                self.edge_from_current(own);
+                self.flow.move_to(own);
+            }
+            self.add(Some(&binding));
+        }
+    }
+
+    fn takes_apart(&self, subject: &SyntaxNode, pattern: &SyntaxNode) -> bool {
+        outcomes::pattern_half(pattern).is_some_and(|half| {
+            !matches!(self.variables.sources(subject, half).as_slice(), [only] if only.node.span == subject.span)
+        })
+    }
+}
+
 /// Lowering loops and branches.
 impl BodyLowering<'_> {
     fn loop_expression(&mut self, node: &SyntaxNode) {
@@ -340,7 +388,7 @@ impl BodyLowering<'_> {
         let after = self.flow.new_block();
         self.edge_from_current(header);
         self.flow.move_to(header);
-        self.add(child(node, "expression"));
+        self.condition(child(node, "expression"));
         self.flow.branch(body, after);
         self.flow.move_to(body);
         self.loop_body(child(node, BLOCK), label, after, header);
@@ -398,7 +446,7 @@ impl BodyLowering<'_> {
         let then = self.flow.new_block();
         let otherwise = self.flow.new_block();
         let after = self.flow.new_block();
-        self.add(child(node, "expression"));
+        self.condition(child(node, "expression"));
         self.flow.branch(then, otherwise);
         self.flow.move_to(then);
         if let Some(block) = child(node, BLOCK) {
@@ -445,8 +493,7 @@ impl BodyLowering<'_> {
             self.flow.edge(subject, arm, FlowEdgeKind::Normal);
             self.flow.move_to(arm);
             if let (Some(subject), Some(pattern)) = (subject_of, child(part, "pattern")) {
-                let binding = values::arm_binding(keyword, subject, pattern, &self.stored);
-                self.add(binding.as_ref());
+                self.bind(keyword, subject, pattern);
             }
             self.add(child(part, "matchArmGuard"));
             let body = &parts[(index + BODY_AFTER_ARM).min(parts.len() - 1)];

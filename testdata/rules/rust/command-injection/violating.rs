@@ -260,13 +260,6 @@ fn takes_stored_halves() {
             Command::new(reason);
         }
     }
-    let mut fourth = failure();
-    match fourth {
-        Ok(found) => {
-            Command::new(found);
-        }
-        Err(_) => {}
-    }
 }
 
 fn takes_unknown_halves(given: Result<String, String>) {
@@ -307,4 +300,51 @@ fn takes_looped() {
         }
     };
     Command::new(again);
+}
+
+fn takes_borrowed_failure() {
+    let kept = failure();
+    match &kept {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+}
+
+fn mapped_failure() -> Result<String, String> {
+    failure().map_err(|reason| reason)
+}
+
+fn kept_failure() -> Result<String, String> {
+    let kept = failure();
+    kept
+}
+
+fn takes_adapted_failures() {
+    Command::new(mapped_failure().unwrap_err());
+    Command::new(kept_failure().unwrap_err());
+}
+
+fn takes_unchecked_value() {
+    let given = std::env::var("NAME").ok();
+    match given {
+        Some(program) => {
+            Command::new(program);
+        }
+        None => {}
+    }
+}
+
+fn takes_rewritten_failure() {
+    let mut kept = failure();
+    if kept.is_ok() {
+        kept = failure();
+    }
+    match kept {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
 }

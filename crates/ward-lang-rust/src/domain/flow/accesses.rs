@@ -1,6 +1,6 @@
 //! The variable accesses of a lowered node: the reads and writes of the locals of one body, with a
 //! write ordered at the end of the statement that makes it, and a use inside a closure as a capture.
-use super::values::BOUND;
+use super::values::{BOUND, JOINED};
 use crate::domain::trees::{child, find, is_token};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -38,7 +38,11 @@ impl RustAccesses {
     /// its names are bound only when nothing else writes them.
     fn bound(&self, node: Span, value: &SyntaxNode, pattern: &SyntaxNode) -> Vec<VariableAccess> {
         let after = pattern.span.start_offset() > value.span.start_offset();
-        let mut found = self.within(value);
+        let mut found = if value.kind == JOINED {
+            value.children.iter().flat_map(|source| self.within(source)).collect()
+        } else {
+            self.within(value)
+        };
         // the subject of a `match` makes its own writes where it is evaluated
         found.retain(|access| !after || access.kind != AccessKind::Write);
         for mut write in self.within(pattern) {

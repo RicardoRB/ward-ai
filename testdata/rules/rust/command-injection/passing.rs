@@ -254,3 +254,122 @@ fn takes_looped() {
     };
     Command::new(picked);
 }
+
+fn takes_borrowed_halves() {
+    let first = read_only();
+    match &first {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let mut second = read_only();
+    match &mut second {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let third = read_only();
+    match third.as_deref() {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let fourth = read_only();
+    if let Err(reason) = &fourth {
+        Command::new(reason);
+    }
+    let fifth = read_only();
+    let Err(reason) = fifth.as_ref() else { return };
+    Command::new(reason);
+}
+
+fn mapped_value() -> Result<String, String> {
+    read_only().map_err(|_| "no".to_owned())
+}
+
+fn kept_value() -> Result<String, String> {
+    let kept = read_only();
+    kept
+}
+
+fn kept_and_returned() -> Result<String, String> {
+    let kept = read_only();
+    return kept;
+}
+
+fn propagated_value() -> Result<String, String> {
+    let kept = read_only();
+    Ok(kept?)
+}
+
+fn takes_adapted_errors() {
+    Command::new(mapped_value().unwrap_err());
+    Command::new(kept_value().unwrap_err());
+    Command::new(kept_and_returned().unwrap_err());
+    Command::new(propagated_value().unwrap_err());
+    match read_only().map(|_| 1) {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+}
+
+fn takes_checked_value() {
+    let given = std::env::var("NAME").ok();
+    if given.as_deref() != Some("ls") {
+        return;
+    }
+    match given {
+        Some(program) => {
+            Command::new(program);
+        }
+        None => {}
+    }
+}
+
+fn takes_rewritten_result() {
+    let mut kept = read_only();
+    if kept.is_ok() {
+        kept = read_only();
+    }
+    match kept {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+}
+
+fn takes_value_of_unwritten_result() {
+    let mut kept = last_of_error();
+    match kept {
+        Ok(found) => {
+            Command::new(found);
+        }
+        Err(_) => {}
+    }
+}
+
+fn takes_tuple_of_results() {
+    match (read_only(), last_of_error()) {
+        (Err(reason), Ok(found)) => {
+            Command::new(reason);
+            Command::new(found);
+        }
+        _ => {}
+    }
+}
+
+fn takes_file_errors() {
+    let path = std::env::var("NAME").unwrap_or_default();
+    match std::fs::read_to_string(path) {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason.to_string());
+        }
+    }
+}
