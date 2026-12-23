@@ -31,14 +31,24 @@ impl Condition {
         }
         let Some(scope) = scope_of(self, visit) else { return false };
         // A `$name` of the shape that matched the node keeps its value in the scope shapes.
-        let bound = self
+        let mut bound = self
             .shapes
             .iter()
             .find_map(|shape| shape.bindings(visit.node))
             .unwrap_or_default();
+        let ancestor_bound = self.ancestor_bindings(visit);
+        let named = self.scope.binding_shapes.is_empty() || ancestor_bound.is_some();
+        bound.extend(ancestor_bound.unwrap_or_default());
         (self.scope.shapes.is_empty()
             || self.scope.shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
-            && !self.scope.not_shapes.iter().any(|shape| shape.matches_with(scope, &bound))
+            && !(named && self.scope.not_shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
+    }
+
+    /// The captures of the nearest ancestor that has a `scope-binding-shape`.
+    fn ancestor_bindings(&self, visit: &Visit<'_>) -> Option<Vec<(String, String)>> {
+        visit.ancestors.iter().rev().find_map(|ancestor| {
+            self.scope.binding_shapes.iter().find_map(|shape| shape.bindings(ancestor))
+        })
     }
 }
 

@@ -13,6 +13,10 @@ pub struct ScopeFilter {
     pub shapes: Vec<Shape>,
     /// Shapes of which that scope must have none (`not-scope-shape`).
     pub not_shapes: Vec<Shape>,
+    /// Shapes of which the nearest ancestor that has one adds its `$name` captures to the ones the
+    /// scope shapes repeat (`scope-binding-shape`); with no such ancestor, `not-scope-shape` does
+    /// not apply.
+    pub binding_shapes: Vec<Shape>,
     /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
     pub shape_for: BTreeSet<String>,
     /// The kinds of node that form the scope of the scope shapes and scope texts; empty means the

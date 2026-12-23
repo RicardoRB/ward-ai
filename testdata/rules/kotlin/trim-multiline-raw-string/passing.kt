@@ -30,3 +30,17 @@ fun h() = check(
     |second
     """.toHeap(),
 )
+
+fun raw(): String {
+    val input =
+        """
+            # Hello
+        """
+    return input.trimIndent()
+}
+
+val top = """
+    |first
+    """
+
+fun margin() = top.trimMargin()

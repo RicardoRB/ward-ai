@@ -183,7 +183,7 @@ reasons are listed only when something was skipped. The JSON report holds the sa
 
 Every finding of the JSON report has a `scope` field, `production` or `test`. A finding is a `test`
 finding when its file is a test source by the same recognition as the `sources = "test"` parameter
-of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a `*Test.java`,
+of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a source set `src/<target>Test/` such as `src/commonTest/`, a `*Test.java`,
 `*Tests.kt` or `*Spec.swift` file, a `test_*.py` or `*_test.py` file, or a `*.test.*` or `*.spec.*`
 JavaScript or TypeScript file. A finding without a file is `production`. The text report adds a line
 under the status that counts the findings per scope:
@@ -418,6 +418,7 @@ that Ward ships and for rule files that extend it.
 |---|---|---|
 | `forbidden-node` | `without-child` | Kinds of which the node must have no direct child. The kind `comment` keeps a commented block out of the findings. |
 | `forbidden-node` | `scope-shape-for` | The kinds of node that `scope-shape` and `not-scope-shape` limit. A node of another kind is not limited by them. Empty means every node. |
+| `forbidden-node` | `scope-binding-shape` | Shapes of an ancestor of the node whose `$name` captures `scope-shape` and `not-scope-shape` repeat, such as the name of the declaration that holds the node. With no such ancestor, `not-scope-shape` does not apply. |
 | `forbidden-node` | `scope-kinds` | The kinds of node that form the scope of `scope-shape`, `not-scope-shape`, `scope-text` and `not-scope-text`: the nearest ancestor of one of them, else the file. Empty means the function kinds of the other languages, and a Rust rule lists `function_`. |
 | `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
 | `forbidden-node` | `not-line-end-token` | A pattern that no token of the node may match when that token ends a line, so `return (` followed by a line break keeps its parentheses. |

@@ -23,3 +23,17 @@ expect object Buffers {
 class Holder {
     fun count(): Int = 0
 }
+
+data class Parsed(val first: Int) {
+    companion object {
+        fun parse(text: String): Parsed = Parsed(text.length)
+    }
+}
+data class Named(val name: String) {
+    companion object Factory {
+        fun empty(): Named = Named("")
+    }
+    object Defaults {
+        fun name(): String = "a"
+    }
+}

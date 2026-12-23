@@ -304,19 +304,14 @@ impl P {
         })
     }
 
-    /// Whether an `annotatedLambda` starts here.
-    pub(super) fn lambda_follows(&mut self) -> bool {
-        let save = self.pos;
-        let found = self.annotated_lambda().is_some();
-        self.pos = save;
-        found
-    }
-
     fn annotated_lambda(&mut self) -> Option<J> {
         self.rule("annotatedLambda", |p, c| {
             p.star(c, |p, c| p.then(c, Self::unescaped_annotation));
             p.eat(c, T::LabelDefinition);
             p.nls(c);
+            if p.opens_class_body() {
+                return None;
+            }
             p.then(c, Self::function_literal)
         })
     }

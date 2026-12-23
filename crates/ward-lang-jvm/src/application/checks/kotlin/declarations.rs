@@ -28,7 +28,7 @@ type Build = fn(&RuleBody) -> Result<BuiltCheck, BodyError>;
 
 /// The checks of this family, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    let all: [(&str, Build); 13] = [
+    let all: [(&str, Build); 14] = [
         ("kotlin-empty-block", empty_block),
         ("kotlin-function-name", function_name),
         ("kotlin-complex-condition", complex_condition),
@@ -50,6 +50,7 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
         }),
         ("kotlin-object-property", object_property),
         ("kotlin-property-name", property_name),
+        ("kotlin-field-name", field_name),
     ];
     all.into_iter()
         .map(|(name, build)| (name.to_owned(), CheckFactory::new(build)))
@@ -151,8 +152,18 @@ fn object_property(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn property_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    property_name_check(body, false)
+}
+
+/// The `property-name` check over the properties of files, classes and objects only.
+fn field_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    property_name_check(body, true)
+}
+
+fn property_name_check(body: &RuleBody, members_only: bool) -> Result<BuiltCheck, BodyError> {
     unit(KotlinPropertyNameCheck {
         pattern: pattern(body, "pattern")?,
         message: body.required(MESSAGE)?,
+        members_only,
     })
 }

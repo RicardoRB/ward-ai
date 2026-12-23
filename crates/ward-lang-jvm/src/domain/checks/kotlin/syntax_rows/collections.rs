@@ -1,6 +1,6 @@
 //! The finders that read how a collection is handled: a cast to a mutable type, a long chain of
 //! operations that builds a collection at each step, and a call that passes many values unnamed.
-use super::{Options, child, declared, has_token, operand};
+use super::{Options, child, declared, has_modifier, has_token, operand};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -59,6 +59,88 @@ fn read_only(receiver: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     }
     receiver.kind == "simpleIdentifier"
         && written_type(&text(receiver), ancestors).is_some_and(|ty| READ_ONLY.contains(&ty.as_str()))
+}
+
+/// The types of the standard libraries that declare an `operator fun get`; each name is also the
+/// call of its constructor.
+const INDEXABLE: [&str; 21] = [
+    "List", "MutableList", "ArrayList", "LinkedList", "Map", "MutableMap", "HashMap", "LinkedHashMap", "TreeMap",
+    "ConcurrentHashMap", "Array", "ByteArray", "ShortArray", "IntArray", "LongArray", "CharArray", "FloatArray",
+    "DoubleArray", "BooleanArray", "String", "CharSequence",
+];
+/// The functions that give an indexable value.
+const INDEXABLE_FACTORIES: [&str; 10] = [
+    "listOf", "mutableListOf", "arrayListOf", "mapOf", "mutableMapOf", "hashMapOf", "linkedMapOf", "arrayOf",
+    "emptyList", "emptyMap",
+];
+
+/// Whether the call `name(..)` gives a value with an index operator.
+fn gives_indexable(name: &str, own: &BTreeSet<String>) -> bool {
+    INDEXABLE_FACTORIES.contains(&name) || INDEXABLE.contains(&name) || own.contains(name)
+}
+
+/// The classes of the file that declare an `operator fun get`.
+fn classes_with_get(root: &SyntaxNode) -> BTreeSet<String> {
+    let is_get = |node: &SyntaxNode| has_modifier(node, "operator") && child(node, "identifier").is_some_and(|n| text(n) == "get");
+    visits(root, &|kind| kind == "classDeclaration")
+        .into_iter()
+        .filter(|class| visits(class.node, &|kind| kind == "functionDeclaration").iter().any(|f| is_get(f.node)))
+        .filter_map(|class| child(class.node, "simpleIdentifier").map(text))
+        .collect()
+}
+
+/// Whether a property of the file called `name` is initialized with an indexable value.
+fn initialized_indexable(root: &SyntaxNode, name: &str, own: &BTreeSet<String>) -> bool {
+    visits(root, &|kind| kind == "propertyDeclaration").into_iter().any(|visit| {
+        let declared = child(visit.node, "variableDeclaration").and_then(|v| child(v, "simpleIdentifier"));
+        declared.is_some_and(|d| text(d) == name)
+            && child(visit.node, "expression")
+                .and_then(|value| head_call(operand(value)))
+                .is_some_and(|call| gives_indexable(&call, own))
+    })
+}
+
+/// The receiver and the `get` call of `postfix`, when it calls `get` with one unnamed argument.
+fn get_call(postfix: &SyntaxNode) -> Option<&[SyntaxNode]> {
+    postfix.children.iter().enumerate().skip(1).find_map(|(at, operation)| {
+        let [dot, call] = operation.children.as_slice() else { return None };
+        let [name, suffix, ..] = call.children.as_slice() else { return None };
+        let arguments = visits(suffix, &|kind| kind == "valueArguments");
+        let arguments = arguments.first()?.node;
+        let mut values = arguments.children.iter().filter(|c| c.kind == "valueArgument");
+        let value = values.next()?;
+        (text(dot) == "." && text(name) == "get" && values.next().is_none() && value.children.len() == 1)
+            .then(|| &postfix.children[..at])
+    })
+}
+
+/// A call of `get` that the index operator can replace: the receiver is a constructor or factory
+/// call of an indexable type, or a name that the file declares with such a type. A receiver of an
+/// unknown type is not reported, as its `get` may be no operator. Only a factory call is certain.
+#[must_use]
+pub fn explicit_element_access(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
+    let own = classes_with_get(root);
+    visits(root, &|kind| kind == POSTFIX)
+        .into_iter()
+        .filter_map(|visit| {
+            let receiver = get_call(visit.node)?;
+            let certainty = match receiver {
+                [head, call] => {
+                    let name = text(operand(head));
+                    (child(call, "callSuffix").is_some() && gives_indexable(&name, &own)).then_some(())?;
+                    if INDEXABLE_FACTORIES.contains(&name.as_str()) { Certainty::High } else { Certainty::Low }
+                }
+                [head] => {
+                    let name = text(operand(head));
+                    let typed = written_type(&name, &visit.ancestors)
+                        .is_some_and(|ty| INDEXABLE.contains(&ty.as_str()) || own.contains(&ty));
+                    (typed || initialized_indexable(root, &name, &own)).then_some(Certainty::Low)?
+                }
+                _ => return None,
+            };
+            Some(RuleMatch::at(visit.node.span, options.say("")).with_certainty(certainty))
+        })
+        .collect()
 }
 
 /// A cast, `as` or `as?`, to a mutable collection type. It is certain when the operand is known to

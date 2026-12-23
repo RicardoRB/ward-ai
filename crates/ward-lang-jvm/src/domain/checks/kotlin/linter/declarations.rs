@@ -61,7 +61,7 @@ impl RuleCheck for BackingPropertyNamingCheck {
             let body = visit.ancestors.iter().rev().find(|a| a.kind == "classBody");
             if backing_candidate(property, &text) && !valid_backing(property, &text, body.copied())
             {
-                found.push(RuleMatch::at(name.span, self.message.clone()));
+                found.push(RuleMatch::at(name.span, self.message.replace("{value}", &text)));
             }
         }
         found

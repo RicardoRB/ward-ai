@@ -114,7 +114,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             ],
             identifiers: &["Identifier"],
             annotations: &["annotation", "fileAnnotation", "annotations"],
-            headers: &[],
+            headers: &["packageHeader", "importList"],
         },
         AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => Vocabulary {
             literals: &[

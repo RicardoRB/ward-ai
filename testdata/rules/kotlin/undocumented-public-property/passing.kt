@@ -34,3 +34,17 @@ private class Hidden {
 class Mirror {
   actual val size: Int = 0
 }
+
+/** Generator. */
+class Generator {
+  private companion object {
+    const val FQN = "a.b.C"
+  }
+}
+
+/** Parser. */
+class Parser {
+  internal companion object {
+    val size = 1
+  }
+}

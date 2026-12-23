@@ -230,7 +230,6 @@ ward:kotlin/redundant-import
 ward:kotlin/redundant-modifier
 ward:kotlin/redundant-suspend-modifier
 ward:kotlin/regex-injection
-ward:kotlin/regexp-singleline
 ward:kotlin/replace-safe-call-chain-with-run
 ward:kotlin/require-empty-line-before-block-tag-group
 ward:kotlin/rethrow-caught-exception

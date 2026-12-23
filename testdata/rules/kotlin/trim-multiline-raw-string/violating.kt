@@ -18,3 +18,11 @@ val lines = """
     one
     two
     """.lines()
+
+fun untrimmed(): String {
+    val kept = """
+        a
+        """
+    val other = "b"
+    return other.trimIndent() + kept
+}

@@ -22,7 +22,7 @@ mod suspensions;
 pub use annotations::{annotation_location, annotation_on_same_line};
 pub use arrays::array_trailing_comma;
 pub use chains::{cascading_call_wrapping, max_chained_calls_on_same_line, replace_safe_call_chain_with_run};
-pub use collections::{could_be_sequence, dont_downcast_collection_types, named_arguments};
+pub use collections::{could_be_sequence, dont_downcast_collection_types, explicit_element_access, named_arguments};
 pub use coupling::{class_data_abstraction_coupling, class_fan_out_complexity, coupling_between_objects, n_path_complexity};
 pub use finally_returns::return_from_finally;
 pub use forbidden::{forbidden_annotation, forbidden_method_call};

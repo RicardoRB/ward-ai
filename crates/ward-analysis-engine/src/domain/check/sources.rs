@@ -18,7 +18,7 @@ pub enum Sources {
     Vue,
 }
 
-const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(^|/)[^/]+\.(Tests|UnitTests|IntegrationTests|FunctionalTests|Benchmarks)(\.[^/]+)?/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
+const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(^|/)src/[a-z][A-Za-z0-9]*Test/|(^|/)[^/]+\.(Tests|UnitTests|IntegrationTests|FunctionalTests|Benchmarks)(\.[^/]+)?/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
 const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$|(^|/)app/(.+/)?(page|layout|not-found|loading|error|global-error|template|default|route)\.[jt]sx?$|(^|/)(pages|routes)/|\.stories\.[jt]sx?$";
 
 static TEST: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TEST_PATH).ok());
@@ -127,6 +127,16 @@ mod tests {
             assert!(Sources::Test.admits(path) && !Sources::Main.admits(path), "{path}");
         }
         for path in ["src/App.Testing/A.cs", "src/Tests.cs", "src/App/Benchmarks.cs", "src/AppTests.Core/A.cs"] {
+            assert!(Sources::Main.admits(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_multiplatform_test_source_set_under_src_holds_test_sources() {
+        for path in ["src/commonTest/kotlin/A.kt", "app/src/jvmTest/kotlin/A.kt", "src/androidUnitTest/kotlin/A.kt"] {
+            assert!(Sources::Test.admits(path), "{path}");
+        }
+        for path in ["LoadTest/A.kt", "src/main/kotlin/loadTest/A.kt", "src/LoadTest/A.kt", "src/commonMain/A.kt", "mysrc/jvmTest/A.kt"] {
             assert!(Sources::Main.admits(path), "{path}");
         }
     }

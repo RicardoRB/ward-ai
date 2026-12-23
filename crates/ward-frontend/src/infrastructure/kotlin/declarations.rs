@@ -102,8 +102,8 @@ impl P {
     }
 
     /// `delegationSpecifier`: the first alternative that what follows it allows. A bare
-    /// `userType` before `.(` is the receiver of a function type; before `by` it is kept only in an
-    /// object literal, whose `by x { }` ANTLR reads as a trailing lambda.
+    /// `userType` before `.(` is the receiver of a function type; before `by` it starts an explicit
+    /// delegation.
     fn delegation_specifier(&mut self) -> Option<J> {
         self.rule("delegationSpecifier", |p, c| {
             let save = p.pos;
@@ -129,8 +129,7 @@ impl P {
     fn user_type_ends_specifier(&mut self) -> bool {
         match self.la(0) {
             T::Dot | T::Quest => !matches!(self.la(1), T::Lparen | T::Dot),
-            T::By => self.in_expression && self.lambda_follows(),
-            T::Arrow | T::Lparen => false,
+            T::Arrow | T::Lparen | T::By => false,
             _ => true,
         }
     }
@@ -148,7 +147,10 @@ impl P {
             p.nls(c);
             p.need(c, T::By)?;
             p.nls(c);
-            p.then(c, Self::expression)
+            let outer = p.delegation_start.replace(p.pos);
+            let delegate = p.expression();
+            p.delegation_start = outer;
+            p.sub(c, delegate)
         })
     }
 }

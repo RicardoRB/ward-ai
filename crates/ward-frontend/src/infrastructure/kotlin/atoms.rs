@@ -194,11 +194,7 @@ impl P {
                 p.nls(c);
                 p.need(c, T::Colon)?;
                 p.nls(c);
-                let outer = p.in_expression;
-                p.in_expression = true;
-                let supertypes = p.delegation_specifiers();
-                p.in_expression = outer;
-                p.sub(c, supertypes)
+                p.then(c, Self::delegation_specifiers)
             });
             p.nl_opt(c, Self::class_body);
             Some(())

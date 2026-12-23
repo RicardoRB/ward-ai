@@ -8,3 +8,7 @@ fun classes(name: TypeName) = when (name) {
     Void::class.asTypeName() -> 1
     else -> 2
 }
+
+fun start(): java.util.concurrent.Future<Void> = java.util.concurrent.CompletableFuture<Void>()
+
+fun all(tasks: List<java.util.concurrent.Callable<Void?>>) = tasks

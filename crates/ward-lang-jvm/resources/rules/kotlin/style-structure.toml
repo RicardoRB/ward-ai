@@ -123,11 +123,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfixUnaryExpression"]
-shape = ["(postfixUnaryExpression _ .. (postfixUnaryOperation '.' (postfixUnaryExpression 'get' (valueArguments '(' (valueArgument _) RPAREN) ..)))"]
-high-shape = ["(postfixUnaryExpression #listOf|mutableListOf|arrayListOf|mapOf|mutableMapOf|hashMapOf|linkedMapOf|arrayOf (valueArguments ..) (postfixUnaryOperation '.' (postfixUnaryExpression 'get' (valueArguments '(' (valueArgument _) RPAREN) ..)))"]
-certainty = "low"
+check = "kotlin-explicit-element-access"
 message = "read the element with the index operator, as in list[index], instead of calling get"
 '''
 

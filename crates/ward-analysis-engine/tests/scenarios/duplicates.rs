@@ -147,6 +147,19 @@ fn java_package_and_import_lines_are_never_tokens_and_its_literals_and_annotatio
 }
 
 #[test]
+fn kotlin_package_and_import_lines_are_never_tokens() {
+    let mut root = SyntaxNode::leaf("kotlinFile", Span::new(1, 1, 1, 9, 0, 8).expect("span"));
+    let header = |kind: &'static str| {
+        let mut node = SyntaxNode::leaf(kind, Span::new(1, 1, 1, 2, 0, 1).expect("span"));
+        node.children.push(leaf("Identifier", "java", 0));
+        node
+    };
+    root.children = vec![header("packageHeader"), header("importList"), leaf("Identifier", "total", 2)].into();
+    let plain = DuplicateCodeOptions::parse("").expect("options");
+    assert_eq!(tokens_of(&root, AnalysisLanguage::Kotlin, &plain).len(), 1);
+}
+
+#[test]
 fn compacted_files_report_their_length_and_whether_they_are_empty() {
     let compacted = compact(&files(&[("a.py", &["a", "b"]), ("b.py", &[])]));
     assert_eq!(compacted["a.py"].len(), 2);

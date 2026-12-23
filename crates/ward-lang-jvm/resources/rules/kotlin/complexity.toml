@@ -14,7 +14,7 @@ body = '''
 check = "kotlin-complex-condition"
 kinds = ["ifExpression", "whileExpression", "doWhileExpression"]
 threshold = 4
-message = "condition has complexity {value}; the limit is {max}"
+message = "condition has complexity {value}; it must be below {max}"
 '''
 
 [[rules]]

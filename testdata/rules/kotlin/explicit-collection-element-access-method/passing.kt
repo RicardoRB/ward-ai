@@ -10,3 +10,14 @@ fun f(items: List<String>, provider: Provider<String>) {
     // items.get(0)
     val f = listOf(1, 2)[0]
 }
+
+class Client {
+    fun get(url: String): String = url
+}
+
+fun read(client: Client, field: java.lang.reflect.Field, target: Any, loaded: Loaded): Any? {
+    val body = client.get("http://localhost")
+    val made = Client().get(body)
+    loaded.get(made)
+    return field.get(target)
+}

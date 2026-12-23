@@ -14,7 +14,7 @@ use std::collections::HashMap;
 pub(super) type C = Vec<J>;
 
 /// A memoized rule, its position and the flags that change what it reads.
-type MemoKey = (&'static str, usize, Option<usize>, bool, bool);
+type MemoKey = (&'static str, usize, Option<usize>, bool, Option<usize>);
 
 /// A memoized result: the node and the position after it, and the furthest failure inside.
 type Memo = (Option<(J, usize)>, usize);
@@ -30,8 +30,8 @@ pub(super) struct P {
     pub(super) limit: Option<usize>,
     /// When set, a `typeArguments` leaves a `?` after it to the `nullableType` around it.
     pub(super) bare_args: bool,
-    /// Set while an object literal reads its supertypes.
-    pub(super) in_expression: bool,
+    /// The first token of the delegate expression after `by` in a supertype list, while it is read.
+    pub(super) delegation_start: Option<usize>,
     /// The results of rules already tried at a position with the same flags.
     memo: HashMap<MemoKey, Memo>,
     /// The furthest token a term failed on: where a syntax error is reported.
@@ -59,9 +59,22 @@ impl P {
             limit: None,
             bare_args: false,
             furthest: 0,
-            in_expression: false,
+            delegation_start: None,
             memo: HashMap::new(),
         }
+    }
+
+    /// Whether a `{` here is outside every bracket of the delegate expression being read, where it
+    /// opens the class body and never a trailing lambda.
+    pub(super) fn opens_class_body(&self) -> bool {
+        self.delegation_start.is_some_and(|start| {
+            let depth = self.ts[start..self.pos].iter().fold(0_usize, |depth, token| match token {
+                T::Lparen | T::Lsquare | T::Lcurl | T::LineStrExprStart | T::MultiLineStrExprStart => depth + 1,
+                T::Rparen | T::Rsquare | T::Rcurl => depth.saturating_sub(1),
+                _ => depth,
+            });
+            depth == 0
+        })
     }
 
     /// The type of the token `k` places ahead.
@@ -157,7 +170,7 @@ impl P {
             self.pos,
             self.limit,
             self.bare_args,
-            self.in_expression,
+            self.delegation_start,
         );
         // A memoized rule reads the segment limit, so the limit is spent either way.
         self.limit = None;

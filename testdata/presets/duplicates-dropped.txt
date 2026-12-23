@@ -96,6 +96,7 @@ ward:javascript/use-valid-for-direction | ward:javascript/for-direction
 ward:kotlin/coupling-between-objects | ward:kotlin/class-fan-out-complexity
 ward:kotlin/enum-naming | ward:kotlin/enum-entry-name-case
 ward:kotlin/one-statement-per-line | ward:kotlin/multiple-variable-declarations
+ward:kotlin/regexp-singleline | ward:kotlin/trailing-whitespace
 ward:python/missing-javadoc-method | ward:python/missing-function-docstring
 ward:python/missing-javadoc-type | ward:python/missing-class-docstring
 ward:python/missing-trailing-period | ward:python/missing-terminal-punctuation
