@@ -23,6 +23,9 @@ pub(super) struct FactTable<'a> {
     /// The members of each class asked for so far, by name: every expression of one type reads
     /// the same members, so they are collected once per answer, not once per span.
     pub members: RefCell<HashMap<String, Arc<TypeMembers>>>,
+    /// The members of each type with arguments and of each array asked for so far, which hold a
+    /// copy of the members of the class.
+    pub generic_members: RefCell<HashMap<JType, Arc<TypeMembers>>>,
 }
 
 /// The facts of a class.
@@ -43,7 +46,8 @@ impl FactTable<'_> {
     }
 
     fn facts_at(&self, span: &Span, kinds: &BTreeSet<FactKind>) -> SpanFacts {
-        let typed = containing(&self.typer.expressions, span).cloned().unwrap_or_default();
+        let untyped = Typed::default();
+        let typed = containing(&self.typer.expressions, span).unwrap_or(&untyped);
         let declaration = self.typer.declarations.get(&key(span));
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
@@ -56,28 +60,28 @@ impl FactTable<'_> {
                 .or_else(|| self.declared_class_type(declaration));
         }
         if wants(FactKind::Shape) {
-            facts.shape = self.class_of(&typed, declaration).map(|class| shape(&class));
+            facts.shape = self.class_of(typed, declaration).map(|class| shape(&class));
         }
         if wants(FactKind::Call) {
             facts.call = typed.call.as_ref().and_then(|found| target(&found.owner, &found.member)).or_else(|| declared_target(declaration));
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();
-            facts.annotations.extend(self.nullness_marker(span, &typed));
+            facts.annotations.extend(self.nullness_marker(span, typed));
             facts.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
         }
         if wants(FactKind::Overrides) {
             facts.overrides = self.overrides(declaration);
         }
         if wants(FactKind::Throws) {
-            facts.thrown = self.thrown(&typed, declaration);
-            facts.thrown_complete = self.thrown_complete(&typed, declaration);
+            facts.thrown = self.thrown(typed, declaration);
+            facts.thrown_complete = self.thrown_complete(typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
         }
         if wants(FactKind::Members) {
-            facts.members = self.members(&typed, declaration);
+            facts.members = self.members(typed, declaration);
         }
         facts
     }
@@ -115,6 +119,22 @@ impl FactTable<'_> {
 /// The members of a class.
 impl FactTable<'_> {
     fn members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<TypeMembers>> {
+        let generic = typed.ty.as_ref().filter(|ty| match ty {
+            JType::Class { args, .. } => !args.is_empty(),
+            other => matches!(other, JType::Array(_)),
+        });
+        let Some(generic) = generic.filter(|_| declaration.is_none()) else {
+            return self.collected_members(typed, declaration);
+        };
+        if let Some(known) = self.generic_members.borrow().get(generic) {
+            return Some(Arc::clone(known));
+        }
+        let members = self.collected_members(typed, declaration)?;
+        self.generic_members.borrow_mut().insert(generic.clone(), Arc::clone(&members));
+        Some(members)
+    }
+
+    fn collected_members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<TypeMembers>> {
         let members = match self.class_of(typed, declaration) {
             Some(class) => self.remembered_members(&class),
             None if declaration.is_none() && matches!(typed.ty, Some(JType::Array(_))) => {
@@ -175,7 +195,7 @@ impl FactTable<'_> {
             ancestor_kinds: names.iter().map(|name| self.classes().find(name).map_or(TypeKind::Class, |found| kind_of(&found))).collect(),
             annotations: display_all(&class.annotations),
             annotation_values: class.annotation_values.clone(),
-            inherited_methods,
+            inherited_methods: inherited_methods.into(),
             inherited_fields,
             ..TypeMembers::default()
         }

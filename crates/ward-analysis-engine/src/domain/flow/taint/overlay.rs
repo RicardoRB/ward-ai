@@ -9,7 +9,7 @@
 
 use super::entry::TaintEntry;
 use super::spec::{Entries, Lookup, Merged};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::FlowSite;
 
@@ -61,6 +61,11 @@ impl DerivedBase {
     /// The rank of the method of `key`, when it gives an entry.
     pub(super) fn rank(&self, key: &str) -> Option<u32> {
         self.ranks.get(key).copied()
+    }
+
+    /// The names that the entries of one list match; an entry of a summary matches a call by name.
+    pub(super) fn names(&self, entries: Entries) -> HashSet<String> {
+        self.sides.get(entries as usize).into_iter().flat_map(|side| &side.entries).map(|entry| entry.name.clone()).collect()
     }
 
     /// How many methods give an entry.

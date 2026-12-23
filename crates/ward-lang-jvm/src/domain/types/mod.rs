@@ -188,7 +188,7 @@ impl TypeFacts for JavaTypeFacts {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
         let Some(tree) = asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
         let typer = self.typed(project, unit, tree);
-        Arc::new(FactTable { typer: &typer, class_declaration_types: true, members: RefCell::default() }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: true, members: RefCell::default(), generic_members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

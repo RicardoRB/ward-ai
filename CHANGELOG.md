@@ -10,11 +10,14 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- Security rules on very large projects take far less time and memory: for each file they read the methods
+  the file names, and no longer every method its dependencies reach (#1300).
 - The TypeScript type rules read the standard library of the installed `typescript` package, whose files
   open with a licence that Ward stopped at: arrays, dates, `Math`, `Promise`, the DOM and `Uint8Array`
   now have their types, also behind an alias or a call. With them, a local name hides the global of the same
   name, an overloaded call such as `reduce` has a type only when its arguments decide the overload, a test
-  narrows `any`, and `a?.b()` may be `undefined` (#1341).
+  narrows `any` only when it names a type, and `a?.b()` may be `undefined`; what a `for` ... `of` goes
+  through is no test (#1341).
 - `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
   an error joined with other members (#1341).
 - `ward format` writes `}?` after a Rust block without a space, as rustfmt does.

@@ -7,6 +7,7 @@
 //! handler parameter itself the flow is proven by the parameter source, which wins.
 
 use super::entry::TaintEntry;
+use super::shared::SiteNames;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
@@ -57,6 +58,11 @@ pub(super) fn extend(spec: &TaintSpec, bound: &BTreeMap<String, BTreeSet<String>
         return spec.clone();
     }
     TaintSpec::new(sources, spec.sinks.clone(), spec.sanitizers.clone(), spec.propagators.clone())
+}
+
+/// Whether a call of `sites` may be a getter that `extended` adds as a source, judged by name.
+pub(super) fn may_read(spec: &TaintSpec, sites: &dyn SiteNames) -> bool {
+    spec.sources.iter().any(is_binding) && getters("").may_occur_in(sites)
 }
 
 fn is_binding(entry: &TaintEntry) -> bool {

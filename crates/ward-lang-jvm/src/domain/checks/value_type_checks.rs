@@ -271,7 +271,7 @@ fn single_abstract_method(members: &TypeMembers) -> Option<String> {
     let mut found: Vec<&str> = members
         .methods
         .iter()
-        .chain(&members.inherited_methods)
+        .chain(members.inherited_methods.iter())
         .filter(|m| m.is_abstract == Some(true))
         .filter(|m| !matches!(m.name.as_str(), "equals" | "hashCode" | "toString"))
         .map(|m| m.name.as_str())
@@ -310,7 +310,7 @@ fn inherits_default(receiver: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let declared = members
         .methods
         .iter()
-        .chain(&members.inherited_methods)
+        .chain(members.inherited_methods.iter())
         .any(|m| m.name == "toString" && m.declaring_type.as_ref().is_none_or(|d| d.name != OBJECT));
     ty.array_depth == 0 && !ty.primitive && shape.kind == TypeKind::Class && shape.is_final && complete && !generated && !declared
 }

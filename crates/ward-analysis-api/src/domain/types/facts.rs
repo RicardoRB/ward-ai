@@ -2,6 +2,7 @@
 
 use super::refs::{TypeKind, TypeRef, TypeShape};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// A kind of fact to ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -175,8 +176,8 @@ pub struct CallTarget {
 /// The members of a type and what it inherits.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TypeMembers {
-    /// The methods the type declares.
-    pub methods: Vec<CallTarget>,
+    /// The methods the type declares, shared by the types that differ only in their arguments.
+    pub methods: Arc<[CallTarget]>,
     /// How many declared methods are left out of `methods` because a type they name is unknown.
     pub unresolved_methods: usize,
     /// The fields the type declares.
@@ -191,7 +192,7 @@ pub struct TypeMembers {
     /// The annotations of the type.
     pub annotations: Vec<String>,
     /// The methods the type inherits.
-    pub inherited_methods: Vec<CallTarget>,
+    pub inherited_methods: Arc<[CallTarget]>,
     /// The fields the type inherits.
     pub inherited_fields: Vec<FieldRef>,
     /// The annotation values of the type, by annotation.
@@ -268,7 +269,7 @@ pub struct SpanFacts {
     /// The constant value.
     pub constant: Option<ConstantValue>,
     /// The members of the type, shared by every span of that type.
-    pub members: Option<std::sync::Arc<TypeMembers>>,
+    pub members: Option<Arc<TypeMembers>>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
     /// For a lambda or a method reference: the type its function returns, when the typer found it.

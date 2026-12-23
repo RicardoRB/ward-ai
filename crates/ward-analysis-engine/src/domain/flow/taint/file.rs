@@ -4,7 +4,7 @@ use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
 use super::member_lookup;
-use super::shared::{ExternalIndex, Externals, FileShared, Reused};
+use super::shared::{ExternalIndex, Externals, FileShared, Reached, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::catalog::{GraphCatalog, Quick};
@@ -98,11 +98,64 @@ fn findings(
     spec: &TaintSpec,
     members: bool,
 ) -> Vec<TaintFinding> {
+    if project.is_some_and(|project| !project.may_find_in(graphs, shared.own_sites(graphs), spec)) {
+        #[cfg(any(test, feature = "verify-shared"))]
+        assert!(
+            found_in(graphs, related, shared, project, spec, members).is_empty(),
+            "a file whose own sites admit no finding has one"
+        );
+        return Vec::new();
+    }
+    let near = project.and_then(|project| shared.near(graphs, related, project));
+    let found = found_with(graphs, related, shared, project, spec, members, near);
+    #[cfg(any(test, feature = "verify-shared"))]
+    if near.is_some() {
+        assert_eq!(
+            found,
+            found_in(graphs, related, shared, project, spec, members),
+            "the methods near a file give it other findings than every method it reaches"
+        );
+    }
+    found
+}
+
+/// The findings of a file whose own sites may have one, reading every method it reaches.
+#[cfg(any(test, feature = "verify-shared"))]
+fn found_in(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    project: Option<&ProjectSummaries>,
+    spec: &TaintSpec,
+    members: bool,
+) -> Vec<TaintFinding> {
+    found_with(graphs, related, shared, project, spec, members, None)
+}
+
+/// The findings of a file, reading the methods of `near`, or without it every method it reaches.
+fn found_with(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    project: Option<&ProjectSummaries>,
+    spec: &TaintSpec,
+    members: bool,
+    near: Option<Reached<'_>>,
+) -> Vec<TaintFinding> {
     let flowing = project.filter(|project| project.follows_flows());
     if !may_find(graphs, related, shared, spec, flowing) {
         return Vec::new();
     }
-    let Prepared { own, spec: effective, fields } = prepare_with(graphs, related, shared, project, spec, members);
+    let Some(near) = near else {
+        return found_from(graphs, spec, flowing, prepare_with(graphs, related, shared, project, spec, members));
+    };
+    let from = |reached| found_from(graphs, spec, flowing, prepare_from(graphs, related, shared, project, spec, members, reached));
+    if from(Reached { cleaning: false, ..near }).is_empty() { Vec::new() } else { from(near) }
+}
+
+/// The findings of the graphs of a file with the preparation of a rule.
+fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&ProjectSummaries>, prepared: Prepared) -> Vec<TaintFinding> {
+    let Prepared { own, spec: effective, fields } = prepared;
     let run_spec = match flowing {
         Some(_) if !fields.is_empty() => Cow::Owned(fields::with_statics(&effective, &fields)),
         _ => Cow::Borrowed(&effective),
@@ -182,11 +235,24 @@ fn prepare_shared(
     declared: &TaintSpec,
     members: bool,
 ) -> Prepared {
+    prepare_from(graphs, related, shared, project, declared, members, shared.reached(graphs, related))
+}
+
+/// The preparation of one rule that reads the methods of `reached`.
+fn prepare_from(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    project: Option<&ProjectSummaries>,
+    declared: &TaintSpec,
+    members: bool,
+    reached: Reached<'_>,
+) -> Prepared {
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
-    let reach = shared.reach(graphs, related);
-    let (graphs, methods) = called_methods(graphs, related, shared, spec);
+    let unnamed = graphs;
+    let (graphs, methods) = called_methods(graphs, related, shared, spec, reached.methods);
     let graphs = &graphs;
-    let reused = Reused::new(reach, shared.facts(graphs, related), &methods);
+    let reused = Reused::new(reached, &methods);
     let reading = Reading::File { reused: &reused, project };
     let (own, methods) = marked(graphs, related, shared.declared(graphs, related), methods, spec, members, &reading);
     let effective = if methods.is_empty() {
@@ -197,18 +263,18 @@ fn prepare_shared(
             None => summarized(spec, &methods, &own, None, Some(&reused), &Fields::new()),
         }
     };
-    followed(own, &methods, spec, effective, project, Some(&reused))
+    followed(own, &methods, &|| shared.reach(unnamed, related), spec, effective, project, Some(&reused))
 }
 
 /// The graphs with their dispatched calls resolved, and the methods they call: those defined in
-/// the graphs themselves and those that `shared` reaches in related files.
+/// the graphs themselves and those of `reach`, in related files.
 fn called_methods(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
     shared: &FileShared,
     spec: &TaintSpec,
+    reach: &BTreeMap<String, LocalMethod>,
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
-    let reach = shared.reach(graphs, related);
     let graphs = dispatched::apply(graphs, shared.known(graphs, related), spec);
     let called = call_keys(&graphs);
     let mut methods = LocalMethod::index(&graphs);
@@ -219,10 +285,12 @@ fn called_methods(
 
 /// The preparation with the fields that the file's classes store tainted values into. A project
 /// that follows flows lets a method that reads such a field (a getter) return a tainted value, so
-/// the summaries are made again once the fields are known.
-fn followed(
+/// the summaries are made again once the fields are known. `reach` gives every method the file
+/// reaches, of which `methods` may hold only the near ones.
+fn followed<'r>(
     own: Vec<ControlFlowGraph>,
     methods: &BTreeMap<String, LocalMethod>,
+    reach: &dyn Fn() -> &'r BTreeMap<String, LocalMethod>,
     spec: &TaintSpec,
     mut effective: TaintSpec,
     project: Option<&ProjectSummaries>,
@@ -231,7 +299,8 @@ fn followed(
     let flowing = project.filter(|project| project.follows_flows());
     let known = flowing.map(|project| project.fields.clone()).unwrap_or_default();
     let mut fields = fields::seeded(&own, &effective, known, flowing.is_some());
-    if flowing.is_some() && methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
+    let reads = |method: &LocalMethod| fields::method_reads_tainted(method, &fields);
+    if flowing.is_some() && (methods.values().any(reads) || reach().values().any(reads)) {
         effective = summarized(spec, methods, &own, project, reused, &fields);
         fields = fields::seeded(&own, &effective, fields, true);
     }
@@ -270,10 +339,10 @@ fn prepare_alone(
     let related = &alone;
     let shared = FileShared::default();
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
-    let (graphs, methods) = called_methods(graphs, related, &shared, spec);
+    let (graphs, methods) = called_methods(graphs, related, &shared, spec, shared.reach(graphs, related));
     let graphs = &graphs;
     let facts = super::shared::ReachFacts::default();
-    let reused = Reused { facts: &facts, at: vec![None; methods.len()] };
+    let reused = Reused { facts: &facts, at: vec![None; methods.len()], cleaning: true };
     let reading = Reading::File { reused: &reused, project };
     let (own, methods) = marked(graphs, related, shared.declared(graphs, related), methods, spec, members, &reading);
     let effective = if methods.is_empty() {
@@ -281,7 +350,7 @@ fn prepare_alone(
     } else {
         summarized(spec, &methods, &own, project, Some(&reused), &Fields::new())
     };
-    followed(own, &methods, spec, effective, project, Some(&reused))
+    followed(own, &methods, &|| shared.reach(graphs, related), spec, effective, project, Some(&reused))
 }
 
 /// What the project knows of its methods: the summary of each, and with `flows` the fields that
@@ -292,6 +361,8 @@ pub(super) struct ProjectAnalysis {
     /// The names of the methods that read a field that is tainted in their class.
     pub(super) readers: BTreeSet<String>,
     pub(super) callers: Callers,
+    /// The names of the methods whose key two or more graphs declare.
+    pub(super) ambiguous: HashSet<String>,
 }
 
 /// The summaries of every method of `graphs` that a call reaches, all of them taken as methods of
@@ -300,7 +371,9 @@ pub(super) struct ProjectAnalysis {
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec, flows: bool) -> ProjectAnalysis {
     let bound = bound_getters::types_of(graphs.iter());
     let spec = &bound_getters::extended(declared, || &bound);
-    let methods = reach_through(&ExternalIndex::of(graphs.iter(), None), |at| &graphs[at], &(0..0), &call_keys(graphs), &[], None);
+    let index = ExternalIndex::of(graphs.iter(), None);
+    let ambiguous = index.ambiguous().map(str::to_owned).collect();
+    let methods = by_key(reach_through(&index, |at| &graphs[at], &(0..0), call_keys(graphs), &[], None));
     let related = RelatedGraphs::new(graphs.to_vec());
     let every: &[ControlFlowGraph] = if flows { graphs } else { &[] };
     let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
@@ -332,7 +405,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
             (key, (method, summary))
         })
         .collect();
-    ProjectAnalysis { methods, fields, readers, callers }
+    ProjectAnalysis { methods, fields, readers, callers, ambiguous }
 }
 
 /// The graphs of the file and the methods that `analysed` names with their calls marked: guarded
@@ -421,45 +494,54 @@ impl Reading<'_> {
 /// The methods of the related files that the file calls, directly or through each other, keyed
 /// `owner#name/arity`: the graphs that `index` places, read through `graph_at`, except those at
 /// `skipped`, the file's own. A name that two of those graphs declare with one owner is left out.
+/// The methods are borrowed from the catalog, since a file reaches many more than it reads.
 pub(super) fn reach_through<'g>(
-    index: &dyn Externals,
+    index: &'g dyn Externals,
     graph_at: impl Fn(usize) -> &'g ControlFlowGraph,
     skipped: &Range<usize>,
-    called: &BTreeSet<String>,
+    called: BTreeSet<String>,
     own: &[ControlFlowGraph],
-    catalog: Option<&GraphCatalog>,
-) -> BTreeMap<String, LocalMethod> {
-    let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
-    let mut pending: Vec<String> = called.iter().cloned().collect();
-    let mut visited: HashSet<String, Quick> = HashSet::default();
+    catalog: Option<&'g GraphCatalog>,
+) -> Vec<(&'g str, Cow<'g, LocalMethod>)> {
+    let mut found = Vec::new();
+    let mut pending: Vec<Cow<'g, str>> = called.into_iter().map(Cow::Owned).collect();
+    let mut visited: HashSet<Cow<'g, str>, Quick> = HashSet::default();
     let own_keys: BTreeSet<String> = own
         .iter()
         .filter_map(LocalMethod::signature)
         .map(|signature| signature.name_key())
         .collect();
     while let Some(name) = pending.pop() {
-        if !visited.insert(name.clone()) {
+        if visited.contains(&name) {
             continue;
         }
-        for key in index.named(&name) {
-            if found.contains_key(&**key) || own_keys.contains(&**key) {
-                continue;
-            }
+        // a key has one name, so each is read once
+        for key in index.named(&name).iter().filter(|key| !own_keys.contains(&***key)) {
             let Some(graph) = index.unique(key, skipped).map(&graph_at) else {
                 continue;
             };
             let held = catalog.and_then(|catalog| catalog.get(graph));
-            let Some(method) = held.map_or_else(|| LocalMethod::parse(graph).map(|method| method.into_external(false)), |held| held.method.clone()) else {
+            let method = match held {
+                Some(held) => held.method.as_ref().map(Cow::Borrowed),
+                None => LocalMethod::parse(graph).map(|method| Cow::Owned(method.into_external(false))),
+            };
+            let Some(method) = method else {
                 continue;
             };
             match held {
-                Some(held) => pending.extend(held.calls.iter().cloned()),
-                None => pending.extend(call_keys(std::slice::from_ref(graph))),
+                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(call.as_str()))),
+                None => pending.extend(call_keys(std::slice::from_ref(graph)).into_iter().map(Cow::Owned)),
             }
-            found.insert(key.to_string(), method);
+            found.push((&**key, method));
         }
+        visited.insert(name);
     }
     found
+}
+
+/// The reached methods by key, as copies.
+pub(super) fn by_key(found: Vec<(&str, Cow<'_, LocalMethod>)>) -> BTreeMap<String, LocalMethod> {
+    found.into_iter().map(|(key, method)| (key.to_owned(), method.into_owned())).collect()
 }
 
 /// The `name/arity` of every call of the graphs; a call that may be of an extension method also has
@@ -606,13 +688,100 @@ pub(super) mod tests {
         assert!(shared[2] <= shared[0] * 5, "the shared build is linear in the files: {shared:?}");
     }
 
+    /// How many shared parts the file `own` builds and how many findings it has, with the summaries
+    /// of the project of `own` and `related`.
+    fn found_and_built(own: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> (usize, usize) {
+        let spec = TaintSpec::new(vec![entry("load", Vec::new())], vec![entry("exec", vec![0])], Vec::new(), Vec::new());
+        let every: Vec<ControlFlowGraph> = own.iter().chain(related).cloned().collect();
+        let project = ProjectSummaries::of(&every, &spec);
+        let shared = FileShared::default();
+        let found = found_unverified(own, &RelatedGraphs::new(related.to_vec()), &shared, Some(&project), &spec);
+        (found.len(), shared.builds())
+    }
+
+    fn found_unverified(own: &[ControlFlowGraph], related: &RelatedGraphs, shared: &FileShared, project: Option<&ProjectSummaries>, spec: &TaintSpec) -> Vec<TaintFinding> {
+        let admitted = project.is_none_or(|project| project.may_find_in(own, shared.own_sites(own), spec));
+        if admitted { found_in(own, related, shared, project, spec, true) } else { Vec::new() }
+    }
+
+    /// A method whose call of `source` is the argument of its call of `sink`.
+    fn passing(body: &str, source: FlowSite, sink: FlowSite) -> ControlFlowGraph {
+        let at = |start: usize, end: usize| Span::new(1, start + 1, 1, end + 1, start, end).unwrap();
+        let sites = vec![FlowSite { arguments: Vec::new(), span: at(5, 9), ..source }, FlowSite { arguments: vec![at(5, 9)], span: at(0, 10), ..sink }];
+        graph(body, sites, Vec::new())
+    }
+
+    /// The files around a file hold a source and a sink of the rule, so only its own sites tell that
+    /// it has no finding: reading none of the methods it reaches keeps the work of a file from
+    /// growing with the project.
+    #[test]
+    fn a_file_whose_own_sites_admit_no_finding_builds_nothing() {
+        let related = chain(20);
+        assert_eq!(found_and_built(&[graph("App#run(0)", vec![lib("rate")], Vec::new())], &related), (0, 0), "no source and no sink");
+        assert_eq!(found_and_built(&[graph("App#run(0)", vec![lib("g0")], Vec::new())], &related), (0, 0), "a sink the project gives and no source");
+        assert_eq!(found_and_built(&[graph("App#run(0)", vec![call("load")], Vec::new())], &related), (0, 0), "a source and no sink");
+    }
+
+    #[test]
+    fn a_file_that_passes_a_source_to_a_method_of_the_project_or_of_two_files_is_analysed() {
+        let related = chain(3);
+        let (found, built) = found_and_built(&[passing("App#run(0)", call("load"), lib("g0"))], &related);
+        assert!(found == 1 && built > 0, "the project gives the sink: {found} found, {built} built");
+        let twice = vec![graph("lib#twin(1)", vec![call("rate")], Vec::new()), graph("lib#twin(1)", vec![call("exec")], Vec::new())];
+        let (_, built) = found_and_built(&[graph("App#run(0)", vec![lib("twin")], Vec::new()), graph("App#go(0)", vec![call("load"), call("exec")], Vec::new())], &twice);
+        assert!(built > 0, "a method that two files declare is read by the file itself");
+        let spec = TaintSpec::new(vec![entry("load", Vec::new())], vec![entry("exec", vec![0])], Vec::new(), Vec::new());
+        let project = ProjectSummaries::of(&twice, &spec);
+        let own = [graph("App#run(0)", vec![lib("twin")], Vec::new())];
+        assert!(project.may_find_in(&own, FileShared::default().own_sites(&own), &spec), "the project has no summary of the method");
+    }
+
+    /// The keys of the methods near a file that calls `called`, with the project of the file and `related`.
+    fn near_keys(called: &str, related: &[ControlFlowGraph]) -> Option<Vec<String>> {
+        let spec = TaintSpec::new(vec![entry("load", Vec::new())], vec![entry("exec", vec![0])], Vec::new(), Vec::new());
+        let own = [passing("App#run(0)", call("load"), lib(called))];
+        let every: Vec<ControlFlowGraph> = own.iter().chain(related).cloned().collect();
+        // a file sees one of two graphs that declare a method when it does not depend on the other
+        let around = RelatedGraphs::new(related.iter().filter(|graph| graph.span() == Span::NOWHERE).cloned().collect());
+        let project = ProjectSummaries::of(&every, &spec);
+        FileShared::default().near(&own, &around, &project).map(|near| near.methods.keys().cloned().collect())
+    }
+
+    /// The other declaration of a method that `twin` declares too, in a file no test file depends on.
+    fn elsewhere(body: &str) -> ControlFlowGraph {
+        let blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        ControlFlowGraph::new(body, Span::new(1, 1, 1, 2, 0, 1).unwrap(), blocks, 0, 1).unwrap()
+    }
+
+    #[test]
+    fn a_file_reads_the_methods_it_names_and_not_those_behind_a_summary_of_the_project() {
+        assert_eq!(near_keys("g0", &chain(50)), Some(vec!["lib#g0/1".to_owned()]));
+        assert_eq!(found_and_built(&[passing("App#run(0)", call("load"), lib("g0"))], &chain(50)).0, 1);
+    }
+
+    #[test]
+    fn a_method_the_project_does_not_know_is_followed_into_the_methods_it_names() {
+        let mut related = chain(5);
+        related.push(graph("lib#twin(1)", vec![lib("g3")], vec![access("p", AccessKind::Parameter)]));
+        assert_eq!(near_keys("twin", &related).map(|keys| keys.len()), Some(1), "known, so not followed");
+        related.push(elsewhere("lib#twin(1)"));
+        assert_eq!(near_keys("twin", &related), Some(vec!["lib#g3/1".to_owned(), "lib#twin/1".to_owned()]));
+    }
+
+    #[test]
+    fn a_followed_body_whose_check_a_membership_may_vouch_for_reads_every_method() {
+        let checked = graph("lib#twin(1)", vec![site(FlowSiteKind::Call, "<null-checked>", "p")], vec![access("p", AccessKind::Parameter)]);
+        assert!(near_keys("twin", std::slice::from_ref(&checked)).is_some(), "the project gives its summary");
+        assert_eq!(near_keys("twin", &[checked, elsewhere("lib#twin(1)")]), None);
+    }
+
     #[test]
     fn a_call_that_names_a_reached_method_by_its_class_is_followed() {
         let (own, related) = file();
         let shared = FileShared::default();
         let reach = shared.reach(&own, &related);
         let methods = reach.clone();
-        let reused = Reused::new(reach, shared.facts(&own, &related), &methods);
+        let reused = Reused::new(shared.reached(&own, &related), &methods);
         let spec = &specs()[0];
         let declared = shared.declared(&own, &related);
         let alone = Unfollowed::of(declared, &methods, spec, None);

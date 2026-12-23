@@ -131,14 +131,14 @@ fn constant(value: &Value) -> Parsed<ConstantValue> {
 fn members(value: &Value) -> Parsed<TypeMembers> {
     let members = object(value)?;
     Ok(TypeMembers {
-        methods: many(members.get("methods"), call)?,
+        methods: many(members.get("methods"), call)?.into(),
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
         ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
         base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
-        inherited_methods: many(members.get("inheritedMethods"), call)?,
+        inherited_methods: many(members.get("inheritedMethods"), call)?.into(),
         inherited_fields: many(members.get("inheritedFields"), field)?,
         annotation_values: values(members.get("annotationValues"))?,
         components: many(members.get("components"), component)?,

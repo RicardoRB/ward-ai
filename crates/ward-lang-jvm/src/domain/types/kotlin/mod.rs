@@ -87,7 +87,7 @@ impl TypeFacts for KotlinTypeFacts {
         let Some(tree) = super::asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
         let typer = self.typed(project, unit, tree);
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { typer: &typer, class_declaration_types: false, members: RefCell::default() }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: false, members: RefCell::default(), generic_members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

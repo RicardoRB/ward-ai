@@ -178,7 +178,7 @@ pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
         methods.extend(inherited.methods);
         fields.extend(inherited.fields);
     }
-    Some(TypeMembers { methods: own.methods, fields: own.fields, ancestors, inherited_methods: methods, inherited_fields: fields, ..TypeMembers::default() })
+    Some(TypeMembers { methods: own.methods.into(), fields: own.fields, ancestors, inherited_methods: methods.into(), inherited_fields: fields, ..TypeMembers::default() })
 }
 
 /// The supertypes of `ty` above its direct bases, all the way up.

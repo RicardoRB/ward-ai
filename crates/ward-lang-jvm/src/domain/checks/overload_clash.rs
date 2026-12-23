@@ -35,7 +35,7 @@ fn arity(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<usize> {
     let mut methods: Vec<_> = members
         .methods
         .iter()
-        .chain(&members.inherited_methods)
+        .chain(members.inherited_methods.iter())
         .filter(|m| m.is_abstract == Some(true) && !matches!(m.name.as_str(), "equals" | "hashCode" | "toString"))
         .collect();
     methods.dedup_by(|a, b| a.name == b.name && a.parameters == b.parameters);

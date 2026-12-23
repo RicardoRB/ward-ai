@@ -84,7 +84,7 @@ fn signatures(members: &TypeMembers) -> BTreeSet<String> {
         members
             .methods
             .iter()
-            .chain(&members.inherited_methods)
+            .chain(members.inherited_methods.iter())
             .filter(|method| !method.is_static)
             .map(|method| format!("{}/{}", method.name, method.parameters.len())),
     );

@@ -5,13 +5,16 @@
 
 use super::catalog::{GraphCatalog, Quick};
 use super::dispatched::{self, Known};
-use super::file::{call_keys, reach_through};
+use super::file::{by_key, call_keys, reach_through};
 use super::local::LocalMethod;
+use super::member_lookups;
+use super::summary::ProjectSummaries;
 use super::unfollowed::Declared;
 use super::bound_getters;
 use super::postings::{ClosureDeclarations, ClosureExternals, ClosureSites, DeclarationPostings, FileSet};
 use crate::domain::flow::RelatedGraphs;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -85,6 +88,62 @@ impl ReachFacts {
     }
 }
 
+/// Methods of other files that a file reads, with their facts.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Reached<'s> {
+    pub(super) methods: &'s BTreeMap<String, LocalMethod>,
+    pub(super) facts: &'s ReachFacts,
+    /// Whether a rule works out which of the methods return a clean value whatever they are passed.
+    /// That only takes taint away, so a file with no finding without it has none with it.
+    pub(super) cleaning: bool,
+}
+
+/// The reached methods whose summary or marks a body that the file analyses can read: those that a
+/// site of the file names and, through each method whose summary the project does not give, those
+/// that its sites name. The summary of a method that the project knows depends on no file, so what
+/// it calls changes nothing for this one.
+#[derive(Debug)]
+struct Near {
+    methods: BTreeMap<String, LocalMethod>,
+    facts: ReachFacts,
+    /// The methods whose sites were read too.
+    followed: HashSet<String, Quick>,
+}
+
+impl Near {
+    /// None when a body the file analyses has a check that a membership may vouch for: its proof
+    /// reads the methods behind the ones it names.
+    fn of(graphs: &[ControlFlowGraph], reach: Vec<(&str, Cow<'_, LocalMethod>)>, project: &ProjectSummaries, catalog: Option<&GraphCatalog>) -> Option<Self> {
+        if member_lookups::reads_whole_bodies(graphs) {
+            return None;
+        }
+        let reached = reach.len();
+        let mut by_name: HashMap<&str, Vec<(&str, &LocalMethod)>, Quick> = HashMap::default();
+        for (key, method) in &reach {
+            by_name.entry(method.name.as_str()).or_default().push((key, method));
+        }
+        let mut pending: Vec<&str> = graphs.iter().flat_map(super::summary::named).collect();
+        let mut methods = BTreeMap::new();
+        let mut followed = HashSet::default();
+        while let Some(name) = pending.pop() {
+            // each name is read once: its methods are taken out
+            for (key, method) in by_name.remove(name).unwrap_or_default() {
+                if !project.knows(key, method) {
+                    if member_lookups::reads_whole_bodies(std::slice::from_ref(&method.graph)) {
+                        return None;
+                    }
+                    pending.extend(super::summary::named(&method.graph));
+                    followed.insert(key.to_owned());
+                }
+                methods.insert(key.to_owned(), method.clone());
+            }
+        }
+        let facts = ReachFacts::of(&methods, catalog);
+        log::debug!("event=taint-near-methods reached={} near={} followed={}", reached, methods.len(), followed.len());
+        Some(Self { methods, facts, followed })
+    }
+}
+
 /// The number of sites of a graph.
 pub(super) fn site_count(graph: &ControlFlowGraph) -> usize {
     graph.blocks().iter().map(|block| block.sites.len()).sum()
@@ -96,11 +155,13 @@ pub(super) fn site_count(graph: &ControlFlowGraph) -> usize {
 pub(super) struct Reused<'s> {
     pub(super) facts: &'s ReachFacts,
     pub(super) at: Vec<Option<usize>>,
+    /// See [`Reached::cleaning`].
+    pub(super) cleaning: bool,
 }
 
 impl<'s> Reused<'s> {
-    pub(super) fn new(reach: &BTreeMap<String, LocalMethod>, facts: &'s ReachFacts, methods: &BTreeMap<String, LocalMethod>) -> Self {
-        let mut reached = reach.keys().enumerate().peekable();
+    pub(super) fn new(reach: Reached<'s>, methods: &BTreeMap<String, LocalMethod>) -> Self {
+        let mut reached = reach.methods.keys().enumerate().peekable();
         let at = methods
             .keys()
             .map(|key| {
@@ -108,7 +169,7 @@ impl<'s> Reused<'s> {
                 reached.next_if(|(_, next)| *next == key).map(|(index, _)| index)
             })
             .collect();
-        Self { facts, at }
+        Self { facts: reach.facts, at, cleaning: reach.cleaning }
     }
 }
 
@@ -131,6 +192,11 @@ pub struct FileShared {
     parts: Parts,
     reach: OnceLock<BTreeMap<String, LocalMethod>>,
     facts: OnceLock<ReachFacts>,
+    near: OnceLock<Option<Near>>,
+    /// The methods around a file that is in no component.
+    external: OnceLock<ExternalIndex>,
+    /// The sites of the file's own graphs.
+    own_sites: OnceLock<SiteIndex>,
     builds: AtomicUsize,
     /// What the project's graphs hold that no file changes, when the project built it.
     catalog: Option<Arc<GraphCatalog>>,
@@ -211,6 +277,11 @@ impl FileShared {
         }
     }
 
+    /// The names of the sites of the graphs alone.
+    pub(super) fn own_sites(&self, graphs: &[ControlFlowGraph]) -> &SiteIndex {
+        self.own_sites.get_or_init(|| SiteIndex::of(graphs.iter()))
+    }
+
     fn site_index<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a SiteIndex {
         let (parts, every) = self.parts(graphs, related);
         self.built(&parts.sites, || SiteIndex::of(every.iter()))
@@ -246,23 +317,23 @@ impl FileShared {
     /// The methods of the related files that the graphs call, directly or through each other. The
     /// calls are read before a receiver is renamed, which changes no name or arity.
     pub(super) fn reach(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &BTreeMap<String, LocalMethod> {
-        self.built(&self.reach, || {
-            let called = call_keys(graphs);
-            if let Some((_, _, externals)) = &self.closure_declared {
-                return reach_through(externals, |at| externals.graph_at(at), &(0..0), &called, graphs, self.catalog.as_deref());
-            }
-            match &self.component {
-                Some(component) => {
-                    let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter(), self.catalog.as_deref()));
-                    let (_, skipped) = related.parts();
-                    reach_through(index, |at| &component.graphs[at], &skipped, &called, graphs, self.catalog.as_deref())
-                }
-                None => {
-                    let around: Vec<&ControlFlowGraph> = related.iter().collect();
-                    reach_through(&ExternalIndex::of(around.iter().copied(), self.catalog.as_deref()), |at| around[at], &(0..0), &called, graphs, self.catalog.as_deref())
-                }
-            }
-        })
+        self.built(&self.reach, || by_key(self.reachable(graphs, related)))
+    }
+
+    /// The methods of `reach`, borrowed where they can be.
+    fn reachable<'a>(&'a self, graphs: &[ControlFlowGraph], related: &'a RelatedGraphs) -> Vec<(&'a str, Cow<'a, LocalMethod>)> {
+        let (called, catalog) = (call_keys(graphs), self.catalog.as_deref());
+        if let Some((_, _, externals)) = &self.closure_declared {
+            return reach_through(externals, |at| externals.graph_at(at), &(0..0), called, graphs, catalog);
+        }
+        if let Some(component) = &self.component {
+            let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter(), catalog));
+            let (_, skipped) = related.parts();
+            return reach_through(index, |at| &component.graphs[at], &skipped, called, graphs, catalog);
+        }
+        let around: Vec<&ControlFlowGraph> = related.iter().collect();
+        let index = self.external.get_or_init(|| ExternalIndex::of(around.iter().copied(), catalog));
+        reach_through(index, |at| around[at], &(0..0), called, graphs, catalog)
     }
 
     /// What every rule reads about the reached methods that no specification changes.
@@ -277,6 +348,20 @@ impl FileShared {
             );
             facts
         })
+    }
+
+    /// Every reached method with its facts.
+    pub(super) fn reached(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> Reached<'_> {
+        Reached { methods: self.reach(graphs, related), facts: self.facts(graphs, related), cleaning: true }
+    }
+
+    /// The near methods of the file for a rule whose summaries are `project`, or none when the rule
+    /// must read every reached method. The projects of the rules know the same methods, since they
+    /// read the same graphs; one that does not know a method the near ones stop at reads them all.
+    pub(super) fn near(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs, project: &ProjectSummaries) -> Option<Reached<'_>> {
+        let near = self.near.get_or_init(|| Near::of(graphs, self.reachable(graphs, related), project, self.catalog.as_deref())).as_ref()?;
+        let known = near.methods.iter().all(|(key, method)| near.followed.contains(key) || project.knows(key, method));
+        known.then_some(Reached { methods: &near.methods, facts: &near.facts, cleaning: true })
     }
 
     /// Whether the file reads the parts of a dependency component.
@@ -385,6 +470,14 @@ impl ExternalIndex {
         by_name.values_mut().for_each(|named| named.sort_unstable());
         Self { keys, by_name }
     }
+
+    /// The names of the methods whose key two or more graphs declare.
+    pub(super) fn ambiguous(&self) -> impl Iterator<Item = &str> {
+        self.keys.iter().filter(|(_, places)| places.len() > 1).filter_map(|(key, _)| {
+            let name_key = key.rsplit_once('#')?.1;
+            Some(name_key.rsplit_once('/')?.0)
+        })
+    }
 }
 
 /// What the entries of a specification ask about the sites of a file and the files around it.
@@ -406,6 +499,11 @@ pub(super) struct SiteIndex {
 }
 
 impl SiteIndex {
+    /// The names of the calls.
+    pub(super) fn calls(&self) -> impl Iterator<Item = &String> {
+        self.names.get(&FlowSiteKind::Call).into_iter().flatten()
+    }
+
     pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
         let mut index = Self::default();
         let sites = graphs
