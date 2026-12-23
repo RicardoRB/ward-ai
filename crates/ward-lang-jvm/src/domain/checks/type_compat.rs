@@ -1,6 +1,7 @@
 //! What the type-compatibility checks share: the facts about an expression that tell whether a
 //! value of one type can ever equal, or be cast to, another, and the checks of a call whose
 //! argument can never match an element of the collection it is looked up in.
+use super::asserted_false::asserted_false;
 use super::call_match::call_arguments;
 use super::support::{Hit, TypedFind, TypedHitFind};
 use std::collections::BTreeSet;
@@ -124,11 +125,13 @@ pub fn equals_need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Shape])
 }
 
-/// `a.equals(b)` where both are different final classes.
+/// `a.equals(b)` where both are different final classes, unless a test asserts it to be false.
 pub fn equals_on_unrelated_types() -> TypedHitFind {
     Box::new(|root, types| {
-        expressions(root)
+        visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
+            .filter(|visit| !asserted_false(visit))
+            .map(|visit| visit.node)
             .filter_map(|call| {
                 let receiver = receiver_of(call)?;
                 let argument = only_argument(call)?;
