@@ -1,6 +1,7 @@
 //! Reports each call whose resolved target meets every given criterion.
 use super::discards::run_for_its_work;
 use super::buffer_fill::array_of_filled_allocation;
+use super::narrowed_operands::compared_as_strings;
 use super::ordinal_position::positional;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
@@ -86,7 +87,7 @@ impl CallContext {
 /// What the check reads from the facts.
 #[must_use]
 pub fn need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+    FactNeed::of(&[EXPRESSION, "typeType"], &[FactKind::Call, FactKind::Type])
 }
 
 /// The finder of a call-match check.
@@ -110,6 +111,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && any_argument_meets(c, call, types)
             && !converts_library_result(c, call, target, types)
             && !positional(visit, target, types)
+            && !compared_as_strings(visit, target, types)
             && !(c.exempt == Exempt::FilledAllocation && array_of_filled_allocation(call, types))
             && !(c.exempt == Exempt::DeliberateDiscard && run_for_its_work(target))
             && c.text.is_match(&text(call))
