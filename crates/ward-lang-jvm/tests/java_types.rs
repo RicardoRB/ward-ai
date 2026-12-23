@@ -899,3 +899,11 @@ fn a_local_the_method_made_is_a_friend_and_one_it_was_given_is_not() {
     assert_eq!(reported(owner, &caller("Owner given = owner; given.part().use()")), 1);
     assert_eq!(reported(owner, &caller("Owner made = new Owner(); made = owner; made.part().use()")), 1);
 }
+
+#[test]
+fn a_method_that_returns_a_local_given_a_stranger_later_is_a_reach() {
+    let owner = "package shop;\npublic class Owner {\n  Owner next;\n  public Part swapped() { Part p = new Part(); p = next.lookup(); return p; }\n  public Part filled() { Part p = null; if (next == null) p = new Part(); return p; }\n  public Part lookup() { return null; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.swapped().use()")), 1);
+    assert_eq!(reported(owner, &caller("owner.filled().use()")), 0);
+}
