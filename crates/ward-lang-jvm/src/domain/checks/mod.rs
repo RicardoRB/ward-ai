@@ -1,6 +1,7 @@
 //! The checks only JVM rules use: the Java ones, and the Kotlin ones under `kotlin`.
 pub mod accessors;
 pub mod assert_types;
+mod asserted_false;
 pub mod always_throws;
 pub mod annotated_member;
 pub mod annotation_bugs;

@@ -12,3 +12,12 @@ class Classes {
     return type.equals(Boolean.TYPE) || Void.class.equals(type) || Integer.class.equals(type);
   }
 }
+
+class Denials {
+  void denied(String name, Integer count) {
+    assertFalse(name.equals(count));
+    assertTrue(!name.equals(count));
+    assertNotEquals(true, name.equals(count));
+    assertThat(name.equals(count)).isFalse();
+  }
+}
