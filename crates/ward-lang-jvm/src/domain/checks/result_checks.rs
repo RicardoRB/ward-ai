@@ -1,6 +1,7 @@
 //! Checks of calls and their results by the resolved targets: a dropped result, a proto string
 //! compared by identity, and arrays spread into varargs methods.
 use super::call_match::{call_arguments, yields};
+use super::discards::{Mocks, run_for_its_work};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -36,13 +37,27 @@ pub fn ignored_result(
     handled_by: BTreeSet<String>,
 ) -> TypedFind {
     Box::new(move |root, types| {
+        let mocks = Mocks::of(root);
         visits(root, &|kind| kind == "statement")
             .iter()
             .filter(|visit| !yields(&visit.ancestors))
             .filter(|visit| drops_result(visit.node, types, &declaring, &returned, &handled_by))
+            .filter(|visit| {
+                let call = &visit.node.children[0];
+                !mocks.records(call, next_statement(&visit.ancestors), types)
+            })
             .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// The statement after the one in a block whose ancestors are given.
+fn next_statement<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
+    let [.., block, held] = ancestors else {
+        return None;
+    };
+    let at = block.children.iter().position(|child| std::ptr::eq(child, *held))?;
+    block.children.get(at + 1).filter(|next| next.kind == "blockStatement")
 }
 
 fn drops_result(
@@ -57,7 +72,7 @@ fn drops_result(
     };
     call.kind == EXPRESSION
         && types.call_target(&call.span).is_some_and(|target| {
-            if handled_by.contains(&target.name) {
+            if handled_by.contains(&target.name) || run_for_its_work(target) {
                 return false;
             }
             let by_wanted = declaring.is_empty()

@@ -1,5 +1,8 @@
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import org.easymock.EasyMock;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 
 final class Futures {
   void run(ExecutorService executor, Runnable task) {
@@ -23,5 +26,14 @@ final class Handled {
 
   void handledExceptionally(String s) {
     save(s).exceptionally(t -> null);
+  }
+}
+
+final class Recorded {
+  void record(ExecutorService service, Runnable job, Future<?> result) {
+    service.submit(job);
+    EasyMock.expectLastCall().andReturn(result);
+    verify(service).submit(job);
+    doReturn(result).when(service).submit(job);
   }
 }

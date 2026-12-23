@@ -36,6 +36,7 @@ fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
     match body.string_or("exempt", "")?.as_str() {
         "" => Ok(Exempt::Nothing),
         "filled-allocation" => Ok(Exempt::FilledAllocation),
+        "deliberate-discard" => Ok(Exempt::DeliberateDiscard),
         other => Err(BodyError::Invalid(format!("exempt: unknown shape '{other}'"))),
     }
 }

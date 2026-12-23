@@ -22,7 +22,7 @@ use ward_lang_jvm::domain::checks::support::TypedFind;
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
 
 /// The finder of the calls that ignore their result, on `declaring_types` and `names`.
-fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>) -> TypedFind {
+fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>, exempt: Exempt) -> TypedFind {
     finder(
         Criteria {
             declaring_types,
@@ -36,7 +36,7 @@ fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>) -> 
             any_argument_types: BTreeSet::new(),
             argument_primitive_array: false,
             not_on_library_result: BTreeSet::new(),
-            exempt: Exempt::Nothing,
+            exempt,
         },
         CallContext::default(),
     )
@@ -64,7 +64,7 @@ fn primitive_array_is_reported_only_as_the_sole_vararg_of_a_spread_method() {
 fn ignored_result_call_match_skips_void_methods() {
     let rule = "return-value-ignored";
     let find = || {
-        ignored_calls(["java.lang.String".to_owned()].into(), BTreeSet::new())
+        ignored_calls(["java.lang.String".to_owned()].into(), BTreeSet::new(), Exempt::DeliberateDiscard)
     };
     assert!(passing(rule, find()).is_empty());
     assert_typed(rule, find());
@@ -185,6 +185,7 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
             ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
                 .map(str::to_owned)
                 .into(),
+            Exempt::Nothing,
         )
     };
     assert_typed(rule, find());

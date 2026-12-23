@@ -10,3 +10,11 @@ final class Check {
     }
   }
 }
+
+final class Wasted {
+  void waste(boolean flag) {
+    Integer.valueOf(5);
+    Boolean.parseBoolean("x");
+    Double.valueOf(1.5);
+  }
+}
