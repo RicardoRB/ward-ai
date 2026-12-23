@@ -17,17 +17,30 @@ pub(super) fn declared_elsewhere(visit: &Visit, types: &UnitTypeFacts) -> bool {
     let Some(receiver) = visit.node.children.first().map(unwrapped) else {
         return false;
     };
-    if is_parameter(visit, receiver, types) || is_result(receiver, types) {
+    if comes_from_declaration(visit, receiver, types) {
         return true;
     }
     match local_value(visit, receiver) {
         Some((value, scope)) => {
-            let value = unwrapped(value);
-            is_result(value, types)
-                || (returned_by_another(value, types) && only_read(scope, receiver))
+            returned_by_another(unwrapped(value), types) && only_read(scope, receiver)
         }
         None => returned_by_another(receiver, types),
     }
+}
+
+/// Whether a declaration gave the `Date`: it is a parameter of the enclosing method, or what a
+/// method declared to return `Date`, or with an unknown declaration, gave, possibly held in a
+/// local.
+pub(super) fn comes_from_declaration(
+    visit: &Visit,
+    expression: &SyntaxNode,
+    types: &UnitTypeFacts,
+) -> bool {
+    let expression = unwrapped(expression);
+    is_parameter(visit, expression, types)
+        || is_result(expression, types)
+        || local_value(visit, expression)
+            .is_some_and(|(value, _)| is_result(unwrapped(value), types))
 }
 
 /// Whether the expression names a `Date` parameter of the enclosing method or constructor that

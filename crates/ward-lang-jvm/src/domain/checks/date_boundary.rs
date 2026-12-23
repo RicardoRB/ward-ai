@@ -3,6 +3,7 @@
 //! one a declaration gave.
 use super::bindings::{reassigned, uses};
 use super::call_exempt::{arguments_of, call_on, call_taking, called_name};
+use super::date_comparisons::{compared_with_declared, new_date_compared};
 use super::date_elements::element_is_date;
 use super::date_reads::{READS, declared_elsewhere};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -18,8 +19,14 @@ pub(super) fn date_boundary(visit: &Visit, types: &UnitTypeFacts) -> bool {
         .call_target(&visit.node.span)
         .is_some_and(|target| match target.name.as_str() {
             "from" | TO_INSTANT => true,
-            "<init>" => asked_for(visit, types) || held_for_askers(visit, types),
-            name if READS.contains(&name) => declared_elsewhere(visit, types),
+            "<init>" => {
+                asked_for(visit, types)
+                    || held_for_askers(visit, types)
+                    || compared_with_declared(visit, types)
+            }
+            name if READS.contains(&name) => {
+                declared_elsewhere(visit, types) || new_date_compared(visit, types)
+            }
             _ => false,
         })
 }
@@ -95,22 +102,44 @@ fn declared_as<'a>(visit: &Visit<'a>) -> Option<(String, &'a SyntaxNode)> {
     Some((text(identifier), block))
 }
 
-/// Whether the expression gives a local that keeps it and is handed to a call that may ask for
-/// `Date`, or is only handed to `Date` parameters and turned into an `Instant`.
+/// Whether the expression gives a local that only goes where a `Date` is asked for.
 fn held_for_askers(visit: &Visit, types: &UnitTypeFacts) -> bool {
-    let Some((name, block)) = declared_as(visit) else {
-        return false;
-    };
-    let found = uses(block, &name);
-    if reassigned(block, &name) || found.is_empty() {
+    declared_as(visit).is_some_and(|(name, block)| only_for_askers(visit, block, &name, types))
+}
+
+/// Whether the local `name` of `scope`, seen from `visit`, keeps its value and is handed to a call
+/// that may ask for `Date`, or is only handed to `Date` parameters, turned into an `Instant` and
+/// compared with a `Date` a declaration gave.
+pub(super) fn only_for_askers(
+    visit: &Visit,
+    scope: &SyntaxNode,
+    name: &str,
+    types: &UnitTypeFacts,
+) -> bool {
+    let above: Vec<&SyntaxNode> = visit
+        .ancestors
+        .iter()
+        .copied()
+        .take_while(|node| node.span != scope.span || node.kind != scope.kind)
+        .collect();
+    let found: Vec<Visit> = uses(scope, name)
+        .into_iter()
+        .map(|used| Visit {
+            node: used.node,
+            ancestors: above.iter().copied().chain(used.ancestors).collect(),
+        })
+        .collect();
+    if reassigned(scope, name) || found.is_empty() {
         return false;
     }
     found
         .iter()
         .any(|used| handed_to(used, types) == HandedTo::Unknown)
-        || found
-            .iter()
-            .all(|used| handed_to(used, types) == HandedTo::Date || turned_to_instant(used))
+        || found.iter().all(|used| {
+            handed_to(used, types) == HandedTo::Date
+                || turned_to_instant(used)
+                || compared_with_declared(used, types)
+        })
 }
 
 fn turned_to_instant(used: &Visit) -> bool {

@@ -1,6 +1,7 @@
 //! The JDK methods whose declared parameter is a type argument of their receiver, so that
 //! `list.add(date)` on a `List<Date>` hands a `Date` to a `Date` parameter. The type facts erase
-//! such a parameter to `Object`.
+//! such a parameter to `Object`. A method is in the table by the resolved type that declares it
+//! and its name, never by how the call is written.
 use super::date_boundary::is_date;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};

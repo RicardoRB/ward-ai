@@ -151,3 +151,24 @@ class Chained extends Based {
 class Based {
   Based(java.util.Date date) {}
 }
+
+final class Compared {
+  boolean parameter(java.util.Date other) {
+    java.util.Date now = new java.util.Date();
+    return now.before(other) || now.after(other) || other.compareTo(now) > 0;
+  }
+
+  boolean inline(java.util.Date other) {
+    return new java.util.Date().before(other) || other.after(new java.util.Date());
+  }
+
+  boolean result(Widget widget) {
+    java.util.Date now = new java.util.Date();
+    java.util.Date end = stamp();
+    return now.before(end) && now.compareTo(widget.when()) > 0 && new java.util.Date().after(stamp());
+  }
+
+  java.util.Date stamp() {
+    return null;
+  }
+}

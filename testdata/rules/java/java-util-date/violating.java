@@ -81,7 +81,7 @@ final class Declared {
 
   boolean early(java.util.Date other) {
     java.util.Date now = new java.util.Date();
-    return now.before(other);
+    return now.before(new java.util.Date(0L));
   }
 
   static void keep(Comparable<java.util.Date> value) {}
@@ -114,4 +114,35 @@ class Chained extends Based {
 
 class Based {
   Based(Object value) {}
+}
+
+final class Compared {
+  private java.util.Date end;
+
+  boolean both() {
+    java.util.Date first = new java.util.Date();
+    java.util.Date second = new java.util.Date(0L);
+    return first.before(second);
+  }
+
+  boolean inline() {
+    return new java.util.Date().before(new java.util.Date(0L));
+  }
+
+  boolean field() {
+    java.util.Date now = new java.util.Date();
+    return now.before(end);
+  }
+
+  long read(java.util.Date other) {
+    java.util.Date now = new java.util.Date();
+    boolean early = now.before(other);
+    return now.getTime();
+  }
+
+  void changed(java.util.Date other) {
+    java.util.Date now = new java.util.Date();
+    boolean late = now.after(other);
+    now.setTime(1L);
+  }
 }

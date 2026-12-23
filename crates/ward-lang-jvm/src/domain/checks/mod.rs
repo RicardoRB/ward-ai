@@ -46,6 +46,7 @@ pub mod constant_variable;
 pub mod constructor_calls;
 pub mod curly;
 pub mod date_boundary;
+pub mod date_comparisons;
 pub mod date_elements;
 pub mod date_reads;
 pub mod declaration_bugs;
