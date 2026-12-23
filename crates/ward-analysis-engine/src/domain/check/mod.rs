@@ -57,7 +57,7 @@ pub use shape::Shape;
 pub use sources::{Sources, has_generated_header, is_generated_source};
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
-pub use unreferenced_name::UnreferencedNameCheck;
+pub use unreferenced_name::{UnreferencedNameCheck, code_name};
 pub use unused_parameter::{FunctionFilter, UnusedParameterCheck, is_unused_parameter};
 pub use variable_distance::VariableDistanceCheck;
 pub use unused_assignment::UnusedAssignmentCheck;

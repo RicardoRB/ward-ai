@@ -25,6 +25,8 @@ pub fn implicit_unit_return_type(message: String) -> TypedCheck {
                 initializer(function)
                     .filter(|value| text(value).ends_with(')'))
                     .and_then(|value| types.call_target(&value.span))
+                    // a constructor returns `void` in the facts, but the call gives its class
+                    .filter(|target| target.name != "<init>")
                     .and_then(|target| target.return_type.as_ref())
                     .is_some_and(|returned| returned.name == "void" && returned.array_depth == 0)
             })

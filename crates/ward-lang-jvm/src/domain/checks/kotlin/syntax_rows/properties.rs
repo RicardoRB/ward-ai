@@ -74,7 +74,19 @@ fn later_names(list: &[&SyntaxNode], from: usize) -> BTreeSet<String> {
         .collect()
 }
 
-fn before_declaration(list: &[&SyntaxNode], options: &Options) -> Vec<RuleMatch> {
+/// The names of the primary constructor's parameters, which an initializer reads before any member.
+fn constructor_parameters(class: &SyntaxNode) -> BTreeSet<String> {
+    child(class, "primaryConstructor")
+        .and_then(|constructor| child(constructor, "classParameters"))
+        .into_iter()
+        .flat_map(|list| list.children.iter())
+        .filter(|p| p.kind == "classParameter")
+        .filter_map(|p| child(p, "simpleIdentifier"))
+        .map(text)
+        .collect()
+}
+
+fn before_declaration(list: &[&SyntaxNode], shadowed: &BTreeSet<String>, options: &Options) -> Vec<RuleMatch> {
     let mut found = Vec::new();
     for (index, member) in list.iter().enumerate() {
         let later = later_names(list, index);
@@ -82,7 +94,7 @@ fn before_declaration(list: &[&SyntaxNode], options: &Options) -> Vec<RuleMatch>
         found.extend(
             names
                 .into_iter()
-                .filter(|(name, _)| later.contains(name) && !locals.contains(name))
+                .filter(|(name, _)| later.contains(name) && !locals.contains(name) && !shadowed.contains(name))
                 .map(|(name, at)| RuleMatch::at(at, options.say(&name))),
         );
     }
@@ -95,7 +107,8 @@ fn before_declaration(list: &[&SyntaxNode], options: &Options) -> Vec<RuleMatch>
 pub fn property_used_before_declaration(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let mut found = Vec::new();
     for visit in visits(root, &|kind| kind == "classBody") {
-        found.extend(before_declaration(&members(visit.node), options));
+        let shadowed = visit.ancestors.last().map(|class| constructor_parameters(class)).unwrap_or_default();
+        found.extend(before_declaration(&members(visit.node), &shadowed, options));
     }
     let top: Vec<&SyntaxNode> = root
         .children
@@ -103,7 +116,7 @@ pub fn property_used_before_declaration(root: &SyntaxNode, options: &Options) ->
         .filter(|c| c.kind == "topLevelObject")
         .filter_map(|c| c.children.first())
         .collect();
-    found.extend(before_declaration(&top, options));
+    found.extend(before_declaration(&top, &BTreeSet::new(), options));
     found
 }
 
@@ -114,9 +127,7 @@ fn outer_names(outer: &SyntaxNode) -> BTreeSet<String> {
     for parameter in child(outer, "typeParameters").into_iter().flat_map(|l| l.children.iter()) {
         names.extend(child(parameter, "simpleIdentifier").map(text));
     }
-    if let Some(constructor) = child(outer, "primaryConstructor").and_then(|c| child(c, "classParameters")) {
-        names.extend(constructor.children.iter().filter(|p| p.kind == "classParameter").filter_map(|p| child(p, "simpleIdentifier")).map(text));
-    }
+    names.extend(constructor_parameters(outer));
     if let Some(body) = child(outer, "classBody") {
         collect_members(body, &mut names);
     }

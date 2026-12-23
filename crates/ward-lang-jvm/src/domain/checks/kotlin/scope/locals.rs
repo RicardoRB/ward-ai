@@ -1,6 +1,7 @@
 //! The checks over local and member declarations: var-could-be-val, nested-class visibility and
 //! name shadowing.
 
+use super::mentions::Mentions;
 use super::source::{Source, has_word};
 use ward_analysis_api::domain::scope::{
     Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
@@ -17,7 +18,11 @@ const LOCAL_SCOPES: [ScopeKind; 4] = [
 /// Each `var` that is initialized where it is declared and never assigned again, as detekt's
 /// `VarCouldBeVal` does. The check covers local variables and private class properties. A write
 /// from a lambda counts as an assignment.
-pub(super) fn var_could_be_val<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+pub(super) fn var_could_be_val<'a>(
+    scopes: &'a UnitScopes,
+    source: &Source,
+    _: &Mentions,
+) -> Vec<&'a Binding> {
     let mut found = Vec::new();
     for scope in scopes.scopes() {
         for binding in &scope.bindings {
@@ -115,6 +120,7 @@ fn updated_before(text: &[char], at: usize, name: &[char]) -> bool {
 pub(super) fn nested_classes_visibility<'a>(
     scopes: &'a UnitScopes,
     source: &Source,
+    _: &Mentions,
 ) -> Vec<&'a Binding> {
     let mut found = Vec::new();
     for scope in scopes.scopes() {
@@ -162,7 +168,11 @@ const VALUE_KINDS: [BindingKind; 3] = [
 /// another function are not compared, and at a class, so members are not compared. A name is only
 /// shadowed when the outer declaration comes before the inner one, and `_` and the implicit `it`
 /// are never reported.
-pub(super) fn name_shadowing<'a>(scopes: &'a UnitScopes, _source: &Source) -> Vec<&'a Binding> {
+pub(super) fn name_shadowing<'a>(
+    scopes: &'a UnitScopes,
+    _: &Source,
+    _: &Mentions,
+) -> Vec<&'a Binding> {
     scopes
         .scopes()
         .iter()

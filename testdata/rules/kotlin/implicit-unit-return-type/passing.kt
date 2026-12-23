@@ -15,6 +15,8 @@ class Logger : Base() {
 
     fun text(message: String) = message.trim()
 
+    fun copy() = Logger()
+
     override fun log(message: String) = write(message)
 
     // fun trace(message: String) = write(message)

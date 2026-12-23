@@ -1,5 +1,6 @@
 //! The unused declarations: parameters, private functions and private classes.
 
+use super::mentions::Mentions;
 use super::source::{Source, has_word};
 use ward_analysis_api::domain::scope::{
     Binding, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
@@ -23,7 +24,11 @@ const ALLOWED_NAMES: [&str; 3] = ["ignored", "expected", "_"];
 /// counts as used. A function that is an override, open, abstract, operator, actual, expect or
 /// external declaration is left alone, since its parameters are fixed by a signature, and so is a
 /// function without a body.
-pub(super) fn parameters<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+pub(super) fn parameters<'a>(
+    scopes: &'a UnitScopes,
+    source: &Source,
+    _: &Mentions,
+) -> Vec<&'a Binding> {
     scopes
         .scopes()
         .iter()
@@ -107,7 +112,11 @@ fn closing(text: &[char], open: usize) -> Option<usize> {
 /// Each private function that its file never mentions, as detekt's `UnusedPrivateMember` does.
 /// Operator functions are left alone, and so are functions with an annotation other than
 /// Composable, such as a Preview that tooling calls.
-pub(super) fn private_members<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+pub(super) fn private_members<'a>(
+    scopes: &'a UnitScopes,
+    source: &Source,
+    _: &Mentions,
+) -> Vec<&'a Binding> {
     scopes
         .scopes()
         .iter()
@@ -129,7 +138,11 @@ fn unused_member(binding: &Binding, source: &Source) -> bool {
 
 /// Each private class that its file never mentions, as detekt's `UnusedPrivateClass` does.
 /// Annotated classes are left alone.
-pub(super) fn private_classes<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+pub(super) fn private_classes<'a>(
+    scopes: &'a UnitScopes,
+    source: &Source,
+    mentions: &Mentions,
+) -> Vec<&'a Binding> {
     scopes
         .scopes()
         .iter()
@@ -139,29 +152,34 @@ pub(super) fn private_classes<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
                 && has_word(&source.prefix_on_line(binding.declaration), "private")
                 && !source.annotated(binding.declaration)
                 && !source.used_elsewhere(&binding.name, binding.declaration)
+                // the word search does not see `$Name` in a string template
+                &&!mentions.elsewhere(&binding.name, binding.declaration)
         })
         .collect()
 }
 
-/// Each private property of a class or a file that its file never mentions again. Annotated
+/// Each private property of a class or a file that its code never mentions again. Annotated
 /// properties and `serialVersionUID` are left alone.
-pub(super) fn private_properties<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+pub(super) fn private_properties<'a>(
+    scopes: &'a UnitScopes,
+    source: &Source,
+    mentions: &Mentions,
+) -> Vec<&'a Binding> {
     scopes
         .scopes()
         .iter()
         .filter(|scope| matches!(scope.kind, ScopeKind::Class | ScopeKind::Module))
         .flat_map(|scope| &scope.bindings)
-        .filter(|binding| unused_property(binding, source))
+        .filter(|binding| unused_property(binding, source, mentions))
         .collect()
 }
 
-fn unused_property(binding: &Binding, source: &Source) -> bool {
+fn unused_property(binding: &Binding, source: &Source, mentions: &Mentions) -> bool {
     let prefix = source.prefix_on_line(binding.declaration);
     matches!(binding.kind, BindingKind::Variable | BindingKind::Constant)
         && binding.name != "serialVersionUID"
         && has_word(&prefix, "private")
         && (has_word(&prefix, "val") || has_word(&prefix, "var"))
         && !source.annotated(binding.declaration)
-        && !source.used_elsewhere(&binding.name, binding.declaration)
-        && !source.used_in_template(&binding.name, binding.declaration)
+        && !mentions.elsewhere(&binding.name, binding.declaration)
 }

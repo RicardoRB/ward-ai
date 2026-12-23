@@ -8,7 +8,7 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, Find); 44] = [
+const FINDERS: [(&str, Find); 46] = [
     ("kotlin-annotation-location", rows::annotation_location),
     ("kotlin-annotation-on-same-line", rows::annotation_on_same_line),
     ("kotlin-array-trailing-comma", rows::array_trailing_comma),
@@ -53,6 +53,8 @@ const FINDERS: [(&str, Find); 44] = [
     ("kotlin-named-arguments", rows::named_arguments),
     ("kotlin-property-used-before-declaration", rows::property_used_before_declaration),
     ("kotlin-unnecessary-inner-class", rows::unnecessary_inner_class),
+    ("kotlin-return-from-finally", rows::return_from_finally),
+    ("kotlin-suspend-fun-swallowed-cancellation", rows::suspend_fun_swallowed_cancellation),
 ];
 
 fn build(body: &RuleBody, find: Find) -> Result<BuiltCheck, BodyError> {

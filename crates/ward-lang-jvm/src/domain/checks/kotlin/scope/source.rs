@@ -123,18 +123,6 @@ impl Source {
             .into_iter()
             .any(|at| at < declaration.start_offset() || at >= declaration.end_offset())
     }
-
-    /// Whether the text writes `$name` as a string template outside the declaration, which the
-    /// whole-word search of `used_elsewhere` does not see since it counts `$` as a word character.
-    #[must_use]
-    pub fn used_in_template(&self, name: &str, declaration: Span) -> bool {
-        let written: Vec<char> = format!("${name}").chars().collect();
-        self.chars.windows(written.len()).enumerate().any(|(at, window)| {
-            window == written.as_slice()
-                && self.chars.get(at + written.len()).is_none_or(|&c| !is_word(c))
-                && (at < declaration.start_offset() || at >= declaration.end_offset())
-        })
-    }
 }
 
 /// Whether the word occurs in the text as a whole word.
