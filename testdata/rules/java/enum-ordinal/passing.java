@@ -14,3 +14,28 @@ final class Positions {
     return items.size();
   }
 }
+
+final class Masks {
+  private final long[] words = new long[4];
+
+  long shifted(TimeUnit unit, long mask) {
+    mask <<= unit.ordinal();
+    mask >>= (unit.ordinal() % Long.SIZE);
+    mask >>>= unit.ordinal();
+    return (1L << unit.ordinal()) | (mask >> unit.ordinal()) | (mask >>> (unit.ordinal() % 8));
+  }
+
+  void indexed(TimeUnit unit, int[] slots) {
+    slots[unit.ordinal()] = 1;
+    words[(unit.ordinal() / Long.SIZE)] |= 1L << (unit.ordinal() % Long.SIZE);
+  }
+
+  long block(TimeUnit unit) {
+    final int block = unit.ordinal() / Long.SIZE;
+    if (block >= words.length) {
+      return 0;
+    }
+    var place = unit.ordinal();
+    return words.length > place ? words[block] << place : words[block];
+  }
+}

@@ -1,6 +1,7 @@
 //! Reports each call whose resolved target meets every given criterion.
 use super::discards::run_for_its_work;
 use super::buffer_fill::array_of_filled_allocation;
+use super::ordinal_position::positional;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -108,6 +109,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && argument_meets(c, call, types)
             && any_argument_meets(c, call, types)
             && !converts_library_result(c, call, target, types)
+            && !positional(visit, target, types)
             && !(c.exempt == Exempt::FilledAllocation && array_of_filled_allocation(call, types))
             && !(c.exempt == Exempt::DeliberateDiscard && run_for_its_work(target))
             && c.text.is_match(&text(call))
