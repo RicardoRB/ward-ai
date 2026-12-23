@@ -246,6 +246,12 @@ jobs:
       CORPUS: ${{ github.workspace }}/target/corpus
     steps:
       - uses: actions/checkout@v5
+      # The report holds the findings of the rules over the class files of this JDK.
+      - uses: actions/setup-java@v5
+        if: ${{ matrix.name == 'java' || matrix.name == 'kotlin' }}
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: actions/cache@v4
@@ -339,6 +345,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+      # The report holds the findings of the rules over the class files of this JDK.
+      - uses: actions/setup-java@v5
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) && (matrix.name == 'java' || matrix.name == 'kotlin') }}
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchain from rust-toolchain.toml
         if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
         run: rustup show active-toolchain || rustup toolchain install
