@@ -318,7 +318,7 @@ pub struct CallCriteria {
     pub argument_types: BTreeSet<String>,
     /// Whether the argument count must be odd.
     pub odd_arguments: bool,
-    /// Whether `null` is passed for the varargs.
+    /// Whether `null` is passed for the varargs, where it could be an element as well as the array.
     pub null_varargs: bool,
     /// Whether `null` is passed for a non-null parameter.
     pub null_to_non_null: bool,
@@ -414,4 +414,5 @@ fn passes_null_for_varargs(arguments: &[&SyntaxNode], target: &CallTarget) -> bo
         && !arguments.is_empty()
         && arguments.len() == target.parameters.len()
         && arguments.last().is_some_and(|a| text(a) == "null")
+        && !target.parameters.last().is_some_and(super::call_match::takes_only_the_array)
 }

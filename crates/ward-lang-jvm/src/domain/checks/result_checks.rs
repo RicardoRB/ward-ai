@@ -199,7 +199,7 @@ fn confusing_call(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
         return None;
     }
     let expected = &target.parameters[arguments.len() - 1];
-    (text(last) == "null" || (array_is_an_element(expected) && subtype_array(last, expected, types)))
+    ((text(last) == "null" && !super::call_match::takes_only_the_array(expected)) || (array_is_an_element(expected) && subtype_array(last, expected, types)))
         .then(|| expected.name.clone())
 }
 

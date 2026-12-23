@@ -28,3 +28,12 @@ class Sample {
     join(words);
   }
 }
+
+final class Primitives {
+  static void chars(char... values) {}
+
+  void run() {
+    // only the array can be null
+    chars(null);
+  }
+}
