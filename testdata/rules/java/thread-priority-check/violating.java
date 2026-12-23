@@ -6,4 +6,8 @@ final class Workers {
     int current = thread.getPriority();
     Thread.yield();
   }
+
+  void copy(Thread from, Thread to) {
+    to.setPriority(from.getPriority());
+  }
 }
