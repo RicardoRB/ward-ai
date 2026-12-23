@@ -164,3 +164,11 @@ class NotKept {
     second.write(1);
   }
 }
+
+class Replaced {
+  int read(java.io.Reader source) throws Exception {
+    source = new java.io.FileReader("log");
+    java.io.Reader own = source;
+    return own.read();
+  }
+}

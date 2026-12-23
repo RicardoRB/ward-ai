@@ -1,7 +1,7 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::bindings::{Binding, plain_name, resolve, unwrapped};
 use super::jnodes::name;
-use super::name_scope::{bare_name, declared};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -514,7 +514,8 @@ pub fn close_in_finally() -> TypedFind {
     })
 }
 
-/// Whether the expression is `name.close()` on a local variable or a parameter.
+/// Whether the expression is `name.close()`, possibly through a cast, on a local variable or a
+/// parameter.
 fn closes_own(visit: &Visit<'_>) -> bool {
     let [receiver, dot, call] = visit.node.children.as_slice() else {
         return false;
@@ -524,8 +525,9 @@ fn closes_own(visit: &Visit<'_>) -> bool {
             if text(method) == "close" && arguments.children.len() == 2);
     closes
         && text(dot) == "."
-        && bare_name(receiver)
-            .is_some_and(|name| declared(&visit.ancestors, visit.node, &name).is_some())
+        && plain_name(unwrapped(receiver)).is_some_and(|name| {
+            matches!(resolve(visit, &name), Some(Binding::Local { .. } | Binding::Parameter))
+        })
 }
 
 /// What `close-in-finally` reads.

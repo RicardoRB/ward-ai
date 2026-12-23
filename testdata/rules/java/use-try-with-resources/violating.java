@@ -40,4 +40,12 @@ final class Opener {
           }
         };
   }
+
+  void cast(Object source) throws Exception {
+    try {
+      source.hashCode();
+    } finally {
+      ((InputStream) source).close();
+    }
+  }
 }

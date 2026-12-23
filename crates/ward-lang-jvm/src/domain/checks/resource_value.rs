@@ -1,6 +1,6 @@
 //! What the value of a resource declaration stands for, when nothing is opened for the method to
 //! close: a stream or writer over memory, or a value an owner lends.
-use super::name_scope::{Declared, bare_name, declared};
+use super::bindings::{Binding, plain_name, reassigned, resolve, unwrapped as uncast};
 use crate::domain::types::held::{MEMORY_STREAMS, NATIVE_PACKAGES};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ResultHolds, UnitTypeFacts};
@@ -41,7 +41,24 @@ pub(super) fn lent(declarator: &SyntaxNode, visit: &Visit<'_>, types: &UnitTypeF
     if text(root) == "this" {
         return true;
     }
-    bare_name(root).is_some_and(|name| declared(&visit.ancestors, declarator, &name) != Some(Declared::Local))
+    plain_name(root).is_some_and(|name| match resolve(visit, &name) {
+        Some(Binding::Local { .. }) => false,
+        Some(Binding::Parameter) => !given_again(visit, &name),
+        Some(Binding::Field) | None => true,
+    })
+}
+
+/// Whether the method, constructor or lambda around gives its parameter another value, which may
+/// be a resource of its own.
+fn given_again(visit: &Visit<'_>, name: &str) -> bool {
+    visit
+        .ancestors
+        .iter()
+        .rev()
+        .find(|node| {
+            matches!(node.kind.as_str(), "methodDeclaration" | "constructorDeclaration" | "lambdaExpression")
+        })
+        .is_some_and(|callable| reassigned(callable, name))
 }
 
 fn value_of(declarator: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -50,18 +67,6 @@ fn value_of(declarator: &SyntaxNode) -> Option<&SyntaxNode> {
         .last()
         .and_then(|init| init.children.first())
         .filter(|value| value.kind == EXPRESSION)
-}
-
-/// The expression inside any casts and parentheses.
-fn uncast(expression: &SyntaxNode) -> &SyntaxNode {
-    match expression.children.as_slice() {
-        [open, _, .., close, operand] if text(open) == "(" && text(close) == ")" => uncast(operand),
-        [primary] if primary.kind == "primary" => match primary.children.as_slice() {
-            [open, inner, _] if text(open) == "(" => uncast(inner),
-            _ => expression,
-        },
-        _ => expression,
-    }
 }
 
 fn is_creation(expression: &SyntaxNode) -> bool {
