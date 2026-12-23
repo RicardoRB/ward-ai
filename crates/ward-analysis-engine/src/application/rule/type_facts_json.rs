@@ -217,6 +217,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         return_type: optional(call, "returns", type_ref)?,
         is_static: flag(call.get("static")),
         is_varargs: flag(call.get("varargs")),
+        never_returns: flag(call.get("neverReturns")),
         annotations: strings(call.get("annotations"))?,
         parameter_annotations: many(call.get("paramAnnotations"), |item| {
             strings(Some(item))

@@ -1,6 +1,7 @@
 //! The rules about fields that must not be null and are not set by every constructor.
-use super::flow::{assigns, non_null};
+use super::flow::{Call, assigns, call, non_null};
 use super::model::{Field, Method, Type};
+use super::syntax;
 use super::values::shadowed;
 use super::{Unit, hit};
 use crate::domain::checks::support::Hit;
@@ -29,7 +30,7 @@ pub(super) fn field_no_init(unit: &Unit<'_>) -> Vec<Hit> {
         if ty.methods.iter().any(|method| method.constructor) || lombok {
             continue;
         }
-        hits.extend(unset(ty).iter().map(|field| hit(field.node, field.name.clone())));
+        hits.extend(unset(&unit.types, ty).iter().map(|field| hit(field.node, field.name.clone())));
     }
     hits
 }
@@ -42,7 +43,7 @@ pub(super) fn method_no_init(unit: &Unit<'_>) -> Vec<Hit> {
             if delegates(method) || jpa_constructor(ty, method) {
                 continue;
             }
-            let missing = missing(ty, method);
+            let missing = missing(&unit.types, ty, method);
             if !missing.is_empty() {
                 hits.push(hit(method.node, missing.join(", ")));
             }
@@ -59,8 +60,10 @@ pub(super) fn read_before_init(unit: &Unit<'_>) -> Vec<Hit> {
             if delegates(method) {
                 continue;
             }
-            for field in unset(ty) {
-                if let Some(read) = first_read(method, &field.name) {
+            for field in unset(&unit.types, ty) {
+                if let Some(read) = first_read(method, &field.name)
+                    && !set_by_a_call_before(&unit.types, ty, method, &field.name, read)
+                {
                     hits.push(hit(read, field.name.clone()));
                 }
             }
@@ -70,10 +73,10 @@ pub(super) fn read_before_init(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 /// The fields that no initializer block or initializer method sets.
-fn unset<'a, 'b>(ty: &'b Type<'a>) -> Vec<&'b Field<'a>> {
+fn unset<'a, 'b>(types: &[Type<'a>], ty: &'b Type<'a>) -> Vec<&'b Field<'a>> {
     ty.fields
         .iter()
-        .filter(|field| required(ty, field) && !initialized_elsewhere(ty, &field.name))
+        .filter(|field| required(ty, field) && !initialized_elsewhere(types, ty, &field.name))
         .collect()
 }
 
@@ -89,16 +92,17 @@ fn required(ty: &Type<'_>, field: &Field<'_>) -> bool {
         && non_null(&field.notes, ty.marked, field.primitive())
 }
 
-fn initialized_elsewhere(ty: &Type<'_>, name: &str) -> bool {
+fn initialized_elsewhere(types: &[Type<'_>], ty: &Type<'_>, name: &str) -> bool {
     let none = BTreeSet::new();
+    let setter = Setter { types, name };
     ty.initializers
         .iter()
-        .any(|init| assigns(Some(init), name, &none))
+        .any(|init| setter.sets(ty, Some(init), &none))
         || ty
-        .methods
-        .iter()
-        .filter(|method| INITIALIZERS.iter().any(|note| method.notes.has(note)))
-        .any(|method| assigns(method.body, name, &none))
+            .methods
+            .iter()
+            .filter(|method| INITIALIZERS.iter().any(|note| method.notes.has(note)))
+            .any(|method| setter.sets(ty, method.body, &none))
 }
 
 /// The empty no-argument constructor that JPA needs to create an entity.
@@ -114,13 +118,103 @@ fn delegates(constructor: &Method<'_>) -> bool {
         .is_some_and(|body| text(body).starts_with("{this("))
 }
 
-fn missing(ty: &Type<'_>, constructor: &Method<'_>) -> Vec<String> {
+fn missing(types: &[Type<'_>], ty: &Type<'_>, constructor: &Method<'_>) -> Vec<String> {
     let hidden = shadowed(constructor);
-    unset(ty)
+    unset(types, ty)
         .iter()
         .map(|field| field.name.clone())
-        .filter(|name| !assigns(constructor.body, name, &hidden))
+        .filter(|name| !Setter { types, name }.sets(ty, constructor.body, &hidden))
         .collect()
+}
+
+/// Whether a method called before `read` in the constructor sets the field `name`.
+fn set_by_a_call_before(
+    types: &[Type<'_>],
+    ty: &Type<'_>,
+    constructor: &Method<'_>,
+    name: &str,
+    read: &SyntaxNode,
+) -> bool {
+    let setter = Setter { types, name };
+    syntax::expressions(constructor.body)
+        .into_iter()
+        .filter(|expression| expression.span.end_offset() <= read.span.start_offset())
+        .filter_map(call)
+        .any(|found| setter.called(ty, &found, &mut BTreeSet::new()))
+}
+
+/// What sets the field `name`: an assignment, or a call of a method of the type that assigns it.
+struct Setter<'u, 'a> {
+    types: &'u [Type<'a>],
+    name: &'u str,
+}
+
+impl<'a> Setter<'_, 'a> {
+    fn sets(&self, ty: &Type<'a>, body: Option<&SyntaxNode>, hidden: &BTreeSet<String>) -> bool {
+        self.reaches(ty, body, hidden, &mut BTreeSet::new())
+    }
+
+    /// Like [`Setter::sets`]; `seen` holds the start of each method already followed.
+    fn reaches(
+        &self,
+        ty: &Type<'a>,
+        body: Option<&SyntaxNode>,
+        hidden: &BTreeSet<String>,
+        seen: &mut BTreeSet<usize>,
+    ) -> bool {
+        assigns(body, self.name, hidden)
+            || syntax::expressions(body)
+                .into_iter()
+                .filter_map(call)
+                .any(|found| self.called(ty, &found, seen))
+    }
+
+    /// Whether every method that the call can name sets the field: a method of `ty` by name and
+    /// number of arguments, or one of a type around it that is handed `this`.
+    fn called(&self, ty: &Type<'a>, found: &Call<'_>, seen: &mut BTreeSet<usize>) -> bool {
+        let Some(owner) = self.owner(ty, found) else {
+            return false;
+        };
+        let named: Vec<&Method<'a>> = owner
+            .methods
+            .iter()
+            .filter(|m| !m.constructor && m.name == found.name && m.params.len() == found.args.len())
+            .collect();
+        let own = std::ptr::eq(owner, ty);
+        !named.is_empty()
+            && named.iter().all(|method| {
+                self.sets_on_this(found, method)
+                    || (own
+                        && seen.insert(method.node.span.start_offset())
+                        && self.reaches(ty, method.body, &shadowed(method), seen))
+            })
+    }
+
+    /// The type whose method the call names: `ty` or a type around it.
+    fn owner<'t>(&'t self, ty: &'t Type<'a>, found: &Call<'_>) -> Option<&'t Type<'a>> {
+        let span = ty.node.span;
+        let around = self.types.iter().rev().filter(|outer| {
+            outer.node.span.start_offset() <= span.start_offset()
+                && span.end_offset() <= outer.node.span.end_offset()
+        });
+        let mut around = around.filter(|outer| outer.methods.iter().any(|m| m.name == found.name));
+        match found.receiver.as_str() {
+            "this" => Some(ty),
+            "" => around.next(),
+            written => around.find(|outer| outer.name == written),
+        }
+    }
+
+    /// Whether the method assigns the field of the parameter that the call hands `this` to.
+    fn sets_on_this(&self, found: &Call<'_>, method: &Method<'a>) -> bool {
+        found.args.iter().zip(&method.params).any(|(argument, param)| {
+            let target = format!("{}.{}", param.name, self.name);
+            text(argument) == "this"
+                && syntax::expressions(method.body).into_iter().any(|expression| {
+                    syntax::operator(expression) == "=" && text(&expression.children[0]) == target
+                })
+        })
+    }
 }
 
 /// The first token of the constructor that reads the field `name`, unless the field is assigned

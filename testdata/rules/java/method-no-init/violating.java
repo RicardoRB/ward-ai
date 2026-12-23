@@ -19,3 +19,51 @@ class Plain {
 
   protected Plain() {}
 }
+
+@NullMarked
+class Borrowed {
+  private String name;
+
+  Borrowed(Borrowed other) {
+    other.init();
+  }
+
+  void init() {
+    name = "";
+  }
+}
+
+@NullMarked
+class Overloaded {
+  private String name;
+
+  Overloaded() {
+    init();
+  }
+
+  void init() {}
+
+  void init(String value) {
+    name = value;
+  }
+}
+
+@NullMarked
+class Lists {
+  private Lists() {}
+
+  private static void load(Mode mode) {
+    mode.other = "k";
+  }
+
+  enum Mode {
+    ON;
+
+    private String keys;
+    private String other;
+
+    Mode() {
+      load(this);
+    }
+  }
+}

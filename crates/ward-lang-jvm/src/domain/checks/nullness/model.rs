@@ -77,14 +77,34 @@ pub(super) struct Param<'a> {
     pub varargs: bool,
 }
 
+/// The enum and record declarations, read when they are members of another type.
+const MEMBER_TYPES: [&str; 2] = ["enumDeclaration", "recordDeclaration"];
+const BODIES: [&str; 4] = ["classBody", "interfaceBody", "enumBodyDeclarations", "recordBody"];
+
+/// Whether the node is a type whose members are its own.
+fn is_type_kind(kind: &str) -> bool {
+    TYPES.contains(&kind) || MEMBER_TYPES.contains(&kind)
+}
+
+/// Whether the visited node is read as a type: a class or interface anywhere, or an enum or record
+/// that is a member of a type.
+fn is_read(visit: &Visit<'_>) -> bool {
+    TYPES.contains(&visit.node.kind.as_str())
+        || visit
+            .ancestors
+            .last()
+            .is_some_and(|parent| parent.kind.ends_with("emberDeclaration"))
+}
+
 /// The types of the file, outer types before the types nested in them; `package_marked` tells
 /// whether the package's `package-info.java` marks it `@NullMarked`.
 pub(super) fn types(root: &SyntaxNode, package_marked: bool) -> Vec<Type<'_>> {
     let default_marked = package_marked || marked_package(root);
     let imports = imported(root);
     let type_use = TYPE_USE.iter().any(|name| imports.contains(*name));
-    visits(root, &|kind| TYPES.contains(&kind))
+    visits(root, &is_type_kind)
         .iter()
+        .filter(|visit| is_read(visit))
         .map(|visit| Type {
             type_use,
             ..type_of(visit, default_marked)
@@ -98,7 +118,7 @@ fn type_of<'a>(visit: &Visit<'a>, default_marked: bool) -> Type<'a> {
     let mut methods = Vec::new();
     let mut initializers = Vec::new();
     for body in &node.children {
-        if body.kind == "classBody" || body.kind == "interfaceBody" {
+        if BODIES.contains(&body.kind.as_str()) {
             for member in &body.children {
                 members::read(member, &mut fields, &mut methods, &mut initializers);
             }
@@ -138,7 +158,7 @@ pub(super) fn held<'a>(chain: &[&'a SyntaxNode], index: usize) -> Vec<&'a Syntax
 fn marked(visit: &Visit<'_>, default_marked: bool) -> bool {
     let chain = visit.chain();
     for index in (1..chain.len()).rev() {
-        if !TYPES.contains(&chain[index].kind.as_str()) {
+        if !is_type_kind(&chain[index].kind) {
             continue;
         }
         let notes = held(&chain, index);

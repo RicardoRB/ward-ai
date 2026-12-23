@@ -12,6 +12,8 @@ pub(super) const VARARGS: u16 = 0x0080;
 pub(super) const ABSTRACT: u16 = 0x0400;
 /// Not a JVM flag: the Kotlin function is `suspend`, so the JVM method takes a trailing `Continuation`.
 pub(super) const SUSPEND: u16 = 0x2000;
+/// A source method that no subclass can override and whose body always throws.
+pub(super) const NEVER_RETURNS: u16 = 0x4000;
 pub(super) const CONSTRUCTOR: &str = "<init>";
 
 /// The element values of annotations by `<annotation>#<element>`: strings, class names, enum

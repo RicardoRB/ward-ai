@@ -5,10 +5,12 @@ use super::syntax::{self, first, scan};
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::support::Hit;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
 
 const LOCAL: &str = "localVariableDeclaration";
+const BLOCK_STATEMENT: &str = "blockStatement";
 
 /// A null, or a nullable name, returned from a method that must not return null.
 pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
@@ -17,12 +19,39 @@ pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
             return;
         }
         let known = Known::of(ty, method, unit.facts);
+        let dead = after_failure(method, unit.facts);
         for value in returned(method.body) {
-            if known.nullish(value) {
+            if known.nullish(value) && !dead.iter().any(|span| holds(span, value)) {
                 hits.push(hit(value, written(value)));
             }
         }
     })
+}
+
+/// The statements that follow, in the same block, a call of a method that never returns.
+fn after_failure(method: &Method<'_>, facts: &UnitTypeFacts) -> Vec<Span> {
+    let Some(body) = method.body else {
+        return Vec::new();
+    };
+    let mut dead = Vec::new();
+    for visit in visits(body, &|_| true) {
+        let statements = visit.node.children.iter().filter(|child| child.kind == BLOCK_STATEMENT);
+        let after = statements.skip_while(|statement| !fails(statement, facts)).skip(1);
+        dead.extend(after.map(|statement| statement.span));
+    }
+    dead
+}
+
+/// Whether the block statement is a call, and the call never returns.
+fn fails(statement: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
+    first(statement, "statement")
+        .and_then(|statement| first(statement, "expression"))
+        .and_then(|expression| facts.call_target(&expression.span))
+        .is_some_and(|target| target.never_returns)
+}
+
+fn holds(span: &Span, node: &SyntaxNode) -> bool {
+    span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= span.end_offset()
 }
 
 /// A null, or a nullable name, assigned to a primitive local or returned as a primitive.

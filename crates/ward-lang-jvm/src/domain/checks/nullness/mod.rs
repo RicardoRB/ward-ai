@@ -85,10 +85,10 @@ pub fn names() -> Vec<&'static str> {
 }
 
 /// What the rule `name` reads: the type declarations and their annotations, and the calls for
-/// `pass-nullable` and `dereference-nullable`.
+/// `pass-nullable`, `dereference-nullable` and `return-nullable`.
 #[must_use]
 pub fn need(name: &str) -> FactNeed {
-    if name == "pass-nullable" || name == "dereference-nullable" {
+    if matches!(name, "pass-nullable" | "dereference-nullable" | "return-nullable") {
         FactNeed::of(
             &["classDeclaration", "interfaceDeclaration", "expression"],
             &[FactKind::Annotations, FactKind::Call],

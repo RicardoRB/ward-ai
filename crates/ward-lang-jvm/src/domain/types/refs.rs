@@ -1,6 +1,6 @@
 //! Converts the typer's types and members into the references and targets rules read.
 use super::jtype::{Bindings, JType, OBJECT};
-use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam};
+use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam, NEVER_RETURNS};
 use ward_analysis_api::domain::types::{Accessibility, CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
 
 const CONTINUATION: &str = "kotlin.coroutines.Continuation";
@@ -71,6 +71,7 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         return_type: reference(&method.returns, &bounds),
         is_static: method.is_static(),
         is_varargs: method.is_varargs(),
+        never_returns: method.access & NEVER_RETURNS != 0,
         annotations: display_all(&method.annotations),
         parameter_annotations: method.param_annotations.iter().map(|each| display_all(each)).collect(),
         declaring_annotations: display_all(&owner.annotations),

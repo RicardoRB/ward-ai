@@ -24,3 +24,30 @@ class Names {
     return null;
   }
 }
+
+@NullMarked
+class Qualified {
+  Qualified.Inner inner() {
+    return null;
+  }
+
+  java.lang.@Nullable String[] names() {
+    return null;
+  }
+
+  static final class Inner {}
+}
+
+@NullMarked
+final class Check {
+  static void failWhen(boolean bad) {
+    if (bad) {
+      throw new IllegalStateException();
+    }
+  }
+
+  String expect(boolean bad) {
+    Check.failWhen(bad);
+    return null;
+  }
+}
