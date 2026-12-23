@@ -15,4 +15,12 @@ class Clash {
   void get(String name, Supplier<String> s) {}
 
   void get(String name, Runnable r) {}
+
+  void visit(Visitor visitor) {}
+
+  void visit(Consumer<String> consumer) {}
+}
+
+interface Visitor {
+  void accept(String name);
 }

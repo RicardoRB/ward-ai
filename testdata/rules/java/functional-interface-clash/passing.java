@@ -29,4 +29,16 @@ class ClashPassing {
   void supplier(Supplier<String> s) {}
 
   void supplier(String s) {}
+
+  void release(AutoCloseable resource) {}
+
+  void release(Iterable<AutoCloseable> resources) {}
+
+  void shut(java.io.Closeable resource) {}
+
+  void shut(AutoCloseable resource) {}
+
+  void order(Comparable<String> value) {}
+
+  void order(Function<String, Integer> value) {}
 }
