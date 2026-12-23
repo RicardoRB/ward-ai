@@ -1,10 +1,11 @@
 //! Switches over an enum declared in the same file: defaults that are not needed, and missing
 //! constants.
 use super::support::{TypedFind, all_descendants};
+use super::switch_assignment;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const SWITCH: &str = "'switch'";
@@ -22,6 +23,8 @@ pub fn need() -> FactNeed {
 
 struct EnumSwitch<'a> {
     node: &'a SyntaxNode,
+    /// The nodes from the root to the switch statement.
+    chain: Vec<&'a SyntaxNode>,
     labels: Vec<&'a SyntaxNode>,
     constants: &'a BTreeSet<String>,
 }
@@ -32,6 +35,17 @@ impl EnumSwitch<'_> {
             .iter()
             .copied()
             .find(|label| label.children.iter().any(|c| c.kind == DEFAULT))
+    }
+
+    /// Whether the code stops compiling without `default`. A `null` label makes the switch one
+    /// that must be exhaustive, which every constant then makes it without `default`.
+    fn needs_default(&self) -> bool {
+        let takes_null = self
+            .labels
+            .iter()
+            .flat_map(|label| label.children.iter())
+            .any(|c| c.kind == EXPRESSION && text(c) == "null");
+        !takes_null && switch_assignment::needed(&self.chain)
     }
 
     fn is_exhaustive(&self) -> bool {
@@ -83,10 +97,11 @@ fn labels(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn enum_switch<'a>(
-    node: &'a SyntaxNode,
+    visit: &Visit<'a>,
     declared: &'a BTreeMap<String, BTreeSet<String>>,
     types: &UnitTypeFacts,
 ) -> Option<EnumSwitch<'a>> {
+    let node = visit.node;
     if !node.children.iter().any(|c| c.kind == SWITCH) {
         return None;
     }
@@ -95,6 +110,7 @@ fn enum_switch<'a>(
     let simple = selected.name.rsplit('.').next().unwrap_or_default();
     Some(EnumSwitch {
         node,
+        chain: visit.chain(),
         labels: labels(node),
         constants: declared.get(simple)?,
     })
@@ -105,7 +121,7 @@ fn find(report: fn(&EnumSwitch) -> Option<Span>) -> TypedFind {
         let declared = declared_constants(root);
         visits(root, &|kind| kind == "statement")
             .into_iter()
-            .filter_map(|visit| enum_switch(visit.node, &declared, types))
+            .filter_map(|visit| enum_switch(&visit, &declared, types))
             .filter_map(|switch| report(&switch))
             .collect()
     })
@@ -116,6 +132,15 @@ pub fn exhaustive_has_default() -> TypedFind {
     find(|switch| {
         switch
             .is_exhaustive()
+            .then(|| switch.default_label().map(|label| label.span))
+            .flatten()
+    })
+}
+
+/// Reports the `default` label of a switch that covers every constant and compiles without it.
+pub fn removable_default() -> TypedFind {
+    find(|switch| {
+        (switch.is_exhaustive() && !switch.needs_default())
             .then(|| switch.default_label().map(|label| label.span))
             .flatten()
     })

@@ -423,6 +423,10 @@ fn scope_checks() -> Vec<(String, CheckFactory)> {
             simple(enum_switch::need, enum_switch::exhaustive_has_default),
         ),
         (
+            "removable-enum-default".to_owned(),
+            simple(enum_switch::need, enum_switch::removable_default),
+        ),
+        (
             "non-exhaustive-switch".to_owned(),
             simple(enum_switch::need, enum_switch::non_exhaustive),
         ),

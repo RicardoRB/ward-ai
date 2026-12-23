@@ -802,7 +802,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "exhaustive-switch-has-default"
+check = "removable-enum-default"
 message = "default label is unnecessary; the switch already covers every constant of the enum"
 '''
 
