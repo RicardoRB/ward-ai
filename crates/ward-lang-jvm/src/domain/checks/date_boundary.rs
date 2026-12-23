@@ -1,7 +1,7 @@
 //! A `java.util.Date` at the border to code that asks for one or gives one: the conversions from
 //! and to `Instant`, a new one handed to a declaration that is, or may be, `Date`, and a read of
 //! one a declaration gave.
-use super::bindings::{reassigned, uses};
+use super::bindings::{reassigned, unwrapped, uses};
 use super::call_exempt::{arguments_of, call_on, call_taking, called_name};
 use super::date_comparisons::{compared_with_declared, new_date_compared};
 use super::date_elements::element_is_date;
@@ -24,11 +24,28 @@ pub(super) fn date_boundary(visit: &Visit, types: &UnitTypeFacts) -> bool {
                     || held_for_askers(visit, types)
                     || compared_with_declared(visit, types)
             }
+            "clone" => asked_for(&wrapping(visit), types),
             name if READS.contains(&name) => {
                 declared_elsewhere(visit, types) || new_date_compared(visit, types)
             }
             _ => false,
         })
+}
+
+/// The place of the largest expression that only casts or parenthesizes the one at `visit`:
+/// `(Date) day.clone()` for the call in it.
+fn wrapping<'a>(visit: &Visit<'a>) -> Visit<'a> {
+    let up = &visit.ancestors;
+    let call = unwrapped(visit.node).span;
+    let outside = up
+        .iter()
+        .rposition(|node| node.kind != "primary" && unwrapped(node).span != call)
+        .map_or(0, |at| at + 1);
+    let widest = up[outside..].iter().position(|node| node.kind == "expression");
+    widest.map_or_else(
+        || Visit { node: visit.node, ancestors: up.clone() },
+        |at| Visit { node: up[outside + at], ancestors: up[..outside + at].to_vec() },
+    )
 }
 
 /// How the call that takes an expression declares the parameter it goes to.

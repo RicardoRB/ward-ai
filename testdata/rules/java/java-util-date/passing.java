@@ -172,3 +172,12 @@ final class Compared {
     return null;
   }
 }
+
+final class Copied {
+  void copy(java.util.Date day) {
+    take((java.util.Date) day.clone());
+    take(((java.util.Date) (day.clone())));
+  }
+
+  void take(java.util.Date day) {}
+}

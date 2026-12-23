@@ -146,3 +146,15 @@ final class Compared {
     now.setTime(1L);
   }
 }
+
+final class Copied {
+  Object kept;
+
+  void copy(java.util.Date day) {
+    any(day.clone());
+    any((java.util.Date) day.clone());
+    kept = day.clone();
+  }
+
+  void any(Object value) {}
+}
