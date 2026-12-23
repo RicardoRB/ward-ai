@@ -20,3 +20,10 @@ class Child extends Parent {
     return null;
   }
 }
+
+class Plain {
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+    return super.clone();
+  }
+}

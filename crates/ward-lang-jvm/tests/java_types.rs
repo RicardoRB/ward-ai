@@ -762,3 +762,35 @@ fn an_array_that_chooses_the_method_is_needed_and_one_that_does_not_is_not() {
         assert!(!needed(call), "{call}");
     }
 }
+
+fn overridden_types(base: &str, text: &str, method: &str) -> Vec<String> {
+    let others = [("base.Base", base)];
+    let probe = Probe::new(text, &others);
+    let span = probe.span(method);
+    let facts = probe.at(&span);
+    facts.at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect()
+}
+
+#[test]
+fn a_package_private_method_is_overridden_only_from_its_own_package() {
+    let base = "package base;\npublic class Base {\n  void hidden() {}\n  protected void open() {}\n}\n";
+    let other = "package app;\nimport base.Base;\nclass App extends Base {\n  public void hidden() {}\n  public void open() {}\n}\n";
+    let same = "package base;\nclass App extends Base {\n  public void hidden() {}\n}\n";
+
+    assert_eq!(overridden_types(base, other, "public void hidden() {}"), Vec::<String>::new());
+    assert_eq!(overridden_types(base, other, "public void open() {}"), ["base.Base"]);
+    assert_eq!(overridden_types(base, same, "public void hidden() {}"), ["base.Base"]);
+}
+
+#[test]
+fn a_method_that_overrides_a_widening_override_also_overrides_the_package_private_one() {
+    let base = "package base;\npublic class Base {\n  void hidden() {}\n}\n";
+    let middle = "package base;\npublic class Middle extends Base {\n  @Override public void hidden() {}\n}\n";
+    let text = "package app;\nimport base.Middle;\nclass App extends Middle {\n  public void hidden() {}\n}\n";
+    let probe = Probe::new(text, &[("base.Base", base), ("base.Middle", middle)]);
+    let span = probe.span("public void hidden() {}");
+
+    let found: Vec<String> = probe.at(&span).at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect();
+
+    assert_eq!(found, ["base.Middle", "base.Base"]);
+}

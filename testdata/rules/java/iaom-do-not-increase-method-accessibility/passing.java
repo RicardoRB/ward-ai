@@ -21,3 +21,17 @@ interface Runner {
 class Impl implements Runner {
   public void run() {}
 }
+
+class Copyable implements Cloneable {
+  @Override
+  public Copyable clone() throws CloneNotSupportedException {
+    return (Copyable) super.clone();
+  }
+}
+
+class Deeper extends Copyable {
+  @Override
+  public Deeper clone() throws CloneNotSupportedException {
+    return (Deeper) super.clone();
+  }
+}
