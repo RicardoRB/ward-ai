@@ -1,7 +1,7 @@
 //! Switches over an enum declared in the same file: defaults that are not needed, and missing
 //! constants.
 use super::support::{TypedFind, all_descendants};
-use super::switch_assignment;
+use super::{switch_assignment, switch_completion};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -45,7 +45,7 @@ impl EnumSwitch<'_> {
             .iter()
             .flat_map(|label| label.children.iter())
             .any(|c| c.kind == EXPRESSION && text(c) == "null");
-        !takes_null && switch_assignment::needed(&self.chain)
+        !takes_null && (switch_assignment::needed(&self.chain) || switch_completion::needed(&self.chain))
     }
 
     fn is_exhaustive(&self) -> bool {
