@@ -99,10 +99,10 @@ fn initialized_elsewhere(types: &[Type<'_>], ty: &Type<'_>, name: &str) -> bool 
         .iter()
         .any(|init| setter.sets(ty, Some(init), &none))
         || ty
-            .methods
-            .iter()
-            .filter(|method| INITIALIZERS.iter().any(|note| method.notes.has(note)))
-            .any(|method| setter.sets(ty, method.body, &none))
+        .methods
+        .iter()
+        .filter(|method| INITIALIZERS.iter().any(|note| method.notes.has(note)))
+        .any(|method| setter.sets(ty, method.body, &none))
 }
 
 /// The empty no-argument constructor that JPA needs to create an entity.

@@ -106,14 +106,14 @@ fn is_trusted(inner: &SyntaxNode, types: &UnitTypeFacts, trusted: &[JavaRegex]) 
         || PLATFORM_PREFIXES
             .iter()
             .any(|prefix| kind.starts_with(prefix) || result.starts_with(prefix))
-        || types
+            || types
             .shape_of(&value.span)
             .is_some_and(|shape| shape.kind == TypeKind::Record)
-        || is_container(&value.span, types)
-        || is_container(&inner.span, types)
-        || is_accessor(inner, types)
-        || is_made_for_caller(inner, types)
-        || trusted.iter().any(|pattern| pattern.is_whole_match(&kind))
+            || is_container(&value.span, types)
+            || is_container(&inner.span, types)
+            || is_accessor(inner, types)
+            || is_made_for_caller(inner, types)
+            || trusted.iter().any(|pattern| pattern.is_whole_match(&kind))
 }
 
 /// Whether the type at `span` is a collection, a map, an iterator or a reactive stream by one of its supertypes.

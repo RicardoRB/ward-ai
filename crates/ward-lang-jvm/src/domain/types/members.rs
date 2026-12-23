@@ -69,6 +69,11 @@ fn entry_of(member: &SyntaxNode) -> Option<Entry<'_>> {
     Some(Entry { outer: member, modifiers, declaration: inner.children.first()? })
 }
 
+/// Whether nothing can override a method with these flags. A constant of an enum can, in its body.
+fn closed(kind: Kind, flags: u16) -> bool {
+    flags & (STATIC | PRIVATE | FINAL) != 0 || kind == Kind::Record
+}
+
 /// Whether the last statement of the body is a `throw` and none of its statements returns.
 fn always_throws(body: &SyntaxNode) -> bool {
     let last = body.children.iter().rfind(|child| child.kind == "blockStatement");
@@ -116,11 +121,6 @@ pub(super) struct MemberReader<'a> {
 impl MemberReader<'_> {
     fn written<'s>(&'s self, scope: &'s TypeScope) -> Written<'s> {
         Written { scope, exists: self.exists }
-    }
-
-    /// Whether no subclass can override a method with these flags.
-    fn closed(&self, flags: u16) -> bool {
-        flags & (STATIC | PRIVATE | FINAL) != 0 || matches!(self.kind, Kind::Enum | Kind::Record)
     }
 
     fn in_interface(&self) -> bool {
@@ -210,7 +210,7 @@ impl MemberReader<'_> {
         if varargs {
             flags |= VARARGS;
         }
-        if self.closed(flags) && body.is_some_and(always_throws) {
+        if closed(self.kind, flags) && body.is_some_and(always_throws) {
             flags |= NEVER_RETURNS;
         }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();

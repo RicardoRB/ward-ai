@@ -41,7 +41,7 @@ fn made_in(scope: &SyntaxNode, variable: &str, used: &SyntaxNode, types: &UnitTy
         .iter()
         .filter(|part| matches!(part.kind.as_str(), "blockStatement" | "resourceSpecification" | "formalParameters" | "lambdaParameters" | "forControl"))
         .filter(|part| part.span.start_offset() < used.span.start_offset())
-        .flat_map(|part| declarations(part))
+        .flat_map(declarations)
         .find(|(name, _)| name == variable)?;
     let assigned = all_descendants(scope).into_iter().filter_map(|node| match node.children.as_slice() {
         [target, operator, value] if operator.kind == "'='" && target.kind == EXPRESSION && text(target) == variable => Some(value),
@@ -108,10 +108,10 @@ fn loops_over(statement: &SyntaxNode, variable: &str, fields: &[String]) -> bool
 
 /// `field.stream().map(variable -> ...)` and `field.forEach(variable -> ...)`.
 fn passes_elements(call: &SyntaxNode, variable: &str, fields: &[String]) -> bool {
-    let chain = call.children.len() == 3 && call.children[2].kind == METHOD_CALL;
-    chain
-        && rooted_at(&call.children[0], fields)
-        && descendants(&call.children[2], "lambdaParameters")
+    let [receiver, _, called] = call.children.as_slice() else { return false };
+    called.kind == METHOD_CALL
+        && rooted_at(receiver, fields)
+        && descendants(called, "lambdaParameters")
             .into_iter()
             .any(|parameters| all_descendants(parameters).into_iter().any(|leaf| leaf.kind == "identifier" && text(leaf) == variable))
 }
@@ -122,19 +122,21 @@ fn reads_element(block: &SyntaxNode, variable: &str, fields: &[String]) -> bool 
         kid(declarator, "variableDeclaratorId").map(name).as_deref() == Some(variable)
             && kid(declarator, "variableInitializer")
                 .and_then(|initial| kid(initial, EXPRESSION))
-                .is_some_and(|read| is_element_read(read) && rooted_at(&read.children[0], fields))
+                .is_some_and(|read| reads_from(read, fields))
     })
 }
 
-fn is_element_read(expression: &SyntaxNode) -> bool {
-    expression.children.len() == 3 && expression.children[2].kind == METHOD_CALL && name(&expression.children[2]) == ELEMENT_READ
+/// `field.get(i)`.
+fn reads_from(expression: &SyntaxNode, fields: &[String]) -> bool {
+    matches!(expression.children.as_slice(), [receiver, _, called]
+        if called.kind == METHOD_CALL && name(called) == ELEMENT_READ && rooted_at(receiver, fields))
 }
 
 /// Whether a chain of calls starts at a field: `field...` or `this.field...`.
 fn rooted_at(expression: &SyntaxNode, fields: &[String]) -> bool {
-    let parts = &expression.children;
-    if parts.len() == 3 && parts[0].kind == EXPRESSION {
-        return if text(&parts[0]) == THIS { fields.contains(&text(&parts[2])) } else { rooted_at(&parts[0], fields) };
+    match expression.children.as_slice() {
+        [this, _, member] if this.kind == EXPRESSION && text(this) == THIS => fields.contains(&text(member)),
+        [receiver, _, _] if receiver.kind == EXPRESSION => rooted_at(receiver, fields),
+        _ => fields.contains(&text(expression)),
     }
-    fields.contains(&text(expression))
 }

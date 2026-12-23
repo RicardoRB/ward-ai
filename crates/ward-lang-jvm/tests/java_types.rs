@@ -907,3 +907,12 @@ fn a_method_that_returns_a_local_given_a_stranger_later_is_a_reach() {
     assert_eq!(reported(owner, &caller("owner.swapped().use()")), 1);
     assert_eq!(reported(owner, &caller("owner.filled().use()")), 0);
 }
+
+#[test]
+fn a_throwing_method_of_an_enum_can_be_overridden_by_a_constant_and_a_static_one_cannot() {
+    let text = "class App {\n  void run(Unit unit) {\n    unit.size();\n    Unit.fail();\n  }\n}\nenum Unit {\n  ONE { @Override int size() { return 1; } };\n  int size() { throw new AssertionError(); }\n  static int fail() { throw new AssertionError(); }\n}\n";
+    let probe = Probe::of(text);
+
+    assert!(!probe.call("unit.size()").expect("target").never_returns);
+    assert!(probe.call("Unit.fail()").expect("target").never_returns);
+}
