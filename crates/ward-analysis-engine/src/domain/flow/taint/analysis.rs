@@ -83,30 +83,6 @@ pub(super) fn returned_reusing(
     best
 }
 
-/// Whether no success value of `graph` is tainted: every tainted value it gives back is an `Err(..)`.
-pub(super) fn only_errors_tainted(
-    graph: &ControlFlowGraph,
-    spec: &TaintSpec,
-    reaching: &OnceCell<ReachingDefinitions>,
-) -> bool {
-    if !returns::values(graph).any(|(block, value)| returns::is_error(block, value)) {
-        return false;
-    }
-    let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
-    let origins = origins::of(graph, reaching, spec);
-    let flow = Flow {
-        reaching,
-        origins: &origins,
-        spec,
-    };
-    returns::values(graph).all(|(block, value)| {
-        returns::is_error(block, value)
-            || taint_of(block, value, reaching, &origins, spec)
-                .or_else(|| returns::split_taint(graph, block, value, &flow))
-                .is_none()
-    })
-}
-
 /// The taint that reaches the argument at `argument`: a source written in it, or a tainted read.
 pub(super) fn taint_of(
     block: &BasicBlock,

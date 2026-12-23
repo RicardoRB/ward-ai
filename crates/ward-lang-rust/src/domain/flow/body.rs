@@ -3,10 +3,10 @@
 use super::accesses::Lowered;
 use super::values::{self, Leaves, Use};
 use crate::domain::trees::{child, is_token, text};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::error::InvalidArgument;
 use ward_analysis_api::domain::ir::{
-    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, Span, SyntaxNode, VariableAccess,
+    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, RETURNED_VALUE, Span, SyntaxNode, VariableAccess,
 };
 
 const BLOCK: &str = "blockExpression";
@@ -43,6 +43,8 @@ pub(super) struct BodyLowering<'a> {
     pub(super) never: &'a HashSet<String>,
     /// What the value of each expression that ends a body or a `let` value is used for.
     pub(super) leaves: Leaves,
+    /// The calls kept in a variable that a `match` on it takes again.
+    pub(super) stored: HashMap<String, values::Stored>,
 }
 
 impl BodyLowering<'_> {
@@ -69,7 +71,7 @@ impl BodyLowering<'_> {
         let Some(node) = node else {
             return;
         };
-        let added = match self.leaves.get(&(node.span.start_offset(), node.span.end_offset())) {
+        let added = match self.leaves.get(&offsets(node)) {
             Some(Use::Bound(binding)) => binding.clone(),
             _ => node.clone(),
         };
@@ -163,7 +165,14 @@ impl BodyLowering<'_> {
         let Some(first) = node.children.first() else {
             return;
         };
-        self.add(Some(node));
+        let value = child(node, "expression").filter(|_| is_token(first, "'break'"));
+        match value.filter(|value| self.leaves.contains_key(&offsets(value))) {
+            Some(value) => {
+                self.add(Some(value));
+                self.mark_returned(value);
+            }
+            None => self.add(Some(node)),
+        }
         let label = child(node, "LIFETIME_OR_LABEL").map(text);
         if is_token(first, "'return'") {
             self.flow.tries().return_from();
@@ -183,9 +192,30 @@ impl BodyLowering<'_> {
 impl BodyLowering<'_> {
     fn expression(&mut self, node: &SyntaxNode) {
         self.evaluate(node);
-        if matches!(self.leaves.get(&(node.span.start_offset(), node.span.end_offset())), Some(Use::Returned)) {
-            self.flow.record(Vec::new(), vec![values::returned_mark(node.span)]);
+        self.mark_returned(node);
+    }
+
+    fn mark_returned(&mut self, node: &SyntaxNode) {
+        if matches!(self.leaves.get(&offsets(node)), Some(Use::Returned)) {
+            self.flow.record(Vec::new(), vec![values::marker(RETURNED_VALUE, node.span)]);
         }
+    }
+
+    /// Lowers `x = <block, if, match or loop>` as writes of `x` from each of its values; whether
+    /// `node` is one.
+    fn assigns(&mut self, node: &SyntaxNode) -> bool {
+        let [target, equals, value] = node.children.as_slice() else {
+            return false;
+        };
+        let control = matches!(value.children.as_slice(), [only] if only.kind == WITH_BLOCK);
+        let plain = || text(target).chars().all(|c| c.is_alphanumeric() || c == '_');
+        if !is_token(equals, "'='") || !control || !plain() || !values::bind(&mut self.leaves, value, target) {
+            return false;
+        }
+        self.expression(value);
+        self.lowered(value.span);
+        self.propagates(Some(node));
+        true
     }
 
     fn evaluate(&mut self, node: &SyntaxNode) {
@@ -195,6 +225,7 @@ impl BodyLowering<'_> {
         match node.children.as_slice() {
             [only] if only.kind == WITH_BLOCK => self.with_block(only),
             [] => self.add(Some(node)),
+            _ if self.assigns(node) => {}
             _ => {
                 self.nested(node);
                 self.jump_or_step(node);
@@ -414,7 +445,8 @@ impl BodyLowering<'_> {
             self.flow.edge(subject, arm, FlowEdgeKind::Normal);
             self.flow.move_to(arm);
             if let (Some(subject), Some(pattern)) = (subject_of, child(part, "pattern")) {
-                self.add(values::arm_binding(keyword, subject, pattern).as_ref());
+                let binding = values::arm_binding(keyword, subject, pattern, &self.stored);
+                self.add(binding.as_ref());
             }
             self.add(child(part, "matchArmGuard"));
             let body = &parts[(index + BODY_AFTER_ARM).min(parts.len() - 1)];
@@ -427,6 +459,10 @@ impl BodyLowering<'_> {
             self.edge_from_current(after);
         }
     }
+}
+
+pub(super) fn offsets(node: &SyntaxNode) -> (usize, usize) {
+    (node.span.start_offset(), node.span.end_offset())
 }
 
 /// The `let` without its `else` block, which runs only on the branch that does not match: its
@@ -462,7 +498,7 @@ fn structured(node: &SyntaxNode) -> bool {
             .is_some_and(|last| STRUCTURED.contains(&last.kind.as_str()) || structured(last))
 }
 
-fn label_of(label: &SyntaxNode) -> String {
+pub(super) fn label_of(label: &SyntaxNode) -> String {
     text(label).replace(':', "").trim().to_owned()
 }
 

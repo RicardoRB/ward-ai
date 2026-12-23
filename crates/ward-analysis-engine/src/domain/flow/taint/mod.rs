@@ -12,6 +12,7 @@ mod fields;
 mod file;
 mod guarded;
 mod guarded_calls;
+mod halves;
 mod local;
 mod member_collections;
 mod member_lookups;
@@ -33,7 +34,7 @@ pub mod uses;
 mod validating;
 
 pub use catalog::GraphCatalog;
-pub use entry::TaintEntry;
+pub use entry::{Halves, TaintEntry};
 pub use member_lookups::may_vouch;
 pub use file::{TaintFinding, run, run_shared, run_viewed};
 pub use postings::{DeclarationPostings, FileSet, SitePostings, ClosureSites};

@@ -59,6 +59,14 @@ pub enum FlowSiteKind {
 /// that a method whose tainted returns are all errors gives it no taint.
 pub const SUCCESS_VALUE: &str = "ward:success-value";
 
+/// The annotation of a call whose value is taken only as the error value of its result, so that a
+/// method whose tainted returns are all success values gives it no taint.
+pub const ERROR_VALUE: &str = "ward:error-value";
+
+/// The name of the site that marks a value whose error a method passes on to its caller (`value?`);
+/// the site's span is that value.
+pub const PROPAGATED_ERROR: &str = "ward:propagated-error";
+
 /// The name of the site that marks a value a method gives back without a `return`, such as the last
 /// expression of a body; the site's span is that value, and it is in the block that computes it.
 pub const RETURNED_VALUE: &str = "ward:returned-value";

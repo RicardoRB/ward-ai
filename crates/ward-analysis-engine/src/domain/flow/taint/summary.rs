@@ -4,9 +4,10 @@
 //!
 //! A method that proves a parameter for a validated kind (see `validating`) also has a summary.
 
+use super::halves;
 use super::analysis;
 use super::callers::{Caller, key_of};
-use super::entry::TaintEntry;
+use super::entry::{Halves, TaintEntry};
 use super::fields::{self, Fields};
 use super::local::{LocalMethod, MARK};
 use super::overlay::{DerivedBase, Given, Members, Overlay};
@@ -30,8 +31,9 @@ const MAX_ROUNDS: usize = 4;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MethodSummary {
     pub returns_taint: bool,
-    /// Every tainted value it returns is an `Err(..)`: its success value is clean.
-    pub error_only: bool,
+    /// Which halves of a returned result are tainted: every tainted value may be an `Err(..)`, or a
+    /// success value.
+    pub halves: Halves,
     pub sink_parameters: BTreeSet<usize>,
     pub clean_result: bool,
     pub validated: Validated,
@@ -587,9 +589,10 @@ fn of(spec: &TaintSpec, seeded: &TaintSpec, validated: Validated, pick: &Pick<'_
     if returned.is_none() && !clean && flows.is_empty() && validated.is_empty() {
         return None;
     }
+    let halves = returned.as_ref().map_or(Halves::Both, |_| halves::of(&method.graph, own.as_ref().unwrap_or(spec), reaching));
     Some(MethodSummary {
         returns_taint: returned.is_some(),
-        error_only: returned.is_some() && analysis::only_errors_tainted(&method.graph, own.as_ref().unwrap_or(spec), reaching),
+        halves,
         sink_parameters: flows.keys().copied().collect(),
         clean_result: clean,
         validated,
@@ -697,7 +700,7 @@ fn entries_of(method: &LocalMethod, summary: &MethodSummary) -> Given {
             )
         };
         if summary.returns_taint {
-            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()).of_error_only(summary.error_only));
+            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()).of_halves(summary.halves));
         }
         if summary.clean_result {
             sanitizers.push(call(Vec::new()));

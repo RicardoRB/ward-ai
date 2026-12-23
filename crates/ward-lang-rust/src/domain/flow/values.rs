@@ -2,10 +2,11 @@
 //! function or a `let` value, through `if`, block and `match`, and the names of each `match` arm
 //! (#1372).
 
-use super::body::diverging_macro;
-use crate::domain::trees::{child, find, is_token};
+use super::body::{diverging_macro, label_of, offsets};
+use super::outcomes::pattern_half;
+use crate::domain::trees::{child, find, is_token, text};
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, RETURNED_VALUE, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 /// The kind of the node of a value and the pattern it binds.
 pub(super) const BOUND: &str = "boundValue";
@@ -16,6 +17,59 @@ pub(super) type Leaves = HashMap<(usize, usize), Use>;
 pub(super) enum Use {
     Returned,
     Bound(SyntaxNode),
+}
+
+/// A call kept in a variable, and where its `let` starts.
+pub(super) type Stored = (Span, SyntaxNode);
+
+/// The calls kept by a `let` in a variable that can be taken again where it is matched: neither
+/// the variable nor a name in the call is `mut` or declared twice in `params` and `body`.
+pub(super) fn stored_calls(params: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMap<String, Stored> {
+    let mut declared = HashMap::new();
+    params.into_iter().chain([body]).for_each(|node| declarations(node, &mut declared));
+    let mut found = HashMap::new();
+    collect_calls(body, &declared, &mut found);
+    found
+}
+
+/// How often each name is declared, and whether one of them is `mut`.
+fn declarations(node: &SyntaxNode, found: &mut HashMap<String, (usize, bool)>) {
+    if node.kind == "identifierPattern"
+        && let Some(name) = find(node, "identifier")
+    {
+        let entry = found.entry(text(name)).or_default();
+        entry.0 += 1;
+        entry.1 |= node.children.iter().any(|c| is_token(c, "'mut'"));
+    }
+    node.children.iter().for_each(|c| declarations(c, found));
+}
+
+fn collect_calls(node: &SyntaxNode, declared: &HashMap<String, (usize, bool)>, found: &mut HashMap<String, Stored>) {
+    if let Some((name, value)) = stored_call(node) {
+        let fixed = |name: &str| declared.get(name).is_none_or(|(count, mutable)| *count == 1 && !mutable);
+        if fixed(&name) && mentioned(value).iter().all(|name| fixed(name)) {
+            found.insert(name, (node.span, value.clone()));
+        }
+    }
+    node.children.iter().for_each(|c| collect_calls(c, declared, found));
+}
+
+/// The name and value of a `let` of one plain name to a call.
+fn stored_call(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
+    if node.kind != "letStatement" || child(node, "blockExpression").is_some() {
+        return None;
+    }
+    let name = text(child(node, "patternNoTopAlt")?);
+    let at = node.children.iter().position(|p| is_token(p, "'='"))?;
+    let value = node.children.get(at + 1)?;
+    value.children.last().is_some_and(|last| is_token(last, "')'")).then_some((name, value))
+}
+
+fn mentioned(node: &SyntaxNode) -> Vec<String> {
+    if node.kind == "identifier" {
+        return vec![text(node)];
+    }
+    node.children.iter().flat_map(mentioned).collect()
 }
 
 /// The values that end the body of a function.
@@ -40,16 +94,25 @@ pub(super) fn bind(leaves: &mut Leaves, value: &SyntaxNode, pattern: &SyntaxNode
 
 /// The node that binds the names of the arm `pattern` to the `subject` of the `match` at `keyword`,
 /// or none when it binds no name.
-pub(super) fn arm_binding(keyword: Span, subject: &SyntaxNode, pattern: &SyntaxNode) -> Option<SyntaxNode> {
+pub(super) fn arm_binding(
+    keyword: Span,
+    subject: &SyntaxNode,
+    pattern: &SyntaxNode,
+    stored: &HashMap<String, Stored>,
+) -> Option<SyntaxNode> {
     find(pattern, "identifierPattern")?;
-    Some(binding(joined(keyword, pattern.span)?, subject, pattern))
+    // a stored result is taken again from its call, as the half the pattern takes
+    let call = pattern_half(pattern).and_then(|_| stored.get(&text(subject)));
+    // the write goes where the node starts, which has to be before the sources of the value
+    let (from, value) = call.map_or((keyword, subject), |(start, value)| (*start, value));
+    Some(binding(joined(from, pattern.span)?, value, pattern))
 }
 
-/// The mark of a value returned without `return`.
-pub(super) fn returned_mark(span: Span) -> FlowSite {
+/// A call site that marks `span` for the engine.
+pub(super) fn marker(name: &str, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: RETURNED_VALUE.to_owned(),
+        name: name.to_owned(),
         qualifier: String::new(),
         receiver_type: None,
         annotations: Vec::new(),
@@ -62,10 +125,6 @@ fn binding(span: Span, value: &SyntaxNode, pattern: &SyntaxNode) -> SyntaxNode {
     let mut node = SyntaxNode::leaf(BOUND, span);
     node.children = vec![value.clone(), pattern.clone()].into();
     node
-}
-
-fn offsets(node: &SyntaxNode) -> (usize, usize) {
-    (node.span.start_offset(), node.span.end_offset())
 }
 
 fn joined(from: Span, to: Span) -> Option<Span> {
@@ -97,9 +156,27 @@ fn values_of<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
         "ifExpression" => if_values(last, found),
         "matchExpression" => arm_values(last, found),
         "expressionWithBlock" => values_of(last, found),
-        // the value of a loop is what its `break` gives, which is not followed
-        "loopExpression" => {}
+        "loopExpression" => {
+            let label = child(last, "loopLabel").or_else(|| child(with_block, "loopLabel")).map(label_of);
+            break_values(last, label.as_deref(), false, found);
+        }
         _ => found.push(node),
+    }
+}
+
+/// The values that the `break`s of the loop `node`, named `label`, give it.
+fn break_values<'a>(node: &'a SyntaxNode, label: Option<&str>, nested: bool, found: &mut Vec<&'a SyntaxNode>) {
+    for part in &node.children {
+        if part.kind == "closureExpression" || part.kind == "asyncBlockExpression" {
+            continue;
+        }
+        if part.children.first().is_some_and(|first| is_token(first, "'break'")) {
+            let target = child(part, "LIFETIME_OR_LABEL").map(text);
+            if target.as_deref().map_or(!nested, |target| label == Some(target)) {
+                child(part, "expression").into_iter().for_each(|value| values_of(value, found));
+            }
+        }
+        break_values(part, label, nested || part.kind == "loopExpression", found);
     }
 }
 

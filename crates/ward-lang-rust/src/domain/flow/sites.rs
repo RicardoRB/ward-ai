@@ -5,9 +5,10 @@
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
 use super::outcomes;
+use super::values::marker;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, PROPAGATED_ERROR, Span, SyntaxNode};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -26,16 +27,24 @@ pub(super) struct RustFlowSites {
     pub(super) lowered: Lowered,
     /// Whether the body is in a build script, where the variables Cargo sets are not input.
     pub(super) build_script: bool,
-    /// The calls kept in a variable whose success value is all that is taken.
-    pub(super) stored: Vec<Span>,
+    /// The calls kept in a variable of whose result one half is all that is taken.
+    pub(super) stored: Vec<(Span, &'static str)>,
 }
 
 impl FlowSites for RustFlowSites {
     fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
         let mut found = Vec::new();
         self.walk(node, &mut found);
-        outcomes::mark_success_values(node, &self.stored, &mut found);
+        outcomes::mark_taken_values(node, &self.stored, &mut found);
         found
+    }
+}
+
+/// The mark of the value whose error `node` passes on, when it is a `value?`.
+fn propagated(node: &SyntaxNode) -> Option<FlowSite> {
+    match node.children.as_slice() {
+        [value, mark] if is_token(mark, "'?'") => Some(marker(PROPAGATED_ERROR, value.span)),
+        _ => None,
     }
 }
 
@@ -49,6 +58,7 @@ impl RustFlowSites {
         node.children.iter().for_each(|c| self.walk(c, found));
         if node.kind == "expression" {
             found.extend(self.sites(node));
+            found.extend(propagated(node));
         } else if matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
             found.extend(macro_call(node));
         }

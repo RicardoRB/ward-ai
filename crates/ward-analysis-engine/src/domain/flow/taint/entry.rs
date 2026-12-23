@@ -1,7 +1,7 @@
 //! One entry of a taint specification and the sites it matches.
 
 use crate::domain::regex::JavaRegex;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SUCCESS_VALUE};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, ERROR_VALUE, SUCCESS_VALUE};
 
 const ANY_PREFIX: &str = "*";
 const UNQUALIFIED: &str = "<none>";
@@ -14,6 +14,14 @@ const STRUCTURED_BODY: &str = "<structured-body>";
 const PLAIN_RESPONSE: &str = "<plain-response>";
 const ROOTED_PATH: &str = "<rooted-path>";
 const FIXED_PATH: &str = "<fixed-path>";
+
+/// Which halves of a result, its success value and its error value, hold taint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Halves {
+    Both,
+    ErrorOnly,
+    SuccessOnly,
+}
 
 /// A source, sink, sanitizer or propagator.
 #[derive(Debug, Clone)]
@@ -36,8 +44,8 @@ pub struct TaintEntry {
     pub text_calls: Vec<String>,
     /// Why a source is not proven.
     pub assumptions: Vec<String>,
-    /// Whether a source gives only the error value of a result, and nothing to a success value.
-    pub error_only: bool,
+    /// Which half of a result a source gives taint to.
+    pub halves: Halves,
 }
 
 // Building an entry and its exemptions.
@@ -61,7 +69,7 @@ impl TaintEntry {
             except_calls: Vec::new(),
             text_calls: Vec::new(),
             assumptions: Vec::new(),
-            error_only: false,
+            halves: Halves::Both,
         }
     }
 
@@ -72,10 +80,10 @@ impl TaintEntry {
         self
     }
 
-    /// The same source entry, giving taint only to the error value when `error_only`.
+    /// The same source entry, giving taint only to `halves` of a result.
     #[must_use]
-    pub(super) fn of_error_only(mut self, error_only: bool) -> Self {
-        self.error_only = error_only;
+    pub(super) fn of_halves(mut self, halves: Halves) -> Self {
+        self.halves = halves;
         self
     }
 
@@ -122,7 +130,7 @@ impl TaintEntry {
     /// Whether the entry matches `site`.
     #[must_use]
     pub fn matches(&self, site: &FlowSite) -> bool {
-        if site.kind != self.kind || self.error_only && site.annotations.iter().any(|a| a == SUCCESS_VALUE) {
+        if site.kind != self.kind || self.takes_other_half(site) {
             return false;
         }
         match self.kind {
@@ -131,6 +139,16 @@ impl TaintEntry {
             FlowSiteKind::Parameter => site.annotations.contains(&self.name),
             _ => self.name_matches(site) && self.receiver_matches(site),
         }
+    }
+
+    /// Whether `site` takes only the half of a result that this source gives nothing to.
+    fn takes_other_half(&self, site: &FlowSite) -> bool {
+        let other = match self.halves {
+            Halves::Both => return false,
+            Halves::ErrorOnly => SUCCESS_VALUE,
+            Halves::SuccessOnly => ERROR_VALUE,
+        };
+        site.annotations.iter().any(|a| a == other)
     }
 
     /// Whether the entry matches only sites of its kind with its name.

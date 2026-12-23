@@ -163,13 +163,14 @@ impl Collector<'_> {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
             build_script: self.build_script,
-            stored: outcomes::stored_successes(body),
+            stored: outcomes::stored_halves(body),
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),
             lowered,
             never: &self.never,
             leaves: returned.map(values::returned).unwrap_or_default(),
+            stored: values::stored_calls(params, body),
         };
         let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
         match lowering.lower(graph, entry, marks, body, span) {

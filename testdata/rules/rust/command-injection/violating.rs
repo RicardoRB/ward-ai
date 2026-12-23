@@ -203,3 +203,108 @@ fn takes_arm_values() {
         }
     }
 }
+
+fn wrapped_success() -> Result<String, String> {
+    success()
+}
+
+fn returned_success() -> Result<String, String> {
+    return success();
+}
+
+fn wrapped_failure() -> Result<String, String> {
+    failure()
+}
+
+fn returned_failure() -> Result<String, String> {
+    return failure();
+}
+
+fn passes_on() -> Result<String, String> {
+    let kept = failure()?;
+    Ok(std::env::var("NAME").unwrap_or_default())
+}
+
+fn takes_wrapped() -> Result<(), String> {
+    Command::new(wrapped_success()?);
+    Command::new(returned_success()?);
+    Command::new(wrapped_failure().unwrap_err());
+    Command::new(returned_failure().unwrap_err());
+    Command::new(passes_on().unwrap_err());
+    Ok(())
+}
+
+fn takes_stored_halves() {
+    let first = success();
+    match first {
+        Ok(found) => {
+            Command::new(found);
+        }
+        Err(reason) => {
+            Command::new("ls").arg(reason);
+        }
+    }
+    let second = failure();
+    match second {
+        Ok(found) => {
+            Command::new(found);
+        }
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let third = success_tail();
+    match third {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let mut fourth = failure();
+    match fourth {
+        Ok(found) => {
+            Command::new(found);
+        }
+        Err(_) => {}
+    }
+}
+
+fn takes_unknown_halves(given: Result<String, String>) {
+    match std::env::var("NAME") {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason.to_string());
+        }
+    }
+    Command::new(read().unwrap_err().to_string());
+}
+
+fn takes_assigned() {
+    let mut chosen = String::new();
+    chosen = match read() {
+        Ok(found) => found,
+        Err(_) => return,
+    };
+    Command::new(chosen);
+}
+
+fn looped() -> String {
+    loop {
+        break std::env::var("NAME").unwrap_or_default();
+    }
+}
+
+fn takes_looped() {
+    Command::new(looped());
+    let picked = loop {
+        break std::env::var("NAME").unwrap_or_default();
+    };
+    Command::new(picked);
+    let mut again = String::new();
+    again = 'outer: loop {
+        loop {
+            break 'outer std::env::var("NAME").unwrap_or_default();
+        }
+    };
+    Command::new(again);
+}

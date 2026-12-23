@@ -159,3 +159,98 @@ fn takes_clean_values() -> Result<(), String> {
     }
     Ok(())
 }
+
+fn read_only() -> Result<String, String> {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
+    if dir.is_empty() {
+        return Err("no directory".to_owned());
+    }
+    Ok(dir)
+}
+
+fn wrapped_value() -> Result<String, String> {
+    read_only()
+}
+
+fn returned_value() -> Result<String, String> {
+    return read_only();
+}
+
+fn wrapped_reason() -> Result<String, String> {
+    last_of_error()
+}
+
+fn returned_reason() -> Result<String, String> {
+    return last_of_error();
+}
+
+fn takes_errors_of_success() {
+    Command::new(read_only().unwrap_err());
+    Command::new(read_only().expect_err("error"));
+    Command::new(read_only().err().unwrap_or_default());
+    Command::new(wrapped_value().unwrap_err());
+    Command::new(returned_value().unwrap_err());
+    if let Err(reason) = read_only() {
+        Command::new(reason);
+    }
+    match read_only() {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let kept = read_only();
+    Command::new(kept.unwrap_err());
+}
+
+fn takes_values_of_errors() -> Result<(), String> {
+    Command::new(wrapped_reason()?);
+    Command::new(returned_reason()?);
+    Ok(())
+}
+
+fn takes_stored_halves() {
+    let first = read_only();
+    match first {
+        Ok(_) => {}
+        Err(reason) => {
+            Command::new(reason);
+        }
+    }
+    let second = last_of_error();
+    match second {
+        Ok(found) => {
+            Command::new(found);
+        }
+        Err(reason) => {
+            eprintln!("{reason}");
+        }
+    }
+}
+
+fn takes_clean_assigned() {
+    let mut chosen = std::env::var("NAME").unwrap_or_default();
+    chosen = match read_only() {
+        Ok(_) => "ls".to_owned(),
+        Err(_) => "pwd".to_owned(),
+    };
+    Command::new(chosen);
+}
+
+fn counted() -> String {
+    loop {
+        let name = std::env::var("NAME").unwrap_or_default();
+        loop {
+            break name.len();
+        };
+        break "ls".to_owned();
+    }
+}
+
+fn takes_looped() {
+    Command::new(counted());
+    let picked = loop {
+        break "ls".to_owned();
+    };
+    Command::new(picked);
+}
