@@ -1,7 +1,7 @@
 //! The classes a unit can see: those of the library (read from class files on demand), those of
 //! the project sources, and those the unit being typed declares itself.
 use super::classfile;
-use super::model::JvmClass;
+use super::model::{JvmClass, JvmMethod, RawEquals};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -10,6 +10,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 pub trait JvmLibrary: Send + Sync {
     /// The bytes of the class file of a binary name such as `java.util.Map$Entry`.
     fn class_bytes(&self, binary: &str) -> Option<Vec<u8>>;
+
+    /// The bytes of the class file with the code of its methods, for a library whose
+    /// [`JvmLibrary::class_bytes`] may give signatures only.
+    fn code_bytes(&self, binary: &str) -> Option<Vec<u8>> {
+        self.class_bytes(binary)
+    }
 
     /// Whether the library holds a class of this binary name.
     fn exists(&self, binary: &str) -> bool;
@@ -23,6 +29,8 @@ pub(super) struct Classes {
     library: Arc<dyn JvmLibrary>,
     project: Arc<HashMap<String, Arc<JvmClass>>>,
     cache: Arc<Cache>,
+    /// What the `equals(Object)` of the library classes read for their code does.
+    code: Arc<Mutex<HashMap<String, Option<RawEquals>>>>,
     local: Arc<HashMap<String, Arc<JvmClass>>>,
 }
 
@@ -32,6 +40,7 @@ impl Classes {
             library,
             project: Arc::new(project),
             cache: Arc::new(Mutex::new(HashMap::new())),
+            code: Arc::new(Mutex::new(HashMap::new())),
             local: Arc::new(HashMap::new()),
         }
     }
@@ -52,6 +61,21 @@ impl Classes {
         let read = self.library.class_bytes(name).and_then(|bytes| classfile::read(&bytes)).map(Arc::new);
         cache.insert(name.to_owned(), read.clone());
         read
+    }
+
+    /// What the `equals(Object)` of a library class does, read from the class file with its code;
+    /// for a class whose [`Classes::find`] gives no code.
+    pub(super) fn equals_code(&self, name: &str) -> Option<RawEquals> {
+        if self.local.contains_key(name) || self.project.contains_key(name) {
+            return None;
+        }
+        let mut cache = self.code.lock().unwrap_or_else(PoisonError::into_inner);
+        cache.entry(name.to_owned()).or_insert_with(|| self.read_equals_code(name)).clone()
+    }
+
+    fn read_equals_code(&self, name: &str) -> Option<RawEquals> {
+        let class = classfile::read(&self.library.code_bytes(name)?)?;
+        class.methods.into_iter().find(JvmMethod::is_object_equals)?.equals
     }
 
     pub(super) fn exists(&self, name: &str) -> bool {

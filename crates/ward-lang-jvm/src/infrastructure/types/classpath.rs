@@ -72,6 +72,14 @@ impl JvmLibrary for ClasspathLibrary {
         self.entries.iter().find_map(|entry| entry.bytes(&resource))
     }
 
+    fn code_bytes(&self, binary: &str) -> Option<Vec<u8>> {
+        if let Some(bytes) = self.base.code_bytes(binary) {
+            return Some(bytes);
+        }
+        let resource = resource(binary);
+        self.entries.iter().find_map(|entry| entry.bytes(&resource))
+    }
+
     fn exists(&self, binary: &str) -> bool {
         self.base.exists(binary) || {
             let resource = resource(binary);

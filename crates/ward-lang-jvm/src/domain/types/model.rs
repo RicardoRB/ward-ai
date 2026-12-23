@@ -68,6 +68,24 @@ pub(super) struct JvmMethod {
     pub annotation_values: AnnotationValues,
     /// The name of each parameter, in order of `params`; empty when the declaration does not give them.
     pub param_names: Vec<String>,
+    /// What the body does, when the method is an `equals(Object)` whose body was read.
+    pub equals: Option<RawEquals>,
+}
+
+/// What the body of an `equals(Object)` does on its own, before the inherited `equals` it asks is
+/// looked at.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct RawEquals {
+    /// The body is only `return this == o;`.
+    pub identity: bool,
+    /// The body is only `return super.equals(o);`.
+    pub asks_super_only: bool,
+    /// It compares `getClass()` of `this` with the one of the argument.
+    pub compares_class: bool,
+    /// Equality needs `super.equals(o)` to be true.
+    pub requires_super: bool,
+    /// The methods without parameters it calls on `this` or on the argument, sorted.
+    pub accessors: Vec<String>,
 }
 
 impl JvmMethod {
@@ -85,6 +103,11 @@ impl JvmMethod {
 
     pub(super) fn is_constructor(&self) -> bool {
         self.name == CONSTRUCTOR
+    }
+
+    /// Whether this is `equals(Object)`.
+    pub(super) fn is_object_equals(&self) -> bool {
+        self.name == "equals" && !self.is_static() && self.params.len() == 1 && self.params[0] == JType::object()
     }
 }
 
