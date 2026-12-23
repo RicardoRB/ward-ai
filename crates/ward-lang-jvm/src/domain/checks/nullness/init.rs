@@ -3,6 +3,7 @@ use super::flow::{Call, assigns, call, non_null};
 use super::model::{Field, Method, Type};
 use super::syntax;
 use super::values::shadowed;
+use super::set_up::always_set_up;
 use super::{Unit, hit};
 use crate::domain::checks::support::Hit;
 use std::collections::BTreeSet;
@@ -11,6 +12,8 @@ use ward_analysis_engine::domain::check::{leaf_text, leaves, text};
 
 const NULLNESS: [&str; 3] = ["NonNull", "Nonnull", "NotNull"];
 const INITIALIZERS: [&str; 5] = ["Initializer", "BeforeEach", "BeforeAll", "Before", "BeforeClass"];
+/// The annotation of a method that the container calls once the object is built.
+const POST_CONSTRUCT: &str = "PostConstruct";
 const JPA_TYPES: [&str; 3] = ["Entity", "Embeddable", "MappedSuperclass"];
 const CONSTRUCTORS: [&str; 7] = [
     "AllArgsConstructor",
@@ -22,7 +25,8 @@ const CONSTRUCTORS: [&str; 7] = [
     "SuperBuilder",
 ];
 
-/// A field of a type without constructors that is not set by an initializer block.
+/// A field of a type without constructors that is not set by an initializer block, nor by a method
+/// that sets the object up.
 pub(super) fn field_no_init(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for ty in &unit.types {
@@ -30,12 +34,18 @@ pub(super) fn field_no_init(unit: &Unit<'_>) -> Vec<Hit> {
         if ty.methods.iter().any(|method| method.constructor) || lombok {
             continue;
         }
-        hits.extend(unset(&unit.types, ty).iter().map(|field| hit(field.node, field.name.clone())));
+        hits.extend(
+            unset(&unit.types, ty)
+                .iter()
+                .filter(|field| !set_by_container(&unit.types, ty, &field.name) && !always_set_up(unit, ty, &field.name))
+                .map(|field| hit(field.node, field.name.clone())),
+        );
     }
     hits
 }
 
-/// A constructor that leaves a field that must not be null unset.
+/// A constructor that leaves a field that must not be null unset, which no method that the
+/// container calls next sets either.
 pub(super) fn method_no_init(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for ty in &unit.types {
@@ -43,7 +53,8 @@ pub(super) fn method_no_init(unit: &Unit<'_>) -> Vec<Hit> {
             if delegates(method) || jpa_constructor(ty, method) {
                 continue;
             }
-            let missing = missing(&unit.types, ty, method);
+            let mut missing = missing(&unit.types, ty, method);
+            missing.retain(|name| !set_by_container(&unit.types, ty, name));
             if !missing.is_empty() {
                 hits.push(hit(method.node, missing.join(", ")));
             }
@@ -70,6 +81,15 @@ pub(super) fn read_before_init(unit: &Unit<'_>) -> Vec<Hit> {
         }
     }
     hits
+}
+
+/// Whether a method that the container calls once the object is built sets the field.
+fn set_by_container(types: &[Type<'_>], ty: &Type<'_>, name: &str) -> bool {
+    let setter = Setter { types, name };
+    ty.methods
+        .iter()
+        .filter(|method| method.notes.has(POST_CONSTRUCT))
+        .any(|method| setter.sets(ty, method.body, &shadowed(method)))
 }
 
 /// The fields that no initializer block or initializer method sets.

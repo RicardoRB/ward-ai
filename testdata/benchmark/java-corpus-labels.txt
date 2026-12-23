@@ -5286,6 +5286,8 @@ ward:java/field-missing-nullable | jsoup/src/main/java/org/jsoup/parser/Characte
 ward:java/field-missing-nullable | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:41 | tp | field originalState is set to null in this class (reset or close) but has no nullable annotation in a file that marks nullness
 ward:java/field-missing-nullable | jsoup/src/main/java/org/jsoup/parser/TreeBuilder.java:25 | tp | field reader is set to null in this class (reset or close) but has no nullable annotation in a file that marks nullness
 ward:java/field-missing-nullable | jsoup/src/main/java/org/jsoup/parser/TreeBuilder.java:26 | tp | field tokeniser is set to null in this class (reset or close) but has no nullable annotation in a file that marks nullness
+ward:java/field-no-init | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:749 | tp | attr is set only inside hasNext(); next() before it reads null
+ward:java/field-no-init | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:41 | tp | originalState is nulled by initialiseParse and set only on some state transitions
 ward:java/parameter-missing-nullable | jsoup/src/main/java/org/jsoup/internal/StringUtil.java:168 | tp | the parameter is checked with string == null and the method answers false for it, so it accepts null without saying so
 ward:java/parameter-missing-nullable | jsoup/src/main/java/org/jsoup/internal/StringUtil.java:179 | tp | the parameter is checked with string == null and the method answers false for it, so it accepts null without saying so
 ward:java/parameter-missing-nullable | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:1101 | tp | excludeTag is tested with != null, so callers may pass null, which the signature does not say

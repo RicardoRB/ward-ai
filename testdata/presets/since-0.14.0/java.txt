@@ -426,6 +426,7 @@ ward:java/fi-finalizer-only-nulls-fields
 ward:java/fi-nullify-super
 ward:java/fi-public-should-be-protected
 ward:java/field-missing-nullable
+ward:java/field-no-init
 ward:java/file-length
 ward:java/final-class
 ward:java/final-field-could-be-static

@@ -19,7 +19,7 @@ mall | files 526 | not analysed 0
 eladmin | files 277 | not analysed 0
 jsoup | files 216 | not analysed 0
 spring-petclinic-microservices | files 68 | not analysed 0
-rules 1454 | not run (need type facts) 0 | findings 214632
+rules 1455 | not run (need type facts) 0 | findings 214634
 ward:java/aa-assertion-of-arguments | findings 11 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/abbreviation-as-word-in-name | findings 502 | labelled 26 | tp 26 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/abstract-class-name | findings 114 | labelled 28 | tp 28 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -447,6 +447,7 @@ ward:java/fi-finalizer-only-nulls-fields | findings 0 | labelled 0 | tp 0 | fp 0
 ward:java/fi-nullify-super | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/fi-public-should-be-protected | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/field-missing-nullable | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/field-no-init | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/file-length | findings 210 | labelled 26 | tp 26 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/final-class | findings 40 | labelled 27 | tp 27 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/final-field-could-be-static | findings 35 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

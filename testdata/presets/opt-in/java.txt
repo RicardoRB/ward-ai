@@ -70,7 +70,6 @@ ward:java/ban-serializable-read
 ward:java/byte-buffer-backing-array
 ward:java/close-resource
 ward:java/dmi-collections-should-not-contain-themselves
-ward:java/field-no-init
 ward:java/java-util-date
 ward:java/lock-not-before-try
 ward:java/string-case-locale-usage

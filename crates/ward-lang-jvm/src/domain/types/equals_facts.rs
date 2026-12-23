@@ -2,7 +2,7 @@
 //! the superclasses.
 use super::classes::Classes;
 use super::jtype::{JType, OBJECT};
-use super::model::{ABSTRACT, JvmClass, JvmMethod, RawEquals};
+use super::model::{ABSTRACT, JvmClass, JvmMethod, OnlyReturn, RawEquals};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::types::EqualsBody;
 
@@ -22,7 +22,7 @@ fn resolve(classes: &Classes, owner: &JvmClass, method: &JvmMethod, depth: usize
         return Some(EqualsBody { identity: true, ..EqualsBody::default() });
     }
     let raw = method.equals.clone().or_else(|| classes.equals_code(&owner.name))?;
-    let asks = raw.asks_super_only || raw.requires_super;
+    let asks = raw.only == Some(OnlyReturn::AsksSuper) || raw.requires_super;
     let parent = depth.checked_sub(1).filter(|_| asks).and_then(|depth| inherited(classes, owner, depth));
     Some(joined(raw, parent.unwrap_or_default()))
 }
@@ -48,7 +48,7 @@ fn inherited(classes: &Classes, owner: &JvmClass, depth: usize) -> Option<Equals
 fn joined(raw: RawEquals, parent: EqualsBody) -> EqualsBody {
     let accessors: BTreeSet<String> = raw.accessors.into_iter().chain(parent.accessors).collect();
     EqualsBody {
-        identity: raw.identity || (raw.asks_super_only && parent.identity),
+        identity: raw.only == Some(OnlyReturn::Identity) || (raw.only == Some(OnlyReturn::AsksSuper) && parent.identity),
         compares_class: raw.compares_class || parent.compares_class,
         accessors: accessors.into_iter().collect(),
     }

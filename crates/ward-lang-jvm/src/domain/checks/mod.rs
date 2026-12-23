@@ -43,6 +43,7 @@ pub mod compact_accessor;
 pub mod classes;
 pub mod classes_more;
 pub mod close_resource;
+mod file_streams;
 pub mod compared_charset;
 pub mod comparison_contract;
 pub mod concatenation_in_append;

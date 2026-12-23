@@ -18,6 +18,7 @@ mod regex_group;
 mod override_pairs;
 mod overrides;
 pub mod plain;
+mod set_up;
 mod syntax;
 mod tokens;
 mod values;

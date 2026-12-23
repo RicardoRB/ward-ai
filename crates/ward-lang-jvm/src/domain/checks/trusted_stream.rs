@@ -1,6 +1,7 @@
-//! Deserialization of bytes the program trusts: the stream a `readObject` hook is handed, and a
-//! stream over bytes the same method has just serialized.
+//! Deserialization of bytes the program trusts: the stream a `readObject` or `readExternal` hook is
+//! handed, and a stream over bytes the same method has just serialized.
 use super::bindings::{plain_name, reassigned, unwrapped, value_of};
+use super::buffer_bounds::TYPE_DECLARATIONS;
 use super::call_exempt::arguments_of;
 use super::jnodes::{holder_modifiers, kid, name};
 use super::serialized_bytes::serialized_here;
@@ -10,6 +11,8 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{Visit, text};
 
 const OBJECT_INPUT: &str = "java.io.ObjectInputStream";
+const EXTERNAL_INPUT: &str = "java.io.ObjectInput";
+const EXTERNALIZABLE: &str = "java.io.Externalizable";
 const BYTE_INPUT: &str = "java.io.ByteArrayInputStream";
 
 /// Whether the `readObject` at `visit` reads a stream the program trusts.
@@ -21,7 +24,8 @@ pub(super) fn trusted_stream(visit: &Visit, types: &UnitTypeFacts) -> bool {
 }
 
 /// Whether the receiver is the parameter of the enclosing
-/// `private void readObject(ObjectInputStream)`.
+/// `private void readObject(ObjectInputStream)`, or `public void readExternal(ObjectInput)` of an
+/// `Externalizable`.
 fn is_hook_parameter(visit: &Visit, receiver: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let up = &visit.ancestors;
     let Some(at) = up.iter().rposition(|n| n.kind == "methodDeclaration") else {
@@ -31,14 +35,17 @@ fn is_hook_parameter(visit: &Visit, receiver: &SyntaxNode, types: &UnitTypeFacts
     let Some(parameter) = sole_parameter(method) else {
         return false;
     };
-    name(method) == "readObject"
-        && is_private_instance(&up[..at])
-        && kid(method, "typeTypeOrVoid").is_some_and(|ty| text(ty) == "void")
+    let stream = match name(method).as_str() {
+        "readObject" if is_instance(&up[..at], "private") => OBJECT_INPUT,
+        "readExternal" if is_instance(&up[..at], "public") && in_externalizable(&up[..at], types) => EXTERNAL_INPUT,
+        _ => return false,
+    };
+    kid(method, "typeTypeOrVoid").is_some_and(|ty| text(ty) == "void")
         && plain_name(receiver).as_deref() == Some(parameter.as_str())
         && !reassigned(method, &parameter)
         && types
             .type_of(&receiver.span)
-            .is_some_and(|ty| ty.name == OBJECT_INPUT && ty.array_depth == 0)
+            .is_some_and(|ty| ty.name == stream && ty.array_depth == 0)
 }
 
 fn sole_parameter(method: &SyntaxNode) -> Option<String> {
@@ -53,13 +60,22 @@ fn sole_parameter(method: &SyntaxNode) -> Option<String> {
     Some(text(kid(only, "variableDeclaratorId")?))
 }
 
-fn is_private_instance(above: &[&SyntaxNode]) -> bool {
+/// Whether the innermost type around the method implements `Externalizable`.
+fn in_externalizable(above: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
+    above
+        .iter()
+        .rfind(|n| n.kind == "creator" || TYPE_DECLARATIONS.contains(&n.kind.as_str()))
+        .and_then(|declaration| types.members_of(&declaration.span))
+        .is_some_and(|members| members.ancestors.iter().any(|a| a.name == EXTERNALIZABLE))
+}
+
+fn is_instance(above: &[&SyntaxNode], access: &str) -> bool {
     above
         .iter()
         .rfind(|n| n.kind == "classBodyDeclaration")
         .map(|member| holder_modifiers(member))
         .is_some_and(|written| {
-            written.iter().any(|m| m == "private") && !written.iter().any(|m| m == "static")
+            written.iter().any(|m| m == access) && !written.iter().any(|m| m == "static")
         })
 }
 

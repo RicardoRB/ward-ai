@@ -1,6 +1,6 @@
 //! Reads what a compiled `equals(Object)` does from its instructions (JVMS chapter 6), for the
 //! shapes `javac` gives the source forms. Code it cannot decode gives nothing.
-use super::model::RawEquals;
+use super::model::{OnlyReturn, RawEquals};
 use std::collections::BTreeSet;
 
 const ALOAD: u8 = 0x19;
@@ -230,8 +230,11 @@ pub(super) fn equals_summary<'a>(code: &[u8], owners: &[&str], resolve: &Resolve
         }
     }
     Some(RawEquals {
-        identity: is_identity(&all, code),
-        asks_super_only: asks_super_only(&all, resolve),
+        only: if is_identity(&all, code) {
+            Some(OnlyReturn::Identity)
+        } else {
+            asks_super_only(&all, resolve).then_some(OnlyReturn::AsksSuper)
+        },
         compares_class: compares_class(&all, resolve),
         requires_super: requires_super(&all, resolve),
         accessors: accessors.into_iter().collect(),
@@ -261,20 +264,20 @@ mod tests {
     #[test]
     fn a_comparison_with_this_is_identity() {
         let identity = [0x2a, 0x2b, 0xa6, 0x00, 0x07, 0x04, 0xa7, 0x00, 0x04, 0x03, 0xac];
-        assert!(summary(&identity).identity);
+        assert_eq!(summary(&identity).only, Some(OnlyReturn::Identity));
         let reversed = [0x2b, 0x2a, 0xa6, 0x00, 0x07, 0x04, 0xa7, 0x00, 0x04, 0x03, 0xac];
-        assert!(summary(&reversed).identity);
+        assert_eq!(summary(&reversed).only, Some(OnlyReturn::Identity));
         let not = [0x2a, 0x2b, 0xa5, 0x00, 0x07, 0x04, 0xa7, 0x00, 0x04, 0x03, 0xac];
-        assert!(!summary(&not).identity);
+        assert_eq!(summary(&not).only, None);
     }
 
     #[test]
     fn asking_the_inherited_equals_is_told_apart_from_requiring_it() {
         let only = summary(&[0x2a, 0x2b, 0xb7, 0, 1, 0xac]);
-        assert!(only.asks_super_only && !only.requires_super);
+        assert!(only.only == Some(OnlyReturn::AsksSuper) && !only.requires_super);
         // if (!super.equals(o)) return false; return true;
         let guard = summary(&[0x2a, 0x2b, 0xb7, 0, 1, 0x9a, 0, 5, 0x03, 0xac, 0x04, 0xac]);
-        assert!(guard.requires_super && !guard.asks_super_only);
+        assert!(guard.requires_super && guard.only.is_none());
         // return super.equals(o) && true;
         let conjunct = summary(&[0x2a, 0x2b, 0xb7, 0, 1, 0x99, 0, 5, 0x04, 0xac, 0x03, 0xac]);
         assert!(conjunct.requires_super);

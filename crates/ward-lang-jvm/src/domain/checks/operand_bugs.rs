@@ -5,7 +5,7 @@ use super::jnodes::{kid, kids};
 use super::support::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::check::visits;
+use ward_analysis_engine::domain::check::{visits, text};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 /// The width of a numeric primitive type, from `byte` to `double`.
@@ -113,11 +113,39 @@ fn takes_lock(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     })
 }
 
+/// Whether the first statement `call` of `block` takes the lock that the `finally` of the block's
+/// own `try` releases, so nothing can leave it held.
+fn released_by_own_try(block: &SyntaxNode, statements: &[&SyntaxNode], call: &SyntaxNode) -> bool {
+    let Some(lock) = lock_name(call) else { return false };
+    let own = |statement: &&SyntaxNode| {
+        statement.children.first().is_some_and(|c| c.kind == "'try'")
+            && statement.children.iter().any(|c| std::ptr::eq(c, block))
+    };
+    statements.iter().find(|s| own(s)).and_then(|s| kid(s, "finallyBlock")).is_some_and(|end| {
+        all_descendants(end).into_iter().any(|e| {
+            e.kind == EXPRESSION && text(e) == format!("{lock}.unlock()")
+        })
+    })
+}
+
+/// What the lock of `lock.lock()` is written as, when each evaluation gives the same one: a name,
+/// or the read or write half of one.
+fn lock_name(call: &SyntaxNode) -> Option<String> {
+    let written = text(call.children.first()?);
+    let name = ["readLock()", "writeLock()"]
+        .iter()
+        .find_map(|half| written.strip_suffix(half))
+        .unwrap_or(&written);
+    (!name.contains('(')).then_some(written.clone())
+}
+
 /// A `lock()` call that no `try` statement follows at once, so an exception in between keeps the
-/// lock held.
+/// lock held. One that opens the `try` whose `finally` releases the lock is left alone.
 pub fn lock_not_before_try() -> TypedFind {
     Box::new(|root, types| {
-        let blocks = all_descendants(root).into_iter().chain([root]).filter(|n| n.kind == "block");
+        let nodes: Vec<&SyntaxNode> = all_descendants(root).into_iter().chain([root]).collect();
+        let tries: Vec<&SyntaxNode> = nodes.iter().copied().filter(|n| n.kind == STATEMENT).collect();
+        let blocks = nodes.iter().copied().filter(|n| n.kind == "block");
         let mut spans = Vec::new();
         for block in blocks {
             let statements = kids(block, BLOCK_STATEMENT);
@@ -129,7 +157,7 @@ pub fn lock_not_before_try() -> TypedFind {
                     .get(index + 1)
                     .and_then(|next| kid(next, STATEMENT))
                     .is_some_and(|s| s.children.first().is_some_and(|c| c.kind == "'try'"));
-                if !tried {
+                if !tried && !(index == 0 && released_by_own_try(block, &tries, call)) {
                     spans.push(call.span);
                 }
             }

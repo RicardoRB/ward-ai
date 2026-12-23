@@ -55,3 +55,25 @@ final class Foreign implements java.io.Serializable {
     }
   }
 }
+
+final class NotExternal {
+  Object name;
+
+  public void readExternal(java.io.ObjectInput in) throws Exception {
+    name = in.readObject();
+  }
+}
+
+final class Other implements java.io.Externalizable {
+  Object name;
+
+  public void writeExternal(java.io.ObjectOutput out) {}
+
+  public void readExternal(java.io.ObjectInput in) throws java.io.IOException, ClassNotFoundException {
+    name = new java.io.ObjectInputStream(System.in).readObject();
+  }
+
+  public void readExternal(java.io.ObjectInput in, int count) throws Exception {
+    name = in.readObject();
+  }
+}

@@ -77,14 +77,21 @@ pub(super) struct JvmMethod {
     pub holds: Option<Arc<Summary>>,
 }
 
+/// The whole body of an `equals(Object)` that is a single `return`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OnlyReturn {
+    /// `return this == o;`
+    Identity,
+    /// `return super.equals(o);`
+    AsksSuper,
+}
+
 /// What the body of an `equals(Object)` does on its own, before the inherited `equals` it asks is
 /// looked at.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(super) struct RawEquals {
-    /// The body is only `return this == o;`.
-    pub identity: bool,
-    /// The body is only `return super.equals(o);`.
-    pub asks_super_only: bool,
+    /// What the whole body is, when it is a single `return` of a known form.
+    pub only: Option<OnlyReturn>,
     /// It compares `getClass()` of `this` with the one of the argument.
     pub compares_class: bool,
     /// Equality needs `super.equals(o)` to be true.

@@ -85,3 +85,15 @@ class Tables {
     }
   }
 }
+
+@NullMarked
+class Bean {
+  private String label;
+
+  Bean() {}
+
+  @PostConstruct
+  void ready() {
+    label = "x";
+  }
+}

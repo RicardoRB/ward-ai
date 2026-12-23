@@ -7,7 +7,9 @@
 //! reported, nor is a variable whose value wraps one, as closing the resource closes it, nor a
 //! stream lent by an accessor such as `request.getInputStream()`, which its owner closes. A value
 //! that opens nothing is no leak either: a stream over memory, or one an owner lends (see
-//! `resource_value`). PMD also follows the flow into the `finally` block; this check does not.
+//! `resource_value`). A `java.util.stream` stream holds nothing either, unless `Files` opened it
+//! (see `file_streams`). PMD also follows the flow into the `finally` block; this check does not.
+use super::file_streams::{STREAMS, leaks_files};
 use super::resource_value::{in_memory, lent};
 use super::support::{Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
@@ -49,8 +51,8 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == "localVariableDeclaration")
             .into_iter()
-            .filter(|visit| is_resource(visit.node, types, &resources))
-            .flat_map(|visit| {
+            .filter_map(|visit| resource_kind(visit.node, types, &resources).map(|kind| (visit, kind)))
+            .flat_map(|(visit, kind)| {
                 let leaks = if resources.exception_path {
                     exception_leaks(&visit, &resources)
                 } else {
@@ -59,6 +61,7 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
                 leaks
                     .into_iter()
                     .filter(|(declarator, _)| !in_memory(declarator, &visit, types))
+                    .filter(|(declarator, name)| kind == Kind::Resource || leaks_files(declarator, name, &visit, types))
                     .map(|(declarator, name)| Hit::with(declarator.span, name))
                     .collect::<Vec<_>>()
             })
@@ -66,18 +69,31 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
     })
 }
 
-fn is_resource(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Resources) -> bool {
-    let Some(ty) = declaration.children.iter().find(|c| c.kind == TYPE_TYPE) else {
-        return false;
-    };
+/// Why the variables of a declaration are looked at.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// The type is a resource.
+    Resource,
+    /// The type is a `java.util.stream` stream, which holds something only when `Files` opened it.
+    Stream,
+}
+
+fn resource_kind(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Resources) -> Option<Kind> {
+    let ty = child(declaration, TYPE_TYPE)?;
     let own = facts.type_of(&ty.span).map(|t| t.name.as_str());
     let above = facts
         .members_of(&ty.span)
         .into_iter()
         .flat_map(|m| m.ancestors.iter().map(|a| a.name.as_str()));
     let mut names = own.into_iter().chain(above);
-    names.any(|n| resources.types.contains(n))
-        && !own.is_some_and(|n| resources.ignored.contains(n))
+    if !names.any(|n| resources.types.contains(n)) {
+        return None;
+    }
+    match own {
+        Some(name) if !resources.ignored.contains(name) => Some(Kind::Resource),
+        None => Some(Kind::Resource),
+        Some(name) => name.starts_with(STREAMS).then_some(Kind::Stream),
+    }
 }
 
 fn made_here(declarator: &SyntaxNode, resources: &Resources) -> bool {
@@ -110,14 +126,14 @@ fn named(
 }
 
 /// The statement holding the declaration and the block above it, when the declaration is one.
-fn statement_and_parent<'a>(visit: &Visit<'a>) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
+pub(super) fn statement_and_parent<'a>(visit: &Visit<'a>) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
     let up = &visit.ancestors;
     let statement = *up.last()?;
     let parent = *up.get(up.len().checked_sub(2)?)?;
     (statement.kind == BLOCK_STATEMENT).then_some((statement, parent))
 }
 
-fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNode] {
+pub(super) fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNode] {
     let index = block
         .children
         .iter()

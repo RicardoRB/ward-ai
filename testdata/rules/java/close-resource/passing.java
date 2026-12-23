@@ -257,3 +257,30 @@ class Factories {
     numbered.read();
   }
 }
+
+class FileStreams {
+  long closed(java.nio.file.Path path) throws Exception {
+    try (java.util.stream.Stream<String> lines = java.nio.file.Files.lines(path)) {
+      return lines.count();
+    }
+  }
+
+  void finished(java.nio.file.Path path) throws Exception {
+    java.util.stream.Stream<java.nio.file.Path> found = java.nio.file.Files.list(path);
+    try {
+      found.forEach(System.out::println);
+    } finally {
+      found.close();
+    }
+  }
+
+  java.util.stream.Stream<String> handed(java.nio.file.Path path) throws Exception {
+    java.util.stream.Stream<String> lines = java.nio.file.Files.lines(path);
+    return lines.map(String::trim).filter(line -> !line.isEmpty());
+  }
+
+  long memory(java.util.List<String> names) {
+    java.util.stream.Stream<String> all = names.stream();
+    return all.count();
+  }
+}

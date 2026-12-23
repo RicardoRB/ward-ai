@@ -49,3 +49,18 @@ final class Own implements java.io.Serializable {
     }
   }
 }
+
+final class Point implements java.io.Externalizable {
+  private Object name;
+
+  @Override
+  public void writeExternal(java.io.ObjectOutput out) throws java.io.IOException {
+    out.writeObject(name);
+  }
+
+  @Override
+  public void readExternal(java.io.ObjectInput in)
+      throws java.io.IOException, ClassNotFoundException {
+    name = in.readObject();
+  }
+}

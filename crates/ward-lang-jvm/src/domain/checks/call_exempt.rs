@@ -37,7 +37,7 @@ pub enum Exempt {
     LocaleOverload,
     /// A charset name that is a value of the program, not a constant written in it.
     ComputedCharsetName,
-    /// Deserialization from the stream of a `readObject` hook or of bytes serialized here.
+    /// Deserialization from the stream of a `readObject` or `readExternal` hook or of bytes serialized here.
     TrustedStream,
 }
 
@@ -63,16 +63,13 @@ impl Exempt {
     #[must_use]
     pub fn extend(self, mut need: FactNeed) -> FactNeed {
         match self {
-            Self::AccountedArray | Self::LocaleOverload => {
+            Self::AccountedArray | Self::LocaleOverload | Self::TrustedStream => {
                 need.node_kinds
                     .extend(TYPE_DECLARATIONS.map(str::to_owned));
                 need.facts.insert(FactKind::Members);
             }
             Self::ComputedCharsetName | Self::HarmlessDefaultCharset => {
                 need.facts.insert(FactKind::Constant);
-            }
-            Self::TrustedStream => {
-                need.facts.insert(FactKind::Members);
             }
             Self::Nothing
             | Self::DeliberateDiscard

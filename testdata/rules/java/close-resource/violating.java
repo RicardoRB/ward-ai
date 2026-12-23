@@ -172,3 +172,23 @@ class Replaced {
     return own.read();
   }
 }
+
+class OpenFileStreams {
+  long lines(java.nio.file.Path path) throws Exception {
+    java.util.stream.Stream<String> lines = java.nio.file.Files.lines(path);
+    return lines.map(String::trim).count();
+  }
+
+  void trees(java.nio.file.Path path) throws Exception {
+    java.util.stream.Stream<java.nio.file.Path> listed = java.nio.file.Files.list(path);
+    listed.forEach(System.out::println);
+    java.util.stream.Stream<java.nio.file.Path> walked = java.nio.file.Files.walk(path);
+    walked.forEach(System.out::println);
+    java.util.stream.Stream<java.nio.file.Path> found =
+        java.nio.file.Files.find(path, 1, (p, a) -> true);
+    found.forEach(System.out::println);
+    java.nio.file.DirectoryStream<java.nio.file.Path> entries =
+        java.nio.file.Files.newDirectoryStream(path);
+    entries.forEach(System.out::println);
+  }
+}

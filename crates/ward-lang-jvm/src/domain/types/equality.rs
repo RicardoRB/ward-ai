@@ -1,6 +1,6 @@
 //! Reads what the body of an `equals(Object)` declared in a source does, from its syntax tree.
 use super::members::Member;
-use super::model::{JvmMethod, RawEquals};
+use super::model::{JvmMethod, OnlyReturn, RawEquals};
 use super::syntax::{child, children, text, token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -42,8 +42,11 @@ fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> 
     let only = only_return(body);
     let nodes = nodes(body);
     RawEquals {
-        identity: only.is_some_and(|e| compares_this(e, parameter)),
-        asks_super_only: only.is_some_and(|e| is_super_equals(e, parameter)),
+        only: only.and_then(|e| match e {
+            e if compares_this(e, parameter) => Some(OnlyReturn::Identity),
+            e if is_super_equals(e, parameter) => Some(OnlyReturn::AsksSuper),
+            _ => None,
+        }),
         compares_class: nodes.iter().any(|e| compares_classes(e, parameter)),
         requires_super: requires_super(body, parameter),
         accessors: accessors(body, parameter, body_of),

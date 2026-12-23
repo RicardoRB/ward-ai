@@ -61,7 +61,7 @@ fn given_again(visit: &Visit<'_>, name: &str) -> bool {
         .is_some_and(|callable| reassigned(callable, name))
 }
 
-fn value_of(declarator: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn value_of(declarator: &SyntaxNode) -> Option<&SyntaxNode> {
     declarator
         .children
         .last()
