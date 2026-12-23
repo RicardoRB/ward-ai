@@ -142,6 +142,10 @@ impl TypeFacts for CSharpTypeFacts {
         Arc::new(UnitTypeFacts::new(answers))
     }
 
+    fn answers_spans_alone(&self) -> bool {
+        true
+    }
+
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let known = Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone());
         // Counting the references resolves each of them, so only a run that logs it does.

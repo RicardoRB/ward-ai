@@ -175,6 +175,10 @@ impl TypeFacts for CachedTypeFacts {
         fresh
     }
 
+    fn answers_spans_alone(&self) -> bool {
+        self.delegate.answers_spans_alone()
+    }
+
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let scoped = self.delegate.for_project(project)?;
         Some(Arc::new(Self::new(scoped, self.classpath_hash.clone())))

@@ -1,5 +1,6 @@
 //! The type facts of one file, looked up by span.
 
+use super::asked::{AskedSpans, OwnSpans};
 use super::facts::{CallTarget, ConstantValue, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
@@ -30,11 +31,13 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
+    /// The spans these facts are restricted to, when they were asked for several rules at once.
+    own: Option<OwnSpans>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.facts == other.facts && self.project == other.project
+        self.visible().eq(other.visible()) && self.project == other.project
     }
 }
 
@@ -43,7 +46,7 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None }
+        Self { facts: Arc::new(facts), project: None, own: None }
     }
 
     /// These facts, knowing how the project that builds the file is built.
@@ -63,7 +66,7 @@ impl UnitTypeFacts {
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.facts.is_empty()
+        self.visible().next().is_none()
     }
 
     /// The key of a whole span.
@@ -107,7 +110,7 @@ impl UnitTypeFacts {
         let Some(start) = start.filter(|_| write!(key, "-{}:{}", span.end_line(), span.end_column()).is_ok()) else {
             return self.at_owned(span);
         };
-        if let Some(found) = self.facts.get(key.text()) {
+        if let Some(found) = self.facts.get(key.text()).filter(|_| self.shows(key.text())) {
             return found;
         }
         key.len = start;
@@ -115,7 +118,27 @@ impl UnitTypeFacts {
     }
 
     fn at_owned(&self, span: &Span) -> &SpanFacts {
-        self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or(&UNKNOWN)
+        let seen = |key: String| self.facts.get(&key).filter(|_| self.shows(&key));
+        seen(Self::key(span)).or_else(|| seen(Self::start_key(span))).unwrap_or(&UNKNOWN)
+    }
+}
+
+// Restricting the facts to what one of several rules asked about.
+impl UnitTypeFacts {
+    /// These facts as a rule that asked about the nodes of `node_kinds` alone sees them, when they
+    /// were asked for all of `spans`: the facts are shared, and those of the other spans hidden.
+    #[must_use]
+    pub fn asked_by<'k>(mut self, spans: &Arc<AskedSpans>, node_kinds: impl IntoIterator<Item = &'k str>) -> Self {
+        self.own = Some(OwnSpans::new(spans, node_kinds));
+        self
+    }
+
+    fn shows(&self, key: &str) -> bool {
+        self.own.as_ref().is_none_or(|own| own.shows(key))
+    }
+
+    fn visible(&self) -> impl Iterator<Item = (&String, &SpanFacts)> {
+        self.facts.iter().filter(|(key, _)| self.shows(key))
     }
 }
 

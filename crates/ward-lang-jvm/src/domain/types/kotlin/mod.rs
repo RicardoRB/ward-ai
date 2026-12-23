@@ -11,11 +11,10 @@ mod typer;
 use super::classes::{Classes, JvmLibrary};
 use super::facts::FactTable;
 use super::model::JvmClass;
+use super::typed_unit::{LastUnit, TypedUnit};
 use super::typer::Typer;
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -27,7 +26,7 @@ pub struct KotlinTypeFacts {
     library: Arc<dyn JvmLibrary>,
     java: Arc<dyn LanguageFrontend>,
     project: Option<Project>,
-    typed: Mutex<HashMap<(String, u64), Arc<Typer>>>,
+    typed: LastUnit<TypedUnit>,
 }
 
 struct Project {
@@ -40,7 +39,7 @@ impl KotlinTypeFacts {
     /// file yet.
     #[must_use]
     pub fn new(library: Arc<dyn JvmLibrary>, java: Arc<dyn LanguageFrontend>) -> Self {
-        Self { library, java, project: None, typed: Mutex::new(HashMap::new()) }
+        Self { library, java, project: None, typed: LastUnit::default() }
     }
 
     /// The facts of the Kotlin files `trees` by path, which also see the classes of the Java
@@ -48,26 +47,23 @@ impl KotlinTypeFacts {
     #[must_use]
     pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>) -> Self {
         let classes = super::project_classes(&self.library, java_trees, &trees, &super::package_scopes(java_trees));
-        Self { library: Arc::clone(&self.library), java: Arc::clone(&self.java), project: Some(Project { classes, trees }), typed: Mutex::new(HashMap::new()) }
+        Self { library: Arc::clone(&self.library), java: Arc::clone(&self.java), project: Some(Project { classes, trees }), typed: LastUnit::default() }
     }
 
-    fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<Typer> {
-        let mut hasher = DefaultHasher::new();
-        unit.text().hash(&mut hasher);
-        let id = (unit.path().to_owned(), hasher.finish());
-        if let Some(known) = self.typed.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
-            return Arc::clone(known);
-        }
-        let own: HashSet<String> = model::declared_names(tree).into_iter().collect();
-        let exists = |name: &str| own.contains(name) || project.classes.exists(name);
-        let unit_model = model::read_unit(tree, &exists);
-        let local = unit_model.declared().into_iter().map(|(name, class)| (name, Arc::new(class))).collect();
-        let scopes = KotlinScopes::new(Arc::new(|_: &BTreeSet<String>| BTreeSet::new())).analyze(unit, tree);
-        let base = Typer::new(project.classes.with_local(local), unit_model.scope.clone(), Vec::new());
-        let typer = Arc::new(typer::KotlinTyper::new(base, &scopes).run(&unit_model));
-        self.typed.lock().unwrap_or_else(PoisonError::into_inner).insert(id, Arc::clone(&typer));
-        typer
+    fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<TypedUnit> {
+        self.typed.of(unit, || TypedUnit::new(typed_kotlin(project, unit, tree)))
     }
+}
+
+/// Types the Kotlin unit `tree` over the classes of `project`.
+fn typed_kotlin(project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Typer {
+    let own: HashSet<String> = model::declared_names(tree).into_iter().collect();
+    let exists = |name: &str| own.contains(name) || project.classes.exists(name);
+    let unit_model = model::read_unit(tree, &exists);
+    let local = unit_model.declared().into_iter().map(|(name, class)| (name, Arc::new(class))).collect();
+    let scopes = KotlinScopes::new(Arc::new(|_: &BTreeSet<String>| BTreeSet::new())).analyze(unit, tree);
+    let base = Typer::new(project.classes.with_local(local), unit_model.scope.clone(), Vec::new());
+    typer::KotlinTyper::new(base, &scopes).run(&unit_model)
 }
 
 /// The binary names of the top-level classes of the Kotlin unit `tree`.
@@ -85,9 +81,13 @@ impl TypeFacts for KotlinTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
         let Some(tree) = super::asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
-        let typer = self.typed(project, unit, tree);
+        let typed = self.typed(project, unit, tree);
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { typer: &typer, class_declaration_types: false, members: RefCell::default(), generic_members: RefCell::default() }.answer(spans, kinds))
+        Arc::new(FactTable { unit: &typed, class_declaration_types: false }.answer(spans, kinds))
+    }
+
+    fn answers_spans_alone(&self) -> bool {
+        true
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

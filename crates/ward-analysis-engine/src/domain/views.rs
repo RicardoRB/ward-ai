@@ -1,5 +1,7 @@
 //! What the frontend of a language derives from a unit besides its tree.
-use std::collections::BTreeSet;
+use std::any::{Any, TypeId};
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ScopeAnalysis;
@@ -69,6 +71,29 @@ pub struct RelatedFile {
     pub tree: SyntaxNode,
 }
 
+/// What several checks compute alike from one unit, such as a solved data flow, computed by the
+/// first of them; it lives as long as the views of the unit.
+#[derive(Clone, Default)]
+pub struct SharedWork {
+    done: RefCell<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
+}
+
+impl SharedWork {
+    /// The work named by its type `T`: that of an earlier check of the unit, else what `compute`
+    /// gives. Checks that share a `T` must compute it from the same inputs: the tree, the views and
+    /// the facts of one [`FactNeed`](crate::domain::rule::FactNeed).
+    pub fn once<T: Any + Send + Sync>(&self, compute: impl FnOnce() -> T) -> Arc<T> {
+        let known = self.done.borrow().get(&TypeId::of::<T>()).cloned();
+        if let Some(done) = known.and_then(|done| done.downcast::<T>().ok()) {
+            return done;
+        }
+        let fresh = Arc::new(compute());
+        let shared: Arc<dyn Any + Send + Sync> = Arc::<T>::clone(&fresh);
+        self.done.borrow_mut().insert(TypeId::of::<T>(), shared);
+        fresh
+    }
+}
+
 /// The views of one unit that its frontend provides.
 #[derive(Clone, Default)]
 pub struct UnitViews {
@@ -76,4 +101,20 @@ pub struct UnitViews {
     pub scopes: Option<ScopeView>,
     /// The control-flow graphs, when the frontend provides them.
     pub flow: Option<FlowView>,
+    /// What the checks of the unit share.
+    pub work: SharedWork,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_work_of_a_type_is_done_by_its_first_check_only() {
+        let work = SharedWork::default();
+        assert_eq!(*work.once(|| 1_u8), 1);
+        assert_eq!(*work.once(|| -> u8 { panic!("computed twice") }), 1);
+        assert_eq!(*work.once(|| "other work"), "other work");
+        assert_eq!(*SharedWork::default().once(|| 2_u8), 2, "another unit computes its own");
+    }
 }

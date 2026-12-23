@@ -22,6 +22,7 @@ mod symbols;
 mod taint_checks;
 mod trees;
 mod type_facts_json;
+mod unit_facts;
 mod unit_run;
 
 pub use body::{BodyError, RuleBody};

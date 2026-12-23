@@ -3,7 +3,7 @@
 //! parameters, calls and fields that carry a qualifier meets what the code later requires of it,
 //! and the two must not conflict. Only type qualifiers declared in the file, and methods and
 //! fields of the file, take part; a value whose qualifier is not known is never reported. The
-//! check lowers the control flow itself, since a rule reads either types or flow.
+//! rules of all patterns share one analysis of the file.
 
 mod backward;
 mod checks;
@@ -16,7 +16,8 @@ mod when;
 
 use crate::domain::checks::null_flow::events;
 use crate::domain::checks::null_flow::solved;
-use crate::domain::flow::JavaControlFlow;
+use crate::domain::checks::unit_graphs;
+use crate::domain::checks::unit_pattern::{UnitPattern, UnitPatternCheck};
 use backward::QualBackward;
 use checks::Found;
 use forward::QualForward;
@@ -24,11 +25,10 @@ use report::QualReport;
 use scope::{Method, Qualifier, QualifierScope};
 use sites::QualSites;
 use state::{Held, Helds, Origin};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode, VariableAccess};
-use ward_analysis_api::domain::port::ControlFlowLowering;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode, VariableAccess};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
-use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use ward_analysis_engine::domain::check::UnitViews;
+use ward_analysis_engine::domain::rule::FactNeed;
 
 /// The patterns the check can report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -99,51 +99,27 @@ impl Pattern {
 }
 
 /// The check: the findings of one pattern.
-pub struct TypeQualifierCheck {
-    pattern: Pattern,
-    message: String,
-}
+pub type TypeQualifierCheck = UnitPatternCheck<Pattern>;
 
-impl TypeQualifierCheck {
-    /// A check of `pattern` with the message of the rule.
-    #[must_use]
-    pub const fn new(pattern: Pattern, message: String) -> Self {
-        Self { pattern, message }
-    }
-}
-
-impl RuleCheck for TypeQualifierCheck {
-    /// Finds nothing: without the type facts the check has nothing to read.
-    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        Vec::new()
-    }
-
-    fn needs(&self) -> FactNeed {
+impl UnitPattern for Pattern {
+    fn needs() -> FactNeed {
         FactNeed::of(&["expression"], &[FactKind::Call])
     }
 
-    fn matches_typed(
-        &self,
-        root: &SyntaxNode,
-        unit: &SourceUnit,
-        types: &UnitTypeFacts,
-    ) -> Vec<RuleMatch> {
-        analyse(root, unit, types)
-            .into_iter()
-            .filter(|found| found.pattern == self.pattern)
-            .map(|found| RuleMatch::at(found.at, self.message.clone()))
-            .collect()
+    fn found_in(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts, views: &UnitViews) -> Vec<(Self, Span)> {
+        let found = analyse(root, unit, types, views);
+        found.into_iter().map(|found| (found.pattern, found.at)).collect()
     }
 }
 
 /// The findings of `root`, the tree of `unit`.
-fn analyse(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<Found> {
+fn analyse(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts, views: &UnitViews) -> Vec<Found> {
     let scope = QualifierScope::of(root);
     if scope.qualifiers.is_empty() {
         return Vec::new();
     }
     let mut found = Vec::new();
-    for graph in &JavaControlFlow.lower(unit, root).graphs {
+    for graph in &*unit_graphs::of(root, unit, views) {
         for qualifier in scope.qualifiers.values() {
             found.extend(body(graph, &scope, qualifier, types));
         }

@@ -67,6 +67,10 @@ impl TypeFacts for SwiftTypeFacts {
         Arc::new(UnitTypeFacts::new(answers.into_iter().collect()))
     }
 
+    fn answers_spans_alone(&self) -> bool {
+        true
+    }
+
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let trees: BTreeMap<String, SyntaxNode> = project
             .units

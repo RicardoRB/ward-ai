@@ -20,6 +20,7 @@ mod scope;
 mod signature;
 mod source;
 pub(crate) mod syntax;
+mod typed_unit;
 mod typer;
 mod written;
 
@@ -29,23 +30,20 @@ pub use kotlin::KotlinTypeFacts;
 use classes::Classes;
 use facts::FactTable;
 use model::JvmClass;
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
+use typed_unit::{LastUnit, TypedUnit};
 use typer::Typer;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
-
-type Typed = Arc<Typer>;
 
 /// The Java type facts: none until [`TypeFacts::for_project`] gives the project.
 pub struct JavaTypeFacts {
     library: Arc<dyn JvmLibrary>,
     kotlin: Arc<dyn LanguageFrontend>,
     project: Option<Project>,
-    typed: Mutex<HashMap<(String, u64), Typed>>,
+    typed: LastUnit<TypedUnit>,
 }
 
 struct Project {
@@ -59,7 +57,7 @@ impl JavaTypeFacts {
     /// no file yet.
     #[must_use]
     pub fn new(library: Arc<dyn JvmLibrary>, kotlin: Arc<dyn LanguageFrontend>) -> Self {
-        Self { library, kotlin, project: None, typed: Mutex::new(HashMap::new()) }
+        Self { library, kotlin, project: None, typed: LastUnit::default() }
     }
 
     /// The facts of the Java files `trees` by path, which also see the classes of the Kotlin
@@ -69,28 +67,25 @@ impl JavaTypeFacts {
         let packages = package_scopes(&trees);
         let classes = project_classes(&self.library, &trees, kotlin_trees, &packages);
         let project = Some(Project { classes, trees, packages });
-        Self { library: Arc::clone(&self.library), kotlin: Arc::clone(&self.kotlin), project, typed: Mutex::new(HashMap::new()) }
+        Self { library: Arc::clone(&self.library), kotlin: Arc::clone(&self.kotlin), project, typed: LastUnit::default() }
     }
 
-    fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Typed {
-        let mut hasher = DefaultHasher::new();
-        unit.text().hash(&mut hasher);
-        let id = (unit.path().to_owned(), hasher.finish());
-        if let Some(known) = self.typed.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
-            return Arc::clone(known);
-        }
-        let own: HashSet<String> = source::declared_names(tree).into_iter().collect();
-        let exists = |name: &str| own.contains(name) || project.classes.exists(name);
-        let model = source::read_unit(tree, &exists);
-        let package = model.scope.package().to_owned();
-        let annotations = package_of(&project.packages, unit.path(), &package);
-        let local = model.declared().into_iter().map(|(name, class)| (name, Arc::new(source::with_package_scopes(&class, &annotations)))).collect();
-        let mut typer = Typer::new(project.classes.with_local(local), model.scope.clone(), annotations);
-        typer.run(&model);
-        let typer = Arc::new(typer);
-        self.typed.lock().unwrap_or_else(PoisonError::into_inner).insert(id, Arc::clone(&typer));
-        typer
+    fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<TypedUnit> {
+        self.typed.of(unit, || TypedUnit::new(typed_java(project, unit, tree)))
     }
+}
+
+/// Types the Java unit `tree` over the classes of `project`.
+fn typed_java(project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Typer {
+    let own: HashSet<String> = source::declared_names(tree).into_iter().collect();
+    let exists = |name: &str| own.contains(name) || project.classes.exists(name);
+    let model = source::read_unit(tree, &exists);
+    let package = model.scope.package().to_owned();
+    let annotations = package_of(&project.packages, unit.path(), &package);
+    let local = model.declared().into_iter().map(|(name, class)| (name, Arc::new(source::with_package_scopes(&class, &annotations)))).collect();
+    let mut typer = Typer::new(project.classes.with_local(local), model.scope.clone(), annotations);
+    typer.run(&model);
+    typer
 }
 
 /// The annotations of the `package-info` units, by source root and package name: javac compiles
@@ -187,8 +182,12 @@ impl TypeFacts for JavaTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
         let Some(tree) = asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
-        let typer = self.typed(project, unit, tree);
-        Arc::new(FactTable { typer: &typer, class_declaration_types: true, members: RefCell::default(), generic_members: RefCell::default() }.answer(spans, kinds))
+        let typed = self.typed(project, unit, tree);
+        Arc::new(FactTable { unit: &typed, class_declaration_types: true }.answer(spans, kinds))
+    }
+
+    fn answers_spans_alone(&self) -> bool {
+        true
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

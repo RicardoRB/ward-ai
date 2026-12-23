@@ -20,3 +20,4 @@ mod structure_checks;
 mod syntax_errors;
 mod taint;
 mod taint_specs;
+mod unit_facts;

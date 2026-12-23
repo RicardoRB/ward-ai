@@ -275,7 +275,7 @@ mod tests {
         let rule = CheckedRule { definition, check, skip_generated, skip_test_code: false };
         let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
         let root = SyntaxNode::leaf("x", Span::new(1, 1, 1, 2, 0, 1).expect("span"));
-        let views = UnitViews { scopes: None, flow: None };
+        let views = UnitViews::default();
         rule.matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views).expect("matches").len()
     }
 

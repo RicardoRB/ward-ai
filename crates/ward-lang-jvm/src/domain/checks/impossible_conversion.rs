@@ -2,15 +2,16 @@
 //! value last assigned to it is of exactly one known type, and the target is neither that type
 //! nor one above it. The types come from a data-flow analysis over the control-flow graph of
 //! each body, so a variable declared as `Object` but set to a `String` is known as a `String`.
+//! The rules of all modes share one analysis of the file.
 use super::support::all_descendants;
 use super::type_state::{Known, State, TypeState};
-use crate::domain::flow::JavaControlFlow;
+use super::unit_graphs;
+use super::unit_pattern::{UnitPattern, UnitPatternCheck};
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::ControlFlowLowering;
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{RuleCheck, text};
-use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use ward_analysis_engine::domain::check::{UnitViews, text};
+use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
 const TYPE_TYPE: &str = "typeType";
@@ -30,6 +31,8 @@ pub enum Mode {
     PrimitiveArrayCast,
 }
 
+const MODES: [Mode; 4] = [Mode::Cast, Mode::Downcast, Mode::Instanceof, Mode::PrimitiveArrayCast];
+
 impl Mode {
     /// The mode written in a rule body.
     #[must_use]
@@ -45,20 +48,11 @@ impl Mode {
 }
 
 /// The check: the conversions of one mode that cannot succeed.
-pub struct ImpossibleConversionCheck {
-    mode: Mode,
-    message: String,
-}
+pub type ImpossibleConversionCheck = UnitPatternCheck<Mode>;
 
-impl ImpossibleConversionCheck {
-    /// A check of `mode` with the message of the rule.
-    #[must_use]
-    pub const fn new(mode: Mode, message: String) -> Self {
-        Self { mode, message }
-    }
-
+impl Mode {
     fn impossible(
-        &self,
+        self,
         node: &SyntaxNode,
         block: &BasicBlock,
         known: &State,
@@ -71,7 +65,7 @@ impl ImpossibleConversionCheck {
         let cast =
             parts.len() == CAST_PARTS && text(&parts[0]) == "(" && parts[1].kind == TYPE_TYPE;
         let test = parts.len() >= INSTANCEOF_PARTS && text(&parts[1]) == "instanceof";
-        if !(if self.mode == Mode::Instanceof {
+        if !(if self == Self::Instanceof {
             test
         } else {
             cast
@@ -86,7 +80,7 @@ impl ImpossibleConversionCheck {
     }
 
     fn conflict(
-        &self,
+        self,
         value: &Known,
         wanted: &TypeRef,
         target: &SyntaxNode,
@@ -95,7 +89,7 @@ impl ImpossibleConversionCheck {
         if !value.exact {
             return false;
         }
-        if self.mode == Mode::PrimitiveArrayCast {
+        if self == Self::PrimitiveArrayCast {
             primitive_arrays(&value.ty, wanted)
         } else {
             self.unrelated_classes(value, wanted, target, types)
@@ -103,7 +97,7 @@ impl ImpossibleConversionCheck {
     }
 
     fn unrelated_classes(
-        &self,
+        self,
         value: &Known,
         wanted: &TypeRef,
         target: &SyntaxNode,
@@ -114,50 +108,37 @@ impl ImpossibleConversionCheck {
         if !classes || related || !value.ancestors_known {
             return false;
         }
-        if self.mode == Mode::Instanceof {
+        if self == Self::Instanceof {
             return true;
         }
         let above: BTreeSet<&str> = types
             .members_of(&target.span)
             .map(|members| members.ancestors.iter().map(|a| a.name.as_str()).collect())
             .unwrap_or_default();
-        !above.is_empty() && above.contains(value.ty.name.as_str()) == (self.mode == Mode::Downcast)
+        !above.is_empty() && above.contains(value.ty.name.as_str()) == (self == Self::Downcast)
     }
 }
 
-impl RuleCheck for ImpossibleConversionCheck {
-    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        Vec::new()
-    }
-
-    fn needs(&self) -> FactNeed {
+impl UnitPattern for Mode {
+    fn needs() -> FactNeed {
         FactNeed::of(
             &[EXPRESSION, TYPE_TYPE],
             &[FactKind::Type, FactKind::Shape, FactKind::Members],
         )
     }
 
-    fn matches_typed(
-        &self,
-        root: &SyntaxNode,
-        unit: &SourceUnit,
-        types: &UnitTypeFacts,
-    ) -> Vec<RuleMatch> {
+    fn found_in(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts, views: &UnitViews) -> Vec<(Self, Span)> {
         let state = TypeState::new(types);
-        let mut matches = Vec::new();
-        for graph in JavaControlFlow.lower(unit, root).graphs {
-            state.walk(&graph, &mut |node, block, known| {
-                let mut candidates = vec![node];
-                candidates.extend(all_descendants(node));
-                matches.extend(
-                    candidates
-                        .into_iter()
-                        .filter(|c| self.impossible(c, block, known, types))
-                        .map(|c| RuleMatch::at(c.span, self.message.clone())),
-                );
+        let mut found = Vec::new();
+        for graph in &*unit_graphs::of(root, unit, views) {
+            state.walk(graph, &mut |node, block, known| {
+                for candidate in std::iter::once(node).chain(all_descendants(node)) {
+                    let failing = MODES.into_iter().filter(|mode| mode.impossible(candidate, block, known, types));
+                    found.extend(failing.map(|mode| (mode, candidate.span)));
+                }
             });
         }
-        matches
+        found
     }
 }
 
