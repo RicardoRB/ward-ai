@@ -16,14 +16,25 @@ pub(super) struct Body<'a> {
     pub block: &'a SyntaxNode,
 }
 
+/// What the names in one body can stand for.
+struct Scope<'a> {
+    fields: &'a HashSet<&'a str>,
+    /// The class and the classes around it, by simple name.
+    around: &'a HashSet<&'a str>,
+    /// The methods of the class known to hand out own data, by name and parameter count.
+    methods: &'a HashSet<(String, usize)>,
+    locals: HashSet<String>,
+}
+
 /// Marks the methods of `class` whose bodies hand out only own data.
 pub(super) fn mark(class: &mut JvmClass, bodies: &[Body<'_>]) {
     let fields: HashSet<&str> = class.fields.iter().map(|field| field.name.as_str()).collect();
+    let around: HashSet<&str> = class.name.rsplit('.').next().unwrap_or_default().split('$').collect();
     let mut found: HashSet<(String, usize)> = HashSet::new();
     loop {
         let before = found.len();
         // Overloads of one parameter count are not told apart at a call, so all must qualify.
-        let qualifying: Vec<bool> = bodies.iter().map(|body| hands_out(body.block, &fields, &found)).collect();
+        let qualifying: Vec<bool> = bodies.iter().map(|body| hands_out(body.block, &fields, &around, &found)).collect();
         for body in bodies {
             let all = bodies.iter().zip(&qualifying).filter(|(other, _)| other.name == body.name && other.parameters == body.parameters).all(|(_, good)| *good);
             if all {
@@ -40,19 +51,19 @@ pub(super) fn mark(class: &mut JvmClass, bodies: &[Body<'_>]) {
 }
 
 /// Whether the block returns something, and nothing but own data and `null`.
-fn hands_out(block: &SyntaxNode, fields: &HashSet<&str>, methods: &HashSet<(String, usize)>) -> bool {
+fn hands_out(block: &SyntaxNode, fields: &HashSet<&str>, around: &HashSet<&str>, methods: &HashSet<(String, usize)>) -> bool {
     let mut returned = Vec::new();
     let mut locals = Vec::new();
     collect(block, &mut returned, &mut locals);
+    let scope = Scope { fields, around, methods, locals: locals.iter().map(|(name, _)| name.clone()).collect() };
     let mut own: HashSet<String> = HashSet::new();
-    let declared: HashSet<String> = locals.iter().map(|(name, _)| name.clone()).collect();
     for (name, value) in locals {
-        if value.is_some_and(|value| is_own(value, fields, methods, &own, &declared)) {
+        if value.is_some_and(|value| is_own(value, &scope, &own)) {
             own.insert(name);
         }
     }
     let values: Vec<&SyntaxNode> = returned.into_iter().filter(|value| text(value) != "null").collect();
-    !values.is_empty() && values.into_iter().all(|value| is_own(value, fields, methods, &own, &declared))
+    !values.is_empty() && values.into_iter().all(|value| is_own(value, &scope, &own))
 }
 
 /// The returned expressions and the local variables with their initial values.
@@ -70,31 +81,42 @@ fn collect<'a>(node: &'a SyntaxNode, returned: &mut Vec<&'a SyntaxNode>, locals:
     node.children.iter().for_each(|next| collect(next, returned, locals));
 }
 
-fn is_own(value: &SyntaxNode, fields: &HashSet<&str>, methods: &HashSet<(String, usize)>, own: &HashSet<String>, locals: &HashSet<String>) -> bool {
-    if child(value, "creator").is_some() || is_this(value) {
+fn is_own(value: &SyntaxNode, scope: &Scope<'_>, own: &HashSet<String>) -> bool {
+    if child(value, "creator").is_some() || text(value) == "this" {
+        return true;
+    }
+    if let Some(inner) = cast_of(value) {
+        return is_own(inner, scope, own);
+    }
+    if is_own_constant(value, scope.around) {
         return true;
     }
     let parts = &value.children;
     if let Some(choices) = ternary(value) {
-        return choices.into_iter().all(|choice| is_own(choice, fields, methods, own, locals));
+        return choices.into_iter().all(|choice| is_own(choice, scope, own));
     }
     let through_this = parts.len() == 3 && text(&parts[0]) == "this";
     let member = if through_this { &parts[2] } else { value };
     if let Some(call) = called(member) {
-        return methods.contains(&call);
+        return scope.methods.contains(&call);
     }
     let written = text(member);
-    if through_this || !locals.contains(&written) {
-        fields.contains(written.as_str())
+    if through_this || !scope.locals.contains(&written) {
+        scope.fields.contains(written.as_str())
     } else {
         own.contains(&written)
     }
 }
 
-/// `this`, also behind a cast.
-fn is_this(value: &SyntaxNode) -> bool {
-    let cast = value.children.len() == 4 && text(&value.children[0]) == "(";
-    text(value) == "this" || (cast && text(&value.children[3]) == "this")
+/// The value a cast passes through.
+fn cast_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
+    (value.children.len() == 4 && text(&value.children[0]) == "(").then(|| &value.children[3])
+}
+
+/// `Type.constant`, where `Type` is the class or one around it.
+fn is_own_constant(value: &SyntaxNode, around: &HashSet<&str>) -> bool {
+    let parts = &value.children;
+    parts.len() == 3 && parts[2].kind == "identifier" && around.contains(text(&parts[0]).as_str())
 }
 
 /// The two results of `condition ? a : b`.
