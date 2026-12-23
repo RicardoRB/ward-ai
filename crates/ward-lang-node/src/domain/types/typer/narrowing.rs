@@ -8,13 +8,13 @@ use super::tests_over::Test;
 use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
-use crate::domain::types::tree::{child, parts, text, unquote};
+use crate::domain::types::tree::{child, parts, text};
 use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
 
 const IF: &str = "ifStatement";
-const SEQUENCE: &str = "expressionSequence";
+pub(super) const SEQUENCE: &str = "expressionSequence";
 const STATEMENT: &str = "statement";
 const TESTING_OPERATORS: [&str; 8] = ["&&", "||", "??", "===", "!==", "==", "!=", "instanceof"];
 /// Where the condition and the branches sit among the parts of `if (c) a else b`.
@@ -52,36 +52,6 @@ impl<'t> Typer<'t> {
             .filter(|earlier| earlier.span.start_offset() < node.span.start_offset())
             .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
             .filter(move |found| !any || self.narrows_any(found))
-    }
-
-    /// Whether the test that `name` sits in can narrow `any`: `typeof name`, `name instanceof C`,
-    /// `name.constructor`, and a call that is given the name and may be a type predicate.
-    fn narrows_any(&self, name: &'t SyntaxNode) -> bool {
-        let mut current = name;
-        while let Some(parent) = self.model.parent(current) {
-            if parent.kind == "arguments" {
-                return self.model.parent(parent).is_none_or(|call| self.may_be_predicate(call));
-            }
-            let first = |part: &SyntaxNode| std::ptr::eq(part, current);
-            match parts(parent).as_slice() {
-                [_] => {}
-                [open, _, _] if text(open) == "(" => {}
-                _ if matches!(parent.kind.as_str(), "argument" | "argumentList" | SEQUENCE) => {}
-                [operator, _] => return text(operator) == "typeof" && !self.compares_with_wide_kind(parent),
-                [left, operator, right] if first(left) => {
-                    return text(operator) == "instanceof" || (text(operator).ends_with('.') && text(right) == "constructor");
-                }
-                _ => return false,
-            }
-            current = parent;
-        }
-        false
-    }
-
-    /// Whether `typeof name` is compared with a kind that `any` stays `any` for.
-    fn compares_with_wide_kind(&self, type_of: &SyntaxNode) -> bool {
-        let compared = self.model.parent(type_of).map(parts).unwrap_or_default();
-        compared.len() == 3 && compared.iter().any(|part| matches!(unquote(&text(part)).as_str(), "function" | "object"))
     }
 
     /// The type that the tests over `node` leave, when every test of the name is one of them, each

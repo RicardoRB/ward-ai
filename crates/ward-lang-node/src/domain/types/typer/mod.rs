@@ -1,6 +1,7 @@
 //! The type of an expression, as 0.12.x `ExprTyper`, `OperatorTypes`, `LiteralTypes` and
 //! `MemberTypes` compute it; a type that would need full checking is unknown.
 
+mod any;
 mod calls;
 mod compare;
 mod filter;

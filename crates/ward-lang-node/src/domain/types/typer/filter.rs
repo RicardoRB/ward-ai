@@ -2,7 +2,8 @@
 //! is then unknown: a test is never guessed at.
 
 use super::Typer;
-use super::compare::{Comparison, only_any};
+use super::any::only_any;
+use super::compare::Comparison;
 use crate::domain::types::exprs::member_name;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{parts, text};

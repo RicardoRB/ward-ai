@@ -2,6 +2,7 @@
 //! keep of the members of a type.
 
 use super::Typer;
+use super::any::only_any;
 use super::filter::{Subject, add};
 use super::values::{Kind, kind_of, literal, literal_kind, nullish};
 use crate::domain::types::exprs;
@@ -158,21 +159,6 @@ impl<'t> Typer<'t> {
         member.print() == name || (depth < MAX_DEPTH && self.bases_of(member).iter().any(|base| self.is_a(base, name, depth + 1)))
     }
 
-    /// Whether `call` may return a type predicate: not when it declares another type, nor when what
-    /// it calls is `any`.
-    pub(super) fn may_be_predicate(&self, call: &'t SyntaxNode) -> bool {
-        match self.call(call) {
-            Some(known) => known.sig.guard.is_some() || !known.sig.returns.is_known(),
-            None => parts(call).first().is_none_or(|callee| !self.is_any(callee)),
-        }
-    }
-
-    /// Whether `expression` is `any`, as each member of an `any` is.
-    fn is_any(&self, expression: &'t SyntaxNode) -> bool {
-        let found = parts(expression);
-        self.type_of(expression).name() == Some("any") || (exprs::member_name(&found).is_some() && self.is_any(found[0]))
-    }
-
     /// What `test(name)` keeps, when the signature it calls is a type predicate.
     pub(super) fn predicate(
         &self,
@@ -201,11 +187,6 @@ impl<'t> Typer<'t> {
 }
 
 const MAX_DEPTH: usize = 8;
-
-/// Whether the name is still `any`, which only a test of the name itself narrows.
-pub(super) fn only_any(members: &[TsType]) -> bool {
-    members.iter().all(|member| member.name() == Some("any"))
-}
 
 /// The operand of `typeof operand`.
 fn typeof_operand(expression: &SyntaxNode) -> Option<&SyntaxNode> {
