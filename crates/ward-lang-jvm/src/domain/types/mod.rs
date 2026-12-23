@@ -4,7 +4,10 @@
 //! A fact it cannot determine is left out.
 mod assign;
 mod classes;
+mod bytecode;
 mod classfile;
+pub(crate) mod equality;
+mod equals_facts;
 mod facts;
 mod hierarchy;
 mod infer;

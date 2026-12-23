@@ -1,5 +1,6 @@
 //! Reads the fields and methods a Java type declares, and the members the language adds: the
 //! default constructor, enum constants, `values`, `valueOf` and what a record declares.
+use super::equality;
 use super::jtype::{JType, STRING};
 use super::literals;
 use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR};
@@ -213,6 +214,7 @@ impl MemberReader<'_> {
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
             param_names,
+            equals: None,
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
     }
@@ -254,6 +256,7 @@ impl MemberReader<'_> {
     /// The methods of the members and those the language adds.
     pub(super) fn methods(&self, members: &[Member<'_>], default_constructor: bool) -> Vec<JvmMethod> {
         let mut methods: Vec<JvmMethod> = members.iter().filter_map(|member| member.method.clone()).collect();
+        equality::read_bodies(members, &mut methods);
         if default_constructor && methods.iter().all(|m| !m.is_constructor()) {
             methods.push(implicit(CONSTRUCTOR, 0, Vec::new(), JType::primitive("void")));
         }
@@ -270,7 +273,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new() }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

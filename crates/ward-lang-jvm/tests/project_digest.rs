@@ -10,7 +10,8 @@ use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary, KotlinTypeFacts};
 
-/// A library with no class: the digest reads only the project's own declarations.
+/// A library with no class to read: the digest reads only the project's own declarations. It knows
+/// that `java.lang.Object` exists, so that the parameter of an `equals` resolves.
 struct NoLibrary;
 
 impl JvmLibrary for NoLibrary {
@@ -18,8 +19,8 @@ impl JvmLibrary for NoLibrary {
         None
     }
 
-    fn exists(&self, _: &str) -> bool {
-        false
+    fn exists(&self, name: &str) -> bool {
+        name == "java.lang.Object"
     }
 }
 
@@ -45,6 +46,17 @@ fn the_java_project_digest_changes_with_a_declaration_and_not_with_a_body() {
     assert_eq!(java_digest("package shop;\nclass Cart {\n  int total() { return 2; }\n}\n"), base, "a body edit");
     assert_ne!(java_digest("package shop;\nclass Cart {\n  long total() { return 1; }\n}\n"), base, "a return type");
     assert_ne!(java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n  int size;\n}\n"), base, "a field");
+}
+
+#[test]
+fn the_java_project_digest_follows_what_an_equals_does_and_no_other_body() {
+    let cart = |equals: &str, total: &str| {
+        java_digest(&format!("package shop;\nclass Cart {{\n  int total() {{ return {total}; }}\n  public boolean equals(Object o) {{ {equals} }}\n}}\n"))
+    };
+    let identity = cart("return this == o;", "1");
+    assert_eq!(cart("return o == this;", "1"), identity, "the same comparison");
+    assert_eq!(cart("return this == o;", "2"), identity, "another body");
+    assert_ne!(cart("return o instanceof Cart;", "1"), identity, "a comparison of content");
 }
 
 #[test]

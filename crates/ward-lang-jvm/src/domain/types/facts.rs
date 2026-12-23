@@ -1,5 +1,6 @@
 //! Reads what typing a unit found as the facts asked for, span by span.
 use super::classes::Classes;
+use super::equals_facts::equals_body;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
 use super::refs::{class_ref, display_all, field_ref, kind_of, reference, shape, target, visible};
@@ -177,17 +178,23 @@ impl FactTable<'_> {
         members
     }
 
+    /// The member `method` of `owner`, with what its body does when it is an `equals(Object)`.
+    fn member_target(&self, owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget> {
+        let found = target(owner, method)?;
+        Some(CallTarget { equals_body: equals_body(self.classes(), owner, method).map(Arc::new), ..found })
+    }
+
     fn members_of(&self, class: &JvmClass) -> TypeMembers {
         let names = self.ancestor_names(class);
         let mut inherited_methods = Vec::new();
         let mut inherited_fields = Vec::new();
         for owner in names.iter().filter_map(|name| self.classes().find(name)) {
             let methods = owner.methods.iter().filter(|m| visible(m.access, &owner, class) && !m.name.starts_with('<'));
-            inherited_methods.extend(methods.filter_map(|method| target(&owner, method)));
+            inherited_methods.extend(methods.filter_map(|method| self.member_target(&owner, method)));
             inherited_fields.extend(owner.fields.iter().filter(|f| visible(f.access, &owner, class)).map(field_ref));
         }
         TypeMembers {
-            methods: class.methods.iter().filter_map(|method| target(class, method)).collect(),
+            methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
             unresolved_methods: class.unresolved_methods,
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),

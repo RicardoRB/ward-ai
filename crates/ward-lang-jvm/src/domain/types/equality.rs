@@ -1,0 +1,264 @@
+//! Reads what the body of an `equals(Object)` declared in a source does, from its syntax tree.
+use super::members::Member;
+use super::model::{JvmMethod, RawEquals};
+use super::syntax::{child, children, text, token};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// The parts of a parenthesized expression, a binary expression and a member access.
+const THREE: usize = 3;
+/// The parts of a cast: `(`, the type, `)` and the operand.
+const CAST: usize = 4;
+
+/// Fills [`JvmMethod::equals`] for the `equals(Object)` among `methods`, whose body and those of
+/// the accessors it calls are among `members`.
+pub(super) fn read_bodies(members: &[Member<'_>], methods: &mut [JvmMethod]) {
+    let body_of = |wanted: &str| {
+        members
+            .iter()
+            .find(|m| m.method.as_ref().is_some_and(|method| method.name == wanted && method.params.is_empty()))
+            .and_then(|m| m.body)
+    };
+    for method in methods.iter_mut().filter(|m| m.is_object_equals()) {
+        let member = members.iter().find(|m| m.method.as_ref().is_some_and(JvmMethod::is_object_equals));
+        method.equals = member.and_then(|m| Some(summary(m.body?, &m.params.first()?.name, &body_of)));
+    }
+}
+
+/// Whether equality needs `super.equals` of the argument to be true in the `equals` declaration
+/// `method`.
+pub(crate) fn declaration_requires_super(method: &SyntaxNode) -> bool {
+    let parameter = child(method, "formalParameters")
+        .and_then(|list| child(list, "formalParameter"))
+        .and_then(|formal| child(formal, "variableDeclaratorId"))
+        .map(text);
+    let body = child(method, "methodBody").and_then(|b| child(b, "block"));
+    parameter.zip(body).is_some_and(|(parameter, body)| requires_super(body, &parameter))
+}
+
+fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> Option<&'a SyntaxNode>) -> RawEquals {
+    let only = only_return(body);
+    let nodes = nodes(body);
+    RawEquals {
+        identity: only.is_some_and(|e| compares_this(e, parameter)),
+        asks_super_only: only.is_some_and(|e| is_super_equals(e, parameter)),
+        compares_class: nodes.iter().any(|e| compares_classes(e, parameter)),
+        requires_super: requires_super(body, parameter),
+        accessors: accessors(body, parameter, body_of),
+    }
+}
+
+/// `node` and every node below it.
+fn nodes(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = vec![node];
+    let mut at = 0;
+    while let Some(next) = found.get(at).copied() {
+        found.extend(next.children.iter());
+        at += 1;
+    }
+    found
+}
+
+/// `expression` without the parentheses around it.
+fn strip(expression: &SyntaxNode) -> &SyntaxNode {
+    match expression.children.as_slice() {
+        [primary] if primary.kind == "primary" => match primary.children.as_slice() {
+            [open, inner, _] if token(open) == "(" => strip(inner),
+            _ => expression,
+        },
+        _ => expression,
+    }
+}
+
+/// The only part of the `primary` an expression is.
+fn atom(expression: &SyntaxNode) -> Option<&SyntaxNode> {
+    match strip(expression).children.as_slice() {
+        [primary] if primary.kind == "primary" && primary.children.len() == 1 => primary.children.first(),
+        _ => None,
+    }
+}
+
+fn is_keyword(expression: &SyntaxNode, keyword: &str) -> bool {
+    atom(expression).is_some_and(|a| token(a) == keyword)
+}
+
+fn is_name(expression: &SyntaxNode, name: &str) -> bool {
+    atom(expression).is_some_and(|a| a.kind == "identifier" && text(a) == name)
+}
+
+/// The operands of `expression` when it applies one of `operators` to two of them.
+fn binary<'a>(expression: &'a SyntaxNode, operators: &[&str]) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
+    match strip(expression).children.as_slice() {
+        [left, operator, right] if operators.contains(&token(operator)) => Some((left, right)),
+        _ => None,
+    }
+}
+
+/// The operands a chain of `operator` joins, `expression` itself when it is no such chain.
+fn operands<'a>(expression: &'a SyntaxNode, operator: &str) -> Vec<&'a SyntaxNode> {
+    match binary(expression, &[operator]) {
+        Some((left, right)) => [operands(left, operator), operands(right, operator)].concat(),
+        None => vec![strip(expression)],
+    }
+}
+
+/// A call: what it is made on, its name, and its arguments.
+struct Call<'a> {
+    receiver: Option<&'a SyntaxNode>,
+    name: String,
+    arguments: Vec<&'a SyntaxNode>,
+}
+
+fn call(expression: &SyntaxNode) -> Option<Call<'_>> {
+    let (receiver, method) = match expression.children.as_slice() {
+        [method] => (None, method),
+        [receiver, dot, method] if token(dot) == "." => (Some(receiver), method),
+        _ => return None,
+    };
+    if method.kind != "methodCall" {
+        return None;
+    }
+    let list = child(method, "arguments").and_then(|a| child(a, "expressionList"));
+    Some(Call {
+        receiver,
+        name: child(method, "identifier").map(text).unwrap_or_default(),
+        arguments: list.map(|l| children(l, "expression")).unwrap_or_default(),
+    })
+}
+
+fn is_super_equals(expression: &SyntaxNode, parameter: &str) -> bool {
+    call(strip(expression)).is_some_and(|c| {
+        c.name == "equals" && c.receiver.is_some_and(|r| is_keyword(r, "super")) && matches!(c.arguments.as_slice(), [only] if is_name(only, parameter))
+    })
+}
+
+/// The expression of a `return` statement.
+fn returned(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    match statement.children.as_slice() {
+        [keyword, expression, ..] if statement.kind == "statement" && token(keyword) == "return" && expression.kind == "expression" => Some(expression),
+        _ => None,
+    }
+}
+
+/// What the body returns when it does nothing else.
+fn only_return(body: &SyntaxNode) -> Option<&SyntaxNode> {
+    match children(body, "blockStatement").as_slice() {
+        [only] => child(only, "statement").and_then(returned),
+        _ => None,
+    }
+}
+
+fn compares_this(expression: &SyntaxNode, parameter: &str) -> bool {
+    binary(expression, &["=="])
+        .is_some_and(|(l, r)| (is_keyword(l, "this") && is_name(r, parameter)) || (is_name(l, parameter) && is_keyword(r, "this")))
+}
+
+/// Whether `expression` casts `parameter` to a type.
+fn is_cast_of(expression: &SyntaxNode, parameter: &str) -> bool {
+    let parts = &strip(expression).children;
+    parts.len() == CAST && token(&parts[0]) == "(" && parts[1].kind == "typeType" && is_name(&parts[3], parameter)
+}
+
+/// Whether the call `made` is `getClass()`, and then whether on the argument or on `this`.
+fn class_asked(made: &SyntaxNode, parameter: &str) -> Option<bool> {
+    let found = call(strip(made)).filter(|c| c.name == "getClass" && c.arguments.is_empty())?;
+    match found.receiver {
+        None => Some(false),
+        Some(r) if is_keyword(r, "this") => Some(false),
+        Some(r) if is_name(r, parameter) || is_cast_of(r, parameter) => Some(true),
+        Some(_) => None,
+    }
+}
+
+fn compares_classes(expression: &SyntaxNode, parameter: &str) -> bool {
+    if expression.kind != "expression" || expression.children.len() != THREE {
+        return false;
+    }
+    binary(expression, &["==", "!="]).is_some_and(|(l, r)| {
+        class_asked(l, parameter).zip(class_asked(r, parameter)).is_some_and(|(a, b)| a != b)
+    })
+}
+
+fn requires_super(body: &SyntaxNode, parameter: &str) -> bool {
+    nodes(body).iter().any(|node| {
+        returned(node).is_some_and(|e| operands(e, "&&").iter().any(|c| is_super_equals(c, parameter))) || rejects_without_super(node, parameter)
+    })
+}
+
+/// Whether `statement` returns false whenever `super.equals` of the argument is false.
+fn rejects_without_super(statement: &SyntaxNode, parameter: &str) -> bool {
+    let [keyword, _, condition, _, then, ..] = statement.children.as_slice() else { return false };
+    statement.kind == "statement"
+        && token(keyword) == "if"
+        && returns_false(then)
+        && operands(condition, "||").iter().any(|d| match d.children.as_slice() {
+            [not, operand] => token(not) == "!" && is_super_equals(operand, parameter),
+            _ => false,
+        })
+}
+
+fn returns_false(statement: &SyntaxNode) -> bool {
+    if let Some(block) = child(statement, "block") {
+        return only_return(block).is_some_and(|e| text(e) == "false");
+    }
+    returned(statement).is_some_and(|e| text(e) == "false")
+}
+
+/// The names that stand for the argument: locals initialised with a cast of it, and the bindings
+/// of an `instanceof` test of it.
+fn aliases(nodes: &[&SyntaxNode], parameter: &str) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for node in nodes {
+        for triple in node.children.windows(THREE) {
+            let value = child(&triple[2], "expression").unwrap_or(&triple[2]);
+            if token(&triple[1]) == "=" && is_cast_of(value, parameter) {
+                found.insert(text(&triple[0]));
+            }
+        }
+        if let [tested, operator, pattern] = node.children.as_slice()
+            && token(operator) == "instanceof"
+            && is_name(tested, parameter)
+        {
+            found.extend(bindings(pattern));
+        }
+    }
+    found
+}
+
+/// The names an `instanceof` pattern declares. The parser reads the name of `x instanceof T t` as
+/// a second type identifier of the type.
+fn bindings(pattern: &SyntaxNode) -> Vec<String> {
+    let all = nodes(pattern);
+    let declared = all.iter().filter(|n| n.kind == "variableDeclaratorId").map(|n| text(n));
+    let written = all.iter().filter(|n| n.kind == "classType").filter_map(|n| match n.children.as_slice() {
+        [.., before, last] if last.kind == "typeIdentifier" && matches!(before.kind.as_str(), "typeIdentifier" | "typeArguments") => Some(text(last)),
+        _ => None,
+    });
+    declared.chain(written).collect()
+}
+
+/// The methods without parameters `body` calls on `this` or on a name that stands for `parameter`.
+fn called(body: &SyntaxNode, parameter: &str) -> Vec<String> {
+    let nodes = nodes(body);
+    let aliases = aliases(&nodes, parameter);
+    let on_self = |r: &SyntaxNode| is_keyword(r, "this") || is_cast_of(r, parameter) || aliases.iter().chain([&parameter.to_owned()]).any(|a| is_name(r, a));
+    nodes
+        .iter()
+        .filter(|n| n.kind == "expression")
+        .filter_map(|n| call(n))
+        .filter(|c| c.arguments.is_empty() && c.receiver.is_none_or(on_self))
+        .map(|c| c.name)
+        .collect()
+}
+
+/// The accessors the body calls, and those they call in turn on `this`.
+fn accessors<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> Option<&'a SyntaxNode>) -> Vec<String> {
+    let mut found = BTreeSet::new();
+    let mut pending = called(body, parameter);
+    while let Some(name) = pending.pop() {
+        if found.insert(name.clone()) {
+            pending.extend(body_of(&name).map(|next| called(next, "")).unwrap_or_default());
+        }
+    }
+    found.into_iter().collect()
+}

@@ -54,6 +54,10 @@ impl JvmLibrary for ReleaseLibrary {
         }
     }
 
+    fn code_bytes(&self, binary: &str) -> Option<Vec<u8>> {
+        self.image.code_bytes(binary)
+    }
+
     fn exists(&self, binary: &str) -> bool {
         self.signatures.contains_key(binary) || self.image.exists(binary)
     }
