@@ -91,7 +91,7 @@ fn field_not_serializable(field: &SyntaxNode, types: &UnitTypeFacts) -> bool {
             // is not read may be serializable.
             let known = types
                 .members_of(&ty.span)
-                .is_some_and(|members| !members.ancestors.is_empty() && members.unresolved_ancestors == 0);
+                .is_some_and(|members| !members.ancestors.is_empty() && !members.unreadable_ancestor);
             let primitive = types.type_of(&ty.span).is_some_and(|found| found.primitive);
             concrete && known && !primitive && !serializable(&ty.span, types)
         })
@@ -192,7 +192,7 @@ fn not_serializable(span: &Span, types: &UnitTypeFacts) -> bool {
         && shape.kind == TypeKind::Class
         && !shape.is_abstract
         && !members.ancestors.is_empty()
-        && members.unresolved_ancestors == 0
+        && !members.unreadable_ancestor
         && ty.name != SERIALIZABLE
         && members
             .ancestors

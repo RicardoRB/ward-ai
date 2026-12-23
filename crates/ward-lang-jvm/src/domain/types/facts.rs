@@ -204,7 +204,6 @@ impl FactTable<'_> {
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
             unresolved_methods: class.unresolved_methods,
-            unresolved_ancestors: self.unresolved_ancestors(class, &names),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
@@ -284,15 +283,6 @@ impl FactTable<'_> {
             seen.push(OBJECT.to_owned());
         }
         seen
-    }
-
-    /// The supertypes of `class` that are not read: named but not found, or not even named.
-    fn unresolved_ancestors(&self, class: &JvmClass, names: &[String]) -> usize {
-        let of_ancestors: usize = names
-            .iter()
-            .map(|name| self.classes().find(name).map_or(1, |found| found.unresolved_supertypes))
-            .sum();
-        class.unresolved_supertypes + of_ancestors
     }
 
     fn overrides(&self, declaration: Option<&DeclInfo>) -> Vec<CallTarget> {

@@ -86,7 +86,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
     let scope = outer.in_class(&binary, &params);
     let kind = kind_of(declaration);
     let written = Written { scope: &scope, exists };
-    let (superclass, interfaces, unresolved_supertypes) = supers(declaration, kind, &binary, &written);
+    let (superclass, interfaces) = supers(declaration, kind, &binary, &written);
     let reader = MemberReader { scope: &scope, exists, owner: &binary, kind };
     let members = reader.read(declaration);
     let nested: Vec<ClassDecl<'a>> = body_entries(declaration)
@@ -104,7 +104,6 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         access: flags,
         superclass,
         interfaces,
-        unresolved_supertypes,
         type_params: params,
         fields: members.iter().flat_map(|member| member.fields.clone()).collect(),
         methods: reader.methods(&members, kind == Kind::Class),
@@ -133,11 +132,9 @@ fn kind_of(declaration: &SyntaxNode) -> Kind {
     }
 }
 
-/// The superclass, the interfaces and how many of the written ones did not resolve.
-fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<'_>) -> (Option<JType>, Vec<JType>, usize) {
+fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<'_>) -> (Option<JType>, Vec<JType>) {
     let mut superclass = None;
     let mut interfaces = Vec::new();
-    let mut unresolved = 0;
     let mut keyword = "";
     for part in &declaration.children {
         let word = token(part);
@@ -145,12 +142,8 @@ fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<
             keyword = word;
         } else if part.kind == "typeType" && keyword == "extends" {
             superclass = written.ty(part).filter(|found| matches!(found, JType::Class { .. }));
-            unresolved += usize::from(superclass.is_none());
         } else if part.kind == "typeList" && keyword != "permits" {
-            let found = written.type_list(part).into_iter().filter(|found| matches!(found, JType::Class { .. }));
-            let before = interfaces.len();
-            interfaces.extend(found);
-            unresolved += children(part, "typeType").len().saturating_sub(interfaces.len() - before);
+            interfaces.extend(written.type_list(part).into_iter().filter(|found| matches!(found, JType::Class { .. })));
         }
     }
     if kind == Kind::Annotation {
@@ -162,7 +155,7 @@ fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<
         Kind::Record => Some(JType::class("java.lang.Record")),
         Kind::Interface | Kind::Annotation => None,
     };
-    (implicit, interfaces, unresolved)
+    (implicit, interfaces)
 }
 
 /// Whether a class the declaration extends or implements does not resolve.
