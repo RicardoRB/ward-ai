@@ -64,3 +64,76 @@ final class Assigned {
 
   void use(int code) {}
 }
+
+final class Completes {
+  int thrown(Color color) {
+    switch (color) {
+      case RED:
+        throw new IllegalArgumentException();
+      case BLUE:
+        throw new UnsupportedOperationException();
+      default:
+        fail();
+        return 0;
+    }
+  }
+
+  int returned(Color color) {
+    switch (color) {
+      case RED:
+        return 1;
+      case BLUE:
+        return 2;
+      default:
+        return 0;
+    }
+  }
+
+  int branch(Color color, boolean on) {
+    if (on) {
+      switch (color) {
+        case RED:
+          return 1;
+        case BLUE:
+          return 2;
+        default:
+          return 0;
+      }
+    } else {
+      return 3;
+    }
+  }
+
+  int guarded(Color color) {
+    try {
+      switch (color) {
+        case RED:
+          return 1;
+        case BLUE:
+          return 2;
+        default:
+          throw new IllegalStateException();
+      }
+    } finally {
+      fail();
+    }
+  }
+
+  int yielded(Color color, int kind) {
+    return switch (kind) {
+      case 0 -> {
+        switch (color) {
+          case RED:
+            yield 1;
+          case BLUE:
+            yield 2;
+          default:
+            yield 3;
+        }
+      }
+      default -> 0;
+    };
+  }
+
+  void fail() {}
+}

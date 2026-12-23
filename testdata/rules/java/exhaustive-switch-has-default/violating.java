@@ -9,10 +9,11 @@ final class Pick {
       case RED:
         return 1;
       case BLUE:
-        return 2;
+        break;
       default:
         return 0;
     }
+    return 2;
   }
 }
 
@@ -78,4 +79,43 @@ final class Assigned {
   }
 
   void use(int code) {}
+}
+
+final class Completes {
+  void all(Color color) {
+    switch (color) {
+      case RED:
+        return;
+      case BLUE:
+        return;
+      default:
+        throw new IllegalStateException();
+    }
+  }
+
+  int after(Color color) {
+    switch (color) {
+      case RED:
+        return 1;
+      case BLUE:
+        return 2;
+      default:
+        break;
+    }
+    throw new IllegalStateException();
+  }
+
+  int branch(Color color, boolean on) {
+    if (on) {
+      switch (color) {
+        case RED:
+          return 1;
+        case BLUE:
+          return 2;
+        default:
+          return 0;
+      }
+    }
+    return 3;
+  }
 }
