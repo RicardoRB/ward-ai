@@ -1,10 +1,11 @@
 //! Checks that compare what a class declares with what it inherits.
-use super::field_accesses::{FieldAccesses, Use};
+use super::field_accesses::FieldAccesses;
+use super::fresh_results::FreshMethods;
 use super::initialization::simple_name;
 use super::jnodes::{kid, type_text};
 use super::members;
 use super::support::{TypedFind, all_descendants};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeMembers, TypeRef};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -228,60 +229,15 @@ pub fn inherited_member(mode: Mode) -> TypedFind {
     })
 }
 
-fn members_returning(class: &SyntaxNode, name: &str) -> BTreeSet<String> {
-    let mut names: BTreeSet<String> = methods_of(class)
-        .into_iter()
-        .filter(|m| {
-            m.node
-                .children
-                .iter()
-                .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
-                .is_some_and(|t| text(t) == name)
-        })
-        .filter(|m| !returns_only_this(m.node))
-        .map(|m| m.name)
-        .collect();
-    for member in FieldAccesses::of(class)
-        .members
-        .iter()
-        .filter(|m| m.accesses.iter().any(|a| a.usage != Use::Read))
-    {
-        names.remove(&member.name);
-    }
-    names
-}
-
-/// Whether every `return` of the method gives `this`, as a fluent method that changes the object
-/// does: dropping its result loses no value.
-fn returns_only_this(method: &SyntaxNode) -> bool {
-    let returns: Vec<String> = visits(method, &|k| k == "statement")
-        .into_iter()
-        .map(|v| text(v.node))
-        .filter(|written| written.starts_with("return"))
-        .collect();
-    !returns.is_empty() && returns.iter().all(|written| written == "returnthis;")
-}
-
-/// The names of the methods, per class, that return the class and write none of its fields.
-fn pure_methods(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
-    let mut pure = BTreeMap::new();
-    for visit in visits(root, &|k| k == CLASS) {
-        let name = kid(visit.node, "identifier").map(text).unwrap_or_default();
-        let methods = members_returning(visit.node, &name);
-        pure.entry(name).or_insert(methods);
-    }
-    pure
-}
-
 /// What the inferred-ignored-result check reads.
 pub fn ignored_need() -> FactNeed {
     FactNeed::of(&["expression"], &[FactKind::Call])
 }
 
-/// A statement that drops the result of a method of this file that looks pure.
+/// A statement that drops the result of a method of this file that is pure.
 pub fn inferred_ignored_result() -> TypedFind {
     Box::new(|root, types| {
-        let pure = pure_methods(root);
+        let pure = FreshMethods::of(root);
         visits(root, &|k| k == "statement")
             .into_iter()
             .map(|v| v.node)
@@ -299,7 +255,7 @@ pub fn inferred_ignored_result() -> TypedFind {
     })
 }
 
-fn returns_declaring(call: &CallTarget, pure: &BTreeMap<String, BTreeSet<String>>) -> bool {
+fn returns_declaring(call: &CallTarget, pure: &FreshMethods) -> bool {
     let Some(owner) = call
         .declaring_type
         .as_ref()
@@ -307,10 +263,9 @@ fn returns_declaring(call: &CallTarget, pure: &BTreeMap<String, BTreeSet<String>
     else {
         return false;
     };
+    let parameters: Vec<String> = call.parameters.iter().map(simple).collect();
     call.return_type
         .as_ref()
         .is_some_and(|r| r.name.rsplit('.').next().unwrap_or(&r.name) == owner)
-        && pure
-        .get(&owner)
-        .is_some_and(|names| names.contains(&call.name))
+        && pure.is_pure(&owner, &call.name, &parameters)
 }
