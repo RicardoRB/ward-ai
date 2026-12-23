@@ -7,6 +7,7 @@ const ALOAD: u8 = 0x19;
 const ALOAD_0: u8 = 0x2a;
 const ALOAD_1: u8 = 0x2b;
 const ICONST_0: u8 = 0x03;
+const ICONST_1: u8 = 0x04;
 const IFEQ: u8 = 0x99;
 const IFNE: u8 = 0x9a;
 const IF_ACMPEQ: u8 = 0xa5;
@@ -163,8 +164,18 @@ fn returns_false(all: &[Instruction<'_>], at: usize) -> bool {
     from.next().is_some_and(|i| i.opcode == ICONST_0 && i.at == at) && from.next().is_some_and(|i| i.opcode == IRETURN)
 }
 
-/// Whether the call of `super.equals` at position `call` returns false when it is false, and no
-/// branch before it goes past it to anything but a `return false`.
+/// Whether the `ireturn` at position `at` cannot give true unless the objects are equal anyway: it
+/// returns a `false` that no branch goes around, or it is the `return true` of `this == o`.
+fn harmless_return(all: &[Instruction<'_>], at: usize) -> bool {
+    let rejects = at.checked_sub(1).is_some_and(|before| all[before].opcode == ICONST_0)
+        && !all.iter().any(|i| i.is_branch() && i.target() == Some(all[at].at));
+    rejects
+        || matches!(&all[at.saturating_sub(4)..at], [first, second, branch, pushed]
+            if loads_this_and_argument(first, second) && branch.opcode == IF_ACMPNE && pushed.opcode == ICONST_1)
+}
+
+/// Whether the call of `super.equals` at position `call` returns false when it is false, no branch
+/// before it goes past it to anything but a `return false`, and no return before it can give true.
 fn needed(all: &[Instruction<'_>], call: usize) -> bool {
     let Some(branch) = all.get(call + 1) else { return false };
     let checked = match branch.opcode {
@@ -177,6 +188,7 @@ fn needed(all: &[Instruction<'_>], call: usize) -> bool {
             !matches!(i.opcode, TABLESWITCH | LOOKUPSWITCH)
                 && (!i.is_branch() || i.target().is_some_and(|t| t <= all[call].at || returns_false(all, t)))
         })
+        && all[..call].iter().enumerate().all(|(at, i)| i.opcode != IRETURN || harmless_return(all, at))
 }
 
 fn requires_super(all: &[Instruction<'_>], resolve: &Resolve<'_>) -> bool {
@@ -257,6 +269,12 @@ mod tests {
         // return o == null || super.equals(o);
         let either = summary(&[0x2b, 0xc6, 0, 11, 0x2a, 0x2b, 0xb7, 0, 1, 0x99, 0, 5, 0x04, 0xac, 0x03, 0xac]);
         assert!(!either.requires_super);
+        // if (this == o) return true; if (!super.equals(o)) return false; return true;
+        let shortcut = summary(&[0x2a, 0x2b, 0xa6, 0, 5, 0x04, 0xac, 0x2a, 0x2b, 0xb7, 0, 1, 0x9a, 0, 5, 0x03, 0xac, 0x04, 0xac]);
+        assert!(shortcut.requires_super);
+        // if (o != null) return true; if (!super.equals(o)) return false; return true;
+        let early = summary(&[0x2b, 0xc6, 0, 5, 0x04, 0xac, 0x2a, 0x2b, 0xb7, 0, 1, 0x9a, 0, 5, 0x03, 0xac, 0x04, 0xac]);
+        assert!(!early.requires_super);
     }
 
     #[test]
