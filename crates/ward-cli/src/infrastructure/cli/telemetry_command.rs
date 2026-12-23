@@ -180,8 +180,7 @@ mod tests {
         let sent = |consent, input| {
             let direct = Sent::default();
             assert_eq!(ran(TelemetryArgs::Send, &telemetry(&stored(consent), &direct), input), printed(""));
-            let count = direct.0.borrow().len();
-            count
+            direct.0.borrow().len()
         };
         let granted = || Consent::Granted(ID.to_owned());
         assert_eq!(sent(granted(), Some(EVENT)), 1);
