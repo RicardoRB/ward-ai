@@ -6,9 +6,9 @@ use super::jtype::{JType, STRING};
 use super::literals;
 use super::members::Variable;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, name_of, text, token};
+use super::syntax::{child, children, text, token};
 use super::written::Written;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,14 +23,15 @@ pub(super) enum Summary {
 pub(super) enum Value {
     /// The argument of the parameter at this place, never assigned in the body.
     Parameter(usize),
-    /// A field of the object, or a value reached from it.
-    Field(String),
+    /// A field, or a value reached from one: a name that is no parameter or local of the body is
+    /// held by the object, its class or its outer object, whether or not its type resolves.
+    Field,
     /// `new class(args)`.
     New { class: String, args: Vec<Arg> },
     /// `this(args)`, or `super(args)`.
     Delegate { to_super: bool, args: Vec<Arg> },
-    /// A call of the method itself or one of its overloads.
-    Overload { args: Vec<Arg> },
+    /// A call of a method of the same class, such as another overload.
+    Call { name: String, args: Vec<Arg> },
     /// A literal, an array or what a parameter's method gives: nothing that is held.
     Plain,
     Unknown,
@@ -45,8 +46,6 @@ pub(super) struct Arg {
 
 /// The declaration whose body is read.
 pub(super) struct Declared<'a> {
-    /// The `methodDeclaration` or `constructorDeclaration`.
-    pub core: &'a SyntaxNode,
     pub body: &'a SyntaxNode,
     pub params: &'a [Variable],
     pub scope: &'a TypeScope,
@@ -111,22 +110,51 @@ fn is_null(expression: &SyntaxNode) -> bool {
     text(expression) == "null"
 }
 
-/// The names a body declares, and those it assigns.
+/// How many locals that are given each other are followed.
+const LOCALS: usize = 3;
+
+/// The names a body declares and those it assigns, with the values each is given and the places
+/// each is stored in.
 #[derive(Default)]
-struct Names {
+struct Names<'a> {
     locals: HashSet<String>,
     assigned: HashSet<String>,
+    values: HashMap<String, Vec<&'a SyntaxNode>>,
+    stores: HashMap<String, Vec<&'a SyntaxNode>>,
 }
 
-impl Names {
-    fn read(&mut self, node: &SyntaxNode) {
+impl<'a> Names<'a> {
+    fn read(&mut self, node: &'a SyntaxNode) {
         match node.kind.as_str() {
             "variableDeclaratorId" => self.locals.extend(child(node, "identifier").map(text)),
-            "localVariableDeclaration" | "resource" => self.locals.extend(child(node, "identifier").map(text)),
-            "expression" if is_assignment(node) => self.assigned.extend(node.children.first().map(text)),
+            "localVariableDeclaration" | "resource" => self.declaration(node),
+            "variableDeclarator" => self.declarator(node),
+            "expression" if is_assignment(node) => self.assignment(node),
             _ => {}
         }
         node.children.iter().filter(|c| c.kind != "classBody").for_each(|c| self.read(c));
+    }
+
+    /// `var name = value`; other declarations are read by their declarators.
+    fn declaration(&mut self, node: &'a SyntaxNode) {
+        let Some(name) = child(node, "identifier").map(text) else { return };
+        self.values.entry(name.clone()).or_default().extend(child(node, "expression"));
+        self.locals.insert(name);
+    }
+
+    fn declarator(&mut self, node: &'a SyntaxNode) {
+        let name = child(node, "variableDeclaratorId").and_then(|id| child(id, "identifier"));
+        let value = child(node, "variableInitializer").and_then(|init| child(init, "expression"));
+        if let (Some(name), Some(value)) = (name, value) {
+            self.values.entry(text(name)).or_default().push(value);
+        }
+    }
+
+    fn assignment(&mut self, node: &'a SyntaxNode) {
+        let [target, _, value] = node.children.as_slice() else { return };
+        self.assigned.insert(text(target));
+        self.values.entry(text(target)).or_default().push(value);
+        self.stores.entry(text(value)).or_default().push(target);
     }
 }
 
@@ -137,14 +165,16 @@ fn is_assignment(expression: &SyntaxNode) -> bool {
 /// Reads the values of one body.
 struct Reader<'a, 'd> {
     declared: &'d Declared<'a>,
-    names: Names,
+    names: Names<'a>,
+    /// How many more locals may be followed.
+    depth: std::cell::Cell<usize>,
 }
 
 impl<'a, 'd> Reader<'a, 'd> {
     fn new(declared: &'d Declared<'a>) -> Self {
         let mut names = Names::default();
         names.read(declared.body);
-        Self { declared, names }
+        Self { declared, names, depth: std::cell::Cell::new(LOCALS) }
     }
 
     fn parameter(&self, name: &str) -> Option<usize> {
@@ -156,15 +186,45 @@ impl<'a, 'd> Reader<'a, 'd> {
         match self.parameter(name) {
             Some(index) if !self.names.assigned.contains(name) => Value::Parameter(index),
             Some(_) => Value::Unknown,
-            None if self.names.locals.contains(name) => Value::Unknown,
-            None => Value::Field(name.to_owned()),
+            None if self.names.locals.contains(name) => self.kept(name),
+            None => Value::Field,
         }
+    }
+
+    /// A local that is only ever given what the object keeps: a field, or a new object that is
+    /// stored in one.
+    fn kept(&self, name: &str) -> Value {
+        let Some(left) = self.depth.get().checked_sub(1) else { return Value::Unknown };
+        self.depth.set(left);
+        let found = self.kept_in(name);
+        self.depth.set(left + 1);
+        found
+    }
+
+    fn kept_in(&self, name: &str) -> Value {
+        let stored = self.names.stores.get(name).into_iter().flatten().any(|target| self.is_field(target));
+        let mut kept = Value::Unknown;
+        for &given in self.names.values.get(name).into_iter().flatten() {
+            if is_null(given) {
+                continue;
+            }
+            let held = self.is_field(given) || stored && matches!(self.value(given), Value::New { .. });
+            if !held {
+                return Value::Unknown;
+            }
+            kept = Value::Field;
+        }
+        kept
+    }
+
+    fn is_field(&self, expression: &SyntaxNode) -> bool {
+        self.value(expression) == Value::Field
     }
 
     fn value(&self, expression: &SyntaxNode) -> Value {
         match expression.children.as_slice() {
             [only] if only.kind == "primary" => self.primary(only),
-            [only] if only.kind == "methodCall" => self.overload(only),
+            [only] if only.kind == "methodCall" => self.own_call(only),
             [new, creator] if token(new) == "new" => self.created(creator),
             [open, _, .., close, operand] if token(open) == "(" && token(close) == ")" => self.value(operand),
             [target, dot, member] if token(dot) == "." => self.member(target, member),
@@ -188,10 +248,10 @@ impl<'a, 'd> Reader<'a, 'd> {
             return self.qualified_call(target, member);
         }
         if text(target) == "this" {
-            return Value::Field(text(member));
+            return Value::Field;
         }
         match self.value(target) {
-            field @ Value::Field(_) => field,
+            Value::Field => Value::Field,
             _ => Value::Unknown,
         }
     }
@@ -200,7 +260,7 @@ impl<'a, 'd> Reader<'a, 'd> {
         let simple = self.declared.owner.rsplit(['.', '$']).next().unwrap_or_default();
         let written = text(target);
         if written == simple || written == "this" {
-            return self.overload(call);
+            return self.own_call(call);
         }
         match self.value(target) {
             Value::Parameter(_) => Value::Plain,
@@ -208,12 +268,11 @@ impl<'a, 'd> Reader<'a, 'd> {
         }
     }
 
-    fn overload(&self, call: &SyntaxNode) -> Value {
-        let own = name_of(self.declared.core);
-        if call.children.first().map(text).as_deref() != Some(own.as_str()) {
-            return Value::Unknown;
+    fn own_call(&self, call: &SyntaxNode) -> Value {
+        match call.children.first().filter(|c| c.kind == "identifier") {
+            Some(name) => Value::Call { name: text(name), args: self.arguments(call) },
+            None => Value::Unknown,
         }
-        Value::Overload { args: self.arguments(call) }
     }
 
     fn created(&self, creator: &SyntaxNode) -> Value {
@@ -280,7 +339,6 @@ impl<'a, 'd> Reader<'a, 'd> {
     /// The value of `field = value`, none for any other statement.
     fn assigned(&self, expression: &SyntaxNode) -> Option<Value> {
         let [target, operator, value] = expression.children.as_slice() else { return None };
-        let field = matches!(self.value(target), Value::Field(_));
-        (token(operator) == "=" && field).then(|| self.value(value))
+        (token(operator) == "=" && self.is_field(target)).then(|| self.value(value))
     }
 }

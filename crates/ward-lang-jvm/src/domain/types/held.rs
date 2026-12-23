@@ -74,16 +74,13 @@ impl Follow<'_> {
     fn value(&self, value: &Value) -> Option<ResultHolds> {
         match value {
             Value::Parameter(index) => Some(ResultHolds::Parameter(*index)),
-            Value::Field(name) => self
-                .classes
-                .field(&self.classes.self_type(self.owner), name)
-                .map(|_| ResultHolds::Owner),
+            Value::Field => Some(ResultHolds::Owner),
             Value::New { class, args } => self.built(class, args),
             Value::Delegate { to_super, args } => {
                 let class = if *to_super { self.superclass()? } else { self.owner.to_owned() };
                 self.built(&class, args)
             }
-            Value::Overload { args } => self.call(self.owner, &self.method.name, args).flatten(),
+            Value::Call { name, args } => self.call(self.owner, name, args).flatten(),
             Value::Plain | Value::Unknown => None,
         }
     }
@@ -128,7 +125,7 @@ impl Follow<'_> {
     /// Whether an argument beside the wrapped one opens nothing.
     fn harmless(&self, value: &Value) -> bool {
         match value {
-            Value::Parameter(_) | Value::Field(_) | Value::Plain => true,
+            Value::Parameter(_) | Value::Field | Value::Plain => true,
             Value::New { class, .. } => !self.closeable(class) || self.value(value) == Some(ResultHolds::Memory),
             _ => false,
         }
@@ -142,7 +139,7 @@ impl Follow<'_> {
                 _ => false,
             },
             Value::New { class, .. } => self.closeable(class),
-            Value::Field(_) | Value::Plain => false,
+            Value::Field | Value::Plain => false,
             _ => true,
         }
     }

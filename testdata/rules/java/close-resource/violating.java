@@ -128,3 +128,39 @@ class Factories {
     inflated.read();
   }
 }
+
+class NotKept {
+  private State state;
+
+  static class State {
+    java.io.Writer client;
+
+    State() throws Exception {
+      client = new java.io.FileWriter("log");
+    }
+  }
+
+  private java.io.Writer unkept() throws Exception {
+    State found = new State();
+    return found.client;
+  }
+
+  private java.io.Writer sometimes(boolean fresh) throws Exception {
+    State found = state;
+    if (fresh) {
+      found = new State();
+    }
+    return found.client;
+  }
+
+  java.io.Writer through() throws Exception {
+    return unkept();
+  }
+
+  void use() throws Exception {
+    java.io.Writer first = through();
+    first.write(1);
+    java.io.Writer second = sometimes(true);
+    second.write(1);
+  }
+}

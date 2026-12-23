@@ -117,6 +117,29 @@ class Lender {
     return state.client;
   }
 
+  private static State shared;
+
+  java.io.Writer cached(boolean own) throws Exception {
+    if (own) {
+      return kept();
+    }
+    return sharedClient();
+  }
+
+  private java.io.Writer kept() throws Exception {
+    State found = (State) state;
+    if (found == null) {
+      found = new State();
+      this.state = found;
+    }
+    return found.client;
+  }
+
+  private static java.io.Writer sharedClient() {
+    State found = shared;
+    return found.client;
+  }
+
   void castOfParameter(Object source) throws Exception {
     java.io.Reader reader = (java.io.Reader) source;
     reader.read();
@@ -136,6 +159,8 @@ class Lender {
     second.write(1);
     java.io.Writer third = client();
     third.write(1);
+    java.io.Writer fifth = cached(true);
+    fifth.write(1);
     java.io.Writer fourth = (java.io.BufferedWriter) owners.out();
     fourth.write(1);
   }

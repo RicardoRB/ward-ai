@@ -223,7 +223,7 @@ impl MemberReader<'_> {
 
     /// The summary of a constructor, or of a method that returns an object.
     fn holds(&self, core: &SyntaxNode, body: Option<&SyntaxNode>, params: &[Variable], scope: &TypeScope, returns: Option<&JType>) -> Option<Summary> {
-        let declared = Declared { core, body: body?, params, scope, exists: self.exists, owner: self.owner };
+        let declared = Declared { body: body?, params, scope, exists: self.exists, owner: self.owner };
         if core.kind == "constructorDeclaration" {
             holds::constructed(&declared)
         } else {
