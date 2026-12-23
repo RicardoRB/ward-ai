@@ -110,6 +110,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         fields,
         methods,
         unresolved_methods: 0,
+        unresolved_supertypes: 0,
         annotations: Vec::new(),
         annotation_values: Default::default(),
         member_classes: Vec::new(),

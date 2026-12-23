@@ -97,6 +97,8 @@ pub(super) struct JvmClass {
     pub methods: Vec<JvmMethod>,
     /// The methods declared in source whose parameter or return type did not resolve.
     pub unresolved_methods: usize,
+    /// The supertypes written in source that did not resolve, and so are not in the lists above.
+    pub unresolved_supertypes: usize,
     pub annotations: Vec<String>,
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
