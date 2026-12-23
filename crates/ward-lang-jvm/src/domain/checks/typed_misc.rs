@@ -400,7 +400,11 @@ fn varargs_array_creator<'a>(
     if arguments.len() != target.parameters.len() {
         return None;
     }
-    let expected = target.parameters.last()?;
+    let (expected, before) = target.parameters.split_last()?;
+    // `<T> f(T[] first, T... rest)`: the type of the array takes part in the choice of `T`.
+    if !target.type_parameters.is_empty() && before.contains(expected) {
+        return None;
+    }
     let last = arguments.last()?;
     let found = array.captures(&text(last))?;
     same_array(found.text(1), found.text(2).len() / 2, expected)
@@ -408,8 +412,8 @@ fn varargs_array_creator<'a>(
 }
 
 /// Reports an array with an initializer passed as the variadic argument, unless the call needs it:
-/// without the array it would be ambiguous or reach another method, or a lone `null` or array
-/// element would be the whole array.
+/// without the array it would be ambiguous or reach another method, a lone `null` or array
+/// element would be the whole array, or a type parameter could get another type.
 pub fn unnecessary_varargs_array() -> TypedFind {
     let array = pattern("^new([^\\[(]+)((?:\\[\\])+)\\{");
     Box::new(move |root, types| {

@@ -585,7 +585,7 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "complexity"
-presets = ["standard", "strict"]
+presets = []
 options.trusted-types = { type = "string-list" }
 body = '''
 check = "law-of-demeter"

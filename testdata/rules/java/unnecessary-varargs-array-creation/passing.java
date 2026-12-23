@@ -33,3 +33,13 @@ final class Chosen {
     some(new Object[] {null});
   }
 }
+
+final class Joined {
+  static <T> T[] join(T[] first, T... rest) {
+    return first;
+  }
+
+  Number[] run() {
+    return join(new Number[] {1}, new Long[] {2L});
+  }
+}

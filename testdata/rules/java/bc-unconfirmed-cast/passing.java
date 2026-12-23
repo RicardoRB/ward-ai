@@ -249,3 +249,44 @@ final class Assigned {
     return sum;
   }
 }
+
+class Query {
+  protected abstract static class Conditions<T> {
+    Clause isNull() {
+      return (Clause) this;
+    }
+  }
+
+  public static class Clause extends Conditions<String> {}
+}
+
+class Mark {
+  enum Kind { START_MARK, OTHER }
+
+  Kind kind;
+
+  Kind kind() { return kind; }
+}
+
+class StartMark extends Mark {}
+
+final class Checked {
+  StartMark byField(Mark mark) {
+    if (mark.kind == Mark.Kind.START_MARK) {
+      return (StartMark) mark;
+    }
+    return null;
+  }
+
+  StartMark byMethod(Mark mark) {
+    return mark.kind() != Mark.Kind.START_MARK ? null : (StartMark) mark;
+  }
+
+  int caught(Object value) {
+    try {
+      return ((String) value).length();
+    } catch (final IllegalStateException | ClassCastException notText) {
+      return 0;
+    }
+  }
+}

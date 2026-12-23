@@ -9,7 +9,7 @@ use super::support::all_descendants;
 use super::type_compat::{EXPRESSION, invoked_name, only_argument, only_component, receiver_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{TypeKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;
 
 const CLASS: &str = "java.lang.Class";
@@ -39,6 +39,7 @@ pub(super) fn proven(cast: &SyntaxNode, ancestors: &[&SyntaxNode], types: &UnitT
     let evidence = Evidence::new(cast, path, to, types);
     evidence.tested(&evidence.names)
         || evidence.known()
+        || evidence.failure_caught()
         || last_written(&evidence.path, &evidence.names[0], to, types)
 }
 
@@ -114,12 +115,33 @@ impl<'a> Evidence<'a> {
 
     fn proves(&self, condition: &SyntaxNode, truth: bool) -> bool {
         if let Some((left, right, true)) = equality(condition, truth) {
-            return self.is_class(left, right)
+            return self.is_tag(left, right)
+                || self.is_tag(right, left)
+                || self.is_class(left, right)
                 || self.is_class(right, left)
                 || self.shares_class(left, right)
                 || self.shares_class(right, left);
         }
         truth && (self.is_element(condition) || self.is_instance(condition) || self.is_asserted(condition))
+    }
+
+    /// `operand.kind == Kind.SUB` or `operand.kind() == Kind.SUB`, an enum constant with the name of the cast type.
+    fn is_tag(&self, tag: &SyntaxNode, constant: &SyntaxNode) -> bool {
+        let plain = |written: &str| written.rsplit('.').next().unwrap_or_default().replace('_', "").to_lowercase();
+        matches!(parts(bare(tag)).as_slice(), [holder, dot, _] if dot.kind == "'.'" && self.is_operand(holder))
+            && self.types.shape_of(&constant.span).is_some_and(|shape| shape.kind == TypeKind::Enum)
+            && plain(&text(constant)) == plain(&self.to.name)
+    }
+
+    /// Whether the cast stands in a `try` block that catches `ClassCastException`.
+    fn failure_caught(&self) -> bool {
+        self.path.windows(2).any(|pair| {
+            pair[1].kind == "block"
+                && kids(pair[0], "catchClause")
+                    .into_iter()
+                    .filter_map(|clause| kid(clause, "catchType"))
+                    .any(|caught| text(caught).split('|').any(|ty| ty.rsplit('.').next() == Some("ClassCastException")))
+        })
     }
 
     /// `kind == Sub.class`.

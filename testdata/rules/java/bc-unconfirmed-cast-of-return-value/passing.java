@@ -86,4 +86,12 @@ final class Returned {
   Class<?> raw(java.lang.reflect.ParameterizedType type) {
     return (Class<?>) type.getRawType();
   }
+
+  String called(java.lang.reflect.Method method, Object target) throws Exception {
+    return (String) method.invoke(target);
+  }
+
+  String stored(java.lang.reflect.Field field, Object target) throws Exception {
+    return (String) field.get(target);
+  }
 }

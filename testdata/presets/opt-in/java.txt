@@ -63,3 +63,5 @@ ward:java/statement-switch-to-expression-switch
 ward:java/traditional-javadoc-to-markdown
 ward:java/unnamed-variable
 ward:java/unnecessary-default-in-enum-switch
+# law-of-demeter also reports the tree and document lookups a library is made for, so its precision is below the minimum of a preset
+ward:java/law-of-demeter

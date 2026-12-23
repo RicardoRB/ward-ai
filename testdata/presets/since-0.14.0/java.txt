@@ -711,7 +711,6 @@ ward:java/lambda-body-length
 ward:java/lambda-can-be-method-reference
 ward:java/lambda-functional-interface
 ward:java/lambda-parameter-name
-ward:java/law-of-demeter
 ward:java/ldap-injection
 ward:java/left-curly
 ward:java/lenient-format-string-validation

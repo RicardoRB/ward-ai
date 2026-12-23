@@ -24,12 +24,14 @@ pub(super) fn proven_result(operand: &SyntaxNode, ancestors: &[&SyntaxNode], to:
     })
 }
 
-/// `ObjectInputStream.readObject()`, whose class only the cast can check, and
+/// `ObjectInputStream.readObject()`, `Method.invoke()` and `Field.get()`, whose class only the cast can check, and
 /// `ParameterizedType.getRawType()`, which is always a class.
 fn reads_checked(target: &CallTarget, to: &TypeRef) -> bool {
     let declared = target.declaring_type.as_ref().map(|ty| ty.name.as_str());
     match (declared, target.name.as_str()) {
-        (Some("java.io.ObjectInputStream"), "readObject") => true,
+        (Some("java.io.ObjectInputStream"), "readObject")
+        | (Some("java.lang.reflect.Method"), "invoke")
+        | (Some("java.lang.reflect.Field"), "get") => true,
         (Some("java.lang.reflect.ParameterizedType"), "getRawType") => to.name == CLASS && to.array_depth == 0,
         _ => false,
     }

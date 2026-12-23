@@ -156,3 +156,65 @@ class Fluent {
 }
 
 class End extends Fluent {}
+
+abstract class Shape {
+  Circle asCircle() {
+    return (Circle) this;
+  }
+}
+
+class Circle extends Shape {}
+
+class Square extends Shape {}
+
+abstract class Step {
+  Last asLast() {
+    return (Last) this;
+  }
+
+  static Step other() {
+    return new Step() {};
+  }
+}
+
+class Last extends Step {}
+
+class Mark {
+  enum Kind { START_MARK, OTHER }
+
+  Kind kind;
+}
+
+class StartMark extends Mark {}
+
+final class CheckedOther {
+  StartMark anotherKind(Mark mark) {
+    if (mark.kind == Mark.Kind.OTHER) {
+      return (StartMark) mark; // wrong
+    }
+    return null;
+  }
+
+  StartMark anotherMark(Mark mark, Mark other) {
+    if (other.kind == Mark.Kind.START_MARK) {
+      return (StartMark) mark; // wrong
+    }
+    return null;
+  }
+
+  int anotherFailure(Object value) {
+    try {
+      return ((String) value).length(); // wrong
+    } catch (final IllegalStateException other) {
+      return ((String) value).length(); // wrong
+    }
+  }
+
+  int castInTheHandler(Object value) {
+    try {
+      return value.hashCode();
+    } catch (final ClassCastException other) {
+      return ((String) value).length(); // wrong
+    }
+  }
+}

@@ -20,6 +20,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   through is no test (#1341).
 - `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
   an error joined with other members (#1341).
+- `ward:java/law-of-demeter` is opt-in: with project types it also reports ordinary lookups in a tree or
+  document (#1373). `ward:java/bc-unconfirmed-cast` leaves `(Sub) this` alone in an abstract class that only
+  `Sub` extends (#1373).
 - `ward format` writes `}?` after a Rust block without a space, as rustfmt does.
 - C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
   member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the

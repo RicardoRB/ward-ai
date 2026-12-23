@@ -3,7 +3,7 @@
 //! with a type that cannot match, and sorted collections of types that are not comparable.
 use super::call_match::call_arguments;
 use super::cast_proofs::proven;
-use super::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types};
+use super::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types, simple_name};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use super::type_compat::{
     EXPRESSION, castable, expressions, invoked_name, only_argument, only_component, receiver_of,
@@ -20,6 +20,8 @@ const CLASS: &str = "java.lang.Class";
 const COLLECTION: &str = "java.util.Collection";
 const OBJECT: &str = "java.lang.Object";
 const CAST_PARTS: usize = 4;
+const CLASS_NODE: &str = "classDeclaration";
+const CREATOR: &str = "creator";
 
 /// What `array-argument-cast` reads.
 #[must_use]
@@ -160,11 +162,42 @@ pub fn unconfirmed_cast(call_result: bool) -> TypedFind {
                     && node.children[1].kind == "typeType"
                     && operand_fits(&text(&node.children[3]), call_result)
                     && downcast(node, types)
+                    && !is_only_subclass(node, &visit.ancestors, root)
                     && !proven(node, &visit.ancestors, types)
             })
             .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// `(Sub) this` in an abstract class that `Sub` alone extends: every object of the class is a `Sub`.
+/// shortcut: reads the subclasses of this file only, use project facts once they list subclasses.
+fn is_only_subclass(cast: &SyntaxNode, ancestors: &[&SyntaxNode], root: &SyntaxNode) -> bool {
+    let Some(at) = ancestors.iter().rposition(|a| matches!(a.kind.as_str(), CLASS_NODE | CREATOR | "enumDeclaration")) else {
+        return false;
+    };
+    let class = ancestors[at];
+    // The modifiers of a nested class stand one level further out than those of a top-level one.
+    let is_abstract = ancestors[at.saturating_sub(2)..at].iter().any(|holder| holder_modifiers(holder).iter().any(|m| m == "abstract"));
+    if text(&cast.children[3]) != "this" || class.kind != CLASS_NODE || !is_abstract {
+        return false;
+    }
+    let own = name(class);
+    let mut below = all_descendants(root).into_iter().filter(|node| subclass_of(node, &own));
+    below.next().is_some_and(|only| only.kind == CLASS_NODE && name(only) == text(&cast.children[1]))
+        && below.next().is_none()
+}
+
+/// A class that extends `own`, or `new own() { .. }`.
+fn subclass_of(node: &SyntaxNode, own: &str) -> bool {
+    match node.kind.as_str() {
+        CLASS_NODE => node
+            .children
+            .windows(2)
+            .any(|pair| pair[0].kind == "'extends'" && simple_name(text(&pair[1]).split('<').next().unwrap_or_default()) == own),
+        CREATOR => kid(node, "createdName").is_some_and(|created| simple_name(text(created).split('<').next().unwrap_or_default()) == own),
+        _ => false,
+    }
 }
 
 fn operand_fits(operand: &str, call_result: bool) -> bool {

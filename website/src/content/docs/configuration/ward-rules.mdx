@@ -226,7 +226,7 @@ a parameter, a local variable, an import or a `declare` of the same name, a prop
 forbid different globals in different folders; the rule-level `exclude-paths` leaves a folder out for
 every global.
 
-`law-of-demeter` also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
+`law-of-demeter` is in no preset; name it in `ward-rules.toml` to turn it on. It also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
 
 ## Duplicate code
 
