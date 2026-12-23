@@ -1,6 +1,6 @@
 //! Which methods of a source class only hand out what is theirs to give: every value they return
-//! is a field of the class or an object they made, directly, through a local or through another
-//! method of the class that does the same. A caller of such a method reaches no stranger.
+//! is the object itself, a field of the class or an object they made, directly, through a local or
+//! through another method of the class that does the same. A caller of such a method reaches no stranger.
 use super::model::JvmClass;
 use super::syntax::{child, name_of, text};
 use std::collections::HashSet;
@@ -71,7 +71,7 @@ fn collect<'a>(node: &'a SyntaxNode, returned: &mut Vec<&'a SyntaxNode>, locals:
 }
 
 fn is_own(value: &SyntaxNode, fields: &HashSet<&str>, methods: &HashSet<(String, usize)>, own: &HashSet<String>, locals: &HashSet<String>) -> bool {
-    if child(value, "creator").is_some() {
+    if child(value, "creator").is_some() || is_this(value) {
         return true;
     }
     let parts = &value.children;
@@ -89,6 +89,12 @@ fn is_own(value: &SyntaxNode, fields: &HashSet<&str>, methods: &HashSet<(String,
     } else {
         own.contains(&written)
     }
+}
+
+/// `this`, also behind a cast.
+fn is_this(value: &SyntaxNode) -> bool {
+    let cast = value.children.len() == 4 && text(&value.children[0]) == "(";
+    text(value) == "this" || (cast && text(&value.children[3]) == "this")
 }
 
 /// The two results of `condition ? a : b`.
