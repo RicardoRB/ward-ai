@@ -38,6 +38,7 @@ fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
     match body.string_or("exempt", "")?.as_str() {
         "" => Ok(Exempt::Nothing),
         "accounted-array" => Ok(Exempt::AccountedArray),
+        "conditional-trace" => Ok(Exempt::ConditionalTrace),
         other => Err(BodyError::Invalid(format!("exempt: unknown shape '{other}'"))),
     }
 }

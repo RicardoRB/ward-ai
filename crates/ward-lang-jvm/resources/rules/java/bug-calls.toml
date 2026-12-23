@@ -220,5 +220,6 @@ declaring-types = ["java.lang.Throwable"]
 names = ["printStackTrace"]
 text = "printStackTrace\\(\\)$"
 inside = ["catchClause"]
+exempt = "conditional-trace"
 message = "printStackTrace in a catch block writes to the standard error and handles nothing; log the exception or rethrow it"
 '''
