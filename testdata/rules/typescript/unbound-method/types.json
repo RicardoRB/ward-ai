@@ -1941,6 +1941,66 @@
       "primitive": false
     }
   },
+  "81:1-81:3": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
+  "82:1-82:3": {
+    "members": {
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Api"
+          },
+          "name": "connect",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ connect(): void; name: string; }",
+      "primitive": false
+    }
+  },
   "9:11-9:13": {
     "members": {
       "fields": [

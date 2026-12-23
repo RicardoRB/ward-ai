@@ -100,7 +100,7 @@ fn typeof_narrows_unknown_to_a_primitive_and_drops_the_other_kinds() {
     ]);
     check("", "string | undefined", &[
         ("switch (typeof v) { case 'string': send(v); }", "string"),
-        ("if (!v === false) { send(v); }", "-"),
+        ("if (!v === false) { send(v); }", "string"),
     ]);
 }
 
@@ -224,12 +224,50 @@ fn any_keeps_what_a_test_says_nothing_of_and_takes_the_type_a_test_names() {
         ("if (v) { send(v); }", "any"),
         ("if (!v) { send(v); }", "any"),
         ("if (v === 1) { send(v); }", "any"),
+        ("if (v === w) { send(v); }", "any"),
+        ("if (v === w) { return 1; } send(v);", "any"),
+        ("if (v.name === w) { return 1; } send(v);", "any"),
+        ("if (typeof v.name !== 'string') { return 1; } send(v);", "any"),
+        ("if (+v === +w) { return 1; } send(v);", "any"),
+        ("if (!('id' in v) || v.size < 1) { return 1; } send(v);", "any"),
+        ("if (v.name instanceof Cat || v.name.first || v['name']) { send(v); }", "any"),
+        ("if (unread(v.name)) { send(v); }", "any"),
+        ("if (unread(v)) { send(v); }", "-"),
+        ("if (isCat(v) === true) { send(v); }", "Cat"),
+        ("if (isCat(v) === false) { return 1; } send(v);", "Cat"),
+        ("if (isCat(v) !== true) { send(v); }", "any"),
+        ("if (v.constructor === Cat) { send(v); }", "-"),
         ("if (v.name) { send(v); }", "any"),
         ("if (v.name === 'a') { send(v); }", "any"),
         ("if (isCat(v)) { send(v); }", "Cat"),
         ("if (isCat(v) && isCat(v.name)) { send(v); }", "Cat"),
-        ("if (check(v)) { send(v); }", "-"),
+        ("if (check(v)) { send(v); }", "any"),
+        ("const items = v.items ?? []; send(v);", "any"),
+        ("if (v.accepts(v)) { send(v); }", "any"),
+        ("const text = v.accepts(v) ?? w; send(v);", "any"),
+        ("gone(v === w || v.name ? 1 : 2); send(v);", "any"),
+        ("const text = check(v) && v.name; send(v);", "any"),
+        ("v = v.next; while (v.next) { v = v.next; } send(v);", "any"),
+        ("const cat = isCat(v) && v.name; send(v);", "-"),
+        ("if (typeof v === 'function') { v = {}; } send(v);", "any"),
+        ("if (typeof v === 'string') { v = {}; } send(v);", "-"),
+        ("const kind = typeof v; switch (kind) { case 'string': send(v); }", "-"),
+        ("const cat = v instanceof Cat; if (cat) { send(v); }", "-"),
+        ("const cat = v.constructor === Cat; if (cat) { send(v); }", "-"),
+        ("const cat = unread((v)); if (cat) { send(v); }", "any"),
+        ("const cat = unread((v)) || w; if (cat) { send(v); }", "-"),
     ]);
+}
+
+#[test]
+fn what_a_loop_goes_through_is_not_tested_and_its_condition_is() {
+    let declared = "string | undefined";
+    check("", declared, &[
+        ("for (const each of v) { gone(each); } send(v);", declared),
+        ("for (const each in v) { gone(each); } send(v);", declared),
+        ("while (v) { gone(v); } send(v);", "-"),
+    ]);
+    check("", "any", &[("for (const each of v.items) { gone(each); } send(v);", "any")]);
 }
 
 #[test]

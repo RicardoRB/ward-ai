@@ -2,12 +2,15 @@
 //! is then unknown: a test is never guessed at.
 
 use super::Typer;
-use super::compare::Comparison;
+use super::compare::{Comparison, only_any};
 use crate::domain::types::exprs::member_name;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{parts, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::Binding;
+
+/// The operators whose outcome says nothing of a name of type `any`.
+const ANY_KEEPERS: [&str; 9] = ["in", "instanceof", "<", ">", "<=", ">=", "??", ".", "?."];
 
 /// What a test reads: the name itself, or one of its properties.
 pub(super) enum Subject {
@@ -31,6 +34,8 @@ impl<'t> Typer<'t> {
             [not, operand] if text(not) == "!" => self.keep(members, operand, !outcome, binding),
             [_, arguments] if arguments.kind == "arguments" => self.predicate(members, (test, arguments), outcome, binding),
             [left, operator, right] => self.binary(members, (left, &text(operator), right), outcome, binding),
+            // `v[key]`
+            [_, open, ..] if text(open) == "[" && only_any(&members) => Some(members),
             _ => None,
         }
     }
@@ -77,6 +82,7 @@ impl<'t> Typer<'t> {
                 self.compared(members, (read, value), comparison, binding)
             }
             "instanceof" if self.is_name(left, binding) => self.instance(members, right, outcome),
+            _ if ANY_KEEPERS.contains(&operator) && only_any(&members) => Some(members),
             _ => None,
         }
     }

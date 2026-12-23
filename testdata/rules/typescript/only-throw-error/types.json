@@ -664,6 +664,22 @@
       "primitive": true
     }
   },
+  "244:7-244:11": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error | null",
+      "primitive": false
+    }
+  },
+  "245:7-245:11": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Error & { code: string }",
+      "primitive": false
+    }
+  },
   "2:7-2:20": {
     "members": {
       "ancestors": [],

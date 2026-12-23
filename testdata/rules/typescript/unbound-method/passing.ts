@@ -78,3 +78,5 @@ const either = Boolean(api.connect || flag);
 if (api.connect || flag) { log(7); }
 if (!!api.connect) { log(8); }
 const asNullish = (api.connect as unknown) == null;
+api.connect!.call(api);
+api.connect!.bind(api);

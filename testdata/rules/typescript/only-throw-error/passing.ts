@@ -241,3 +241,5 @@ throw ['x'];
 throw (new Error('x'));
 throw cond ? (new Error('x')) : (new TypeError('y'));
 throw new X();
+throw maybe;
+throw coded;

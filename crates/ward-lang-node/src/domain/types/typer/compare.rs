@@ -67,7 +67,17 @@ impl<'t> Typer<'t> {
         if typeof_operand(read).is_some_and(|operand| self.is_name(operand, binding)) {
             return of_type(members, &unquote(&text(value)), comparison.equal);
         }
-        let subject = self.subject(read, binding)?;
+        let subject = self.subject(read, binding);
+        if let (None, held @ ("true" | "false")) = (&subject, text(value).as_str()) {
+            // `isCat(v) === true`
+            return self.keep(members, read, comparison.equal == (held == "true"), binding);
+        }
+        if only_any(&members) {
+            // `any` stays `any` whatever it or a part of it equals, but a constructor names a class
+            let names_class = matches!(&subject, Some(Subject::Property(property)) if property == "constructor");
+            return (!names_class).then_some(members);
+        }
+        let subject = subject?;
         let other = self.type_of(value);
         let Some(other) = literal(&other).or_else(|| self.enum_member(value)) else {
             // equal to a value of a wide type says nothing when it is false
@@ -148,6 +158,21 @@ impl<'t> Typer<'t> {
         member.print() == name || (depth < MAX_DEPTH && self.bases_of(member).iter().any(|base| self.is_a(base, name, depth + 1)))
     }
 
+    /// Whether `call` may return a type predicate: not when it declares another type, nor when what
+    /// it calls is `any`.
+    pub(super) fn may_be_predicate(&self, call: &'t SyntaxNode) -> bool {
+        match self.call(call) {
+            Some(known) => known.sig.guard.is_some() || !known.sig.returns.is_known(),
+            None => parts(call).first().is_none_or(|callee| !self.is_any(callee)),
+        }
+    }
+
+    /// Whether `expression` is `any`, as each member of an `any` is.
+    fn is_any(&self, expression: &'t SyntaxNode) -> bool {
+        let found = parts(expression);
+        self.type_of(expression).name() == Some("any") || (exprs::member_name(&found).is_some() && self.is_any(found[0]))
+    }
+
     /// What `test(name)` keeps, when the signature it calls is a type predicate.
     pub(super) fn predicate(
         &self,
@@ -156,9 +181,12 @@ impl<'t> Typer<'t> {
         outcome: bool,
         binding: &Binding,
     ) -> Option<Vec<TsType>> {
-        let sig = self.call(call)?.sig;
-        let guard = sig.guard?;
-        let at = sig.params.iter().position(|param| param.name == guard.param)?;
+        let passed = |argument: &&'t SyntaxNode| self.is_name(exprs::argument_value(argument), binding);
+        if only_any(&members) && (!exprs::arguments(arguments).iter().any(passed) || !self.may_be_predicate(call)) {
+            return Some(members);
+        }
+        let guard = self.call(call)?.sig.guard?;
+        let at = self.call(call)?.sig.params.iter().position(|param| param.name == guard.param)?;
         let argument = *exprs::arguments(arguments).get(at)?;
         let argument = exprs::argument_value(argument);
         if members.len() == 1 && matches!(self.subject(argument, binding), Some(Subject::Property(_))) {
@@ -173,6 +201,11 @@ impl<'t> Typer<'t> {
 }
 
 const MAX_DEPTH: usize = 8;
+
+/// Whether the name is still `any`, which only a test of the name itself narrows.
+pub(super) fn only_any(members: &[TsType]) -> bool {
+    members.iter().all(|member| member.name() == Some("any"))
+}
 
 /// The operand of `typeof operand`.
 fn typeof_operand(expression: &SyntaxNode) -> Option<&SyntaxNode> {

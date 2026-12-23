@@ -8,7 +8,7 @@ use super::tests_over::Test;
 use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
-use crate::domain::types::tree::{child, parts, text};
+use crate::domain::types::tree::{child, parts, text, unquote};
 use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
@@ -40,16 +40,48 @@ impl<'t> Typer<'t> {
         if self.expand(&declared, 0).len() < 2 && !matches!(declared.name(), Some("unknown" | "any")) {
             return declared;
         }
-        let tested = self.earlier_tests(node, binding).next().is_some();
+        let tested = self.earlier_tests(node, binding, &declared).next().is_some();
         if tested { TsType::Unknown } else { declared }
     }
 
     /// The references to the name before `node` that test it for what holds there.
-    fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding) -> impl Iterator<Item = &'t SyntaxNode> {
+    fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> impl Iterator<Item = &'t SyntaxNode> {
+        let any = declared.name() == Some("any");
         self.model
             .references_to(binding)
             .filter(|earlier| earlier.span.start_offset() < node.span.start_offset())
             .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
+            .filter(move |found| !any || self.narrows_any(found))
+    }
+
+    /// Whether the test that `name` sits in can narrow `any`: `typeof name`, `name instanceof C`,
+    /// `name.constructor`, and a call that is given the name and may be a type predicate.
+    fn narrows_any(&self, name: &'t SyntaxNode) -> bool {
+        let mut current = name;
+        while let Some(parent) = self.model.parent(current) {
+            if parent.kind == "arguments" {
+                return self.model.parent(parent).is_none_or(|call| self.may_be_predicate(call));
+            }
+            let first = |part: &SyntaxNode| std::ptr::eq(part, current);
+            match parts(parent).as_slice() {
+                [_] => {}
+                [open, _, _] if text(open) == "(" => {}
+                _ if matches!(parent.kind.as_str(), "argument" | "argumentList" | SEQUENCE) => {}
+                [operator, _] => return text(operator) == "typeof" && !self.compares_with_wide_kind(parent),
+                [left, operator, right] if first(left) => {
+                    return text(operator) == "instanceof" || (text(operator).ends_with('.') && text(right) == "constructor");
+                }
+                _ => return false,
+            }
+            current = parent;
+        }
+        false
+    }
+
+    /// Whether `typeof name` is compared with a kind that `any` stays `any` for.
+    fn compares_with_wide_kind(&self, type_of: &SyntaxNode) -> bool {
+        let compared = self.model.parent(type_of).map(parts).unwrap_or_default();
+        compared.len() == 3 && compared.iter().any(|part| matches!(unquote(&text(part)).as_str(), "function" | "object"))
     }
 
     /// The type that the tests over `node` leave, when every test of the name is one of them, each
@@ -76,7 +108,7 @@ impl<'t> Typer<'t> {
                 Test::Cases(subject, ..) => contains(subject, tested),
             })
         };
-        if !self.earlier_tests(node, binding).all(read) {
+        if !self.earlier_tests(node, binding, declared).all(read) {
             return None;
         }
         // the facts have no type for some of the members of an enum
@@ -289,7 +321,9 @@ fn is_ternary_test(parent: &SyntaxNode, condition: &SyntaxNode) -> bool {
 fn tests(parent: &SyntaxNode, child: &SyntaxNode) -> bool {
     let same = |other: &SyntaxNode| std::ptr::eq(other, child);
     match parent.kind.as_str() {
-        IF | "iterationStatement" => child.kind == SEQUENCE,
+        IF => child.kind == SEQUENCE,
+        // what `for (x of v)` and `for (x in v)` go through is no test
+        "iterationStatement" => child.kind == SEQUENCE && !parts(parent).iter().any(|part| matches!(text(part).as_str(), "of" | "in")),
         SINGLE => match parts(parent).as_slice() {
             [left, operator, right] if TESTING_OPERATORS.contains(&text(operator).as_str()) => same(left) || same(right),
             [operator, operand] if matches!(text(operator).as_str(), "!" | "typeof") => same(operand),
