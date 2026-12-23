@@ -3,6 +3,7 @@
 //! `toArray()`, mocks of `@DoNotMock` types, and `==` on a string parameter.
 use ward_analysis_engine::domain::regex::Builtin;
 use super::call_match::call_arguments;
+use super::identity_shortcut::{only_when_null, shortcut_before_content};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
@@ -258,7 +259,7 @@ fn do_not_mock_type(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 /// What `parameter-string-comparison` reads.
 #[must_use]
 pub fn string_comparison_need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members, FactKind::Call, FactKind::Constant])
 }
 
 /// `==` or `!=` between two strings, one of which is a parameter of the enclosing method.
@@ -274,6 +275,8 @@ pub fn parameter_string_comparison() -> TypedFind {
                     && is_string(left, types)
                     && is_string(right, types)
                     && [left, right].iter().any(|side| is_parameter(side, &visit.ancestors))
+                    && !only_when_null(visit)
+                    && !shortcut_before_content(visit, types)
             })
             .map(|visit| visit.node.span)
             .collect()
