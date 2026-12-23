@@ -386,7 +386,7 @@ presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.lang.Thread"]
-names = ["setPriority", "getPriority", "yield"]
+names = ["setPriority", "yield"]
 message = "thread priorities and yield have no portable effect; use the concurrency utilities"
 '''
 
