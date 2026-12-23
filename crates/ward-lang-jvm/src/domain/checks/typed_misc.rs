@@ -395,7 +395,7 @@ fn varargs_array_creator<'a>(
     types: &UnitTypeFacts,
     array: &Builtin,
 ) -> Option<&'a SyntaxNode> {
-    let target = types.call_target(&call.span).filter(|t| t.is_varargs)?;
+    let target = types.call_target(&call.span).filter(|t| t.is_varargs && !types.varargs_array_needed(&call.span))?;
     let arguments = super::call_match::call_arguments(call);
     if arguments.len() != target.parameters.len() {
         return None;
@@ -407,7 +407,9 @@ fn varargs_array_creator<'a>(
         .then(|| last.children.iter().find(|child| child.kind == CREATOR))?
 }
 
-/// Reports an array with an initializer passed as the variadic argument.
+/// Reports an array with an initializer passed as the variadic argument, unless the call needs it:
+/// without the array it would be ambiguous or reach another method, or a lone `null` or array
+/// element would be the whole array.
 pub fn unnecessary_varargs_array() -> TypedFind {
     let array = pattern("^new([^\\[(]+)((?:\\[\\])+)\\{");
     Box::new(move |root, types| {

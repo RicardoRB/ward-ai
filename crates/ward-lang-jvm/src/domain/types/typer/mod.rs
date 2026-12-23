@@ -34,6 +34,8 @@ pub(super) fn key(span: &Span) -> Key {
 pub(super) struct Typed {
     pub ty: Option<JType>,
     pub call: Option<Found<JvmMethod>>,
+    /// Whether the call needs the array passed as its variadic argument.
+    pub varargs_array_needed: bool,
     pub constant: Option<ConstantValue>,
     /// The class the expression names, as the qualifier of a static call does.
     pub named: Option<JType>,

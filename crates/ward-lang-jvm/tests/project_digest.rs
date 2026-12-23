@@ -45,6 +45,7 @@ fn the_java_project_digest_changes_with_a_declaration_and_not_with_a_body() {
     assert_eq!(java_digest("package shop;\nclass Cart {\n  int total() { return 2; }\n}\n"), base, "a body edit");
     assert_ne!(java_digest("package shop;\nclass Cart {\n  long total() { return 1; }\n}\n"), base, "a return type");
     assert_ne!(java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n  int size;\n}\n"), base, "a field");
+    assert_ne!(java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n  int total(int... more) { return 1; }\n}\n"), base, "an overload");
 }
 
 #[test]

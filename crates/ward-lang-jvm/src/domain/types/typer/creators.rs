@@ -27,7 +27,7 @@ impl Typer {
         let constructed = self.resolve(&constructors, &prepared);
         let typed = Typed::of(created);
         match constructed.call {
-            Some(call) => typed.with_call(call),
+            Some(call) => Typed { varargs_array_needed: constructed.varargs_array_needed, ..typed.with_call(call) },
             None => typed,
         }
     }
