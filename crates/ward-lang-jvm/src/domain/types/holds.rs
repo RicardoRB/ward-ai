@@ -53,24 +53,70 @@ pub(super) struct Declared<'a> {
     pub owner: &'a str,
 }
 
+impl Declared<'_> {
+    fn parameter(&self, name: &str) -> Option<usize> {
+        self.params.iter().position(|p| p.name == name)
+    }
+
+    fn class_named(&self, name: &SyntaxNode) -> Option<String> {
+        let segments: Vec<String> = children(name, "identifier").into_iter().map(text).collect();
+        let names: Vec<&str> = segments.iter().map(String::as_str).collect();
+        self.scope.resolve(self.exists, &names)
+    }
+
+    fn type_of(&self, expression: &SyntaxNode) -> Option<JType> {
+        match expression.children.as_slice() {
+            [only] if only.kind == "primary" => self.primary_type(only),
+            [new, creator] if token(new) == "new" && child(creator, "arrayCreatorRest").is_none() => {
+                child(creator, "createdName").and_then(|name| self.class_named(name)).map(|n| JType::class(&n))
+            }
+            [open, ty, .., _] if token(open) == "(" && ty.kind == "typeType" => {
+                Written { scope: self.scope, exists: self.exists }.ty(ty)
+            }
+            _ => None,
+        }
+    }
+
+    fn primary_type(&self, primary: &SyntaxNode) -> Option<JType> {
+        match primary.children.as_slice() {
+            [only] if only.kind == "identifier" => {
+                self.parameter(&text(only)).and_then(|at| self.params[at].ty.clone())
+            }
+            [only] if only.kind == "literal" => literals::of(only)
+                .map(|literal| literal.ty)
+                .filter(|ty| matches!(ty, JType::Primitive(_)) || ty.erased_name() == STRING),
+            _ => None,
+        }
+    }
+}
+
+/// The summary of a method that returns `returns`, or of a constructor when there is none.
+pub(super) fn summary(declared: &Declared<'_>, returns: Option<&JType>) -> Option<Summary> {
+    match returns {
+        None => constructed(declared),
+        Some(JType::Primitive(_)) => None,
+        Some(_) => returned(declared),
+    }
+}
+
 /// The summary of a constructor.
-pub(super) fn constructed(declared: &Declared<'_>) -> Option<Summary> {
+fn constructed(declared: &Declared<'_>) -> Option<Summary> {
     let reader = Reader::new(declared);
     let statements: Vec<&SyntaxNode> = children(declared.body, "blockStatement")
         .into_iter()
         .map(|each| statement_expression(each))
         .collect::<Option<_>>()?;
     if let [only] = statements.as_slice()
-        && let Some(delegated) = reader.delegation(only)
+        && let Some(delegated) = delegation(&reader, only)
     {
         return Some(Summary::Returns(vec![delegated]));
     }
-    let values: Vec<Value> = statements.iter().map(|each| reader.assigned(each)).collect::<Option<_>>()?;
+    let values: Vec<Value> = statements.iter().map(|each| assigned(&reader, each)).collect::<Option<_>>()?;
     (!values.is_empty() && !values.contains(&Value::Unknown)).then_some(Summary::Assigns(values))
 }
 
 /// The summary of a method that returns a value.
-pub(super) fn returned(declared: &Declared<'_>) -> Option<Summary> {
+fn returned(declared: &Declared<'_>) -> Option<Summary> {
     let reader = Reader::new(declared);
     let mut values = Vec::new();
     for expression in returns_of(declared.body) {
@@ -177,13 +223,9 @@ impl<'a, 'd> Reader<'a, 'd> {
         Self { declared, names, depth: std::cell::Cell::new(LOCALS) }
     }
 
-    fn parameter(&self, name: &str) -> Option<usize> {
-        self.declared.params.iter().position(|p| p.name == name)
-    }
-
     /// What a simple name stands for.
     fn name(&self, name: &str) -> Value {
-        match self.parameter(name) {
+        match self.declared.parameter(name) {
             Some(index) if !self.names.assigned.contains(name) => Value::Parameter(index),
             Some(_) => Value::Unknown,
             None if self.names.locals.contains(name) => self.kept(name),
@@ -196,25 +238,9 @@ impl<'a, 'd> Reader<'a, 'd> {
     fn kept(&self, name: &str) -> Value {
         let Some(left) = self.depth.get().checked_sub(1) else { return Value::Unknown };
         self.depth.set(left);
-        let found = self.kept_in(name);
+        let found = kept_in(self, name);
         self.depth.set(left + 1);
         found
-    }
-
-    fn kept_in(&self, name: &str) -> Value {
-        let stored = self.names.stores.get(name).into_iter().flatten().any(|target| self.is_field(target));
-        let mut kept = Value::Unknown;
-        for &given in self.names.values.get(name).into_iter().flatten() {
-            if is_null(given) {
-                continue;
-            }
-            let held = self.is_field(given) || stored && matches!(self.value(given), Value::New { .. });
-            if !held {
-                return Value::Unknown;
-            }
-            kept = Value::Field;
-        }
-        kept
     }
 
     fn is_field(&self, expression: &SyntaxNode) -> bool {
@@ -245,25 +271,13 @@ impl<'a, 'd> Reader<'a, 'd> {
     /// class.
     fn member(&self, target: &SyntaxNode, member: &SyntaxNode) -> Value {
         if member.kind == "methodCall" {
-            return self.qualified_call(target, member);
+            return qualified_call(self, target, member);
         }
         if text(target) == "this" {
             return Value::Field;
         }
         match self.value(target) {
             Value::Field => Value::Field,
-            _ => Value::Unknown,
-        }
-    }
-
-    fn qualified_call(&self, target: &SyntaxNode, call: &SyntaxNode) -> Value {
-        let simple = self.declared.owner.rsplit(['.', '$']).next().unwrap_or_default();
-        let written = text(target);
-        if written == simple || written == "this" {
-            return self.own_call(call);
-        }
-        match self.value(target) {
-            Value::Parameter(_) => Value::Plain,
             _ => Value::Unknown,
         }
     }
@@ -280,65 +294,64 @@ impl<'a, 'd> Reader<'a, 'd> {
             return Value::Plain;
         }
         let rest = child(creator, "classCreatorRest").filter(|rest| child(rest, "classBody").is_none());
-        let class = child(creator, "createdName").and_then(|name| self.class_named(name));
+        let class = child(creator, "createdName").and_then(|name| self.declared.class_named(name));
         match (class, rest) {
             (Some(class), Some(rest)) => Value::New { class, args: self.arguments(rest) },
             _ => Value::Unknown,
         }
     }
 
-    fn class_named(&self, name: &SyntaxNode) -> Option<String> {
-        let segments: Vec<String> = children(name, "identifier").into_iter().map(text).collect();
-        let names: Vec<&str> = segments.iter().map(String::as_str).collect();
-        self.declared.scope.resolve(self.declared.exists, &names)
-    }
-
     fn arguments(&self, holder: &SyntaxNode) -> Vec<Arg> {
         let list = child(holder, "arguments").and_then(|a| child(a, "expressionList"));
         let each = list.map(|found| children(found, "expression")).unwrap_or_default();
-        each.into_iter().map(|e| Arg { value: self.value(e), ty: self.type_of(e) }).collect()
+        each.into_iter().map(|e| Arg { value: self.value(e), ty: self.declared.type_of(e) }).collect()
     }
+}
 
-    fn type_of(&self, expression: &SyntaxNode) -> Option<JType> {
-        match expression.children.as_slice() {
-            [only] if only.kind == "primary" => self.primary_type(only),
-            [new, creator] if token(new) == "new" && child(creator, "arrayCreatorRest").is_none() => {
-                child(creator, "createdName").and_then(|name| self.class_named(name)).map(|n| JType::class(&n))
-            }
-            [open, ty, .., _] if token(open) == "(" && ty.kind == "typeType" => {
-                Written { scope: self.declared.scope, exists: self.declared.exists }.ty(ty)
-            }
-            _ => None,
+/// `target.method()`: a call of this class's own method, or of one of a parameter.
+fn qualified_call(reader: &Reader<'_, '_>, target: &SyntaxNode, call: &SyntaxNode) -> Value {
+    let simple = reader.declared.owner.rsplit(['.', '$']).next().unwrap_or_default();
+    let written = text(target);
+    if written == simple || written == "this" {
+        return reader.own_call(call);
+    }
+    match reader.value(target) {
+        Value::Parameter(_) => Value::Plain,
+        _ => Value::Unknown,
+    }
+}
+
+/// What the local keeps, over every value it is given.
+fn kept_in(reader: &Reader<'_, '_>, name: &str) -> Value {
+    let stored = reader.names.stores.get(name).into_iter().flatten().any(|target| reader.is_field(target));
+    let mut kept = Value::Unknown;
+    for &given in reader.names.values.get(name).into_iter().flatten() {
+        if is_null(given) {
+            continue;
         }
-    }
-
-    fn primary_type(&self, primary: &SyntaxNode) -> Option<JType> {
-        match primary.children.as_slice() {
-            [only] if only.kind == "identifier" => {
-                self.parameter(&text(only)).and_then(|at| self.declared.params[at].ty.clone())
-            }
-            [only] if only.kind == "literal" => literals::of(only)
-                .map(|literal| literal.ty)
-                .filter(|ty| matches!(ty, JType::Primitive(_)) || ty.erased_name() == STRING),
-            _ => None,
+        let held = reader.is_field(given) || stored && matches!(reader.value(given), Value::New { .. });
+        if !held {
+            return Value::Unknown;
         }
+        kept = Value::Field;
     }
+    kept
+}
 
-    /// `this(..)` or `super(..)`.
-    fn delegation(&self, expression: &SyntaxNode) -> Option<Value> {
-        let call = child(expression, "methodCall").filter(|_| expression.children.len() == 1)?;
-        let keyword = call.children.first().map(text)?;
-        let to_super = match keyword.as_str() {
-            "this" => false,
-            "super" => true,
-            _ => return None,
-        };
-        Some(Value::Delegate { to_super, args: self.arguments(call) })
-    }
+/// `this(..)` or `super(..)`.
+fn delegation(reader: &Reader<'_, '_>, expression: &SyntaxNode) -> Option<Value> {
+    let call = child(expression, "methodCall").filter(|_| expression.children.len() == 1)?;
+    let keyword = call.children.first().map(text)?;
+    let to_super = match keyword.as_str() {
+        "this" => false,
+        "super" => true,
+        _ => return None,
+    };
+    Some(Value::Delegate { to_super, args: reader.arguments(call) })
+}
 
-    /// The value of `field = value`, none for any other statement.
-    fn assigned(&self, expression: &SyntaxNode) -> Option<Value> {
-        let [target, operator, value] = expression.children.as_slice() else { return None };
-        (token(operator) == "=" && self.is_field(target)).then(|| self.value(value))
-    }
+/// The value of `field = value`, none for any other statement.
+fn assigned(reader: &Reader<'_, '_>, expression: &SyntaxNode) -> Option<Value> {
+    let [target, operator, value] = expression.children.as_slice() else { return None };
+    (token(operator) == "=" && reader.is_field(target)).then(|| reader.value(value))
 }

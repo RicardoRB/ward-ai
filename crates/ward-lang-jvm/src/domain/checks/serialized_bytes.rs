@@ -11,6 +11,9 @@ use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const BYTE_OUTPUT: &str = "java.io.ByteArrayOutputStream";
 const OBJECT_OUTPUT: &str = "java.io.ObjectOutputStream";
+/// The nodes between an argument of a call and the statement the call is: the expression list, the
+/// arguments, the method call and the expression.
+const CALL_DEPTH: usize = 4;
 /// How many methods of the file the bytes are followed through.
 const DEPTH: usize = 3;
 /// What may be done with the byte stream beside writing objects to it.
@@ -93,7 +96,7 @@ fn only_objects_written(look: Look, scope: &SyntaxNode, written: &str) -> bool {
 
 /// Whether the use is a `Objects.requireNonNull(..)` statement, which leaves the stream alone.
 fn only_null_checked(look: Look, used: &Visit) -> bool {
-    let dropped = used.ancestors.iter().rev().nth(4).is_some_and(|s| s.kind == "statement");
+    let dropped = used.ancestors.iter().rev().nth(CALL_DEPTH).is_some_and(|s| s.kind == "statement");
     dropped
         && call_taking(used)
             .and_then(|call| look.types.call_target(&call.span))

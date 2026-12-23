@@ -1,6 +1,6 @@
 //! Reads the fields and methods a Java type declares, and the members the language adds: the
 //! default constructor, enum constants, `values`, `valueOf` and what a record declares.
-use super::holds::{self, Declared, Summary};
+use super::holds::{self, Declared};
 use super::jtype::{JType, STRING};
 use super::literals;
 use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR};
@@ -203,7 +203,10 @@ impl MemberReader<'_> {
             })
             .collect();
         let name = if constructor { CONSTRUCTOR.to_owned() } else { name_of(core) };
-        let holds = self.holds(core, body, &variables, &inner, returns.as_ref()).map(Arc::new);
+        let holds = body
+            .map(|body| Declared { body, params: &variables, scope: &inner, exists: self.exists, owner: self.owner })
+            .and_then(|declared| holds::summary(&declared, returns.as_ref().filter(|_| !constructor)))
+            .map(Arc::new);
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
             name,
             access: flags,
@@ -219,16 +222,6 @@ impl MemberReader<'_> {
             holds,
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
-    }
-
-    /// The summary of a constructor, or of a method that returns an object.
-    fn holds(&self, core: &SyntaxNode, body: Option<&SyntaxNode>, params: &[Variable], scope: &TypeScope, returns: Option<&JType>) -> Option<Summary> {
-        let declared = Declared { body: body?, params, scope, exists: self.exists, owner: self.owner };
-        if core.kind == "constructorDeclaration" {
-            holds::constructed(&declared)
-        } else {
-            returns.filter(|ty| !matches!(ty, JType::Primitive(_))).and_then(|_| holds::returned(&declared))
-        }
     }
 
     fn enum_constants<'n>(&self, type_node: &'n SyntaxNode) -> Vec<Member<'n>> {

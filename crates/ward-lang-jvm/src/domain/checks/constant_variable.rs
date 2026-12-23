@@ -75,8 +75,10 @@ fn follows(expression: &SyntaxNode, place: Place, types: &UnitTypeFacts, depth: 
             .is_some_and(|(value, at)| follows(value, at, types, depth + 1))
 }
 
-/// What a declaration says about a name: it is a constant variable with this value, or not one.
-type Declared<'a> = Option<Option<&'a SyntaxNode>>;
+/// A declaration of a name, with its value when it is a constant variable.
+struct Declared<'a> {
+    constant: Option<&'a SyntaxNode>,
+}
 
 /// The value of the constant variable `name` stands for at `place`, with the place of the value.
 fn declared_value<'a, 't>(
@@ -90,14 +92,16 @@ fn declared_value<'a, 't>(
                 member_value(name, scope)
             }
             "recordDeclaration" => component(name, scope),
-            _ => declared_by(scope, child, name).map(|at| local_value(scope, &at)),
+            _ => declared_by(scope, child, name).map(|at| Declared {
+                constant: local_value(scope, &at),
+            }),
         };
-        if let Some(value) = found {
+        if let Some(declared) = found {
             let at = Place {
                 ancestors: &place.ancestors[..=index],
                 node: child,
             };
-            return value.map(|value| (value, at));
+            return declared.constant.map(|value| (value, at));
         }
         if may_inherit(scope, &place.ancestors[..index]) {
             return None;
@@ -118,39 +122,43 @@ fn may_inherit(scope: &SyntaxNode, above: &[&SyntaxNode]) -> bool {
         })
 }
 
-fn component<'a>(name: &str, record: &SyntaxNode) -> Declared<'a> {
+fn component<'a>(name: &str, record: &SyntaxNode) -> Option<Declared<'a>> {
     kid(record, "recordHeader")
         .and_then(|header| kid(header, "recordComponentList"))
         .into_iter()
         .flat_map(|list| kids(list, "recordComponent"))
         .any(|part| named(part) == name)
-        .then_some(None)
+        .then_some(Declared { constant: None })
 }
 
 /// The field `name` of a class or interface body, when it declares one.
-fn member_value<'a>(name: &str, body: &'a SyntaxNode) -> Declared<'a> {
+fn member_value<'a>(name: &str, body: &'a SyntaxNode) -> Option<Declared<'a>> {
     body.children.iter().find_map(|member| {
         class_field(name, member).or_else(|| interface_constant(name, member))
     })
 }
 
-fn class_field<'a>(name: &str, member: &'a SyntaxNode) -> Declared<'a> {
+fn class_field<'a>(name: &str, member: &'a SyntaxNode) -> Option<Declared<'a>> {
     let field = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
     let declarator = declarators(field).find(|d| declarator_name(d) == name)?;
     let is_final = kids(member, "modifier")
         .into_iter()
         .filter_map(|modifier| kid(modifier, "classOrInterfaceModifier"))
         .any(|modifier| kid(modifier, "'final'").is_some());
-    Some(initializer(declarator).filter(|_| is_final && is_value_type(field)))
+    Some(Declared {
+        constant: initializer(declarator).filter(|_| is_final && is_value_type(field)),
+    })
 }
 
 /// An interface field is final without saying so.
-fn interface_constant<'a>(name: &str, member: &'a SyntaxNode) -> Declared<'a> {
+fn interface_constant<'a>(name: &str, member: &'a SyntaxNode) -> Option<Declared<'a>> {
     let constant = kid(member, "interfaceMemberDeclaration").and_then(|m| kid(m, "constDeclaration"))?;
     let declarator = kids(constant, "constantDeclarator")
         .into_iter()
         .find(|d| named(d) == name)?;
-    Some(initializer(declarator).filter(|_| is_value_type(constant)))
+    Some(Declared {
+        constant: initializer(declarator).filter(|_| is_value_type(constant)),
+    })
 }
 
 /// The value of the local declared at `at` by a statement of `block`, when it is a constant

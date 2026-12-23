@@ -86,23 +86,29 @@ fn in_block<'a>(block: &'a SyntaxNode, name: &str, at: usize) -> Option<Binding<
         .filter(|statement| statement.span.start_offset() < at)
         .filter_map(|statement| kid(statement, LOCAL))
         .find_map(|local| local_of(local, name))
-        .map(|value| Binding::Local { value, scope: block })
+        .map(|Given { value }| Binding::Local { value, scope: block })
 }
 
-/// The value the declaration gives `name`: none when it does not declare it, `Some(None)` when it
-/// declares it with no value.
-fn local_of<'a>(declaration: &'a SyntaxNode, name: &str) -> Option<Option<&'a SyntaxNode>> {
+/// A declaration of a name with the value it gives, if any.
+struct Given<'a> {
+    value: Option<&'a SyntaxNode>,
+}
+
+/// What the declaration gives `name`, when it declares it.
+fn local_of<'a>(declaration: &'a SyntaxNode, name: &str) -> Option<Given<'a>> {
     if named(declaration, name) {
-        return Some(kid(declaration, EXPRESSION));
+        return Some(Given { value: kid(declaration, EXPRESSION) });
     }
     if let Some(id) = kid(declaration, DECLARATOR_ID) {
-        return named(id, name).then(|| kid(declaration, EXPRESSION));
+        return named(id, name).then(|| Given { value: kid(declaration, EXPRESSION) });
     }
     kid(declaration, "variableDeclarators")
         .into_iter()
         .flat_map(|list| kids(list, "variableDeclarator"))
         .find(|one| kid(one, DECLARATOR_ID).is_some_and(|id| named(id, name)))
-        .map(|one| kid(one, "variableInitializer").and_then(|v| kid(v, EXPRESSION)))
+        .map(|one| Given {
+            value: kid(one, "variableInitializer").and_then(|v| kid(v, EXPRESSION)),
+        })
 }
 
 /// A resource of a `try`, or a variable of a `for`.
@@ -112,7 +118,7 @@ fn in_statement<'a>(statement: &'a SyntaxNode, name: &str) -> Option<Binding<'a>
         .into_iter()
         .flat_map(|list| kids(list, "resource"))
         .find_map(|one| local_of(one, name));
-    if let Some(value) = resource {
+    if let Some(Given { value }) = resource {
         return Some(Binding::Local { value, scope: statement });
     }
     let control = kid(statement, "forControl")?;
@@ -121,7 +127,7 @@ fn in_statement<'a>(statement: &'a SyntaxNode, name: &str) -> Option<Binding<'a>
         return named(id, name).then_some(Binding::Parameter);
     }
     let local = kid(kid(control, "forInit")?, LOCAL)?;
-    local_of(local, name).map(|value| Binding::Local { value, scope: statement })
+    local_of(local, name).map(|Given { value }| Binding::Local { value, scope: statement })
 }
 
 fn lambda_parameter<'a>(lambda: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {

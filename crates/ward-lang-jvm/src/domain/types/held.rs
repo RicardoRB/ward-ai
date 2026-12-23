@@ -62,6 +62,14 @@ fn agreed(mut values: impl Iterator<Item = Option<ResultHolds>>) -> Option<Resul
     values.all(|each| each == Some(first)).then_some(first)
 }
 
+/// What is known about a called method.
+enum Called {
+    /// No such method has a summary.
+    Unread,
+    /// Its summary, and what that says the result holds.
+    Holds(Option<ResultHolds>),
+}
+
 /// Follows the values of one method of `owner`.
 struct Follow<'a> {
     classes: &'a Classes,
@@ -80,7 +88,10 @@ impl Follow<'_> {
                 let class = if *to_super { self.superclass()? } else { self.owner.to_owned() };
                 self.built(&class, args)
             }
-            Value::Call { name, args } => self.call(self.owner, name, args).flatten(),
+            Value::Call { name, args } => match self.call(self.owner, name, args) {
+                Called::Holds(held) => held,
+                Called::Unread => None,
+            },
             Value::Plain | Value::Unknown => None,
         }
     }
@@ -100,20 +111,20 @@ impl Follow<'_> {
             return Some(ResultHolds::Memory);
         }
         match self.call(class, CONSTRUCTOR, args) {
-            Some(found) => found,
-            None => self.value(&args.first()?.value).filter(|held| *held != ResultHolds::Owner),
+            Called::Holds(held) => held,
+            Called::Unread => self.value(&args.first()?.value).filter(|held| *held != ResultHolds::Owner),
         }
     }
 
-    /// What the method `name` of `class` that takes `args` holds in terms of this body; the outer
-    /// none when no such method has a summary.
-    fn call(&self, class: &str, name: &str, args: &[Arg]) -> Option<Option<ResultHolds>> {
+    /// What the method `name` of `class` that takes `args` holds in terms of this body.
+    fn call(&self, class: &str, name: &str, args: &[Arg]) -> Called {
         let site = self.classes.self_type(class);
         let arguments: Vec<Argument> = args.iter().map(|a| Argument::of(a.ty.clone())).collect();
-        let chosen = self.classes.select(&self.classes.methods(&site, name), &arguments)?;
-        chosen.member.holds.as_ref()?;
+        let methods = self.classes.methods(&site, name);
+        let read = self.classes.select(&methods, &arguments).filter(|chosen| chosen.member.holds.is_some());
+        let Some(chosen) = read else { return Called::Unread };
         let held = self.classes.holds_of(&chosen.owner.name, &chosen.member, self.depth);
-        Some(match held {
+        Called::Holds(match held {
             Some(ResultHolds::Parameter(index)) if !chosen.member.is_varargs() => {
                 args.get(index).and_then(|a| self.value(&a.value))
             }
