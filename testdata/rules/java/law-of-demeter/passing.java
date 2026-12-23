@@ -75,3 +75,28 @@ class Item {
   Result part() { return next.part(); }
   void use() {}
 }
+class Page {
+  private Page next;
+  Result part() { return next.part(); }
+  Tag tag() { return Tag.of(this); }
+  static Page parse(String text) { return new Page(); }
+}
+class Tag {
+  static Tag of(Page page) { return new Tag(); }
+  void use() {}
+}
+class PageBuilder {
+  Page build() { return null; }
+}
+class Reading {
+  void made(PageBuilder builder, Page given) {
+    Page created = new Page();
+    created.part().use();
+    Page parsed = Page.parse("a");
+    parsed.part().use();
+    parsed = new Page();
+    Page built = builder.build();
+    built.part().use();
+    given.tag().use();
+  }
+}

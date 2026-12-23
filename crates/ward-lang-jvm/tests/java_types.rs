@@ -869,3 +869,33 @@ fn a_cast_field_and_a_constant_of_the_class_are_own_data_and_a_cast_stranger_is_
     assert_eq!(reported(owner, &caller("owner.foreign().use()")), 1);
     assert_eq!(reported(owner, &caller("owner.looked(null).use()")), 1);
 }
+
+#[test]
+fn an_accessor_of_a_generic_base_class_is_no_reach() {
+    let plain = "package shop;\npublic class Owner extends Base<Owner> {}\nabstract class Base<T extends Base<T>> {\n  Part part = new Part();\n  public Part part() { return part; }\n}\n";
+    let both = "package shop;\npublic class Owner extends Base<Owner> implements Whole {}\ninterface Whole extends Common<Whole> {}\ninterface Common<T extends Common<T>> { Part part(); T part(Part part); }\nabstract class Base<T extends Common<T>> implements Common<T> {\n  Part part = new Part();\n  public Part part() { return part; }\n  public T part(Part part) { return null; }\n}\n";
+    let nested = "package shop;\npublic class Owner extends Outer.Base<Owner> {}\nclass Outer {\n  abstract static class Base<T extends Base<T>> {\n    Part part = new Part();\n    public Part part() { return part; }\n  }\n}\n";
+    let twin = "package shop;\npublic interface Owner extends Common<Owner> {}\ninterface Common<T extends Common<T>> { Part part(); T part(Part part); }\n";
+
+    let counts: Vec<usize> = [plain, both, nested, twin].iter().map(|owner| reported(owner, &caller("owner.part().use()"))).collect();
+    assert_eq!(counts, [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_result_of_a_class_that_was_not_read_is_no_reach() {
+    let unread = "package shop;\npublic class Owner {\n  Owner next;\n  public gone.Part part() { return next.part(); }\n}\n";
+    let read = "package shop;\npublic class Owner {\n  Owner next;\n  public Part part() { return next.part(); }\n}\n";
+
+    assert_eq!(reported(unread, &caller("owner.part().use()")), 0);
+    assert_eq!(reported(read, &caller("owner.part().use()")), 1);
+}
+
+#[test]
+fn a_local_the_method_made_is_a_friend_and_one_it_was_given_is_not() {
+    let owner = "package shop;\npublic class Owner {\n  Owner next;\n  public Owner clone() { return new Owner(); }\n  public Part part() { return next.part(); }\n}\n";
+
+    assert_eq!(reported(owner, &caller("Owner made = new Owner(); made.part().use()")), 0);
+    assert_eq!(reported(owner, &caller("Owner copy = owner.clone(); copy.part().use()")), 0);
+    assert_eq!(reported(owner, &caller("Owner given = owner; given.part().use()")), 1);
+    assert_eq!(reported(owner, &caller("Owner made = new Owner(); made = owner; made.part().use()")), 1);
+}

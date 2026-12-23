@@ -1,9 +1,11 @@
-//! The elements of the collections a class holds, which a method of the class may talk to: the
-//! variable of a loop over a field, a parameter of a lambda over a field, and a local read from a
-//! field with `get`.
+//! What a method may talk to besides its class and parameters. The elements of the collections the
+//! class holds: the variable of a loop over a field, a parameter of a lambda over a field, and a
+//! local read from a field with `get`. And the objects the method made: a local that is only given
+//! results of `new`, of a static factory, of `build()` or of `clone()`.
 use super::jnodes::{field_names, kid, members_of, name};
 use super::support::{all_descendants, descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{Visit, text};
 
 const EXPRESSION: &str = "expression";
@@ -17,6 +19,64 @@ pub(super) fn is_own_element(visit: &Visit<'_>, value: &SyntaxNode) -> bool {
     let written = text(value);
     let fields: Vec<String> = own_fields(visit);
     !fields.is_empty() && visit.ancestors.iter().rev().any(|ancestor| binds(ancestor, &written, &fields))
+}
+
+/// Whether `value`, used at `visit`, is a local whose every value the method made itself.
+pub(super) fn is_made_here(visit: &Visit<'_>, value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let written = text(value);
+    visit
+        .ancestors
+        .iter()
+        .rev()
+        .take_while(|ancestor| ancestor.kind != "classBody")
+        .find_map(|ancestor| made_in(ancestor, &written, visit.node, types))
+        .unwrap_or(false)
+}
+
+/// Whether the variable that `scope` itself declares before `used` only holds objects made here,
+/// none when `scope` declares no such variable.
+fn made_in(scope: &SyntaxNode, variable: &str, used: &SyntaxNode, types: &UnitTypeFacts) -> Option<bool> {
+    let declared = scope
+        .children
+        .iter()
+        .filter(|part| matches!(part.kind.as_str(), "blockStatement" | "resourceSpecification" | "formalParameters" | "lambdaParameters" | "forControl"))
+        .filter(|part| part.span.start_offset() < used.span.start_offset())
+        .flat_map(|part| declarations(part))
+        .find(|(name, _)| name == variable)?;
+    let assigned = all_descendants(scope).into_iter().filter_map(|node| match node.children.as_slice() {
+        [target, operator, value] if operator.kind == "'='" && target.kind == EXPRESSION && text(target) == variable => Some(value),
+        _ => None,
+    });
+    let mut values = declared.1.into_iter().chain(assigned).peekable();
+    Some(values.peek().is_some() && values.all(|value| is_made(value, types)))
+}
+
+/// The variables that a statement, a parameter list or a loop header declares, with their first
+/// value. A parameter and a loop variable have none.
+fn declarations(part: &SyntaxNode) -> Vec<(String, Option<&SyntaxNode>)> {
+    let holder = if part.kind == "blockStatement" { kid(part, "localVariableDeclaration") } else { Some(part) };
+    holder
+        .map(all_descendants)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|node| match node.kind.as_str() {
+            "variableDeclarator" => {
+                let value = kid(node, "variableInitializer").and_then(|initial| kid(initial, EXPRESSION));
+                Some((kid(node, "variableDeclaratorId").map(name)?, value))
+            }
+            "resource" => Some((name(kid(node, "variableDeclaratorId").unwrap_or(node)), kid(node, EXPRESSION))),
+            "formalParameter" | "enhancedForControl" => Some((kid(node, "variableDeclaratorId").map(name)?, None)),
+            "lambdaParameters" => None,
+            "identifier" if part.kind == "lambdaParameters" => Some((text(node), None)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether the expression makes the object it gives: `new`, a static factory, `build()` or `clone()`.
+fn is_made(value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    kid(value, "creator").is_some()
+        || types.call_target(&value.span).is_some_and(|target| target.is_static || (matches!(target.name.as_str(), "build" | "clone") && target.parameters.is_empty()))
 }
 
 fn own_fields(visit: &Visit<'_>) -> Vec<String> {

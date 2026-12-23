@@ -1,6 +1,6 @@
 //! Which methods of a source class only hand out what is theirs to give: every value they return
-//! is the object itself, a field of the class or an object they made, directly, through a local or
-//! through another method of the class that does the same. A caller of such a method reaches no stranger.
+//! is the object itself, a field of the class or an object they made, with `new` or a static factory,
+//! directly, through a local or through another method of the class that does the same. A caller of such a method reaches no stranger.
 use super::model::JvmClass;
 use super::syntax::{child, name_of, text};
 use std::collections::HashSet;
@@ -16,25 +16,36 @@ pub(super) struct Body<'a> {
     pub block: &'a SyntaxNode,
 }
 
+/// What the names in a class can stand for.
+struct Names<'a> {
+    fields: HashSet<&'a str>,
+    /// The class and the classes around it, by simple name.
+    around: HashSet<&'a str>,
+    /// Whether the dotted name is a type.
+    is_type: &'a dyn Fn(&str) -> bool,
+}
+
 /// What the names in one body can stand for.
 struct Scope<'a> {
-    fields: &'a HashSet<&'a str>,
-    /// The class and the classes around it, by simple name.
-    around: &'a HashSet<&'a str>,
+    names: &'a Names<'a>,
     /// The methods of the class known to hand out own data, by name and parameter count.
     methods: &'a HashSet<(String, usize)>,
     locals: HashSet<String>,
 }
 
-/// Marks the methods of `class` whose bodies hand out only own data.
-pub(super) fn mark(class: &mut JvmClass, bodies: &[Body<'_>]) {
-    let fields: HashSet<&str> = class.fields.iter().map(|field| field.name.as_str()).collect();
-    let around: HashSet<&str> = class.name.rsplit('.').next().unwrap_or_default().split('$').collect();
+/// Marks the methods of `class` whose bodies hand out only own data; `is_type` tells whether a
+/// dotted name is a type.
+pub(super) fn mark(class: &mut JvmClass, bodies: &[Body<'_>], is_type: &dyn Fn(&str) -> bool) {
+    let names = Names {
+        fields: class.fields.iter().map(|field| field.name.as_str()).collect(),
+        around: class.name.rsplit('.').next().unwrap_or_default().split('$').collect(),
+        is_type,
+    };
     let mut found: HashSet<(String, usize)> = HashSet::new();
     loop {
         let before = found.len();
         // Overloads of one parameter count are not told apart at a call, so all must qualify.
-        let qualifying: Vec<bool> = bodies.iter().map(|body| hands_out(body.block, &fields, &around, &found)).collect();
+        let qualifying: Vec<bool> = bodies.iter().map(|body| hands_out(body.block, &names, &found)).collect();
         for body in bodies {
             let all = bodies.iter().zip(&qualifying).filter(|(other, _)| other.name == body.name && other.parameters == body.parameters).all(|(_, good)| *good);
             if all {
@@ -51,11 +62,11 @@ pub(super) fn mark(class: &mut JvmClass, bodies: &[Body<'_>]) {
 }
 
 /// Whether the block returns something, and nothing but own data and `null`.
-fn hands_out(block: &SyntaxNode, fields: &HashSet<&str>, around: &HashSet<&str>, methods: &HashSet<(String, usize)>) -> bool {
+fn hands_out(block: &SyntaxNode, names: &Names<'_>, methods: &HashSet<(String, usize)>) -> bool {
     let mut returned = Vec::new();
     let mut locals = Vec::new();
     collect(block, &mut returned, &mut locals);
-    let scope = Scope { fields, around, methods, locals: locals.iter().map(|(name, _)| name.clone()).collect() };
+    let scope = Scope { names, methods, locals: locals.iter().map(|(name, _)| name.clone()).collect() };
     let mut own: HashSet<String> = HashSet::new();
     for (name, value) in locals {
         if value.is_some_and(|value| is_own(value, &scope, &own)) {
@@ -88,7 +99,7 @@ fn is_own(value: &SyntaxNode, scope: &Scope<'_>, own: &HashSet<String>) -> bool 
     if let Some(inner) = cast_of(value) {
         return is_own(inner, scope, own);
     }
-    if is_own_constant(value, scope.around) {
+    if is_own_constant(value, &scope.names.around) || is_static_result(value, scope) {
         return true;
     }
     let parts = &value.children;
@@ -102,7 +113,7 @@ fn is_own(value: &SyntaxNode, scope: &Scope<'_>, own: &HashSet<String>) -> bool 
     }
     let written = text(member);
     if through_this || !scope.locals.contains(&written) {
-        scope.fields.contains(written.as_str())
+        scope.names.fields.contains(written.as_str())
     } else {
         own.contains(&written)
     }
@@ -117,6 +128,18 @@ fn cast_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
 fn is_own_constant(value: &SyntaxNode, around: &HashSet<&str>) -> bool {
     let parts = &value.children;
     parts.len() == 3 && parts[2].kind == "identifier" && around.contains(text(&parts[0]).as_str())
+}
+
+/// `Type.method(...)`, which makes the object for its caller.
+fn is_static_result(value: &SyntaxNode, scope: &Scope<'_>) -> bool {
+    let [qualifier, dot, call] = value.children.as_slice() else { return false };
+    let written = text(qualifier);
+    let first = written.split('.').next().unwrap_or_default();
+    text(dot) == "."
+        && call.kind == "methodCall"
+        && !scope.locals.contains(first)
+        && !scope.names.fields.contains(first)
+        && (scope.names.is_type)(&written)
 }
 
 /// The two results of `condition ? a : b`.
