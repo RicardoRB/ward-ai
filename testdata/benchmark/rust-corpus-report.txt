@@ -265,7 +265,7 @@ ward:rust/let-underscore-must-use | findings 0
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
 ward:rust/lines-filter-map-ok | findings 0
-ward:rust/log-forging | findings 3
+ward:rust/log-forging | findings 5
 ward:rust/macro-metavars-in-unsafe | findings 3
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0

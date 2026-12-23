@@ -1064,6 +1064,8 @@ ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:97 | tp | `Some(Soc
 ward:rust/iter-on-single-items | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump.rs:69 | tp | `[task].into_iter()` single-item array passed to push_back, once(task) states it
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1408 | fp | the variable is written with {:?}, which prints a string with its line breaks escaped
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:954 | un | the current directory is written with display(); a directory name with a line break is possible but the input is local
+ward:rust/log-forging | ripgrep/crates/core/flags/config.rs:47 | un | the path of the configuration file comes from an environment variable and is written with display(), so a line break in it reaches the log, but the input is local
+ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1282 | un | the prefix holds the value of an environment variable, written into the log line unescaped by the format capture, but the input is local
 ward:rust/log-forging | tokio/examples/chat.rs:82 | tp | the address from the first command line argument is written into the log line by the format capture
 ward:rust/macro-metavars-in-unsafe | tokio/tokio-util/src/either.rs:73 | fp | all metavariables are idents ($self, $method, $args) naming the receiver, a method and arguments; no caller expression is spliced into the unsafe block
 ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/addr_of.rs:18 | fp | flagged line is an unsafe fn header; the only metavariables inside the unsafe block are ident field names in addr_of_mut
@@ -1440,4 +1442,3 @@ ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1586 | fp | St
 ward:rust/wrong-self-convention | tokio/tokio/src/sync/watch.rs:478 | fp | StateSnapshot is Copy, so is_closed(self) is accepted
 ward:rust/zombie-processes | tokio/tokio/tests/process_issue_2174.rs:22 | fp | tokio Child::kill is awaited and waits for the child, so the process is reaped
 ward:rust/zombie-processes | tokio/tokio/tests/process_change_of_runtime.rs:30 | fp | the test expects spawn to panic outside a runtime, so no child is left behind
-ward:rust/log-forging | ripgrep/crates/cli/src/decompress.rs:504 | fp | the logged error holds only the program name, a constant; the value from PATH is in the Ok value of the same result
