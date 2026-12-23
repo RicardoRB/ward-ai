@@ -1,5 +1,6 @@
 //! Calls to a part of a value that only make sense with the other part: `getNano()` without
 //! `getSeconds()`, or `getDays()` with no look at the months and years of a period.
+use super::divided_part::is_divided;
 use super::jnodes::kid;
 use super::support::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -29,11 +30,13 @@ fn resolves(declaring: &BTreeSet<String>, expression: &SyntaxNode, name: &str, t
 }
 
 /// A call of one of `names` on one of the `declaring` types, in a method that calls none of the
-/// `companions` of that type.
+/// `companions` of that type. With `divided_alone`, a part that is divided or reduced by a modulus
+/// stands alone.
 pub fn call_without_companion(
     declaring: BTreeSet<String>,
     names: BTreeSet<String>,
     companions: BTreeSet<String>,
+    divided_alone: bool,
 ) -> TypedFind {
     Box::new(move |root, types| {
         let mut found = Vec::new();
@@ -46,7 +49,7 @@ pub fn call_without_companion(
             let paired = all_descendants(scope).into_iter().any(|node| {
                 called(node).is_some_and(|other| companions.contains(&other) && resolves(&declaring, node, &other, types))
             });
-            if !paired {
+            if !paired && !(divided_alone && is_divided(visit.node, &visit.ancestors)) {
                 found.push(visit.node.span);
             }
         }

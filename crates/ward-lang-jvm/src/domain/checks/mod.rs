@@ -93,6 +93,7 @@ pub mod loop_calls;
 pub mod override_checks;
 pub mod require_this;
 pub mod descendant_token;
+pub mod divided_part;
 pub mod modern_java;
 pub mod package_docs;
 pub mod text_patterns;

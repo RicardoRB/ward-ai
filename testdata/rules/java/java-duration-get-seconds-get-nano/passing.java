@@ -12,6 +12,14 @@ final class Reads {
   int other(Counter counter) {
     return counter.getNano();
   }
+
+  int rest(Duration value) {
+    return value.getNano() % 1_000_000;
+  }
+
+  long millis(Duration value) {
+    return ((long) (value.getNano())) / 1_000_000;
+  }
 }
 
 final class Counter {
