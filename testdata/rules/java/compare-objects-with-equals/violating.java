@@ -154,3 +154,40 @@ class Shadowing {
     return parcel == END;
   }
 }
+
+class Tickets {
+  private final Object lock = new Object();
+  private Object latest = new Object();
+
+  boolean reassigned(Object given) {
+    Object token = new Object();
+    token = given;
+    return given == token;
+  }
+
+  boolean newText(Object given) {
+    Object word = new String("a");
+    return given == word;
+  }
+
+  boolean newParcel(Object given) {
+    Object wanted = new Parcel();
+    return given == wanted;
+  }
+
+  boolean shadowed(Object lock, Object given) {
+    return given == lock;
+  }
+
+  boolean changing(Object given) {
+    return given == latest;
+  }
+
+  boolean zero(java.math.BigDecimal amount) {
+    return amount == java.math.BigDecimal.ZERO;
+  }
+
+  boolean earliest(java.time.LocalDate day) {
+    return day == java.time.LocalDate.MIN;
+  }
+}

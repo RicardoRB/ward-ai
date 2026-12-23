@@ -54,7 +54,8 @@ const BUILDERS: [&str; 2] = [
     "com.github.benmanes.caffeine.cache.Caffeine",
 ];
 
-fn is_value(ty: &TypeRef) -> bool {
+/// Whether `ty` is a value-based class of the JDK, whose equal values may be different objects.
+pub(super) fn is_value(ty: &TypeRef) -> bool {
     ty.array_depth == 0 && !ty.primitive && NAMES.contains(&ty.name.as_str())
 }
 

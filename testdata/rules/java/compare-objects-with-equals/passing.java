@@ -224,3 +224,33 @@ class Scanner implements Marks {
 interface Marks {
   Parcel END = new Parcel();
 }
+
+class Tickets {
+  private static final java.math.BigInteger MARK = new java.math.BigInteger("1");
+  private final Object lock = new Object();
+  private Object issued;
+
+  boolean held(Object given) {
+    return given == lock || this.lock != given;
+  }
+
+  boolean issue() {
+    Object token = new Object();
+    this.issued = token;
+    return this.issued == token;
+  }
+
+  boolean inferred(Object given) {
+    var mark = new Object();
+    return given != mark;
+  }
+
+  boolean plain(Object given) {
+    Object token = new Token();
+    return given == token;
+  }
+
+  boolean marked(java.math.BigInteger value) {
+    return value == MARK;
+  }
+}
