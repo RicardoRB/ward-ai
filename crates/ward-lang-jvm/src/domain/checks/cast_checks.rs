@@ -2,7 +2,8 @@
 //! collection into an unrelated array, a downcast no `instanceof` confirms, `Class.isInstance`
 //! with a type that cannot match, and sorted collections of types that are not comparable.
 use super::call_match::call_arguments;
-use super::jnodes::{kid, kids, methods_of, name, parameter_types};
+use super::cast_proofs::proven;
+use super::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use super::type_compat::{
     EXPRESSION, castable, expressions, invoked_name, only_argument, only_component, receiver_of,
@@ -12,7 +13,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
     FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts,
 };
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const CLASS: &str = "java.lang.Class";
@@ -130,7 +131,10 @@ fn reboxes(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 /// What `unconfirmed-cast` reads.
 #[must_use]
 pub fn unconfirmed_need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+    FactNeed::of(
+        &[EXPRESSION, "typeType", "classDeclaration"],
+        &[FactKind::Type, FactKind::Members, FactKind::Shape, FactKind::Call],
+    )
 }
 
 fn word(operand: &str) -> bool {
@@ -145,7 +149,7 @@ fn call_text(operand: &str) -> bool {
 }
 
 /// `(Sub) variable` or, with `call_result`, `(Sub) call()` where the method never tests the
-/// operand with `instanceof`.
+/// operand and nothing around the cast proves its type.
 pub fn unconfirmed_cast(call_result: bool) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == EXPRESSION)
@@ -156,7 +160,7 @@ pub fn unconfirmed_cast(call_result: bool) -> TypedFind {
                     && node.children[1].kind == "typeType"
                     && operand_fits(&text(&node.children[3]), call_result)
                     && downcast(node, types)
-                    && !confirmed(visit.node, &visit.ancestors)
+                    && !proven(node, &visit.ancestors, types)
             })
             .map(|visit| visit.node.span)
             .collect()
@@ -176,45 +180,6 @@ fn downcast(cast: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let above = types.members_of(&cast.span);
     matches!((from, above), (Some(from), Some(above))
         if from.array_depth == 0 && above.ancestors.iter().any(|a| a.name == from.name))
-}
-
-fn confirmed(cast: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let operand = text(&cast.children[3]);
-    ancestors
-        .iter()
-        .rev()
-        .find(|a| matches!(a.kind.as_str(), "methodDeclaration" | "constructorDeclaration"))
-        .is_some_and(|method| {
-            all_descendants(method).into_iter().any(|node| {
-                node.children.get(1).is_some_and(|c| c.kind == "'instanceof'")
-                    && text(&node.children[0]) == operand
-                    || compares_class(node, &operand)
-            })
-        })
-}
-
-/// `getClass() != operand.getClass()` or `.equals` of the two, in either order: the operand's class
-/// is compared with `getClass()` or a class literal.
-fn compares_class(node: &SyntaxNode, operand: &str) -> bool {
-    if node.kind != EXPRESSION {
-        return false;
-    }
-    let sides = match node.children.as_slice() {
-        [left, operator, right] if matches!(text(operator).as_str(), "==" | "!=") => {
-            Some((left, right))
-        }
-        _ => receiver_of(node)
-            .zip(only_argument(node))
-            .filter(|_| invoked_name(node) == "equals"),
-    };
-    let tested = format!("{operand}.getClass()");
-    let is_class = |side: &str| {
-        matches!(side, "getClass()" | "this.getClass()") || side.ends_with(".class")
-    };
-    sides.is_some_and(|(left, right)| {
-        let (left, right) = (text(left), text(right));
-        left == tested && is_class(&right) || right == tested && is_class(&left)
-    })
 }
 
 fn is_class_call(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -461,7 +426,7 @@ fn unhashable(members: &TypeMembers) -> bool {
 /// What `ambiguous-invocation` reads.
 #[must_use]
 pub fn ambiguous_need() -> FactNeed {
-    FactNeed::of(&["classDeclaration"], &[FactKind::Members])
+    FactNeed::of(&["classDeclaration"], &[FactKind::Type, FactKind::Members])
 }
 
 /// A call inside a nested class of a method that both an outer class and a superclass declare.
@@ -469,13 +434,11 @@ pub fn ambiguous_invocation() -> TypedFind {
     Box::new(|root, types| {
         let mut found = Vec::new();
         for visit in visits(root, &|kind| kind == "classDeclaration") {
-            let outer: Vec<&SyntaxNode> = visit
-                .ancestors
-                .iter()
-                .copied()
-                .filter(|a| a.kind == "classDeclaration")
-                .collect();
-            if let (false, Some(members)) = (outer.is_empty(), types.members_of(&visit.node.span)) {
+            let Some(members) = types.members_of(&visit.node.span) else {
+                continue;
+            };
+            let outer = reachable_outers(&visit, members, types);
+            if !outer.is_empty() {
                 found.extend(ambiguous_calls(visit.node, &outer, members));
             }
         }
@@ -483,9 +446,43 @@ pub fn ambiguous_invocation() -> TypedFind {
     })
 }
 
+/// A class around a nested class, and whether the nested class has an instance of it to call on.
+struct Outer<'a> {
+    class: &'a SyntaxNode,
+    has_instance: bool,
+}
+
+/// The outer classes whose methods a nested class can mean by a bare name. A class that the nested
+/// class extends is none: its method and the inherited one are one declaration.
+fn reachable_outers<'a>(nested: &Visit<'a>, members: &TypeMembers, types: &UnitTypeFacts) -> Vec<Outer<'a>> {
+    let chain = nested.chain();
+    chain
+        .iter()
+        .enumerate()
+        .take(nested.ancestors.len())
+        .filter(|(_, node)| node.kind == "classDeclaration")
+        .filter(|(_, class)| {
+            types.type_of(&class.span).is_none_or(|outer| {
+                members.ancestors.iter().all(|above| above.name != outer.name)
+            })
+        })
+        .map(|(at, class)| Outer { class, has_instance: !chain[at + 1..].iter().any(|node| is_static(node)) })
+        .collect()
+}
+
+/// Whether the code below `node` has no instance of the class around it: a static member, or a type
+/// that is static by its kind.
+fn is_static(node: &SyntaxNode) -> bool {
+    const STATIC_KINDS: [&str; 4] =
+        ["interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"];
+    STATIC_KINDS.contains(&node.kind.as_str())
+        || node.kind == "classBodyDeclaration"
+        && (kid(node, "'static'").is_some() || holder_modifiers(node).iter().any(|m| m == "static"))
+}
+
 fn ambiguous_calls(
     inner: &SyntaxNode,
-    outer: &[&SyntaxNode],
+    outer: &[Outer<'_>],
     members: &TypeMembers,
 ) -> Vec<ward_analysis_api::domain::ir::Span> {
     let own: BTreeSet<String> = methods_of(inner).into_iter().map(name).collect();
@@ -501,7 +498,7 @@ fn ambiguous_calls(
             let count = argument_count(invoked);
             !own.contains(&method)
                 && inherits(members, &method, count)
-                && outer.iter().any(|ty| declares(ty, &method, count))
+                && outer.iter().any(|ty| offers(ty, &method, count))
         })
         .map(|(call, _)| call.span)
         .collect()
@@ -522,8 +519,11 @@ fn inherits(members: &TypeMembers, method: &str, count: usize) -> bool {
     })
 }
 
-fn declares(ty: &SyntaxNode, method: &str, count: usize) -> bool {
-    methods_of(ty)
-        .into_iter()
-        .any(|m| name(m) == method && parameter_types(m).len() == count)
+/// Whether the outer class declares the method and the nested class can call it.
+fn offers(outer: &Outer<'_>, method: &str, count: usize) -> bool {
+    members_of(outer.class)
+        .iter()
+        .filter(|member| outer.has_instance || is_static(member.holder))
+        .map(|member| member.node)
+        .any(|m| m.kind == "methodDeclaration" && name(m) == method && parameter_types(m).len() == count)
 }
