@@ -1,6 +1,6 @@
 //! The type facts of one file, looked up by span.
 
-use super::facts::{CallTarget, ConstantValue, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{CallTarget, ConstantValue, FieldRef, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -18,6 +18,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
     thrown: Vec::new(),
     constant: None,
     members: None,
+    field: None,
     reach: None,
     function_result: None,
     thrown_complete: false,
@@ -150,6 +151,12 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn members_of(&self, span: &Span) -> Option<&TypeMembers> {
         self.at(span).members.as_deref()
+    }
+
+    /// The field that the expression at `span` reads.
+    #[must_use]
+    pub fn field_of(&self, span: &Span) -> Option<&FieldRef> {
+        self.at(span).field.as_ref()
     }
 
     /// What the whole project shows of the type declared at `span`.

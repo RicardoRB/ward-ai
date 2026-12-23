@@ -124,6 +124,8 @@ pub(super) struct JvmClass {
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
     pub sealed: bool,
+    /// Whether a supertype the source writes resolves to no class, so it is missing above.
+    pub unresolved_supertype: bool,
 }
 
 impl JvmClass {

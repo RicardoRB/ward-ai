@@ -177,6 +177,7 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
         annotation_values: AnnotationValues::new(),
         member_classes: Vec::new(),
         sealed: false,
+        unresolved_supertype: false,
         name,
     };
     apply(&mut class, &attributes, &pool);

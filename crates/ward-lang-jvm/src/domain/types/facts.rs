@@ -3,13 +3,13 @@ use super::classes::Classes;
 use super::equals_facts::equals_body;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
-use super::refs::{class_ref, display_all, field_ref, kind_of, reference, shape, target, visible};
+use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
 use super::typer::{DeclInfo, Key, Typed, Typer, key};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -83,8 +83,15 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Members) {
             facts.members = self.members(typed, declaration);
+            facts.field = self.field_at(span);
         }
         facts
+    }
+
+    /// The field read by the expression of exactly `span`, not by one around it.
+    fn field_at(&self, span: &Span) -> Option<FieldRef> {
+        let typed = self.typer.expressions.get(&key(span))?;
+        typed.field.as_deref().cloned()
     }
 
     fn declared_class_type(&self, declaration: Option<&DeclInfo>) -> Option<TypeRef> {
@@ -204,6 +211,8 @@ impl FactTable<'_> {
             annotation_values: class.annotation_values.clone(),
             inherited_methods: inherited_methods.into(),
             inherited_fields,
+            unreadable_ancestor: class.unresolved_supertype || names.iter().any(|name| self.classes().find(name).is_none_or(|found| found.unresolved_supertype)),
+            generated_equals: generates_equals(&class.annotations) || names.iter().any(|name| self.classes().find(name).is_some_and(|found| generates_equals(&found.annotations))),
             ..TypeMembers::default()
         }
     }
@@ -271,6 +280,12 @@ impl FactTable<'_> {
         let unchecked = self.classes().is_subclass(name, "java.lang.RuntimeException") || self.classes().is_subclass(name, "java.lang.Error");
         (!unchecked).then(|| class_ref(name))
     }
+}
+
+/// Whether one of `annotations` has Lombok write an `equals` for the class.
+fn generates_equals(annotations: &[String]) -> bool {
+    const LOMBOK: [&str; 3] = ["lombok.Data", "lombok.Value", "lombok.EqualsAndHashCode"];
+    annotations.iter().any(|a| LOMBOK.contains(&display(a).as_str()))
 }
 
 fn declared_target(declaration: Option<&DeclInfo>) -> Option<CallTarget> {

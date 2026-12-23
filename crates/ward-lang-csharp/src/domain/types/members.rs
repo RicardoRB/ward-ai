@@ -115,6 +115,7 @@ fn declared(index: &Index, type_key: &str, decl: &Decl) -> Declared {
                     name: member.name.clone(),
                     ty: index.member_type(type_key, part, member).map(|typed| typed.ty),
                     is_static: member.mods.contains("static"),
+                    is_final: false,
                     annotations: member.attributes.clone(),
                     accessibility: Some(access(&member.mods)),
                 }),

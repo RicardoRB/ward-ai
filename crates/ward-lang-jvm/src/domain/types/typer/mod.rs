@@ -20,7 +20,7 @@ use super::written::Written;
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{ConstantValue, Nullness};
+use ward_analysis_api::domain::types::{ConstantValue, FieldRef, Nullness};
 
 /// The key of a span: its offsets.
 pub(super) type Key = (usize, usize);
@@ -43,6 +43,8 @@ pub(super) struct Typed {
     pub nullness: Option<Nullness>,
     /// The type a lambda or a method reference returns, when it could be told.
     pub result: Option<JType>,
+    /// The field a name or a field access reads.
+    pub field: Option<Arc<FieldRef>>,
 }
 
 impl Typed {

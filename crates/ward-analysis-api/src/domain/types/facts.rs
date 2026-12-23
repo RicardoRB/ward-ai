@@ -114,6 +114,9 @@ pub struct FieldRef {
     pub ty: Option<TypeRef>,
     /// Whether the field is static.
     pub is_static: bool,
+    /// Whether the field is final, so it always holds the value it was initialised with; false
+    /// where the language does not give it.
+    pub is_final: bool,
     /// The annotations.
     pub annotations: Vec<String>,
     /// Who can see the field, when the language has the notion and it is known.
@@ -215,6 +218,11 @@ pub struct TypeMembers {
     pub annotation_values: BTreeMap<String, Vec<String>>,
     /// The components of a record.
     pub components: Vec<TypeComponent>,
+    /// Whether some supertype cannot be read, such as a class of a library that is not on the
+    /// class path, so what the type inherits is not known.
+    pub unreadable_ancestor: bool,
+    /// Whether an annotation on the type or on a supertype generates its `equals`.
+    pub generated_equals: bool,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
@@ -286,6 +294,8 @@ pub struct SpanFacts {
     pub constant: Option<ConstantValue>,
     /// The members of the type, shared by every span of that type.
     pub members: Option<Arc<TypeMembers>>,
+    /// The field that a name or a field access reads.
+    pub field: Option<FieldRef>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
     /// For a lambda or a method reference: the type its function returns, when the typer found it.
