@@ -141,5 +141,47 @@
       "name": "java.lang.String",
       "array": 1
     }
+  },
+  "37:5-37:15": {
+    "call": {
+      "declaring": {
+        "name": "Primitives"
+      },
+      "name": "chars",
+      "params": [
+        {
+          "name": "char",
+          "array": 1,
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "14:5-14:14": {
+    "call": {
+      "declaring": {
+        "name": "Grids"
+      },
+      "name": "grid",
+      "params": [
+        {
+          "name": "int",
+          "array": 2,
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    }
   }
 }

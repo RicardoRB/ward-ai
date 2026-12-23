@@ -144,6 +144,13 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         })
 }
 
+/// Whether a `null` passed for this variadic parameter can only be the whole array, as the elements
+/// are primitive.
+#[must_use]
+pub fn takes_only_the_array(parameter: &TypeRef) -> bool {
+    parameter.primitive && parameter.array_depth == 1
+}
+
 /// The argument expressions of a call, in order.
 #[must_use]
 pub fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
