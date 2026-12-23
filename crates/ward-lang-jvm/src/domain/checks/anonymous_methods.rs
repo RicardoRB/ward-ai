@@ -3,6 +3,7 @@ use super::jnodes::kid;
 use super::jsyntax::name_of;
 use super::support::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -44,15 +45,18 @@ fn dead_methods(creator: &SyntaxNode, types: &UnitTypeFacts, called: &BTreeSet<S
         .collect()
 }
 
+/// The name after the `::` of a method reference.
+static METHOD_REFERENCE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("::([A-Za-z_$][A-Za-z0-9_$]*)"));
+
 fn called_names(root: &SyntaxNode) -> BTreeSet<String> {
     let mut out: BTreeSet<String> = all_descendants(root)
         .into_iter()
         .filter(|node| node.kind == "methodCall")
         .map(|node| format!("{}/{}", name_of(node), argument_count(node)))
         .collect();
-    let reference = Builtin::new("::([A-Za-z_$][A-Za-z0-9_$]*)");
     out.extend(
-        reference
+        METHOD_REFERENCE
             .captures_all(&text(root))
             .iter()
             .map(|found| format!("{}/*", found.text(1))),

@@ -9,6 +9,7 @@ use super::jnodes::{
 };
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
 
@@ -234,9 +235,8 @@ pub fn lock_on_non_enclosing_class_literal() -> FindBoxed {
 
 const FORMATTERS: [&str; 2] = ["format", "printf"];
 
-fn format_specifier() -> Builtin {
-    regex("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z]")
-}
+static FORMAT_SPECIFIER: LazyLock<Builtin> =
+    LazyLock::new(|| regex("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z]"));
 
 fn names_constant(expression: &SyntaxNode, constant: &str) -> bool {
     text(expression) == constant
@@ -281,7 +281,6 @@ fn identifier_count(root: &SyntaxNode, constant: &str) -> usize {
 /// string of a `format`, `printf` or `formatted` call.
 pub fn inline_format_string() -> FindBoxed {
     Box::new(|root, _| {
-        let specifier = format_specifier();
         let mut hits = Vec::new();
         for visit in visits(root, &is_type) {
             for member in members_of(visit.node) {
@@ -299,7 +298,7 @@ pub fn inline_format_string() -> FindBoxed {
                 };
                 let id = all_descendants(declarator).into_iter().find(|n| n.kind == "identifier");
                 let literal = kid(declarator, "variableInitializer").map(text).unwrap_or_default();
-                let Some(id) = id.filter(|_| literal.starts_with('"') && specifier.is_match(&literal)) else {
+                let Some(id) = id.filter(|_| literal.starts_with('"') && FORMAT_SPECIFIER.is_match(&literal)) else {
                     continue;
                 };
                 let constant = text(id);

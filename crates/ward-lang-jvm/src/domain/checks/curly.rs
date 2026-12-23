@@ -6,7 +6,6 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{
     COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits,
 };
-use ward_analysis_engine::domain::regex::Builtin;
 
 const CLOSE: &str = "'}'";
 const OPEN: &str = "'{'";
@@ -311,6 +310,19 @@ pub fn self_recursive_method() -> FindBoxed {
     })
 }
 
+/// Whether a statement, its tokens separated by a space, is only a call of `name`, returned or
+/// not, on no receiver or on `this`, with arguments that hold no condition and no block.
+fn is_whole_call(statement: &str, name: &str) -> bool {
+    let value = statement.strip_prefix("return ").unwrap_or(statement);
+    value
+        .strip_prefix("this . ")
+        .unwrap_or(value)
+        .strip_prefix(name)
+        .and_then(|call| call.strip_prefix(" ("))
+        .and_then(|call| call.strip_suffix(") ;"))
+        .is_some_and(|arguments| !arguments.contains([';', '{', '}', '?', '&', '|']))
+}
+
 /// A method whose whole body is an unconditional call to itself.
 pub fn infinite_recursion() -> FindBoxed {
     Box::new(|root, _| {
@@ -320,23 +332,13 @@ pub fn infinite_recursion() -> FindBoxed {
                 let name = kid(v.node, "identifier")
                     .map(text)
                     .filter(|n| !n.is_empty())?;
-                let call = Builtin::new(&format!(
-                    "^(?:return )?(?:this \\. )?{} \\([^;{{}}?&|]*\\) ;$",
-                    name.chars()
-                        .flat_map(|c| if c.is_alphanumeric() || c == '_' {
-                            vec![c]
-                        } else {
-                            vec!['\\', c]
-                        })
-                        .collect::<String>()
-                ));
                 let block = kid(kid(v.node, "methodBody")?, BLOCK)?;
                 let statements = kids(block, "blockStatement");
                 let [only] = statements.as_slice() else {
                     return None;
                 };
                 let written = spaced_text(only);
-                (call.is_whole_match(&written)
+                (is_whole_call(&written, &name)
                     && reaches_itself(&v.ancestors, v.node, &name, &written))
                     .then(|| Hit::with(v.node.span, name))
             })
@@ -379,5 +381,37 @@ fn declared_name(statement: &SyntaxNode) -> String {
             only.children.first().map(text).unwrap_or_default()
         }
         _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_whole_call;
+    use ward_analysis_engine::domain::regex::Builtin;
+
+    #[test]
+    fn a_whole_call_is_what_the_pattern_of_the_name_matches() {
+        let starts = ["", "return ", "this . ", "return this . ", "this . return ", "other . ", "return return "];
+        let arguments = ["(", "( )", "( a )", "( a ) . b ( )", "( a ? b : c )", "( a && b )", "( a | b )", "( ( a ) )", "( () -> { } )"];
+        let ends = ["", " ;", ";", " ; ;", " + 1 ;", " ; }"];
+        let mut whole = 0;
+        for name in ["go", "a$b", "é"] {
+            let expected = Builtin::new(&format!(
+                "^(?:return )?(?:this \\. )?\\Q{name}\\E \\([^;{{}}?&|]*\\) ;$"
+            ));
+            for start in starts {
+                for list in arguments {
+                    for end in ends {
+                        for called in [name, "gone"] {
+                            let statement = format!("{start}{called} {list}{end}");
+                            let matched = expected.is_whole_match(&statement);
+                            assert_eq!(is_whole_call(&statement, name), matched, "{statement}");
+                            whole += usize::from(matched);
+                        }
+                    }
+                }
+            }
+        }
+        assert!(whole > 0);
     }
 }

@@ -8,6 +8,7 @@ use super::javadoc::{
 use super::javadoc_prose::documented_exception;
 use super::jnodes::{kid, kids};
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::{Builtin, JavaRegex};
@@ -154,12 +155,14 @@ pub fn see_tag_order() -> FindBoxed {
     })
 }
 
+/// A `{@link}` or `{@linkplain}` tag, with its reference.
+static LINK: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\\{@link(?:plain)?\\s+([^\\s}]+)"));
+
 /// The `{@link}` and `{@linkplain}` references of a comment, each with its place.
 fn links(comment: &SyntaxNode) -> Vec<(ward_analysis_api::domain::ir::Span, String)> {
-    let link = Builtin::new("\\{@link(?:plain)?\\s+([^\\s}]+)");
     let mut found = Vec::new();
     for row in rows_of(comment) {
-        for caught in link.captures_all(&row.text) {
+        for caught in LINK.captures_all(&row.text) {
             if let Some((start, _)) = caught.range(1) {
                 found.push((row.at(start, comment.span), caught.text(1).to_owned()));
             }

@@ -5,6 +5,7 @@ use super::literal_argument::{compiles, literal_flag};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
@@ -149,16 +150,20 @@ pub fn scheduled_pool_without_core_threads(release: usize) -> FindBoxed {
     })
 }
 
-fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
-    let boxed = pattern(
+/// The creation of a boxed primitive.
+static NEW_BOXED: LazyLock<Builtin> = LazyLock::new(|| {
+    pattern(
         "^new(?:java\\.lang\\.)?(?:Integer|Long|Short|Byte|Character|Float|Double|Boolean)\\(",
-    );
+    )
+});
+
+fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
     members_of(class)
         .into_iter()
         .filter(|m| m.node.kind == members::FIELD)
         .flat_map(|m| all_descendants(m.holder))
         .filter(|n| n.kind == "variableDeclarator" && n.children.len() == ASSIGNMENT_PARTS)
-        .filter(|n| boxed.is_match(&text(&n.children[2])))
+        .filter(|n| NEW_BOXED.is_match(&text(&n.children[2])))
         .map(|n| text(&n.children[0]))
         .collect()
 }
@@ -227,9 +232,12 @@ pub fn assignment_to_non_final_static() -> FindBoxed {
     })
 }
 
+/// The prefix of the name of a getter.
+static GETTER_PREFIX: LazyLock<Builtin> = LazyLock::new(|| pattern("^(?:get|is)(?=[A-Z])"));
+
 fn member_of(written: &str) -> String {
     let bare = written.replace("()", "");
-    let stripped = pattern("^(?:get|is)(?=[A-Z])")
+    let stripped = GETTER_PREFIX
         .captures(&bare)
         .map_or(bare.as_str(), |found| &bare[found.text(0).len()..]);
     let mut chars = stripped.chars();
@@ -239,12 +247,15 @@ fn member_of(written: &str) -> String {
     }
 }
 
+/// The end of a method without parameters that only returns a name.
+static FIELD_GETTER: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$"));
+
 /// The fields that the methods without parameters of this file only return, by method name.
 fn returned_fields(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
-    let getter = pattern("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$");
     let mut returned: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for visit in visits(root, &|k| k == members::METHOD) {
-        if let Some(found) = getter.captures(&text(visit.node)) {
+        if let Some(found) = FIELD_GETTER.captures(&text(visit.node)) {
             returned
                 .entry(name(visit.node))
                 .or_default()

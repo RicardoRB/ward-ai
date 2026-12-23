@@ -6,6 +6,7 @@ use super::jnodes::{
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 
@@ -18,8 +19,10 @@ const LOCK_CALLS: [&str; 6] = [
     "synchronized",
 ];
 
+/// A string literal, with its content.
+static QUOTED: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\"([^\"]*)\""));
+
 fn guarded_fields(all: &[Member<'_>]) -> BTreeMap<String, String> {
-    let lock = Builtin::new("\"([^\"]*)\"");
     let mut guarded = BTreeMap::new();
     for member in all.iter().filter(|m| m.node.kind == members::FIELD) {
         let Some(annotation) = annotation_texts(member.holder)
@@ -28,7 +31,7 @@ fn guarded_fields(all: &[Member<'_>]) -> BTreeMap<String, String> {
         else {
             continue;
         };
-        if let Some(found) = lock.captures(&annotation) {
+        if let Some(found) = QUOTED.captures(&annotation) {
             for name in field_names(member.node) {
                 guarded.insert(name, found.text(1).to_owned());
             }

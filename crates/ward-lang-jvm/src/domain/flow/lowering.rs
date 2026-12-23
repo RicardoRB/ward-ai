@@ -23,7 +23,7 @@ pub(super) struct BodyLowering {
     pub(super) flow: ControlFlowBuilder,
     pub(super) accesses: Rc<Accesses>,
     sites: Rc<dyn FlowSites>,
-    pub(super) guards: Guards,
+    pub(super) guards: Rc<Guards>,
 }
 
 struct SharedSites(Rc<dyn FlowSites>);
@@ -40,7 +40,7 @@ fn unsupported(node: &SyntaxNode) -> String {
 
 /// Entry points and blocks.
 impl BodyLowering {
-    pub(super) fn new(accesses: Rc<Accesses>, sites: Rc<dyn FlowSites>, guards: Guards) -> Self {
+    pub(super) fn new(accesses: Rc<Accesses>, sites: Rc<dyn FlowSites>, guards: Rc<Guards>) -> Self {
         let flow = ControlFlowBuilder::with(
             Box::new(SharedAccesses(Rc::clone(&accesses))),
             Box::new(SharedSites(Rc::clone(&sites))),

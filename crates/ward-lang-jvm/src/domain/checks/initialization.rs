@@ -2,9 +2,9 @@
 use super::jnodes::{holder_modifiers, kids, name};
 use super::members;
 use super::support::{FindBoxed, Hit};
+use super::written_names::starts_word;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 struct Class<'a> {
     node: &'a SyntaxNode,
@@ -16,10 +16,9 @@ struct Class<'a> {
 impl Class<'_> {
     fn uses(&self, other: &Class<'_>) -> bool {
         let name = &other.name;
-        JavaRegex::new(&format!(
-            "(?<![\\w.])new\\Q{name}\\E[(<]|(?<![\\w.])\\Q{name}\\E\\."
-        ))
-        .is_ok_and(|pattern| pattern.is_match(&self.initializers))
+        [format!("new{name}("), format!("new{name}<"), format!("{name}.")]
+            .iter()
+            .any(|used| starts_word(&self.initializers, used))
     }
 }
 

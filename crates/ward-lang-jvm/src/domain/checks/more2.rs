@@ -2,6 +2,7 @@
 use super::jnodes::{is_object, kid, kids, name, parameter_types, simple_name};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
+use super::written_names::names_word;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -194,21 +195,10 @@ fn exit_before_use(
     exit: &Builtin,
     throw: &Builtin,
 ) -> bool {
-    let quoted: String = name
-        .chars()
-        .flat_map(|c| {
-            if c.is_alphanumeric() || c == '_' {
-                vec![c]
-            } else {
-                vec!['\\', c]
-            }
-        })
-        .collect();
-    let used = pattern(&format!("(?<![\\w$.]){quoted}(?![\\w$])"));
     let mut exited = false;
     for statement in following {
         let written = leaf_tokens(statement);
-        if used.is_match(&written) {
+        if names_word(&written, name) {
             return exited;
         }
         if is_impure(statement) && !throw.is_match(&written) {

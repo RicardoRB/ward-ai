@@ -3,6 +3,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
 use super::support::all_descendants;
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
 
@@ -146,16 +147,20 @@ fn field_declarations(body: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
+/// The end of a field declared as an empty array.
+static EMPTY_ARRAY: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(
+        "=(?:new[\\w.<>?]+(?:\\[])*\\[0](?:\\[])*|new[\\w.<>?]+\\[]\\{}|\\{})[,;]?$",
+    )
+});
+
 /// The names of the fields of a class body that are declared as non-empty arrays.
 pub fn array_names(body: &SyntaxNode) -> BTreeSet<String> {
-    let empty = Builtin::new(
-        "=(?:new[\\w.<>?]+(?:\\[])*\\[0](?:\\[])*|new[\\w.<>?]+\\[]\\{}|\\{})[,;]?$",
-    );
     field_declarations(body)
         .into_iter()
         .filter(|field| {
             let written = text(field);
-            written.contains("[]") && !empty.is_match(&written)
+            written.contains("[]") && !EMPTY_ARRAY.is_match(&written)
         })
         .flat_map(field_names)
         .collect()

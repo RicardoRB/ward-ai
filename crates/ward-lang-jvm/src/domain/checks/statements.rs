@@ -5,6 +5,7 @@ use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, spaced_text, text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
@@ -419,9 +420,13 @@ pub fn outer_type_filename() -> FindBoxed {
     })
 }
 
+/// A constant of `Modifier`.
+static MODIFIER_NAME: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("(?:Modifier\\.)?([A-Z]+)"));
+
 fn modifiers_in(annotation: &str) -> BTreeSet<String> {
     let rest = annotation.find('(').map_or("", |at| &annotation[at + 1..]);
-    pattern("(?:Modifier\\.)?([A-Z]+)")
+    MODIFIER_NAME
         .captures_all(rest)
         .iter()
         .map(|c| c.text(1).to_lowercase())

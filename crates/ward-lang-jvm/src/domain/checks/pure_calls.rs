@@ -4,6 +4,7 @@ use super::jnodes::kids;
 use super::jsyntax::{class_members, method_of, name_of, parameter_count};
 use super::support::TypedFind;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -101,17 +102,19 @@ fn record_accessors(record: &SyntaxNode) -> BTreeSet<String> {
     names
 }
 
+/// The end of a method that only returns a name.
+static FIELD_GETTER: LazyLock<Builtin> = LazyLock::new(|| regex("\\{return(this\\.)?\\w+;\\}$"));
+
 fn getters(class: &SyntaxNode) -> BTreeSet<String> {
     let methods: Vec<&SyntaxNode> = kids(class, "classBody")
         .into_iter()
         .flat_map(class_members)
         .filter_map(method_of)
         .collect();
-    let field_return = regex("\\{return(this\\.)?\\w+;\\}$");
     methods
         .iter()
         .filter(|method| parameter_count(method) == 0)
-        .filter(|method| field_return.is_match(&text(method)))
+        .filter(|method| FIELD_GETTER.is_match(&text(method)))
         .map(|method| name_of(method))
         .filter(|name| methods.iter().filter(|m| name_of(m) == *name).count() == 1)
         .collect()

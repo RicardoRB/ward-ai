@@ -4,13 +4,13 @@
 
 use super::accesses::{Accesses, SharedAccesses, declarations};
 use super::calls::{Split, is_construct, splits};
+use super::file_types::FileTypes;
 use super::guards::AllowListGuards;
 use super::sites::{SharedSites, Sites};
 use super::syntax::{child, children, contains, label_of, may_throw, node, parts, start_of, token_text, unwrap};
 use super::this_reads::{RECEIVER_FUNCTIONS, THIS};
 use super::view::{Carried, View, widened};
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode,
@@ -46,7 +46,7 @@ impl Lowering {
         accesses: Rc<Accesses>,
         sites: Rc<Sites>,
         view: Rc<RefCell<View>>,
-        allow_lists: HashSet<String>,
+        file: Rc<FileTypes>,
     ) -> Self {
         let flow = ControlFlowBuilder::with(
             Box::new(SharedAccesses(Rc::clone(&accesses))),
@@ -57,7 +57,7 @@ impl Lowering {
             accesses,
             sites,
             view,
-            guards: AllowListGuards::new(allow_lists),
+            guards: AllowListGuards::new(file),
             frames: Vec::new(),
         }
     }

@@ -4,6 +4,7 @@ use super::jnodes::{Member, field_names, holder_modifiers, kid, members_of, name
 use super::jsyntax::{assignment_target, assignments};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -35,10 +36,13 @@ fn takes_nothing(method: &SyntaxNode) -> bool {
     })
 }
 
+/// A body that only returns a name.
+static FIELD_RETURN: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^\\{return(?:this\\.)?(\\w+);\\}$"));
+
 fn returned(method: &SyntaxNode) -> Option<String> {
     let body = text(kid(method, "methodBody")?);
-    let pattern = regex("^\\{return(?:this\\.)?(\\w+);\\}$");
-    pattern
+    FIELD_RETURN
         .captures(&body)
         .and_then(|c| c.get(1).map(str::to_owned))
 }
@@ -57,15 +61,22 @@ fn writes_field(setter: &SyntaxNode, field: &str) -> bool {
     })
 }
 
-fn guarded_field(class: &SyntaxNode, getter: &Member<'_>) -> Option<String> {
-    let method_name = name(getter.node);
-    let named = regex("^(?:get|is)([A-Z]\\w*)$").captures(&method_name)?;
+/// The name of a getter, with the part after its prefix.
+static GETTER: LazyLock<Builtin> = LazyLock::new(|| regex("^(?:get|is)([A-Z]\\w*)$"));
+
+/// The field that `getter` returns, when a synchronized setter among `methods` writes it.
+fn guarded_field(
+    class: &SyntaxNode,
+    methods: &[Member<'_>],
+    getter: &Member<'_>,
+) -> Option<String> {
+    let named = GETTER.captures(&name(getter.node))?;
     let field = returned(getter.node)?;
     if has(getter, SYNCHRONIZED) || !takes_nothing(getter.node) || !plain_field(class, &field) {
         return None;
     }
     let setter = format!("set{}", named.get(1)?);
-    methods(class)
+    methods
         .iter()
         .any(|m| has(m, SYNCHRONIZED) && name(m.node) == setter && writes_field(m.node, &field))
         .then_some(field)
@@ -76,8 +87,9 @@ pub fn sync_set_unsync_get() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == CLASS) {
-            for getter in methods(visit.node) {
-                if let Some(field) = guarded_field(visit.node, &getter) {
+            let methods = methods(visit.node);
+            for getter in &methods {
+                if let Some(field) = guarded_field(visit.node, &methods, getter) {
                     hits.push(Hit::with(getter.holder.span, field));
                 }
             }

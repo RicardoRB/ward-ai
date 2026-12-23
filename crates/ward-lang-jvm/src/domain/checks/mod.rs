@@ -133,6 +133,7 @@ pub mod anonymous_methods;
 pub mod functional_interface;
 pub mod unlock_checks;
 pub mod wildcard_checks;
+pub mod written_names;
 pub mod partial_construction;
 pub mod more_small;
 pub mod names;

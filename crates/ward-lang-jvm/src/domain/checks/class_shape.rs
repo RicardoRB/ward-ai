@@ -5,6 +5,7 @@ use super::jnodes::{field_names, members_of, name, type_text};
 use super::junit_serial::superclass;
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
@@ -87,19 +88,24 @@ fn shared_entries(class: &SyntaxNode) -> Vec<String> {
     shared
 }
 
+/// The header of a class that implements an iterator of entries.
+static ENTRY_ITERATOR: LazyLock<Builtin> =
+    LazyLock::new(|| regex("^.*implements.*Iterator<.*Entry.*$"));
+
+/// A plain or `this.`-qualified name.
+static OWN_NAME: LazyLock<Builtin> = LazyLock::new(|| regex("^(?:this\\.)?(\\w+)$"));
+
 fn entry_reuse(class: &SyntaxNode) -> Vec<Hit> {
     let written = text(class);
     let header = written.split('{').next().unwrap_or("");
-    let iterator = regex("^.*implements.*Iterator<.*Entry.*$");
-    if !iterator.is_whole_match(header) {
+    if !ENTRY_ITERATOR.is_whole_match(header) {
         return Vec::new();
     }
     let shared = shared_entries(class);
-    let returned = regex("^(?:this\\.)?(\\w+)$");
     methods(class)
         .into_iter()
         .filter(|m| name(m) == "next")
-        .filter(|m| returned_names(m, &returned).iter().any(|r| shared.contains(r)))
+        .filter(|m| returned_names(m, &OWN_NAME).iter().any(|r| shared.contains(r)))
         .map(|m| Hit::at(m.span))
         .collect()
 }

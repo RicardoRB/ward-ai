@@ -62,8 +62,8 @@ impl ControlFlowLowering for KotlinControlFlow {
         let scopes = KotlinScopes::new(Arc::new(NoBuiltins)).analyze(unit, tree);
         let mut write_ends = HashMap::new();
         accesses::write_ends(tree, &mut write_ends);
-        let types = type_names(tree);
-        let file_types = FileTypes::of(tree, &types);
+        let types = Rc::new(type_names(tree));
+        let file_types = Rc::new(FileTypes::of(tree, &types));
         let mut collector = Collector {
             unit,
             scopes,
@@ -84,10 +84,10 @@ impl ControlFlowLowering for KotlinControlFlow {
 struct Collector<'a> {
     unit: &'a SourceUnit,
     scopes: Arc<UnitScopes>,
-    types: TypeNames,
+    types: Rc<TypeNames>,
     write_ends: Rc<HashMap<usize, usize>>,
     functions: HashSet<String>,
-    file_types: FileTypes,
+    file_types: Rc<FileTypes>,
     result: ControlFlowResult,
 }
 
@@ -192,12 +192,12 @@ impl Collector<'_> {
         if let Some(parameters) = body.parameters {
             entry.extend(accesses::parameters(&self.scopes, parameters.span));
         }
-        let sites = Sites::new(self.types.clone(), Rc::clone(&view), &self.file_types);
+        let sites = Sites::new(Rc::clone(&self.types), Rc::clone(&view), Rc::clone(&self.file_types));
         let lowering = Lowering::new(
             Rc::new(found),
             Rc::new(sites),
             view,
-            self.file_types.allow_lists.clone(),
+            Rc::clone(&self.file_types),
         );
         match lowering.lower(&name, entry, body.parameters, body.body, span) {
             Ok(graph) => self.result.graphs.push(graph),

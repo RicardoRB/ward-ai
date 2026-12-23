@@ -5,6 +5,7 @@ use super::jsyntax::{assignment_target, assignments};
 use super::members::{self, FIELD};
 use super::support::{FindBoxed, Hit};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -243,13 +244,13 @@ pub fn bad_serializable_field() -> FindBoxed {
     })
 }
 
+static STRUTS_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^importorg.apache.struts.*"));
+static SERVLET_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^import(?:javax|jakarta).servlet.*"));
+
 fn framework_import(root: &SyntaxNode, struts: bool) -> bool {
-    let prefix = if struts {
-        "importorg.apache.struts"
-    } else {
-        "import(?:javax|jakarta).servlet"
-    };
-    let pattern = Builtin::new(&format!("^{prefix}.*"));
+    let pattern = if struts { &STRUTS_IMPORT } else { &SERVLET_IMPORT };
     visits(root, &|k| k == "importDeclaration")
         .into_iter()
         .any(|v| pattern.is_whole_match(&text(v.node)))

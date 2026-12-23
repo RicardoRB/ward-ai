@@ -2,8 +2,9 @@
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
 use ward_analysis_engine::domain::regex::Builtin;
+use super::file_types::FileTypes;
 use super::syntax::{child, children, unwrap};
-use std::collections::HashSet;
+use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -21,12 +22,12 @@ fn regex(source: &str) -> Builtin {
 
 /// The guards over the allow-list collections of a file.
 pub(super) struct AllowListGuards {
-    allow_lists: HashSet<String>,
+    file: Rc<FileTypes>,
 }
 
 impl AllowListGuards {
-    pub(super) const fn new(allow_lists: HashSet<String>) -> Self {
-        Self { allow_lists }
+    pub(super) const fn new(file: Rc<FileTypes>) -> Self {
+        Self { file }
     }
 
     /// The value an `if` without `else` lets past, when its body leaves unless the value is listed.
@@ -55,7 +56,7 @@ impl AllowListGuards {
         } else {
             (found.text(1), found.text(2))
         };
-        self.allow_lists.contains(collection).then(|| value.to_owned())
+        self.file.allow_lists.contains(collection).then(|| value.to_owned())
     }
 }
 

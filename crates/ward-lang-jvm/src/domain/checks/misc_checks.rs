@@ -1,6 +1,7 @@
 //! Checks of format templates, log messages and conditionals passed to varargs methods.
 use super::call_match::{call_arguments, need};
 use super::support::{Hit, TypedHitFind};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -19,9 +20,11 @@ const VERIFY: &str = "com.google.common.base.Verify";
 const LOGGERS: [&str; 2] = ["org.slf4j.Logger", "org.apache.logging.log4j.Logger"];
 const LEVELS: [&str; 6] = ["trace", "debug", "info", "warn", "error", "fatal"];
 
+static LITERAL: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^\"(?:[^\"\\\\]|\\\\.)*+\"$"));
+
 fn is_literal(source: &str) -> bool {
-    Builtin::new("^\"(?:[^\"\\\\]|\\\\.)*+\"$")
-        .is_whole_match(source)
+    LITERAL.is_whole_match(source)
 }
 
 fn expressions(root: &SyntaxNode) -> Vec<&SyntaxNode> {
