@@ -29,3 +29,18 @@ class Same {
     return pair(value, value2);
   }
 }
+
+class Symmetry {
+  static boolean covers(int low, int high) {
+    return low < high;
+  }
+
+  boolean either(int low, int high) {
+    return covers(low, high) || covers(high, low);
+  }
+
+  boolean both(int low, int high) {
+    boolean reversed = Symmetry.covers(high, low);
+    return reversed && covers(low, high);
+  }
+}
