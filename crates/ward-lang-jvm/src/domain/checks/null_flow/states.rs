@@ -148,6 +148,9 @@ fn along(
     if edge.kind == FlowEdgeKind::Exception {
         return exceptional.then(|| thrown(state, before));
     }
+    if graph.never.contains(&block) {
+        return None;
+    }
     Some(refined(state, graph.tests.get(&block), edge.kind))
 }
 

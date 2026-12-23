@@ -238,6 +238,7 @@ fn members_returning(class: &SyntaxNode, name: &str) -> BTreeSet<String> {
                 .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
                 .is_some_and(|t| text(t) == name)
         })
+        .filter(|m| !returns_only_this(m.node))
         .map(|m| m.name)
         .collect();
     for member in FieldAccesses::of(class)
@@ -248,6 +249,17 @@ fn members_returning(class: &SyntaxNode, name: &str) -> BTreeSet<String> {
         names.remove(&member.name);
     }
     names
+}
+
+/// Whether every `return` of the method gives `this`, as a fluent method that changes the object
+/// does: dropping its result loses no value.
+fn returns_only_this(method: &SyntaxNode) -> bool {
+    let returns: Vec<String> = visits(method, &|k| k == "statement")
+        .into_iter()
+        .map(|v| text(v.node))
+        .filter(|written| written.starts_with("return"))
+        .collect();
+    !returns.is_empty() && returns.iter().all(|written| written == "returnthis;")
 }
 
 /// The names of the methods, per class, that return the class and write none of its fields.

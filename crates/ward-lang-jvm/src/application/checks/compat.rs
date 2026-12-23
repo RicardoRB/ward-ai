@@ -44,6 +44,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             hits(casts::incomparable_need, casts::incomparable_element),
         ),
         (
+            "reboxed-value".to_owned(),
+            spans(casts::reboxed_need, casts::reboxed_value),
+        ),
+        (
             "ambiguous-invocation".to_owned(),
             spans(casts::ambiguous_need, casts::ambiguous_invocation),
         ),

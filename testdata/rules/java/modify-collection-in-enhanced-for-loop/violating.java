@@ -17,3 +17,19 @@ final class Loops {
     }
   }
 }
+
+final class Plain {
+  private final List<String> names = new java.util.ArrayList<>();
+
+  void field() {
+    for (String name : this.names) {
+      this.names.remove(name);
+    }
+  }
+
+  void parameterHidesField(List<String> names) {
+    for (String name : names) {
+      names.remove(name);
+    }
+  }
+}

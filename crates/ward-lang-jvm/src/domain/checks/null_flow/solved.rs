@@ -2,14 +2,15 @@
 //! statements take when they throw, and what every path dereferences.
 
 use super::backward::{Backward, Use};
-use super::events::{self, NullEvent, Test};
-use super::scope::{Method, NullScope};
+use super::events::{self, Kind, NullEvent, Test};
+use super::scope::{Method, NullScope, key};
 use super::states::{self, Nullity, State};
 use super::syntax::{NON_NULL, after_dot};
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AccessKind, ControlFlowGraph, Span, VariableAccess};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use ward_analysis_engine::domain::check::text;
 
 /// A control-flow graph with the nullness events of each block and the test that ends each
 /// branching block.
@@ -20,13 +21,22 @@ pub(super) struct NullGraph<'a> {
     pub events: Vec<Vec<NullEvent<'a>>>,
     /// The branch test of each block that has one, by block id.
     pub tests: BTreeMap<usize, Test>,
+    /// The blocks that call a method which never returns, so no normal edge leaves them.
+    pub never: BTreeSet<usize>,
 }
 
 impl<'a> NullGraph<'a> {
-    fn of(graph: &'a ControlFlowGraph) -> Self {
+    fn of(graph: &'a ControlFlowGraph, scope: &NullScope, type_name: &str) -> Self {
+        let events: Vec<Vec<NullEvent<'a>>> = graph.blocks().iter().map(events::of).collect();
         Self {
             graph,
-            events: graph.blocks().iter().map(events::of).collect(),
+            never: graph
+                .blocks()
+                .iter()
+                .filter(|block| events[block.id].iter().any(|event| never_returns(event, scope, type_name)))
+                .map(|block| block.id)
+                .collect(),
+            events,
             tests: graph
                 .blocks()
                 .iter()
@@ -39,6 +49,24 @@ impl<'a> NullGraph<'a> {
     pub(super) fn events_of(&self, id: usize) -> &[NullEvent<'a>] {
         self.events.get(id).map_or(&[], Vec::as_slice)
     }
+}
+
+/// Whether the event is a call, on this type, of one of its methods that never returns.
+fn never_returns(event: &NullEvent<'_>, scope: &NullScope, type_name: &str) -> bool {
+    let (Kind::Call, Some(node)) = (event.kind, event.node) else {
+        return false;
+    };
+    let own = match node.children.as_slice() {
+        [receiver, _, _] => {
+            let written = text(receiver);
+            written == "this" || written == type_name
+        }
+        _ => true,
+    };
+    own && scope
+        .methods
+        .get(&key(type_name, &event.name, event.args.len()))
+        .is_some_and(|method| method.never_returns)
 }
 
 /// One solved body.
@@ -60,7 +88,6 @@ pub(super) struct NullSolved<'a> {
 impl<'a> NullSolved<'a> {
     /// Solves `body`, whose name is `Type#name(count)` or a lambda.
     pub(super) fn of(body: &'a ControlFlowGraph, scope: &NullScope, types: &UnitTypeFacts) -> Self {
-        let graph = NullGraph::of(body);
         let name = body.body();
         let hash = name.find('#');
         let owner = hash.map_or("", |hash| &name[..hash]);
@@ -69,6 +96,9 @@ impl<'a> NullSolved<'a> {
             .next()
             .unwrap_or_default()
             .to_owned();
+        // A graph names a type of a package `package:Type`.
+        let simple = type_name.rsplit(':').next().unwrap_or_default();
+        let graph = NullGraph::of(body, scope, simple);
         let method = hash.and_then(|hash| {
             scope
                 .methods

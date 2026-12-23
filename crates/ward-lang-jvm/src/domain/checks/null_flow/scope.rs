@@ -41,6 +41,8 @@ pub(super) struct Method {
     pub non_null_return: bool,
     /// Which bodies a call reaches.
     pub dispatch: Dispatch,
+    /// Whether no call of it returns: it ends in a `throw`, has no `return` and no override.
+    pub never_returns: bool,
 }
 
 /// The declarations of one file.
@@ -136,7 +138,24 @@ fn method(visit: &Visit<'_>) -> Method {
     Method {
         non_null_return: entry.is_some_and(|entry| non_null(entry)),
         dispatch,
+        never_returns: dispatch != Dispatch::Open && always_throws(visit.node),
     }
+}
+
+/// Whether the last statement of the method is a `throw` and no statement of it returns.
+fn always_throws(method: &SyntaxNode) -> bool {
+    let Some(block) = first(method, "methodBody").and_then(|body| first(body, "block")) else {
+        return false;
+    };
+    let ends_thrown = block
+        .children
+        .iter()
+        .rfind(|child| child.kind == "blockStatement")
+        .is_some_and(|last| text(last).starts_with("throw"));
+    ends_thrown
+        && !descendants(block)
+            .into_iter()
+            .any(|node| node.kind == "statement" && text(node).starts_with("return"))
 }
 
 /// Whether the type that declares the method is final, an enum or a record.

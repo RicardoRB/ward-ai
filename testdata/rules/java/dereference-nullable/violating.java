@@ -34,3 +34,33 @@ class Unchecked {
     return next().depth() + 1;
   }
 }
+
+@NullMarked
+class NullableArray {
+  int ofParameter(String @Nullable [] values) {
+    return values.length;
+  }
+
+  int ofValue(@Nullable String value) {
+    return value.length();
+  }
+}
+
+@NullMarked
+class SilentContract {
+  @Contract("_ -> false")
+  static boolean always(@Nullable String value) {
+    return false;
+  }
+
+  int unrelated(@Nullable String value) {
+    if (always(value)) {
+      return 1;
+    }
+    return value.length();
+  }
+}
+
+@interface Contract {
+  String value();
+}

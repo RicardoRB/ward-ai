@@ -105,6 +105,9 @@ impl Backward {
     }
 
     fn out(&self, graph: &NullGraph<'_>, block: &BasicBlock) -> Fact {
+        if graph.never.contains(&block.id) {
+            return Fact::top();
+        }
         let edges: Vec<(&FlowEdge, Option<Span>)> = block
             .successors
             .iter()
@@ -169,7 +172,8 @@ fn throwing_blocks(graph: &NullGraph<'_>) -> Vec<bool> {
         changed = false;
         for block in blocks.iter().rev() {
             let mut normal = block.successors.iter().filter(|edge| edge.kind != FlowEdgeKind::Exception).peekable();
-            let now = if normal.peek().is_none() { ending(block).everything } else { normal.all(|edge| throwing[edge.target]) };
+            let now = graph.never.contains(&block.id)
+                || if normal.peek().is_none() { ending(block).everything } else { normal.all(|edge| throwing[edge.target]) };
             if throwing[block.id] != now {
                 throwing[block.id] = now;
                 changed = true;

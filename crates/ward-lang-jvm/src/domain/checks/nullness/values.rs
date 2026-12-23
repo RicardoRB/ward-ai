@@ -16,7 +16,7 @@ pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
         if method.returns != Returns::Reference || !non_null(&method.notes, ty.marked, false) {
             return;
         }
-        let known = Known::of(ty, method);
+        let known = Known::of(ty, method, unit.facts);
         for value in returned(method.body) {
             if known.nullish(value) {
                 hits.push(hit(value, written(value)));
@@ -28,7 +28,7 @@ pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
 /// A null, or a nullable name, assigned to a primitive local or returned as a primitive.
 pub(super) fn unbox_nullable(unit: &Unit<'_>) -> Vec<Hit> {
     methods(unit, &|ty, method, hits| {
-        let known = Known::of(ty, method);
+        let known = Known::of(ty, method, unit.facts);
         if method.returns == Returns::Primitive {
             for value in returned(method.body) {
                 if known.nullable(value) {
@@ -61,7 +61,7 @@ pub(super) fn initializers(local: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// A null, or a nullable name, assigned to a field that must not be null.
 pub(super) fn assign_field(unit: &Unit<'_>) -> Vec<Hit> {
     methods(unit, &|ty, method, hits| {
-        let known = Known::of(ty, method);
+        let known = Known::of(ty, method, unit.facts);
         let hidden = shadowed(method);
         for expression in syntax::expressions(method.body) {
             if syntax::operator(expression) != "=" {

@@ -17,3 +17,17 @@ class Money {
   }
 }
 
+final class Range {
+  private int high;
+
+  Range widen(int by) {
+    if (by == 0) {
+      return this;
+    }
+    return new Range();
+  }
+
+  void run() {
+    widen(1);
+  }
+}

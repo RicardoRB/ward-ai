@@ -14,7 +14,7 @@ const TYPES: [&str; 4] = ["classDeclaration", "enumDeclaration", "recordDeclarat
 /// Annotation names that show a file marks its nullness.
 const MARKERS: [&str; 4] = ["NullMarked", "NullUnmarked", "NonNullApi", "NonNullByDefault"];
 /// The libraries whose `Nullable` applies to the type it stands before, not to the declaration.
-const TYPE_USE: [&str; 3] = [
+pub(super) const TYPE_USE: [&str; 3] = [
     "org.jspecify.annotations.Nullable",
     "org.checkerframework.checker.nullness.qual.Nullable",
     "org.eclipse.jdt.annotation.Nullable",

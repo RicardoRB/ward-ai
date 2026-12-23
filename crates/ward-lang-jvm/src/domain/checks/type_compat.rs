@@ -154,7 +154,8 @@ fn unrelated_finals(
     types: &UnitTypeFacts,
 ) -> Option<Hit> {
     let (left, right) = (final_type(receiver, types)?, final_type(argument, types)?);
-    (left != right).then(|| Hit::with(call.span, format!("{} and {}", left.display(), right.display())))
+    // Type arguments are erased: `Class<Void>` can equal a `Class<?>`.
+    (left.name != right.name || left.array_depth != right.array_depth).then(|| Hit::with(call.span, format!("{} and {}", left.display(), right.display())))
 }
 
 /// What `unrelated-argument`, `incompatible-argument-type` and the lookups read.

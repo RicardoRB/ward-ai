@@ -570,9 +570,18 @@ fn message_only(find: Find) -> CheckFactory {
 }
 
 pub(super) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+    stating_limit(key, build, |limit| limit)
+}
+
+/// `with_limit`, with `{max}` in the message standing for what `stated` makes of the limit.
+fn stating_limit(
+    key: &'static str,
+    build: fn(usize) -> FindBoxed,
+    stated: fn(usize) -> usize,
+) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let max = body.integer(key)?;
-        let message = body.required("message")?.replace("{max}", &max.to_string());
+        let message = body.required("message")?.replace("{max}", &stated(max).to_string());
         Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
             message,
             build(max),
@@ -666,9 +675,8 @@ pub(super) fn plain(build: fn() -> FindBoxed) -> CheckFactory {
 type Limited = (&'static str, &'static str, fn(usize) -> FindBoxed);
 
 fn limit_checks() -> Vec<(String, CheckFactory)> {
-    let limited: [Limited; 6] = [
+    let limited: [Limited; 5] = [
         ("nested-if", "problem-depth", limits::nested_if),
-        ("parameter-limit", "minimum", limits::parameter_limit),
         ("field-limit", "max", limits::field_limit),
         ("method-limit", "max", limits::method_limit),
         ("public-count", "minimum", limits::public_count),
@@ -678,6 +686,13 @@ fn limit_checks() -> Vec<(String, CheckFactory)> {
         .into_iter()
         .map(|(name, key, build)| (name.to_owned(), with_limit(key, build)))
         .collect();
+    // The rule reports from `minimum` up, so one less is the largest number it allows.
+    all.push((
+        "parameter-limit".to_owned(),
+        stating_limit("minimum", limits::parameter_limit, |minimum| {
+            minimum.saturating_sub(1)
+        }),
+    ));
     all.push(("utility-class".to_owned(), plain(limits::utility_class)));
     all.push((
         "public-in-non-public".to_owned(),

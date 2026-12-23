@@ -110,3 +110,72 @@ class Linked {
     return next().depth() + 1;
   }
 }
+
+@NullMarked
+class Elements {
+  private @Nullable String[] names;
+
+  int ofParameter(@Nullable String[] values) {
+    return values.length;
+  }
+
+  int ofVarargs(@Nullable String... values) {
+    return values.length;
+  }
+
+  int ofField() {
+    return names.length;
+  }
+
+  @Nullable String[] find() {
+    return names;
+  }
+
+  int ofResult() {
+    return find().length;
+  }
+}
+
+@NullMarked
+class Contracted {
+  private @Nullable String text;
+
+  @Contract("null -> false")
+  static boolean present(@Nullable String value) {
+    return value != null;
+  }
+
+  @org.springframework.lang.Contract("_, null -> false")
+  static boolean second(int index, @Nullable String value) {
+    return value != null;
+  }
+
+  int inIf() {
+    if (present(this.text)) {
+      return this.text.length();
+    }
+    return 0;
+  }
+
+  int inAssertion(@Nullable String value) {
+    check(present(value));
+    return value.length();
+  }
+
+  int atSecondPosition(@Nullable String value) {
+    if (second(1, value)) {
+      return value.length();
+    }
+    return 0;
+  }
+
+  static void check(boolean condition) {
+    if (!condition) {
+      throw new IllegalStateException();
+    }
+  }
+}
+
+@interface Contract {
+  String value();
+}

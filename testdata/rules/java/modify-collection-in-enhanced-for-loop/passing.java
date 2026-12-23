@@ -28,3 +28,32 @@ final class Loops {
     }
   }
 }
+
+final class Snapshots {
+  private final List<String> names = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+  private final java.util.Set<String> seen;
+
+  Snapshots() {
+    this.seen = new java.util.concurrent.CopyOnWriteArraySet<>();
+  }
+
+  void field() {
+    for (String name : this.names) {
+      this.names.remove(name);
+    }
+  }
+
+  void assignedInConstructor() {
+    for (String name : seen) {
+      seen.remove(name);
+    }
+  }
+
+  void local() {
+    List<String> copies = new java.util.concurrent.CopyOnWriteArrayList<>();
+    for (String name : copies) {
+      copies.add(name);
+    }
+  }
+}

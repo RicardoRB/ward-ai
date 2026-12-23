@@ -17,6 +17,7 @@ use ward_analysis_engine::domain::rule::FactNeed;
 const TYPE_TYPE: &str = "typeType";
 const BLOCK_STATEMENT: &str = "blockStatement";
 const BLOCK: &str = "block";
+const EXPRESSION: &str = "expression";
 const DOT: &str = ".";
 /// The calls that release a resource: an executor is released by `shutdown`, not `close`.
 const CLOSING_CALLS: [&str; 3] = ["close", "shutdown", "shutdownNow"];
@@ -35,10 +36,22 @@ pub struct Resources {
     pub exception_path: bool,
 }
 
-/// What the check reads: the type and ancestors of each written type.
+/// How many wrappers of one expression are followed.
+const NESTING: usize = 8;
+/// The JDK streams that live in memory and hold nothing to release.
+const MEMORY: [&str; 6] = [
+    "java.io.ByteArrayInputStream",
+    "java.io.ByteArrayOutputStream",
+    "java.io.CharArrayReader",
+    "java.io.CharArrayWriter",
+    "java.io.StringReader",
+    "java.io.StringWriter",
+];
+
+/// What the check reads: the type and ancestors of each written type, and the type of each value.
 #[must_use]
 pub fn need() -> FactNeed {
-    FactNeed::of(&[TYPE_TYPE], &[FactKind::Type, FactKind::Members])
+    FactNeed::of(&[TYPE_TYPE, EXPRESSION], &[FactKind::Type, FactKind::Members])
 }
 
 /// The finder of the `close-resource` check; `{value}` is the variable.
@@ -48,11 +61,16 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
             .into_iter()
             .filter(|visit| is_resource(visit.node, types, &resources))
             .flat_map(|visit| {
-                if resources.exception_path {
+                let leaks = if resources.exception_path {
                     exception_leaks(&visit, &resources)
                 } else {
                     never_closed(&visit, &resources)
-                }
+                };
+                leaks
+                    .into_iter()
+                    .filter(|(declarator, _)| !in_memory(declarator, &visit, types))
+                    .map(|(declarator, name)| Hit::with(declarator.span, name))
+                    .collect::<Vec<_>>()
             })
             .collect()
     })
@@ -115,7 +133,66 @@ fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNo
     &block.children[index..]
 }
 
-fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
+/// Whether the declarator's value is a `new` stream or writer over memory only.
+fn in_memory(declarator: &SyntaxNode, visit: &Visit<'_>, types: &UnitTypeFacts) -> bool {
+    let method = visit
+        .ancestors
+        .iter()
+        .rev()
+        .find(|a| matches!(a.kind.as_str(), "methodDeclaration" | "constructorDeclaration"));
+    let value = declarator
+        .children
+        .last()
+        .and_then(|init| init.children.first());
+    let locals = method.map_or_else(Vec::new, |method| {
+        all_descendants(method)
+            .into_iter()
+            .filter(|n| n.kind == "variableDeclarator")
+            .collect()
+    });
+    value.is_some_and(|value| memory_backed(value, &locals, types, locals.len() + NESTING))
+}
+
+/// Whether `value` is one of the memory streams, or wraps one: `new Wrapper(memory, ...)` or a
+/// local that was given such a value. The `java.util.zip` and `jar` streams hold native memory of
+/// their own, so they are no wrapper here.
+fn memory_backed(
+    value: &SyntaxNode,
+    locals: &[&SyntaxNode],
+    types: &UnitTypeFacts,
+    depth: usize,
+) -> bool {
+    let own = types.type_of(&value.span).map(|t| t.name.as_str());
+    if own.is_some_and(|name| MEMORY.contains(&name)) {
+        return true;
+    }
+    if own.is_some_and(|name| name.starts_with("java.util.zip.") || name.starts_with("java.util.jar."))
+    {
+        return false;
+    }
+    let inner = match value.children.as_slice() {
+        [new, creator] if text(new) == "new" => first_argument(creator),
+        _ => locals
+            .iter()
+            .find(|local| local.children.first().is_some_and(|id| text(id) == text(value)))
+            .and_then(|local| local.children.last())
+            .and_then(|init| init.children.first()),
+    };
+    // `depth` bounds locals that are given each other.
+    depth > 0 && inner.is_some_and(|inner| memory_backed(inner, locals, types, depth - 1))
+}
+
+fn first_argument(creator: &SyntaxNode) -> Option<&SyntaxNode> {
+    let rest = creator.children.iter().find(|c| c.kind == "classCreatorRest")?;
+    let arguments = rest.children.iter().find(|c| c.kind == "arguments")?;
+    let list = arguments.children.iter().find(|c| c.kind == "expressionList")?;
+    list.children.iter().find(|c| c.kind == EXPRESSION)
+}
+
+/// Each declarator that leaks, with the name it declares.
+type Leak<'a> = (&'a SyntaxNode, String);
+
+fn never_closed<'a>(visit: &Visit<'a>, resources: &Resources) -> Vec<Leak<'a>> {
     let Some((statement, parent)) = statement_and_parent(visit) else {
         return Vec::new();
     };
@@ -140,7 +217,6 @@ fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
     })
     .into_iter()
     .filter(|(_, name)| !closed_or_handed_on(name, &rest))
-    .map(|(d, name)| Hit::with(d.span, name))
     .collect()
 }
 
@@ -217,7 +293,7 @@ fn hands_parameter_on(method: &SyntaxNode) -> bool {
 }
 
 /// A resource whose only close is a statement of the same block after other calls.
-fn exception_leaks(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
+fn exception_leaks<'a>(visit: &Visit<'a>, resources: &Resources) -> Vec<Leak<'a>> {
     let Some((statement, parent)) = statement_and_parent(visit) else {
         return Vec::new();
     };
@@ -228,7 +304,6 @@ fn exception_leaks(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
     named(visit.node, |d| made_here(d, resources))
         .into_iter()
         .filter(|(_, name)| closed_after_calls(name, rest))
-        .map(|(d, name)| Hit::with(d.span, name))
         .collect()
 }
 

@@ -57,6 +57,9 @@ impl Doomed<'_, '_> {
         let Some(block) = body.graph.graph.blocks().get(id) else {
             return;
         };
+        if body.graph.never.contains(&id) {
+            return;
+        }
         let test = body.graph.tests.get(&id);
         let at = last(body.graph.events_of(id));
         for edge in &block.successors {

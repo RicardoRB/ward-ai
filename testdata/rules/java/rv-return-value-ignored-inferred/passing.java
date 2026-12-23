@@ -17,3 +17,25 @@ class Money {
   }
 }
 
+final class Entries {
+  private final StringBuilder text = new StringBuilder();
+
+  private final java.util.List<String> values = new java.util.ArrayList<>();
+
+  Entries and(String value) {
+    this.text.append(value);
+    return this;
+  }
+
+  Entries add(String value) {
+    if (value != null) {
+      values.add(value);
+    }
+    return this;
+  }
+
+  void run() {
+    and("a");
+    add("b");
+  }
+}

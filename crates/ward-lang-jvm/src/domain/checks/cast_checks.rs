@@ -4,7 +4,9 @@
 use super::call_match::call_arguments;
 use super::jnodes::{kid, kids, methods_of, name, parameter_types};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
-use super::type_compat::{EXPRESSION, castable, expressions, only_component, receiver_of};
+use super::type_compat::{
+    EXPRESSION, castable, expressions, invoked_name, only_argument, only_component, receiver_of,
+};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
@@ -79,6 +81,52 @@ fn collection_element(
         .flatten()
 }
 
+/// The accessors of a box and the box whose `valueOf` gives the value back.
+const UNBOXINGS: [(&str, &str); 8] = [
+    ("booleanValue", "java.lang.Boolean"),
+    ("byteValue", "java.lang.Byte"),
+    ("charValue", "java.lang.Character"),
+    ("shortValue", "java.lang.Short"),
+    ("intValue", "java.lang.Integer"),
+    ("longValue", "java.lang.Long"),
+    ("floatValue", "java.lang.Float"),
+    ("doubleValue", "java.lang.Double"),
+];
+
+/// What `reboxed-value` reads.
+#[must_use]
+pub fn reboxed_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+/// `Boolean.valueOf(box.booleanValue())` where `box` is itself a `Boolean`, and likewise for the
+/// other boxes: the value of another class, or of an unknown one, is no box to use again.
+pub fn reboxed_value() -> TypedFind {
+    Box::new(|root, types| {
+        expressions(root)
+            .into_iter()
+            .filter(|call| reboxes(call, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+fn reboxes(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let (Some(boxed), Some(inner)) = (receiver_of(call), only_argument(call)) else {
+        return false;
+    };
+    let Some(value) = receiver_of(inner).filter(|_| invoked_name(call) == "valueOf") else {
+        return false;
+    };
+    let accessor = invoked_name(inner);
+    call_arguments(inner).is_empty()
+        && UNBOXINGS.iter().any(|(name, class)| {
+            accessor == *name
+                && class.rsplit('.').next() == Some(text(boxed).trim_start_matches("java.lang."))
+                && types.type_of(&value.span).is_some_and(|t| t.name == *class)
+        })
+}
+
 /// What `unconfirmed-cast` reads.
 #[must_use]
 pub fn unconfirmed_need() -> FactNeed {
@@ -140,8 +188,33 @@ fn confirmed(cast: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
             all_descendants(method).into_iter().any(|node| {
                 node.children.get(1).is_some_and(|c| c.kind == "'instanceof'")
                     && text(&node.children[0]) == operand
+                    || compares_class(node, &operand)
             })
         })
+}
+
+/// `getClass() != operand.getClass()` or `.equals` of the two, in either order: the operand's class
+/// is compared with `getClass()` or a class literal.
+fn compares_class(node: &SyntaxNode, operand: &str) -> bool {
+    if node.kind != EXPRESSION {
+        return false;
+    }
+    let sides = match node.children.as_slice() {
+        [left, operator, right] if matches!(text(operator).as_str(), "==" | "!=") => {
+            Some((left, right))
+        }
+        _ => receiver_of(node)
+            .zip(only_argument(node))
+            .filter(|_| invoked_name(node) == "equals"),
+    };
+    let tested = format!("{operand}.getClass()");
+    let is_class = |side: &str| {
+        matches!(side, "getClass()" | "this.getClass()") || side.ends_with(".class")
+    };
+    sides.is_some_and(|(left, right)| {
+        let (left, right) = (text(left), text(right));
+        left == tested && is_class(&right) || right == tested && is_class(&left)
+    })
 }
 
 fn is_class_call(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {

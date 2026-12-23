@@ -1,4 +1,6 @@
 // passes
+package demo;
+
 final class Check {
   int test(String text, boolean flag) {
     if (text == null) {
@@ -32,5 +34,36 @@ final class Builder {
       throw new IllegalArgumentException("unsupported");
     }
     return new Message(message.text());
+  }
+}
+
+final class Failing {
+  private void reject() {
+    throw new IllegalStateException();
+  }
+
+  static void fail(String message) {
+    throw new IllegalArgumentException(message);
+  }
+
+  int qualified(String text) {
+    if (text == null) {
+      Failing.fail("none");
+    }
+    return text.length();
+  }
+
+  int plain(String text) {
+    if (text == null) {
+      fail("none");
+    }
+    return text.length();
+  }
+
+  int own(String text) {
+    if (text == null) {
+      this.reject();
+    }
+    return text.length();
   }
 }

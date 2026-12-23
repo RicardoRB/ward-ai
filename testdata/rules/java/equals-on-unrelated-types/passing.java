@@ -6,3 +6,9 @@ class A {
     return same && unknown;
   }
 }
+
+class Classes {
+  boolean same(Class<?> type) {
+    return type.equals(Boolean.TYPE) || Void.class.equals(type) || Integer.class.equals(type);
+  }
+}

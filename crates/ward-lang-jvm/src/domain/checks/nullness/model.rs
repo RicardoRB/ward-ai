@@ -1,6 +1,8 @@
 //! The declarations of one Java file as the nullness checks read them: types, their fields and
 //! methods, and which of those are annotated as nullable. Everything is read from the syntax of
 //! the one file, so a declaration in another file is unknown and a check reports nothing about it.
+use super::super::jnodes::imported;
+use super::super::nullness_markers::TYPE_USE;
 use super::members;
 use super::syntax::{self, Notes, TYPES, annotations, first, simple_name};
 use std::collections::BTreeSet;
@@ -17,6 +19,8 @@ pub(super) struct Type<'a> {
     pub methods: Vec<Method<'a>>,
     pub initializers: Vec<&'a SyntaxNode>,
     pub annotations: BTreeSet<String>,
+    /// Whether the file imports a type-use `Nullable`, which before an array marks its elements.
+    pub type_use: bool,
 }
 
 /// A field declarator.
@@ -77,9 +81,14 @@ pub(super) struct Param<'a> {
 /// whether the package's `package-info.java` marks it `@NullMarked`.
 pub(super) fn types(root: &SyntaxNode, package_marked: bool) -> Vec<Type<'_>> {
     let default_marked = package_marked || marked_package(root);
+    let imports = imported(root);
+    let type_use = TYPE_USE.iter().any(|name| imports.contains(*name));
     visits(root, &|kind| TYPES.contains(&kind))
         .iter()
-        .map(|visit| type_of(visit, default_marked))
+        .map(|visit| Type {
+            type_use,
+            ..type_of(visit, default_marked)
+        })
         .collect()
 }
 
@@ -107,6 +116,7 @@ fn type_of<'a>(visit: &Visit<'a>, default_marked: bool) -> Type<'a> {
             .iter()
             .map(|note| simple_name(note))
             .collect(),
+        type_use: false,
     }
 }
 

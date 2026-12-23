@@ -20,3 +20,30 @@ final class Unguarded {
     return new Message(message.text());
   }
 }
+
+class Returning {
+  static void report(boolean stop) {
+    if (stop) {
+      return;
+    }
+    throw new IllegalStateException();
+  }
+
+  void overridable(String message) {
+    throw new IllegalStateException(message);
+  }
+
+  int mayReturn(String text) {
+    if (text == null) {
+      report(true);
+    }
+    return text.length();
+  }
+
+  int mayBeOverridden(String text) {
+    if (text == null) {
+      overridable("none");
+    }
+    return text.length();
+  }
+}
