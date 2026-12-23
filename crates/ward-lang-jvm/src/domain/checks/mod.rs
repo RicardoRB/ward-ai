@@ -196,6 +196,7 @@ pub mod comment_style;
 pub mod declaration_style;
 pub mod expression_style;
 mod style_nodes;
+mod switch_assignment;
 pub mod switch_style;
 pub mod test_assertions;
 pub mod return_contracts;
