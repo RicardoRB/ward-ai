@@ -9,7 +9,7 @@ use std::sync::Arc;
 /// The bytes of a unit that the modified UTF-8 writes in three.
 const THREE_BYTE_WIDTH: usize = 3;
 
-const VERSION: i32 = 2;
+const VERSION: i32 = 3;
 const NAMED: u8 = 0;
 const UNION: u8 = 1;
 const INTER: u8 = 2;

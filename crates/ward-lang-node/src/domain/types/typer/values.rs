@@ -4,6 +4,7 @@
 use super::Typer;
 use crate::domain::types::instantiate::{Subst, apply};
 use crate::domain::types::literals::starts_number;
+use crate::domain::types::members::substitution;
 use crate::domain::types::model::{DeclKind, TsType};
 use crate::domain::types::refs::{bases, sym_of_type};
 
@@ -93,7 +94,10 @@ impl Typer<'_> {
         }
         let Some(sym) = sym_of_type(ty).filter(|_| depth < MAX_DEPTH) else { return vec![ty.clone()] };
         if let Some(alias) = sym.of(DeclKind::Alias).first() {
-            return self.expand(&apply(&alias.decl.ty, &Subst::new(), Some(&alias.scope)), depth + 1);
+            let args = if let TsType::Named(_, args, _) = ty { args.as_slice() } else { &[] };
+            let aliased = apply(&alias.decl.ty, &substitution(&alias.decl.header.type_params, args), Some(&alias.scope));
+            // an alias that cannot be read, such as a mapped type, stays the name it is
+            return if aliased == TsType::Unknown { vec![ty.clone()] } else { self.expand(&aliased, depth + 1) };
         }
         let values: Vec<TsType> = sym.of(DeclKind::Enum).into_iter().flat_map(|located| located.decl.members.iter().map(|member| member.ty.clone())).collect();
         if values.is_empty() { vec![ty.clone()] } else { values }

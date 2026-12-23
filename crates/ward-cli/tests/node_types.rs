@@ -48,7 +48,7 @@ fn answers_the_same_facts_as_the_fixture_json() {
     let text = fs::read_to_string(fixtures().join("src/app.ts")).unwrap();
     write(&root, PATH, &text);
     write(&root, "node_modules/typescript/lib/lib.es5.d.ts", "interface Math { max(...values: number[]): number; }\ndeclare var Math: Math;\n");
-    write(&root, "node_modules/typescript/lib/lib.d.ts", "/// <reference lib=\"es5\" />\n");
+    write(&root, "node_modules/typescript/lib/lib.d.ts", "/*! ****\nCopyright (c) the authors\n**** */\n\n/// <reference lib=\"es5\" />\n");
     let expected = parse_type_facts(&fs::read_to_string(fixtures().join("types.json")).unwrap()).unwrap();
     let max = span(&text, "Math.max(1, 2)");
     let base = span(&text, &text[text.find("abstract class Base").unwrap()..text.find("class Impl").unwrap() - 1]);

@@ -6,10 +6,11 @@ use crate::domain::types::exprs::{self, SINGLE, member_name, name_of};
 use crate::domain::types::instantiate::{Subst, apply, apply_sig};
 use crate::domain::types::literals::widen;
 use crate::domain::types::members::{is_nullish, substitution};
-use crate::domain::types::model::{Decl, DeclKind, Param, Sig, TsType};
-use crate::domain::types::operators::non_null;
+use crate::domain::types::model::{Decl, DeclKind, Member, Param, Sig, TsType};
+use crate::domain::types::operators::{join, non_null};
 use crate::domain::types::parse::parse;
 use crate::domain::types::program::Sym;
+use crate::domain::types::refs::sym_of_type;
 use crate::domain::types::tree::{child, children, find, leaves, parts};
 use crate::domain::types::unit::id;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -46,11 +47,14 @@ impl<'t> Typer<'t> {
         let callee = found[0];
         let types = self.argument_types(&exprs::arguments(found[1]), &self.context_sigs(callee));
         let callee_parts = parts(callee);
-        match (name_of(callee), member_name(&callee_parts)) {
+        let call = match (name_of(callee), member_name(&callee_parts)) {
             (None, Some(name)) => self.via_member(&callee_parts, name, &types),
             (None, None) => via_type(&self.type_of(callee), &types),
             (Some(target), _) => self.via_name(target, &types),
-        }
+        }?;
+        // `a?.b()` is `undefined` when `a` is missing
+        let returns = if exprs::is_optional(&callee_parts) && call.returns.is_known() { join(call.returns, TsType::named("undefined")) } else { call.returns };
+        Some(Call { returns, ..call })
     }
 
     fn via_member(&self, found: &[&'t SyntaxNode], name: String, args: &[TsType]) -> Option<Call> {
@@ -63,7 +67,8 @@ impl<'t> Typer<'t> {
 
     fn via_name(&self, name: &'t SyntaxNode, args: &[TsType]) -> Option<Call> {
         let call = via_type(&self.type_of(name), args)?;
-        if call.returns.is_known() {
+        // a declared type that stays unknown is a doubt between overloads, not a type to infer
+        if call.returns.is_known() || call.sig.returns.is_known() {
             return Some(call);
         }
         let inferred = self.return_of(self.declaration(name));
@@ -124,18 +129,23 @@ impl<'t> Typer<'t> {
     }
 
     fn argument_types(&self, arguments: &[&'t SyntaxNode], sigs: &[Sig]) -> Vec<TsType> {
-        let fitting: Vec<&Sig> = sigs.iter().filter(|sig| sig.accepts(arguments.len())).collect();
-        let mut types = Vec::new();
-        for (index, argument) in arguments.iter().enumerate() {
+        let function = |argument: &'t SyntaxNode| function_of(exprs::argument_value(argument)).is_some();
+        // the arguments that are no function decide the overload, and with it the types that the
+        // parameters of the others get
+        let values: Vec<TsType> = arguments
+            .iter()
+            .map(|argument| if exprs::is_spread(argument) || function(argument) { TsType::Unknown } else { self.type_of(exprs::argument_value(argument)) })
+            .collect();
+        let context = fitting(sigs, &values)
+            .filter(|sig| arguments.iter().enumerate().all(|(index, argument)| function(argument) || settles(sigs, &values, index, sig)));
+        let context = context.map(|sig| apply_sig(&Sig { type_params: Vec::new(), ..sig.clone() }, &inferred(sig, &values), None));
+        let mut types = values;
+        for (index, argument) in arguments.iter().enumerate().filter(|(_, argument)| !exprs::is_spread(argument) && function(argument)) {
             let value = exprs::argument_value(argument);
-            if exprs::is_spread(argument) {
-                types.push(TsType::Unknown);
-                continue;
-            }
-            if let Some(param) = fitting.first().and_then(|sig| sig.params.get(index)) {
+            if let Some(param) = context.as_ref().and_then(|sig| sig.params.get(index)) {
                 self.contextualize_function(value, &param.ty);
             }
-            types.push(self.type_of(value));
+            types[index] = self.type_of(value);
         }
         types
     }
@@ -222,7 +232,35 @@ pub fn callable(ty: &TsType) -> Vec<Sig> {
 
 /// The first of `sigs` that fits `args`, and what it returns for them.
 pub fn pick(sigs: &[Sig], args: &[TsType]) -> Option<(Sig, TsType)> {
-    sigs.iter().find(|sig| sig.accepts(args.len()) && compatible(sig, args)).map(|sig| (sig.clone(), returns(sig, args)))
+    fitting(sigs, args).map(|sig| {
+        let settled = |index: usize| matches!(args[index], TsType::Fn(_)) || settles(sigs, args, index, sig);
+        let same_name = sigs.iter().filter(|other| other.accepts(args.len())).all(|other| other.returns.name() == sig.returns.name());
+        let known = same_name || (0..args.len()).all(settled);
+        (sig.clone(), if known { returns(sig, args) } else { TsType::Unknown })
+    })
+}
+
+fn fitting<'s>(sigs: &'s [Sig], args: &[TsType]) -> Option<&'s Sig> {
+    sigs.iter().find(|sig| sig.accepts(args.len()) && compatible(sig, args))
+}
+
+/// Whether the argument at `index` leaves no doubt that the call picks `sig`: the other overloads
+/// take the same there, or it has the very type that `sig` asks for.
+fn settles(sigs: &[Sig], args: &[TsType], index: usize, sig: &Sig) -> bool {
+    let asked = |sig: &Sig| parameter(sig, index).map(|param| element_type(param).print());
+    let own = asked(sig);
+    let is_free = own.as_ref().is_some_and(|name| sig.type_params.contains(name));
+    is_free
+        || own.as_ref() == Some(&widen(args[index].clone()).print())
+        || sigs.iter().filter(|other| other.accepts(args.len())).all(|other| asked(other) == own)
+}
+
+/// The type one argument has for `param`: the element of a rest parameter.
+fn element_type(param: &Param) -> &TsType {
+    match (&param.ty, param.rest) {
+        (TsType::Arr(element), true) => element.as_ref(),
+        (ty, _) => ty,
+    }
 }
 
 fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
@@ -230,32 +268,53 @@ fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
 }
 
 fn compatible(sig: &Sig, args: &[TsType]) -> bool {
-    args.iter().enumerate().all(|(index, arg)| parameter(sig, index).is_none_or(|param| !clash(&param.ty, arg)))
+    args.iter().enumerate().all(|(index, arg)| parameter(sig, index).is_none_or(|param| !clash(element_type(param), arg)))
 }
 
 fn clash(declared: &TsType, argument: &TsType) -> bool {
     let widened = widen(argument.clone());
-    declared.is_primitive() && widened.is_primitive() && widened.print() != declared.print()
+    widened.is_primitive() && ((declared.is_primitive() && widened.print() != declared.print()) || (!is_nullish(&widened) && is_object(declared)))
+}
+
+/// The interfaces of the library that a primitive has.
+const PRIMITIVE_INTERFACES: [&str; 8] = ["String", "Number", "Boolean", "BigInt", "Symbol", "Object", "Iterable", "ArrayLike"];
+/// The members that a string or every value has.
+const PRIMITIVE_MEMBERS: [&str; 3] = ["length", "toString", "valueOf"];
+
+/// Whether a value of type `declared` is never a primitive: an array, a function, a class, or an
+/// interface that asks for a member of its own.
+fn is_object(declared: &TsType) -> bool {
+    match declared {
+        TsType::Arr(_) | TsType::Tuple(_) | TsType::Fn(_) => true,
+        TsType::Named(name, _, _) if !PRIMITIVE_INTERFACES.contains(&name.as_str()) => sym_of_type(declared).is_some_and(|sym| {
+            let asks = |member: &Member| !member.has(Member::OPTIONAL) && !PRIMITIVE_MEMBERS.contains(&member.name.as_str());
+            !sym.of(DeclKind::Class).is_empty() || sym.of(DeclKind::Interface).iter().any(|located| located.decl.members.iter().any(asks))
+        }),
+        _ => false,
+    }
 }
 
 fn returns(sig: &Sig, args: &[TsType]) -> TsType {
     if sig.type_params.is_empty() {
         return sig.returns.clone();
     }
+    apply(&sig.returns, &inferred(sig, args), None)
+}
+
+/// What the arguments say of the type parameters of `sig`, unknown for one they say nothing of.
+/// The values say it first: what a callback returns may be narrower.
+fn inferred(sig: &Sig, args: &[TsType]) -> Subst {
     let mut inferred = Subst::new();
-    for (index, arg) in args.iter().enumerate() {
+    let (functions, values): (Vec<_>, Vec<_>) = args.iter().enumerate().partition(|(_, arg)| matches!(arg, TsType::Fn(_)));
+    for (index, arg) in values.into_iter().chain(functions) {
         if let Some(param) = parameter(sig, index) {
-            let declared = match (&param.ty, param.rest) {
-                (TsType::Arr(element), true) => element.as_ref(),
-                (ty, _) => ty,
-            };
-            unify(declared, arg, &sig.type_params, &mut inferred);
+            unify(element_type(param), arg, &sig.type_params, &mut inferred);
         }
     }
     for name in &sig.type_params {
         inferred.entry(name.clone()).or_insert(TsType::Unknown);
     }
-    apply(&sig.returns, &inferred, None)
+    inferred
 }
 
 fn unify(declared: &TsType, argument: &TsType, params: &[String], out: &mut Subst) {

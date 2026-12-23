@@ -215,6 +215,28 @@ fn a_type_predicate_narrows_the_argument_it_names_to_the_type_it_names() {
 }
 
 #[test]
+fn any_keeps_what_a_test_says_nothing_of_and_takes_the_type_a_test_names() {
+    let preamble = "class Cat { name: string = 'a' } declare function isCat(a: unknown): a is Cat; declare function check(a: unknown): boolean;";
+    check(preamble, "any", &[
+        ("if (typeof v === 'string') { send(v); }", "string"),
+        ("if (typeof v === 'object') { send(v); }", "any"),
+        ("if (typeof v !== 'string') { send(v); }", "any"),
+        ("if (v) { send(v); }", "any"),
+        ("if (!v) { send(v); }", "any"),
+        ("if (v === 1) { send(v); }", "any"),
+        ("if (isCat(v)) { send(v); }", "Cat"),
+        ("if (isCat(v) && isCat(v.name)) { send(v); }", "Cat"),
+        ("if (check(v)) { send(v); }", "-"),
+    ]);
+}
+
+#[test]
+fn a_predicate_on_a_property_of_a_union_leaves_the_name_unknown() {
+    let preamble = "interface A { kind: 'a' } interface B { kind: 'b' } declare function isA(a: unknown): a is 'a';";
+    check(preamble, "A | B", &[("if (isA(v.kind)) { send(v); }", "-")]);
+}
+
+#[test]
 fn a_type_predicate_written_on_an_arrow_function_names_a_type_of_the_unit() {
     let preamble = "class Cat {} class Dog {} type Pet = Cat | Dog; const isPet = (a: unknown): a is Pet => true;";
     check(preamble, "unknown", &[("if (isPet(v)) { send(v); }", "Cat | Dog")]);

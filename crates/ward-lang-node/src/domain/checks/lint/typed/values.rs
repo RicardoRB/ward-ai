@@ -358,8 +358,9 @@ impl UnboundMethodCheck {
             {
                 uses.insert(target.span);
             }
-            if let [object, access, ..] = node.children.as_slice()
-                && (is_token(Some(access), ".") || is_token(Some(access), "?."))
+            // `obj.method.bind(obj)`, and `obj.method!.call(obj)`, whose `!` is a part of its own
+            if let [object, access @ .., _] = node.children.as_slice()
+                && access.last().is_some_and(|access| is_token(Some(access), ".") || is_token(Some(access), "?."))
             {
                 Self::bind_through_wrappers(object, &mut uses);
             }
@@ -518,7 +519,7 @@ impl OnlyThrowErrorCheck {
         if ty.name == "unknown" && ty.array_depth == 0 {
             return (!self.allow_throwing_unknown).then_some(Certainty::High);
         }
-        if is_error_name(&ty.name) {
+        if throws_error(&ty.name) {
             return None;
         }
         if !is_class_reference(ty) {
@@ -535,6 +536,13 @@ impl OnlyThrowErrorCheck {
 /// Whether a type name is `Error` or a name that ends in it, such as `RangeError`.
 fn is_error_name(name: &str) -> bool {
     name.ends_with("Error")
+}
+
+/// Whether every member of a type is an error, or an error with more members. `null` and
+/// `undefined` do not count: the test of a property that drops them is not followed.
+fn throws_error(name: &str) -> bool {
+    let mut members = name.split(" | ").filter(|member| !matches!(*member, "null" | "undefined")).peekable();
+    members.peek().is_some() && members.all(|member| member.split(" & ").any(is_error_name))
 }
 
 /// Whether the type is named by a class or interface identifier, and not a primitive, a literal or

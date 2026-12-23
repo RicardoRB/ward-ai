@@ -154,7 +154,12 @@ impl<'t> Typer<'t> {
         let guard = sig.guard?;
         let at = sig.params.iter().position(|param| param.name == guard.param)?;
         let argument = *exprs::arguments(arguments).get(at)?;
-        if !self.is_name(exprs::argument_value(argument), binding) || !guard.ty.is_known() {
+        let argument = exprs::argument_value(argument);
+        if members.len() == 1 && matches!(self.subject(argument, binding), Some(Subject::Property(_))) {
+            // `isText(name.title)` tells of the title, and of the name only which member of a union it is
+            return Some(members);
+        }
+        if !self.is_name(argument, binding) || !guard.ty.is_known() {
             return None;
         }
         self.of_class(members, &self.expand(&guard.ty, 0), outcome)
@@ -183,7 +188,7 @@ fn only_if(stays: bool, member: TsType) -> Vec<TsType> {
 
 /// The member that stays when the name is truthy, or falsy.
 fn truthiness(member: TsType, outcome: bool) -> Option<Vec<TsType>> {
-    if member.name() == Some("unknown") {
+    if matches!(member.name(), Some("unknown" | "any")) {
         return Some(vec![member]);
     }
     if member.name() == Some("boolean") {
@@ -201,6 +206,9 @@ fn truthiness(member: TsType, outcome: bool) -> Option<Vec<TsType>> {
 
 /// What `member` can be when the name equals, or does not equal, the literal `other`.
 fn equal_to(member: TsType, other: &str, comparison: Comparison) -> Option<Vec<TsType>> {
+    if member.name() == Some("any") {
+        return Some(vec![member]);
+    }
     if member.name() == Some("unknown") {
         return Some(vec![if comparison.equal { TsType::named(other) } else { member }]);
     }
@@ -222,9 +230,11 @@ fn equal_to(member: TsType, other: &str, comparison: Comparison) -> Option<Vec<T
 fn of_type(members: Vec<TsType>, wanted: &str, equal: bool) -> Option<Vec<TsType>> {
     let mut kept = Vec::new();
     for member in members {
-        if member.name() == Some("unknown") {
+        let any = member.name() == Some("any");
+        if any || member.name() == Some("unknown") {
             let primitive = matches!(wanted, "string" | "number" | "boolean" | "bigint" | "undefined");
-            if !equal {
+            // `any` that is an object or a function stays `any`
+            if !equal || (any && !primitive) {
                 kept.push(member);
             } else if primitive {
                 kept.push(TsType::named(wanted));

@@ -10,6 +10,13 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The TypeScript type rules read the standard library of the installed `typescript` package, whose files
+  open with a licence that Ward stopped at: arrays, dates, `Math`, `Promise`, the DOM and `Uint8Array`
+  now have their types, also behind an alias or a call. With them, a local name hides the global of the same
+  name, an overloaded call such as `reduce` has a type only when its arguments decide the overload, a test
+  narrows `any`, and `a?.b()` may be `undefined` (#1341).
+- `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
+  an error joined with other members (#1341).
 - C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
   member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the
   `syntax` finding sits on the first token the parser could not accept (#1333).

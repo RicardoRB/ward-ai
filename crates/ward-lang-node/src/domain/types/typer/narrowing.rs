@@ -37,7 +37,7 @@ impl<'t> Typer<'t> {
             return computed;
         }
         // a name of one type, such as an interface, stays that type whatever is tested
-        if self.expand(&declared, 0).len() < 2 && declared.name() != Some("unknown") {
+        if self.expand(&declared, 0).len() < 2 && !matches!(declared.name(), Some("unknown" | "any")) {
             return declared;
         }
         let tested = self.earlier_tests(node, binding).next().is_some();

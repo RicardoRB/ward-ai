@@ -53,6 +53,80 @@ const i = id(5);
 }
 
 #[test]
+fn a_call_gets_the_type_of_the_overload_that_its_arguments_leave_no_doubt_of() {
+    let unit = "interface Track { frames: number }
+interface List<T> {
+  reduce(callback: (sum: T, each: T) => T): T;
+  reduce(callback: (sum: T, each: T) => T, initial: T): T;
+  reduce<U>(callback: (sum: U, each: T) => U, initial: U): U;
+}
+declare const tracks: List<Track>;
+declare const counts: List<number>;
+declare const start: unknown;
+declare const given: Track;
+declare function missing(): any;
+const total = tracks.reduce((sum, each) => sum + each.frames, 0);
+const longest = tracks.reduce((sum, each) => each, given);
+const both = tracks.reduce((sum, each) => ({ frames: 1, more: 2 }), { frames: 1, more: 2 });
+const added = counts.reduce((sum, each) => sum + each, 0);
+const doubtful = tracks.reduce((other, each) => other, start);
+";
+    let p = project(unit);
+    for (token, expected) in [
+        ("tracks.reduce((sum, each) => sum + each.frames, 0)", NUMBER),
+        ("tracks.reduce((sum, each) => each, given)", "Track"),
+        ("counts.reduce((sum, each) => sum + each, 0)", NUMBER),
+        ("tracks.reduce((sum, each) => ({ frames: 1, more: 2 }), { frames: 1, more: 2 })", "-"),
+        ("tracks.reduce((other, each) => other, start)", "-"),
+    ] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+    let (call, body) = ("tracks.reduce((sum, each) => sum + each.frames, 0)", "sum + each.frames");
+    let facts = p.answer(UNIT, &[call, body]);
+    assert_eq!(facts.type_of(&span(unit, body)).map(|ty| ty.display()), Some(NUMBER.to_owned()));
+}
+
+#[test]
+fn a_string_is_iterable_and_is_no_class_or_array() {
+    let unit = "interface Iterable<T> { next(): T }
+interface Sized { length: number }
+class Box { value: number = 1 }
+declare function first(list: Iterable<string>): 1;
+declare function first(list: string): 2;
+declare function sized(list: Sized): 1;
+declare function sized(list: string): 2;
+declare function boxed(list: Box): 1;
+declare function boxed(list: string): 2;
+declare function many(list: string[]): 1;
+declare function many(list: string): 2;
+";
+    let calls = "first('a'); sized('a'); boxed('a'); many('a');";
+    let p = project(&format!("{unit}{calls}"));
+    for (token, expected) in [("first('a')", "-"), ("sized('a')", "-"), ("boxed('a')", "2"), ("many('a')", "2")] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+}
+
+#[test]
+fn a_name_the_unit_binds_hides_the_global_of_the_same_name() {
+    let unit = "declare const entries: { name: string }[];
+for (const { name } of entries) { use(name); }
+function outer() { function status(): string { return 'a'; } return [status]; }
+";
+    let es5 = format!("{ES5}declare const name: void; declare function status(): void;");
+    let hidden = TypeProject::default().file(UNIT, unit).file(&format!("{LIB}lib.d.ts"), &es5);
+    let read = TypeProject::default().file(UNIT, "use(name);").file(&format!("{LIB}lib.d.ts"), &es5);
+    assert_eq!((type_of(&hidden, "name"), type_of(&hidden, "status")), ("-".to_owned(), "-".to_owned()));
+    assert_eq!(type_of(&read, "name"), "void");
+}
+
+#[test]
+fn an_optional_call_may_give_undefined() {
+    let p = project("interface Args { text(): string } declare const args: Args | undefined; const t = args?.text();");
+    assert_eq!(type_of(&p, "args?.text()"), "string | undefined");
+}
+
+#[test]
 fn infers_a_type_parameter_through_arrays_generic_types_functions_and_unions() {
     let unit = "interface Box<T> { value: T }
 declare const box: Box<string>;
