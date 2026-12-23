@@ -1,7 +1,7 @@
 //! Reads what typing a unit found as the facts asked for, span by span.
 use super::classes::Classes;
 use super::jtype::{Bindings, JType, OBJECT};
-use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
+use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display_all, field_ref, kind_of, reference, shape, target, visible};
 use super::typer::{DeclInfo, Key, Typed, Typer, key};
 use std::cell::RefCell;
@@ -242,6 +242,8 @@ impl FactTable<'_> {
         let mut found = Vec::new();
         let mut pending: VecDeque<JType> = self.classes().direct_supertypes(&self.classes().self_type(&owner.name)).into();
         let mut seen = HashSet::new();
+        // The packages of this class and of the classes whose method it overrides so far.
+        let mut packages: HashSet<String> = HashSet::from([owner.package().to_owned()]);
         while let Some(next) = pending.pop_front() {
             let JType::Class { name, args } = &next else { continue };
             let Some(parent) = self.classes().find(name) else { continue };
@@ -249,7 +251,12 @@ impl FactTable<'_> {
                 continue;
             }
             let bound = self.classes().bindings(&parent, args);
-            found.extend(parent.methods.iter().filter(|candidate| overrides(method, candidate, &bound)).filter_map(|candidate| target(&parent, candidate)));
+            let matching = parent.methods.iter().filter(|candidate| overrides(method, candidate, &bound) && reachable(candidate, &parent, &packages));
+            let added: Vec<CallTarget> = matching.filter_map(|candidate| target(&parent, candidate)).collect();
+            if !added.is_empty() {
+                packages.insert(parent.package().to_owned());
+                found.extend(added);
+            }
             pending.extend(self.classes().direct_supertypes(&next));
         }
         found
@@ -299,6 +306,13 @@ fn overrides(method: &JvmMethod, candidate: &JvmMethod, bound: &Bindings) -> boo
     method.params.iter().zip(&candidate.params).all(|(mine, theirs)| {
         super::hierarchy::erasure(mine) == super::hierarchy::erasure(&theirs.substitute(bound))
     })
+}
+
+/// Whether an overriding method can reach `candidate` (JLS 8.4.8.1): a package-private method is
+/// overridden only from its own package, directly or through a method that already overrides it
+/// there.
+fn reachable(candidate: &JvmMethod, declaring: &JvmClass, packages: &HashSet<String>) -> bool {
+    candidate.access & (PUBLIC | PROTECTED) != 0 || packages.contains(declaring.package())
 }
 
 /// The entry for a span: the exact one, else the narrowest that contains it.

@@ -68,3 +68,10 @@ fn facts_that_know_no_project_have_an_empty_digest() {
     assert_eq!(JavaTypeFacts::new(Arc::new(NoLibrary), Arc::new(KotlinFrontend)).project_digest(), "");
     assert_eq!(KotlinTypeFacts::new(Arc::new(NoLibrary), Arc::new(JavaFrontend)).project_digest(), "");
 }
+
+#[test]
+fn the_java_project_digest_covers_the_access_and_the_package_that_overriding_reads() {
+    let base = java_digest("package shop;\nclass Cart {\n  void total() {}\n}\n");
+    assert_ne!(java_digest("package shop;\nclass Cart {\n  public void total() {}\n}\n"), base, "an access");
+    assert_ne!(java_digest("package other;\nclass Cart {\n  void total() {}\n}\n"), base, "a package");
+}

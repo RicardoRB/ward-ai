@@ -3,8 +3,8 @@
 //! interface of the class already declares. A type the resolver cannot read is not reported.
 use super::jnodes::{holder_modifiers, kid, members_of, modifiers, name, parameter_types};
 use super::support::TypedFind;
-use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{Accessibility, FactKind, TypeKind};
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::types::{Accessibility, FactKind, TypeKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
 
@@ -15,12 +15,14 @@ const PUBLIC_RANK: u8 = 3;
 
 const METHOD: &str = "methodDeclaration";
 const CLASS: &str = "classDeclaration";
+const CLONE: &str = "clone";
+const CLONEABLE: &str = "java.lang.Cloneable";
 const ROOT_METHODS: [&str; 3] = ["toString", "hashCode", "equals"];
 
 /// What the widened-override check reads.
 #[must_use]
 pub fn widened_need() -> FactNeed {
-    FactNeed::of(&[METHOD], &[FactKind::Overrides])
+    FactNeed::of(&[METHOD, CLASS], &[FactKind::Overrides, FactKind::Members])
 }
 
 /// What the useless-abstract check reads.
@@ -49,15 +51,24 @@ fn written_rank(written: &[String]) -> Option<u8> {
     }
 }
 
-/// A method of a class that is more accessible than every method it overrides.
+/// Whether the method is `clone()` of a class that implements `Cloneable`, which the JDK asks
+/// to be public.
+fn published_clone(method: &SyntaxNode, class: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    name(method) == CLONE
+        && parameter_types(method).is_empty()
+        && types.members_of(&class.span).is_some_and(|members| members.ancestors.iter().any(|a| a.name == CLONEABLE))
+}
+
+/// A method of a class that is more accessible than every method it overrides, except the public
+/// `clone()` of a `Cloneable` class.
 pub fn widened_override() -> TypedFind {
     Box::new(|root, types| {
         let mut found: Vec<Span> = Vec::new();
         for visit in visits(root, &|k| k == METHOD) {
-            let in_class = visit.ancestors.iter().rev().find(|a| a.kind.ends_with("Declaration") && a.kind != "memberDeclaration" && a.kind != "classBodyDeclaration").is_some_and(|a| a.kind == CLASS);
-            let Some(own) = written_rank(&modifiers(&visit)).filter(|_| in_class) else { continue };
+            let holder = visit.ancestors.iter().rev().find(|a| a.kind.ends_with("Declaration") && a.kind != "memberDeclaration" && a.kind != "classBodyDeclaration").filter(|a| a.kind == CLASS);
+            let Some((own, class)) = written_rank(&modifiers(&visit)).zip(holder) else { continue };
             let overridden: Vec<u8> = types.at(&visit.node.span).overrides.iter().filter_map(|t| t.accessibility).map(rank).collect();
-            if overridden.iter().max().is_some_and(|&widest| own > widest) {
+            if overridden.iter().max().is_some_and(|&widest| own > widest) && !published_clone(visit.node, class, types) {
                 found.push(kid(visit.node, "identifier").unwrap_or(visit.node).span);
             }
         }
