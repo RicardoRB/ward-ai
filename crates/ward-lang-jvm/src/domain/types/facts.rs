@@ -10,7 +10,7 @@ use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -103,7 +103,7 @@ impl FactTable<'_> {
     /// The target of a resolved call, with what its result holds.
     fn called(&self, found: &Found<JvmMethod>) -> Option<CallTarget> {
         let mut called = target(&found.owner, &found.member)?;
-        called.result_holds = self.classes().result_holds(found);
+        called.body.result_holds = self.classes().result_holds(found);
         Some(called)
     }
 
@@ -191,7 +191,8 @@ impl FactTable<'_> {
     /// The member `method` of `owner`, with what its body does when it is an `equals(Object)`.
     fn member_target(&self, owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget> {
         let found = target(owner, method)?;
-        Some(CallTarget { equals_body: equals_body(self.classes(), owner, method).map(Arc::new), ..found })
+        let body = BodyFacts { equals: equals_body(self.classes(), owner, method).map(Arc::new), ..found.body };
+        Some(CallTarget { body, ..found })
     }
 
     fn members_of(&self, class: &JvmClass) -> TypeMembers {

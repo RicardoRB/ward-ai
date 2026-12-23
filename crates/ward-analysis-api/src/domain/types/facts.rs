@@ -135,6 +135,15 @@ pub enum ResultHolds {
     Owner,
 }
 
+/// What the body of a method shows, when it was read.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BodyFacts {
+    /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
+    pub equals: Option<Arc<EqualsBody>>,
+    /// What the result holds; none when it is not known.
+    pub result_holds: Option<ResultHolds>,
+}
+
 /// The method a call resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CallTarget {
@@ -189,10 +198,8 @@ pub struct CallTarget {
     /// name and this number of parameters, so a rule can see which overloads the call could have
     /// chosen; empty when there is none or the language does not give them.
     pub overloads: Vec<Vec<TypeRef>>,
-    /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
-    pub equals_body: Option<Arc<EqualsBody>>,
-    /// What the result holds; none when it is not known.
-    pub result_holds: Option<ResultHolds>,
+    /// What the body of the method shows.
+    pub body: BodyFacts,
 }
 
 /// What the body of an `equals(Object)` does, read from the source or from the class file, for the

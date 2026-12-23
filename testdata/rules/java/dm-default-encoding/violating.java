@@ -46,4 +46,10 @@ final class Compared {
   boolean decoded(byte[] bytes) {
     return new String(bytes, java.nio.charset.StandardCharsets.UTF_8).equals(new String(bytes));
   }
+
+  static final String UNIT = "\u20ac";
+
+  byte[] some() {
+    return UNIT.getBytes();
+  }
 }

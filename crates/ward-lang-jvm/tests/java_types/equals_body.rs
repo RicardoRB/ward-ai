@@ -16,7 +16,7 @@ fn equals_of(members: &TypeMembers) -> Option<&CallTarget> {
 fn expression_body(probe: &Probe, token: &str) -> Option<EqualsBody> {
     let span = probe.span(token);
     let facts = probe.at(&span);
-    equals_of(facts.members_of(&span)?)?.equals_body.as_deref().cloned()
+    equals_of(facts.members_of(&span)?)?.body.equals.as_deref().cloned()
 }
 
 /// The facts of `new Subject()` over `classes`, which declare `Subject`.
@@ -90,5 +90,5 @@ fn argument_body(probe: &Probe, text: &str, token: &str) -> Option<EqualsBody> {
     let start = text.find(&format!("use({token})")).expect("a use") + "use(".len();
     let span = Span::from_byte_range(text, start..start + token.len()).expect("span");
     let facts = probe.at(&span);
-    equals_of(facts.members_of(&span)?)?.equals_body.as_deref().cloned()
+    equals_of(facts.members_of(&span)?)?.body.equals.as_deref().cloned()
 }

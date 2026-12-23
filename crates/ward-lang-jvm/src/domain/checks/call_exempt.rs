@@ -1,7 +1,7 @@
 //! The shapes of a call that meet the criteria of a rule and are still proven harmless. A rule
 //! names its shape with the `exempt` key.
 use super::buffer_bounds::{TYPE_DECLARATIONS, accounted_array};
-use super::compared_charset::compared_with_default_charset;
+use super::compared_charset::harmless_default_charset;
 use super::computed_charset::computed_charset_name;
 use super::conditional_trace::conditional_trace;
 use super::date_boundary::date_boundary;
@@ -28,8 +28,9 @@ pub enum Exempt {
     DeliberateDiscard,
     /// A trace printed behind a condition in a catch block that handles the error anyway.
     ConditionalTrace,
-    /// A call without a charset compared with one that names `Charset.defaultCharset()`.
-    ComparedWithDefaultCharset,
+    /// A call without a charset on an empty text, or compared with one that names
+    /// `Charset.defaultCharset()`.
+    HarmlessDefaultCharset,
     /// A `java.util.Date` at the border to code that asks for one.
     DateBoundary,
     /// The no-`Locale` half of a pair of overloads that does nothing but change the case.
@@ -49,7 +50,7 @@ impl Exempt {
             "accounted-array" => Some(Self::AccountedArray),
             "deliberate-discard" => Some(Self::DeliberateDiscard),
             "conditional-trace" => Some(Self::ConditionalTrace),
-            "compared-with-default-charset" => Some(Self::ComparedWithDefaultCharset),
+            "harmless-default-charset" => Some(Self::HarmlessDefaultCharset),
             "date-boundary" => Some(Self::DateBoundary),
             "locale-overload" => Some(Self::LocaleOverload),
             "computed-charset-name" => Some(Self::ComputedCharsetName),
@@ -67,7 +68,7 @@ impl Exempt {
                     .extend(TYPE_DECLARATIONS.map(str::to_owned));
                 need.facts.insert(FactKind::Members);
             }
-            Self::ComputedCharsetName => {
+            Self::ComputedCharsetName | Self::HarmlessDefaultCharset => {
                 need.facts.insert(FactKind::Constant);
             }
             Self::TrustedStream => {
@@ -76,7 +77,6 @@ impl Exempt {
             Self::Nothing
             | Self::DeliberateDiscard
             | Self::ConditionalTrace
-            | Self::ComparedWithDefaultCharset
             | Self::DateBoundary => {}
         }
         need
@@ -90,7 +90,7 @@ impl Exempt {
             Self::AccountedArray => accounted_array(visit, types),
             Self::DeliberateDiscard => types.call_target(&visit.node.span).is_some_and(run_for_its_work),
             Self::ConditionalTrace => conditional_trace(visit),
-            Self::ComparedWithDefaultCharset => compared_with_default_charset(visit, types),
+            Self::HarmlessDefaultCharset => harmless_default_charset(visit, types),
             Self::DateBoundary => date_boundary(visit, types),
             Self::LocaleOverload => locale_overload_delegate(visit, types),
             Self::ComputedCharsetName => computed_charset_name(visit, types),

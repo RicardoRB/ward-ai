@@ -26,4 +26,10 @@ final class Compared {
     expected = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
     return java.util.Arrays.equals(expected, text.getBytes());
   }
+
+  static final String UNIT = "\u20ac";
+
+  byte[] some() {
+    return UNIT.getBytes();
+  }
 }

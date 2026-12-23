@@ -8,7 +8,7 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = ["strict"]
+presets = []
 body = '''
 check = "call-match"
 declaring-types = ["java.lang.String"]
@@ -30,7 +30,7 @@ check = "call-match"
 declaring-types = ["java.lang.String"]
 names = ["getBytes"]
 text = "getBytes\\(\\)$"
-exempt = "compared-with-default-charset"
+exempt = "harmless-default-charset"
 message = "getBytes without a charset uses the platform default; pass StandardCharsets.UTF_8 or the charset you mean"
 '''
 

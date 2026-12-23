@@ -4,7 +4,8 @@
 # ktor-samples e9763d69954723094da05c3d57b34755b9a1359a, archive sha-256 61f55b3914e47d099127f1832e4b451d2861cbc9ee9057791460a7266fa56c18.
 # kotlinx-serialization v1.13.0, archive sha-256 5544ec10e57cb22866b935aa9b351ee1460735e62c3334c43cc3ae5e7a92cf3e.
 # moshi parent-1.15.0, archive sha-256 b8a457fe1de5633b3e6c5174598ec6918b6f4091aa4464105df328d74c6b59fd.
-# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in kotlin-corpus-labels.txt. A rule with more than 3 findings has a sample of at least 3 labelled, so its tp, fp and un describe the sample.
+# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in kotlin-corpus-labels.txt. A rule with more than 20 findings has a sample of 20 labelled, a smaller rule has all of them labelled, so its tp, fp and un describe the sample.
+# The rules read the type facts of the .java and .kt files of the project they run on and of the JDK; the libraries of a project are not on the class path, so a type of a library is unknown.
 # The cost of the run is in kotlin-corpus-cost.txt.
 # Regenerate: WARD_CORPUS_KOTLIN=1 cargo test --release -p ward-lang-jvm --test kotlin_corpus (writes target/kotlin-corpus-report.txt; fetch the sources first with testdata/corpus/fetch-corpora.sh)
 okio | files 313 | not analysed 0
@@ -12,7 +13,7 @@ spring-petclinic-kotlin | files 38 | not analysed 0
 ktor-samples | files 151 | not analysed 0
 kotlinx-serialization | files 554 | not analysed 0
 moshi | files 45 | not analysed 0
-rules 347 | not run (need type facts) 0 | findings 23424
+rules 347 | not run (need type facts) 0 | findings 23451
 ward:kotlin/abbreviation-as-word-in-name | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/abstract-class-name | findings 61 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/also-could-be-apply | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -22,7 +23,7 @@ ward:kotlin/annotation-use-style | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 
 ward:kotlin/array-primitive | findings 16 | labelled 16 | tp 16 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/atclause-order | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/avoid-no-argument-super-constructor-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/avoid-referential-equality | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/avoid-referential-equality | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/avoid-star-import | findings 2158 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/backing-property-naming | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/boolean-expression-complexity | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -131,7 +132,7 @@ ward:kotlin/illegal-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | prec
 ward:kotlin/illegal-throws | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/illegal-token-text | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/implicit-default-locale | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/implicit-unit-return-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/implicit-unit-return-type | findings 23 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inappropriate-javadoc-block-tags-on-field | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inappropriate-javadoc-block-tags-on-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inject-dispatcher | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -217,7 +218,7 @@ security | ward:kotlin/nosql-injection | findings 0 | labelled 0 | tp 0 | fp 0 |
 ward:kotlin/not-implemented-declaration | findings 41 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/null-check-on-mutable-property | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/nullable-boolean-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/nullable-to-string-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/nullable-to-string-call | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/numerical-prefixes-infixes-suffixes-character-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/object-extends-throwable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/object-literal-to-lambda | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -312,7 +313,7 @@ ward:kotlin/unnecessary-safe-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:kotlin/unnecessary-temporary-instantiation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unreachable-catch-block | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unreachable-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/unsafe-call-on-nullable-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/unsafe-call-on-nullable-type | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unsafe-cast | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/unsafe-deserialization-settings | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/unsafe-framework-trust | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

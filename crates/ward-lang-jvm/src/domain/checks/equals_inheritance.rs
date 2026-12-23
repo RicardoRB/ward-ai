@@ -164,7 +164,7 @@ fn not_symmetric(subject: &Subject<'_>, types: &UnitTypeFacts) -> Option<Span> {
 fn refines(m: &SyntaxNode, members: &TypeMembers, shape: Option<&TypeShape>) -> bool {
     declaration_requires_super(m)
         && inherited_equals(members, shape).is_some_and(|parent| {
-            parent.is_abstract != Some(true) && parent.equals_body.as_ref().is_none_or(|body| body.compares_class)
+            parent.is_abstract != Some(true) && parent.body.equals.as_ref().is_none_or(|body| body.compares_class)
         })
 }
 
@@ -215,7 +215,7 @@ fn returns_field(method: &SyntaxNode, field: &str) -> bool {
 /// Whether the inherited `equals` reads every one of `fields` through an accessor the class
 /// implements.
 fn read_by(subject: &Subject<'_>, parent: &CallTarget, fields: &[String]) -> bool {
-    let Some(body) = &parent.equals_body else { return false };
+    let Some(body) = &parent.body.equals else { return false };
     fields.iter().all(|field| {
         subject.own.iter().any(|m| body.accessors.contains(&name(m)) && returns_field(m, field))
     })

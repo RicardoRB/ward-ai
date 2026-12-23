@@ -22,7 +22,7 @@ pub(super) fn positional(visit: &Visit, target: &CallTarget, types: &UnitTypeFac
             .declaring_type
             .as_ref()
             .is_some_and(|owner| owner.name == ENUM)
-        && placed(&visit.ancestors, visit.node, types)
+            && placed(&visit.ancestors, visit.node, types)
 }
 
 fn placed(ancestors: &[&SyntaxNode], value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -155,5 +155,5 @@ fn compared_with_length(parent: &SyntaxNode, value: &SyntaxNode, types: &UnitTyp
 fn is_array_length(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     matches!(node.children.as_slice(), [array, dot, name]
         if text(dot) == "." && text(name) == "length"
-            && types.type_of(&array.span).is_some_and(|ty| ty.array_depth > 0))
+        && types.type_of(&array.span).is_some_and(|ty| ty.array_depth > 0))
 }

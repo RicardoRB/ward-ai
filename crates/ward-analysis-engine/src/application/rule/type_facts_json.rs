@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -241,8 +241,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
         overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
-        equals_body: None,
-        result_holds: None,
+        body: BodyFacts::default(),
     })
 }
 

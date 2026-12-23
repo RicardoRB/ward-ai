@@ -65,3 +65,13 @@ ward:java/unnamed-variable
 ward:java/unnecessary-default-in-enum-switch
 # law-of-demeter also reports the tree and document lookups a library is made for, so its precision is below the minimum of a preset
 ward:java/law-of-demeter
+# below the minimum precision of a preset on the 0.14.0 corpora (#1375); the measured precision of each is in that issue
+ward:java/ban-serializable-read
+ward:java/byte-buffer-backing-array
+ward:java/close-resource
+ward:java/dmi-collections-should-not-contain-themselves
+ward:java/field-no-init
+ward:java/java-util-date
+ward:java/lock-not-before-try
+ward:java/string-case-locale-usage
+ward:java/thread-priority-check

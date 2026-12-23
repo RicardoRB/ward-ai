@@ -112,7 +112,6 @@ ward:java/bad-instanceof
 ward:java/bad-shift-amount
 ward:java/ban-class-loader
 ward:java/ban-jndi
-ward:java/ban-serializable-read
 ward:java/bare-dot-metacharacter
 ward:java/bc-bad-cast-to-abstract-collection
 ward:java/bc-bad-cast-to-concrete-collection
@@ -152,7 +151,6 @@ ward:java/bx-boxing-immediately-unboxed
 ward:java/bx-boxing-immediately-unboxed-to-perform-coercion
 ward:java/bx-unboxed-and-coerced-for-ternary-operator
 ward:java/bx-unboxing-immediately-reboxed
-ward:java/byte-buffer-backing-array
 ward:java/caa-covariant-array-element-store
 ward:java/caa-covariant-array-field
 ward:java/caa-covariant-array-local
@@ -193,7 +191,6 @@ ward:java/cleartext-transport
 ward:java/clone-method-must-be-public
 ward:java/clone-method-must-implement-cloneable
 ward:java/clone-method-return-type-must-match-class-name
-ward:java/close-resource
 ward:java/closeable-provides
 ward:java/closing-standard-output-streams
 ward:java/cn-idiom
@@ -308,7 +305,6 @@ ward:java/dmi-bad-month
 ward:java/dmi-blocking-methods-on-url
 ward:java/dmi-calling-next-from-hasnext
 ward:java/dmi-collection-of-urls
-ward:java/dmi-collections-should-not-contain-themselves
 ward:java/dmi-constant-db-password
 ward:java/dmi-doh
 ward:java/dmi-empty-db-password
@@ -430,7 +426,6 @@ ward:java/fi-finalizer-only-nulls-fields
 ward:java/fi-nullify-super
 ward:java/fi-public-should-be-protected
 ward:java/field-missing-nullable
-ward:java/field-no-init
 ward:java/file-length
 ward:java/final-class
 ward:java/final-field-could-be-static
@@ -671,7 +666,6 @@ ward:java/java-local-time-get-nano
 ward:java/java-ncss
 ward:java/java-period-get-days
 ward:java/java-time-default-time-zone
-ward:java/java-util-date
 ward:java/java8-api-checker
 ward:java/javadoc-block-tag-location
 ward:java/javadoc-content-location
@@ -728,7 +722,6 @@ ward:java/local-final-variable-name
 ward:java/local-home-naming-convention
 ward:java/local-interface-session-naming-convention
 ward:java/local-variable-name
-ward:java/lock-not-before-try
 ward:java/lock-on-boxed-primitive
 ward:java/lock-on-non-enclosing-class-literal
 ward:java/log-forging
@@ -1200,7 +1193,6 @@ ward:java/stream-to-iterable
 ward:java/stream-to-string
 ward:java/string-buffer-instantiation-with-char
 ward:java/string-builder-init-with-char
-ward:java/string-case-locale-usage
 ward:java/string-charset
 ward:java/string-concat-to-text-block
 ward:java/string-format-with-literal
@@ -1239,7 +1231,6 @@ ward:java/theory-but-no-theories
 ward:java/thread-builder-name-with-placeholder
 ward:java/thread-join-loop
 ward:java/thread-local-usage
-ward:java/thread-priority-check
 ward:java/thread-safe
 ward:java/three-letter-time-zone-id
 ward:java/throw-if-unchecked-known-checked

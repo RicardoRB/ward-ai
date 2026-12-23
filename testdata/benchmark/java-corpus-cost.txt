@@ -40,3 +40,7 @@ spring-petclinic | ward format --check |  50 |   4,297 | 45 files need formattin
 # Measured 2026-12-11 with cargo test --release in the test process (rule engine alone, no cache, not the native binary), other
 # sessions building at the same time (1-minute load average above 20), so the time is an upper bound: 197 s for the run over the
 # eight projects, 270 to 390 s for the whole test under heavier load. Files without analysis: 0 of 8,750.
+
+# Round 3 (#1373): the run gives each project the type facts of its own files, so the rules that need types run too.
+# Measured 2026-12-23 with cargo test --release in the test process, other sessions building at the same time (1-minute load
+# average 5 to 6 on 10 cores), WARD_JOBS=6: 102 s for the run over the eight projects and for the whole test.

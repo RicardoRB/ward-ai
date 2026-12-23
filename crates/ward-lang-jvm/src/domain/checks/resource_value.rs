@@ -79,7 +79,7 @@ fn called(expression: &SyntaxNode) -> bool {
 }
 
 fn holds(value: &SyntaxNode, types: &UnitTypeFacts) -> Option<ResultHolds> {
-    types.call_target(&value.span).and_then(|target| target.result_holds)
+    types.call_target(&value.span).and_then(|target| target.body.result_holds)
 }
 
 /// The variable declarators of a method, those of the classes declared inside it left out: their

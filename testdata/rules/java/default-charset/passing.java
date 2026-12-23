@@ -31,4 +31,14 @@ final class Defaults {
   boolean inline(String text) {
     return java.util.Arrays.equals(text.getBytes(java.nio.charset.Charset.defaultCharset()), text.getBytes());
   }
+
+  static final String NOTHING = "";
+
+  byte[] none() {
+    return NOTHING.getBytes();
+  }
+
+  byte[] literal() {
+    return "".getBytes();
+  }
 }

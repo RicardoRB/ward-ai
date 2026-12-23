@@ -1,9 +1,10 @@
 //! A call without a charset that a comparison holds against one naming
-//! `Charset.defaultCharset()`: the code asks whether the default is what it says.
+//! `Charset.defaultCharset()`: the code asks whether the default is what it says. An empty text has
+//! no bytes in any charset.
 use super::bindings::{unwrapped, value_at};
 use super::call_exempt::{arguments_of, call_on, call_taking, called_name};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
+use ward_analysis_api::domain::types::{ConstantValue, UnitTypeFacts};
 use ward_analysis_engine::domain::check::Visit;
 
 /// The names of methods that compare what they are given. Test libraries are seldom resolved, so
@@ -16,9 +17,22 @@ const COMPARISONS: [&str; 5] = [
     "deepEquals",
 ];
 
+/// Whether the default charset cannot change what the call at `visit` gives, or is what it asks for.
+pub(super) fn harmless_default_charset(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    encodes_nothing(visit, types) || compared_with_default_charset(visit, types)
+}
+
+/// Whether the call is `"".getBytes()`, on a literal or a constant.
+fn encodes_nothing(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    called_name(visit.node).is_some_and(|name| name == "getBytes")
+        && visit.node.children.first().is_some_and(|receiver| {
+            matches!(types.constant(&unwrapped(receiver).span), Some(ConstantValue::Text(text)) if text.is_empty())
+        })
+}
+
 /// Whether the call at `visit` is one side of a comparison whose other side names the default
 /// charset.
-pub(super) fn compared_with_default_charset(visit: &Visit, types: &UnitTypeFacts) -> bool {
+fn compared_with_default_charset(visit: &Visit, types: &UnitTypeFacts) -> bool {
     other_sides(visit).into_iter().any(|side| {
         let value = unwrapped(value_at(visit, side));
         arguments_of(value)

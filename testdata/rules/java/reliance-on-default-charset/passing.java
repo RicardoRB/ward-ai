@@ -70,4 +70,14 @@ final class Defaults {
   boolean receiving(byte[] data) {
     return new String(data).equals(new String(data, java.nio.charset.Charset.defaultCharset()));
   }
+
+  static final String NOTHING = "";
+
+  byte[] none() {
+    return NOTHING.getBytes();
+  }
+
+  byte[] literal() {
+    return "".getBytes();
+  }
 }

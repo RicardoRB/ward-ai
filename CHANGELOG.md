@@ -20,6 +20,12 @@ still change behavior. Breaking changes are called out under **Changed**.
   through is no test (#1341).
 - `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
   an error joined with other members (#1341).
+- Nine Java rules are opt-in, because with project types they report too much correct code: `ban-serializable-read`,
+  `byte-buffer-backing-array`, `close-resource`, `dmi-collections-should-not-contain-themselves`, `field-no-init`,
+  `java-util-date`, `lock-not-before-try`, `string-case-locale-usage` and `thread-priority-check` (#1373, #1375).
+  Name a rule in `ward-rules.toml` to keep it. `ward:java/untrusted-deserialization` still reports data from outside
+  that is deserialized.
+- The Java charset rules leave `"".getBytes()` alone: an empty text has no bytes in any charset (#1373).
 - `ward:java/law-of-demeter` is opt-in: with project types it also reports ordinary lookups in a tree or
   document (#1373). `ward:java/bc-unconfirmed-cast` leaves `(Sub) this` alone in an abstract class that only
   `Sub` extends (#1373).

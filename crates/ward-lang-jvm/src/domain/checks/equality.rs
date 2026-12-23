@@ -38,5 +38,5 @@ pub fn equals_of<'a>(members: &'a TypeMembers, shape: Option<&TypeShape>) -> Opt
 #[must_use]
 pub fn is_identity(target: &CallTarget) -> bool {
     target.declaring_type.as_ref().is_some_and(|declaring| declaring.name == OBJECT)
-        || target.equals_body.as_ref().is_some_and(|body| body.identity)
+        || target.body.equals.as_ref().is_some_and(|body| body.identity)
 }
