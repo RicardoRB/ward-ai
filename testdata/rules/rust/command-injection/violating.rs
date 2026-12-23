@@ -84,3 +84,21 @@ fn takes_stored_success() -> Result<(), String> {
     Command::new(outcome?);
     Ok(())
 }
+
+struct Shot {
+    dir: String,
+}
+
+fn shot() -> Result<Shot, String> {
+    let dir = std::env::var("NAME").unwrap_or_default();
+    if dir.is_empty() {
+        return Err(format!("{dir}"));
+    }
+    Ok(Shot { dir })
+}
+
+fn takes_tainted_struct() -> Result<(), String> {
+    let taken = shot()?;
+    Command::new(taken.dir);
+    Ok(())
+}

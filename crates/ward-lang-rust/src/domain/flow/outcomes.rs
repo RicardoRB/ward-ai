@@ -123,8 +123,7 @@ fn is_ok_pattern(node: &SyntaxNode) -> bool {
 }
 
 /// The mark of the trailing value of a body that returns an `Err(..)` explicitly, unless it is an
-/// `Err(..)` itself. A struct built in `Ok(..)` is not marked: a returned trailing value is not
-/// followed, and the fields of the struct are not told apart.
+/// `Err(..)` itself.
 pub(super) fn success_exit(body: &SyntaxNode) -> Option<FlowSite> {
     let last = child(body, "statements")?.children.last()?;
     let tail = match last.kind.as_str() {
@@ -137,13 +136,7 @@ pub(super) fn success_exit(body: &SyntaxNode) -> Option<FlowSite> {
     };
     let value = match written_as(tail) {
         Some(("Err", _)) => return None,
-        Some(("Ok", arguments)) => {
-            let argument = child(arguments?, "expression")?;
-            if argument.children.iter().any(|c| c.kind == "structExpression") {
-                return None;
-            }
-            argument
-        }
+        Some(("Ok", arguments)) => child(arguments?, "expression")?,
         _ => tail,
     };
     returns_error(body).then(|| FlowSite {

@@ -20,7 +20,7 @@ fn shot() -> Result<Shot, String> {
     if dir.is_empty() {
         return Err(format!("{dir}"));
     }
-    Ok(Shot { dir })
+    Ok(Shot { dir: "camera".to_owned() })
 }
 
 fn written() -> Result<String, String> {
