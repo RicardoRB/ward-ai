@@ -276,7 +276,7 @@ fn files_that_cannot_be_used_are_skipped_whole_and_named() {
     assert!(has("unknown check 'nope'"));
     assert!(has("does not accept bogus"));
     assert!(has("'message' must be a string"));
-    assert!(has("sources must be all, main, test, app or vue"));
+    assert!(has("sources must be all, main, test, app, vue or implementation"));
     assert!(has("not valid TOML"));
 }
 

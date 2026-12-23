@@ -922,3 +922,21 @@ fn typescript_calls_of_a_flag_in_another_file_are_part_of_the_cache_key() {
         assert_eq!(found == base, text == literal, "{found:?}");
     }
 }
+
+#[test]
+fn typescript_module_system_and_library_follow_the_configs() {
+    let configured = configuration("**/*.ts", "typescript.use-import-extensions\", \"typescript.no-global-dirname-filename\", \"typescript.use-at-index");
+    let project = Project::new(&[
+        ("package.json", "{\"type\": \"commonjs\"}"),
+        ("tsconfig.json", "{\"compilerOptions\": {\"module\": \"commonjs\", \"target\": \"es2016\"}}"),
+        ("src/main.ts", "import {base} from \"./helper\";\nexport const dir = __dirname + base[base.length - 1];\n"),
+        ("src/helper.ts", "export const base = \"x\";\n"),
+    ]);
+    for (path, text) in &configured {
+        project.write(path, text);
+    }
+    assert_eq!(project.check().0, Vec::<String>::new());
+    project.write("tsconfig.json", "{\"compilerOptions\": {\"module\": \"esnext\", \"target\": \"es2022\"}}");
+    project.write("package.json", "{\"type\": \"module\"}");
+    assert_eq!(project.check().0.len(), 3);
+}

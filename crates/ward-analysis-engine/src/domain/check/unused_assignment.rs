@@ -14,7 +14,8 @@ use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowGraph, SourceUnit, Span, SyntaxNode, VariableAccess,
 };
 
-const FINALLY_BLOCK: &str = "finallyBlock";
+/// The `finally` clause of a `try`, as the JVM and the TypeScript grammars name it.
+const FINALLY_CLAUSES: [&str; 2] = ["finallyBlock", "finallyProduction"];
 const TRY_STATEMENT: &str = "tryStatement";
 const TRY_BLOCK: &str = "block";
 const CATCH_CLAUSE: &str = "catchProduction";
@@ -37,7 +38,7 @@ impl UnusedAssignmentCheck {
     /// The unused writes of `flow`, in source order.
     #[must_use]
     pub fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
-        let finallies = finally_spans(root);
+        let finallies = finally_clauses(root);
         let handlers = try_handlers(root);
         let mut found: Vec<RuleMatch> = graphs
             .iter()
@@ -47,19 +48,16 @@ impl UnusedAssignmentCheck {
         found
     }
 
-    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span], handlers: &[Handler]) -> Vec<RuleMatch> {
+    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Finally], handlers: &[Handler]) -> Vec<RuleMatch> {
         let reaching = ReachingDefinitions::observed(graph);
         let captured = declarations_with(graph, AccessKind::Capture, |_| true);
-        let read_in_finally = declarations_with(graph, AccessKind::Read, |span| {
-            finallies.iter().any(|f| inside(*f, span))
-        });
         let reads = reads_of(graph);
         reaching
             .definitions()
             .iter()
             .filter(|definition| !is_read(&reaching, definition))
             .filter(|definition| !captured.contains(&definition.access.declaration))
-            .filter(|definition| !held_by_finally(definition, &read_in_finally, finallies))
+            .filter(|definition| !held_by_finally(&reaching, definition, finallies, &reads))
             .filter(|definition| !held_by_handler(definition, handlers, &reads))
             .filter(|definition| reportable(definition, &reaching))
             .map(|definition| {
@@ -116,11 +114,25 @@ fn exempt(name: &str) -> bool {
         .any(|prefix| name.starts_with(prefix))
 }
 
-/// The spans of the finally blocks, which any statement of their try can reach.
-fn finally_spans(root: &SyntaxNode) -> Vec<Span> {
-    visits(root, &|kind| kind == FINALLY_BLOCK)
+/// A `finally` clause, and the part of its `try` statement that runs before it.
+struct Finally {
+    start: usize,
+    clause: Span,
+}
+
+impl Finally {
+    fn follows(&self, span: Span) -> bool {
+        self.start <= span.start_offset() && span.end_offset() <= self.clause.start_offset()
+    }
+}
+
+fn finally_clauses(root: &SyntaxNode) -> Vec<Finally> {
+    visits(root, &|kind| FINALLY_CLAUSES.contains(&kind))
         .iter()
-        .map(|visit| visit.node.span)
+        .filter_map(|visit| {
+            let start = visit.ancestors.last()?.span.start_offset();
+            Some(Finally { start, clause: visit.node.span })
+        })
         .collect()
 }
 
@@ -180,18 +192,20 @@ fn declarations_with(
         .collect()
 }
 
-/// The graph has no edge from the start of a try body to the finally block, so a read there cannot
-/// see an earlier value: a write before the block of a variable the block reads is kept.
-fn held_by_finally(
-    definition: &AccessSite,
-    read_in_finally: &HashSet<Span>,
-    finallies: &[Span],
-) -> bool {
+/// The graph has an exception edge to the `finally` clause only from the end of a block, so a value
+/// that the clause reads is kept when an exception can still leave the `try` with it: the write is in
+/// the `try` or `catch` block, or it reaches a write there, which may throw before it assigns.
+fn held_by_finally(reaching: &ReachingDefinitions, definition: &AccessSite, finallies: &[Finally], reads: &[(Span, Span)]) -> bool {
     let access = &definition.access;
-    read_in_finally.contains(&access.declaration)
-        && finallies
-            .iter()
-            .any(|f| access.span.end_offset() <= f.start_offset())
+    finallies.iter().any(|finally| {
+        reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(finally.clause, *at))
+            && (finally.follows(access.span)
+                || reaching.definitions().iter().any(|later| {
+                    later.access.declaration == access.declaration
+                        && finally.follows(later.access.span)
+                        && reaching.reaching(later).iter().any(|d| d.key() == definition.key())
+                }))
+    })
 }
 
 fn inside(outer: Span, inner: Span) -> bool {

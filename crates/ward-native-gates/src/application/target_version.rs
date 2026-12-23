@@ -1,6 +1,7 @@
 //! Leaves out the findings of a rule that needs a language version the file's project does not
 //! reach, or does not declare (#1233): a rule whose version condition cannot be decided reports
-//! nothing, and the run says why.
+//! nothing, and the run says why. A rule whose advice the module system or the library of a
+//! TypeScript project rules out says nothing there either (#1369).
 
 use crate::domain::target_version::TargetVersions;
 use std::collections::{HashMap, HashSet};
@@ -14,7 +15,31 @@ use ward_analysis_engine::domain::rule::RuleDefinition;
 /// is the one `[target-version]` of `ward-rules.toml` sets for its language (`set`), else the one
 /// `targets` reads from the build file of its project or member.
 pub fn for_target(findings: Vec<AnalysisFinding>, set: &RuleSet, root: &Path, targets: &dyn TargetVersions) -> Vec<AnalysisFinding> {
-    for_rules(findings, set.rules(), &|lang| set.target_version(lang), root, targets)
+    for_rules(compilable(findings, root, targets), set.rules(), &|lang| set.target_version(lang), root, targets)
+}
+
+/// The rules whose advice does not compile in CommonJS.
+const NEEDS_ES_MODULES: [&str; 4] = ["ward:typescript/use-import-extensions", "ward:javascript/use-import-extensions", "ward:typescript/no-global-dirname-filename", "ward:javascript/no-global-dirname-filename"];
+/// The rule whose advice needs the library of ES2022.
+const NEEDS_AT_METHOD: &str = "ward:typescript/use-at-index";
+
+/// The findings of `findings` whose advice compiles in the project of their file.
+fn compilable(findings: Vec<AnalysisFinding>, root: &Path, targets: &dyn TargetVersions) -> Vec<AnalysisFinding> {
+    let mut commonjs: HashMap<String, bool> = HashMap::new();
+    let mut without_at: HashMap<String, bool> = HashMap::new();
+    findings
+        .into_iter()
+        .filter(|finding| {
+            let Some(file) = finding.file() else { return true };
+            if NEEDS_ES_MODULES.contains(&finding.rule_id()) {
+                !*commonjs.entry(file.to_owned()).or_insert_with(|| targets.is_commonjs(root, file))
+            } else if finding.rule_id() == NEEDS_AT_METHOD {
+                !*without_at.entry(file.to_owned()).or_insert_with(|| targets.lacks_at_method(root, file))
+            } else {
+                true
+            }
+        })
+        .collect()
 }
 
 /// The same for the `rules` that ran, with `set_by_config` giving the version the configuration

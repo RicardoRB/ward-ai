@@ -16,10 +16,15 @@ pub enum Sources {
     App,
     /// Vue single-file components only (`*.vue`).
     Vue,
+    /// Files that hold code: every file but the TypeScript declaration files, whose members are
+    /// all ambient.
+    Implementation,
 }
 
 const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(^|/)src/[a-z][A-Za-z0-9]*Test/|(^|/)[^/]+\.(Tests|UnitTests|IntegrationTests|FunctionalTests|Benchmarks)(\.[^/]+)?/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
 const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$|(^|/)app/(.+/)?(page|layout|not-found|loading|error|global-error|template|default|route)\.[jt]sx?$|(^|/)(pages|routes)/|\.stories\.[jt]sx?$";
+
+const DECLARATIONS: [&str; 3] = [".d.ts", ".d.mts", ".d.cts"];
 
 static TEST: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TEST_PATH).ok());
 static CONFIG: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TOOL_CONFIG).ok());
@@ -32,7 +37,7 @@ impl Sources {
     /// The value of a rule's `sources` parameter.
     ///
     /// # Errors
-    /// Fails when the value is not `all`, `main`, `test`, `app` or `vue`.
+    /// Fails when the value is not `all`, `main`, `test`, `app`, `vue` or `implementation`.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value.to_ascii_lowercase().as_str() {
             "all" => Ok(Self::All),
@@ -40,7 +45,8 @@ impl Sources {
             "test" => Ok(Self::Test),
             "app" => Ok(Self::App),
             "vue" => Ok(Self::Vue),
-            _ => Err("sources must be all, main, test, app or vue".to_owned()),
+            "implementation" => Ok(Self::Implementation),
+            _ => Err("sources must be all, main, test, app, vue or implementation".to_owned()),
         }
     }
 
@@ -53,6 +59,7 @@ impl Sources {
             Self::Test => found(&TEST, path),
             Self::App => !found(&TEST, path) && !found(&CONFIG, path),
             Self::Vue => path.to_ascii_lowercase().ends_with(".vue"),
+            Self::Implementation => !DECLARATIONS.iter().any(|suffix| path.ends_with(suffix)),
         }
     }
 }
@@ -111,6 +118,14 @@ mod tests {
         assert_eq!(Sources::parse("vue"), Ok(Sources::Vue));
         assert!(Sources::Vue.admits("src/App.vue") && Sources::Vue.admits("src/App.VUE"));
         assert!(!Sources::Vue.admits("src/app.ts") && !Sources::Vue.admits("src/vue.js"));
+    }
+
+    #[test]
+    fn declaration_files_hold_no_implementation() {
+        for path in ["src/lib.d.ts", "a.d.mts", "a.d.cts"] {
+            assert!(!Sources::Implementation.admits(path), "{path}");
+        }
+        assert!(Sources::Implementation.admits("src/d.ts") && Sources::Implementation.admits("a.ts"));
     }
 
     #[test]

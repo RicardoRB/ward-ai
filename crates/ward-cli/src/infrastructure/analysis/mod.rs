@@ -24,6 +24,7 @@ mod minimum_gates;
 mod mutation_gates;
 mod prompt_scans;
 mod node_dependencies;
+mod node_target_versions;
 mod node_types;
 mod python_dependencies;
 mod rust_dependencies;

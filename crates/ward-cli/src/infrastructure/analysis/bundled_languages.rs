@@ -2,7 +2,7 @@
 //! joins them in 0.12.x: the core checks once, then each language's own providers, in a registry
 //! that rejects a check name registered twice.
 
-use crate::infrastructure::project::FileTargetVersions;
+use super::node_target_versions::NodeTargetVersions;
 use crate::application::analysis::RuleToolkit;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -198,7 +198,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         ],
         type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches::new(None)),
-        targets: Box::new(FileTargetVersions),
+        targets: Box::new(NodeTargetVersions),
         version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
 }

@@ -17,3 +17,13 @@ export function never_read_in_try() {
     compute();
   }
 }
+
+export function replacedBeforeTheTry() {
+  let state = 'new';
+  state = 'open';
+  try {
+    compute();
+  } finally {
+    report(state);
+  }
+}

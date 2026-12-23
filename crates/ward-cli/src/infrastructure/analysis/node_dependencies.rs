@@ -166,19 +166,34 @@ fn load(root: &Path, config: &Path, packages: &[NodePackage], depth: usize) -> N
     NodeTsConfig { directory: String::new(), base_url, paths_base, paths, unchecked_index }
 }
 
-fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
-    let extended: Vec<&str> = match json.get("extends").filter(|_| depth < MAX_EXTENDS_DEPTH) {
+/// The `extends` values of a config, none past the depth the chain is followed to.
+fn extended(json: &Map<String, Value>, depth: usize) -> Vec<&str> {
+    match json.get("extends").filter(|_| depth < MAX_EXTENDS_DEPTH) {
         Some(Value::String(one)) => vec![one],
         Some(Value::Array(several)) => several.iter().filter_map(Value::as_str).collect(),
         _ => Vec::new(),
-    };
-    extended.into_iter().map(|extended| base(root, config, extended, packages, depth)).fold(NodeTsConfig::default(), |earlier, later| {
+    }
+}
+
+fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
+    extended(json, depth).into_iter().map(|extended| base(root, config, extended, packages, depth)).fold(NodeTsConfig::default(), |earlier, later| {
         let base_url = later.base_url.clone().or_else(|| earlier.base_url.clone());
         let unchecked_index = later.unchecked_index.or(earlier.unchecked_index);
         // the later config wins, and `paths` are never merged
         let kept = if later.paths_base.is_some() { later } else { earlier };
         NodeTsConfig { base_url, unchecked_index, ..kept }
     })
+}
+
+/// The compiler option `key` of `config`, else of the last config it extends that writes it.
+pub(super) fn compiler_option(root: &Path, config: &Path, key: &str) -> Option<Value> {
+    option_of(root, config, key, &packages(root), 0)
+}
+
+fn option_of(root: &Path, config: &Path, key: &str, packages: &[NodePackage], depth: usize) -> Option<Value> {
+    let json = read(config);
+    let own = json.get("compilerOptions").and_then(|options| options.get(key)).cloned();
+    own.or_else(|| extended(&json, depth).into_iter().rev().find_map(|base| option_of(root, &extends_target(root, directory_of(config), base, packages)?, key, packages, depth + 1)))
 }
 
 /// The config an `extends` value names, with its own inherited values.
@@ -245,7 +260,7 @@ fn normalize(path: &Path) -> PathBuf {
 
 /// A JSON object read leniently from a file that may hold comments and trailing commas; an absent
 /// or malformed file is an empty object.
-fn read(file: &Path) -> Map<String, Value> {
+pub(super) fn read(file: &Path) -> Map<String, Value> {
     let Ok(text) = fs::read_to_string(file) else {
         return Map::new();
     };

@@ -17,3 +17,14 @@ export async function readsInCatch(load, report) {
     report(step);
   }
 }
+
+export function cleanedUpWhenTheStartThrows(start, stop) {
+  let handle = null;
+  try {
+    handle = start();
+  } finally {
+    if (handle) {
+      stop(handle);
+    }
+  }
+}
