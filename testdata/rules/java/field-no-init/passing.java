@@ -52,3 +52,32 @@ class ClientTest {
     this.legacy = "l";
   }
 }
+
+@NullMarked
+class Holder {
+  private int count;
+
+  enum Mode {
+    ON("on");
+
+    private final String label;
+
+    Mode(String label) {
+      this.label = label;
+    }
+  }
+}
+
+@NullMarked
+class Prepared {
+  private String name;
+  private String alias;
+
+  {
+    prepare();
+  }
+
+  private void prepare() {
+    name = alias = "x";
+  }
+}

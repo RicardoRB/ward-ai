@@ -49,6 +49,13 @@ fn the_java_project_digest_changes_with_a_declaration_and_not_with_a_body() {
 }
 
 #[test]
+fn the_java_project_digest_changes_when_a_method_starts_or_stops_always_throwing() {
+    let base = java_digest("package shop;\nfinal class Cart {\n  static void stop() { log(); }\n}\n");
+    let throwing = java_digest("package shop;\nfinal class Cart {\n  static void stop() { throw new IllegalStateException(); }\n}\n");
+    assert_ne!(throwing, base);
+}
+
+#[test]
 fn the_kotlin_project_digest_changes_with_a_declaration_and_not_with_a_body() {
     let base = kotlin_digest("package shop\nclass Cart {\n  fun total(): Int { return 1 }\n}\n");
     assert!(!base.is_empty());

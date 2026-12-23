@@ -107,7 +107,7 @@ category = "null-safety"
 presets = ["standard", "strict"]
 body = '''
 check = "field-no-init"
-message = "the non-null field {value} is never initialized"
+message = "no constructor or initializer sets the non-null field {value}"
 '''
 
 [[rules]]

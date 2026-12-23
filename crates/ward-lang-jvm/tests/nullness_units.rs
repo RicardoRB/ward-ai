@@ -1,9 +1,13 @@
 //! Direct cases of the nullness checks, beyond what the fixtures cover.
 
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_api::domain::types::UnitTypeFacts;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::domain::checks::nullness::{finder, names, plain};
 
 fn tree(text: &str) -> SyntaxNode {
@@ -227,4 +231,63 @@ fn a_regex_group_that_a_match_can_skip_or_that_is_unknown_is_still_reported() {
     assert_eq!(group("(a)", "2"), 1);
     assert_eq!(group("(a)", "\"n\""), 1);
     assert_eq!(group("(?<n>a", "\"n\""), 1);
+}
+
+/// A library with no class: every type of the cases below is declared by the project.
+struct NoLibrary;
+
+impl JvmLibrary for NoLibrary {
+    fn class_bytes(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn exists(&self, _: &str) -> bool {
+        false
+    }
+}
+
+fn expression_spans(node: &SyntaxNode, out: &mut Vec<Span>) {
+    if node.kind == "expression" {
+        out.push(node.span);
+    }
+    node.children.iter().for_each(|child| expression_spans(child, out));
+}
+
+/// What `return-nullable` reports for a method that returns null after `Check.stop()`, whose
+/// declaration in another file is `stop`.
+fn returned_after_a_call(stop: &str) -> Vec<String> {
+    let caller = "package shop;\n@NullMarked class Cart {\n  String first() {\n    Check.stop();\n    return null;\n  }\n}\n";
+    let callee = format!("package shop;\nfinal class Check {{\n  {stop}\n}}\n");
+    let trees = BTreeMap::from([
+        ("src/shop/Cart.java".to_owned(), tree(caller)),
+        ("src/shop/Check.java".to_owned(), tree(&callee)),
+    ]);
+    let facts = JavaTypeFacts::new(Arc::new(NoLibrary), Arc::new(KotlinFrontend)).of(trees, &BTreeMap::new());
+    let unit = SourceUnit::new("src/shop/Cart.java", AnalysisLanguage::Java, caller).expect("unit");
+    let parsed = tree(caller);
+    let mut spans = Vec::new();
+    expression_spans(&parsed, &mut spans);
+    let types = facts.facts_of(&unit, &spans, &BTreeSet::from([FactKind::Call]));
+    finder("return-nullable").expect("rule")(&parsed, &types)
+        .into_iter()
+        .map(|hit| hit.value)
+        .collect()
+}
+
+#[test]
+fn a_return_after_a_method_of_another_file_that_always_throws_is_unreachable() {
+    assert!(returned_after_a_call("static void stop() { throw new IllegalStateException(); }").is_empty());
+    assert_eq!(
+        returned_after_a_call("static void stop() { if (bad()) { throw new IllegalStateException(); } }"),
+        vec!["null"]
+    );
+    assert_eq!(
+        returned_after_a_call("static void stop() { if (bad()) { return; } throw new IllegalStateException(); }"),
+        vec!["null"]
+    );
+    assert_eq!(
+        returned_after_a_call("void stop() { throw new IllegalStateException(); }"),
+        vec!["null"],
+        "a subclass of the declaring type could override it"
+    );
 }

@@ -12,3 +12,17 @@ class Reader {
     String copy = this.size;
   }
 }
+
+@NullMarked
+class Late {
+  private String name;
+
+  Late() {
+    System.out.println(name);
+    setUp();
+  }
+
+  private void setUp() {
+    name = "";
+  }
+}

@@ -18,3 +18,27 @@ class OnlyInTest {
     late = "x";
   }
 }
+
+@NullMarked
+class Around {
+  private int count;
+
+  enum Mode {
+    ON;
+
+    private String label;
+  }
+}
+
+@NullMarked
+class Elsewhere {
+  private String name;
+
+  {
+    new Other().prepare();
+  }
+
+  static class Other {
+    void prepare() {}
+  }
+}

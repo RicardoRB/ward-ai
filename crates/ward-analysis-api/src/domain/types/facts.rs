@@ -123,6 +123,9 @@ pub struct FieldRef {
 /// The method a call resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CallTarget {
+    /// Whether no call of the method returns normally: no subclass can override it and its body
+    /// ends in a `throw` without returning; false when unknown.
+    pub never_returns: bool,
     /// The type that declares the method.
     pub declaring_type: Option<TypeRef>,
     /// The method name.
