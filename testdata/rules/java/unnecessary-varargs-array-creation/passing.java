@@ -20,3 +20,16 @@ final class Lists {
     return Arrays.asList(new String[][] {{"a"}});
   }
 }
+
+final class Chosen {
+  static void flags(boolean... values) {}
+
+  static void flags(Boolean... values) {}
+
+  static void some(Object... values) {}
+
+  void run() {
+    flags(new boolean[] {true});
+    some(new Object[] {null});
+  }
+}

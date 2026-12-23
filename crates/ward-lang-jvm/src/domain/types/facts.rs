@@ -64,6 +64,7 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Call) {
             facts.call = typed.call.as_ref().and_then(|found| target(&found.owner, &found.member)).or_else(|| declared_target(declaration));
+            facts.varargs_array_needed = typed.varargs_array_needed;
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();

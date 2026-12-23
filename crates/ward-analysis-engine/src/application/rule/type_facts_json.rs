@@ -113,6 +113,7 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         function_result: optional(fact, "functionResult", type_ref)?,
         thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
         hidden_cast: false,
+        varargs_array_needed: flag(fact.get("varargsArrayNeeded")),
     })
 }
 

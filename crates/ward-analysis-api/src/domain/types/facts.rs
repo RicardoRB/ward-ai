@@ -280,4 +280,8 @@ pub struct SpanFacts {
     /// For a cast: whether it converts through a user-defined explicit conversion to a base of
     /// the target type and then casts down, a second cast that the source does not write.
     pub hidden_cast: bool,
+    /// For a call whose variadic argument is an array creation with an initializer: whether writing
+    /// the elements out instead would not reach the same method the same way, because the call would
+    /// be ambiguous, pick another overload, or take a `null` or an array element as the whole array.
+    pub varargs_array_needed: bool,
 }

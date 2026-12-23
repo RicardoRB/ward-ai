@@ -22,6 +22,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
     function_result: None,
     thrown_complete: false,
     hidden_cast: false,
+    varargs_array_needed: false,
 };
 
 /// The facts of a file by span key: `line:column-line:column` for an exact span, or the start
@@ -162,6 +163,12 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn hidden_cast(&self, span: &Span) -> bool {
         self.at(span).hidden_cast
+    }
+
+    /// Whether the call at `span` needs the array it passes as its variadic argument.
+    #[must_use]
+    pub fn varargs_array_needed(&self, span: &Span) -> bool {
+        self.at(span).varargs_array_needed
     }
 
     /// The type the lambda or method reference at `span` returns.
