@@ -54,3 +54,64 @@ final class Borders {
 
   static void many(String name, Object... dates) {}
 }
+
+final class Declared {
+  void changes(java.util.Date date) {
+    date.setTime(1L);
+    date.setHours(date.getYear());
+  }
+
+  long replaced(java.util.Date date) {
+    date = new java.util.Date(0L);
+    return date.getTime();
+  }
+
+  void sorted(Comparable<java.util.Date> first) {
+    keep(new java.util.Date());
+  }
+
+  long clock() {
+    return (new java.util.Date()).getTime();
+  }
+
+  long held() {
+    java.util.Date now = new java.util.Date();
+    return now.getTime();
+  }
+
+  boolean early(java.util.Date other) {
+    java.util.Date now = new java.util.Date();
+    return now.before(other);
+  }
+
+  static void keep(Comparable<java.util.Date> value) {}
+}
+
+final class Elements {
+  void add(
+      java.util.List<Object> list,
+      ThreadLocal<Object> local,
+      java.util.Map<String, Object> map,
+      java.util.Map<java.util.Date, String> dates,
+      java.util.List<java.util.Date> found) {
+    list.add(new java.util.Date());
+    local.set(new java.util.Date());
+    map.put("at", new java.util.Date());
+    dates.containsKey(new java.util.Date());
+    found.contains(new java.util.Date());
+  }
+}
+
+class Chained extends Based {
+  Chained() {
+    this(new java.util.Date());
+  }
+
+  Chained(Object value) {
+    super(new java.util.Date());
+  }
+}
+
+class Based {
+  Based(Object value) {}
+}
