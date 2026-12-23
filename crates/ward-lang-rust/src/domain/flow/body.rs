@@ -1,6 +1,7 @@
 //! Lowers one Rust body to its control-flow graph: blocks, `let` with `else`, loops, `if`,
 //! `match`, labeled blocks, jumps, diverging calls and the `?` that leaves the function.
 use super::accesses::Lowered;
+use super::values::{self, Leaves, Use};
 use crate::domain::trees::{child, is_token, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::error::InvalidArgument;
@@ -34,12 +35,14 @@ const DIVERGING_PATHS: [&str; 6] = [
 ];
 const STD_ROOTS: [&str; 4] = ["std::", "core::", "::std::", "::core::"];
 const CALL_PARTS: usize = 3;
-const BODY_AFTER_ARM: usize = 2;
+pub(super) const BODY_AFTER_ARM: usize = 2;
 
 pub(super) struct BodyLowering<'a> {
     pub(super) flow: ControlFlowBuilder,
     pub(super) lowered: Lowered,
     pub(super) never: &'a HashSet<String>,
+    /// What the value of each expression that ends a body or a `let` value is used for.
+    pub(super) leaves: Leaves,
 }
 
 impl BodyLowering<'_> {
@@ -61,10 +64,16 @@ impl BodyLowering<'_> {
         self.flow.build(name, span)
     }
 
+    /// Adds `node`, or in its place the node that binds its value to a `let` pattern.
     fn add(&mut self, node: Option<&SyntaxNode>) {
-        if let Some(node) = node {
-            self.flow.add(node.clone(), false);
-        }
+        let Some(node) = node else {
+            return;
+        };
+        let added = match self.leaves.get(&(node.span.start_offset(), node.span.end_offset())) {
+            Some(Use::Bound(binding)) => binding.clone(),
+            _ => node.clone(),
+        };
+        self.flow.add(added, false);
     }
 
     fn lowered(&self, span: Span) {
@@ -120,13 +129,15 @@ impl BodyLowering<'_> {
             .and_then(|at| parts.get(at + 1));
         let control = value
             .is_some_and(|v| matches!(v.children.as_slice(), [only] if only.kind == WITH_BLOCK));
+        let pattern = child(node, "patternNoTopAlt");
+        let bound = control && value.zip(pattern).is_some_and(|(v, p)| values::bind(&mut self.leaves, v, p));
         match value {
             Some(value) if control => self.expression(value),
             Some(value) => self.nested(value),
             None => {}
         }
         if control {
-            self.add(child(node, "patternNoTopAlt"));
+            self.add(pattern.filter(|_| !bound));
         } else {
             self.flow.add(head(node), false);
         }
@@ -171,6 +182,13 @@ impl BodyLowering<'_> {
 /// Lowering expressions and the blocks that nest them.
 impl BodyLowering<'_> {
     fn expression(&mut self, node: &SyntaxNode) {
+        self.evaluate(node);
+        if matches!(self.leaves.get(&(node.span.start_offset(), node.span.end_offset())), Some(Use::Returned)) {
+            self.flow.record(Vec::new(), vec![values::returned_mark(node.span)]);
+        }
+    }
+
+    fn evaluate(&mut self, node: &SyntaxNode) {
         if node.kind == WITH_BLOCK {
             return self.with_block(node);
         }
@@ -379,12 +397,14 @@ impl BodyLowering<'_> {
         let after = self.flow.new_block();
         match child(node, "matchArms") {
             None => self.flow.edge(subject, after, FlowEdgeKind::Normal),
-            Some(arms) => self.arms(arms, subject, after),
+            Some(arms) => self.arms(node, arms, subject, after),
         }
         self.flow.move_to(after);
     }
 
-    fn arms(&mut self, arms: &SyntaxNode, subject: usize, after: usize) {
+    fn arms(&mut self, node: &SyntaxNode, arms: &SyntaxNode, subject: usize, after: usize) {
+        let subject_of = child(node, "expression");
+        let keyword = node.children.first().map_or(node.span, |k| k.span);
         let parts = &arms.children;
         for (index, part) in parts.iter().enumerate() {
             if part.kind != "matchArm" {
@@ -393,6 +413,9 @@ impl BodyLowering<'_> {
             let arm = self.flow.new_block();
             self.flow.edge(subject, arm, FlowEdgeKind::Normal);
             self.flow.move_to(arm);
+            if let (Some(subject), Some(pattern)) = (subject_of, child(part, "pattern")) {
+                self.add(values::arm_binding(keyword, subject, pattern).as_ref());
+            }
             self.add(child(part, "matchArmGuard"));
             let body = &parts[(index + BODY_AFTER_ARM).min(parts.len() - 1)];
             let body = if body.kind == "matchArmExpression" {
@@ -451,7 +474,7 @@ fn configured(node: &SyntaxNode) -> bool {
         .any(|attribute| text(attribute).starts_with("#[cfg("))
 }
 
-fn diverging_macro(called: &SyntaxNode) -> bool {
+pub(super) fn diverging_macro(called: &SyntaxNode) -> bool {
     let Some(path) = child(called, "simplePath") else {
         return false;
     };

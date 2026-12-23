@@ -5,7 +5,9 @@
 //! dump with `parity-digests.txt`, written from dumps that equal the Java ones, and
 //! `WARD_RUST_DUMP=write` rewrites that file after such a comparison. Since 0.14.0 the flow dumps
 //! also hold the call site of each macro (`warn!@log`), which the Java dump has no site for,
-//! and mark the calls whose success value alone is taken (`ward:success-value`, #1370).
+//! mark the calls whose success value alone is taken (`ward:success-value`, #1370), mark each value
+//! returned without `return` (`ward:returned-value`) and hold a `boundValue` node for each value a `match` arm or a
+//! `let` of a block, `if` or `match` binds (#1372).
 
 use std::fmt::Write as _;
 use std::fs;

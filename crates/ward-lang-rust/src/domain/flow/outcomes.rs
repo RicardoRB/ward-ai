@@ -1,8 +1,9 @@
-//! Which calls have their value taken as the success value of a `Result`, and which value of a body
-//! may be its success value, so that the taint of an `Err(..)` stays out of an `Ok` value (#1370).
+//! Which calls have their value taken as the success value of a `Result`, so that the taint of an
+//! `Err(..)` stays out of an `Ok` value (#1370).
 
-use crate::domain::trees::{child, is_token, text};
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SUCCESS_EXIT, SUCCESS_VALUE, Span, SyntaxNode};
+use super::values::BOUND;
+use crate::domain::trees::{child, find, is_token, text};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SUCCESS_VALUE, Span, SyntaxNode};
 
 /// The methods whose value is the success value of their receiver, or a value written in the call.
 const TAKES_SUCCESS: [&str; 5] = ["unwrap", "expect", "ok", "unwrap_or", "unwrap_or_default"];
@@ -11,7 +12,7 @@ const AWAIT_PARTS: usize = 3;
 
 /// Annotates the call sites of `node` whose value is taken as a success value: by `?`, by one of
 /// [`TAKES_SUCCESS`], or by an `Ok(..)` pattern of `let`, each also through `map_err` and `.await`,
-/// and those in `stored`. A matched value is not told apart.
+/// and those in `stored`; a matched call by the pattern of each arm.
 pub(super) fn mark_success_values(node: &SyntaxNode, stored: &[Span], sites: &mut [FlowSite]) {
     let mut taken = Vec::new();
     collect_taken(node, &mut taken);
@@ -76,8 +77,11 @@ fn mentions(node: &SyntaxNode, name: &str) -> usize {
 /// The expression whose success value `node` takes.
 fn taken_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let parts = &node.children;
-    if !matches!(node.kind.as_str(), "expression" | "letStatement") {
-        return None;
+    match node.kind.as_str() {
+        "expression" | "letStatement" => {}
+        "matchExpression" => return success_subject(node),
+        BOUND => return parts.get(1).filter(|pattern| is_ok_pattern(pattern)).and(parts.first()),
+        _ => return None,
     }
     if parts.first().is_some_and(|p| is_token(p, "'let'")) {
         let at = parts.iter().position(|p| is_token(p, "'='"))?;
@@ -87,6 +91,14 @@ fn taken_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
         [value, mark] if is_token(mark, "'?'") => Some(value),
         _ => method_of(node).filter(|(name, _)| TAKES_SUCCESS.contains(&name.as_str())).map(|(_, receiver)| receiver),
     }
+}
+
+/// The subject of a `match` none of whose arms can bind the error value of it.
+fn success_subject(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let arms = &child(node, "matchArms")?.children;
+    let safe = |arm: &SyntaxNode| child(arm, "pattern").is_none_or(|p| is_ok_pattern(p) || find(p, "identifierPattern").is_none());
+    let subject = child(node, "expression")?;
+    arms.iter().filter(|a| a.kind == "matchArm").all(safe).then_some(subject)
 }
 
 /// The name and receiver of a method call.
@@ -120,52 +132,4 @@ fn is_ok_pattern(node: &SyntaxNode) -> bool {
         }
         _ => false,
     }
-}
-
-/// The mark of the trailing value of a body that returns an `Err(..)` explicitly, unless it is an
-/// `Err(..)` itself.
-pub(super) fn success_exit(body: &SyntaxNode) -> Option<FlowSite> {
-    let last = child(body, "statements")?.children.last()?;
-    let tail = match last.kind.as_str() {
-        "expression" => last,
-        "statement" => {
-            let statement = last.children.first().filter(|s| s.kind == "expressionStatement")?;
-            statement.children.last().filter(|c| !is_token(c, "';'"))?
-        }
-        _ => return None,
-    };
-    let value = match written_as(tail) {
-        Some(("Err", _)) => return None,
-        Some(("Ok", arguments)) => child(arguments?, "expression")?,
-        _ => tail,
-    };
-    returns_error(body).then(|| FlowSite {
-        kind: FlowSiteKind::Call,
-        name: SUCCESS_EXIT.to_owned(),
-        qualifier: String::new(),
-        receiver_type: None,
-        annotations: Vec::new(),
-        arguments: Vec::new(),
-        span: value.span,
-    })
-}
-
-/// `Ok` or `Err` and the parameters, when `node` is a call written so.
-fn written_as(node: &SyntaxNode) -> Option<(&'static str, Option<&SyntaxNode>)> {
-    let parts = &node.children;
-    if node.kind != "expression" || !parts.get(1).is_some_and(|p| is_token(p, "'('")) {
-        return None;
-    }
-    let name = match text(&parts[0]).as_str() {
-        "Ok" | "Result::Ok" => "Ok",
-        "Err" | "Result::Err" => "Err",
-        _ => return None,
-    };
-    Some((name, child(node, "callParams")))
-}
-
-fn returns_error(node: &SyntaxNode) -> bool {
-    let here = matches!(node.children.as_slice(),
-        [keyword, value] if is_token(keyword, "'return'") && matches!(written_as(value), Some(("Err", _))));
-    here || node.children.iter().any(returns_error)
 }

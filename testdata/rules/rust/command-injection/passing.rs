@@ -79,3 +79,83 @@ fn takes_stored() -> Result<(), String> {
     Command::new(fourth.unwrap_or_default());
     Ok(())
 }
+
+fn discarded() {
+    std::env::var("NAME").unwrap_or_default();
+}
+
+fn unit_tail() -> () {
+    std::env::var("NAME").ok();
+}
+
+fn number() -> u32 {
+    std::env::var("NAME").unwrap_or_default().parse::<u32>().unwrap_or(0)
+}
+
+fn fixed_branches(count: u8) -> String {
+    match count {
+        0 => "ls".to_owned(),
+        _ => {
+            let name = std::env::var("NAME").unwrap_or_default();
+            "pwd".to_owned()
+        }
+    }
+}
+
+fn keeps_own_return() -> String {
+    let shout = || std::env::var("NAME").unwrap_or_default();
+    fn inner() -> String {
+        std::env::var("NAME").unwrap_or_default()
+    }
+    "ls".to_owned()
+}
+
+fn last_of_error() -> Result<String, String> {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
+    if dir.is_empty() {
+        Err(dir)
+    } else {
+        Ok("camera".to_owned())
+    }
+}
+
+fn takes_clean_values() -> Result<(), String> {
+    Command::new(number().to_string());
+    Command::new(fixed_branches(1));
+    Command::new(keeps_own_return());
+    Command::new(last_of_error()?);
+    match last_of_error() {
+        Ok(program) => {
+            Command::new(program);
+        }
+        Err(_) => {}
+    }
+    match named() {
+        Ok(program) => {
+            Command::new(program);
+        }
+        Err(reason) => {
+            eprintln!("{reason}");
+        }
+    }
+    let stored = shot();
+    match stored {
+        Ok(found) => {
+            Command::new(found.dir);
+        }
+        Err(_) => {}
+    }
+    let chosen = match named() {
+        Ok(found) => found,
+        Err(_) => return Ok(()),
+    };
+    Command::new(chosen);
+    match std::env::var("NAME") {
+        Ok(found) => {
+            let count: u32 = found.parse().unwrap_or(0);
+            Command::new(count.to_string());
+        }
+        Err(_) => {}
+    }
+    Ok(())
+}

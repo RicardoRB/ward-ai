@@ -59,9 +59,9 @@ pub enum FlowSiteKind {
 /// that a method whose tainted returns are all errors gives it no taint.
 pub const SUCCESS_VALUE: &str = "ward:success-value";
 
-/// The name of the site that marks a value a method gives other than by an explicit return and that
-/// may be its success value; the site's span is that value.
-pub const SUCCESS_EXIT: &str = "ward:success-exit";
+/// The name of the site that marks a value a method gives back without a `return`, such as the last
+/// expression of a body; the site's span is that value, and it is in the block that computes it.
+pub const RETURNED_VALUE: &str = "ward:returned-value";
 
 /// A place in a block that a flow rule needs: a call, a member access, a literal.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

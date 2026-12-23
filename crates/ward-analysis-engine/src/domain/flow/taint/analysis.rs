@@ -13,7 +13,7 @@ use super::origins;
 use crate::domain::flow::ReachingDefinitions;
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{SUCCESS_EXIT, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
 
 /// The taint of each tainted write of a graph, by the place of the write.
 pub(super) type Origins = BTreeMap<(usize, usize), Taint>;
@@ -66,40 +66,30 @@ pub(super) fn returned_reusing(
         spec,
     };
     let mut best: Option<Taint> = None;
-    for block in graph.blocks() {
-        for node in block.nodes.iter() {
-            let Some(value) = returns::value(node) else {
-                continue;
+    for (block, value) in returns::values(graph) {
+        let taint = taint_of(block, value, reaching, &origins, spec)
+            .or_else(|| returns::split_taint(graph, block, value, &flow));
+        if let Some(taint) = taint {
+            let next = match best.take() {
+                Some(earlier) => Taint::better(earlier, taint),
+                None => taint,
             };
-            let taint = taint_of(block, value, reaching, &origins, spec)
-                .or_else(|| returns::split_taint(graph, block, value, &flow));
-            if let Some(taint) = taint {
-                let next = match best.take() {
-                    Some(earlier) => Taint::better(earlier, taint),
-                    None => taint,
-                };
-                if next.proven() {
-                    return Some(next);
-                }
-                best = Some(next);
+            if next.proven() {
+                return Some(next);
             }
+            best = Some(next);
         }
     }
     best
 }
 
-/// Whether no success value of `graph` is tainted: every tainted explicit return is an `Err(..)` and no
-/// other value it may give as success is tainted.
+/// Whether no success value of `graph` is tainted: every tainted value it gives back is an `Err(..)`.
 pub(super) fn only_errors_tainted(
     graph: &ControlFlowGraph,
     spec: &TaintSpec,
     reaching: &OnceCell<ReachingDefinitions>,
 ) -> bool {
-    let blocks = graph.blocks();
-    let writes_error = blocks.iter().any(|block| {
-        block.nodes.iter().filter_map(returns::value).any(|value| returns::is_error(block, value))
-    });
-    if !writes_error {
+    if !returns::values(graph).any(|(block, value)| returns::is_error(block, value)) {
         return false;
     }
     let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
@@ -109,16 +99,12 @@ pub(super) fn only_errors_tainted(
         origins: &origins,
         spec,
     };
-    let tainted = |block: &BasicBlock, value: Span| {
-        taint_of(block, value, reaching, &origins, spec).is_some()
-            || returns::split_taint(graph, block, value, &flow).is_some()
-    };
-    let clean_returns = blocks.iter().all(|block| {
-        let mut values = block.nodes.iter().filter_map(returns::value);
-        values.all(|value| returns::is_error(block, value) || !tainted(block, value))
-    });
-    let exits = blocks.iter().flat_map(|block| block.sites.iter()).filter(|site| site.name == SUCCESS_EXIT);
-    clean_returns && exits.map(|site| site.span).all(|exit| blocks.iter().all(|block| !tainted(block, exit)))
+    returns::values(graph).all(|(block, value)| {
+        returns::is_error(block, value)
+            || taint_of(block, value, reaching, &origins, spec)
+                .or_else(|| returns::split_taint(graph, block, value, &flow))
+                .is_none()
+    })
 }
 
 /// The taint that reaches the argument at `argument`: a source written in it, or a tainted read.

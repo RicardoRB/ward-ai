@@ -7,6 +7,7 @@ mod build_scripts;
 mod outcomes;
 mod params;
 mod sites;
+mod values;
 
 use super::scopes::scopes_of;
 use crate::domain::trees::{all, child, children, find, name, text};
@@ -124,9 +125,8 @@ impl Collector<'_> {
         let graph = format!("{}{}({arity})", prefix(owner), name(identifier));
         let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
-        let mut marks = parameter_sites(params, handler);
-        marks.extend(outcomes::success_exit(body));
-        self.lower(&graph, params, body, node.span, marks);
+        let returned = child(node, "functionReturnType").map(|_| body);
+        self.lower(&graph, params, body, node.span, parameter_sites(params, handler), returned);
     }
 
     fn deferred(&mut self, node: &SyntaxNode, owner: &str) {
@@ -139,10 +139,18 @@ impl Collector<'_> {
             return;
         };
         let graph = format!("{}closure@{}(0)", prefix(owner), node.span.start_offset());
-        self.lower(&graph, child(node, "closureParameters"), body, node.span, Vec::new());
+        self.lower(&graph, child(node, "closureParameters"), body, node.span, Vec::new(), None);
     }
 
-    fn lower(&mut self, graph: &str, params: Option<&SyntaxNode>, body: &SyntaxNode, span: Span, marks: Vec<FlowSite>) {
+    fn lower(
+        &mut self,
+        graph: &str,
+        params: Option<&SyntaxNode>,
+        body: &SyntaxNode,
+        span: Span,
+        marks: Vec<FlowSite>,
+        returned: Option<&SyntaxNode>,
+    ) {
         let lowered: Lowered = Lowered::default();
         let accesses = RustAccesses {
             references: Rc::clone(&self.references),
@@ -161,6 +169,7 @@ impl Collector<'_> {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),
             lowered,
             never: &self.never,
+            leaves: returned.map(values::returned).unwrap_or_default(),
         };
         let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
         match lowering.lower(graph, entry, marks, body, span) {
