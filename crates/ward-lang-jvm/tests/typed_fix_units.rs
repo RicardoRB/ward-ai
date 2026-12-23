@@ -12,6 +12,7 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_jvm::domain::checks::enum_switch;
 use ward_lang_jvm::domain::checks::format_constants;
 use ward_lang_jvm::domain::checks::format_string::format_string;
 use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
@@ -188,4 +189,21 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
     };
     assert_typed(rule, find());
     assert!(passing(rule, find()).is_empty());
+}
+
+/// The switch fixtures ship `types.json`; the Java typer has to find the same switches (#1373).
+#[test]
+fn a_switch_default_the_compiler_needs_is_kept_with_native_facts() {
+    let rule = "exhaustive-switch-has-default";
+    let lines = |file: &str| -> Vec<String> {
+        let source = fixture(rule, file).expect("fixture");
+        let facts = crate::fixtures::native_facts_of(&source);
+        let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
+        enum_switch::removable_default()(&JavaFrontend.parse(&unit).tree, &facts)
+            .iter()
+            .map(|span| format!("{}:{}", span.start_line(), span.start_column()))
+            .collect()
+    };
+    assert_eq!(lines("violating.java"), fixtures::expected(rule));
+    assert!(lines("passing.java").is_empty());
 }

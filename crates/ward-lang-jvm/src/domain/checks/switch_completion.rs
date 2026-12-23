@@ -92,7 +92,7 @@ fn breaks(node: &SyntaxNode, label: Option<&str>, nested: bool) -> bool {
     })
 }
 
-fn is_last<'a>(holder: &'a SyntaxNode, kind: &str, child: &SyntaxNode) -> bool {
+fn is_last(holder: &SyntaxNode, kind: &str, child: &SyntaxNode) -> bool {
     kids(holder, kind).last().is_some_and(|last| std::ptr::eq::<SyntaxNode>(*last, child))
 }
 
