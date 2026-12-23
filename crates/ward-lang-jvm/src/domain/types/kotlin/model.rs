@@ -210,7 +210,7 @@ fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Optio
     let returns = match child(member, "type") {
         Some(declared) => written(declared, inner, exists),
         None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
-    } ?;
+    }?;
     let mut found = method(&name, params, returns);
     if child(member, "functionModifierList").is_some_and(is_suspend) {
         found.access |= SUSPEND;

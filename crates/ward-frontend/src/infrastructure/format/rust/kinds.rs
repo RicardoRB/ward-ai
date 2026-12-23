@@ -135,7 +135,8 @@ fn operator(token: &Token, before: Option<&Token>, previous: Kind) -> Option<Kin
         return Some(bang(token, before, previous));
     }
     if text == "?" {
-        return Some(if operand { Kind::Postfix } else { Kind::Prefix });
+        // a block is an operand of `?`: `match x { … }?`
+        return Some(if operand || previous == Kind::RightBrace { Kind::Postfix } else { Kind::Prefix });
     }
     if PREFIX_CAPABLE.contains(&text) && !operand {
         return Some(Kind::Prefix);

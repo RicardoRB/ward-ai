@@ -51,7 +51,7 @@ fn alternates(operator: &SyntaxNode) -> Option<Vec<String>> {
     }
     let token = text(child(operator, "overloadable_operator")?);
     let find = |table: &[(&str, &'static [&'static str])]| table.iter().find(|(op, _)| *op == token).map(|(_, names)| *names);
-    let names = if parameters == 1 { find(UNARY).or_else(|| find(OPERATORS)) } else { find(OPERATORS) } ?;
+    let names = if parameters == 1 { find(UNARY).or_else(|| find(OPERATORS)) } else { find(OPERATORS) }?;
     Some(names.iter().map(|n| (*n).to_owned()).collect())
 }
 

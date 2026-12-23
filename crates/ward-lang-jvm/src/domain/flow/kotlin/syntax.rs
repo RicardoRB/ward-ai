@@ -183,7 +183,7 @@ fn label_name(mark: &SyntaxNode) -> Option<String> {
         Some(mark)
     } else {
         first_label(mark)
-    } ?;
+    }?;
     Some(without_at(&text(definition)))
 }
 

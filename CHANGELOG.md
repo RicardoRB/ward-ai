@@ -17,6 +17,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   narrows `any`, and `a?.b()` may be `undefined` (#1341).
 - `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
   an error joined with other members (#1341).
+- `ward format` writes `}?` after a Rust block without a space, as rustfmt does.
 - C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
   member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the
   `syntax` finding sits on the first token the parser could not accept (#1333).

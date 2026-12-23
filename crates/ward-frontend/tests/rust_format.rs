@@ -150,3 +150,12 @@ fn the_syntax_lists_the_rules_of_the_tree_in_pre_order_with_their_lines() {
     assert!(rules.contains(&("letStatement", 2)), "{rules:?}");
     assert!(rules.windows(2).all(|pair| pair[0].1 <= pair[1].1), "{rules:?}");
 }
+
+#[test]
+fn a_question_mark_after_a_block_touches_the_brace() {
+    let source = "fn first(x: Option<u8>) -> Option<u8> {\n    let y = match x {\n        Some(v) => Some(v),\n        None => None,\n    } ?;\n    let z = if y > 1 { x } else { None } ?.max(1);\n    Some(z)\n}\n\nfn sized<T: ?Sized>(_: &T) {}\n";
+    match RustFormatter.format(source, &options(&VARIANTS[0].1)) {
+        FormatResult::Formatted(text) => assert_eq!(text, source.replace("} ?", "}?")),
+        other => panic!("not formatted: {other:?}"),
+    }
+}

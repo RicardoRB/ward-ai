@@ -394,7 +394,7 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     }
     if inner.len() == NEW_PARTS && text(inner[0]) == "new" && inner[2].kind == "arguments" {
         let values = argument_values(inner[2]);
-        let argument = if first { values.first() } else { values.last() } ?;
+        let argument = if first { values.first() } else { values.last() }?;
         return Some(first_of(&parts(argument), SINGLE).unwrap_or(argument));
     }
     if inner.len() != 2 {
@@ -407,6 +407,6 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     } else {
         Vec::new()
     };
-    let argument = if first { values.first() } else { values.last() } ?;
+    let argument = if first { values.first() } else { values.last() }?;
     Some(first_of(&parts(argument), SINGLE).unwrap_or(argument))
 }

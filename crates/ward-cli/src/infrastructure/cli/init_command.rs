@@ -94,7 +94,7 @@ fn configure(args: &InitArgs, env: &Environment, services: &Services, chosen: &m
     let finished = match chosen.as_slice() {
         [target] => run_one(target, args, service, wizard, out, err),
         _ => run_all(chosen, &base, args, service, wizard, out, err),
-    } ?;
+    }?;
     if args.shared_hooks.is_none() || matches!(finished, Finished::Other(code) if code != OK) || finish_hooks(run_hooks(service, &chosen_projects(chosen), args, console, out), err) == OK {
         return Ok(finished);
     }

@@ -186,7 +186,7 @@ fn non_null_on(graph: &NullGraph<'_>, block: usize, kind: FlowEdgeKind) -> Optio
         FlowEdgeKind::True => test.on_true,
         FlowEdgeKind::False => test.on_false,
         _ => None,
-    } ?;
+    }?;
     holds.is_non_null().then_some(test.variable)
 }
 
