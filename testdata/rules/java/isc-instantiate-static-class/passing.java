@@ -38,3 +38,22 @@ class UseWiring {
     return new Wiring().client(null);
   }
 }
+class UsedAsObject {
+  static void expect(Object value) {}
+
+  void run(java.util.List<Object> sink) {
+    new Util();
+    expect(new Util());
+    unknown.Checks.present(new Util());
+    sink.add(new Util());
+    int hash = new Util().hashCode();
+    String name = new Util().toString();
+    boolean missing = new Util() == null;
+    Util held = new Util();
+    held.hashCode();
+    expect(held);
+    Util later;
+    later = new Util();
+    expect((later));
+  }
+}
