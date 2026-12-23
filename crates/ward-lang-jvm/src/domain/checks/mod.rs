@@ -36,6 +36,7 @@ pub mod classes;
 pub mod classes_more;
 pub mod close_resource;
 pub mod comparison_contract;
+pub mod concatenation_in_append;
 pub mod concurrency;
 pub mod constructor_calls;
 pub mod curly;

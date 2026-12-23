@@ -3,6 +3,7 @@ use crate::domain::checks::call_facts;
 use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes_more;
+use crate::domain::checks::concatenation_in_append;
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
@@ -84,6 +85,10 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
                 ("call-match".to_owned(), CheckFactory::new(call_match)),
                 ("call-facts".to_owned(), CheckFactory::new(call_facts)),
                 (
+                    "concatenation-in-append".to_owned(),
+                    CheckFactory::new(concatenation),
+                ),
+                (
                     "invalid-regex-literal".to_owned(),
                     simple(
                         classes_more::invalid_regex_need,
@@ -104,6 +109,19 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
                 ),
             ]),
     )
+}
+
+fn concatenation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = concatenation_in_append::concatenation_in_append(
+        body.strings("declaring-types")?,
+        body.strings("names")?,
+    );
+    let check = TypedCheck::new(
+        body.required("message")?,
+        concatenation_in_append::need(),
+        find,
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
