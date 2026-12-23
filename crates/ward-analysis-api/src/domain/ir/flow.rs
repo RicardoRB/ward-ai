@@ -55,6 +55,14 @@ pub enum FlowSiteKind {
     Validated,
 }
 
+/// The annotation of a call whose value is taken only as the success value of its result (`f()?`), so
+/// that a method whose tainted returns are all errors gives it no taint.
+pub const SUCCESS_VALUE: &str = "ward:success-value";
+
+/// The name of the site that marks a value a method gives other than by an explicit return and that
+/// may be its success value; the site's span is that value.
+pub const SUCCESS_EXIT: &str = "ward:success-exit";
+
 /// A place in a block that a flow rule needs: a call, a member access, a literal.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FlowSite {

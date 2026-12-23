@@ -16,6 +16,7 @@ const RETURN_STATEMENT: &str = "returnStatement";
 const TEXT: &str = "text";
 const SEMICOLON: &str = ";";
 const VALUE_INDEX: usize = 1;
+const ERR: &str = "Err";
 
 /// The span of the value that `node` returns, when it is a return statement with a value.
 pub(super) fn value(node: &SyntaxNode) -> Option<Span> {
@@ -24,6 +25,16 @@ pub(super) fn value(node: &SyntaxNode) -> Option<Span> {
     }
     let value = &node.children[VALUE_INDEX];
     (value.fields.get(TEXT).map(String::as_str) != Some(SEMICOLON)).then_some(value.span)
+}
+
+/// Whether the returned `value` of `block` is written as an `Err(..)`.
+pub(super) fn is_error(block: &BasicBlock, value: Span) -> bool {
+    block.sites.iter().any(|site| {
+        site.kind == FlowSiteKind::Call
+            && site.name == ERR
+            && matches!(site.qualifier.as_str(), "" | "Result")
+            && site.span == value
+    })
 }
 
 /// Whether some return of `graph` has a value.

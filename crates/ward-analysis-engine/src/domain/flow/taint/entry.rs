@@ -1,7 +1,7 @@
 //! One entry of a taint specification and the sites it matches.
 
 use crate::domain::regex::JavaRegex;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SUCCESS_VALUE};
 
 const ANY_PREFIX: &str = "*";
 const UNQUALIFIED: &str = "<none>";
@@ -36,6 +36,8 @@ pub struct TaintEntry {
     pub text_calls: Vec<String>,
     /// Why a source is not proven.
     pub assumptions: Vec<String>,
+    /// Whether a source gives only the error value of a result, and nothing to a success value.
+    pub error_only: bool,
 }
 
 // Building an entry and its exemptions.
@@ -59,6 +61,7 @@ impl TaintEntry {
             except_calls: Vec::new(),
             text_calls: Vec::new(),
             assumptions: Vec::new(),
+            error_only: false,
         }
     }
 
@@ -66,6 +69,13 @@ impl TaintEntry {
     #[must_use]
     pub fn assuming(mut self, assumed: Vec<String>) -> Self {
         self.assumptions = assumed;
+        self
+    }
+
+    /// The same source entry, giving taint only to the error value when `error_only`.
+    #[must_use]
+    pub(super) fn of_error_only(mut self, error_only: bool) -> Self {
+        self.error_only = error_only;
         self
     }
 
@@ -112,7 +122,7 @@ impl TaintEntry {
     /// Whether the entry matches `site`.
     #[must_use]
     pub fn matches(&self, site: &FlowSite) -> bool {
-        if site.kind != self.kind {
+        if site.kind != self.kind || self.error_only && site.annotations.iter().any(|a| a == SUCCESS_VALUE) {
             return false;
         }
         match self.kind {

@@ -30,6 +30,8 @@ const MAX_ROUNDS: usize = 4;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MethodSummary {
     pub returns_taint: bool,
+    /// Every tainted value it returns is an `Err(..)`: its success value is clean.
+    pub error_only: bool,
     pub sink_parameters: BTreeSet<usize>,
     pub clean_result: bool,
     pub validated: Validated,
@@ -587,6 +589,7 @@ fn of(spec: &TaintSpec, seeded: &TaintSpec, validated: Validated, pick: &Pick<'_
     }
     Some(MethodSummary {
         returns_taint: returned.is_some(),
+        error_only: returned.is_some() && analysis::only_errors_tainted(&method.graph, own.as_ref().unwrap_or(spec), reaching),
         sink_parameters: flows.keys().copied().collect(),
         clean_result: clean,
         validated,
@@ -694,7 +697,7 @@ fn entries_of(method: &LocalMethod, summary: &MethodSummary) -> Given {
             )
         };
         if summary.returns_taint {
-            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()));
+            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()).of_error_only(summary.error_only));
         }
         if summary.clean_result {
             sanitizers.push(call(Vec::new()));

@@ -13,7 +13,7 @@ use super::origins;
 use crate::domain::flow::ReachingDefinitions;
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
+use ward_analysis_api::domain::ir::{SUCCESS_EXIT, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
 
 /// The taint of each tainted write of a graph, by the place of the write.
 pub(super) type Origins = BTreeMap<(usize, usize), Taint>;
@@ -86,6 +86,39 @@ pub(super) fn returned_reusing(
         }
     }
     best
+}
+
+/// Whether no success value of `graph` is tainted: every tainted explicit return is an `Err(..)` and no
+/// other value it may give as success is tainted.
+pub(super) fn only_errors_tainted(
+    graph: &ControlFlowGraph,
+    spec: &TaintSpec,
+    reaching: &OnceCell<ReachingDefinitions>,
+) -> bool {
+    let blocks = graph.blocks();
+    let writes_error = blocks.iter().any(|block| {
+        block.nodes.iter().filter_map(returns::value).any(|value| returns::is_error(block, value))
+    });
+    if !writes_error {
+        return false;
+    }
+    let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
+    let origins = origins::of(graph, reaching, spec);
+    let flow = Flow {
+        reaching,
+        origins: &origins,
+        spec,
+    };
+    let tainted = |block: &BasicBlock, value: Span| {
+        taint_of(block, value, reaching, &origins, spec).is_some()
+            || returns::split_taint(graph, block, value, &flow).is_some()
+    };
+    let clean_returns = blocks.iter().all(|block| {
+        let mut values = block.nodes.iter().filter_map(returns::value);
+        values.all(|value| returns::is_error(block, value) || !tainted(block, value))
+    });
+    let exits = blocks.iter().flat_map(|block| block.sites.iter()).filter(|site| site.name == SUCCESS_EXIT);
+    clean_returns && exits.map(|site| site.span).all(|exit| blocks.iter().all(|block| !tainted(block, exit)))
 }
 
 /// The taint that reaches the argument at `argument`: a source written in it, or a tainted read.

@@ -4,6 +4,7 @@
 mod accesses;
 mod body;
 mod build_scripts;
+mod outcomes;
 mod params;
 mod sites;
 
@@ -123,7 +124,9 @@ impl Collector<'_> {
         let graph = format!("{}{}({arity})", prefix(owner), name(identifier));
         let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
-        self.lower(&graph, params, body, node.span, parameter_sites(params, handler));
+        let mut marks = parameter_sites(params, handler);
+        marks.extend(outcomes::success_exit(body));
+        self.lower(&graph, params, body, node.span, marks);
     }
 
     fn deferred(&mut self, node: &SyntaxNode, owner: &str) {
@@ -152,6 +155,7 @@ impl Collector<'_> {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
             build_script: self.build_script,
+            stored: outcomes::stored_successes(body),
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),

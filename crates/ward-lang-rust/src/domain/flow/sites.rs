@@ -4,6 +4,7 @@
 //! groups of tokens between its top-level commas.
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
+use super::outcomes;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
@@ -25,12 +26,15 @@ pub(super) struct RustFlowSites {
     pub(super) lowered: Lowered,
     /// Whether the body is in a build script, where the variables Cargo sets are not input.
     pub(super) build_script: bool,
+    /// The calls kept in a variable whose success value is all that is taken.
+    pub(super) stored: Vec<Span>,
 }
 
 impl FlowSites for RustFlowSites {
     fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
         let mut found = Vec::new();
         self.walk(node, &mut found);
+        outcomes::mark_success_values(node, &self.stored, &mut found);
         found
     }
 }
