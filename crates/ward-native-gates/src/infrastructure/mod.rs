@@ -6,6 +6,7 @@ pub mod build_policy;
 pub mod dependency;
 pub mod license;
 pub mod process;
+pub mod trust;
 pub mod vulnerability;
 pub mod xml;
 pub mod secrets;

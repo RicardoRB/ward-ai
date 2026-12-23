@@ -79,6 +79,15 @@ still change behavior. Breaking changes are called out under **Changed**.
   function wrapped in a call, an unnamed `export default` arrow and `export =`. `commented-out-code`
   reports code next to a `TODO` or a line of prose (#1343).
 
+### Fixed
+
+- The `dependency-trust` check runs again. Since 0.13.0 it only said that it was not available in the
+  Rust build and failed, also in a project set up with `ward init --preset agent`. It reports
+  `ward:deps/unknown-package` and `ward:deps/minimum-release-age` for every ecosystem, reads
+  `minimum-age-days` and `internal`, and refuses both keys on any other check. A PyPI pin that writes a
+  version differently from the registry (`1.0` for `1.0.0`) now gets its date, and an unlisted NuGet
+  version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
+
 ## [0.13.1] - 2026-12-16
 
 Ward 0.13.1 covers the rule catalog of every language with native rules, adds type-aware rules for

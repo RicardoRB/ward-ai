@@ -1,4 +1,4 @@
-//! The `build-policy`, `license` and `vulnerabilities` gates over the dependency inventory of the
+//! The `build-policy`, `license`, `vulnerabilities` and `dependency-trust` gates over the dependency inventory of the
 //! project's build tool.
 
 use crate::application::analysis::RuleConfigurationFiles;
@@ -13,6 +13,7 @@ use std::rc::Rc;
 use ward_native_gates::application::build_policy::BuildPolicyGate;
 use ward_native_gates::application::build_policy_config;
 use ward_native_gates::application::license::LicenseGate;
+use ward_native_gates::application::trust::{TrustGate, TrustOptions, TrustScan};
 use ward_native_gates::application::vulnerability::{ScanOptions, ScanTarget, VulnerabilityGate, VulnerabilityScan};
 use ward_native_gates::domain::gate::{Finding, GateOutcome, Severity};
 use ward_native_gates::domain::license::{LicenseSettings, Mode};
@@ -24,11 +25,12 @@ use ward_native_gates::infrastructure::bootstrap::license_service;
 use ward_native_gates::infrastructure::build_policy::{CargoBuildReader, DotnetBuildReader, FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
 use ward_native_gates::infrastructure::dependency::ToolchainDependencies;
 use ward_native_gates::infrastructure::process::ProcessRunner;
+use ward_native_gates::infrastructure::trust::{FileManifestTexts, HttpPackageRegistries};
 use ward_native_gates::infrastructure::vulnerability::clock::SystemClock;
 use ward_native_gates::infrastructure::vulnerability::http::HttpAdvisorySource;
 use ward_native_gates::infrastructure::vulnerability::store::FileAdvisoryDatabase;
 
-const TYPES: [&str; 3] = ["build-policy", "license", "vulnerabilities"];
+const TYPES: [&str; 4] = ["build-policy", "license", "vulnerabilities", "dependency-trust"];
 
 /// Where the caches of the build tools are.
 #[derive(Debug, Clone)]
@@ -100,6 +102,7 @@ impl QualityGate for DependencyGate {
         match self.check.gate_type.as_str() {
             "build-policy" => self.build_policy(&native),
             "license" => into_result(self.license(&native)),
+            "dependency-trust" => into_result(self.trust(project, native)),
             _ => into_result(self.vulnerabilities(project, native)),
         }
     }
@@ -175,6 +178,14 @@ impl DependencyGate {
         let ignored = if options.honor_suppressions { project_ignores(&project.root) } else { Vec::new() };
         let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days }, ignored };
         gate.execute(&self.targets(project, native))
+    }
+
+    fn trust(&self, project: &Project, native: NativeProject) -> GateOutcome {
+        let settings = &self.check.dependencies.trust;
+        let options = TrustOptions { offline: self.offline, minimum_age_days: settings.minimum_age_days, internal: settings.internal.clone() };
+        let (inventory, registries) = (self.inventory(), HttpPackageRegistries::public(&self.version));
+        let scan = TrustScan { inventory: &inventory, registries: &registries, manifests: &FileManifestTexts, clock: &SystemClock };
+        TrustGate { name: self.check.name.clone(), scan, options }.execute(&self.targets(project, native))
     }
 }
 
@@ -315,6 +326,18 @@ mod tests {
         assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
         assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
         assert!(result.stderr.starts_with("warning: pom.xml: Maven has no lockfile, and resolve = \"lockfile-only\" never starts Maven"), "{}", result.stderr);
+    }
+
+    #[test]
+    fn the_dependency_trust_gate_is_skipped_offline_and_asks_nothing_of_a_project_without_registry_packages() {
+        let (project, dir) = scratch("trust", &[("requirements.txt", "left-pad==1.0\n")]);
+        let offline = run(&gates(true), &check("dependency-trust"), &project);
+        let mut internal = check("dependency-trust");
+        internal.dependencies.trust.internal = vec!["left-*".to_owned()];
+        let nothing = run(&gates(false), &internal, &project);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
+        assert_eq!((offline.status, offline.summary.as_deref()), (GateStatus::Skipped, Some("could not verify dependencies, offline: no registry was asked")));
+        assert_eq!((nothing.status, nothing.summary.as_deref()), (GateStatus::Passed, Some("0 packages checked")));
     }
 
     #[test]

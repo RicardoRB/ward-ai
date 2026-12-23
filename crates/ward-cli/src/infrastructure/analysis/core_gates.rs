@@ -112,6 +112,7 @@ pub fn into_result(outcome: GateOutcome) -> GateResult {
     let status = match outcome.status {
         Status::Passed => GateStatus::Passed,
         Status::Failed => GateStatus::Failed,
+        Status::Skipped => GateStatus::Skipped,
         Status::ExecutionError => GateStatus::ExecutionError,
     };
     let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { outcome.stderr };

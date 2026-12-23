@@ -264,18 +264,15 @@ fn a_command_that_cannot_start_is_unavailable_with_a_prerequisite() {
 }
 
 #[test]
-fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
+fn every_native_gate_runs_and_dependency_trust_never_passes_offline() {
     let project = Project::from("native");
-    let out = project.ward(&["check", "--format", "json"]);
+    let out = project.ward(&["check", "--offline", "--format", "json"]);
     let json = stdout(&out);
     for gate in ["ward", "format", "secrets", "trust"] {
         assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
     }
-    assert!(json.contains("\"status\":\"UNAVAILABLE\""));
-    assert!(json.contains("not available in the Rust build yet"), "{json}");
-    // The ward gate runs natively once a JDK gives the Java and Kotlin type facts, so only trust is checked.
-    assert!(!json.contains("\"name\":\"trust\",\"type\":\"dependency-trust\",\"status\":\"PASSED\""), "{json}");
-    assert_eq!(out.status.code(), Some(1));
+    assert!(!json.contains("not available in the Rust build yet"), "{json}");
+    assert!(json.contains("\"name\":\"trust\",\"type\":\"dependency-trust\",\"status\":\"SKIPPED\""), "{json}");
 }
 
 #[test]

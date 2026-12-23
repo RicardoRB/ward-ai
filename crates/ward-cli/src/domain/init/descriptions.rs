@@ -65,7 +65,7 @@ const SHARED: &[(&str, &str)] = &[
     ("crap", "Fails functions whose CRAP score (complexity and untested lines) is too high (opt-in)."),
     ("vulnerabilities", "Matches the resolved dependencies against OSV advisories (opt-in)."),
     ("license", "Checks the licenses of the resolved dependencies against a policy (native)."),
-    ("dependency-trust", "Fails on npm and PyPI dependencies that do not exist or are too new (native)."),
+    ("dependency-trust", "Fails on dependencies that do not exist in their registry or are too new (native)."),
 ];
 
 fn shared(id: &str) -> &'static str {
