@@ -171,6 +171,22 @@ pub struct CallTarget {
     /// name and this number of parameters, so a rule can see which overloads the call could have
     /// chosen; empty when there is none or the language does not give them.
     pub overloads: Vec<Vec<TypeRef>>,
+    /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
+    pub equals_body: Option<Arc<EqualsBody>>,
+}
+
+/// What the body of an `equals(Object)` does, read from the source or from the class file, for the
+/// rules that ask whether two values are compared by identity.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct EqualsBody {
+    /// Whether it does nothing but compare the argument with `this`, or ask an `equals` that does only that.
+    pub identity: bool,
+    /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
+    /// `equals` for it, so an instance of another class is never equal.
+    pub compares_class: bool,
+    /// The names of the methods without parameters it calls on `this`, or on the argument seen as
+    /// the class itself or a type above it, sorted.
+    pub accessors: Vec<String>,
 }
 
 /// The members of a type and what it inherits.
