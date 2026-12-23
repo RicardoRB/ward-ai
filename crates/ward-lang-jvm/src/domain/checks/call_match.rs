@@ -1,6 +1,5 @@
 //! Reports each call whose resolved target meets every given criterion.
-use super::buffer_bounds::accounted_array;
-use super::conditional_trace::conditional_trace;
+pub use super::call_exempt::Exempt;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -52,17 +51,6 @@ pub struct Criteria {
     pub exempt: Exempt,
 }
 
-/// A shape of call that a criteria set leaves out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Exempt {
-    /// No call is left out.
-    Nothing,
-    /// `array()` where the whole backing array is meant or the bounds are read beside it.
-    AccountedArray,
-    /// A trace printed behind a condition in a catch block that handles the error anyway.
-    ConditionalTrace,
-}
-
 /// Where a call must, and must not, sit; a selector is a node kind or `parent>child`.
 #[derive(Debug, Clone, Default)]
 pub struct CallContext {
@@ -108,8 +96,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && argument_meets(c, call, types)
             && any_argument_meets(c, call, types)
             && !converts_library_result(c, call, target, types)
-            && !(c.exempt == Exempt::AccountedArray && accounted_array(visit, types))
-            && !(c.exempt == Exempt::ConditionalTrace && conditional_trace(visit))
+            && !c.exempt.covers(visit, types)
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
             && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))

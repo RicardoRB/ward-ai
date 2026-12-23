@@ -373,6 +373,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.util.Date"]
 not-on-library-result = ["toInstant", "getTime"]
+exempt = "date-boundary"
 message = "java.util.Date is mutable and its calendar methods are error prone; use java.time"
 '''
 
@@ -490,6 +491,7 @@ declaring-types = ["java.lang.String", "java.io.InputStreamReader", "java.io.Out
 names = ["<init>", "getBytes"]
 parameter-lists = ["java.lang.String#byte[],java.lang.String", "java.lang.String#java.lang.String", "java.io.InputStreamReader#java.io.InputStream,java.lang.String", "java.io.OutputStreamWriter#java.io.OutputStream,java.lang.String"]
 text = '^(?!new(?:java\.lang\.)?String\([^,]*\)$)'
+exempt = "computed-charset-name"
 message = "the charset is named by a string, which fails at run time for a typo; pass a StandardCharsets constant"
 '''
 

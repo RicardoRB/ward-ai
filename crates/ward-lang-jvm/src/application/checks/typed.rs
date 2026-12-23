@@ -1,6 +1,5 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
 use crate::domain::checks::call_facts;
-use crate::domain::checks::buffer_bounds::TYPE_DECLARATIONS;
 use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes_more;
@@ -27,7 +26,6 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
-use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
@@ -36,12 +34,8 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
 }
 
 fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
-    match body.string_or("exempt", "")?.as_str() {
-        "" => Ok(Exempt::Nothing),
-        "accounted-array" => Ok(Exempt::AccountedArray),
-        "conditional-trace" => Ok(Exempt::ConditionalTrace),
-        other => Err(BodyError::Invalid(format!("exempt: unknown shape '{other}'"))),
-    }
+    let name = body.string_or("exempt", "")?;
+    Exempt::named(&name).ok_or_else(|| BodyError::Invalid(format!("exempt: unknown shape '{name}'")))
 }
 
 pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
@@ -67,13 +61,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
 }
 
 fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let mut read = need();
-    if exempt(body)? == Exempt::AccountedArray {
-        read.facts.insert(FactKind::Members);
-        read.node_kinds
-            .extend(TYPE_DECLARATIONS.map(str::to_owned));
-    }
-    let check = TypedCheck::new(body.required("message")?, read, call_finder(body)?);
+    let need = exempt(body)?.extend(need());
+    let check = TypedCheck::new(body.required("message")?, need, call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -467,10 +456,11 @@ fn call_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         text: pattern(body, "text")?,
         ignored: body.boolean_or("ignored", false)?,
         outside_resource: body.boolean_or("outside-resource", false)?,
+        exempt: exempt(body)?,
     };
     let check = TypedCheck::new(
         body.required("message")?,
-        call_facts::need(),
+        criteria.exempt.extend(call_facts::need()),
         call_facts::finder(criteria),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))

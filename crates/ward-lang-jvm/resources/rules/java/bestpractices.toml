@@ -173,6 +173,7 @@ declaring-types = ["java.lang.String", "java.io.InputStreamReader", "java.io.Out
 names = ["getBytes", "<init>"]
 parameter-lists = ["java.lang.String#", "java.lang.String#byte[]", "java.lang.String#byte[],int,int", "java.io.InputStreamReader#java.io.InputStream", "java.io.OutputStreamWriter#java.io.OutputStream", "java.io.FileReader#java.io.File", "java.io.FileReader#java.lang.String", "java.io.FileReader#java.io.FileDescriptor", "java.io.FileWriter#java.io.File", "java.io.FileWriter#java.lang.String", "java.io.FileWriter#java.io.FileDescriptor", "java.io.FileWriter#java.io.File,boolean", "java.io.FileWriter#java.lang.String,boolean"]
 text = '^new(java\.io\.)?(InputStreamReader|OutputStreamWriter|FileReader|FileWriter)\((?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)$|(^|\.)getBytes\(\)$|^new(java\.lang\.)?String\((?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*(,(?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*,(?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)?\)$'
+exempt = "compared-with-default-charset"
 message = "relies on the default charset; pass an explicit charset"
 '''
 

@@ -1,7 +1,7 @@
 //! Whether an expression is a constant expression the compiler folds: literals, parentheses, `+`
 //! and the names of constant variables, followed over the syntax tree. The type facts keep the
 //! value of a field that a literal initializes, so only the other constant variables are followed.
-use super::bindings::declared_by;
+use super::declaration_sites::declared_by;
 use super::jnodes::{kid, kids, name as named};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;

@@ -1,89 +1,244 @@
-//! Which declaration a simple name stands for at a node of the syntax tree.
+//! What declares a simple name where it is used: a parameter, a local variable with its
+//! initializer and whether it keeps it, or a field.
 use super::jnodes::{kid, kids};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::text;
+use super::jsyntax::is_assignment;
+use super::support::all_descendants;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 
+const EXPRESSION: &str = "expression";
+const PRIMARY: &str = "primary";
 const IDENTIFIER: &str = "identifier";
+const BLOCK_STATEMENT: &str = "blockStatement";
+const LOCAL: &str = "localVariableDeclaration";
 const DECLARATOR_ID: &str = "variableDeclaratorId";
+const INCREMENTS: [&str; 2] = ["'++'", "'--'"];
 
-/// The span of the local variable or parameter that `name` stands for at `node`, whose ancestors
-/// are `ancestors`, the root first. `None` when no method, lambda or block declares the name there,
-/// so it is a field.
-#[must_use]
-pub fn local_declaration(name: &str, ancestors: &[&SyntaxNode], node: &SyntaxNode) -> Option<Span> {
-    let mut child = node;
-    for &ancestor in ancestors.iter().rev() {
-        if ancestor.kind == "classBody" {
-            return None;
-        }
-        if let Some(found) = declared_by(ancestor, child, name) {
-            return Some(found);
-        }
-        child = ancestor;
-    }
-    None
+/// What a simple name stands for.
+pub enum Binding<'a> {
+    /// A local variable or resource of `scope`, with the expression that gives its first value.
+    Local {
+        value: Option<&'a SyntaxNode>,
+        scope: &'a SyntaxNode,
+    },
+    /// A parameter of a method, a constructor or a lambda, a caught exception or a loop variable.
+    Parameter,
+    /// A field of an enclosing type.
+    Field,
 }
 
-/// The declaration of `name` that `scope` gives to its part `child`.
-pub(super) fn declared_by(scope: &SyntaxNode, child: &SyntaxNode, name: &str) -> Option<Span> {
-    let ids = match scope.kind.as_str() {
-        "methodDeclaration" | "constructorDeclaration" | "interfaceCommonBodyDeclaration" => {
-            kid(scope, "formalParameters").map_or_else(Vec::new, parameter_ids)
+/// The name of an expression that is nothing but a simple name.
+pub fn plain_name(expression: &SyntaxNode) -> Option<String> {
+    match expression.children.as_slice() {
+        [primary] if expression.kind == EXPRESSION && primary.kind == PRIMARY => {
+            primary.children.first().filter(|c| c.kind == IDENTIFIER).map(text)
         }
-        "lambdaExpression" => kid(scope, "lambdaParameters").map_or_else(Vec::new, parameter_ids),
-        "catchClause" => kids(scope, IDENTIFIER),
-        "statement" => header_ids(scope),
-        "block" | "switchBlockStatementGroup" | "switchRuleOutcome" => scope
-            .children
-            .iter()
-            .take_while(|sibling| sibling.span != child.span)
-            .filter_map(|sibling| kid(sibling, "localVariableDeclaration"))
-            .flat_map(declared_ids)
-            .collect(),
-        _ => return None,
+        _ => None,
+    }
+}
+
+/// The expression inside any parentheses and casts.
+pub fn unwrapped(expression: &SyntaxNode) -> &SyntaxNode {
+    let inner = match expression.children.as_slice() {
+        [primary] if primary.kind == PRIMARY => parenthesized(primary),
+        [open, .., close, operand] if open.kind == "'('" && close.kind == "')'" => Some(operand),
+        _ => None,
     };
-    ids.into_iter().find(|id| text(id) == name).map(|id| id.span)
+    inner.map_or(expression, unwrapped)
 }
 
-fn parameter_ids(list: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut found = Vec::new();
-    for part in &list.children {
-        match part.kind.as_str() {
-            IDENTIFIER | DECLARATOR_ID => found.push(part),
-            "formalParameterList" | "formalParameter" | "lastFormalParameter" => {
-                found.extend(parameter_ids(part));
-            }
-            _ => {}
-        }
+fn parenthesized(primary: &SyntaxNode) -> Option<&SyntaxNode> {
+    match primary.children.as_slice() {
+        [open, inner, _] if open.kind == "'('" => Some(inner),
+        _ => None,
     }
-    found
 }
 
-/// The names of a local variable declaration, written with a type or with `var`.
-fn declared_ids(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let typed = kid(declaration, "variableDeclarators")
+/// The declaration that `name` refers to at the place of `visit`, if this file declares it.
+pub fn resolve<'a>(visit: &Visit<'a>, name: &str) -> Option<Binding<'a>> {
+    let at = visit.node.span.start_offset();
+    visit
+        .ancestors
+        .iter()
+        .rev()
+        .find_map(|node| declared_by(node, name, at))
+}
+
+fn declared_by<'a>(node: &'a SyntaxNode, name: &str, at: usize) -> Option<Binding<'a>> {
+    match node.kind.as_str() {
+        "block" | "switchBlockStatementGroup" | "switchRuleOutcome" => in_block(node, name, at),
+        "statement" => in_statement(node, name),
+        "catchClause" => named(node, name).then_some(Binding::Parameter),
+        "lambdaExpression" => lambda_parameter(node, name),
+        "methodDeclaration" | "constructorDeclaration" => formal_parameter(node, name),
+        "classBody" | "enumBodyDeclarations" => field(node, name),
+        _ => None,
+    }
+}
+
+fn named(node: &SyntaxNode, name: &str) -> bool {
+    kids(node, IDENTIFIER).into_iter().any(|id| text(id) == name)
+}
+
+fn in_block<'a>(block: &'a SyntaxNode, name: &str, at: usize) -> Option<Binding<'a>> {
+    kids(block, BLOCK_STATEMENT)
+        .into_iter()
+        .filter(|statement| statement.span.start_offset() < at)
+        .filter_map(|statement| kid(statement, LOCAL))
+        .find_map(|local| local_of(local, name))
+        .map(|value| Binding::Local { value, scope: block })
+}
+
+/// The value the declaration gives `name`: none when it does not declare it, `Some(None)` when it
+/// declares it with no value.
+fn local_of<'a>(declaration: &'a SyntaxNode, name: &str) -> Option<Option<&'a SyntaxNode>> {
+    if named(declaration, name) {
+        return Some(kid(declaration, EXPRESSION));
+    }
+    if let Some(id) = kid(declaration, DECLARATOR_ID) {
+        return named(id, name).then(|| kid(declaration, EXPRESSION));
+    }
+    kid(declaration, "variableDeclarators")
         .into_iter()
         .flat_map(|list| kids(list, "variableDeclarator"))
-        .filter_map(|declarator| kid(declarator, DECLARATOR_ID));
-    kids(declaration, IDENTIFIER).into_iter().chain(typed).collect()
+        .find(|one| kid(one, DECLARATOR_ID).is_some_and(|id| named(id, name)))
+        .map(|one| kid(one, "variableInitializer").and_then(|v| kid(v, EXPRESSION)))
 }
 
-/// The names a `for` header or the resources of a `try` declare for the statement.
-fn header_ids(statement: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut found = Vec::new();
-    if let Some(control) = kid(statement, "forControl") {
-        if let Some(each) = kid(control, "enhancedForControl") {
-            found.extend(kids(each, DECLARATOR_ID));
-            found.extend(kids(each, IDENTIFIER));
-        }
-        if let Some(first) = kid(control, "forInit").and_then(|init| kid(init, "localVariableDeclaration")) {
-            found.extend(declared_ids(first));
-        }
+/// A resource of a `try`, or a variable of a `for`.
+fn in_statement<'a>(statement: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
+    let resources = kid(statement, "resourceSpecification").and_then(|s| kid(s, "resources"));
+    let resource = resources
+        .into_iter()
+        .flat_map(|list| kids(list, "resource"))
+        .find_map(|one| local_of(one, name));
+    if let Some(value) = resource {
+        return Some(Binding::Local { value, scope: statement });
     }
-    let resources = kid(statement, "resourceSpecification").and_then(|spec| kid(spec, "resources"));
-    for resource in resources.into_iter().flat_map(|list| kids(list, "resource")) {
-        found.extend(kids(resource, IDENTIFIER));
-        found.extend(kids(resource, DECLARATOR_ID));
+    let control = kid(statement, "forControl")?;
+    if let Some(each) = kid(control, "enhancedForControl") {
+        let id = kid(each, DECLARATOR_ID)?;
+        return named(id, name).then_some(Binding::Parameter);
     }
-    found
+    let local = kid(kid(control, "forInit")?, LOCAL)?;
+    local_of(local, name).map(|value| Binding::Local { value, scope: statement })
+}
+
+fn lambda_parameter<'a>(lambda: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
+    let parameters = kid(lambda, "lambdaParameters")?;
+    let declares = named(parameters, name)
+        || all_descendants(parameters)
+            .into_iter()
+            .any(|n| n.kind == DECLARATOR_ID && named(n, name));
+    declares.then_some(Binding::Parameter)
+}
+
+fn formal_parameter<'a>(callable: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
+    let parameters = kid(callable, "formalParameters")?;
+    all_descendants(parameters)
+        .into_iter()
+        .any(|n| n.kind == DECLARATOR_ID && named(n, name))
+        .then_some(Binding::Parameter)
+}
+
+fn field<'a>(body: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
+    kids(body, "classBodyDeclaration")
+        .into_iter()
+        .filter_map(|member| kid(member, "memberDeclaration"))
+        .filter_map(|holder| kid(holder, "fieldDeclaration"))
+        .any(|field| local_of(field, name).is_some())
+        .then_some(Binding::Field)
+}
+
+/// Whether something below `scope` gives `name` a value again.
+pub fn reassigned(scope: &SyntaxNode, name: &str) -> bool {
+    all_descendants(scope)
+        .into_iter()
+        .filter_map(written)
+        .any(|target| plain_name(target).as_deref() == Some(name))
+}
+
+/// The expression a node writes to: the left side of an assignment or the operand of `++`.
+fn written(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    if is_assignment(node) {
+        return node.children.first();
+    }
+    let [first, second] = node.children.as_slice() else {
+        return None;
+    };
+    if INCREMENTS.contains(&first.kind.as_str()) {
+        return Some(second);
+    }
+    INCREMENTS.contains(&second.kind.as_str()).then_some(first)
+}
+
+/// The value of an expression that names a local which never gets another one, with the local's
+/// scope.
+pub fn local_value<'a>(
+    visit: &Visit<'a>,
+    expression: &SyntaxNode,
+) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
+    let name = plain_name(expression)?;
+    match resolve(visit, &name)? {
+        Binding::Local {
+            value: Some(value),
+            scope,
+        } if !reassigned(scope, &name) => Some((value, scope)),
+        _ => None,
+    }
+}
+
+/// Like [`value_of`], but a local may get another value later: it must still hold its first one
+/// at `visit`, so no write stands before that place or in a loop around it.
+pub fn value_at<'a>(visit: &Visit<'a>, expression: &'a SyntaxNode) -> &'a SyntaxNode {
+    let Some(name) = plain_name(expression) else {
+        return expression;
+    };
+    match resolve(visit, &name) {
+        Some(Binding::Local {
+            value: Some(value),
+            scope,
+        }) if !written_before(visit, scope, &name) => value,
+        _ => expression,
+    }
+}
+
+fn written_before(visit: &Visit, scope: &SyntaxNode, name: &str) -> bool {
+    let end = visit.node.span.start_offset();
+    let around = visit
+        .ancestors
+        .iter()
+        .skip_while(|node| node.span != scope.span)
+        .skip(1)
+        .find(|node| is_loop(node));
+    all_descendants(scope)
+        .into_iter()
+        .filter_map(written)
+        .filter(|target| plain_name(target).as_deref() == Some(name))
+        .map(|target| target.span.start_offset())
+        .any(|at| {
+            at < end
+                || around.is_some_and(|l| (l.span.start_offset()..l.span.end_offset()).contains(&at))
+        })
+}
+
+fn is_loop(node: &SyntaxNode) -> bool {
+    node.kind == "statement"
+        && node
+            .children
+            .first()
+            .is_some_and(|c| matches!(c.kind.as_str(), "'for'" | "'while'" | "'do'"))
+}
+
+/// The expression itself, or the value of the once-assigned local it names.
+pub fn value_of<'a>(visit: &Visit<'a>, expression: &'a SyntaxNode) -> &'a SyntaxNode {
+    local_value(visit, expression).map_or(expression, |(value, _)| value)
+}
+
+/// Every place below `scope` that reads the simple name, with its ancestors below `scope`.
+pub fn uses<'a>(scope: &'a SyntaxNode, name: &str) -> Vec<Visit<'a>> {
+    visits(scope, &|kind| kind == EXPRESSION)
+        .into_iter()
+        .filter(|v| plain_name(v.node).as_deref() == Some(name))
+        .collect()
 }

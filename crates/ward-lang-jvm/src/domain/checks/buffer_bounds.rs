@@ -2,7 +2,7 @@
 //! or that it reads the bounds itself: the chain fills the array exactly, the same method reads
 //! the offset, limit or position of the same buffer, or the array goes back to the pool it came
 //! from.
-use super::bindings::local_declaration;
+use super::declaration_sites::local_declaration;
 use super::buffer_fill::array_of_filled_allocation;
 use super::call_match::call_arguments;
 use super::jnodes::kid;
@@ -30,8 +30,9 @@ const GIVE_BACKS: [&str; 6] = [
     "offerBack",
 ];
 /// The declarations of types, whose members a call with no receiver can name.
-pub const TYPE_DECLARATIONS: [&str; 3] = [
+pub const TYPE_DECLARATIONS: [&str; 4] = [
     "classDeclaration",
+    "interfaceDeclaration",
     "enumDeclaration",
     "recordDeclaration",
 ];

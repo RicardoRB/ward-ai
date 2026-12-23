@@ -45,3 +45,29 @@ final class Strings {
     return new String(other);
   }
 }
+
+final class Defaults {
+  boolean before(String text) {
+    byte[] expected = text.getBytes(java.nio.charset.Charset.defaultCharset());
+    boolean same = java.util.Arrays.equals(expected, text.getBytes());
+    expected = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    return same;
+  }
+
+  boolean stored(String text) {
+    byte[] expected = text.getBytes(java.nio.charset.Charset.defaultCharset());
+    return java.util.Arrays.equals(expected, text.getBytes());
+  }
+
+  boolean inline(String text) {
+    return java.util.Arrays.equals(text.getBytes(java.nio.charset.Charset.defaultCharset()), text.getBytes());
+  }
+
+  boolean decoded(byte[] data) {
+    return new String(data, java.nio.charset.Charset.defaultCharset()).equals(new String(data));
+  }
+
+  boolean receiving(byte[] data) {
+    return new String(data).equals(new String(data, java.nio.charset.Charset.defaultCharset()));
+  }
+}
