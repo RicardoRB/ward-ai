@@ -63,6 +63,7 @@ pub mod field_design;
 pub mod field_scan;
 pub mod fields_misc;
 pub mod foreach;
+mod foreach_mutation;
 pub mod format_constants;
 pub mod format_string;
 pub mod god_class;
