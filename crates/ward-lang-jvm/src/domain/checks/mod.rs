@@ -45,6 +45,7 @@ pub mod declaration_facts;
 pub mod declaration_rules;
 pub mod declared;
 pub mod declared_types;
+mod discards;
 pub mod descendant_count;
 pub mod design;
 pub mod enclosing_method;

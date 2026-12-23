@@ -15,3 +15,9 @@ final class Trim {
     value.getChars(0, count, buffer, 0);
   }
 }
+
+final class Touch {
+  void touch(String text) {
+    text.hashCode();
+  }
+}

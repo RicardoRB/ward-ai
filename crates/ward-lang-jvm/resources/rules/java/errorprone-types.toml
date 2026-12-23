@@ -12,6 +12,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.lang.String", "java.math.BigInteger", "java.math.BigDecimal", "java.nio.file.Path"]
 ignored = true
+exempt = "deliberate-discard"
 message = "the result of this call is ignored; the receiver is immutable, so the call has no effect"
 '''
 

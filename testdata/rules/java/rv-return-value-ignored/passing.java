@@ -10,3 +10,11 @@ final class Check {
     };
   }
 }
+
+final class Probes {
+  void probe(String digits) {
+    digits.hashCode();
+    Double.parseDouble(digits);
+    Integer.valueOf(digits);
+  }
+}
