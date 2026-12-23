@@ -77,6 +77,7 @@ pub mod import_order;
 pub mod imports;
 pub mod impossible_conversion;
 pub mod inconsistent_sync;
+mod fresh_results;
 pub mod inherited;
 pub mod inherited_signature;
 pub mod initialization;
