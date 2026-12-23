@@ -159,10 +159,15 @@ impl NameAccesses {
 /// Names that statements write or declare.
 impl NameAccesses {
     pub fn targets(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
-        if has_trailer(node) {
+        if !has_trailer(node) {
+            self.write_names(node, out);
+        } else if node.kind == "trailer" || !children(node, "trailer").is_empty() {
             self.reads(node, out);
         } else {
-            self.write_names(node, out);
+            // a tuple, list or starred target: `before, self.last = ...` binds `before`
+            for child in &node.children {
+                self.targets(child, out);
+            }
         }
     }
 

@@ -48,3 +48,11 @@ class Worker:
     async def run(self):
         self.inbox.get()
         self.ready.wait()
+
+
+async def simple_queue_get(q: queue.SimpleQueue):
+    q.get()
+
+
+async def process_simple_queue_put(q: multiprocessing.SimpleQueue):
+    q.put(1)

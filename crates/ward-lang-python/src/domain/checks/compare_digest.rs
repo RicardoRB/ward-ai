@@ -5,6 +5,8 @@
 //! crafted header or form value turns a refused request into a server error. An argument is
 //! known to be `bytes` when it is a bytes literal, the result of `encode`, `digest` or `bytes(...)`,
 //! a parameter annotated `bytes`, or a name that the enclosing function only assigns such values.
+//! The target of a loop or comprehension has the values of the elements of the list it reads,
+//! when the function writes the list in full.
 //! A call with a hex-digest argument (the result of `hex` or `hexdigest`, or a name only assigned
 //! such a result) is a documented hex comparison of ASCII text and is not reported.
 
@@ -12,7 +14,7 @@ use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::{of_kinds, unwrap_any};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Visit, text};
+use ward_analysis_engine::domain::check::{Visit, leaves, text};
 
 const MODULES: [&str; 2] = ["hmac", "secrets"];
 const FUNCTION: &str = "compare_digest";
@@ -179,8 +181,102 @@ fn name_is_bytes(name: &str, scope: &SyntaxNode, depth: usize) -> bool {
     if let Some(annotated_bytes) = parameter_is_bytes(scope, name) {
         return annotated_bytes;
     }
-    let values = assigned_values(scope, name);
+    let Some(mut values) = looped_values(scope, name, depth) else {
+        return false;
+    };
+    values.extend(assigned_values(scope, name));
     !values.is_empty() && values.iter().all(|value| known_bytes(value, scope, depth + 1))
+}
+
+/// The target and iterable of every `for` statement and comprehension clause of `scope`.
+fn loops(scope: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
+    of_kinds(scope, &["for_stmt", "comp_for"])
+        .into_iter()
+        .filter_map(|visit| {
+            let parts = visit.node.children.as_slice();
+            let target = parts.iter().position(|part| text(part) == "for")?;
+            let within = parts.iter().position(|part| text(part) == "in")?;
+            Some((parts.get(target + 1)?, parts.get(within + 1)?))
+        })
+        .collect()
+}
+
+/// The values the loops of `scope` give `name`; `None` when one of them is not known.
+fn looped_values<'t>(scope: &'t SyntaxNode, name: &str, depth: usize) -> Option<Vec<&'t SyntaxNode>> {
+    let mut values = Vec::new();
+    for (target, iterable) in loops(scope) {
+        if leaves(target).iter().any(|leaf| text(leaf) == name) {
+            (text(target) == name).then_some(())?;
+            values.extend(elements(iterable, scope, depth)?);
+        }
+    }
+    Some(values)
+}
+
+/// The expressions whose values `iterable` holds: those of a list or tuple written here, or of a
+/// name that only holds such lists.
+fn elements<'t>(iterable: &'t SyntaxNode, scope: &'t SyntaxNode, depth: usize) -> Option<Vec<&'t SyntaxNode>> {
+    let node = unwrap_any(iterable);
+    match node.kind.as_str() {
+        "NAME" if depth < DEPTH_LIMIT => list_elements(&text(node), scope, depth + 1),
+        "atom" => displayed_elements(node),
+        _ => None,
+    }
+}
+
+fn displayed_elements(atom: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
+    let [open, inner @ .., _] = atom.children.as_slice() else {
+        return None;
+    };
+    let bracket = text(open);
+    if bracket != "[" && bracket != "(" {
+        return None;
+    }
+    let [list] = inner else {
+        return inner.is_empty().then(Vec::new);
+    };
+    let comprehension = list.children.iter().any(|part| part.kind == "comp_for");
+    let comma = list.children.iter().any(|part| text(part) == ",");
+    // `(x)` is `x` itself, not a tuple that holds it.
+    if list.kind != "testlist_comp" || (bracket == "(" && !comprehension && !comma) {
+        return None;
+    }
+    let held = list.children.iter().filter(|part| part.kind != "comp_for" && text(part) != ",");
+    Some(held.collect())
+}
+
+/// The elements of the list `name`, when every use of the name assigns it, appends to it or loops
+/// over it; any other use may change what it holds.
+fn list_elements<'t>(name: &str, scope: &'t SyntaxNode, depth: usize) -> Option<Vec<&'t SyntaxNode>> {
+    if parameter_is_bytes(scope, name).is_some() {
+        return None;
+    }
+    let assigned = assigned_values(scope, name);
+    let appended = appended_values(scope, name);
+    let looped = loops(scope).iter().filter(|(_, iterable)| text(unwrap_any(iterable)) == name).count();
+    let uses = leaves(scope).iter().filter(|leaf| text(leaf) == name).count();
+    if assigned.is_empty() || uses != assigned.len() + appended.len() + looped {
+        return None;
+    }
+    let mut values = appended;
+    for value in assigned {
+        values.extend(elements(value, scope, depth)?);
+    }
+    Some(values)
+}
+
+fn appended_values<'t>(scope: &'t SyntaxNode, name: &str) -> Vec<&'t SyntaxNode> {
+    of_kinds(scope, &["atom_expr"])
+        .into_iter()
+        .filter_map(|visit| {
+            let [atom, method, call] = visit.node.children.as_slice() else {
+                return None;
+            };
+            let appends = plain_name(atom).as_deref() == Some(name) && attribute_name(method).as_deref() == Some("append");
+            let arguments = appends.then(|| call_arguments(call)).flatten()?;
+            arguments.first().copied()
+        })
+        .collect()
 }
 
 /// For a parameter of the function `scope`, whether its annotation says `bytes`; `None` when the

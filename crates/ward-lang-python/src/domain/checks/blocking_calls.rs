@@ -15,6 +15,8 @@ use ward_analysis_engine::domain::check::Visit;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Queue,
+    /// `queue.SimpleQueue`, whose `put` never blocks.
+    UnboundedQueue,
     Lock,
     Event,
     Condition,
@@ -25,7 +27,7 @@ const TYPES: [(&str, Kind); 14] = [
     ("queue.Queue", Kind::Queue),
     ("queue.LifoQueue", Kind::Queue),
     ("queue.PriorityQueue", Kind::Queue),
-    ("queue.SimpleQueue", Kind::Queue),
+    ("queue.SimpleQueue", Kind::UnboundedQueue),
     ("multiprocessing.Queue", Kind::Queue),
     ("multiprocessing.JoinableQueue", Kind::Queue),
     ("multiprocessing.SimpleQueue", Kind::Queue),
@@ -223,7 +225,7 @@ fn declines_to_block(call: &Call, position: usize, keyword: &str) -> bool {
 
 fn blocks(kind: Kind, method: &str, call: &Call) -> bool {
     match (kind, method) {
-        (Kind::Queue, "get") => !declines_to_block(call, 0, "block"),
+        (Kind::Queue | Kind::UnboundedQueue, "get") => !declines_to_block(call, 0, "block"),
         (Kind::Queue, "put") => !declines_to_block(call, 1, "block"),
         (Kind::Queue, "join") | (Kind::Event | Kind::Condition | Kind::Barrier, "wait") => true,
         (Kind::Lock | Kind::Condition, "acquire") => !declines_to_block(call, 0, "blocking"),

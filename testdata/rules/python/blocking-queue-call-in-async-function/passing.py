@@ -100,3 +100,19 @@ class Mixed:
 
     async def run(self):
         self.inbox.get()
+
+
+async def simple_queue_put(q: queue.SimpleQueue):
+    q.put(1)
+    q.put(2, block=True, timeout=5)
+
+
+class Relay:
+    def __init__(self):
+        self.outbox: queue.SimpleQueue[int] | None = None
+        self.inbox = queue.SimpleQueue()
+
+    async def run(self):
+        self.outbox.put(1)
+        self.inbox.put(1)
+        self.inbox.get_nowait()

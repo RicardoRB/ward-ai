@@ -39,3 +39,32 @@ def check_attribute_without_call(record, expected):
 
 def check_upper_case_text(token, expected):
     return hmac.compare_digest(token.upper(), expected)
+
+
+def check_any_of_mixed(token, server, other):
+    expected = [server.encode(), other]
+    return any(hmac.compare_digest(token.encode(), value) for value in expected)
+
+
+def check_text_on_one_path(token, header, expected):
+    given = token.encode()
+    if header:
+        given = header
+    return hmac.compare_digest(given, expected.encode())
+
+
+def check_extended_list(token, server, others):
+    expected = [server.encode()]
+    expected.extend(others)
+    return any(hmac.compare_digest(token.encode(), value) for value in expected)
+
+
+def check_list_parameter(token, expected):
+    return any(hmac.compare_digest(token.encode(), value) for value in expected)
+
+
+def check_rebound_by_loop(token, headers, expected):
+    given = token.encode()
+    for given in headers:
+        pass
+    return hmac.compare_digest(given, expected.encode())

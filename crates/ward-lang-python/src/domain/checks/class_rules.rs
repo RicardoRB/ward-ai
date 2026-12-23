@@ -175,7 +175,7 @@ fn violates(problem: &str, sig: &Signature, arguments: &[String]) -> bool {
             return false;
         }
         match KEYWORD.captures(argument) {
-            Some(named) if named.range(0).is_some_and(|r| r.1 == argument.len()) => {
+            Some(named) => {
                 keywords.push(named.text(1).to_owned());
             }
             _ => positional += 1,

@@ -89,6 +89,10 @@ impl Lowering {
     }
 
     pub(super) fn clean(&mut self, name: &str, span: Span) {
+        // the write of a proof would make a captured or global name a local of this body
+        if !self.bound.contains(name) {
+            return;
+        }
         let clean = self.accesses.clean(name, span);
         if !clean.is_empty() {
             self.flow.record(clean, Vec::new());

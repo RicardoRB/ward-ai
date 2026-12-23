@@ -32,14 +32,15 @@ pub fn strict_call(
             .into_iter()
             .filter(|visit| {
                 let source = text(visit.node);
-                let Some(head) = call.captures(&source).and_then(|c| c.range(0)) else {
+                // the pattern is anchored; the length in bytes of the match is where it ends
+                let Some(head) = call.captures(&source).map(|c| c.text(0).len()) else {
                     return false;
                 };
-                if !source.ends_with(')') || source.contains("strict=") || head.1 > source.len() - 1
+                if !source.ends_with(')') || source.contains("strict=") || head > source.len() - 1
                 {
                     return false;
                 }
-                let arguments = split_on(&source[head.1..source.len() - 1], ',');
+                let arguments = split_on(&source[head..source.len() - 1], ',');
                 arguments.len() >= minimum_arguments || arguments.iter().any(|a| a.starts_with('*'))
             })
             .map(|visit| Hit::at(visit.node.span))
@@ -263,10 +264,10 @@ fn positional_args(after: &str) -> usize {
 }
 
 fn logging_violates(source: &str, truncated: bool) -> bool {
-    let Some(head) = LOG_CALL.captures(source).and_then(|c| c.range(0)) else {
+    let Some(head) = LOG_CALL.captures(source).map(|c| c.text(0).len()) else {
         return false;
     };
-    let rest = &source[head.1..];
+    let rest = &source[head..];
     let Some(close) = string_end(rest) else {
         return false;
     };
@@ -330,7 +331,7 @@ fn argument_count(args: &str) -> Option<usize> {
 }
 
 fn logging_counts(source: &str) -> Option<(PercentString, usize)> {
-    let head = LOGGING_CALL.captures(source)?.range(0)?.1;
+    let head = LOGGING_CALL.captures(source)?.text(0).len();
     let quote = source[head..]
         .chars()
         .next()

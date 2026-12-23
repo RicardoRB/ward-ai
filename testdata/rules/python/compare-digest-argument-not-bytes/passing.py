@@ -77,3 +77,24 @@ def check_hex_on_the_right(expected, data):
 
 def check_hex_on_an_attribute_chain(self, data, expected):
     return hmac.compare_digest(self.signer.digest(data).hex(), expected)
+
+
+def check_any_of_listed(token, server, header):
+    given = token.encode("utf-8")
+    expected = [server.encode("utf-8")]
+    if header:
+        given = token.encode("latin-1")
+    return any(hmac.compare_digest(given, value) for value in expected)
+
+
+def check_loop_over_display(token, first, second):
+    for value in (first.encode(), second.encode()):
+        if hmac.compare_digest(token.encode(), value):
+            return True
+    return False
+
+
+def check_appended_and_comprehended(token, servers, extra):
+    expected = [server.encode() for server in servers]
+    expected.append(extra.encode())
+    return [hmac.compare_digest(token.encode(), value) for value in expected]
