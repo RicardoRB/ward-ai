@@ -9,6 +9,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const THREE: usize = 3;
 /// The parts of a cast: `(`, the type, `)` and the operand.
 const CAST: usize = 4;
+/// Where the first branch of an `if` statement stands among its parts.
+const THEN: usize = 4;
 
 /// Fills [`JvmMethod::equals`] for the `equals(Object)` among `methods`, whose body and those of
 /// the accessors it calls are among `members`.
@@ -179,10 +181,46 @@ fn compares_classes(expression: &SyntaxNode, parameter: &str) -> bool {
     })
 }
 
+/// Whether equality cannot hold without `super.equals` of the argument: every return of the body
+/// itself is `false`, asks for it in a conjunct, is the `true` of `this == o`, or comes after a
+/// statement of the body that returns false without it; and one asks or comes after.
 fn requires_super(body: &SyntaxNode, parameter: &str) -> bool {
-    nodes(body).iter().any(|node| {
-        returned(node).is_some_and(|e| operands(e, "&&").iter().any(|c| is_super_equals(c, parameter))) || rejects_without_super(node, parameter)
-    })
+    let mut rejected = false;
+    let mut needed = false;
+    for statement in children(body, "blockStatement") {
+        let mut returns = Vec::new();
+        own_returns(statement, parameter, &mut returns);
+        for expression in returns {
+            if rejected || operands(expression, "&&").iter().any(|c| is_super_equals(c, parameter)) {
+                needed = true;
+            } else if text(expression) != "false" {
+                return false;
+            }
+        }
+        rejected = rejected || child(statement, "statement").is_some_and(|s| rejects_without_super(s, parameter));
+    }
+    needed
+}
+
+/// Adds what `node` itself returns, leaving out the bodies of lambdas and classes and the
+/// `return true` that `if (this == o)` guards.
+fn own_returns<'a>(node: &'a SyntaxNode, parameter: &str, found: &mut Vec<&'a SyntaxNode>) {
+    if matches!(node.kind.as_str(), "lambdaExpression" | "classBodyDeclaration" | "interfaceBodyDeclaration") {
+        return;
+    }
+    found.extend(returned(node));
+    let shortcut = is_identity_shortcut(node, parameter);
+    for (at, next) in node.children.iter().enumerate() {
+        if !(shortcut && at == THEN) {
+            own_returns(next, parameter, found);
+        }
+    }
+}
+
+/// Whether `statement` is an `if` that returns true when the argument is `this`.
+fn is_identity_shortcut(statement: &SyntaxNode, parameter: &str) -> bool {
+    let [keyword, _, condition, _, then, ..] = statement.children.as_slice() else { return false };
+    statement.kind == "statement" && token(keyword) == "if" && compares_this(condition, parameter) && returns_literal(then, "true")
 }
 
 /// Whether `statement` returns false whenever `super.equals` of the argument is false.
@@ -190,18 +228,19 @@ fn rejects_without_super(statement: &SyntaxNode, parameter: &str) -> bool {
     let [keyword, _, condition, _, then, ..] = statement.children.as_slice() else { return false };
     statement.kind == "statement"
         && token(keyword) == "if"
-        && returns_false(then)
+        && returns_literal(then, "false")
         && operands(condition, "||").iter().any(|d| match d.children.as_slice() {
             [not, operand] => token(not) == "!" && is_super_equals(operand, parameter),
             _ => false,
         })
 }
 
-fn returns_false(statement: &SyntaxNode) -> bool {
+/// Whether `statement` does nothing but return the literal `value`.
+fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
     if let Some(block) = child(statement, "block") {
-        return only_return(block).is_some_and(|e| text(e) == "false");
+        return only_return(block).is_some_and(|e| text(e) == value);
     }
-    returned(statement).is_some_and(|e| text(e) == "false")
+    returned(statement).is_some_and(|e| text(e) == value)
 }
 
 /// The names that stand for the argument: locals initialised with a cast of it, and the bindings

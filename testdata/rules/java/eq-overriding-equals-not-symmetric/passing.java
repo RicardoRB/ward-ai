@@ -108,3 +108,13 @@ class Template extends java.text.MessageFormat {
     return other instanceof Template && super.equals(other);
   }
 }
+
+class Carton extends Parcel {
+  private int size;
+
+  public boolean equals(Object other) {
+    if (this == other) return true;
+    if (!super.equals(other)) return false;
+    return ((Carton) other).size == size;
+  }
+}
