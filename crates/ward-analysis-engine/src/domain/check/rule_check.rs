@@ -105,7 +105,7 @@ mod tests {
     fn a_check_that_reads_no_views_gives_its_typed_matches() {
         let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, "class A {}").expect("unit");
         let root = SyntaxNode::leaf("x", Span::new(1, 1, 1, 2, 0, 1).expect("span"));
-        let views = UnitViews { scopes: None, flow: None };
+        let views = UnitViews::default();
         let found = Once.matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views);
         assert_eq!(found.len(), 1);
     }

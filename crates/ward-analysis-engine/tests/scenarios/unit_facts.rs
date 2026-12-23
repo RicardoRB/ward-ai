@@ -1,0 +1,132 @@
+//! The type facts of a unit are asked once for the rules that read the same kinds of fact, and
+//! each rule sees the facts of the spans it asked about only.
+use super::common::{FixedFrontend, branch, leaf, support, unit};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
+use ward_analysis_api::domain::ir::{AnalysisSeverity, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_engine::application::rule::{
+    BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, RuleBody, RuleEngine,
+};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleCapability, RuleDefinition, RuleMatch};
+
+/// The spans and kinds of each call.
+type Calls = Vec<(Vec<Span>, BTreeSet<FactKind>)>;
+
+/// Facts that know every span they are asked about and record each call.
+struct Recording {
+    alone: bool,
+    calls: Mutex<Calls>,
+}
+
+impl TypeFacts for Recording {
+    fn facts_of(&self, _: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.calls.lock().expect("calls").push((spans.to_vec(), kinds.clone()));
+        let known = |span: &Span| {
+            let ty = kinds.contains(&FactKind::Type).then(|| TypeRef::of("T").expect("type"));
+            (UnitTypeFacts::key(span), SpanFacts { ty, thrown_complete: true, ..SpanFacts::default() })
+        };
+        Arc::new(UnitTypeFacts::new(spans.iter().map(known).collect()))
+    }
+
+    fn answers_spans_alone(&self) -> bool {
+        self.alone
+    }
+}
+
+/// Reports every node of the tree that has a fact, whatever the rule asked about.
+struct Seen {
+    need: FactNeed,
+}
+
+impl RuleCheck for Seen {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        self.need.clone()
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let nodes = root.children.iter().filter(|node| types.thrown_complete(&node.span));
+        nodes.map(|node| RuleMatch::at(node.span, format!("{} type={}", node.kind, types.type_of(&node.span).is_some()))).collect()
+    }
+}
+
+struct Provider;
+
+impl CheckProvider for Provider {
+    fn name(&self) -> &str {
+        "SeenProvider"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        let build = |body: &RuleBody| {
+            let kinds = body.required("kinds")?;
+            let kinds: Vec<&str> = kinds.split(' ').collect();
+            let fact = if body.required("fact")? == "type" { FactKind::Type } else { FactKind::Call };
+            Ok(BuiltCheck::Unit(Box::new(Seen { need: FactNeed::of(&kinds, &[fact]) })))
+        };
+        BTreeMap::from([("seen".to_owned(), CheckFactory::new(build))])
+    }
+}
+
+/// The calls that rules with these node kinds and facts make on one unit, and what each reports.
+fn run(alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
+    let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
+    let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
+    let facts = Arc::new(Recording { alone, calls: Mutex::default() });
+    let rules: Vec<RuleDefinition> = needs
+        .iter()
+        .enumerate()
+        .map(|(index, (kinds, fact))| {
+            let body = format!("check = \"seen\"\nkinds = \"{kinds}\"\nfact = \"{fact}\"\n");
+            RuleDefinition::new(&format!("ward:python/seen-{index}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, &body).expect("rule")
+        })
+        .collect();
+    let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
+    let result = engine.run(&[unit("a.py", Python, "x y z")], &[support(Python, &frontend).with_type_facts(facts.clone())], &rules);
+    assert!(result.execution_errors().is_empty() && result.not_run().is_empty());
+    let seen = rules
+        .iter()
+        .map(|rule| result.findings().iter().filter(|f| f.rule_id() == rule.id()).map(|f| f.message().to_owned()).collect())
+        .collect();
+    let calls = facts.calls.lock().expect("calls").clone();
+    (calls, seen)
+}
+
+#[test]
+fn many_rules_that_read_the_same_kinds_of_fact_ask_for_them_once_for_a_unit() {
+    let needs = [("NAME", "type"), ("CALL", "type"), ("NAME CALL", "type"), ("NAME", "type")];
+    let (calls, seen) = run(true, &needs);
+    assert_eq!(calls.len(), 1, "one call for the unit, not one for each rule: {calls:?}");
+    assert_eq!(calls[0].0.iter().map(Span::start_column).collect::<Vec<_>>(), [1, 3, 5]);
+    let names = ["NAME type=true", "NAME type=true"];
+    assert_eq!(seen[0], names, "a rule sees no fact that only another rule asked about");
+    assert_eq!(seen[1], ["CALL type=true"]);
+    assert_eq!(seen[2], ["NAME type=true", "CALL type=true", "NAME type=true"]);
+    assert_eq!(seen[3], names);
+}
+
+#[test]
+fn a_rule_sees_no_kind_of_fact_that_it_did_not_ask_for() {
+    let (calls, seen) = run(true, &[("NAME", "type"), ("NAME", "call"), ("CALL", "call")]);
+    assert_eq!(calls.len(), 2, "one call for each set of kinds: {calls:?}");
+    assert_eq!(seen[0], ["NAME type=true", "NAME type=true"]);
+    assert_eq!(seen[1], ["NAME type=false", "NAME type=false"]);
+    assert_eq!(seen[2], ["CALL type=false"]);
+}
+
+#[test]
+fn facts_that_depend_on_the_other_spans_are_shared_only_between_rules_with_the_same_need() {
+    let (calls, seen) = run(false, &[("NAME", "type"), ("CALL", "type"), ("NAME", "type")]);
+    let columns: Vec<Vec<usize>> = calls.iter().map(|(spans, _)| spans.iter().map(Span::start_column).collect()).collect();
+    assert_eq!(columns, [vec![1, 5], vec![3]]);
+    assert_eq!(seen[1], ["CALL type=true"]);
+    assert_eq!(seen[0], seen[2]);
+}

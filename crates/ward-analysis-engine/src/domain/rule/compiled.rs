@@ -143,7 +143,7 @@ mod tests {
         let definition = RuleDefinition::new("ward:java/x", [Java], RuleCapability::Types, AnalysisSeverity::Warning, "").expect("rule");
         let unit = SourceUnit::new("A.java", Java, "class A {}").expect("unit");
         let root = SyntaxNode::leaf("x", ward_analysis_api::domain::ir::Span::new(1, 1, 1, 2, 0, 1).expect("span"));
-        let views = UnitViews { scopes: None, flow: None };
+        let views = UnitViews::default();
         let found = Plain(definition).matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views).expect("matches");
         assert_eq!(found.len(), 1);
     }

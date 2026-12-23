@@ -2,7 +2,7 @@
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{
-    CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleNotRun,
+    CompiledRule, FactNeed, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleNotRun,
 };
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -11,6 +11,8 @@ use ward_analysis_api::domain::ir::AnalysisLanguage;
 pub(super) struct PreparedRule {
     pub(super) rule: Option<Box<dyn CompiledRule>>,
     pub(super) runnable: Vec<AnalysisLanguage>,
+    /// What the rule reads from the type facts.
+    pub(super) need: FactNeed,
 }
 
 pub(super) type Support = BTreeMap<AnalysisLanguage, FrontendSupport>;
@@ -55,12 +57,12 @@ fn prepare(
         return PreparedRule {
             rule: None,
             runnable: Vec::new(),
+            need: FactNeed::none(),
         };
     }
-    PreparedRule {
-        rule: compile(definition, matcher, collector),
-        runnable,
-    }
+    let rule = compile(definition, matcher, collector);
+    let need = rule.as_ref().map_or_else(FactNeed::none, |rule| rule.needs());
+    PreparedRule { rule, runnable, need }
 }
 
 fn compile(

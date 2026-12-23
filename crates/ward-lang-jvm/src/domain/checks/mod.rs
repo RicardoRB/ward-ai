@@ -200,6 +200,8 @@ pub mod illegal_symbol;
 pub mod time_parse;
 pub mod type_compat;
 pub mod type_state;
+mod unit_graphs;
+pub mod unit_pattern;
 pub mod typed_misc;
 pub mod typed_scope;
 pub mod usage_distance;

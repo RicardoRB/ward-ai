@@ -4,8 +4,8 @@ use super::equals_facts::equals_body;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
-use super::typer::{DeclInfo, Key, Typed, Typer, key};
-use std::cell::RefCell;
+use super::typed_unit::TypedUnit;
+use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
@@ -17,22 +17,16 @@ const ARRAY_SUPERTYPES: [&str; 3] = [OBJECT, "java.lang.Cloneable", "java.io.Ser
 
 /// The answers for a typed unit.
 pub(super) struct FactTable<'a> {
-    pub typer: &'a Typer,
+    pub unit: &'a TypedUnit,
     /// Whether a class declaration's own span answers `type_of` with the class (Java does, as
     /// the Java typer records a type for it; 0.12.4's Kotlin facts leave it without a type).
     pub class_declaration_types: bool,
-    /// The members of each class asked for so far, by name: every expression of one type reads
-    /// the same members, so they are collected once per answer, not once per span.
-    pub members: RefCell<HashMap<String, Arc<TypeMembers>>>,
-    /// The members of each type with arguments and of each array asked for so far, which hold a
-    /// copy of the members of the class.
-    pub generic_members: RefCell<HashMap<JType, Arc<TypeMembers>>>,
 }
 
 /// The facts of a class.
 impl FactTable<'_> {
     fn classes(&self) -> &Classes {
-        &self.typer.classes
+        &self.unit.typer.classes
     }
 
     pub(super) fn answer(&self, spans: &[Span], kinds: &BTreeSet<FactKind>) -> UnitTypeFacts {
@@ -48,8 +42,8 @@ impl FactTable<'_> {
 
     fn facts_at(&self, span: &Span, kinds: &BTreeSet<FactKind>) -> SpanFacts {
         let untyped = Typed::default();
-        let typed = containing(&self.typer.expressions, span).unwrap_or(&untyped);
-        let declaration = self.typer.declarations.get(&key(span));
+        let typed = self.typed_at(span).unwrap_or(&untyped);
+        let declaration = self.unit.typer.declarations.get(&key(span));
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
         if wants(FactKind::Type) {
@@ -91,8 +85,18 @@ impl FactTable<'_> {
 
     /// The field read by the expression of exactly `span`, not by one around it.
     fn field_at(&self, span: &Span) -> Option<FieldRef> {
-        let typed = self.typer.expressions.get(&key(span))?;
+        let typed = self.unit.typer.expressions.get(&key(span))?;
         typed.field.as_deref().cloned()
+    }
+
+    /// What typing found for a span: for the expression of exactly the span, else for the narrowest
+    /// that contains it.
+    fn typed_at(&self, span: &Span) -> Option<&Typed> {
+        let expressions = &self.unit.typer.expressions;
+        expressions.get(&key(span)).or_else(|| {
+            let around = self.unit.around.get(&key(span), || narrowest_around(expressions, span));
+            around.and_then(|found| expressions.get(&found))
+        })
     }
 
     fn declared_class_type(&self, declaration: Option<&DeclInfo>) -> Option<TypeRef> {
@@ -104,7 +108,7 @@ impl FactTable<'_> {
     /// span no expression was recorded for, such as a name inside a string template, would else
     /// take the nullness of the enclosing expression, which says nothing about the name.
     fn nullness_marker(&self, span: &Span, typed: &Typed) -> Option<String> {
-        if !self.typer.expressions.contains_key(&key(span)) {
+        if !self.unit.typer.expressions.contains_key(&key(span)) {
             return None;
         }
         match typed.nullness? {
@@ -135,12 +139,7 @@ impl FactTable<'_> {
         let Some(generic) = generic.filter(|_| declaration.is_none()) else {
             return self.collected_members(typed, declaration);
         };
-        if let Some(known) = self.generic_members.borrow().get(generic) {
-            return Some(Arc::clone(known));
-        }
-        let members = self.collected_members(typed, declaration)?;
-        self.generic_members.borrow_mut().insert(generic.clone(), Arc::clone(&members));
-        Some(members)
+        self.unit.generic_members.get(generic, || self.collected_members(typed, declaration))
     }
 
     fn collected_members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<TypeMembers>> {
@@ -178,12 +177,7 @@ impl FactTable<'_> {
     }
 
     fn remembered_members(&self, class: &JvmClass) -> Arc<TypeMembers> {
-        if let Some(known) = self.members.borrow().get(&class.name) {
-            return Arc::clone(known);
-        }
-        let members = Arc::new(self.members_of(class));
-        self.members.borrow_mut().insert(class.name.clone(), Arc::clone(&members));
-        members
+        self.unit.members.get(&class.name, || Arc::new(self.members_of(class)))
     }
 
     /// The member `method` of `owner`, with what its body does when it is an `equals(Object)`.
@@ -371,14 +365,11 @@ fn reachable(candidate: &JvmMethod, declaring: &JvmClass, packages: &HashSet<Str
     candidate.access & (PUBLIC | PROTECTED) != 0 || packages.contains(declaring.package())
 }
 
-/// The entry for a span: the exact one, else the narrowest that contains it.
-fn containing<'a, T>(entries: &'a HashMap<Key, T>, span: &Span) -> Option<&'a T> {
-    if let Some(exact) = entries.get(&key(span)) {
-        return Some(exact);
-    }
+/// The key of the narrowest entry that contains a span.
+fn narrowest_around<T>(entries: &HashMap<Key, T>, span: &Span) -> Option<Key> {
     entries
-        .iter()
-        .filter(|((start, end), _)| *start <= span.start_offset() && *end >= span.end_offset())
-        .min_by_key(|((start, end), _)| end - start)
-        .map(|(_, value)| value)
+        .keys()
+        .filter(|(start, end)| *start <= span.start_offset() && *end >= span.end_offset())
+        .min_by_key(|(start, end)| end - start)
+        .copied()
 }

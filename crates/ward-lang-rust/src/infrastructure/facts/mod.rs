@@ -191,6 +191,10 @@ impl TypeFacts for CompilerFacts {
         Arc::new(UnitTypeFacts::new(merged_facts(&parts, spans, kinds)))
     }
 
+    fn answers_spans_alone(&self) -> bool {
+        true
+    }
+
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let units: Vec<SourceUnit> = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Rust).cloned().collect();
         Some(Arc::new(Self { project: Some(Arc::new(Project::new(units, project, self.library))), library: self.library }))

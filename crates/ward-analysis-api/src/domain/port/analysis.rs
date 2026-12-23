@@ -267,6 +267,13 @@ pub trait TypeFacts: Send + Sync {
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts>;
 
+    /// Whether the facts of a span are the same whatever other spans are asked about in the same
+    /// call. Then the spans of several rules are asked about at once, and each rule is shown its
+    /// own; else each different set of spans is a call of its own, which is the default.
+    fn answers_spans_alone(&self) -> bool {
+        false
+    }
+
     /// The facts that know `project`, or none when these are already the ones to use.
     fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         None

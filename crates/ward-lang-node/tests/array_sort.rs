@@ -16,7 +16,7 @@ fn parsed(text: &str) -> (SourceUnit, SyntaxNode, UnitViews) {
     let tree = TypeScriptFrontend.parse(&unit).tree;
     let none: Arc<dyn BuiltinNames> = Arc::new(|_: &BTreeSet<String>| BTreeSet::new());
     let analysis: Arc<dyn ScopeAnalysis> = Arc::new(NodeScopes::new(none));
-    let views = UnitViews { scopes: Some(ScopeView::new(analysis.analyze(&unit, &tree), analysis)), flow: None };
+    let views = UnitViews { scopes: Some(ScopeView::new(analysis.analyze(&unit, &tree), analysis)), flow: None, ..UnitViews::default() };
     (unit, tree, views)
 }
 

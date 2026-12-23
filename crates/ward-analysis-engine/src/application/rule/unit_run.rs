@@ -3,11 +3,12 @@ use super::collector::RuleRunCollector;
 use super::prepared::{PreparedRule, Support};
 use super::related::Related;
 use super::trees::UnitTree;
-use crate::domain::check::{FlowView, ScopeView, UnitViews, visits};
+use super::unit_facts::UnitFacts;
+use crate::domain::check::{FlowView, ScopeView, SharedWork, UnitViews};
 use crate::domain::rule::{
     CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
 };
-use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::port::{FilePhase, FileWork, time};
 
@@ -25,10 +26,9 @@ pub(super) fn analyze_unit(
     let Some(frontend) = support.get(&unit.language()) else {
         return collector;
     };
-    for rule in prepared
-        .iter()
-        .filter(|p| p.runnable.contains(&unit.language()))
-    {
+    let runs = || prepared.iter().filter(|p| p.rule.is_some() && p.runnable.contains(&unit.language()));
+    let mut facts = UnitFacts::new(frontend.type_facts(), runs());
+    for rule in runs() {
         let Some(compiled) = &rule.rule else { continue };
         let id = compiled.definition().id();
         if !tree.is_parsed() {
@@ -45,29 +45,28 @@ pub(super) fn analyze_unit(
                 } else {
                     &none
                 };
-                run_rule(
-                    compiled.as_ref(),
-                    unit,
-                    root,
-                    frontend,
-                    seen,
-                    &mut collector,
-                );
+                // A place whose type is unknown gives no finding: partial type facts stay silent.
+                let matches = if rule.need.is_none() {
+                    compiled.matches_viewed(root, unit, seen)
+                } else {
+                    compiled.matches_typed_viewed(root, unit, &facts.of(unit, root, &rule.need), seen)
+                };
+                record(compiled.as_ref(), unit, root, matches, frontend, &mut collector);
             }
         });
     }
     collector
 }
 
-fn run_rule(
+fn record(
     rule: &dyn CompiledRule,
     unit: &SourceUnit,
     root: &SyntaxNode,
+    matches: Result<Vec<RuleMatch>, AnalysisFailed>,
     frontend: &super::frontend::FrontendSupport,
-    views: &UnitViews,
     collector: &mut RuleRunCollector,
 ) {
-    match matches_of(rule, unit, root, frontend, views) {
+    match matches {
         Ok(matches) => report(rule, unit, root, &matches, frontend, collector),
         Err(_) => {
             log::trace!("event=rule-failed rule={}", rule.definition().id());
@@ -78,30 +77,6 @@ fn run_rule(
             });
         }
     }
-}
-
-/// The matches of `rule`, asking the type facts first when the rule reads them.
-fn matches_of(
-    rule: &dyn CompiledRule,
-    unit: &SourceUnit,
-    root: &SyntaxNode,
-    frontend: &super::frontend::FrontendSupport,
-    views: &UnitViews,
-) -> Result<Vec<RuleMatch>, AnalysisFailed> {
-    let need = rule.needs();
-    if need.is_none() {
-        return rule.matches_viewed(root, unit, views);
-    }
-    // A rule that reads types still runs when the frontend has none: every fact is unknown, so it reports nothing.
-    let known = frontend.type_facts().map_or_else(Default::default, |facts| {
-        let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
-            .iter()
-            .map(|visit| visit.node.span)
-            .collect();
-        (*facts.facts_of(unit, &spans, &need.facts)).clone().with_project(facts.project_properties(unit))
-    });
-    // A place whose type is unknown gives no finding: partial type facts stay silent.
-    rule.matches_typed_viewed(root, unit, &known, views)
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.
@@ -191,6 +166,7 @@ fn views_of(
                 taint: std::sync::Arc::new(taint),
             }
         }),
+        work: SharedWork::default(),
     }
 }
 
