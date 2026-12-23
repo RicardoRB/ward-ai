@@ -118,7 +118,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         .iter()
         .filter_map(|member| member.method.as_ref().zip(member.body).map(|(method, block)| own_data::Body { name: method.name.clone(), parameters: method.params.len(), block }))
         .collect();
-    own_data::mark(&mut class, &bodies);
+    own_data::mark(&mut class, &bodies, &|name| scope.resolve(exists, &name.split('.').collect::<Vec<_>>()).is_some());
     ClassDecl { class, node: declaration, outer: entry.outer, scope, members, nested }
 }
 

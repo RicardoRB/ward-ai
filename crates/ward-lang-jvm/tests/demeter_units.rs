@@ -15,6 +15,8 @@ struct Case<'a> {
     result: &'a str,
     shape: &'a str,
     trusted: &'a [&'a str],
+    /// Whether the class of the result was read.
+    read: bool,
 }
 
 const PLAIN: Case<'static> = Case {
@@ -23,6 +25,7 @@ const PLAIN: Case<'static> = Case {
     result: "sample.Result",
     shape: "class",
     trusted: &[],
+    read: true,
 };
 
 /// The messages of `o.<call>.use();` inside a class `A`, given the facts of the case.
@@ -32,8 +35,11 @@ fn reported(case: &Case<'_>) -> Vec<String> {
     let end = 4 + chain.len();
     let json = format!(
         r#"{{"3:5-3:5": {{"type": {{"name": "{}"}}, "shape": {{"kind": "{}", "final": false, "supertypes": []}}}},
-            "3:5-3:{end}": {{"type": {{"name": "{}"}}}}}}"#,
-        case.receiver, case.shape, case.result
+            "3:5-3:{end}": {{"type": {{"name": "{}"}}{}}}}}"#,
+        case.receiver,
+        case.shape,
+        case.result,
+        if case.read { r#", "members": {}"# } else { "" }
     );
     let facts = parse_type_facts(&json).expect("facts");
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
@@ -54,6 +60,11 @@ fn reported(case: &Case<'_>) -> Vec<String> {
 #[test]
 fn a_call_on_the_result_of_a_call_is_reported_with_the_receiver_type() {
     assert_eq!(reported(&PLAIN), vec!["sample.Other"]);
+}
+
+#[test]
+fn a_result_of_a_class_that_was_not_read_is_left_out() {
+    assert!(reported(&Case { read: false, ..PLAIN }).is_empty());
 }
 
 #[test]

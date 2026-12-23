@@ -52,3 +52,28 @@ class Item {
   private Item next;
   Result part() { return next.part(); }
 }
+class Page {
+  private Page next;
+  Result part() { return next.part(); }
+  Page found() { return next.found(); }
+  static Page parse(String text) { return new Page(); }
+}
+class Reading {
+  private Page held;
+
+  void notMade(Page given) {
+    given.part().use();
+    held.part().use();
+    Page created = new Page();
+    Page other = given.found();
+    other.part().use();
+    created = given;
+    created.part().use();
+    Runnable later = () -> {
+      Page local = given.found();
+      local.part().use();
+    };
+    Page parsed = Page.parse("a");
+    java.util.function.Consumer<Page> each = page -> page.part().use();
+  }
+}

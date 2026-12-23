@@ -229,11 +229,16 @@ impl FactTable<'_> {
 }
 
 /// Whether the class also declares a method of the same name that takes what this one returns and
-/// gives the class back: the two are the accessors of a property written without `get` and `set`.
+/// gives the class back, by its name or by a type parameter bound to it: the two are the accessors
+/// of a property written without `get` and `set`.
 fn has_setter_twin(class: &JvmClass, method: &JvmMethod) -> bool {
     let own = |ty: &JType| super::hierarchy::erasure(ty);
+    let gives_class = |ty: &JType| match ty {
+        JType::Var(name) => class.type_params.iter().any(|param| param.name == *name && param.bounds.iter().any(|bound| own(bound) == class.name)),
+        other => own(other) == class.name,
+    };
     class.methods.iter().any(|twin| {
-        twin.name == method.name && twin.params.len() == 1 && own(&twin.params[0]) == own(&method.returns) && own(&twin.returns) == class.name
+        twin.name == method.name && twin.params.len() == 1 && own(&twin.params[0]) == own(&method.returns) && gives_class(&twin.returns)
     })
 }
 
