@@ -13,14 +13,16 @@ mod target_gate;
 use precision::{Place, changed, found_places, label_problems, limit, read_corpus, rule_line};
 use report_compare::{committed_rows, differing_rows};
 use report_rows::rule_rows;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Instant;
+use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::{
-    CheckProvider, CheckRegistry, DeclarativeRuleMatcher, ModifierTables, RuleEngine, RuleFile,
-    parse_modifier_table,
+    CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
+    RuleFile, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset, RuleRunResult};
@@ -76,6 +78,65 @@ pub fn engine_over(providers: Vec<Box<dyn CheckProvider>>, file: &str) -> RuleEn
     RuleEngine::new(Arc::new(matcher))
 }
 
+/// `WARD_JOBS` threads, or one per core.
+fn work_limit() -> Arc<WorkLimit> {
+    let threads = std::env::var("WARD_JOBS").ok().and_then(|jobs| jobs.parse().ok());
+    let cores = || std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    Arc::new(WorkLimit::new(threads.unwrap_or_else(cores)).expect("at least one thread"))
+}
+
+/// The project of a source path: its first folder.
+fn project_of(unit: &SourceUnit) -> &str {
+    unit.path().split('/').next().unwrap_or_default()
+}
+
+/// What the runs of all projects found.
+#[derive(Default)]
+pub struct ProjectRuns {
+    pub findings: Vec<AnalysisFinding>,
+    pub failed: BTreeSet<String>,
+    /// The ids of the rules no project could run.
+    pub not_run: BTreeSet<String>,
+}
+
+/// Runs `rules` over `units` one project at a time, as the `ward` gate runs one project: the
+/// frontend knows the files of that project alone, both its `units` and its files of the other JVM
+/// language in `others`, so no project sees the classes of another.
+pub fn run_by_project(
+    runner: &RuleEngine,
+    support: &FrontendSupport,
+    units: &[SourceUnit],
+    others: &[SourceUnit],
+    rules: &[RuleDefinition],
+) -> ProjectRuns {
+    let limit = work_limit();
+    let runner = runner.clone().with_work_limit(Arc::clone(&limit));
+    let mut runs = ProjectRuns::default();
+    let mut errors = BTreeSet::new();
+    for own in units.chunk_by(|a, b| project_of(a) == project_of(b)) {
+        let name = project_of(&own[0]);
+        let start = Instant::now();
+        let known: Vec<SourceUnit> = own.iter().chain(others.iter().filter(|unit| project_of(unit) == name)).cloned().collect();
+        let frontends = [support.for_units(&known, &BTreeMap::new(), &limit)];
+        let indexed = start.elapsed().as_secs_f64();
+        let result = runner.run(own, &frontends, rules);
+        let ran = start.elapsed().as_secs_f64();
+        let project = runner.run_project(own, &frontends, rules);
+        eprintln!(
+            "run: {name} | {} files | index {indexed:.1}s | rules {:.1}s | project rules {:.1}s",
+            own.len(),
+            ran - indexed,
+            start.elapsed().as_secs_f64() - ran
+        );
+        runs.failed.extend(failed_files(&result));
+        runs.not_run.extend(result.not_run().iter().map(|rule| rule.rule_id.clone()));
+        errors.extend(rule_errors(&result));
+        runs.findings.extend(result.findings().iter().cloned().chain(project));
+    }
+    errors.iter().for_each(|error| eprintln!("  rule error: {error}"));
+    runs
+}
+
 /// `WARD_CORPUS_RULE=a,b` runs only the rules with those ids and prints each of their findings
 /// (`rule | file:line:column | message`) with the errors of the run, and skips the comparison.
 pub fn only(rules: Vec<RuleDefinition>) -> Vec<RuleDefinition> {
@@ -126,6 +187,11 @@ impl Corpus {
     /// The sources of every project (of `only_project` when it names one), each named
     /// `<project>/<path in the archive>`.
     pub fn sources(&self, only_project: Option<&str>) -> Vec<SourceUnit> {
+        self.sources_of(self.language, self.extension, only_project)
+    }
+
+    /// The same for the files of another language, which the type facts of a mixed project read.
+    pub fn sources_of(&self, language: AnalysisLanguage, extension: &str, only_project: Option<&str>) -> Vec<SourceUnit> {
         let base = self.out();
         self.projects
             .iter()
@@ -133,7 +199,7 @@ impl Corpus {
             .flat_map(|(name, folder)| {
                 let root = base.join(folder);
                 let mut files = Vec::new();
-                collect(&root, self.extension, &mut files);
+                collect(&root, extension, &mut files);
                 files.sort();
                 files
                     .into_iter()
@@ -141,7 +207,7 @@ impl Corpus {
                         let relative = file.strip_prefix(&root).expect("below root").to_string_lossy().replace('\\', "/");
                         let text = fs::read_to_string(&file).expect("utf-8 source");
                         let path = format!("{name}/{relative}");
-                        (!is_generated_source(&path, &text)).then(|| SourceUnit::new(path, self.language, text).expect("unit"))
+                        (!is_generated_source(&path, &text)).then(|| SourceUnit::new(path, language, text).expect("unit"))
                     })
                     .collect::<Vec<_>>()
             })
@@ -209,7 +275,7 @@ impl Corpus {
 }
 
 /// The files no analysis reached: a unit-wide error or a syntax finding.
-pub fn failed_files(result: &RuleRunResult) -> BTreeSet<String> {
+fn failed_files(result: &RuleRunResult) -> BTreeSet<String> {
     result
         .execution_errors()
         .iter()
@@ -219,10 +285,9 @@ pub fn failed_files(result: &RuleRunResult) -> BTreeSet<String> {
         .collect()
 }
 
-/// Prints the errors of the rules of a run.
-pub fn print_rule_errors(result: &RuleRunResult) {
-    let errors: BTreeSet<String> = result.execution_errors().iter().filter_map(|e| Some(format!("{} | {}", e.rule_id.as_ref()?, e.reason))).collect();
-    errors.iter().for_each(|error| eprintln!("  rule error: {error}"));
+/// The errors of the rules of a run.
+fn rule_errors(result: &RuleRunResult) -> BTreeSet<String> {
+    result.execution_errors().iter().filter_map(|e| Some(format!("{} | {}", e.rule_id.as_ref()?, e.reason))).collect()
 }
 
 /// Prints each finding of the run as `FINDING rule | file:line:column | message`.
