@@ -1,5 +1,6 @@
 //! Reads the classes a Java source declares: their members, supertypes and annotations, and the
 //! scope inside each, so the typer can walk the bodies.
+use super::own_data;
 use super::jtype::JType;
 use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_level};
 use super::model::{FINAL, JvmClass, Kind};
@@ -97,7 +98,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
     if kind == Kind::Record {
         flags |= FINAL;
     }
-    let class = JvmClass {
+    let mut class = JvmClass {
         name: binary.clone(),
         kind,
         access: flags,
@@ -113,6 +114,11 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),
         sealed: modifiers::has(&entry.modifiers, "sealed"),
     };
+    let bodies: Vec<own_data::Body<'_>> = members
+        .iter()
+        .filter_map(|member| member.method.as_ref().zip(member.body).map(|(method, block)| own_data::Body { name: method.name.clone(), parameters: method.params.len(), block }))
+        .collect();
+    own_data::mark(&mut class, &bodies);
     ClassDecl { class, node: declaration, outer: entry.outer, scope, members, nested }
 }
 

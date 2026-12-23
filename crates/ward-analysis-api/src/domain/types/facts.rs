@@ -205,6 +205,10 @@ pub struct TypeMembers {
     pub annotation_values: BTreeMap<String, Vec<String>>,
     /// The components of a record.
     pub components: Vec<TypeComponent>,
+    /// The instance methods of the type and its supertypes, by name and parameter count, that
+    /// hand out only what is the object's own: their source returns only its fields and objects
+    /// they made, or they take nothing and are named and typed as a field of the declaring class.
+    pub own_data_methods: Vec<(String, usize)>,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is

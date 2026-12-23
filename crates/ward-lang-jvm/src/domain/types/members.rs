@@ -227,6 +227,7 @@ impl MemberReader<'_> {
             .collect();
         let name = if constructor { CONSTRUCTOR.to_owned() } else { name_of(core) };
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
+            hands_out_own: false,
             name,
             access: flags,
             type_params: params_of,
@@ -295,7 +296,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new() }
+    JvmMethod { hands_out_own: false, name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new() }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

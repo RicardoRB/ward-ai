@@ -75,3 +75,10 @@ fn the_java_project_digest_covers_the_access_and_the_package_that_overriding_rea
     assert_ne!(java_digest("package shop;\nclass Cart {\n  public void total() {}\n}\n"), base, "an access");
     assert_ne!(java_digest("package other;\nclass Cart {\n  void total() {}\n}\n"), base, "a package");
 }
+
+#[test]
+fn the_java_project_digest_covers_what_a_method_hands_out() {
+    let field = java_digest("package shop;\nclass Cart {\n  int held;\n  int item() { return held; }\n}\n");
+    let other = java_digest("package shop;\nclass Cart {\n  int held;\n  int item() { return Shop.current(); }\n}\n");
+    assert_ne!(field, other, "a body that stops handing out a field");
+}

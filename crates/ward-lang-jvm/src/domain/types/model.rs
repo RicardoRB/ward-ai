@@ -53,6 +53,8 @@ pub(super) struct JvmField {
 /// A method or constructor of a class.
 #[derive(Debug, Clone)]
 pub(super) struct JvmMethod {
+    /// Whether a source body returns only fields of the class and objects it made (`own_data`).
+    pub hands_out_own: bool,
     pub name: String,
     pub access: u16,
     pub type_params: Vec<TypeParam>,
