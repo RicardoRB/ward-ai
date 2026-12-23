@@ -53,6 +53,11 @@ class Sample {
     return left.equals(right.toString());
   }
 
+  boolean built(Parcel first, Parcel second) {
+    if (first == second) return true;
+    return new Matcher().add(first, second).matches();
+  }
+
   Sample append(Parcel[] first, Parcel[] second) {
     if (first == second) return this;
     return append((Object[]) first, (Object[]) second);
@@ -160,6 +165,10 @@ class Parcel implements Comparable<Parcel> {
     return size;
   }
 
+  Parcel[] rewritten() {
+    return new Parcel[0];
+  }
+
   @Override
   public int compareTo(Parcel other) {
     return Integer.compare(size, other.size);
@@ -187,4 +196,31 @@ class Proxies implements java.lang.reflect.InvocationHandler {
   public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
     return proxy == args[0];
   }
+}
+
+class Matcher {
+  Matcher add(Parcel first, Parcel second) {
+    return this;
+  }
+
+  boolean matches() {
+    return true;
+  }
+}
+
+class Scanner implements Marks {
+  boolean done(Parcel parcel) {
+    return parcel == END || parcel == Marks.END;
+  }
+
+  boolean kept(Parcel parcel) {
+    for (Parcel next : parcel.rewritten()) {
+      if (next == parcel) return true;
+    }
+    return false;
+  }
+}
+
+interface Marks {
+  Parcel END = new Parcel();
 }

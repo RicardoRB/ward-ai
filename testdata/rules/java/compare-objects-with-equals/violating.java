@@ -129,3 +129,28 @@ record Tag(String name) {}
 class Label {
   String name;
 }
+
+class Matching {
+  boolean built(Parcel first, Parcel second) {
+    if (first == second) return true;
+    return new Matcher().add(first, first).matches();
+  }
+}
+
+class Matcher {
+  Matcher add(Parcel first, Parcel second) {
+    return this;
+  }
+
+  boolean matches() {
+    return true;
+  }
+}
+
+class Shadowing {
+  private static final Parcel END = new Parcel();
+
+  boolean done(Parcel parcel, Parcel END) {
+    return parcel == END;
+  }
+}
