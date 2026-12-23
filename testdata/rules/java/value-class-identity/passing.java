@@ -5,5 +5,6 @@ final class Check {
       System.out.println(name);
     }
     int hash = System.identityHashCode(name);
+    int boxed = System.identityHashCode(Integer.valueOf(1));
   }
 }
