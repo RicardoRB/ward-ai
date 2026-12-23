@@ -199,9 +199,48 @@ impl FactTable<'_> {
             annotation_values: class.annotation_values.clone(),
             inherited_methods: inherited_methods.into(),
             inherited_fields,
+            own_data_methods: self.own_data_methods(class, &names),
             ..TypeMembers::default()
         }
     }
+}
+
+/// The methods that hand out only what is the object's own.
+impl FactTable<'_> {
+    /// Them by name and parameter count, over the class and its supertypes, where the nearest
+    /// declaration decides and every overload of that count must qualify.
+    fn own_data_methods(&self, class: &JvmClass, ancestors: &[String]) -> Vec<(String, usize)> {
+        let mut decided: HashMap<(String, usize), bool> = HashMap::new();
+        let inherited: Vec<Arc<JvmClass>> = ancestors.iter().filter_map(|name| self.classes().find(name)).collect();
+        for owner in std::iter::once(class).chain(inherited.iter().map(Arc::as_ref)) {
+            let mut here: HashMap<(String, usize), bool> = HashMap::new();
+            for method in owner.methods.iter().filter(|m| m.access & STATIC == 0) {
+                let own = method.hands_out_own || (method.params.is_empty() && (reads_its_field(owner, method) || has_setter_twin(owner, method)));
+                *here.entry((method.name.clone(), method.params.len())).or_insert(true) &= own;
+            }
+            here.into_iter().for_each(|(key, own)| {
+                decided.entry(key).or_insert(own);
+            });
+        }
+        let mut found: Vec<(String, usize)> = decided.into_iter().filter_map(|(key, own)| own.then_some(key)).collect();
+        found.sort();
+        found
+    }
+}
+
+/// Whether the class also declares a method of the same name that takes what this one returns and
+/// gives the class back: the two are the accessors of a property written without `get` and `set`.
+fn has_setter_twin(class: &JvmClass, method: &JvmMethod) -> bool {
+    let own = |ty: &JType| super::hierarchy::erasure(ty);
+    class.methods.iter().any(|twin| {
+        twin.name == method.name && twin.params.len() == 1 && own(&twin.params[0]) == own(&method.returns) && own(&twin.returns) == class.name
+    })
+}
+
+/// Whether the method is named and typed as a field of the class that declares it, which is all a
+/// class without source shows of an accessor.
+fn reads_its_field(class: &JvmClass, method: &JvmMethod) -> bool {
+    class.fields.iter().any(|field| field.name == method.name && field.access & STATIC == 0 && field.ty == method.returns)
 }
 
 /// The hierarchy of a class and what its methods throw.

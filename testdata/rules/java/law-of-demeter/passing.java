@@ -35,3 +35,43 @@ class Reader {
     remote.pull(null).use();
   }
 }
+
+class Basket extends java.util.ArrayList<Result> {
+  void mark() {}
+}
+class Shelf {
+  private Result kept;
+  private Basket basket;
+  Result kept() { return kept; }
+  Result fresh() { return new Result(); }
+  Basket basket() { return basket; }
+  Basket pick() { return null; }
+}
+class Makers {
+  static Result create() { return new Result(); }
+}
+class Builder {
+  Result build() { return null; }
+}
+class Owners {
+  private java.util.List<Item> items;
+
+  void reach(Shelf shelf, Builder builder, Makers makers) {
+    shelf.kept().use();
+    shelf.fresh().use();
+    shelf.pick().mark();
+    makers.create().use();
+    builder.build().use();
+    for (Item item : items) {
+      item.part().use();
+    }
+    items.forEach(each -> each.part().use());
+    Item first = items.get(0);
+    first.part().use();
+  }
+}
+class Item {
+  private Item next;
+  Result part() { return next.part(); }
+  void use() {}
+}

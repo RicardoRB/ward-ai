@@ -248,7 +248,7 @@ fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attrib
     let annotations = annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut annotation_values);
     let (param_annotations, compatible_with) = parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations"));
     let param_names = parameter_names(pool, attribute(attrs, "MethodParameters"), params.len());
-    Some(JvmMethod { name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names })
+    Some(JvmMethod { hands_out_own: false, name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names })
 }
 
 /// The parameter names a class compiled with `-parameters` carries; empty when it has none, or when

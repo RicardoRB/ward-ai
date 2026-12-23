@@ -144,6 +144,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         inherited_fields: many(members.get("inheritedFields"), field)?,
         annotation_values: values(members.get("annotationValues"))?,
         components: many(members.get("components"), component)?,
+        own_data_methods: Vec::new(),
     })
 }
 

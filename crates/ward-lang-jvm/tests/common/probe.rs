@@ -61,6 +61,23 @@ impl Probe {
         ]))
     }
 
+    pub fn tree(&self) -> SyntaxNode {
+        JavaFrontend.parse(&self.unit).tree
+    }
+
+    /// The facts of every expression of the unit.
+    pub fn every_expression(&self) -> Arc<UnitTypeFacts> {
+        fn spans(node: &SyntaxNode, found: &mut Vec<Span>) {
+            if node.kind == "expression" {
+                found.push(node.span);
+            }
+            node.children.iter().for_each(|child| spans(child, found));
+        }
+        let mut found = Vec::new();
+        spans(&self.tree(), &mut found);
+        self.facts.facts_of(&self.unit, &found, &BTreeSet::from_iter([FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Members]))
+    }
+
     /// The type display of the last occurrence of `token`, `?` when unknown.
     pub fn type_of(&self, token: &str) -> String {
         let span = self.span(token);

@@ -19,3 +19,36 @@ class Result {
 record Point(int x) {
   Result scale() { return null; }
 }
+
+class Basket implements Iterable<Result> {
+  public java.util.Iterator<Result> iterator() { return null; }
+  void mark() {}
+}
+class Shelf {
+  private Shelf next;
+  private Item kept;
+  Result held() { return next.held(); }
+  Basket pick() { return null; }
+}
+class Builder {
+  Result lookup() { return null; }
+}
+class Owners {
+  private java.util.List<Item> items;
+
+  void reach(Shelf shelf, Builder builder, java.util.List<Item> others) {
+    shelf.held().use();
+    shelf.pick().mark();
+    builder.lookup().use();
+    for (Item item : others) {
+      item.part().use();
+    }
+    others.forEach(each -> each.part().use());
+    Item first = others.get(0);
+    first.part().use();
+  }
+}
+class Item {
+  private Item next;
+  Result part() { return next.part(); }
+}

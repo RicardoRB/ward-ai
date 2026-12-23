@@ -202,6 +202,7 @@ pub mod value_range;
 pub mod value_type_checks;
 pub mod comment_style;
 pub mod declaration_style;
+mod demeter_friends;
 pub mod expression_style;
 mod style_nodes;
 mod switch_assignment;
