@@ -30,4 +30,51 @@ final class Buffers {
   byte[] pair(int first, int second) {
     return ByteBuffer.allocate(8).putInt(first).putInt(second).array();
   }
+
+  int offset_read(ByteBuffer buffer) {
+    byte[] bytes = buffer.array();
+    return bytes[buffer.arrayOffset()];
+  }
+
+  String limit_read(ByteBuffer buffer) {
+    return new String(buffer.array(), 0, buffer.limit());
+  }
+
+  void position_read(ByteBuffer out) {
+    int written = out.position();
+    send(out.array(), written);
+  }
+
+  private ByteBuffer held;
+
+  String remaining_read() {
+    return new String(this.held.array(), 0, held.remaining());
+  }
+
+  Runnable later(ByteBuffer buffer) {
+    int size = buffer.limit();
+    return () -> send(buffer.array(), size);
+  }
+
+  void pooled(ByteBuffer buffer, Pool pool) {
+    pool.release(buffer.array());
+  }
+
+  void recycled(ByteBuffer buffer, Store<byte[]> store) {
+    store.recycle(buffer.array());
+  }
+
+  void send(byte[] bytes, int length) {}
+
+  interface Pool {
+    byte[] borrow();
+
+    void release(byte[] bytes);
+  }
+
+  interface Store<T> {
+    T take();
+
+    void recycle(T value);
+  }
 }

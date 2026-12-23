@@ -25,6 +25,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
@@ -35,7 +36,7 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
 fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
     match body.string_or("exempt", "")?.as_str() {
         "" => Ok(Exempt::Nothing),
-        "filled-allocation" => Ok(Exempt::FilledAllocation),
+        "accounted-array" => Ok(Exempt::AccountedArray),
         other => Err(BodyError::Invalid(format!("exempt: unknown shape '{other}'"))),
     }
 }
@@ -63,7 +64,11 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
 }
 
 fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = TypedCheck::new(body.required("message")?, need(), call_finder(body)?);
+    let mut read = need();
+    if exempt(body)? == Exempt::AccountedArray {
+        read.facts.insert(FactKind::Members);
+    }
+    let check = TypedCheck::new(body.required("message")?, read, call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 

@@ -1,6 +1,8 @@
 package demo;
 
 import java.nio.ByteBuffer;
+import java.util.Deque;
+import java.util.function.Consumer;
 
 final class Buffers {
   byte[] raw(ByteBuffer buffer) {
@@ -25,5 +27,73 @@ final class Buffers {
 
   byte[] other_length(byte[] content, byte[] other) {
     return ByteBuffer.allocate(content.length).put(other).array();
+  }
+
+  int other_limit(ByteBuffer buffer, ByteBuffer other) {
+    byte[] bytes = buffer.array();
+    return bytes.length + other.limit();
+  }
+
+  byte[] set_limit(ByteBuffer buffer) {
+    buffer.limit(4);
+    return buffer.array();
+  }
+
+  void shadowed(ByteBuffer buffer) {
+    use(buffer.array());
+    Consumer<ByteBuffer> each = next -> {};
+    Runnable later = new Runnable() {
+      public void run() {
+        ByteBuffer buffer = ByteBuffer.allocate(1);
+        buffer.position();
+      }
+    };
+  }
+
+  int other_block(boolean flag) {
+    if (flag) {
+      ByteBuffer scratch = ByteBuffer.allocate(16);
+      use(scratch.array());
+    }
+    ByteBuffer scratch = ByteBuffer.allocate(16);
+    return scratch.position();
+  }
+
+  void queued(ByteBuffer buffer, Deque<byte[]> queue) {
+    queue.add(buffer.array());
+  }
+
+  void released_to_a_sink(ByteBuffer buffer, Sink sink) {
+    sink.release(buffer.array());
+  }
+
+  void generic_sink(ByteBuffer buffer, Drain<byte[]> drain) {
+    drain.release(buffer.array());
+  }
+
+  void wrapped_first(ByteBuffer buffer, Pool pool) {
+    pool.release(copy(buffer.array()));
+  }
+
+  void use(byte[] bytes) {}
+
+  byte[] copy(byte[] bytes) {
+    return bytes.clone();
+  }
+
+  interface Sink {
+    void release(byte[] bytes);
+
+    String name();
+  }
+
+  interface Drain<T> {
+    void release(T value);
+  }
+
+  interface Pool {
+    byte[] borrow();
+
+    void release(byte[] bytes);
   }
 }

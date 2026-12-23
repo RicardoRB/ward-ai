@@ -1,5 +1,5 @@
 //! Reports each call whose resolved target meets every given criterion.
-use super::buffer_fill::array_of_filled_allocation;
+use super::buffer_bounds::accounted_array;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -56,8 +56,8 @@ pub struct Criteria {
 pub enum Exempt {
     /// No call is left out.
     Nothing,
-    /// `array()` on `ByteBuffer.allocate(n)` whose chain writes exactly `n` bytes.
-    FilledAllocation,
+    /// `array()` where the whole backing array is meant or the bounds are read beside it.
+    AccountedArray,
 }
 
 /// Where a call must, and must not, sit; a selector is a node kind or `parent>child`.
@@ -105,7 +105,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && argument_meets(c, call, types)
             && any_argument_meets(c, call, types)
             && !converts_library_result(c, call, target, types)
-            && !(c.exempt == Exempt::FilledAllocation && array_of_filled_allocation(call, types))
+            && !(c.exempt == Exempt::AccountedArray && accounted_array(visit, types))
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
             && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))

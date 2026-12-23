@@ -16,6 +16,8 @@ pub mod bodies;
 pub mod branches;
 pub mod call_facts;
 pub mod argument_selection;
+pub mod bindings;
+pub mod buffer_bounds;
 pub mod buffer_fill;
 pub mod cannot_mock_method;
 pub mod call_match;
