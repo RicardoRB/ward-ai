@@ -15,7 +15,7 @@ use super::prepared::PreparedRule;
 use std::hash::Hash;
 use ward_analysis_api::application::{DigestHasher, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
 use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
@@ -95,11 +95,12 @@ impl Related {
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         dependencies: &[DependencySupport],
+        limit: &WorkLimit,
     ) -> Self {
         if dependencies.is_empty() {
             return Self::default();
         }
-        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies);
+        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies, limit);
         let found = flow_edges(units, dependencies, &summaries);
         let names: Vec<String> = units
             .iter()
@@ -574,37 +575,41 @@ fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
 }
 
-fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Parsed {
-    let mut summaries = BTreeMap::new();
-    let mut graphs = BTreeMap::new();
-    let mut trees = BTreeMap::new();
-    for unit in units {
-        let Some(support) = frontends.iter().find(|f| f.language() == unit.language()) else {
-            continue;
-        };
-        let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
-        let lowering = support.flow();
-        if summarizer.is_none() && lowering.is_none() {
-            continue;
-        }
-        let Some(parsed) = support.parse(unit) else {
-            continue;
-        };
-        if !parsed.diagnostics.is_empty() {
-            continue;
-        }
-        if let Some(summarizer) = summarizer {
-            summaries.insert(unit.path().to_owned(), summarizer.summarize(unit, &parsed.tree));
-        }
-        if let Some(lowering) = lowering {
-            graphs.insert(unit.path().to_owned(), lowering.lower(unit, &parsed.tree).graphs);
-            if reads_related_trees(unit.language()) {
-                let file = RelatedFile { unit: unit.clone(), tree: parsed.tree };
-                trees.insert(unit.path().to_owned(), Arc::new(file));
-            }
-        }
+/// What a file gives the units around it.
+struct ParsedFile {
+    summary: Option<FileSummary>,
+    graphs: Option<Vec<ControlFlowGraph>>,
+    tree: Option<Arc<RelatedFile>>,
+}
+
+/// The files are read on the workers of `limit`, one parse a file.
+fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport], limit: &WorkLimit) -> Parsed {
+    let files = limit.map(units, |unit| parsed_file(unit, frontends, dependencies));
+    let (mut summaries, mut graphs, mut trees) = Parsed::default();
+    for (unit, file) in units.iter().zip(files) {
+        let Some(file) = file else { continue };
+        let path = || unit.path().to_owned();
+        summaries.extend(file.summary.map(|summary| (path(), summary)));
+        graphs.extend(file.graphs.map(|found| (path(), found)));
+        trees.extend(file.tree.map(|tree| (path(), tree)));
     }
     (summaries, graphs, trees)
+}
+
+/// What `unit` gives, or none when no unit reads it or it does not parse.
+fn parsed_file(unit: &SourceUnit, frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Option<ParsedFile> {
+    let support = frontends.iter().find(|f| f.language() == unit.language())?;
+    let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
+    let lowering = support.flow();
+    if summarizer.is_none() && lowering.is_none() {
+        return None;
+    }
+    let parsed = support.parse(unit).filter(|parsed| parsed.diagnostics.is_empty())?;
+    let summary = summarizer.map(|summarizer| summarizer.summarize(unit, &parsed.tree));
+    let graphs = lowering.map(|lowering| lowering.lower(unit, &parsed.tree).graphs);
+    let read = graphs.is_some() && reads_related_trees(unit.language());
+    let tree = read.then(|| Arc::new(RelatedFile { unit: unit.clone(), tree: parsed.tree }));
+    Some(ParsedFile { summary, graphs, tree })
 }
 
 #[cfg(test)]
@@ -667,7 +672,7 @@ pub(super) mod tests {
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &[leaf], &dependencies)
+        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"))
     }
 
     fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
@@ -899,7 +904,7 @@ pub(super) mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies)
+        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"))
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.

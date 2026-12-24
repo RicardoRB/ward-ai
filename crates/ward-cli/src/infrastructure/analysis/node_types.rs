@@ -219,7 +219,7 @@ impl DeclarationCache for DiskDeclarationCache {
 
     fn store(&self, key: &str, bytes: &[u8]) {
         let stored = fs::create_dir_all(&self.directory).and_then(|()| {
-            let temporary = self.directory.join(format!("index-{}-{}.tmp", sha256(key), std::process::id()));
+            let temporary = self.directory.join(format!("index-{}-{}-{:?}.tmp", sha256(key), std::process::id(), std::thread::current().id()));
             fs::write(&temporary, bytes)?;
             fs::rename(&temporary, self.file(key))
         });

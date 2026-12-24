@@ -69,11 +69,12 @@ impl TaintSpec {
 
     /// The specification with `sources` after all its other source entries.
     pub(super) fn with_sources_after(&self, sources: impl IntoIterator<Item = TaintEntry>) -> Self {
-        let mut widened = self.clone();
-        match &mut widened.overlay {
-            Some(overlay) => overlay.add_last(sources),
-            None => widened.sources.extend(sources),
+        if let Some(mut overlay) = self.overlay.clone() {
+            overlay.add_last(sources);
+            return self.with_overlay(overlay);
         }
+        let mut widened = self.clone();
+        widened.sources.extend(sources);
         widened
     }
 

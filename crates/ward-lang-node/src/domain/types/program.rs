@@ -10,6 +10,7 @@ use super::read::{self, GLOBAL};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::thread::{self, ThreadId};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 
@@ -217,7 +218,9 @@ pub struct Module {
     decls: Vec<Arc<Decl>>,
     kind: ModuleKind,
     declared: HashMap<String, Vec<Arc<Decl>>>,
-    resolving: Mutex<HashSet<String>>,
+    /// The names being resolved, by thread: a name that comes back in the query of the same thread is a
+    /// cycle, and one that another thread resolves is not.
+    resolving: Mutex<HashSet<(ThreadId, String)>>,
 }
 
 impl Module {
@@ -268,11 +271,11 @@ impl Module {
 /// Entering scopes and reading imports and exports.
 impl Module {
     fn enter(&self, key: &str) -> bool {
-        locked(&self.resolving).insert(key.to_owned())
+        locked(&self.resolving).insert((thread::current().id(), key.to_owned()))
     }
 
     fn leave(&self, key: &str) {
-        locked(&self.resolving).remove(key);
+        locked(&self.resolving).remove(&(thread::current().id(), key.to_owned()));
     }
 
     fn imported(self: &Arc<Self>, name: &str) -> Option<Sym> {

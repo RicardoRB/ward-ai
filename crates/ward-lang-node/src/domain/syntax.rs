@@ -58,6 +58,26 @@ fn append_text(node: &SyntaxNode, out: &mut String) {
     }
 }
 
+/// Whether the text of `node` is one of `words`. It reads no further than the longest word, so asking
+/// it at every level of a deep tree stays cheap.
+#[must_use]
+pub fn reads(node: &SyntaxNode, words: &[&str]) -> bool {
+    let longest = words.iter().map(|word| word.len()).max().unwrap_or(0);
+    let mut out = String::new();
+    append_within(node, longest, &mut out) && words.contains(&out.as_str())
+}
+
+/// Appends the text of `node`, or stops and answers false once `out` is longer than `longest`.
+fn append_within(node: &SyntaxNode, longest: usize, out: &mut String) -> bool {
+    if node.kind == COMMENT {
+        return true;
+    }
+    if node.children.is_empty() {
+        out.push_str(leaf_text(node));
+    }
+    out.len() <= longest && node.children.iter().all(|child| append_within(child, longest, out))
+}
+
 /// The text of a token, empty for an inner node.
 #[must_use]
 pub fn leaf_text(node: &SyntaxNode) -> &str {
@@ -115,5 +135,6 @@ mod tests {
         assert!(first_of(&parts(&node), "'+'").is_some());
         assert_eq!(all_of(&parts(&node), "Identifier").len(), 1);
         assert!(child(&node, COMMENT).is_some());
+        assert!(reads(&node, &["a", "a+"]) && !reads(&node, &["a"]) && !reads(&node, &["a+b"]));
     }
 }

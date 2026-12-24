@@ -1,7 +1,7 @@
 //! Reads the TypeScript and JavaScript trees for the lowering, as `NodeFlowSyntax`, `NodeSyntax` and
 //! `NodeExpressions` do: bodies, statements, wrapped expressions and the operators that split.
 
-use crate::domain::syntax::{all_of, first_of, parts, text};
+use crate::domain::syntax::{all_of, first_of, parts, reads, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use super::{BINARY_PARTS, CONDITIONAL_PARTS, PARENTHESIZED_PARTS};
 
@@ -254,7 +254,7 @@ fn collect_names<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
     for child in &node.children {
         if member_name {
             member_name = false;
-        } else if matches!(text(child).as_str(), "." | "?.") {
+        } else if reads(child, &[".", "?."]) {
             member_name = true;
         } else {
             collect_names(child, found);
