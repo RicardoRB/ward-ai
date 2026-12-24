@@ -39,7 +39,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 11);
+    assert_eq!(names.len(), 12);
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let golden =
@@ -512,6 +512,69 @@ fn an_attribute_where_the_language_takes_no_attribute_is_a_syntax_error() {
         "fn f(p: [u8; 2]) { let [#[cfg(a)] a, b] = p; }\n",
         "fn f() { match o { Some(x) #[cfg(a)] if x => {} _ => {} } }\n",
     ] {
+        syntax_place(text);
+    }
+}
+
+#[test]
+fn a_macro_named_as_a_primitive_type_is_a_macro_call() {
+    for call in [
+        "str![[\"a\"]]", "str![[r#\"a\"#]]", "str![\"a\"]", "str!(\"a\")", "str! {\"a\"}", "str![]", "char![..]", "u8!(1)",
+        "f(str![], 1)", "assert_eq!(o, str![[\"a\"]])", "vec![i32!(0), bool!()]",
+    ] {
+        let primitive = format!("fn f() {{ let v = {call}; {call}; }}\n");
+        let other = primitive
+            .replace("str!", "Str!")
+            .replace("char!", "Char!")
+            .replace("u8!", "U8!")
+            .replace("i32!", "I32!")
+            .replace("bool!", "Bool!");
+        assert_eq!(tree(&primitive), tree(&other), "{call}");
+        let mut leaves = Vec::new();
+        collect(&RustFrontend.parse(&unit(&primitive)).tree, &mut leaves);
+        assert!(!leaves.iter().any(|t| ["Str", "Char", "U8", "I32", "Bool"].contains(&t.as_str())), "{leaves:?}");
+    }
+}
+
+#[test]
+fn a_type_of_an_extern_block_takes_the_visibility_that_a_static_takes() {
+    for visibility in ["pub", "pub(crate)", "pub(self)", "pub(super)", "pub(in a::b)", "pub(in crate)"] {
+        let typed = tree(&format!("extern \"C\" {{ {visibility} type    O; }}\n"));
+        let stated = tree(&format!("extern \"C\" {{ {visibility} static O: u8; }}\n"));
+        let part = |dumped: &str| -> Vec<String> {
+            let from = dumped.lines().position(|l| l.trim_start().starts_with("visibility")).unwrap();
+            let lines = dumped.lines().skip(from);
+            lines.take_while(|l| !l.trim_start().starts_with("typeAlias") && !l.trim_start().starts_with("staticItem")).map(str::to_owned).collect()
+        };
+        assert_eq!(part(&typed), part(&stated), "{visibility}");
+        assert!(in_order(&typed, &["externalItem", "visibility", "'pub'", "typeAlias", "'type'"]), "{typed}");
+    }
+}
+
+#[test]
+fn extern_types_parse_among_attributes_comments_and_other_items() {
+    let dumped = tree(
+        "unsafe extern \"C\" {\n /// d\n #[a] pub /* c */ type A;\n type B;\n pub(crate)\n type C;\n pub fn f();\n}\n",
+    );
+    assert_eq!(count(&dumped, "externalItem"), 4, "{dumped}");
+    assert_eq!(count(&dumped, "visibility"), 3, "{dumped}");
+}
+
+#[test]
+fn a_type_with_a_visibility_and_no_value_outside_an_extern_block_is_a_syntax_error() {
+    for text in [
+        "pub type A;\n",
+        "mod m { pub type A; }\n",
+        "extern \"C\" { fn f(); }\npub type A;\n",
+        "extern \"C\" fn f() { pub type A; }\n",
+    ] {
+        syntax_place(text);
+    }
+}
+
+#[test]
+fn a_broken_macro_call_and_a_broken_extern_type_stay_syntax_errors() {
+    for text in ["fn f() { str![\"a\"; }\n", "extern \"C\" { pub type ; }\n"] {
         syntax_place(text);
     }
 }

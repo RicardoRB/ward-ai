@@ -1,6 +1,7 @@
 //! The crate, items, attributes and visibility.
 
 use super::builder::{B, ch, field, named};
+use super::readable::visibility_start;
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
@@ -47,6 +48,7 @@ impl B<'_, '_> {
             return vec![r(self.src, "visItem", out)];
         }
         if kind == "externalItem" {
+            out.extend(self.blanked_visibility(k));
             out.extend(self.safety(k));
         }
         out.push(body);
@@ -86,6 +88,36 @@ impl B<'_, '_> {
             && tok.kind == "NON_KEYWORD_IDENTIFIER"
             && &self.src.text[tok.start..tok.end] == "safe";
         safe.then(|| r(self.src, "safetyQualifier", vec![self.ident(i)]))
+    }
+
+    /// The visibility of a type of an extern block, which was blank for the parser.
+    fn blanked_visibility(&self, k: Node) -> Option<J> {
+        if k.kind() != "associated_type" {
+            return None;
+        }
+        let end = self.idx(k.start_byte());
+        let start = visibility_start(&self.toks, end)?;
+        let mut out = vec![self.tok(start)];
+        if start + 1 < end {
+            out.extend(self.restriction(start + 1, end - 1));
+        }
+        Some(r(self.src, "visibility", out))
+    }
+
+    /// `( crate )`, `( self )`, `( super )` or `( in path )` from the tokens `open..=close`.
+    fn restriction(&self, open: usize, close: usize) -> Vec<J> {
+        let mut out = vec![self.tok(open), self.tok(open + 1)];
+        let path = open + 2;
+        if path < close {
+            // A path of one keyword is a token, as `visibility` reads it.
+            if path + 1 == close && !self.is_ident(path) {
+                out.push(self.tok(path));
+            } else {
+                out.push(self.simple_path(self.toks[path].start, self.toks[close].start));
+            }
+        }
+        out.push(self.tok(close));
+        out
     }
 
     /// The visibility and the rule of an item.

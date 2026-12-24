@@ -131,6 +131,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `minimum-age-days` and `internal`, and refuses both keys on any other check. A PyPI pin that writes a
   version differently from the registry (`1.0` for `1.0.0`) now gets its date, and an unlisted NuGet
   version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
+- Rust: a macro named as a primitive type, such as `str![["text"]]`, and a type with a visibility in an
+  `extern` block, such as `pub type Opaque;`, are no longer syntax errors (#1382).
 
 ## [0.13.1] - 2026-12-16
 

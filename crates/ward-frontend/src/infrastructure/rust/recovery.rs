@@ -10,6 +10,7 @@
 //! when the first place that does not parse moves later.
 
 use super::lexer::{Lexeme, lex};
+use super::readable::{extern_types, primitive_macros};
 use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
@@ -80,7 +81,8 @@ pub(super) fn parse(text: &str) -> Option<Parsed> {
         return Some(Parsed { tree: plain, hidden: Vec::new(), failure: NO_FAILURE });
     }
     let tokens = lex(text).tokens;
-    let base = name_index_fields(blank_safe(&parsed), &tokens);
+    let named = name_index_fields(blank_safe(&parsed), &tokens);
+    let base = extern_types(primitive_macros(named, &tokens), &tokens);
     let tree = if base == parsed { plain } else { parser.parse(&base, None)? };
     if !tree.root_node().has_error() {
         return Some(Parsed { tree, hidden: Vec::new(), failure: NO_FAILURE });
@@ -214,7 +216,7 @@ fn dyn_lifetime_at(tokens: &[Lexeme], i: usize) -> Option<Range<usize>> {
 }
 
 /// Blanks bytes with spaces, keeping line breaks.
-fn blank(bytes: &mut [u8]) {
+pub(super) fn blank(bytes: &mut [u8]) {
     for b in bytes {
         if *b != b'\n' && *b != b'\r' {
             *b = b' ';
