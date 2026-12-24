@@ -8,6 +8,27 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- `ward hotspots` ranks the files by how often they change times how complex they are (#1295).
+- `preset-version` in `ward-rules.toml` keeps a preset at the rules it had in one Ward release, so an upgrade adds no
+  findings until you raise it; `ward init` writes it (#1257).
+- The formats of `ward.toml` and `ward-rules.toml` are stable from this release: a key that changes name keeps working
+  for at least one minor release, with a warning on stderr (#1257).
+- `[exclude] paths` in `ward-rules.toml` leaves files out of every rule and of `ward format`.
+- `[target-version]` in `ward-rules.toml` sets the language version that rules read, in place of the one in the build
+  files.
+- `[cache]` in `ward.toml`, and `WARD_CACHE_DIR`, move the analysis cache so that checkouts and CI runners share it, and
+  limit its size.
+- The `ward` gate reads the `<script>` blocks of `.vue` files.
+- `no-restricted-globals` for TypeScript and JavaScript reports the globals a project forbids, per folder.
+- `ward check --rule <id>` lists only the findings of the rules you name, and the reports count the findings per rule.
+- `tsc`, `vitest` and `stryker` checks need no `command`, and take a `directory` in a monorepo.
+- The `cargo-mutants` gate takes a minimum per package, and a list of equivalent mutants with a reason for each.
+- A file of more than 1,000,000 syntax nodes is not analysed; it is listed as `too-complex`.
+- Usage metrics that are sent only if you agree, and only by a build that has an address for them. `ward telemetry` shows,
+  turns on and turns off (#1360).
+
 ### Changed
 
 - Security rules on very large projects take far less time and memory: for each file they read the methods
