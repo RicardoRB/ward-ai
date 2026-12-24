@@ -77,9 +77,9 @@ presets = ["strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "count"
-kinds = ["class_declaration", "struct_declaration", "interface_declaration", "record_declaration"]
+kinds = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "record_declaration"]
 counted = ["method_declaration"]
-skip = ["class_declaration", "struct_declaration", "interface_declaration", "record_declaration"]
+skip = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "record_declaration"]
 max = 10
 skip-generated = true
 message = "type declares {value} methods; the limit is {max}"

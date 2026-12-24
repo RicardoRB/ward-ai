@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of node that declare a type.
-const DECLARATIONS: [&str; 6] = [
+const DECLARATIONS: [&str; 7] = [
+    "union_declaration",
     "class_declaration",
     "struct_declaration",
     "interface_declaration",

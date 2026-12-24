@@ -23,7 +23,7 @@ fn every_syntax_fixture_gives_the_java_scopes_and_graphs() {
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 15);
+    assert_eq!(names.len(), 16);
     for name in names {
         let text = fs::read_to_string(sources.join(&name)).expect("fixture");
         let unit = SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit");

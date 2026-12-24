@@ -8,6 +8,7 @@ mod expressions;
 mod frontend;
 mod members;
 mod names;
+mod newer;
 mod rejected;
 mod node;
 mod patterns;

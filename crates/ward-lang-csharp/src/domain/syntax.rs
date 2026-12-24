@@ -19,6 +19,7 @@ pub const OTHER_BODIES: &[&str] = &[
     "local_function_declaration",
     "class_declaration",
     "struct_declaration",
+    "union_declaration",
     "record_declaration",
     "interface_declaration",
     "enum_declaration",

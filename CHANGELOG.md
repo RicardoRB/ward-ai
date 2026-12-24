@@ -135,6 +135,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   longer a syntax error, and an import used only in a default is not reported as unused (#1380). A type parameter, or an
   annotation of a generic method, now sees the names of its class, so they are not reported as undefined; an import
   used only in a quoted bound is not reported as unused; and `ward format` writes a bound as `T: int`, not `T:int`.
+- C# arrays of tuple types in patterns and conversions, `_` as a query range variable and C# 15 `union` declarations no
+  longer make a file a syntax error, and `tuple-element-names-required` no longer reads a tuple in an expression (#1381).
 
 ## [0.13.1] - 2026-12-16
 

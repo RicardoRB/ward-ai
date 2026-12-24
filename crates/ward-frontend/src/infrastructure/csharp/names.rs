@@ -1,4 +1,4 @@
-//! Contextual keywords used as plain names.
+//! Contextual keywords and `_` used as plain names.
 //!
 //! tree-sitter-c-sharp 0.24 lexes some contextual keywords as keywords wherever it can: a
 //! statement that starts with `partial`, `required` or `record` is read as the start of a
@@ -38,7 +38,7 @@ pub(super) fn rename(text: &str) -> Option<String> {
         }
         let end = word_end(bytes, at);
         if is_name_use(bytes, at, end) {
-            out[at] = out[at].to_ascii_uppercase();
+            out[at] = if out[at] == b'_' { b'Z' } else { out[at].to_ascii_uppercase() };
             changed = true;
         }
         at = end;
@@ -65,14 +65,18 @@ fn is_name_use(bytes: &[u8], start: usize, end: usize) -> bool {
     let statement = candidate(&STATEMENT_NAMES);
     let modifier = word == b"async";
     let awaited = word == b"await";
-    if !statement && !modifier && !awaited && !candidate(&DECLARED_NAMES) {
+    let discard = word == b"_";
+    if !statement && !modifier && !awaited && !discard && !candidate(&DECLARED_NAMES) {
         return false;
     }
     if start > 0 && matches!(bytes[start - 1], b'.' | b'@') {
         return false;
     }
     let next = next_token(bytes, end);
-    if awaited {
+    if discard {
+        // `from _ in xs`: a range variable, which tree-sitter reads as a discard.
+        is_keyword(next, &["in"]) && declares_range_variable(&bytes[..start])
+    } else if awaited {
         // In async code `await` is never a name, and no operand starts like this.
         next.first().is_some_and(|b| AFTER_AWAIT_NAME.contains(b)) || next.starts_with(b"!=") || is_keyword(next, &["is", "as", "switch"])
     } else if modifier {
@@ -83,6 +87,15 @@ fn is_name_use(bytes: &[u8], start: usize, end: usize) -> bool {
     } else {
         next.first().is_some_and(|b| b"=;,)".contains(b)) || next.starts_with(b"in") && !next.get(2).is_some_and(|b| is_word(*b))
     }
+}
+
+/// Whether the nearest `from`, `join` or `foreach` before a name is one of the query words: the
+/// discard of a `foreach` stays one.
+fn declares_range_variable(before: &[u8]) -> bool {
+    before
+        .rsplit(|b| !is_word(*b))
+        .find(|word| matches!(*word, b"from" | b"join" | b"foreach"))
+        .is_some_and(|word| word != b"foreach")
 }
 
 /// Whether `next` starts with one of `words`, whole.
@@ -191,6 +204,16 @@ mod tests {
         }
         for text in ["partial(a, b);", "required(a) x", "record((a, b)) x", "partial(a, b)?.C();", "required(a, b)[0] = 1;", "partial(a, b)[i] = 1;", "partial(a, b"] {
             assert!(rename(text).is_some(), "{text}");
+        }
+    }
+
+    #[test]
+    fn an_underscore_is_renamed_as_a_query_range_variable_and_not_as_a_discard() {
+        for text in ["from _ in xs", "from int _ in xs", "join _ in ys", "from List<int> _ in xs"] {
+            assert!(rename(text).is_some(), "{text}");
+        }
+        for text in ["foreach (var _ in xs) {}", "from a in xs select F(() => { foreach (int _ in a) {} });", "F(out _); _ = G();"] {
+            assert_eq!(rename(text), None, "{text}");
         }
     }
 

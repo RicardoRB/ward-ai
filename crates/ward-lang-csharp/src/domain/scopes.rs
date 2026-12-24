@@ -67,6 +67,7 @@ const FUNCTIONS: &[&str] = &[
 const TYPES: &[&str] = &[
     "class_declaration",
     "struct_declaration",
+    "union_declaration",
     "record_declaration",
     "interface_declaration",
 ];

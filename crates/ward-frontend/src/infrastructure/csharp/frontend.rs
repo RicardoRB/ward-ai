@@ -3,6 +3,7 @@
 
 use super::builder::{B, is_comment, is_leaf_kind};
 use super::names;
+use super::newer;
 use super::rejected::rejected_at;
 use super::node::{Comment, J, r};
 use super::preprocess::prepare;
@@ -87,9 +88,9 @@ fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usi
 }
 
 /// The tree of `text`, or the byte of the first token the parser could not accept. A file that does
-/// not parse is parsed again with the C# 13 `allows ref struct` anti-constraint and the contextual
-/// keywords used as names rewritten to forms tree-sitter accepts, and the retry replaces the first
-/// result when it has no error or fails later in the file.
+/// not parse is parsed again with the C# 13 `allows ref struct` anti-constraint, the contextual
+/// keywords used as names, C# 15 unions and arrays of tuple types rewritten to forms tree-sitter
+/// accepts, and the retry replaces the first result when it has no error or fails later in the file.
 fn parse_tree(text: &str) -> Result<Tree, usize> {
     let mut parser = Parser::new();
     if parser.set_language(&tree_sitter_c_sharp::LANGUAGE.into()).is_err() {
@@ -97,10 +98,10 @@ fn parse_tree(text: &str) -> Result<Tree, usize> {
     }
     let tree = parser.parse(text, None).ok_or(0_usize)?;
     if !tree.root_node().has_error() {
-        return Ok(tree);
+        return Ok(with_misread_unions(&mut parser, text, tree));
     }
     let failed_at = rejected_at(&mut parser, text);
-    let Some(rewrite) = rewritten(text) else { return Err(failed_at) };
+    let Some(rewrite) = rewritten(text, &tree) else { return Err(failed_at) };
     let retried = parser.parse(&rewrite, None).ok_or(failed_at)?;
     if !retried.root_node().has_error() {
         return Ok(retried);
@@ -108,12 +109,31 @@ fn parse_tree(text: &str) -> Result<Tree, usize> {
     Err(rejected_at(&mut parser, &rewrite).max(failed_at))
 }
 
+/// The tree of a file that parsed. tree-sitter reads a union whose cases are plain names as a
+/// method without a parameter type, which is not C#, so such a file is parsed again as rewritten.
+fn with_misread_unions(parser: &mut Parser, text: &str, tree: Tree) -> Tree {
+    if !text.contains("union") {
+        return tree;
+    }
+    newer::rewrite(text, &tokens(&tree))
+        .and_then(|rewrite| parser.parse(rewrite, None))
+        .filter(|retried| !retried.root_node().has_error())
+        .unwrap_or(tree)
+}
+
+fn tokens(tree: &Tree) -> Vec<(usize, usize)> {
+    let mut leaves = Vec::new();
+    collect(tree.root_node(), &mut leaves, &mut Vec::new());
+    leaves
+}
+
 /// The text with the rewrites of the constructs tree-sitter-c-sharp does not parse, or none when
-/// no rewrite applies.
-fn rewritten(text: &str) -> Option<String> {
+/// no rewrite applies. `tree` is what the parser made of `text`.
+fn rewritten(text: &str, tree: &Tree) -> Option<String> {
     let swapped = swap_allows_ref_struct(text);
     let base = swapped.as_deref().unwrap_or(text);
-    names::rename(base).or(swapped)
+    let newer = newer::rewrite(base, &tokens(tree)).or(swapped);
+    names::rename(newer.as_deref().unwrap_or(text)).or(newer)
 }
 
 /// The text with each C# 13 `allows ref struct` anti-constraint joined by `_` into one

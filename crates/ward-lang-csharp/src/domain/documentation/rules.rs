@@ -8,7 +8,8 @@ use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of declaration that need documentation.
-const DOCUMENTED: [&str; 11] = [
+const DOCUMENTED: [&str; 12] = [
+    "union_declaration",
     "class_declaration",
     "struct_declaration",
     "interface_declaration",
