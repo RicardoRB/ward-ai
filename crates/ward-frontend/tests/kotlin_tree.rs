@@ -63,7 +63,7 @@ fn every_syntax_fixture_gives_the_antlr_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 20);
     let mut failures = Vec::new();
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();

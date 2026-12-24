@@ -1,6 +1,6 @@
 //! Switch statements and expressions, and patterns.
 
-use super::builder::{B, ch};
+use super::builder::{B, CONTEXTUAL, ch};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -90,6 +90,20 @@ fn misread_component(node: Node) -> bool {
             || (n.kind() == "lambda_expression"
                 && std::iter::successors(n.parent(), |p| p.parent()).any(|p| p.kind() == "switch_label"))
     })
+}
+
+/// `typeType(classOrInterfaceType(classType(..)))` with `prefix` before the parts of the class type.
+fn with_prefix(ty: J, prefix: [J; 2]) -> J {
+    match ty {
+        J::R("classType", parts) => J::R("classType", prefix.into_iter().chain(parts).collect()),
+        J::R(kind, mut parts) => {
+            if let Some(last) = parts.pop() {
+                parts.push(with_prefix(last, prefix));
+            }
+            J::R(kind, parts)
+        }
+        other => other,
+    }
 }
 
 impl B<'_, '_> {
@@ -267,6 +281,8 @@ impl B<'_, '_> {
                     r(self.src, "casePattern", vec![self.case_pattern(x)])
                 }
             }));
+        } else if let Some(patterns) = self.patterns_read_as_calls(&k) {
+            c.extend(patterns);
         } else {
             let list = k[1..]
                 .iter()
@@ -294,7 +310,7 @@ impl B<'_, '_> {
         match p.kind() {
             "record_pattern" => {
                 let k = ch(p);
-                let mut c = vec![self.type_type(k[0])];
+                let mut c = vec![self.record_type(k[0])];
                 let body = ch(k[1]);
                 c.push(self.t(body[0]));
                 if body.len() > 2 {
@@ -341,5 +357,84 @@ impl B<'_, '_> {
             vec![r(self.src, "variableDeclarator", vec![id])],
         ));
         r(self.src, "pattern", c)
+    }
+}
+
+// Record patterns that the grammar does not read as such.
+impl B<'_, '_> {
+    /// The record patterns of a label that the grammar read as method calls, which it does for
+    /// several patterns without a binding (`case A(), B(_)`). A call is never a case constant.
+    fn patterns_read_as_calls(&self, k: &[Node]) -> Option<Vec<J>> {
+        k[1..]
+            .iter()
+            .take_while(|x| x.kind() != "guard" && !matches!(x.kind(), "->" | ":"))
+            .map(|&x| {
+                if x.kind() == "," {
+                    Some(self.t(x))
+                } else {
+                    Some(r(self.src, "casePattern", vec![self.pattern_read_as_call(x)?]))
+                }
+            })
+            .collect()
+    }
+
+    fn pattern_read_as_call(&self, call: Node) -> Option<J> {
+        if call.kind() != "method_invocation" || call.child_by_field_name("object").is_some() {
+            return None;
+        }
+        let name = call.child_by_field_name("name")?;
+        let arguments = ch(call.child_by_field_name("arguments")?);
+        let (open, rest) = arguments.split_first()?;
+        let (close, parts) = rest.split_last()?;
+        let components = parts
+            .iter()
+            .map(|&part| self.component_read_as_argument(part))
+            .collect::<Option<Vec<_>>>()?;
+        let mut c = vec![self.record_type(name), self.t(*open)];
+        if !components.is_empty() {
+            c.push(r(self.src, "componentPatternList", components));
+        }
+        c.push(self.t(*close));
+        Some(r(self.src, "pattern", c))
+    }
+
+    fn component_read_as_argument(&self, argument: Node) -> Option<J> {
+        if argument.kind() == "," {
+            return Some(self.t(argument));
+        }
+        let pattern = if self.src.text(argument) == "_" {
+            r(self.src, "pattern", vec![self.raw(argument)])
+        } else {
+            self.pattern_read_as_call(argument)?
+        };
+        Some(r(self.src, "componentPattern", vec![pattern]))
+    }
+
+    /// The type of a record pattern, with the qualifier that was blanked before the parse put
+    /// back as its package name, as the type of `a.B b` has it.
+    fn record_type(&self, ty: Node) -> J {
+        let name = self.type_type(ty);
+        let Some(qualifier) = self.qualifiers.iter().find(|q| q.name == ty.start_byte()) else {
+            return name;
+        };
+        let Some((&(from, to), package)) = qualifier.parts.split_last() else {
+            return name;
+        };
+        qualifier.restored.set(true);
+        let parts = package.iter().map(|&(s, e)| self.qualifier_part(s, e)).collect();
+        let prefix = [r(self.src, "packageName", parts), self.tk("'.'", from, to)];
+        with_prefix(name, prefix)
+    }
+
+    /// The token of an identifier or `.` of a blanked qualifier.
+    fn qualifier_part(&self, start: usize, end: usize) -> J {
+        let text = &self.src.text[start..end];
+        if text == "." {
+            self.tk("'.'", start, end)
+        } else if CONTEXTUAL.contains(&text) {
+            r(self.src, "identifier", vec![self.tk(&format!("'{text}'"), start, end)])
+        } else {
+            r(self.src, "identifier", vec![self.tk("IDENTIFIER", start, end)])
+        }
     }
 }

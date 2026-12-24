@@ -2,9 +2,10 @@
 
 use super::builder::B;
 use super::node::{Comment, convert, place};
+use super::record_types::{Qualifier, blank_qualifiers};
 use super::switch::{blank_case_finals, blank_component_finals};
 use super::varargs;
-use crate::infrastructure::syntax_error::{parse_result, position};
+use crate::infrastructure::syntax_error::{parse_result, position, position_at};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -56,7 +57,8 @@ fn shape_source(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (u
         return Err((1, 1));
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let (mut parsed, mut case_finals) = blank_case_finals(&text.replace('\0', "\u{1}"));
+    let (unqualified, qualifiers) = blank_qualifiers(&text.replace('\0', "\u{1}"));
+    let (mut parsed, mut case_finals) = blank_case_finals(&unqualified);
     let Some(mut tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
@@ -76,19 +78,29 @@ fn shape_source(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (u
         return Err(position(error, text));
     }
     let src = Src::within(text, Budget::of(max_nodes, counting));
-    let shaped = shape(root, &src, case_finals);
+    let shaped = shape(root, &src, case_finals, &qualifiers);
     drop(tree);
     if counting || src.budget.exceeded() {
         return Ok((None, src.budget.made()));
     }
+    // A qualifier the shape pass did not put back would be code lost from the tree, which rules
+    // and the formatter read: refuse the file instead.
+    if let Some(lost) = qualifiers.iter().find(|qualifier| !qualifier.restored.get()) {
+        return Err(position_at(text, lost.name));
+    }
     Ok((Some(convert(&shaped, &src)), src.budget.made()))
 }
 
-fn shape(root: Node, src: &Src, case_finals: Vec<(usize, usize)>) -> super::node::J {
+fn shape(
+    root: Node,
+    src: &Src,
+    case_finals: Vec<(usize, usize)>,
+    qualifiers: &[Qualifier],
+) -> super::node::J {
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
-    let b = B { src, leaves, case_finals };
+    let b = B { src, leaves, case_finals, qualifiers };
     let tree = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
     src.budget.spend(comments.len() as u64);

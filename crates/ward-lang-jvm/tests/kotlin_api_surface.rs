@@ -105,3 +105,22 @@ fn the_kotlin_surface_equals_the_one_of_0_12_4() {
     let expected = fs::read_to_string(folder.join("surface.txt")).unwrap();
     assert_eq!(dump(&types), expected);
 }
+
+#[test]
+fn a_definitely_non_nullable_type_is_not_the_type_parameter_it_narrows() {
+    let source = "package p\n\nfun <T> plain(a: T, b: List<T>): T = a\n\nfun <T> solid(a: T & Any, b: List<T & Any>): T & Any = a\n";
+    let unit = SourceUnit::new("m.kt", AnalysisLanguage::Kotlin, source).unwrap();
+    let types = KotlinApiSurfaceReader.read(&[unit], &KotlinFrontend, &|_| false).unwrap();
+    let members: Vec<_> = types.iter().flat_map(|found| &found.members).collect();
+    let written = |name: &str| {
+        let member = members.iter().find(|member| member.name == name).unwrap();
+        let mut texts: Vec<String> = member.parameters.iter().map(|p| p.type_ref.text.clone()).collect();
+        texts.push(member.type_ref.text.clone());
+        (texts, member.type_ref.nullable)
+    };
+    let (plain, _) = written("plain");
+    let (solid, nullable) = written("solid");
+    assert!(plain.iter().zip(&solid).all(|(a, b)| a != b), "{plain:?} {solid:?}");
+    assert!(solid[0].ends_with("&Any") && solid[1].contains("&Any>"), "{solid:?}");
+    assert!(!nullable);
+}

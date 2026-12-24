@@ -8,6 +8,7 @@ mod declarations;
 mod expressions;
 mod frontend;
 mod members;
+mod record_types;
 pub(crate) mod node;
 mod statements;
 mod switch;

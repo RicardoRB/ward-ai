@@ -164,7 +164,8 @@ impl<'a> Refs<'a> {
     }
 
     fn resolve(&self, written: &SyntaxNode) -> Option<JType> {
-        if find(written, "functionType").is_some() {
+        // `T & Any` is another type than `T`, which only its text says.
+        if find(written, "functionType").is_some() || find(written, "definitelyNonNullableType").is_some() {
             return None;
         }
         let generic = find(written, "typeArguments").is_some();

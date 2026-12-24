@@ -1,6 +1,7 @@
 //! The builder: tokens and the helpers every part shares.
 
 use super::node::{Comment, J, r};
+use super::record_types::Qualifier;
 use crate::infrastructure::source::Src;
 use tree_sitter::Node;
 
@@ -96,6 +97,8 @@ pub(super) struct B<'s, 'a> {
     pub(super) leaves: Vec<(usize, usize)>,
     /// The `final` modifiers of `case` patterns that were cleared before the parse.
     pub(super) case_finals: Vec<(usize, usize)>,
+    /// The qualifiers of record pattern types that were blanked before the parse.
+    pub(super) qualifiers: &'s [Qualifier],
 }
 
 impl B<'_, '_> {

@@ -131,6 +131,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   `minimum-age-days` and `internal`, and refuses both keys on any other check. A PyPI pin that writes a
   version differently from the registry (`1.0` for `1.0.0`) now gets its date, and an unlisted NuGet
   version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
+- Kotlin files parse with a definitely non-null type (`T & Any`), and Java files with a record pattern
+  whose type is a qualified name (`o instanceof Outer.Some(int number)`), in `instanceof`, in `case` and
+  nested. Each was a syntax error, so no rule ran on the file (#1377).
 
 ## [0.13.1] - 2026-12-16
 

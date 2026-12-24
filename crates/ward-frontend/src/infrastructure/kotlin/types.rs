@@ -16,7 +16,8 @@ impl P {
         let limit = self.limit;
         let node = self.rule("type", |p, c| {
             p.with_modifiers(c, "typeModifierList", |p, c| {
-                let alternatives: [fn(&mut Self) -> Option<J>; 4] = [
+                let alternatives: [fn(&mut Self) -> Option<J>; 5] = [
+                    Self::definitely_non_nullable_type,
                     Self::function_type,
                     Self::nullable_type,
                     Self::parenthesized_type,
@@ -34,6 +35,22 @@ impl P {
         });
         self.limit = None;
         node
+    }
+
+    /// `definitelyNonNullableType`: `T & Any`. `type` reads the modifiers of the left side.
+    fn definitely_non_nullable_type(&mut self) -> Option<J> {
+        self.rule("definitelyNonNullableType", |p, c| {
+            let side = |p: &mut Self| p.first(&[Self::user_type, Self::parenthesized_type]);
+            let left = side(p);
+            p.sub(c, left)?;
+            p.nls(c);
+            p.need(c, T::Amp)?;
+            p.nls(c);
+            p.with_modifiers(c, "typeModifierList", |p, c| {
+                let right = side(p);
+                p.sub(c, right)
+            })
+        })
     }
 
     /// `receiverType`.

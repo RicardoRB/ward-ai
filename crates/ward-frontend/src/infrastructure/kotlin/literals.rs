@@ -19,6 +19,7 @@ pub(super) const CODE_LITERALS: &[(&str, T)] = &[
     ("++", T::Incr),
     ("--", T::Decr),
     ("&&", T::Conj),
+    ("&", T::Amp),
     ("||", T::Disj),
     ("!", T::Excl),
     (":", T::Colon),
