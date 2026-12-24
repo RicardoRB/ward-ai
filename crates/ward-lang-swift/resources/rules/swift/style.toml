@@ -211,7 +211,7 @@ options.tab-width = { type = "integer", min = 1 }
 options.ignore-pattern = { type = "regex" }
 body = '''
 check = "line-length"
-max = 100
+max = 120
 tab-width = 8
 ignore-pattern = '^import.*|https?://'
 message = "line is {value} characters long; the limit is {max}"

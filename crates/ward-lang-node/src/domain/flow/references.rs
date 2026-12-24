@@ -5,7 +5,7 @@
 use super::accesses::Accesses;
 use super::declarations::literal_of;
 use super::syntax::{body, has_token, is_assignment, is_keyword, names_in, simple_target};
-use crate::domain::syntax::{parts, text};
+use crate::domain::syntax::{parts, reads, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{AccessKind, SyntaxNode, VariableAccess};
 use super::BINARY_PARTS;
@@ -109,5 +109,5 @@ impl Accesses {
 }
 
 fn is_increment(part: &SyntaxNode) -> bool {
-    matches!(text(part).as_str(), "++" | "--")
+    reads(part, &["++", "--"])
 }

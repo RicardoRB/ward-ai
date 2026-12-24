@@ -36,6 +36,36 @@ fn may_run_by_name(visit: &Visit<'_>) -> bool {
     parent == TEST_CASE || !annotated()
 }
 
+/// Whether the method is a test: it has a test annotation, or it is a `void test...()` method that a
+/// JUnit 3 runner may run by its name.
+fn runs_as_test(method: &Visit<'_>) -> bool {
+    let annotated = method.ancestors.iter().rev().take(2).any(|holder| is_test(holder));
+    let class = method.ancestors.iter().rposition(|node| node.kind == "classDeclaration");
+    annotated
+        || name_of(method.node).starts_with("test")
+            && has_no_parameters(method.node)
+            && class.is_some_and(|at| {
+                may_run_by_name(&Visit { node: method.ancestors[at], ancestors: method.ancestors[..at].to_vec() })
+            })
+}
+
+/// A method whose name `pattern` does not match as a whole. The name of a test may join several
+/// parts with `_`, each of which the pattern must match.
+pub fn method_name(pattern: JavaRegex) -> FindBoxed {
+    Box::new(move |root, _| {
+        visits(root, &|kind| kind == "methodDeclaration")
+            .into_iter()
+            .filter(|visit| {
+                let name = name_of(visit.node);
+                !pattern.is_whole_match(&name)
+                    && !(name.contains('_') && name.split('_').all(|part| pattern.is_whole_match(part)) && runs_as_test(visit))
+            })
+            .filter_map(|visit| visit.node.children.iter().find(|child| child.kind == "identifier"))
+            .map(|name| Hit::with(name.span, text(name)))
+            .collect()
+    })
+}
+
 /// A public `void test...()` method of a test class that carries no test annotation and that no
 /// JUnit 3 runner runs; a test class has a name matching `class_pattern` or extends `TestCase`.
 pub fn unit_test_missing_annotation(class_pattern: JavaRegex, junit4_only: bool) -> FindBoxed {

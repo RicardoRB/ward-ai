@@ -66,11 +66,12 @@ language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "complexity"
-presets = ["standard", "strict"]
+presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = "^.{101,}$"
+# an import, a re-export and a line with a URL are left alone, as in Java
+pattern = '^(?!\s*import\s|\s*(?:export\s.*)?\}?\s*from\s*["\x27])(?!.*(?:https?|ftp)://).{101,}$'
 message = "line is longer than 100 characters"
 '''
 
@@ -80,11 +81,12 @@ language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "complexity"
-presets = ["standard", "strict"]
+presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = "^.{101,}$"
+# an import, a re-export and a line with a URL are left alone, as in Java
+pattern = '^(?!\s*import\s|\s*(?:export\s.*)?\}?\s*from\s*["\x27])(?!.*(?:https?|ftp)://).{101,}$'
 message = "line is longer than 100 characters"
 '''
 

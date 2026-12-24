@@ -19,8 +19,8 @@ pub struct PrecedingCommentCheck {
     pub required: Option<String>,
     /// A modifier that exempts a declaration.
     pub excluded: Option<String>,
-    /// An annotation (`@` then this name among the modifiers) that exempts a declaration.
-    pub exempt_annotation: Option<String>,
+    /// The annotations (`@` then one of these names among the modifiers) that exempt a declaration.
+    pub exempt_annotations: BTreeSet<String>,
     /// The message.
     pub message: String,
 }
@@ -46,9 +46,7 @@ impl PrecedingCommentCheck {
     }
 
     fn exempt(&self, modifiers: &[String]) -> bool {
-        self.exempt_annotation
-            .as_ref()
-            .is_some_and(|name| modifiers.windows(2).any(|pair| pair[0] == "@" && pair[1] == *name))
+        modifiers.windows(2).any(|pair| pair[0] == "@" && self.exempt_annotations.contains(&pair[1]))
     }
 
     /// Whether an enclosing declaration lacks the required modifier, so this one is hidden too.

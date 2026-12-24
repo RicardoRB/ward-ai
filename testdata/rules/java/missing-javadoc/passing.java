@@ -11,3 +11,14 @@ public class Documented {
     return "Documented";
   }
 }
+/** Tests in public methods. */
+public class PublicTest {
+  @Test
+  public void readsAnEmptyFile() {
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = "a")
+  public void readsText(String text) {
+  }
+}

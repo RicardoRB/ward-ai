@@ -74,3 +74,11 @@ ward:typescript/no-experimental
 ward:typescript/no-developer-preview
 # a write after an await through an object or variable read before it is reported whatever the object is; the corpus shows most such writes go through a per-request object or restore a saved value, so the rule cannot tell a race from a sequential flow with the syntax alone
 ward:typescript/require-atomic-updates
+# taste, not a defect: together they gave a third of the strict findings on large projects, and no common default asks for them (#1392)
+ward:typescript/capitalized-comments
+ward:typescript/id-length
+ward:typescript/no-ternary
+ward:typescript/no-undefined
+ward:typescript/no-underscore-dangle
+ward:typescript/sort-keys
+ward:typescript/use-exports-last

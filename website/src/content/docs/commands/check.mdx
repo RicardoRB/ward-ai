@@ -433,7 +433,7 @@ that Ward ships and for rule files that extend it.
 | `required-node` | `exempt-child` | Kinds of which one direct child exempts the node from every other requirement (`child`, `descendant`, `sibling`, `empty-body`). |
 | `required-node` | `certainty` | `high` (default) or `low`: the confidence of each finding, as for `forbidden-node`. Any other value is a configuration error. |
 | metric rule (`measure=parameters`) | `skip-after` | Tokens, such as `*,**`, after which the next parameter is not counted, so the marker of a variadic parameter does not add to the count. |
-| `text-pattern` | `target = "trailing-comments"` | Matches the lines that hold code followed by a `#` comment. A `#` inside a string literal is not a comment. The other targets are `lines`, `code`, `comments`, `strings`, `filename` and `header`. |
+| `text-pattern` | `target = "trailing-comments"` | Matches the lines that hold code followed by a `#` comment. A `#` inside a string literal is not a comment. The other targets are `lines`, `code`, `comments`, `comment-starts` (as `comments`, but a run of `//` comments below each other counts as its first line), `strings`, `filename` and `header`. |
 
 ### Severity
 

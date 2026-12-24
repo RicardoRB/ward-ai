@@ -20,6 +20,8 @@ pub enum Target {
     Code,
     /// Each comment node, or the nodes of the filter's kinds.
     Comments,
+    /// Each comment node, a run of line comments below each other counting as its first line.
+    CommentStarts,
     /// The nodes of the filter's kinds.
     Strings,
     /// Each comment node that follows code on its line.
@@ -90,6 +92,7 @@ impl TextMatchCheck {
             }],
             Target::Header => vec![self.header(unit.text())],
             Target::Comments | Target::Strings => self.node_items(root),
+            Target::CommentStarts => comment_starts(self.node_items(root)),
             Target::Trailing => trailing_items(root, unit.text()),
         }
     }
@@ -115,7 +118,7 @@ impl TextMatchCheck {
     }
 
     fn node_items(&self, root: &SyntaxNode) -> Vec<Item> {
-        let kinds = if self.rule.target == Target::Comments && self.filter.plain_kinds().is_empty()
+        let kinds = if matches!(self.rule.target, Target::Comments | Target::CommentStarts) && self.filter.plain_kinds().is_empty()
         {
             BTreeSet::from([COMMENT_KIND.to_owned()])
         } else {
@@ -200,6 +203,21 @@ impl RuleCheck for TextMatchCheck {
             .map(|hit| self.report(hit))
             .collect()
     }
+}
+
+/// The comments without the line comments that go on from the line above, at the same column.
+fn comment_starts(comments: Vec<Item>) -> Vec<Item> {
+    let mut above: Option<Span> = None;
+    comments
+        .into_iter()
+        .filter(|comment| {
+            let line = comment.text.starts_with("//").then_some(comment.span);
+            let goes_on = matches!((above, line), (Some(before), Some(own))
+                if own.start_line() == before.start_line() + 1 && own.start_column() == before.start_column());
+            above = line;
+            !goes_on
+        })
+        .collect()
 }
 
 fn file_start() -> Span {

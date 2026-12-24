@@ -288,7 +288,7 @@ impl RuleEngine {
         });
         if crosses {
             phase(self.file_work.as_ref(), "taint preparation", || {
-                Related::build(units, frontends, &self.dependencies)
+                Related::build(units, frontends, &self.dependencies, &self.limit)
             })
         } else {
             Related::default()

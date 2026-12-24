@@ -27,20 +27,20 @@ pub(crate) use locator::types_name;
 use facts::FactBuilder;
 use members::Members;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use typer::Typer;
 use unit::UnitModel;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 
-/// The native facts over the declarations of one project. A unit is answered at a time, as 0.12.x
-/// answers under one lock, so that the guards against cycles in name resolution see one query.
+/// The native facts over the declarations of one project. Units are answered at the same time: they
+/// share the declarations of the program, and each thread has its own guards against cycles in name
+/// resolution.
 pub struct NativeNodeTypeFacts {
     program: Arc<Program>,
     frontend: Arc<dyn LanguageFrontend>,
     scopes: Arc<dyn ScopeAnalysis>,
-    lock: Mutex<()>,
     may_be_undefined: IndexOption,
 }
 
@@ -52,7 +52,7 @@ impl NativeNodeTypeFacts {
     /// `scopes`.
     #[must_use]
     pub fn new(program: Arc<Program>, frontend: Arc<dyn LanguageFrontend>, scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { program, frontend, scopes, lock: Mutex::new(()), may_be_undefined: Box::new(|_| false) }
+        Self { program, frontend, scopes, may_be_undefined: Box::new(|_| false) }
     }
 
     /// The facts with `may_be_undefined` read for each unit, as `noUncheckedIndexedAccess` sets it.
@@ -68,7 +68,6 @@ impl TypeFacts for NativeNodeTypeFacts {
         if !node || spans.is_empty() || kinds.is_empty() {
             return Arc::new(UnitTypeFacts::default());
         }
-        let _one = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let tree = self.frontend.parse(unit).tree;
         let scopes = self.scopes.analyze(unit, &tree);
         let module = self.program.unit_module(unit.path(), read::read(&tree, unit.text()));

@@ -8,7 +8,7 @@ language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
 category = "naming"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"

@@ -2,6 +2,7 @@
 //! the ESTree parent that ESLint's `no-magic-numbers` looks at.
 
 use super::all_leaves;
+use super::precision::NUMBERS;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -25,6 +26,10 @@ const ASSIGN: &str = "=";
 const MINUS: &str = "-";
 const CONST: &str = "const";
 const OPEN_BRACKET: &str = "[";
+const ENUM_MEMBER: &str = "enumMember";
+const READONLY: &str = "readonly";
+/// The tokens of a value computed from numbers alone.
+const ARITHMETIC: [&str; 14] = ["(", ")", "+", "-", "*", "/", "%", "**", "<<", ">>", ">>>", "&", "|", "~"];
 const PARSE_INT: [&str; 2] = ["parseInt", "Number.parseInt"];
 /// The calls whose callback is a test case or its set-up: a number inside is data of the test.
 const TEST_CALLS: [&str; 10] = [
@@ -176,6 +181,39 @@ impl<'t> Roles<'t> {
                         .is_some_and(|first| text(first) == CONST)
                 })
     }
+}
+
+/// Whether a declaration gives the number its name.
+impl<'t> Roles<'t> {
+    /// Whether the literal is part of a value written only with numbers and arithmetic that a
+    /// `const`, a `readonly` class field or an enum member names.
+    pub(super) fn named_constant(&self, leaf: &'t SyntaxNode) -> bool {
+        let mut value = leaf;
+        while let Some(parent) = self.parent(value) {
+            match parent.kind.as_str() {
+                DECLARATION => return self.constant(parent) && is_arithmetic(value),
+                INITIALIZER => {
+                    return self.parent(parent).is_some_and(is_readonly_field) && is_arithmetic(value);
+                }
+                ENUM_MEMBER => return is_arithmetic(value),
+                CLASS_FIELD | FIELD | ARGUMENTS | PROPERTY_ASSIGNMENT => return false,
+                _ => value = parent,
+            }
+        }
+        false
+    }
+}
+
+/// Whether every token of the value is a number or part of arithmetic.
+fn is_arithmetic(value: &SyntaxNode) -> bool {
+    all_leaves(value)
+        .into_iter()
+        .all(|leaf| NUMBERS.contains(&leaf.kind.as_str()) || ARITHMETIC.contains(&text(leaf).as_str()))
+}
+
+fn is_readonly_field(owner: &SyntaxNode) -> bool {
+    matches!(owner.kind.as_str(), CLASS_FIELD | FIELD)
+        && all_leaves(owner).into_iter().take_while(|leaf| text(leaf) != ASSIGN).any(|leaf| text(leaf) == READONLY)
 }
 
 /// Looking at the nodes around a literal.

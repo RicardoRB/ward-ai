@@ -123,8 +123,24 @@ still change behavior. Breaking changes are called out under **Changed**.
   function wrapped in a call, an unnamed `export default` arrow and `export =`. `commented-out-code`
   reports code next to a `TODO` or a line of prose (#1343).
 
+- Fewer style rules in the presets (#1392). Name a rule in `ward-rules.toml` to keep it where it was.
+  - `strict` and no longer `standard`: `line-length`, `magic-number` and `need-braces` for TypeScript and JavaScript,
+    `consistent-type-imports` and `missing-javadoc-type` for TypeScript, `ward:csharp/identifier-underscore` and
+    `ward:python/missing-function-docstring`.
+  - Opt-in for TypeScript and JavaScript: `sort-keys`, `no-undefined`, `no-ternary`, `no-underscore-dangle`, `id-length`,
+    `capitalized-comments` and `use-exports-last`.
+- `ward:swift/line-length` allows 120 characters instead of 100, and `line-length` for TypeScript and JavaScript leaves
+  imports, re-exports and lines with a URL alone (#1392).
+- The first check of a large TypeScript or JavaScript project takes less time: the data-flow analysis shares what it
+  knows of the project's methods instead of copying it for each method and reads only the text it compares, and Ward
+  reads the files and works out their types on every core (#1393).
+
 ### Fixed
 
+- Four style rules no longer report code that follows their convention (#1391): `capitalized-comments` the lines that go
+  on from a `//` comment, and comments for a tool; `ward:java/missing-javadoc` methods with a test annotation;
+  `ward:java/google-method-name` a `_` between the parts of a test name; and `magic-number` for TypeScript and
+  JavaScript the numbers of a `const`, a `readonly` field or an enum member computed from numbers alone.
 - Valid TypeScript is no longer a `syntax` error where a keyword is a name (tuple labels, members such as `in` or
   `abstract`, a variable compared with `<`, as in `n < unique.length`), where generic call signatures follow one
   another without `;`, or where a variance modifier stands in a file with curried generic arrows (#1379).

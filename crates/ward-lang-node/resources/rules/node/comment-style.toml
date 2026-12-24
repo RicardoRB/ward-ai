@@ -34,11 +34,11 @@ language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "WARNING"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "text-pattern"
-target = "comments"
-pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+target = "comment-starts"
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|oxlint|stylelint|deno|cspell|v8|webpack\w*|region|endregion|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
 message = "a comment starts with a capital letter"
 '''
 
@@ -48,11 +48,11 @@ language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "WARNING"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "text-pattern"
-target = "comments"
-pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+target = "comment-starts"
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|oxlint|stylelint|deno|cspell|v8|webpack\w*|region|endregion|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
 message = "a comment starts with a capital letter"
 '''
 

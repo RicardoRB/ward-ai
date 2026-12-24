@@ -547,6 +547,8 @@ fn summarize(
     earlier: Option<&Earlier<'_>>,
 ) -> BTreeMap<String, MethodSummary> {
     let seeded = with_parameter_source(spec);
+    let own = spec.without_parameter_sources();
+    let own = own.as_ref().unwrap_or(spec);
     let kinds = validating::kinds(spec);
     let validating: BTreeMap<String, Validated> = if kinds.is_empty() {
         BTreeMap::new()
@@ -571,25 +573,26 @@ fn summarize(
             let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
             let summary = if fields::method_reads_tainted(pick.method, fields) {
                 let widened = fields::spec_for(&pick.method.graph, spec, fields);
-                of(&widened, &with_parameter_source(&widened), validated, pick, rounds.cleaning)
+                let own = fields::spec_for(&pick.method.graph, own, fields);
+                of(&own, &with_parameter_source(&widened), validated, pick, rounds.cleaning)
             } else {
-                of(spec, &seeded, validated, pick, rounds.cleaning)
+                of(own, &seeded, validated, pick, rounds.cleaning)
             };
             summary.map(|summary| (pick.key.clone(), summary))
         })
         .collect()
 }
 
-fn of(spec: &TaintSpec, seeded: &TaintSpec, validated: Validated, pick: &Pick<'_>, cleaning: bool) -> Option<MethodSummary> {
+/// The summary of one method. `own` has no source that marks every parameter, `seeded` marks each.
+fn of(own: &TaintSpec, seeded: &TaintSpec, validated: Validated, pick: &Pick<'_>, cleaning: bool) -> Option<MethodSummary> {
     let Pick { method, reaching, .. } = pick;
-    let own = spec.without_parameter_sources();
-    let returned = analysis::returned_reusing(&method.graph, own.as_ref().unwrap_or(spec), reaching);
+    let returned = analysis::returned_reusing(&method.graph, own, reaching);
     let flows = sink_flows(method, seeded, reaching);
     let clean = cleaning && returned.is_none() && flows.is_empty() && clean_result(method, seeded, reaching);
     if returned.is_none() && !clean && flows.is_empty() && validated.is_empty() {
         return None;
     }
-    let halves = returned.as_ref().map_or(Halves::Both, |_| halves::of(&method.graph, own.as_ref().unwrap_or(spec), reaching));
+    let halves = returned.as_ref().map_or(Halves::Both, |_| halves::of(&method.graph, own, reaching));
     Some(MethodSummary {
         returns_taint: returned.is_some(),
         halves,
@@ -657,23 +660,19 @@ pub(super) fn with_parameter_source(spec: &TaintSpec) -> TaintSpec {
     )])
 }
 
-/// The specification plus a source, sink or sanitizer entry per summarized method and qualifier.
+/// The specification plus a source, sink or sanitizer entry per summarized method and qualifier. The
+/// entries are shared, so that a method that reads a tainted field widens the result without copying
+/// those of every method of the project.
 pub(super) fn derived(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
 ) -> TaintSpec {
-    let mut all = spec.clone();
-    for (key, method) in methods {
-        let Some(summary) = summaries.get(key) else {
-            continue;
-        };
-        let [sources, sinks, sanitizers] = entries_of(method, summary);
-        all.sources.extend(sources);
-        all.sinks.extend(sinks);
-        all.sanitizers.extend(sanitizers);
+    if summaries.is_empty() {
+        return spec.clone();
     }
-    all
+    let given = methods.iter().filter_map(|(key, method)| Some((key.clone(), entries_of(method, summaries.get(key)?))));
+    spec.with_overlay(Overlay::whole(DerivedBase::of(given)))
 }
 
 /// The sink entries that the calls of `method` match, one for each qualifier, when parameters of

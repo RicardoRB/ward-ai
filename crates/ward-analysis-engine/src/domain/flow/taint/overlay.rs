@@ -84,6 +84,13 @@ impl Members {
         Self(vec![0; base.len().div_ceil(u64::BITS as usize)])
     }
 
+    /// Every method of `base`.
+    fn all(base: &DerivedBase) -> Self {
+        let mut members = Self::of(base);
+        members.0.fill(u64::MAX);
+        members
+    }
+
     pub(super) fn insert(&mut self, rank: u32) {
         if let Some(word) = self.0.get_mut((rank / u64::BITS) as usize) {
             *word |= 1 << (rank % u64::BITS);
@@ -103,19 +110,32 @@ struct Placed {
     entry: TaintEntry,
 }
 
+/// Source entries added together, with the lookup of them.
+#[derive(Debug)]
+struct Added {
+    entries: Vec<TaintEntry>,
+    lookup: Lookup,
+}
+
 /// The derived entries of a file: the members of a base, the layer and the entries added last.
 #[derive(Debug, Clone)]
 pub(super) struct Overlay {
     base: Arc<DerivedBase>,
     members: Arc<Members>,
     layer: [Vec<Placed>; SIDES],
-    last: Vec<TaintEntry>,
+    last: Vec<Arc<Added>>,
 }
 
 impl Overlay {
     /// The entries of the `members` of `base`.
     pub(super) fn new(base: Arc<DerivedBase>, members: Members) -> Self {
         Self { base, members: Arc::new(members), layer: Default::default(), last: Vec::new() }
+    }
+
+    /// The entries of every method of `base`.
+    pub(super) fn whole(base: DerivedBase) -> Self {
+        let members = Members::all(&base);
+        Self::new(Arc::new(base), members)
     }
 
     /// Adds the entries of the method of `key`, which is not a member; the methods are added in
@@ -128,14 +148,17 @@ impl Overlay {
     }
 
     #[cfg(test)]
-    /// How many entries the overlay holds itself, not read from the base.
+    /// How many entries the overlay holds itself, not read from a base that others read too.
     pub(super) fn own_len(&self) -> usize {
-        self.layer.iter().map(Vec::len).sum::<usize>() + self.last.len()
+        let alone = Arc::strong_count(&self.base) == 1;
+        let base = if alone { self.base.sides.iter().map(|side| side.entries.len()).sum() } else { 0 };
+        base + self.layer.iter().map(Vec::len).sum::<usize>() + self.last.iter().map(|added| added.entries.len()).sum::<usize>()
     }
 
     /// Adds source entries after all the others.
     pub(super) fn add_last(&mut self, sources: impl IntoIterator<Item = TaintEntry>) {
-        self.last.extend(sources);
+        let entries: Vec<TaintEntry> = sources.into_iter().collect();
+        self.last.push(Arc::new(Added { lookup: Lookup::of(&entries), entries }));
     }
 
     /// The entries of one list that match `site`, in the order of the list.
@@ -144,7 +167,7 @@ impl Overlay {
         let side = self.base.sides.get(at).map(|side| (side, side.lookup.candidates(site)));
         let layer = self.layer.get(at).map_or(&[][..], Vec::as_slice).iter();
         let last = if matches!(entries, Entries::Sources) { self.last.iter() } else { self.last[..0].iter() };
-        Matches { site, side, members: &self.members, layer, base_next: None, layer_next: None, last }
+        Matches { site, side, members: &self.members, layer, base_next: None, layer_next: None, last, added: None }
     }
 
     #[cfg(any(test, feature = "verify-shared"))]
@@ -165,7 +188,7 @@ impl Overlay {
         }
         found.extend(layer.map(|placed| &placed.entry));
         if matches!(entries, Entries::Sources) {
-            found.extend(&self.last);
+            found.extend(self.last.iter().flat_map(|added| &added.entries));
         }
         found
     }
@@ -180,7 +203,8 @@ pub(super) struct Matches<'a, 's> {
     layer: std::slice::Iter<'a, Placed>,
     base_next: Option<(u32, &'a TaintEntry)>,
     layer_next: Option<(u32, &'a TaintEntry)>,
-    last: std::slice::Iter<'a, TaintEntry>,
+    last: std::slice::Iter<'a, Arc<Added>>,
+    added: Option<(&'a [TaintEntry], Merged<'a>)>,
 }
 
 impl<'a> Matches<'a, '_> {
@@ -197,6 +221,20 @@ impl<'a> Matches<'a, '_> {
     fn pull_layer(&mut self) -> Option<(u32, &'a TaintEntry)> {
         let site = self.site;
         self.layer.find(|placed| placed.entry.matches(site)).map(|placed| (placed.before, &placed.entry))
+    }
+
+    fn pull_last(&mut self) -> Option<&'a TaintEntry> {
+        let site = self.site;
+        loop {
+            if let Some((entries, candidates)) = &mut self.added {
+                let entries: &'a [TaintEntry] = entries;
+                if let Some(at) = candidates.find(|at| entries[*at].matches(site)) {
+                    return Some(&entries[at]);
+                }
+            }
+            let added = self.last.next()?;
+            self.added = Some((&added.entries, added.lookup.candidates(site)));
+        }
     }
 }
 
@@ -223,10 +261,7 @@ impl<'a> Iterator for Matches<'a, '_> {
                 self.base_next = None;
                 Some(entry)
             }
-            (None, None) => {
-                let site = self.site;
-                self.last.find(|entry| entry.matches(site))
-            }
+            (None, None) => self.pull_last(),
         }
     }
 }
@@ -289,6 +324,18 @@ mod tests {
         assert_eq!(owners(overlay.entries(Entries::Sources).into_iter()), "AZ");
         assert_eq!(owners(overlay.matching(Entries::Sources, &site("run", "Z"))), "Z");
         assert_eq!(overlay.entries(Entries::Sinks).len(), 0);
+        overlay.add_last([call("other", "Y"), call("run", "Z")]);
+        assert_eq!(owners(overlay.entries(Entries::Sources).into_iter()), "AZYZ");
+        assert_eq!(owners(overlay.matching(Entries::Sources, &site("run", "Z"))), "ZZ", "each group is read");
+        assert_eq!(overlay.matching(Entries::Sinks, &site("run", "Z")).count(), 0);
+    }
+
+    #[test]
+    fn the_whole_of_a_base_reads_every_method() {
+        let sinks = |owner: &str| [Vec::new(), vec![call("run", owner)], Vec::new()];
+        let overlay = Overlay::whole(DerivedBase::of(["B", "D"].map(|owner| (owner.to_owned(), sinks(owner)))));
+        assert_eq!(owners(overlay.entries(Entries::Sinks).into_iter()), "BD");
+        assert_eq!(owners(overlay.matching(Entries::Sinks, &site("run", "D"))), "D");
     }
 
     /// A small deterministic generator (xorshift), so a failing seed repeats.

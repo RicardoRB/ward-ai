@@ -87,3 +87,10 @@ function shadows() { const xs = Box; xs.map((x) => {}); }
 var again = []; var again = other; again.map((x) => {});
 let either = []; either ||= other; either.map((x) => {});
 let spread = []; [spread] = other; spread.map((x) => {});
+
+export const chosen = (given, other) =>
+  (Array.isArray(other) ? given : [given]).map((entry) => {
+    if (entry) {
+      return entry.length;
+    }
+  });

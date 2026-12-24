@@ -2,6 +2,9 @@
 //! `NativeNodeDeclarationFactsTest` and `NativeNodeExportFactsTest` check them.
 
 use super::scenarios::{UNIT, project, span, type_of};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::FactKind;
 
 const NUMBER: &str = "number";
 
@@ -168,4 +171,28 @@ fn ambient_modules_and_java_script_classes_resolve() {
     let p = exports();
     assert_eq!(type_of(&p, "q"), "string");
     assert_eq!(type_of(&p, "new K()"), "K");
+}
+
+/// A name that another thread is resolving is not a cycle, so units answered at the same time get the
+/// types they get alone.
+#[test]
+fn units_answered_at_the_same_time_get_the_types_they_get_alone() {
+    let unit = "import { load } from \"./index\";\nconst r = load(1);\n";
+    let mut p = project(unit).file("src/index.ts", "export * from \"./part0\";\n");
+    for at in 0..40 {
+        p = p.file(&format!("src/part{at}.ts"), &format!("export * from \"./part{}\";\n", at + 1));
+    }
+    let p = p.file("src/part40.ts", "export * from \"./index\";\nexport declare function load(id: number): string;\n");
+    assert_eq!(type_of(&p, "load(1)"), "string");
+    let facts = p.facts();
+    let place = span(unit, "load(1)");
+    let read = || {
+        let source = SourceUnit::new(UNIT, AnalysisLanguage::TypeScript, unit).unwrap();
+        facts.facts_of(&source, std::slice::from_ref(&place), &[FactKind::Type].into()).type_of(&place).map(|ty| ty.display())
+    };
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..8).map(|_| scope.spawn(|| (0..50).filter(|_| read().as_deref() != Some("string")).count())).collect();
+        let wrong: usize = workers.into_iter().map(|worker| worker.join().unwrap()).sum();
+        assert_eq!(wrong, 0, "answers that differ from the type read alone");
+    });
 }

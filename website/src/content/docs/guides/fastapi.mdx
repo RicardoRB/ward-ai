@@ -155,9 +155,9 @@ Quality Gate: PASSED
 ```
 
 <Aside type="note">
-A freshly written app does not pass the first time: Ward's style rules report a missing module or
-function docstring (`ward:python/missing-module-docstring`, `ward:python/missing-function-docstring`)
-on every file. They were added here before the run above. On your own project, let the agent work
+A freshly written app does not pass the first time: Ward's style rules report a missing module
+docstring (`ward:python/missing-module-docstring`) on every file, and with the `strict` preset a missing
+function docstring too (`ward:python/missing-function-docstring`). They were added here before the run above. On your own project, let the agent work
 through the list with the [`ward-fix` skill](/integrations/agent-skills/).
 </Aside>
 
