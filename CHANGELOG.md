@@ -138,6 +138,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Rust: a `break` takes its whole value when it starts with a parenthesis or an operator, as in
   `break (n).min(top)`, so `unreachable-code` no longer reports the code after the loop, and
   `break [a, b]` and `break &mut x` are no longer syntax errors (#1383).
+- A Turborepo member whose `ward.toml` is missing, does not parse or does not have the profile of the run
+  stops `ward check` before any gate runs, and the message names the member; before, the run failed only
+  after the root's analysis (#1387).
 
 ## [0.13.1] - 2026-12-16
 

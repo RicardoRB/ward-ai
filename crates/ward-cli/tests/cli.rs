@@ -896,13 +896,43 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
     let run = || Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json"]).current_dir(&dir).output().expect("run");
     let missing = run();
     assert!(stdout(&missing).contains("\"status\":\"ERROR\""), "{}", stdout(&missing));
-    // The message names the member's file with the platform separator, doubled in JSON on Windows.
-    assert!(["apps/api/ward.toml", r"apps\\api\\ward.toml"].iter().any(|path| stdout(&missing).contains(path)), "{}", stdout(&missing));
+    assert!(stdout(&missing).contains("Turborepo member apps/api has no ward.toml"), "{}", stdout(&missing));
     fs::write(dir.join("apps/api/ward.toml"), format!("version = 2\n{gate}")).expect("member config");
     let both = stdout(&run());
     assert!(both.contains("\"apps/api: secrets\""), "{both}");
     assert!(both.contains("rule(s), 0 finding(s)"), "{both}");
     let _ = fs::remove_dir_all(dir);
+}
+
+/// A Turborepo root in Node with a command gate that writes `marker`, and a Python member with no `ward.toml`.
+#[cfg(unix)]
+fn turborepo_with_a_python_member() -> Project {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("ward-cli-turbo-python-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    fs::create_dir_all(dir.join("apps/api/app")).expect("dirs");
+    let write = |path: &str, text: &str| fs::write(dir.join(path), text).expect("write");
+    write("package.json", r#"{"name":"r","private":true,"workspaces":["apps/*"]}"#);
+    write("turbo.json", r#"{"tasks":{"build":{}}}"#);
+    write("apps/api/package.json", r#"{"name":"api","scripts":{"quality:test":"true"}}"#);
+    write("apps/api/pyproject.toml", "[project]\nname = \"api\"\nversion = \"1.0.0\"\n");
+    write("apps/api/app/main.py", "VALUE = 1\n");
+    write("ward.toml", "version = 2\n[checks.mark]\nenabled = true\nuses = \"command\"\ncommand = [\"touch\", \"marker\"]\nprofiles = [\"default\"]\n");
+    Project(fs::canonicalize(dir).expect("temp dir"))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_turborepo_member_without_a_ward_toml_stops_the_check_before_the_gates_of_the_root() {
+    let project = turborepo_with_a_python_member();
+    let missing = project.ward(&["check"]);
+    assert_eq!(missing.status.code(), Some(2), "{}", stdout(&missing));
+    assert!(stderr(&missing).contains("Turborepo member apps/api has no ward.toml. Run 'ward init' in apps/api"), "{}", stderr(&missing));
+    assert!(!project.0.join("marker").exists(), "the root's gate ran");
+    let gate = "version = 2\n[checks.secrets]\nenabled = true\nuses = \"secrets\"\nprofiles = [\"default\"]\n";
+    fs::write(project.0.join("apps/api/ward.toml"), gate).expect("member config");
+    let both = project.ward(&["check"]);
+    assert_eq!(both.status.code(), Some(0), "{}{}", stdout(&both), stderr(&both));
+    assert!(project.0.join("marker").exists(), "the root's gate did not run");
 }
 
 /// A project whose C# rules find 3 `sql-injection` and 7 `field-not-private` findings (#1254).
