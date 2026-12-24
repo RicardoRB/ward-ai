@@ -24,3 +24,24 @@ final class Turbo: Engine {
         super.start(cold: cold)
     }
 }
+
+final class Panel {
+    static let shared = Panel()
+    let shared = Panel.shared
+
+    func show(animated: Bool) {
+        if animated { print("p") }
+    }
+}
+
+final class Lamp {
+    static let peer = Switch.peer
+
+    func dim(slowly: Bool) {
+        if slowly { print("d") }
+    }
+}
+
+final class Switch {
+    static let peer = Lamp.peer
+}

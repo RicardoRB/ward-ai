@@ -144,6 +144,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `await !ready()`, `total += try make()`, an attribute that names a member of a generic type
   (`@FocusState<Int?>.Binding`), an attributed type in parentheses and a `#!` first line. Each was a
   syntax error, so no rule ran on the file (#1378).
+- A Swift property created from one with the same name (`let shared = Panel.shared`) no longer ends the run
+  with a stack overflow when another file calls a method with a `Bool` parameter through it (#1389).
 
 ## [0.13.1] - 2026-12-16
 

@@ -60,7 +60,8 @@ impl<'a> Index<'a> {
             [callee, clause] if clause.kind == "function_call_argument_clause" => self.called_result(callee, above, depth),
             [receiver, dot, member] if dot.kind == "'.'" => {
                 let owner = self.holder(receiver, above, depth)?;
-                self.property(&owner, declared_name(member)?, depth)
+                // The property may be created from itself, as in `let shared = Panel.shared`.
+                self.property(&owner, declared_name(member)?, depth.checked_sub(1)?)
             }
             _ => None,
         }

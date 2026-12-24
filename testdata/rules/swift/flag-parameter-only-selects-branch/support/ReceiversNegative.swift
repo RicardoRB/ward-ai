@@ -21,5 +21,7 @@ final class Intruder {
         let later = other.open
         later(true)
         Turbo().start(cold: true)
+        Panel.shared.show(animated: true)
+        Lamp.peer.dim(slowly: true)
     }
 }
