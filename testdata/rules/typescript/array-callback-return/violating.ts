@@ -65,3 +65,10 @@ pair.every((x) => {});
 let grown = []; grown.push(1); grown.map((x) => {});
 var old = [1]; old.filter((x) => {});
 class Outer { items: string[] = []; inner = class { run() { this.kept.map((x) => {}); } kept: number[] = []; }; run() { this.items.map((x) => {}); } }
+
+export const listed = (given: string | string[]) =>
+  (Array.isArray(given) ? given : [given]).map((entry) => {
+    if (entry) {
+      return entry.length;
+    }
+  });

@@ -92,6 +92,9 @@ impl<'u> Arrays<'u> {
             }
             [inner, bang] if bang.kind == "'!'" => self.known(inner, ancestors, depth),
             [inner, keyword, ty] if keyword.kind == "'as'" => self.asserted(inner, ty, ancestors, depth),
+            [test, mark, yes, colon, no] if mark.kind == "'?'" && colon.kind == "':'" => {
+                (is_array_test(test, yes) || self.known(yes, ancestors, depth)) && self.known(no, ancestors, depth)
+            }
             [new, name, ..] if new.kind == "'new'" => is_array_name(&joined(name)),
             [callee, .., arguments] if arguments.kind == "arguments" => self.called(callee, ancestors, depth),
             _ => false,
@@ -234,6 +237,11 @@ fn is_string(value: &SyntaxNode) -> bool {
 
 fn is_array_name(name: &str) -> bool {
     ARRAY_TYPES.contains(&name)
+}
+
+/// Whether `test` is `Array.isArray(value)`.
+fn is_array_test(test: &SyntaxNode, value: &SyntaxNode) -> bool {
+    joined(test) == format!("Array.isArray({})", joined(value))
 }
 
 /// `Uint8Array.from` or `Uint8Array.of`.

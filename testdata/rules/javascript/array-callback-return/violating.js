@@ -51,3 +51,10 @@ function rest(...all) { all.map((x) => {}); }
 new Uint8Array(2).map((x) => {});
 let grown = []; grown.push(1); grown.map((x) => {});
 var old = [1]; old.filter((x) => {});
+
+export const listed = (given) =>
+  (Array.isArray(given) ? given : [given]).map((entry) => {
+    if (entry) {
+      return entry.length;
+    }
+  });

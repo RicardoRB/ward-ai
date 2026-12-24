@@ -96,3 +96,10 @@ class ByNested { items: Stream; make() { return class { items: string[] = []; };
 class ByInner { make() { class Inner { constructor(private items: string[]) {} } } run() { this.items.map((x) => {}); } }
 class ByPlain { items: Stream; constructor(items: string[]) {} run() { this.items.map((x) => {}); } }
 function defaulted(list = []) { list.map((x) => {}); }
+
+export const chosen = (given: any, other: any) =>
+  (Array.isArray(other) ? given : [given]).map((entry: any) => {
+    if (entry) {
+      return entry.length;
+    }
+  });
