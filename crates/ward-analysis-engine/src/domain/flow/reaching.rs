@@ -65,8 +65,9 @@ impl ReachingDefinitions {
                 if is_write(&site.access) {
                     let before = writes.reaching(&current, &site);
                     // A write that a read of the same span follows only narrows the value a guard
-                    // proved; it hides no earlier write from the code.
-                    if !narrows(&block_sites, position) {
+                    // proved; it hides no earlier write from the code. A declaration that a loop
+                    // runs again binds a new variable, so it hides none either.
+                    if !narrows(&block_sites, position) && site.access.span != site.access.declaration {
                         overwritten.extend(
                             before
                                 .iter()

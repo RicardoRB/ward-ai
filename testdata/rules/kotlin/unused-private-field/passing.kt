@@ -25,3 +25,24 @@ private val raw = "raw"
 fun key(name: String) = "$PREFIX$name"
 
 fun greet(name: String) = "$GREETING $name$tail" + """$raw$name"""
+
+private data class Point(private val x: Int, private val y: Int)
+
+@JvmInline
+value class Token(private val raw: String)
+
+class Payloads {
+    @Serializable
+    private data class Reply(
+        private val message: String?,
+        private val detail: String = "none",
+    )
+
+    @Serializable
+    @SerialName("record")
+    class Record(
+        private val label: String,
+    ) {
+        private val version = 1
+    }
+}

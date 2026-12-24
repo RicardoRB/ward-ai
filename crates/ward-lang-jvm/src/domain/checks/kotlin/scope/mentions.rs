@@ -2,11 +2,18 @@
 //! comment and the text of a string write none.
 
 use std::collections::HashMap;
+use crate::domain::checks::kotlin::syntax_rows::has_modifier;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{code_name, leaves};
+use ward_analysis_engine::domain::check::{code_name, leaves, visits};
+
+/// The annotations whose compiler plugin reads every property of a class.
+const READING_ANNOTATIONS: [&str; 2] = ["@Serializable", "@Parcelize"];
 
 /// The offsets of each name in the code of a unit.
-pub struct Mentions<'a>(HashMap<&'a str, Vec<usize>>);
+pub struct Mentions<'a> {
+    root: &'a SyntaxNode,
+    places: HashMap<&'a str, Vec<usize>>,
+}
 
 impl<'a> Mentions<'a> {
     /// The names of the tree under `root`.
@@ -18,14 +25,36 @@ impl<'a> Mentions<'a> {
                 found.entry(name).or_default().push(leaf.span.start_offset());
             }
         }
-        Self(found)
+        Self { root, places: found }
+    }
+
+    /// Whether code the compiler generates reads the property declared at `declaration`: `equals`,
+    /// `hashCode` and `toString` read the constructor properties of a data or value class, and a
+    /// serializer reads every property of its class.
+    #[must_use]
+    pub fn generated_reads(&self, declaration: Span) -> bool {
+        let Some(class) = visits(self.root, &|kind| kind == "classDeclaration")
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|class| holds(class, declaration))
+            .min_by_key(|class| class.span.end_offset() - class.span.start_offset())
+        else {
+            return false;
+        };
+        let compared = ["data", "value"].iter().any(|word| has_modifier(class, word))
+            && class.children.iter().any(|part| part.kind == "primaryConstructor" && holds(part, declaration));
+        compared || READING_ANNOTATIONS.iter().any(|name| has_modifier(class, name))
     }
 
     /// Whether the code writes `name` outside its declaration.
     #[must_use]
     pub fn elsewhere(&self, name: &str, declaration: Span) -> bool {
-        self.0.get(name).is_some_and(|places| {
+        self.places.get(name).is_some_and(|places| {
             places.iter().any(|&at| at < declaration.start_offset() || at >= declaration.end_offset())
         })
     }
+}
+
+fn holds(node: &SyntaxNode, at: Span) -> bool {
+    node.span.start_offset() <= at.start_offset() && at.end_offset() <= node.span.end_offset()
 }

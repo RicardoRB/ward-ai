@@ -16,3 +16,9 @@ class Named {
 
     val text = "\$unusedInEscape unusedInText $" + """unusedInText"""
 }
+
+data class Size(val width: Int) {
+    private val unusedInBody = 1
+
+    private class Inner(private val unusedInPlainClass: Int)
+}

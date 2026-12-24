@@ -159,7 +159,7 @@ pub(super) fn private_classes<'a>(
 }
 
 /// Each private property of a class or a file that its code never mentions again. Annotated
-/// properties and `serialVersionUID` are left alone.
+/// properties, `serialVersionUID` and properties that generated code reads are left alone.
 pub(super) fn private_properties<'a>(
     scopes: &'a UnitScopes,
     source: &Source,
@@ -182,4 +182,5 @@ fn unused_property(binding: &Binding, source: &Source, mentions: &Mentions) -> b
         && (has_word(&prefix, "val") || has_word(&prefix, "var"))
         && !source.annotated(binding.declaration)
         && !mentions.elsewhere(&binding.name, binding.declaration)
+        && !mentions.generated_reads(binding.declaration)
 }

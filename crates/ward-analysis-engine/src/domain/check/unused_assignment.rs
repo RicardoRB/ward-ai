@@ -1,7 +1,7 @@
 //! Reports each write of a local variable or parameter whose value no read can observe, with the
 //! meaning of PMD's `UnusedAssignment`. A write is reported when a later write can replace it, so
 //! an initializer or incoming parameter value that nothing overwrites is left alone. A plain
-//! assignment is reported unless its name is exempt, which starts with `_`, `ignored` or `unused`.
+//! assignment is always reported. A name that starts with `_`, `ignored` or `unused` is exempt.
 //! A variable that a nested body captures is never reported.
 
 use super::rule_check::RuleCheck;
@@ -98,10 +98,10 @@ fn is_read(reaching: &ReachingDefinitions, definition: &AccessSite) -> bool {
 }
 
 /// An initializer and a parameter's incoming value are findings only when a later write replaces
-/// them; a plain assignment is also one when its name is not exempt.
+/// them, a plain assignment always; neither is one when its name is exempt.
 fn reportable(definition: &AccessSite, reaching: &ReachingDefinitions) -> bool {
     let access = &definition.access;
-    reaching.overwritten(definition) || is_assignment(access) && !exempt(&access.name)
+    !exempt(&access.name) && (reaching.overwritten(definition) || is_assignment(access))
 }
 
 fn is_assignment(access: &VariableAccess) -> bool {
