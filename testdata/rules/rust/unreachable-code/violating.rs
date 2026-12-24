@@ -70,3 +70,15 @@ pub fn breaks_with_a_value(a: &i32) -> i32 {
     };
     found
 }
+
+pub fn steps_after_a_break(x: u32, y: u32) -> u32 {
+    loop {
+        break (x).min(y);
+        step();
+    }
+}
+
+pub fn steps_after_a_return(x: u32, y: u32) -> u32 {
+    return (x).min(y);
+    cleanup();
+}

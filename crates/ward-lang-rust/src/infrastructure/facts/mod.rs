@@ -14,6 +14,7 @@ mod borrows;
 mod cache;
 mod code;
 mod constants;
+mod drop_parts;
 mod expression_types;
 mod exports;
 mod gate;

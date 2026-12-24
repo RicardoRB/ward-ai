@@ -1,4 +1,6 @@
 //! Valid Rust that tree-sitter-rust 0.24 rejects, and where a file that does not parse breaks.
+//! What it reads wrongly without an error is rewritten before the first parse, by
+//! [`jumps`](super::readable::jumps).
 //!
 //! tree-sitter reads no tuple-struct field by its index in a struct pattern (`S { 0: x }`), so the
 //! first digit of such an index is written as a letter, which makes it a field name.
@@ -10,7 +12,7 @@
 //! when the first place that does not parse moves later.
 
 use super::lexer::{Lexeme, lex};
-use super::readable::{extern_types, primitive_macros};
+use super::readable::{extern_types, jumps, primitive_macros};
 use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
@@ -75,7 +77,7 @@ pub(super) fn parse(text: &str) -> Option<Parsed> {
     let mut parser = Parser::new();
     parser.set_language(&tree_sitter_rust::LANGUAGE.into()).ok()?;
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let parsed = text.replace('\0', "\u{1}");
+    let parsed = jumps(text.replace('\0', "\u{1}"));
     let plain = parser.parse(&parsed, None)?;
     if !plain.root_node().has_error() {
         return Some(Parsed { tree: plain, hidden: Vec::new(), failure: NO_FAILURE });

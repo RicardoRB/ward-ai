@@ -133,6 +133,11 @@ still change behavior. Breaking changes are called out under **Changed**.
   version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
 - Rust: a macro named as a primitive type, such as `str![["text"]]`, and a type with a visibility in an
   `extern` block, such as `pub type Opaque;`, are no longer syntax errors (#1382).
+- Rust: `drop-non-drop` and `forget-non-drop` no longer report a `HashMap`, a `HashSet` or any other value
+  that holds a type Ward does not know (#1383).
+- Rust: a `break` takes its whole value when it starts with a parenthesis or an operator, as in
+  `break (n).min(top)`, so `unreachable-code` no longer reports the code after the loop, and
+  `break [a, b]` and `break &mut x` are no longer syntax errors (#1383).
 
 ## [0.13.1] - 2026-12-16
 
