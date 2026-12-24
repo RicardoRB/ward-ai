@@ -6,14 +6,13 @@
 
 use super::{Aliases, declared_never, import_aliases, module_name, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::ProjectContext;
-use ward_analysis_engine::domain::regex::Builtin;
+use ward_analysis_engine::domain::regex::{Builtin, StdBuiltin};
 
 const ALIAS: &str = "=";
-const EXCEPTIONS: &str = "\\w*(?:Exception|Error|Warning)|KeyboardInterrupt|SystemExit|GeneratorExit|StopIteration|StopAsyncIteration";
-const ENUMS: &str = "Enum|IntEnum|StrEnum|Flag|IntFlag|ReprEnum";
-const NOTHING: &str = "(?!)";
+const LIBRARY_EXCEPTIONS: [&str; 5] = ["KeyboardInterrupt", "SystemExit", "GeneratorExit", "StopIteration", "StopAsyncIteration"];
+const ENUMS: [&str; 6] = ["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum"];
 
 /// The classes of a project: the dotted names of their bases by dotted name. A name through which
 /// a class is only re-exported has one base that starts with `=` and names the class.
@@ -22,13 +21,13 @@ pub type ProjectClasses = BTreeMap<String, Vec<String>>;
 /// The classes of the project that derive from a built-in or library exception.
 #[must_use]
 pub fn exceptions(project: &ProjectContext) -> ProjectClasses {
-    scan(project, EXCEPTIONS)
+    scan(project, |word| ["Exception", "Error", "Warning"].iter().any(|end| word.ends_with(end)) || LIBRARY_EXCEPTIONS.contains(&word))
 }
 
 /// The dotted names of the classes of the project that derive from an enum class.
 #[must_use]
 pub fn enums(project: &ProjectContext) -> BTreeSet<String> {
-    let classes = scan(project, ENUMS);
+    let classes = scan(project, |word| ENUMS.contains(&word));
     classes
         .keys()
         .filter(|name| derives_enum(&classes, name, 0))
@@ -44,16 +43,17 @@ const NEVER_ANNOTATION: &str =
 #[must_use]
 pub fn never_returning(project: &ProjectContext) -> BTreeSet<String> {
     let mut files = Files::new(project);
-    files.read(&Builtin::new(NEVER_ANNOTATION));
+    let annotated = Builtin::new(NEVER_ANNOTATION);
+    files.read(|unit, _| annotated.is_match(unit.text()));
     let mut names = BTreeSet::new();
     for file in files.parsed.values() {
-        let declared = declared_never(&file.tree, &file.imports);
         for module in &file.modules {
-            names.extend(declared.iter().map(|name| format!("{module}.{name}")));
+            names.extend(file.never.iter().map(|name| format!("{module}.{name}")));
         }
     }
     loop {
-        files.read(&interesting_never(&names));
+        let found = last_segments(names.iter());
+        files.read(|_, words| words.imports_one_of(&found));
         let known = names.len();
         for file in files.parsed.values() {
             for module in &file.modules {
@@ -70,19 +70,11 @@ pub fn never_returning(project: &ProjectContext) -> BTreeSet<String> {
     }
 }
 
-fn interesting_never(names: &BTreeSet<String>) -> Builtin {
-    let alternatives = alternatives(names.iter());
-    if alternatives.is_empty() {
-        return Builtin::new(NOTHING);
-    }
-    Builtin::new(&importing(names.iter()))
-}
-
 fn derives_enum(classes: &ProjectClasses, id: &str, depth: usize) -> bool {
     depth <= classes.len()
         && bases_of(classes, id).iter().any(|base| {
             let last = base.rsplit('.').next().unwrap_or(base);
-            let root = ENUMS.split('|').any(|name| name == last)
+            let root = ENUMS.contains(&last)
                 && (base == last || base.starts_with("enum."));
             root || derives_enum(classes, base, depth + 1)
         })
@@ -127,54 +119,82 @@ fn alias_target(bases: Option<&Vec<String>>) -> Option<String> {
     }
 }
 
+/// What the scans read of a file; its tree is dropped, because a project has thousands of them.
 struct Parsed {
-    tree: SyntaxNode,
+    bases: HashMap<String, Vec<String>>,
+    never: HashSet<String>,
     imports: Aliases,
     modules: BTreeSet<String>,
 }
 
+/// The words of a file that decide whether a scan reads it.
+struct Words<'p> {
+    /// Those between the parentheses of a class header.
+    bases: HashSet<&'p str>,
+    /// Those after `import`, on its line or in its parentheses.
+    imported: HashSet<&'p str>,
+}
+
+impl<'p> Words<'p> {
+    fn imports_one_of(&self, names: &HashSet<&str>) -> bool {
+        self.imported.iter().any(|word| names.contains(word))
+    }
+}
+
+/// The patterns that find the `Words` of a file.
+struct WordPatterns {
+    header: StdBuiltin,
+    imports: [StdBuiltin; 2],
+}
+
+impl WordPatterns {
+    fn new() -> Self {
+        Self {
+            header: StdBuiltin::new(r"(?m)^[ \t]*class[ \t]+\w+[ \t]*\(([^)]*)"),
+            imports: [StdBuiltin::new(r"\bimport\b([^\n(]*)"), StdBuiltin::new(r"\bimport\s*\(([^)]*)")],
+        }
+    }
+
+    fn of<'t>(&self, text: &'t str) -> Words<'t> {
+        let words = |pattern: &StdBuiltin| -> Vec<&'t str> {
+            let groups = pattern.captures_iter(text).filter_map(|found| found.get(1));
+            groups.flat_map(|group| group.as_str().split(|c: char| !(c.is_alphanumeric() || c == '_'))).filter(|word| !word.is_empty()).collect()
+        };
+        Words { bases: words(&self.header).into_iter().collect(), imported: self.imports.iter().flat_map(words).collect() }
+    }
+}
+
 struct Files<'p> {
     project: &'p ProjectContext,
+    /// The Python files that no round has read yet.
+    unread: Vec<(&'p SourceUnit, Words<'p>)>,
     paths: HashSet<&'p str>,
     parsed: BTreeMap<String, Parsed>,
-    unreadable: HashSet<String>,
 }
 
 impl<'p> Files<'p> {
     fn new(project: &'p ProjectContext) -> Self {
+        let units: Vec<&SourceUnit> = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Python).collect();
+        let patterns = WordPatterns::new();
+        let words = project.limit.map(&units, |unit| patterns.of(unit.text()));
         Self {
             project,
+            unread: units.into_iter().zip(words).collect(),
             paths: project.units.iter().map(SourceUnit::path).collect(),
             parsed: BTreeMap::new(),
-            unreadable: HashSet::new(),
         }
     }
 
-    /// Parses the Python files not read yet whose text matches `pattern`, on the threads of the
-    /// project: a large project has thousands of files, and each round searches all of them.
-    fn read(&mut self, pattern: &Builtin) {
-        let unread: Vec<&SourceUnit> = self
-            .project
-            .units
-            .iter()
-            .filter(|unit| {
-                unit.language() == AnalysisLanguage::Python
-                    && !self.parsed.contains_key(unit.path())
-                    && !self.unreadable.contains(unit.path())
-            })
-            .collect();
-        let read = self.project.limit.map(&unread, |unit| {
-            pattern.is_match(unit.text()).then(|| self.read_one(unit))
-        });
-        for (unit, outcome) in unread.into_iter().zip(read) {
-            match outcome {
-                Some(Some(parsed)) => {
-                    self.parsed.insert(unit.path().to_owned(), parsed);
-                }
-                Some(None) => {
-                    self.unreadable.insert(unit.path().to_owned());
-                }
-                None => {}
+    /// Parses the files not read yet that `wanted` accepts, on the threads of the project.
+    fn read(&mut self, wanted: impl Fn(&SourceUnit, &Words) -> bool + Sync) {
+        let accepted = self.project.limit.map(&self.unread, |(unit, words)| wanted(unit, words));
+        let mut accepted = accepted.into_iter();
+        let (chosen, unread): (Vec<_>, Vec<_>) = std::mem::take(&mut self.unread).into_iter().partition(|_| accepted.next() == Some(true));
+        self.unread = unread;
+        let read = self.project.limit.map(&chosen, |(unit, _)| self.read_one(unit));
+        for ((unit, _), parsed) in chosen.into_iter().zip(read) {
+            if let Some(parsed) = parsed {
+                self.parsed.insert(unit.path().to_owned(), parsed);
             }
         }
     }
@@ -182,10 +202,14 @@ impl<'p> Files<'p> {
     /// The file of `unit`, or none when it does not parse.
     fn read_one(&self, unit: &SourceUnit) -> Option<Parsed> {
         let result = self.project.frontend.parse(unit);
-        result.diagnostics.is_empty().then(|| Parsed {
-            imports: import_aliases(&result.tree, Some(unit.path())),
-            modules: module_names(unit.path(), &self.paths),
-            tree: result.tree,
+        result.diagnostics.is_empty().then(|| {
+            let imports = import_aliases(&result.tree, Some(unit.path()));
+            Parsed {
+                bases: top_level_class_bases(&result.tree),
+                never: declared_never(&result.tree, &imports),
+                modules: module_names(unit.path(), &self.paths),
+                imports,
+            }
         })
     }
 }
@@ -216,70 +240,35 @@ fn package_module(path: &str, paths: &HashSet<&str>) -> Option<String> {
     (!named.is_empty()).then(|| named.join("."))
 }
 
-fn scan(project: &ProjectContext, seed: &str) -> ProjectClasses {
+/// The classes whose bases lead to a word that `root` accepts. A file is read when a class header
+/// names such a word or a class already found, or when it imports a class already found.
+fn scan(project: &ProjectContext, root: impl Fn(&str) -> bool + Sync) -> ProjectClasses {
     let mut files = Files::new(project);
     let mut classes: ProjectClasses = BTreeMap::new();
-    files.read(&interesting(seed, &classes));
+    files.read(|_, words| words.bases.iter().any(|word| root(word)));
     loop {
         let known = classes.len() + files.parsed.len();
         for file in files.parsed.values() {
             collect(file, &mut classes);
         }
-        files.read(&interesting(seed, &classes));
+        let found = last_segments(classes.keys());
+        files.read(|_, words| words.bases.iter().any(|word| root(word) || found.contains(word)) || words.imports_one_of(&found));
         if classes.len() + files.parsed.len() <= known {
             return classes;
         }
     }
 }
 
-/// A class header with a base the scan looks for, or an import of a class it found.
-fn interesting(seed: &str, classes: &ProjectClasses) -> Builtin {
-    let names = if classes.is_empty() {
-        seed.to_owned()
-    } else {
-        format!("{seed}|{}", alternatives(classes.keys()))
-    };
-    let pattern = format!(
-        "(?m)^[ \\t]*class[ \\t]+\\w+[ \\t]*\\([^)]*\\b(?:{names})\\b|{}",
-        importing(classes.keys())
-    );
-    Builtin::new(&pattern)
-}
-
-fn importing<'a>(qualified: impl Iterator<Item = &'a String>) -> String {
-    let names = alternatives(qualified);
-    if names.is_empty() {
-        return NOTHING.to_owned();
-    }
-    format!("\\bimport\\b[^\\n(]*\\b(?:{names})\\b|\\bimport\\s*\\([^)]*\\b(?:{names})\\b")
-}
-
-/// The last segments of the dotted names, quoted and joined as alternatives.
-fn alternatives<'a>(qualified: impl Iterator<Item = &'a String>) -> String {
-    let last: BTreeSet<String> = qualified
-        .map(|name| name.rsplit('.').next().unwrap_or(name).to_owned())
-        .map(|name| regex_quote(&name))
-        .collect();
-    last.into_iter().collect::<Vec<_>>().join("|")
-}
-
-fn regex_quote(name: &str) -> String {
-    name.chars()
-        .flat_map(|c| {
-            if c.is_alphanumeric() || c == '_' {
-                vec![c]
-            } else {
-                vec!['\\', c]
-            }
-        })
-        .collect()
+/// The last segments of the dotted names.
+fn last_segments<'a>(qualified: impl Iterator<Item = &'a String>) -> HashSet<&'a str> {
+    qualified.map(|name| name.rsplit('.').next().unwrap_or(name)).collect()
 }
 
 fn collect(file: &Parsed, classes: &mut ProjectClasses) {
-    let declared = top_level_class_bases(&file.tree);
+    let declared = &file.bases;
     let local: HashSet<&String> = declared.keys().collect();
     for module in &file.modules {
-        for (name, bases) in &declared {
+        for (name, bases) in declared {
             classes.insert(
                 format!("{module}.{name}"),
                 resolved(bases, file, module, &local),
