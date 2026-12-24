@@ -34,6 +34,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `dmi-collections-should-not-contain-themselves`, `java-util-date`, `string-case-locale-usage` and
   `thread-priority-check` (#1375). The rule parameter `test-code = "skip"` now works for Java.
 - `ward:java/java-util-date` accepts a `Date` that a private method makes only for calls that ask for one (#1375).
+- `ward:java/use-locale-with-case-conversions` and `string-case-locale-usage` are opt-in: `dm-convert-case` reports the same
+  calls, also where the type of the receiver is unknown, so one call gives one finding and not three (#1375).
 - The Java charset rules leave `"".getBytes()` alone: an empty text has no bytes in any charset (#1373).
 - `ward:java/law-of-demeter` is opt-in: with project types it also reports ordinary lookups in a tree or
   document (#1373). `ward:java/bc-unconfirmed-cast` leaves `(Sub) this` alone in an abstract class that only

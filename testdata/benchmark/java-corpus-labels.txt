@@ -3548,14 +3548,6 @@ ward:java/use-explicit-types | spring-data-examples/redis/repositories/src/test/
 ward:java/use-explicit-types | spring-data-examples/redis/streams/src/test/java/example/springdata/redis/sync/SyncStreamApiTests.java:101 | tp | var is used where the rule asks for the type
 ward:java/use-explicit-types | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/EnabledOnRedisSentinelCondition.java:46 | tp | var is used where the rule asks for the type
 ward:java/use-explicit-types | spring-data-examples/rest/starbucks/src/test/java/example/springdata/rest/stores/StarbucksClient.java:59 | tp | var is used where the rule asks for the type
-ward:java/use-locale-with-case-conversions | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:5364 | tp | a case conversion has no locale
-ward:java/use-locale-with-case-conversions | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:9263 | tp | toLowerCase or toUpperCase without a Locale
-ward:java/use-locale-with-case-conversions | commons-lang/src/main/java/org/apache/commons/lang3/text/WordUtils.java:183 | tp | a case conversion has no locale
-ward:java/use-locale-with-case-conversions | commons-lang/src/test/java/org/apache/commons/lang3/text/ExtendedMessageFormatTest.java:473 | tp | toLowerCase or toUpperCase without a Locale
-ward:java/use-locale-with-case-conversions | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/RedisConditions.java:106 | tp | a case conversion has no locale
-ward:java/use-locale-with-case-conversions | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/RedisConditions.java:120 | tp | a case conversion has no locale
-ward:java/use-locale-with-case-conversions | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/RedisConditions.java:48 | tp | a case conversion has no locale
-ward:java/use-locale-with-case-conversions | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/PetController.java:204 | tp | toLowerCase or toUpperCase without a Locale
 ward:java/use-proper-class-loader | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:716 | tp | the class loader of a class is requested directly
 ward:java/use-proper-class-loader | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:776 | tp | getClassLoader is called on a class
 ward:java/use-proper-class-loader | commons-lang/src/main/java/org/apache/commons/lang3/event/EventUtils.java:135 | tp | the class loader of a class is requested directly
@@ -4846,8 +4838,6 @@ ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:187 | tp | ArrayList of TestPart is created with explicit type argument on a typed local
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:214 | tp | LinkedHashMap is created with explicit type arguments on a typed local
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:250 | tp | ArrayList of Cookie is created with explicit type argument on a typed local
-ward:java/use-locale-with-case-conversions | jsoup/src/test/java/org/jsoup/parser/TokeniserTest.java:141 | tp | attrName.toLowerCase() is called without a Locale
-ward:java/use-locale-with-case-conversions | jsoup/src/test/java/org/jsoup/select/QueryCompatTest.java:53 | tp | mode.toLowerCase() is called without a Locale
 ward:java/use-proper-class-loader | jsoup/src/main/java/org/jsoup/helper/Regex.java:70 | tp | Regex.class.getClassLoader() is a getClassLoader call on a class literal
 ward:java/use-short-array-initializer | jsoup/src/main/java/org/jsoup/parser/HtmlTagOptions.java:24 | tp | field SvgScopeTags is declared with new String[] and an initializer, the short form works
 ward:java/use-short-array-initializer | jsoup/src/main/java/org/jsoup/parser/HtmlTagOptions.java:33 | tp | field SpecialTags uses new String[] with an initializer where braces alone would do
@@ -5847,6 +5837,4 @@ ward:java/use-try-with-resources | jsoup/src/test/java/org/jsoup/integration/Con
 ward:java/wait-not-in-loop | commons-lang/src/test/java/org/apache/commons/lang3/ThreadUtilsTest.java:68 | tp | wait() with no loop, so a spurious wakeup ends the test thread
 ward:java/java-util-date | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1263 | tp | changes a Date only to hand it back to the Calendar, which takes the milliseconds itself
 ward:java/java-util-date | spring-petclinic-microservices/spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/model/Visit.java:42 | tp | entity field is a java.util.Date initialised with new Date()
-ward:java/string-case-locale-usage | commons-lang/src/main/java/org/apache/commons/lang3/text/WordUtils.java:183 | tp | capitalizeFully lowercases with the default locale and offers no choice
-ward:java/string-case-locale-usage | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/PetController.java:204 | tp | case mapping for comparison or lookup follows the default locale
 ward:java/thread-priority-check | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/BasicThreadFactory.java:381 | tp | factory applies a configured thread priority

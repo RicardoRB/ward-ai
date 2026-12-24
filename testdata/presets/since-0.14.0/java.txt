@@ -1195,7 +1195,6 @@ ward:java/stream-to-iterable
 ward:java/stream-to-string
 ward:java/string-buffer-instantiation-with-char
 ward:java/string-builder-init-with-char
-ward:java/string-case-locale-usage
 ward:java/string-charset
 ward:java/string-concat-to-text-block
 ward:java/string-format-with-literal
@@ -1389,7 +1388,6 @@ ward:java/use-enum-collections
 ward:java/use-explicit-types
 ward:java/use-index-of-char
 ward:java/use-io-streams-with-apache-commons-file-item
-ward:java/use-locale-with-case-conversions
 ward:java/use-notify-all-instead-of-notify
 ward:java/use-proper-class-loader
 ward:java/use-short-array-initializer
