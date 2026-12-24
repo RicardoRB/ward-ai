@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
-## [Unreleased]
+## [0.14.0] - Unreleased
 
 ### Added
 
