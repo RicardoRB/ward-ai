@@ -1,6 +1,6 @@
 //! The classes of a module by name, read from their text.
 use super::helpers::of_kinds;
-use super::shapes::class_name_of;
+use super::shapes::{class_name, class_name_of};
 use super::support::{Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -104,6 +104,6 @@ pub fn enclosing_class(ancestors: &[&SyntaxNode]) -> String {
         .iter()
         .rev()
         .find(|a| a.kind == "classdef")
-        .map(|a| class_name_of(&text(a)))
+        .map(|a| class_name(a))
         .unwrap_or_default()
 }

@@ -2,7 +2,7 @@
 //! strings and first arguments.
 use super::helpers::{decorator_names_near, defined_name, exempt_decorator, of_kinds};
 use crate::domain::summary::origins::Origins;
-use super::shapes::statements;
+use super::shapes::{class_head, statements};
 use super::support::{Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -355,7 +355,7 @@ fn judged(ancestors: &[&SyntaxNode]) -> bool {
             "funcdef" | "classdef" | "async_funcdef" | "lambdef"
         )
     });
-    owner.is_some_and(|o| o.kind == "classdef" && !is_metaclass(&text(o)))
+    owner.is_some_and(|o| o.kind == "classdef" && !is_metaclass(&class_head(o)))
         && !exempt_decorator(ancestors)
 }
 

@@ -1,6 +1,6 @@
 //! The form of a docstring: its first word, its quotes, its layout and its indentation.
 use crate::domain::syntax::DUNDER_MARKERS_LEN;
-use super::shapes::class_name_of;
+use super::shapes::class_name;
 use super::docstring::{body, docstring, docstrings, nested_in_function};
 use super::helpers::of_kinds;
 use super::support::{FindBoxed, Hit};
@@ -182,7 +182,7 @@ fn undocumented_methods(root: &SyntaxNode, name_is: fn(&str) -> bool) -> Vec<Hit
                 && !classes.is_empty()
                 && classes
                     .iter()
-                    .all(|c| !class_name_of(&text(c)).starts_with('_'))
+                    .all(|c| !class_name(c).starts_with('_'))
                     && !nested_in_function(&v.ancestors)
                     && !v.ancestors.iter().any(|a| a.kind == "decorated" && is_overload(a))
                     && docstring(v.node).is_none()

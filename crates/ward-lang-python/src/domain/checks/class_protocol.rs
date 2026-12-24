@@ -1,7 +1,7 @@
 //! Classes used against the protocol they claim: context managers, iterators, enums, metaclasses.
 use super::class_index::{Info, classes, enclosing_class, enum_member_names};
 use super::helpers::of_kinds;
-use super::shapes::class_name_of;
+use super::shapes::class_name;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -78,7 +78,7 @@ fn enum_extensions(root: &SyntaxNode, known: &Classes<'_>) -> Vec<Hit> {
         .into_iter()
         .filter(|visit| {
             known
-                .get(&class_name_of(&text(visit.node)))
+                .get(&class_name(visit.node))
                 .is_some_and(|info| {
                     info.bases
                         .iter()
