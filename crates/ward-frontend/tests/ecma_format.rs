@@ -130,7 +130,7 @@ fn every_typescript_fixture_formats_as_its_golden() {
         &TypeScriptFormatter,
         &TypeScriptFormatSyntax,
     );
-    assert_eq!(cases, 17);
+    assert_eq!(cases, 18);
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn every_javascript_fixture_formats_as_its_golden() {
         &JavaScriptFormatter,
         &JavaScriptFormatSyntax,
     );
-    assert_eq!(cases, 15);
+    assert_eq!(cases, 16);
 }
 
 const RETURN_SOURCE: &str = "function f() {\n  return 1;\n}\n";

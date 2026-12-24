@@ -6,8 +6,8 @@ use super::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
 use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
-/// The offset of `)` from `require` or `import` in a call with one string argument.
-const CLOSE_PAREN_OFFSET: isize = 3;
+/// The offset of `)` from the `(` of a call with one string argument.
+const CLOSE_PAREN_OFFSET: isize = 2;
 
 /// The prefix of the export name a star re-export (`export * from "m"`) adds, followed by `m`.
 pub const STAR_EXPORT: &str = "*:";
@@ -171,14 +171,14 @@ impl ModuleScan<'_> {
         }
     }
 
-    /// Records `require("x")` and `import("x")` with one string literal argument.
+    /// Records `require("x")` and `import("x")`, in any phase, with one string literal argument.
     fn scan_call(&mut self, i: isize) {
-        if self.tokens.is_call(i)
-            && self.tokens.kind(i + 2) == STRING
-            && self.tokens.text(i + CLOSE_PAREN_OFFSET) == CLOSE_PAREN
+        if let Some(open) = self.tokens.call_paren(i)
+            && self.tokens.kind(open + 1) == STRING
+            && self.tokens.text(open + CLOSE_PAREN_OFFSET) == CLOSE_PAREN
         {
             let kind = if self.tokens.is_keyword(i, REQUIRE) { REQUIRE } else { DYNAMIC };
-            self.reference(kind, i + 2);
+            self.reference(kind, open + 1);
         }
     }
 
@@ -233,10 +233,11 @@ impl ModuleScan<'_> {
         let Some(last) = leaves(item).last().copied() else {
             return;
         };
-        if last.kind == IDENTIFIER {
-            self.export(leaf_text(last), last.span);
-        } else if last.kind == STRING {
+        // a keyword such as `type` or `string` is a name here; `default` is read from `export default`
+        if last.kind == STRING {
             self.export(&unquote(leaf_text(last)), last.span);
+        } else if leaf_text(last) != DEFAULT {
+            self.export(leaf_text(last), last.span);
         }
     }
 

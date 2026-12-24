@@ -12,7 +12,7 @@ const NAMES: &[(&[&str], IsName)] = &[
     (
         &[
             "abstract", "any", "await", "boolean", "delete", "infer", "keyof", "never", "new", "number", "object",
-            "readonly", "string", "symbol", "typeof", "undefined", "unique", "unknown", "void", "yield",
+            "readonly", "string", "symbol", "type", "typeof", "undefined", "unique", "unknown", "void", "yield",
         ],
         tuple_label,
     ),
@@ -20,6 +20,7 @@ const NAMES: &[(&[&str], IsName)] = &[
     (&["abstract", "accessor"], member_name),
     (&["in", "instanceof"], member_on_new_line),
     (&["using"], not_a_using_declaration),
+    (&["type"], listed_name),
 ];
 
 /// Returns `text` with the contents of its comments, strings, regexes and JSX text overwritten by
@@ -127,6 +128,22 @@ fn typed(after: &str) -> bool {
 /// operator of the type before it. An operator has a space before its `(`.
 fn member_on_new_line(before: &str, after: &str) -> bool {
     before.trim_end_matches([' ', '\t']).ends_with('\n') && member_name(before, after)
+}
+
+/// `type` as a name in an import or export list: `{ type }`, `{ a, type as x }`. In `{ type T }`,
+/// `{ type as }` and `{ type as as x }` it is the modifier of a type-only name.
+fn listed_name(before: &str, after: &str) -> bool {
+    let ends = |rest: &str| rest.starts_with([',', '}']);
+    let alias = |rest: &str| {
+        let tail = rest.strip_prefix("as")?;
+        (!tail.starts_with(is_word)).then(|| tail.trim_start().to_owned())
+    };
+    let rest = after.trim_start();
+    let renamed = alias(rest).is_some_and(|name| match alias(&name) {
+        Some(last) => ends(&last),
+        None => name.starts_with(is_word) || name.starts_with(['"', '\'']),
+    });
+    before.trim_end().ends_with(['{', ',']) && (ends(rest) || renamed)
 }
 
 /// A `using` that no name follows on its line: a `using` declaration is `using` and a name.

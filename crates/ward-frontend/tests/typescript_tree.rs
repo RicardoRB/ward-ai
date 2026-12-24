@@ -97,16 +97,8 @@ fn compare(folder: &str) -> Vec<String> {
 /// fails the test until it leaves this list.
 const GRAMMAR_GAPS: &[(&str, &str)] = &[
     (
-        "javascript/import-attributes.js",
-        "`export { x } from \"m\" with { ... }`",
-    ),
-    (
         "typescript/class-members-no-semicolon.ts",
         "an index signature after a field without `;`",
-    ),
-    (
-        "typescript/import-attributes.ts",
-        "`export { x } from \"m\" with { ... }`",
     ),
     (
         "typescript/import-equals-forms.ts",

@@ -9,6 +9,7 @@ mod flow;
 mod frontend;
 mod functions;
 mod jsx;
+mod module_repairs;
 mod modules;
 mod names;
 mod node;
