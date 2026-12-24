@@ -4,6 +4,8 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
+use super::module_repairs::mask_module_syntax;
+use super::names::{code_view, mask_names, separate_generic_signature};
 use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
 use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
@@ -58,10 +60,10 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let repaired = mask_template_escapes(&mask_using_identifier(&mask_generic_import_type(
-            &mask_type_query_import(&mask_export_type_star(&separate_generic_signature(
-                &mask_variance_modifiers(&tagged),
-            ))),
+        let code = code_view(&tagged, &language);
+        let named = mask_module_syntax(&mask_variance_modifiers(&mask_names(&tagged, &code)), &code);
+        let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
+            &mask_export_type_star(&separate_generic_signature(&named, &code)),
         )));
         // The statement-fragment repair turns each `name (args) {` line into a call and a block,
         // which breaks the methods of a whole file, so it is tried second.
@@ -178,53 +180,6 @@ fn is_variance_word(head: &str) -> bool {
     })
 }
 
-/// Returns the text with a `;` at the first indent byte of each line that starts with `<` and
-/// follows a member that has no separator (`<T>(x: T): T` after `(): Foo` in an interface):
-/// tree-sitter reads the `<` as the start of an operator and rejects the missing separator, while
-/// TypeScript inserts one. The builder drops the `;` (see `is_semicolon`).
-fn separate_generic_signature(text: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    let mut offset = 0;
-    let mut previous: Option<u8> = None;
-    for line in text.split_inclusive('\n') {
-        let body = line.trim_start();
-        let indent = line.len() - body.len();
-        let breaks = body.starts_with('<') && indent > 0;
-        if breaks && previous.is_some_and(|c| !b"{;,(=&|?:+-*%!<[".contains(&c)) {
-            out[offset] = b';';
-        }
-        if let Some(last) = line.trim_end().as_bytes().last() {
-            previous = Some(*last);
-        }
-        offset += line.len();
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
-}
-
-/// Returns the text with each `using` that is a name, not the start of a `using` declaration,
-/// overwritten by `usin_`: tree-sitter-typescript 0.23 reads every `using` as that keyword and fails
-/// on `function f(using: string)` or `using !== x`. A declaration is `using` and a name on the same line.
-/// The builder reads names from the original text.
-fn mask_using_identifier(text: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
-    for (at, _) in text.match_indices("using") {
-        let after = &text[at + "using".len()..];
-        if text[..at].chars().last().is_some_and(word) || after.starts_with(word) {
-            continue;
-        }
-        let rest = after.trim_start_matches([' ', '\t']);
-        let operator = ["in", "instanceof", "as", "satisfies"]
-            .iter()
-            .any(|w| rest.strip_prefix(w).is_some_and(|tail| !tail.starts_with(word)));
-        let declaration = rest.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$') && !operator;
-        if !declaration {
-            out[at + "usin".len()] = b'_';
-        }
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
-}
-
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.
 const IMPORT_AS_NAME: &str = "_mport";
 
@@ -247,8 +202,8 @@ fn mask_type_query_import(text: &str) -> String {
     out
 }
 
-/// Returns the text with each `import("m")` that a dotted name and `<` or `[` follow, or that `[]`
-/// follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
+/// Returns the text with each `import("m")` that a dotted name and `<`, `[`, `)`, `|` or `&`
+/// follow, or that `[]` follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
 /// but fails on the type arguments or the array suffix after it, while it reads `_______.Shape<string>`
 /// as a generic type and `_______.Shape[]` as an array type. The builder reads
 /// `import`, the parentheses and the string from the original text (see `masked_import_type`).
@@ -277,8 +232,9 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
     Some(text.len() - rest.len())
 }
 
-/// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<` or `[`, or
-/// the array suffix `[]` right after the call.
+/// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<`, `[`,
+/// `)`, `|` or `&`, or the array suffix `[]` after the call and a `)`. A property of the promise of
+/// a runtime `import()` is only read to call it, as in `.then(`.
 fn generic_name_follows(rest: &str) -> bool {
     let mut rest = rest;
     let mut names = 0;
@@ -290,11 +246,20 @@ fn generic_name_follows(rest: &str) -> bool {
         names += 1;
         rest = &after_dot[name..];
     }
-    let rest = rest.trim_start_matches(' ');
+    let rest = rest.trim_start();
     if names == 0 {
-        return rest.strip_prefix('[').is_some_and(|inside| inside.trim_start_matches(' ').starts_with(']'));
+        return is_array_suffix(rest.strip_prefix(')').map_or(rest, str::trim_start));
     }
-    rest.starts_with(['<', '['])
+    rest.starts_with(['<', '[', ')']) || starts_type_operator(rest)
+}
+
+fn is_array_suffix(rest: &str) -> bool {
+    rest.strip_prefix('[').is_some_and(|inside| inside.trim_start().starts_with(']'))
+}
+
+/// Whether `rest` starts with the `|` or `&` of a union or intersection type.
+fn starts_type_operator(rest: &str) -> bool {
+    ['|', '&'].iter().any(|&sign| rest.strip_prefix(sign).is_some_and(|tail| !tail.starts_with(sign)))
 }
 
 impl JavaScriptFrontend {
@@ -334,7 +299,8 @@ impl JavaScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let masked = mask_template_escapes(&flow::repair_for_tree_sitter(text));
+        let repaired = flow::repair_for_tree_sitter(text);
+        let masked = mask_template_escapes(&mask_module_syntax(&repaired, &code_view(&repaired, &language)));
         if masked == text {
             return plain;
         }

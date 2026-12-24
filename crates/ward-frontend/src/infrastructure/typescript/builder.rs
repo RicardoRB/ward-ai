@@ -320,6 +320,13 @@ impl B<'_, '_> {
         r(self.src, "identifier", vec![self.t(n)])
     }
 
+    /// The first token of `from..to` when it is one of `words`: a word the parse text hid.
+    pub(super) fn hidden_word(&self, from: usize, to: usize, words: &[&str]) -> Option<(usize, usize)> {
+        let at = self.leaves.partition_point(|&(s, _)| s < from);
+        let &(s, e) = self.leaves.get(at)?;
+        (e <= to && words.contains(&&self.src.text[s..e])).then_some((s, e))
+    }
+
     /// `identifierName`: an `identifier` or a reserved word.
     pub(super) fn identifier_name(&self, n: Node) -> J {
         self.identifier_name_at(n.start_byte(), n.end_byte())

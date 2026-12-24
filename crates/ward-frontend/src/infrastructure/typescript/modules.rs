@@ -4,7 +4,7 @@
 use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field};
 use super::node::{J, r};
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
 fn statement(src: &Src, inner: J) -> J {
     r(src, "statement", vec![inner])
@@ -45,11 +45,13 @@ impl B<'_, '_> {
                 }
             }
         }
-        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
-            block.push(self.import_attributes(*attrs));
-        }
-        block.push(self.eos(n));
         let import = parts[0];
+        let clause = parts.iter().find(|c| matches!(c.kind(), "import_clause" | "string"));
+        if let Some(phase) = clause.and_then(|c| self.hidden_word(import.end_byte(), c.start_byte(), &["defer", "source"])) {
+            block.insert(0, self.tk(&format!("'{}'", &self.src.text[phase.0..phase.1]), phase.0, phase.1));
+        }
+        let end = self.push_attributes(n, &parts, &mut block);
+        block.push(self.statement_eos(n, end));
         r(self.src,
             "importStatement",
             vec![self.lit(import), r(self.src, "importFromBlock", block)],
@@ -89,6 +91,44 @@ impl B<'_, '_> {
             }
         }
         r(self.src, "importAttributes", children)
+    }
+
+    /// Pushes the `importAttributes` of the statement `n`, and returns where the statement ends.
+    fn push_attributes(&self, n: Node, parts: &[Node], block: &mut Vec<J>) -> usize {
+        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
+            block.push(self.import_attributes(*attrs));
+        } else if let Some((attrs, end)) = field(n, "source").and_then(|source| self.hidden_attributes(source.end_byte())) {
+            block.push(attrs);
+            return end.max(n.end_byte());
+        }
+        n.end_byte()
+    }
+
+    /// The `eos` of `n`, whose hidden attributes may end after its node.
+    fn statement_eos(&self, n: Node, end: usize) -> J {
+        if end > n.end_byte() { self.eos_at(end) } else { self.eos(n) }
+    }
+
+    /// The attribute clause after the module string that ends at `from`, which the parse text hid
+    /// (see `mask_module_syntax`), and where it ends. It is read as the clause of an `import` put
+    /// right before it, at the same offsets.
+    fn hidden_attributes(&self, from: usize) -> Option<(J, usize)> {
+        const IMPORT: &str = "import''";
+        let text = self.src.text;
+        let first = self.leaves.partition_point(|&(s, _)| s < from);
+        let &(start, _) = self.leaves.get(first)?;
+        let asserted = text[start..].starts_with("assert") && !text[from..start].contains('\n');
+        if !asserted && !text[start..].starts_with("with") {
+            return None;
+        }
+        let &(_, end) = self.leaves[first..].iter().find(|&&(s, e)| text[s..e].ends_with('}'))?;
+        let blank: String = text[..start.checked_sub(IMPORT.len())?].bytes().map(|b| if b == b'\n' { '\n' } else { ' ' }).collect();
+        let mut parser = Parser::new();
+        parser.set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()).ok()?;
+        let tree = parser.parse(format!("{blank}{IMPORT}{}", &text[start..end]), None)?;
+        let statement = tree.root_node().named_child(0)?;
+        let attributes = ch(statement).into_iter().find(|c| c.kind() == "import_attribute")?;
+        Some((self.import_attributes(attributes), end))
     }
 
     fn import_attribute(&self, p: Node) -> J {
@@ -237,12 +277,14 @@ impl B<'_, '_> {
         if let Some(at) = self.masked_type_before_star(export, &parts) {
             children.push(r(self.src, "typeOnlyModifier", vec![self.tk("'type'", at, at + 4)]));
         }
-        children.push(r(self.src, "exportFromBlock", self.export_from_block(n, &parts)));
-        children.push(self.eos_at(n.end_byte()));
+        let (block, end) = self.export_from_block(n, &parts);
+        children.push(r(self.src, "exportFromBlock", block));
+        children.push(self.eos_at(end));
         statement(self.src, r(self.src, "exportStatement", children))
     }
 
-    fn export_from_block(&self, n: Node, parts: &[Node]) -> Vec<J> {
+    /// The `exportFromBlock` of `n` and where the statement ends.
+    fn export_from_block(&self, n: Node, parts: &[Node]) -> (Vec<J>, usize) {
         let mut block = Vec::new();
         let mut from = None;
         for c in parts {
@@ -259,11 +301,9 @@ impl B<'_, '_> {
             imp.extend(field(n, "source").map(|s| self.t(s)));
             block.push(r(self.src, "importFrom", imp));
         }
-        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
-            block.push(self.import_attributes(*attrs));
-        }
-        block.push(self.eos(n));
-        block
+        let end = self.push_attributes(n, parts, &mut block);
+        block.push(self.statement_eos(n, end));
+        (block, end)
     }
 
     /// `*` of `export * from "m"`, with the `as name` that follows it.

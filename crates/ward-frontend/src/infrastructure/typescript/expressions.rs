@@ -612,6 +612,9 @@ impl B<'_, '_> {
         if function.kind() == "import" && self.dialect == Dialect::JavaScript {
             // `import(x)`: the ImportExpression of the JavaScript grammar.
             let mut children = vec![self.lit(function)];
+            if let Some((dot, phase)) = arguments.and_then(|args| self.import_phase(function, args)) {
+                children.extend([dot, phase]);
+            }
             if let Some(args) = arguments {
                 for c in ch(args) {
                     if c.kind() == "(" || c.kind() == ")" {
@@ -627,7 +630,13 @@ impl B<'_, '_> {
         if self.is_await_call(function, n, arguments) {
             return self.flat_await_call(function, arguments, out);
         }
-        self.flat(function, out);
+        match arguments.and_then(|args| self.import_phase(function, args)) {
+            Some((dot, phase)) => {
+                let import = single(self.src, vec![self.identifier_name(function)]);
+                out.push_back(Item::Atom(single(self.src, vec![import, dot, phase])));
+            }
+            None => self.flat(function, out),
+        }
         if let Some(targs) = field(n, "type_arguments") {
             self.push_type_arguments(targs, out);
         }
@@ -649,6 +658,20 @@ impl B<'_, '_> {
             tokens.push(self.arguments(args, chain));
         }
         out.push_back(Item::Post(Op::Arguments, tokens));
+    }
+
+    /// The `.` and the phase of `import.defer(` or `import.source(`, which the parse text hid.
+    fn import_phase(&self, function: Node, arguments: Node) -> Option<(J, J)> {
+        if function.kind() != "import" {
+            return None;
+        }
+        let gap = &self.src.text[function.end_byte()..arguments.start_byte()];
+        let at = self.leaves.partition_point(|&(s, _)| s < function.end_byte());
+        let &(dot, _) = self.leaves.get(at).filter(|&&(s, e)| e <= arguments.start_byte() && self.src.text[s..e].starts_with('.'))?;
+        let (word, phase) = ["defer", "source"].iter().find_map(|w| gap.find(w).map(|i| (i, w)))?;
+        let start = function.end_byte() + word;
+        let dot = self.tk("'.'", dot, dot + 1);
+        Some((dot, self.identifier_name_at(start, start + phase.len())))
     }
 
     /// `await (x)`: tree-sitter reads the call of a function named `await`, the grammar reads

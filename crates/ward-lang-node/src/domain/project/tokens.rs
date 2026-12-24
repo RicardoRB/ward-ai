@@ -9,6 +9,8 @@ const OPEN_PAREN: &str = "(";
 const IMPORT: &str = "import";
 const EXPORT: &str = "export";
 const REQUIRE: &str = "require";
+/// The phases of a dynamic import.
+const PHASES: [&str; 2] = ["defer", "source"];
 const QUOTE: char = '\'';
 
 /// The kind of an identifier token.
@@ -65,10 +67,13 @@ impl<'t> Tokens<'t> {
         self.text(i) == symbol && self.kind(i).starts_with(QUOTE)
     }
 
-    /// Whether token `i` starts a call of `require` or `import`.
-    pub(crate) fn is_call(&self, i: isize) -> bool {
-        (self.is_keyword(i, REQUIRE) || self.is_keyword(i, IMPORT))
-            && self.text(i + 1) == OPEN_PAREN
+    /// The index of the `(` of the call of `require` or `import` that token `i` starts, such as
+    /// `import(`, `import.defer(` or `import.source(`.
+    pub(crate) fn call_paren(&self, i: isize) -> Option<isize> {
+        let import = self.is_keyword(i, IMPORT);
+        let phased = import && self.text(i + 1) == DOT && PHASES.contains(&self.text(i + 2));
+        let open = if phased { i + 3 } else { i + 1 };
+        ((import || self.is_keyword(i, REQUIRE)) && self.text(open) == OPEN_PAREN).then_some(open)
     }
 
     /// Whether token `i` starts an import or export statement, not a call.
