@@ -3,6 +3,7 @@
 //! `JavaScriptParser.g4`, so every rule sees the same nodes, tokens, comments and spans.
 
 mod builder;
+mod calls;
 mod classes;
 mod expressions;
 mod flow;

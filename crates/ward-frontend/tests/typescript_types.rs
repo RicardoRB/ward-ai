@@ -232,7 +232,7 @@ fn a_variable_named_by_a_keyword_is_compared() {
 
 #[test]
 fn keywords_keep_their_meaning_in_a_file_with_a_repaired_name() {
-    let kept = r#"declare const key: unique symbol;
+    let kept = r"declare const key: unique symbol;
 type K<T> = keyof T;
 type E<T> = T extends Array<infer U> ? U : never;
 type R = readonly string[];
@@ -248,7 +248,7 @@ f<never>(s);
 g<keyof K, abstract new () => object>();
 type T = Array<readonly[A, B]> | Array<keyof(A)> | Foo<unknown[K]> | Box<keyof(A) | B> | Box<keyof(A)[]>;
 type U = Pair<readonly[A], keyof(B)> | Box<unknown[K] & V> | Box<unknown[K][number]> | Box<keyof(A) extends B ? 1 : 2>;
-"#;
+";
     let triggers = [
         "const a = n < @never.length;\n",
         "const a = n < @unique.length;\n",

@@ -43,10 +43,10 @@ fn runs_as_test(method: &Visit<'_>) -> bool {
     let class = method.ancestors.iter().rposition(|node| node.kind == "classDeclaration");
     annotated
         || name_of(method.node).starts_with("test")
-            && has_no_parameters(method.node)
-            && class.is_some_and(|at| {
-                may_run_by_name(&Visit { node: method.ancestors[at], ancestors: method.ancestors[..at].to_vec() })
-            })
+        && has_no_parameters(method.node)
+        && class.is_some_and(|at| {
+            may_run_by_name(&Visit { node: method.ancestors[at], ancestors: method.ancestors[..at].to_vec() })
+        })
 }
 
 /// A method whose name `pattern` does not match as a whole. The name of a test may join several

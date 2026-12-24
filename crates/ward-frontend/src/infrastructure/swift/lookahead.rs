@@ -16,6 +16,8 @@ pub(crate) struct Stream {
 }
 
 const EOF: &str = "EOF";
+/// The token after `nonisolated` and one more modifier.
+const AFTER_MODIFIER: usize = 3;
 
 impl Stream {
     pub(crate) fn new(mut all: Vec<Token>, source: &str) -> Self {
@@ -109,7 +111,7 @@ fn starts_type_declaration(s: &Stream, p: usize) -> bool {
         "struct" | "class" | "enum" | "protocol" | "extension" | "typealias" | "func"
         | "public" | "private" | "fileprivate" | "internal" => true,
         "actor" | "final" | "open" | "indirect" | "package" => {
-            first_is_letter(&s.lt(p, 3).text)
+            first_is_letter(&s.lt(p, AFTER_MODIFIER).text)
         }
         _ => false,
     }

@@ -22,7 +22,6 @@ ward:javascript/lambda-body-length | documentation/examples/h2c.js:5 | tp | the 
 ward:javascript/lambda-body-length | documentation/examples/uppercase-headers.js:57 | tp | the callback body is longer than the limit
 ward:javascript/line-length | documentation/examples/advanced-creation.js:10 | tp | the line is longer than the limit of the rule
 ward:javascript/line-length | documentation/examples/advanced-creation.js:108 | tp | the line is longer than the limit of the rule
-ward:javascript/line-length | documentation/examples/advanced-creation.js:155 | tp | the line is longer than the limit of the rule
 ward:javascript/magic-number | documentation/examples/gh-got.js:12 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:javascript/magic-number | documentation/examples/pagination.js:4 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:javascript/max-classes-per-file | documentation/examples/uppercase-headers.js:1 | tp | the file declares two classes, WrappedAgent and TransformHeadersAgent, limit is one
@@ -113,26 +112,6 @@ ward:typescript/boolean-expression-complexity | source/core/options.ts:2818 | tp
 ward:typescript/boolean-expression-complexity | source/core/options.ts:2889 | tp | the boolean expression joins more operands than the limit allows
 ward:typescript/boolean-expression-complexity | source/core/utils/http2-client.ts:1588 | tp | the boolean expression joins more operands than the limit allows
 ward:typescript/boolean-expression-complexity | source/core/utils/http2-client.ts:613 | tp | the boolean expression joins more operands than the limit allows
-ward:typescript/capitalized-comments | benchmark/index.ts:199 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | benchmark/index.ts:56 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | source/as-promise/index.ts:304 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | source/core/errors.ts:64 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | source/core/index.ts:1141 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | source/core/index.ts:1249 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | source/core/index.ts:2976 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/arguments.ts:543 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/cache.ts:434 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/create.ts:336 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/dns-cache.ts:1925 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/hooks.ts:5400 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/https.ts:650 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/normalize-arguments.ts:1041 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/retry.ts:2877 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/retry.ts:2903 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/stream.ts:1975 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/stream.ts:2003 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/timeout.ts:1300 | tp | the comment text starts with a lower-case letter
-ward:typescript/capitalized-comments | test/timeout.ts:727 | tp | the comment text starts with a lower-case letter
 ward:typescript/class-literal-property-style | source/core/utils/http2-client.ts:693 | tp | getter protocol returns only the literal 'https:' and could be a readonly field
 ward:typescript/class-methods-use-this | source/core/options.ts:3815 | tp | private #resolveFallbackRequestResult just awaits its argument and checks undefined, no this
 ward:typescript/cleartext-transport | test/abort.ts:494 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
@@ -602,7 +581,6 @@ ward:typescript/line-length | source/as-promise/index.ts:100 | tp | the line is 
 ward:typescript/line-length | source/core/index.ts:1416 | tp | comment line is 115 characters, over 100
 ward:typescript/line-length | source/core/index.ts:2447 | tp | _createCacheableRequest signature is 114 characters
 ward:typescript/line-length | source/core/index.ts:716 | tp | the if condition on the native FormData body is 106 characters
-ward:typescript/line-length | source/core/options.ts:3022 | tp | doc note line is 187 characters
 ward:typescript/line-length | source/core/options.ts:8 | tp | comment about destructuring https.request is 102 characters
 ward:typescript/line-length | source/core/utils/http2-client.ts:713 | tp | the const session line is 119 characters
 ward:typescript/line-length | test/arguments.ts:1007 | tp | DataView test title line is 113 characters
@@ -619,6 +597,7 @@ ward:typescript/line-length | test/redirects.ts:4113 | tp | test declaration lin
 ward:typescript/line-length | test/redirects.ts:4214 | tp | RFC comment line is 125 characters
 ward:typescript/line-length | test/redirects.ts:4648 | tp | followRedirect test declaration is 130 characters
 ward:typescript/line-length | test/response-parse.ts:78 | tp | template-literal test title line is 136 characters
+ward:typescript/line-length | test/timings.ts:391 | tp | the line is longer than 100 characters
 ward:typescript/lint-disable-comment | source/core/index.ts:1193 | tp | the comment is a lint-tool directive that turns a rule off
 ward:typescript/lint-disable-comment | source/core/index.ts:1886 | tp | the comment is a lint-tool directive that turns a rule off
 ward:typescript/lint-disable-comment | source/core/index.ts:2463 | tp | the comment is a lint-tool directive that turns a rule off
@@ -2018,3 +1997,11 @@ ward:typescript/too-many-methods | source/core/utils/dns-cache.ts:217 | tp | cla
 ward:typescript/too-many-methods | source/core/utils/http2-client.ts:1150 | tp | class Http2ClientRequest declares about 18 non-accessor methods (setHeader, flushHeaders, _write, ...)
 ward:typescript/too-many-methods | source/core/utils/http2-client.ts:670 | tp | class Http2Agent declares about 12 non-accessor methods (request, getSession, destroy, processQueue, ...)
 ward:typescript/unbound-method | source/core/options.ts:2448 | tp | value.clear, a method of DnsCacheLookup, is passed as a value without its object
+ward:typescript/capitalized-comments | benchmark/index.ts:163 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | benchmark/index.ts:167 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | benchmark/index.ts:212 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | benchmark/index.ts:63 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/cache.ts:424 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/cache.ts:429 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/cache.ts:432 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/cache.ts:439 | tp | the comment text starts with a lower-case letter

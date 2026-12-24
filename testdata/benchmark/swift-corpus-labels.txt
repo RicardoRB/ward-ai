@@ -398,25 +398,10 @@ ward:swift/let-var-whitespace | sample-food-truck/App/Store/SocialFeedPlusSettin
 ward:swift/let-var-whitespace | sample-food-truck/App/Store/SubscriptionStoreView.swift:311 | tp | declaration touches the neighbouring statement without a blank line; claim holds
 ward:swift/let-var-whitespace | sample-food-truck/App/Truck/SalesHistoryChart.swift:66 | tp | previews var follows the closing brace of the nested Preview struct with no blank line
 ward:swift/let-var-whitespace | sample-food-truck/App/Truck/TruckView.swift:121 | tp | previews var follows the closing brace of the nested Preview struct with no blank line
-ward:swift/line-length | alamofire/Source/Core/DataRequest.swift:363 | tp | wrapped parameter line is 109 characters, over the limit of 100
-ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:32 | tp | doc comment line of 120 characters, over the limit; it can be rewrapped
-ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:539 | tp | doc line of 102 characters (with a stray padded backtick), over the limit
-ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:581 | tp | doc line of 111 characters, over the limit
-ward:swift/line-length | alamofire/Source/Core/DownloadRequest.swift:593 | tp | doc line of 105 characters, over the limit
-ward:swift/line-length | alamofire/Source/Core/Session.swift:28 | tp | doc line of 120 characters, over the limit
-ward:swift/line-length | alamofire/Source/Core/SessionDelegate.swift:310 | tp | comment line of 113 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/Combine.swift:211 | tp | argument line of 102 characters in an aligned call, over the limit
-ward:swift/line-length | alamofire/Source/Features/Combine.swift:562 | tp | doc line of 118 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/Concurrency.swift:523 | tp | doc line of 113 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/EventMonitor.swift:828 | tp | method signature line of 108 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/OfflineRetrier.swift:78 | tp | doc line of 115 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:208 | tp | doc line of 113 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:357 | tp | doc line of 110 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:458 | tp | doc line of 120 characters, over the limit
-ward:swift/line-length | alamofire/Source/Features/ServerTrustEvaluation.swift:277 | tp | statement of 109 characters, over the limit
-ward:swift/line-length | alamofire/Tests/ResponseSerializationTests.swift:312 | tp | test statement of 117 characters, over the limit
-ward:swift/line-length | alamofire/Tests/SessionTests.swift:491 | tp | assertion of 120 characters, over the limit
-ward:swift/line-length | alamofire/Tests/TLSEvaluationTests.swift:263 | tp | comment of 120 characters, over the limit
+ward:swift/line-length | alamofire/Source/Core/DownloadRequest.swift:539 | tp | the line is longer than 120 characters
+ward:swift/line-length | alamofire/Source/Core/Session.swift:672 | tp | the line is longer than 120 characters
+ward:swift/line-length | alamofire/Source/Features/Validation.swift:225 | tp | the line is longer than 120 characters
+ward:swift/line-length | alamofire/Tests/NSLoggingEventMonitor.swift:183 | tp | the line is longer than 120 characters
 ward:swift/line-length | alamofire/Tests/TLSEvaluationTests.swift:355 | tp | test line of 154 characters, well over the limit
 ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:282 | tp | W is an uppercase single-letter local name for a debug flag character, not lowerCamel
 ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:283 | tp | R is an uppercase single-letter local name, not lowerCamel
@@ -1659,15 +1644,19 @@ ward:swift/let-var-whitespace | swift-argument-parser/Tests/ArgumentParserUnitTe
 ward:swift/let-var-whitespace | swift-argument-parser/Tests/ArgumentParserUnitTests/UsageGenerationTests.swift:158 | tp | the @Option var follows the nested struct Foo declaration with no blank line
 ward:swift/let-var-whitespace | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:484 | tp | the static let follows the closing brace of the enum with no blank line
 ward:swift/line-length | nuke/Demo/Essentials/ImageProcessingDemo.swift:67 | tp | a 520-character string literal in a demo argument list, far over the limit; a multiline string literal would fit
+ward:swift/line-length | nuke/Demo/Formats/AnimatedImagesDemo.swift:600 | tp | the line is longer than 120 characters
+ward:swift/line-length | nuke/Demo/Helpers/PhotoGridViewController.swift:81 | tp | the line is longer than 120 characters
 ward:swift/line-length | nuke/Sources/Nuke/Diagnostics/DiagnosticsRecorder.swift:387 | tp | function signature of 184 characters, over the limit
 ward:swift/line-length | nuke/Sources/Nuke/Pipeline/ImagePipeline+Delegate.swift:139 | tp | signature of 133 characters, over the limit
 ward:swift/line-length | nuke/Sources/Nuke/Pipeline/ImagePipeline+Delegate.swift:155 | tp | signature of 122 characters, over the limit
-ward:swift/line-length | nuke/Sources/Nuke/Tasks/AsyncPipelineTask.swift:79 | tp | statement of 102 characters, over the limit
+ward:swift/line-length | nuke/Sources/Nuke/Processing/ImageProcessors+CoreImage.swift:104 | tp | the line is longer than 120 characters
 ward:swift/line-length | nuke/Sources/NukeUI/ImageLoader+ImageView.swift:201 | tp | signature of 131 characters, over the limit
-ward:swift/line-length | nuke/Tests/NukeTests/ImageDecodersPDFTests.swift:381 | tp | test line of 106 characters, over the limit
-ward:swift/line-length | nuke/Tests/NukeTests/ImageDecodingProtocolTests.swift:75 | tp | test line of 107 characters, over the limit
+ward:swift/line-length | nuke/Tests/DocumentationSnippets/Snippets/SkillMigrateSnippets.swift:51 | tp | the line is longer than 120 characters
+ward:swift/line-length | nuke/Tests/NukeTests/DataCacheSweepPolicyTests.swift:235 | tp | the line is longer than 120 characters
+ward:swift/line-length | nuke/Tests/NukeTests/ImagePipelineErrorTests.swift:194 | tp | the line is longer than 120 characters
 ward:swift/line-length | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataCacheTests.swift:700 | tp | signature of 121 characters, over the limit
-ward:swift/line-length | nuke/Tests/NukeVideoTests/VideoDecoderTests.swift:178 | tp | assertion of 106 characters, over the limit
+ward:swift/line-length | nuke/Tests/NukeTests/ImageProcessorsTests/CoreImageFilterTests.swift:272 | tp | the line is longer than 120 characters
+ward:swift/line-length | nuke/Tests/NukeTests/ImageTaskMetricsFormatTests.swift:142 | tp | the line is longer than 120 characters
 ward:swift/local-doc-comment | swift-argument-parser/Sources/ArgumentParser/Parsing/SplitArguments.swift:727 | tp | the comment sits inside a closure right before an if statement, nothing declared to document, so it should be a plain comment
 ward:swift/local-doc-comment | swift-argument-parser/Sources/ArgumentParser/Parsing/SplitArguments.swift:728 | tp | continuation line of the same comment before an if statement inside the closure
 ward:swift/local-doc-comment | swift-argument-parser/Sources/ArgumentParser/Parsing/SplitArguments.swift:729 | tp | continuation line of the same comment before an if statement inside the closure

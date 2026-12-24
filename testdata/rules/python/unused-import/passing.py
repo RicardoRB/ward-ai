@@ -56,10 +56,10 @@ import xml
 print(xml.dom.minidom)
 
 
-from collections import OrderedDict
+from collections import Counter
 
 
-def registry[T: dict = OrderedDict](value: T) -> T:
+def registry[T: dict = Counter](value: T) -> T:
     return value
 
 

@@ -112,8 +112,7 @@ fn types_alone(list: &[&str]) -> bool {
     let (mut depth, mut previous) = (0, ",");
     for &word in list {
         let fits = match word {
-            "," => previous != ",",
-            "." | "::" | "?" | "*" | "<" | "[" => previous != ",",
+            "," | "." | "::" | "?" | "*" | "<" | "[" => previous != ",",
             "(" => true,
             _ => is_name(word) && word != "__arglist" && matches!(previous, "," | "." | "::"),
         };

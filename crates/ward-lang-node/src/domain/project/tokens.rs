@@ -72,7 +72,8 @@ impl<'t> Tokens<'t> {
     pub(crate) fn call_paren(&self, i: isize) -> Option<isize> {
         let import = self.is_keyword(i, IMPORT);
         let phased = import && self.text(i + 1) == DOT && PHASES.contains(&self.text(i + 2));
-        let open = if phased { i + 3 } else { i + 1 };
+        let callee = if phased { i + 2 } else { i };
+        let open = callee + 1;
         ((import || self.is_keyword(i, REQUIRE)) && self.text(open) == OPEN_PAREN).then_some(open)
     }
 

@@ -267,7 +267,7 @@ impl B<'_, '_> {
     }
 }
 
-// Type declarations and enums.
+// Type declarations.
 impl B<'_, '_> {
     /// `type_declaration`: attributes, modifiers and the body.
     pub(super) fn type_declaration(&self, n: Node) -> J {
@@ -388,7 +388,10 @@ impl B<'_, '_> {
     fn base_part(&self, c: Node) -> J {
         if c.is_named() { r(self.src, "base_type", vec![self.type_name(c)]) } else { self.t(c) }
     }
+}
 
+// Enums.
+impl B<'_, '_> {
     fn enum_declaration(&self, n: Node) -> J {
         let mut out = Vec::new();
         for c in ch(n) {

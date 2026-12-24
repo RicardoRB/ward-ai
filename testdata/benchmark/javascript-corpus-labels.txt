@@ -405,7 +405,6 @@ ward:javascript/lambda-body-length | fastify/test/router-options.test.js:919 | t
 ward:javascript/lambda-body-length | fastify/test/schema-feature.test.js:1299 | tp | test callback arrow function whose body spans 32 lines, over the limit of 10
 ward:javascript/lambda-body-length | fastify/test/server.test.js:39 | tp | test callback arrow function whose body spans 15 lines, over the limit of 10
 ward:javascript/lambda-body-length | fastify/test/throw.test.js:181 | tp | test callback arrow function whose body spans 14 lines, over the limit of 10
-ward:javascript/line-length | fastify/examples/benchmark/parser.js:37 | tp | line is longer than 100 characters (comment with a curl example, 107 chars)
 ward:javascript/line-length | fastify/lib/handle-request.js:81 | tp | line is longer than 100 characters (contentTypeParser.run call, 114 chars)
 ward:javascript/line-length | fastify/lib/route.js:313 | tp | line is longer than 100 characters (hook name comparison chain, 116 chars)
 ward:javascript/line-length | fastify/lib/route.js:371 | tp | line is longer than 100 characters (isDuplicatedRoute line with a template string, 131 chars)
@@ -1740,6 +1739,7 @@ ward:javascript/executable-statement-count | fastify/fastify.js:891 | tp | the f
 ward:javascript/executable-statement-count | fastify/test/async-await.test.js:45 | tp | the function holds more statements than the limit
 ward:javascript/file-length | express/test/res.download.js:1 | tp | the file is longer than the limit
 ward:javascript/line-length | express/test/res.location.js:194 | tp | the line is longer than the limit
+ward:javascript/line-length | fastify/test/helper.js:264 | tp | the line is longer than 100 characters (test title, 110 chars)
 ward:javascript/local-final-variable-name | fastify/lib/four-oh-four.js:84 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/404s.test.js:2089 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/404s.test.js:955 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase

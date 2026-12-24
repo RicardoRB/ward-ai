@@ -2,47 +2,19 @@
 //! change of its tokens and formats to itself a second time.
 
 mod leaves;
+mod recent_syntax;
 
 use leaves::collect;
-use std::collections::BTreeMap;
-use ward_analysis_api::domain::format::{FormatOptions, FormatResult, FormatSyntax, SourceFormatter};
+use recent_syntax::{Language, findings};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::domain::format::FormatSafety;
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
 use ward_frontend::infrastructure::format::kotlin::{KotlinFormatSyntax, KotlinFormatter};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 
-struct Language {
-    language: AnalysisLanguage,
-    path: &'static str,
-    frontend: &'static dyn LanguageFrontend,
-    formatter: &'static dyn SourceFormatter,
-    syntax: &'static dyn FormatSyntax,
-}
-
-fn findings(of: &Language, text: &str) -> usize {
-    let unit = SourceUnit::new(of.path, of.language, text).unwrap();
-    of.frontend.parse(&unit).diagnostics.len()
-}
-
 fn check(of: &Language, sources: &[&str]) {
-    let safety = FormatSafety::new(of.syntax);
-    let options = FormatOptions::new(BTreeMap::new());
-    for source in sources {
-        assert_eq!(findings(of, source), 0, "syntax finding in:\n{source}");
-        assert_no_token_is_lost(of, source);
-        let formatted = match safety.format_safely(of.formatter, &options, source) {
-            FormatResult::Formatted(text) => text,
-            FormatResult::Unchanged => (*source).to_owned(),
-            refused @ FormatResult::Refused { .. } => panic!("{refused:?} for:\n{source}"),
-        };
-        let words = |text: &str| text.split_whitespace().collect::<String>();
-        assert_eq!(words(&formatted), words(source), "the formatter changed the code");
-        let again = safety.format_safely(of.formatter, &options, &formatted);
-        assert_eq!(again, FormatResult::Unchanged, "a second run of:\n{formatted}");
-    }
+    recent_syntax::check(of, sources);
+    sources.iter().for_each(|source| assert_no_token_is_lost(of, source));
 }
 
 const JAVA: Language = Language {

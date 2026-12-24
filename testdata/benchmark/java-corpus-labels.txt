@@ -1152,26 +1152,26 @@ ward:java/for-loop-variable-count | commons-lang/src/main/java/org/apache/common
 ward:java/google-method-name | commons-lang/src/main/java/org/apache/commons/lang3/ArchUtils.java:107 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/main/java/org/apache/commons/lang3/ObjectUtils.java:388 | tp | the name is in upper case; a test name with underscores, which Google style allows for tests, is undetermined
 ward:java/google-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:372 | tp | the name is in upper case; a test name with underscores, which Google style allows for tests, is undetermined
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:6792 | tp | the method name does not match the lower camel case pattern
+ward:java/google-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:385 | tp | the method name BASIC_ESCAPE is in upper case
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/BooleanUtilsTest.java:1097 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/BooleanUtilsTest.java:135 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsTest.java:768 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:233 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/LocaleUtilsTest.java:408 | tp | the method name does not match the lower camel case pattern
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/LocaleUtilsTest.java:570 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/RegExUtilsTest.java:283 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsTest.java:1923 | un | the name is in upper case; a test name with underscores, which Google style allows for tests, is undetermined
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionToStringBuilderIncludeTest.java:163 | tp | the method name does not match the lower camel case pattern
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsTest.java:2362 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/ConcurrentUtilsTest.java:49 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:361 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:588 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:687 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableBiPredicateTest.java:102 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableDoubleFunctionTest.java:42 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableDoublePredicateTest.java:92 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableLongPredicateTest.java:85 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableLongToIntFunctionTest.java:35 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailablePredicateTest.java:43 | tp | the method name does not match the lower camel case pattern
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:873 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:2340 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
+ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:2664 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/text/WordUtilsTest.java:356 | tp | the method name does not match the lower camel case pattern
 ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/time/DurationFormatUtilsTest.java:770 | tp | the method name does not match the lower camel case pattern
-ward:java/google-method-name | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1742 | tp | the method name does not match the lower camel case pattern
+ward:java/google-method-name | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:2330 | un | one capital follows another in nestedPFragments: a one-letter word or an acronym, which the name alone does not tell
+ward:java/google-method-name | jsoup/src/test/java/org/jsoup/parser/TokenQueueTest.java:242 | tp | the part of the test name after the underscore starts with a capital, and each part is lower camel case
 ward:java/google-non-constant-field-name | commons-lang/src/main/java/org/apache/commons/lang3/compare/ComparableUtils.java:45 | tp | a one-letter name, or one lower-case letter before a capital
 ward:java/google-non-constant-field-name | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:103 | tp | a one-letter name, or one lower-case letter before a capital
 ward:java/google-non-constant-field-name | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:70 | tp | the field name does not match the Google pattern for non-constant fields
@@ -4395,7 +4395,6 @@ ward:java/method-returns-internal-array | jsoup/src/main/java/org/jsoup/parser/T
 ward:java/method-returns-internal-array | jsoup/src/test/java/org/jsoup/integration/netty/TestPart.java:40 | tp | public bodyBytes returns the bodyBytes field array without a copy
 ward:java/method-returns-internal-array | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:143 | tp | public bodyBytes returns the bodyBytes field array without a copy
 ward:java/method-type-parameter-name | jsoup/src/main/java/org/jsoup/internal/ControllableInputStream.java:287 | tp | type parameter ProgressContext does not match the single letter or name ending in T pattern
-ward:java/missing-javadoc | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1493 | tp | public test method handlesSpanInTbody has only a line comment inside and no Javadoc
 ward:java/missing-javadoc | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:34 | tp | public class has no Javadoc above it
 ward:java/missing-switch-default | jsoup/src/main/java/org/jsoup/parser/CharacterReader.java:521 | tp | switch on char c has only case labels and no default
 ward:java/missing-switch-default | jsoup/src/main/java/org/jsoup/parser/HtmlTagOptions.java:50 | tp | switch on namespace has three cases and no default
