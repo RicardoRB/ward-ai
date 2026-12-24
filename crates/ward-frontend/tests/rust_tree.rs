@@ -39,7 +39,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 11);
+    assert_eq!(names.len(), 12);
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let golden =
@@ -511,6 +511,142 @@ fn an_attribute_where_the_language_takes_no_attribute_is_a_syntax_error() {
         "fn f(p: P) { let (#[cfg(a)] a, b) = p; }\n",
         "fn f(p: [u8; 2]) { let [#[cfg(a)] a, b] = p; }\n",
         "fn f() { match o { Some(x) #[cfg(a)] if x => {} _ => {} } }\n",
+    ] {
+        syntax_place(text);
+    }
+}
+
+/// The values that start with a token which also continues an expression.
+const JUMP_VALUES: [&str; 28] = [
+    "(x).min(y)", "(a) + b", "(a).b", "(a)?", "(a)[0]", "(a) as u8", "(a)..b", "(a, b).0", "(x).y().await",
+    "(x).y::<T>()", "(n)", "(a, b)", "(a) || b", "(a) && b", "[a].len()", "[a, b]", "[a; 2]", "&mut x", "&&x",
+    "&&mut x", "*x == y", "-1..3", "- 1 + 2", "|x| x", "|| x", "<T>::new()", "..b", "..=b",
+];
+
+/// The dump of `body` without the lines of the jump keyword and of its label.
+fn jumped(body: &str) -> String {
+    tree(&format!("fn f() {{{body}; }}\n"))
+        .lines()
+        .filter(|line| !["'break'", "'return'", "LIFETIME_OR_LABEL"].iter().any(|k| line.trim_start().starts_with(k)))
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
+#[test]
+fn a_break_takes_the_value_that_a_return_takes() {
+    for value in JUMP_VALUES {
+        let returned = jumped(&format!(" return {value}"));
+        assert_eq!(jumped(&format!(" break  {value}")), returned, "{value}");
+        let labelled = jumped(&format!(" return    {value}"));
+        assert_eq!(jumped(&format!(" break 'l  {value}")), labelled, "{value}");
+    }
+}
+
+#[test]
+fn the_value_of_a_jump_is_one_expression_after_the_keyword() {
+    for jump in ["break", "return"] {
+        for (value, first) in [("(x).min(y)", "expression"), ("|| x", "closureExpression"), ("&&x", "'&&'"), ("..=b", "'..='")] {
+            let dumped = tree(&format!("fn f() {{ {jump} {value}; }}\n"));
+            let want = [format!("'{jump}'"), "expression".into()];
+            assert_eq!(after(&dumped, &want[0], want.len()), want, "{jump} {value}");
+            assert!(in_order(&dumped, &[want[0].as_str(), "expression", first]), "{jump} {value}\n{dumped}");
+        }
+    }
+}
+
+#[test]
+fn a_break_with_no_space_before_its_value_is_read_as_a_return_is() {
+    let shape = |text: String| -> Vec<String> {
+        let dumped = jumped(&text);
+        kinds(&dumped).into_iter().map(str::to_owned).collect()
+    };
+    for value in ["(x).y()", "(a) + b", "[a].len()", "-1"] {
+        assert_eq!(shape(format!("break({value})")), shape(format!("return({value})")), "{value}");
+        assert_eq!(shape(format!("break{value}")), shape(format!("return{value}")), "{value}");
+    }
+}
+
+#[test]
+fn a_jump_keeps_its_keyword_and_label_as_tokens() {
+    let parsed = RustFrontend.parse(&unit("fn f() { 'l: loop { break 'l (x).y(); } }\n"));
+    assert!(parsed.diagnostics.is_empty());
+    let mut leaves = Vec::new();
+    collect(&parsed.tree, &mut leaves);
+    let at = leaves.iter().position(|t| t == "break").unwrap();
+    assert_eq!(leaves[at..at + 4], ["break", "'l", "(", "x"], "{leaves:?}");
+    assert!(!leaves.iter().any(|t| t == "yield"), "{leaves:?}");
+}
+
+#[test]
+fn a_macro_named_as_a_primitive_type_is_a_macro_call() {
+    for call in [
+        "str![[\"a\"]]", "str![[r#\"a\"#]]", "str![\"a\"]", "str!(\"a\")", "str! {\"a\"}", "str![]", "char![..]", "u8!(1)",
+        "f(str![], 1)", "assert_eq!(o, str![[\"a\"]])", "vec![i32!(0), bool!()]",
+    ] {
+        let primitive = format!("fn f() {{ let v = {call}; {call}; }}\n");
+        let other = primitive
+            .replace("str!", "Str!")
+            .replace("char!", "Char!")
+            .replace("u8!", "U8!")
+            .replace("i32!", "I32!")
+            .replace("bool!", "Bool!");
+        assert_eq!(tree(&primitive), tree(&other), "{call}");
+        let mut leaves = Vec::new();
+        collect(&RustFrontend.parse(&unit(&primitive)).tree, &mut leaves);
+        assert!(!leaves.iter().any(|t| ["Str", "Char", "U8", "I32", "Bool"].contains(&t.as_str())), "{leaves:?}");
+    }
+}
+
+#[test]
+fn a_type_of_an_extern_block_takes_the_visibility_that_a_static_takes() {
+    for visibility in ["pub", "pub(crate)", "pub(self)", "pub(super)", "pub(in a::b)", "pub(in crate)"] {
+        let typed = tree(&format!("extern \"C\" {{ {visibility} type    O; }}\n"));
+        let stated = tree(&format!("extern \"C\" {{ {visibility} static O: u8; }}\n"));
+        let part = |dumped: &str| -> Vec<String> {
+            let from = dumped.lines().position(|l| l.trim_start().starts_with("visibility")).unwrap();
+            let lines = dumped.lines().skip(from);
+            lines.take_while(|l| !l.trim_start().starts_with("typeAlias") && !l.trim_start().starts_with("staticItem")).map(str::to_owned).collect()
+        };
+        assert_eq!(part(&typed), part(&stated), "{visibility}");
+        assert!(in_order(&typed, &["externalItem", "visibility", "'pub'", "typeAlias", "'type'"]), "{typed}");
+    }
+}
+
+#[test]
+fn extern_types_parse_among_attributes_comments_and_other_items() {
+    let dumped = tree(
+        "unsafe extern \"C\" {\n /// d\n #[a] pub /* c */ type A;\n type B;\n pub(crate)\n type C;\n pub fn f();\n}\n",
+    );
+    assert_eq!(count(&dumped, "externalItem"), 4, "{dumped}");
+    assert_eq!(count(&dumped, "visibility"), 3, "{dumped}");
+}
+
+#[test]
+fn a_type_with_a_visibility_and_no_value_outside_an_extern_block_is_a_syntax_error() {
+    for text in [
+        "pub type A;\n",
+        "mod m { pub type A; }\n",
+        "extern \"C\" { fn f(); }\npub type A;\n",
+        "extern \"C\" fn f() { pub type A; }\n",
+    ] {
+        syntax_place(text);
+    }
+}
+
+#[test]
+fn a_broken_macro_call_and_a_broken_extern_type_stay_syntax_errors() {
+    for text in ["fn f() { str![\"a\"; }\n", "extern \"C\" { pub type ; }\n"] {
+        syntax_place(text);
+    }
+}
+
+#[test]
+fn a_broken_jump_stays_a_syntax_error() {
+    for text in [
+        "fn f() { break (x; }\n",
+        "fn f() { break 'l (x) y; }\n",
+        "fn f() { break [a, b; }\n",
+        "fn f() { break ..=; }\n",
     ] {
         syntax_place(text);
     }

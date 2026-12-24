@@ -7,6 +7,7 @@
 use ra_ap_hir::{self as hir, AsAssocItem, HasAttrs, HasSource, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, famous_defs::FamousDefs};
 use crate::domain::fact_lints::{DROPPING_STRUCT, PLAIN_STRUCT};
+use super::drop_parts;
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList as _, ast::HasAttrs as _, ast::HasVisibility as _};
 use ward_analysis_api::domain::types::SpanFacts;
 
@@ -20,7 +21,7 @@ fn note(facts: &mut Vec<String>, text: String) {
     facts.push(text);
 }
 
-fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
+pub(super) fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
     krate.display_name(db).is_some_and(|name| matches!(name.to_string().as_str(), "core" | "alloc" | "std"))
 }
 
@@ -188,7 +189,7 @@ fn dropped_notes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, call: &a
     let Some(info) = sema.type_of_expr(&argument) else { return };
     let ty = info.original;
     let plain = !ty.contains_unknown() && !ty.is_unit() && ty.as_reference().is_none() && !ty.is_copy(db);
-    if in_mem && plain && ty.drop_glue(db) == hir::DropGlue::None {
+    if in_mem && plain && ty.drop_glue(db) == hir::DropGlue::None && drop_parts::all_known(db, &ty) {
         note(found, format!("dropped_non_drop:{called}"));
     }
 }

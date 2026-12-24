@@ -168,6 +168,16 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A call to a function of the same Python file that always raises or exits, with no `NoReturn`
   annotation, now ends its branch, so `possibly-used-before-assignment` and the other flow rules no
   longer follow the path past it. An `await` of such an `async` function counts too (#1385).
+- Rust: a macro named as a primitive type, such as `str![["text"]]`, and a type with a visibility in an
+  `extern` block, such as `pub type Opaque;`, are no longer syntax errors (#1382).
+- Rust: `drop-non-drop` and `forget-non-drop` no longer report a `HashMap`, a `HashSet` or any other value
+  that holds a type Ward does not know (#1383).
+- Rust: a `break` takes its whole value when it starts with a parenthesis or an operator, as in
+  `break (n).min(top)`, so `unreachable-code` no longer reports the code after the loop, and
+  `break [a, b]` and `break &mut x` are no longer syntax errors (#1383).
+- A Turborepo member whose `ward.toml` is missing, does not parse or does not have the profile of the run
+  stops `ward check` before any gate runs, and the message names the member; before, the run failed only
+  after the root's analysis (#1387).
 
 ## [0.13.1] - 2026-12-16
 

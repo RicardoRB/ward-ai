@@ -10,6 +10,7 @@ mod lexer;
 mod macros;
 mod paths;
 mod patterns;
+mod readable;
 mod recovery;
 mod statements;
 mod types;

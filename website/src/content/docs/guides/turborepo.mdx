@@ -61,6 +61,13 @@ such member's gates in its own directory, and names each result by the member's 
 `apps/api: tests`. Findings carry the path from the repository root. An edit inside such a
 member runs only that member's gates, and an edit inside a Node member runs only its turbo task.
 
+Each of these members needs its own `ward.toml`. Before any gate runs, `ward check` reads the file
+of each member that the run would check and selects its gates. When the file is missing or does not
+parse, does not have the profile of the run or enables no gate of it, `ward check` ends with exit
+code 2 and names the member; for a missing file, run `ward init` in it. A full run also stops there
+when a member's `openapi-compat` gate cannot resolve its base ref. An error in the root's
+`ward.toml` is reported first.
+
 ## Scripts print JSON
 
 A member's script is the whole standalone command without the package-manager runner prefix. That

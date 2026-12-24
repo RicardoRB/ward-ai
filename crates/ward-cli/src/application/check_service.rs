@@ -75,6 +75,13 @@ fn limited(results: Vec<GateResult>, limit: usize, rules: &[String]) -> Vec<Gate
         .collect()
 }
 
+/// The check of the whole project, or the partial check of edited paths.
+#[derive(Clone, Copy)]
+enum RunKind {
+    Full,
+    Partial,
+}
+
 const NOT_AFFECTED: &str = "Not affected by the edited files";
 
 pub struct CheckService {
@@ -159,9 +166,11 @@ impl CheckService {
         }
         let project = self.detect(start)?;
         let options = &self.with_repository_cache(&project, options);
+        let directories = self.member_directories(&project);
+        self.require_configurations(&project, Some(&project), &directories.iter().collect::<Vec<_>>(), options, RunKind::Full)?;
         let own = self.check_own(&project, options, progress)?;
         let mut nested = Vec::new();
-        for directory in self.member_directories(&project) {
+        for directory in directories {
             if options.fail_fast && !member_checks::passed(&own, &nested) {
                 break;
             }
@@ -193,6 +202,59 @@ impl CheckService {
     }
 }
 
+/// What a Turborepo run checks before any gate: the configuration of the root and of its members.
+impl CheckService {
+    /// Fails before any gate runs when the run of `root` or of one of the `members` it checks
+    /// would fail for its configuration. The root's errors come first; `root` is none when it does
+    /// not run.
+    fn require_configurations(&self, project: &Project, root: Option<&Project>, members: &[&PathBuf], options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        if members.is_empty() {
+            return Ok(());
+        }
+        if let Some(root) = root {
+            self.require_selection(root, options, kind)?;
+        }
+        members.iter().try_for_each(|member| self.require_member(project, member, options, kind))
+    }
+
+    fn require_member(&self, project: &Project, directory: &Path, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        let member = paths::reported(&project.root, directory);
+        let file = directory.join(FILE_NAME);
+        if !self.existence.exists(&file) {
+            return Err(WardError::new(format!(
+                "Turborepo member {member} has no {FILE_NAME}. Run 'ward init' in {member}, then run the check again."
+            )));
+        }
+        self.require_member_selection(directory, options, kind).map_err(|error| {
+            if error.0.contains(&file.display().to_string()) {
+                return error;
+            }
+            WardError::new(format!("Turborepo member {member}: {}", error.0))
+        })
+    }
+
+    fn require_member_selection(&self, directory: &Path, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        match self.member_options(directory, options)? {
+            Some(named) => self.require_selection(&self.detect(directory)?, &named, kind),
+            None => Ok(()),
+        }
+    }
+
+    /// Selects the checks as the run of `project` does, without running any. A full run also
+    /// verifies them; a partial run verifies only those its paths do not skip, when it runs.
+    fn require_selection(&self, project: &Project, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        let profiles = match kind {
+            RunKind::Full => options.profiles.clone(),
+            RunKind::Partial => partial_profiles(options),
+        };
+        let selected = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)?;
+        match (kind, selected) {
+            (RunKind::Full, Some(selected)) => self.verify(project, selected.checks.iter()),
+            _ => Ok(()),
+        }
+    }
+}
+
 /// The partial check of the edited paths.
 impl CheckService {
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
@@ -212,7 +274,11 @@ impl CheckService {
             return self.partial_of(&project, paths, options, progress);
         }
         let root_paths: Vec<PathBuf> = paths.iter().filter(|path| !member_checks::inside_any(path, &directories)).cloned().collect();
-        let own = if paths.is_empty() || !root_paths.is_empty() {
+        let edited = |directory: &&PathBuf| paths.is_empty() || paths.iter().any(|path| member_checks::inside(path, directory));
+        let root_runs = paths.is_empty() || !root_paths.is_empty();
+        let root = root_runs.then_some(&project);
+        self.require_configurations(&project, root, &directories.iter().filter(edited).collect::<Vec<_>>(), options, RunKind::Partial)?;
+        let own = if root_runs {
             self.partial_of(&project, &root_paths, options, progress)?
         } else {
             CheckReport::new(project.clone(), Vec::new())
@@ -234,8 +300,7 @@ impl CheckService {
 
     fn partial_of(&self, project: &Project, paths: &[PathBuf], options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         let project = project.clone();
-        let profiles = if options.profiles.is_empty() { vec![EDIT_PROFILE.to_owned()] } else { options.profiles.clone() };
-        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)? else {
+        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &partial_profiles(options), &options.gates)? else {
             return Ok(CheckReport::new(project, Vec::new()));
         };
         let plan = if paths.is_empty() {
@@ -279,6 +344,15 @@ impl CheckService {
             }
         }
         gates
+    }
+}
+
+/// The profiles of a partial run: the named ones, else `edit`.
+fn partial_profiles(options: &CheckRunOptions) -> Vec<String> {
+    if options.profiles.is_empty() {
+        vec![EDIT_PROFILE.to_owned()]
+    } else {
+        options.profiles.clone()
     }
 }
 
@@ -493,6 +567,121 @@ mod tests {
         let report = service.check(Path::new("/p"), &named, &mut NoProgress).unwrap();
         assert!(report.passed());
         assert_eq!(setup.commands.borrow().len(), 2);
+    }
+
+    /// Every file but the member's `ward.toml`.
+    struct RootOnly;
+
+    impl PathExistence for RootOnly {
+        fn exists(&self, path: &Path) -> bool {
+            !path.starts_with("/p/api")
+        }
+        fn canonical(&self, path: &Path) -> PathBuf {
+            paths::normalize(path)
+        }
+    }
+
+    /// The configuration of the root and that of the member, which may not read.
+    struct Members {
+        root: Result<WardConfiguration, WardError>,
+        member: Result<WardConfiguration, WardError>,
+    }
+
+    impl ConfigurationReader for Members {
+        fn read(&self, file: &Path) -> Result<WardConfiguration, WardError> {
+            if file.starts_with("/p/api") { self.member.clone() } else { self.root.clone() }
+        }
+    }
+
+    fn configured(checks: Vec<GateConfiguration>) -> Result<WardConfiguration, WardError> {
+        Ok(WardConfiguration { checks, max_findings: 50, cache: Default::default() })
+    }
+
+    fn gate() -> Vec<GateConfiguration> {
+        vec![check("a", "command", &["default", "edit"], Some(&["**"]))]
+    }
+
+    fn turbo(reader: Members) -> (CheckService, Rc<RefCell<Vec<Vec<String>>>>) {
+        let setup = setup(None, Vec::new());
+        let service = CheckService { inspection: Box::new(Turbo), reader: Box::new(reader), ..setup.service };
+        (service.with_members(Rc::new(OneMember)), setup.commands)
+    }
+
+    /// The errors of a full run, of a partial run without paths and of one with an edit in the member.
+    fn errors(service: &CheckService, options: &CheckRunOptions) -> [String; 3] {
+        let inside = [PathBuf::from("/p/api/a.py")];
+        [
+            service.check(Path::new("/p"), options, &mut NoProgress),
+            service.check_partial(Path::new("/p"), &[], options, &mut NoProgress),
+            service.check_partial(Path::new("/p"), &inside, options, &mut NoProgress),
+        ]
+        .map(|result| result.unwrap_err().0)
+    }
+
+    #[test]
+    fn a_turborepo_member_without_a_configuration_stops_the_run_before_any_gate() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(gate()) });
+        let service = CheckService { existence: Box::new(RootOnly), ..service };
+        let expected = "Turborepo member api has no ward.toml. Run 'ward init' in api, then run the check again.";
+        assert_eq!(errors(&service, &options(&[])), [expected; 3]);
+        assert!(commands.borrow().is_empty());
+        // An edit outside the member does not need its file.
+        assert!(service.check_partial(Path::new("/p"), &[PathBuf::from("/p/a.py")], &options(&[]), &mut NoProgress).is_ok());
+    }
+
+    #[test]
+    fn a_turborepo_member_whose_configuration_does_not_read_stops_the_run_before_any_gate() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: Err(WardError::new("broken")) });
+        assert_eq!(errors(&service, &options(&[])), ["Turborepo member api: broken"; 3]);
+        let named = CheckRunOptions { gates: vec!["a".to_owned()], ..options(&[]) };
+        assert_eq!(errors(&service, &named), ["Turborepo member api: broken"; 3]);
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn an_error_that_gives_the_file_of_the_member_is_kept_as_it_is() {
+        let file = Path::new("/p").join("api").join(FILE_NAME);
+        let message = format!("Could not read {}: denied", file.display());
+        let (service, _) = turbo(Members { root: configured(gate()), member: Err(WardError::new(message.clone())) });
+        assert_eq!(service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap_err().0, message);
+    }
+
+    #[test]
+    fn a_profile_a_turborepo_member_does_not_have_stops_the_run_before_any_gate() {
+        let root = vec![check("a", "command", &["ci"], None)];
+        let (service, commands) = turbo(Members { root: configured(root), member: configured(gate()) });
+        for error in errors(&service, &options(&["ci"])) {
+            assert!(error.starts_with("Turborepo member api: ") && error.contains("ci"), "{error}");
+        }
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_turborepo_member_without_an_enabled_gate_stops_the_full_run_before_any_gate() {
+        let member = vec![GateConfiguration { enabled: false, ..check("a", "command", &["default"], None) }];
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(member) });
+        let error = service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap_err().0;
+        assert!(error.starts_with("Turborepo member api: No quality gates are enabled"), "{error}");
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn the_error_of_the_root_comes_before_that_of_a_turborepo_member() {
+        let (service, commands) = turbo(Members { root: Err(WardError::new("root")), member: Err(WardError::new("member")) });
+        let [full, partial, inside] = errors(&service, &options(&[]));
+        assert_eq!([full, partial], ["root", "root"]);
+        // The root does not run for an edit that is in the member alone.
+        assert_eq!(inside, "Turborepo member api: member");
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_turborepo_run_with_a_configured_member_runs_the_root_then_the_member() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(gate()) });
+        let report = service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap();
+        let names: Vec<&str> = report.results.iter().map(|result| result.name.as_str()).collect();
+        assert_eq!(names, ["a", "api: a"]);
+        assert_eq!(commands.borrow().len(), 2);
     }
 
     #[test]

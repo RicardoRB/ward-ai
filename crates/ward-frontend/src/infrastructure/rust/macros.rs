@@ -2,6 +2,7 @@
 //! std macros whose arguments are expressions are parsed again, as `RustMacroArguments` does.
 
 use super::builder::{B, named};
+use super::readable::arguments;
 use crate::infrastructure::java::node::{J, UNPLACED, r};
 use tree_sitter::{Node, Parser};
 
@@ -199,6 +200,7 @@ impl B<'_, '_> {
         text.push_str(&self.src.text[open + 1..close]);
         text.push(']');
         text.push_str(";}");
+        let text = arguments(text);
         let mut parser = Parser::new();
         parser
             .set_language(&tree_sitter_rust::LANGUAGE.into())

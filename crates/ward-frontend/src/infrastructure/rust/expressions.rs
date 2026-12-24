@@ -109,6 +109,8 @@ impl B<'_, '_> {
             | "return_expression" | "parenthesized_expression" | "unit_expression" => {
                 self.mixed(n)
             }
+            // A `break` that the parser read as `yield`, so that it takes its whole value.
+            "yield_expression" if self.kind_at(n.start_byte()) == "'break'" => self.mixed(n),
             "tuple_expression" => self.tuple(n),
             "array_expression" => self.array(n),
             "struct_expression" => e(self.src, vec![r(self.src, "structExpression", vec![self.struct_expr(n)])]),
@@ -206,9 +208,6 @@ impl B<'_, '_> {
         let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
             return e(self.src, self.all(n));
         };
-        if let Some(innermost) = self.jump_before_prefix(n) {
-            return self.jump_with_prefixed_value(n, innermost);
-        }
         let op_kind = self.kind_at(l.end_byte()).to_string();
         if self.open_range(l) {
             // tree-sitter reads `a..*b` as `(a..) * b`; ANTLR's range takes the prefix operator.
@@ -224,59 +223,6 @@ impl B<'_, '_> {
         e(self.src, vec![self.expr(l), self.operator(l, rt, &op_kind), self.expr(rt)])
     }
 
-    /// The operator between `l` and `rt`.
-    fn operator(&self, l: Node, rt: Node, op_kind: &str) -> J {
-        let ops = self.toks(l.end_byte(), rt.start_byte());
-        match op_kind {
-            "'<'" | "'>'" if ops.len() == 2 => r(self.src, if op_kind == "'<'" { "shl" } else { "shr" }, ops),
-            "'=='" | "'!='" | "'<'" | "'>'" | "'<='" | "'>='" => r(self.src, "comparisonOperator", ops),
-            _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
-        }
-    }
-}
-
-// A `break` or `return` whose value starts with an operator, and the infix forms around it.
-impl B<'_, '_> {
-    /// The innermost binary expression of the chain `n` when it starts with a `break` or `return` that has no value and
-    /// an operator that can also start one: tree-sitter reads `break -1` as `(break) - 1`, `break *x` as `(break) * x`
-    /// and `break &x` as `(break) & x`, where the operator belongs to the value of the jump.
-    fn jump_before_prefix<'a>(&self, n: Node<'a>) -> Option<Node<'a>> {
-        let mut at = n;
-        loop {
-            let l = field(at, "left")?;
-            if l.kind() == "binary_expression" {
-                at = l;
-                continue;
-            }
-            let jump = matches!(l.kind(), "break_expression" | "return_expression") && named(l).iter().all(|c| c.kind() == "label");
-            return (jump && matches!(self.kind_at(l.end_byte()), "'-'" | "'*'" | "'&'")).then_some(at);
-        }
-    }
-
-    /// The jump of the chain `n` with the value that the chain, read from its innermost operator as a prefix, makes.
-    fn jump_with_prefixed_value(&self, n: Node, innermost: Node) -> J {
-        let Some(jump) = field(innermost, "left") else {
-            return e(self.src, self.all(n));
-        };
-        let mut out = self.toks(jump.start_byte(), jump.end_byte());
-        out.push(self.prefixed_chain(n, innermost));
-        e(self.src, out)
-    }
-
-    /// `n` with the left operand of `innermost` replaced by the prefix operator that follows it.
-    fn prefixed_chain(&self, n: Node, innermost: Node) -> J {
-        let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
-            return e(self.src, self.all(n));
-        };
-        if n.id() == innermost.id() {
-            let mut out = self.toks(l.end_byte(), rt.start_byte());
-            out.push(self.expr(rt));
-            return e(self.src, out);
-        }
-        let op_kind = self.kind_at(l.end_byte()).to_string();
-        e(self.src, vec![self.prefixed_chain(l, innermost), self.operator(l, rt, &op_kind), self.expr(rt)])
-    }
-
     fn infix(&self, n: Node, wrap: Option<&'static str>) -> J {
         let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
             return e(self.src, self.all(n));
@@ -287,6 +233,16 @@ impl B<'_, '_> {
             None => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
         };
         e(self.src, vec![self.expr(l), op, self.expr(rt)])
+    }
+
+    /// The operator between `l` and `rt`.
+    fn operator(&self, l: Node, rt: Node, op_kind: &str) -> J {
+        let ops = self.toks(l.end_byte(), rt.start_byte());
+        match op_kind {
+            "'<'" | "'>'" if ops.len() == 2 => r(self.src, if op_kind == "'<'" { "shl" } else { "shr" }, ops),
+            "'=='" | "'!='" | "'<'" | "'>'" | "'<='" | "'>='" => r(self.src, "comparisonOperator", ops),
+            _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
+        }
     }
 }
 
@@ -320,10 +276,6 @@ impl B<'_, '_> {
         let Some(f) = field(n, "function") else {
             return e(self.src, self.all(n));
         };
-        if f.kind() == "break_expression" && named(f).iter().all(|c| c.kind() == "label")
-            && let Some(args) = field(n, "arguments") {
-                return self.break_grouped(f, args);
-            }
         let mut out = match f.kind() {
             "field_expression" => self.method_head(f, None),
             "generic_function" if self.is_method_turbofish(f) => match field(f, "function") {
@@ -335,20 +287,6 @@ impl B<'_, '_> {
         if let Some(args) = field(n, "arguments") {
             out.extend(self.arguments(args, "callParams"));
         }
-        e(self.src, out)
-    }
-
-    /// `break (a, b)`, which tree-sitter reads as a call of `break`: the break of a grouped or tuple expression.
-    fn break_grouped(&self, f: Node, args: Node) -> J {
-        let mut out = self.toks(f.start_byte(), f.end_byte());
-        let values: Vec<Node> = named(args).into_iter().filter(|c| !c.kind().ends_with("comment")).collect();
-        let tuple = values.len() != 1 || ch(args).iter().any(|c| c.kind() == ",");
-        let value = if tuple {
-            e(self.src, self.arguments(args, "tupleElements"))
-        } else {
-            e(self.src, vec![self.tok_at(args.start_byte()), self.expr(values[0]), self.tok(self.idx(args.end_byte()) - 1)])
-        };
-        out.push(value);
         e(self.src, out)
     }
 

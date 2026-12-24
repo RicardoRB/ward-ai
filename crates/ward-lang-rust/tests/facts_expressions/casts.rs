@@ -114,6 +114,71 @@ fn dropping_a_value_with_nothing_to_drop_is_marked() {
 }
 
 #[test]
+fn a_value_that_holds_a_type_the_analyzer_does_not_know_is_not_marked() {
+    let source = "struct Direct { m: Missing } struct Inner { m: Missing } struct Nested { i: Inner }\n\
+        struct Wrap<T> { t: T } struct Generic { w: Wrap<Missing> } enum Choice { No, Yes(u8, Missing) } struct Pair { p: (u8, Missing) }\n\
+        struct Listed { l: [Missing; 2] } struct Far { m: other_crate::Thing }\n\
+        fn f(a: Direct, b: Nested, c: Generic, d: Choice, e: Pair, g: Listed, h: Far, i: Wrap<Direct>) {\n\
+        drop(a); drop(b); drop(c); drop(d); drop(e); drop(g); drop(h); std::mem::forget(i); }";
+    let probe = Probe::new(source);
+    for silent in ["drop(a)", "drop(b)", "drop(c)", "drop(d)", "drop(e)", "drop(g)", "drop(h)", "std::mem::forget(i)"] {
+        assert!(probe.notes(silent).is_empty(), "{silent}");
+    }
+}
+
+#[test]
+fn a_closure_that_captures_a_type_the_analyzer_does_not_know_is_not_marked() {
+    let source = "fn f(m: Missing, n: Plain) { let a = move || { m; }; let b = move || { n; }; drop(a); drop(b); } struct Plain;";
+    let probe = Probe::new(source);
+    assert!(probe.notes("drop(a)").is_empty());
+    assert_eq!(probe.notes("drop(b)"), ["dropped_non_drop:drop".to_owned()]);
+}
+
+#[test]
+fn a_value_whose_parts_are_all_known_to_need_no_drop_is_marked() {
+    let source = "use std::marker::PhantomData; use std::mem::ManuallyDrop;\n\
+        struct Plain { n: u8 } enum Shape { Dot, Line(u8, Plain) } struct Outer { p: Plain, s: Shape, t: (Plain, [Plain; 2]) }\n\
+        struct Tree { next: *const Tree, size: u32 } struct Looped { again: Option<&'static Looped>, p: Plain }\n\
+        struct Phantom { p: PhantomData<Missing> } struct Borrowed { r: &'static Missing } struct Pointed { r: *const Missing }\n\
+        struct Manual { m: ManuallyDrop<Missing> } struct Call { f: fn(Missing) -> Missing } struct Bounded<T: Copy> { t: T }\n\
+        fn f(a: Plain, b: Shape, c: Outer, d: Tree, e: Looped, g: Phantom, h: Borrowed, i: Pointed, j: Manual, k: Call) {\n\
+        drop(a); drop(b); drop(c); drop(d); drop(e); drop(g); drop(h); drop(i); drop(j); drop(k); }\n\
+        fn g<T: Copy>(a: Bounded<T>) { drop(a); }";
+    let probe = Probe::new(source);
+    for marked in ["drop(a)", "drop(b)", "drop(c)", "drop(d)", "drop(e)", "drop(g)", "drop(h)", "drop(i)", "drop(j)", "drop(k)"] {
+        assert!(probe.has(marked, "dropped_non_drop:drop"), "{marked}");
+    }
+}
+
+#[test]
+fn a_value_of_the_standard_library_that_frees_what_it_holds_is_not_marked() {
+    let source = "use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet, LinkedList, VecDeque}; use std::rc::Rc;\n\
+        struct Index { seen: HashSet<u8> } enum Cache { Empty, Full(HashMap<u8, u8>) }\n\
+        fn f(a: HashMap<u8, u8>, b: HashSet<u8>, c: BTreeMap<u8, u8>, d: Vec<u8>, e: VecDeque<u8>, g: BTreeSet<u8>, h: BinaryHeap<u8>,\n\
+        i: LinkedList<u8>, j: Rc<u8>, k: Box<u8>, l: String, m: Index, n: Cache) {\n\
+        drop(a); drop(b); drop(c); drop(d); drop(e); drop(g); drop(h); drop(i); drop(j); drop(k); drop(l); drop(m); drop(n); }";
+    let probe = Probe::new(source);
+    for silent in ["drop(a)", "drop(b)", "drop(c)", "drop(d)", "drop(e)", "drop(g)", "drop(h)", "drop(i)", "drop(j)", "drop(k)", "drop(l)", "drop(m)", "drop(n)"] {
+        assert!(probe.notes(silent).is_empty(), "{silent}");
+    }
+}
+
+#[test]
+fn the_type_arguments_of_an_enum_reach_its_fields_past_lifetimes_and_constants() {
+    let source = "struct Plain; enum Life<'a, T> { A(&'a u8), B(T) } enum Two<A, const N: usize, B> { A(A), B(B), C([u8; N]) } enum Con<const N: usize> { A([Plain; N]) }\n\
+        fn f<'a>(a: Life<'a, Plain>, b: Life<'a, Missing>, c: Two<Plain, 2, Missing>, d: Two<Plain, 2, String>, e: Con<3>, r: std::ops::Range<u32>, s: std::cell::Cell<u8>) {\n\
+        drop(a); drop(b); drop(c); drop(d); drop(e); drop(r); drop(s); }";
+    let probe = Probe::new(source);
+    for marked in ["drop(a)", "drop(r)", "drop(s)"] {
+        assert!(probe.has(marked, "dropped_non_drop:drop"), "{marked}");
+    }
+    // The length of `[Plain; N]` is not known inside the enum, so what `e` holds is not decided.
+    for silent in ["drop(b)", "drop(c)", "drop(d)", "drop(e)"] {
+        assert!(probe.notes(silent).is_empty(), "{silent}");
+    }
+}
+
+#[test]
 fn a_drop_that_is_not_the_one_of_the_standard_library_is_not_marked() {
     let source = "struct Plain; fn drop<T>(_: T) {} mod mem { pub fn drop<T>(_: T) {} pub fn other<T>(_: T) {} }\n\
         fn f(a: Plain, b: Plain, c: Plain) { drop(a); mem::drop(b); mem::other(c); std::mem::drop(Plain); std::mem::swap(&mut 1, &mut 2); }";

@@ -269,3 +269,86 @@ pub fn signed_values(a: &i32) -> i32 {
 	cleanup();
 	found
 }
+pub fn leaves_with_a_method_of_a_group(x: u32, y: u32) -> u32 {
+	let found = loop {
+		break (x).min(y);
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_a_field_of_a_group(a: Frame) -> u32 {
+	let found = loop {
+		break (a).id;
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_a_sum(a: u32, b: u32) -> u32 {
+	let found = loop {
+		break (a) + b;
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_a_tuple_field(a: u32, b: u32) -> u32 {
+	let found = loop {
+		break (a, b).0;
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_a_try(a: Option<u32>) -> Option<u32> {
+	let found = loop {
+		break (a)?;
+	};
+	cleanup();
+	Some(found)
+}
+pub fn leaves_with_a_cast(a: u8) -> u32 {
+	let found = loop {
+		break (a) as u32;
+	};
+	cleanup();
+	found
+}
+pub fn leaves_a_labelled_loop(x: u32, y: u32) -> u32 {
+	let found = 'search: loop {
+		break 'search (x).max(y);
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_the_length_of_an_array(a: u32, b: u32) -> usize {
+	let found = loop {
+		break [a, b].len();
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_an_array(a: u32, b: u32) -> [u32; 2] {
+	let found = loop {
+		break [a, b];
+	};
+	cleanup();
+	found
+}
+pub fn leaves_with_a_closure() -> u32 {
+	let found = loop {
+		break || 1;
+	};
+	cleanup();
+	found()
+}
+pub fn returns_early_with_a_group(c: bool, x: u32, y: u32) -> u32 {
+	if c {
+		return (x).min(y);
+	}
+	if y > 1 {
+		return (x) + y;
+	}
+	if x > 1 {
+		return (Frame { id: x }).id;
+	}
+	cleanup();
+	y
+}
