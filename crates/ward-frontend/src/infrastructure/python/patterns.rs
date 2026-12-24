@@ -506,9 +506,18 @@ impl B<'_, '_> {
     pub(super) fn typeparams(&self, n: Node) -> N {
         let a = kids(n);
         let mut c = vec![self.t(a[0])];
+        let mut equals = None;
         for x in &a[1..a.len() - 1] {
             if x.kind() == "," {
-                c.push(self.t(*x));
+                if self.src.text(*x) == "=" {
+                    equals = Some(*x);
+                } else {
+                    c.push(self.t(*x));
+                }
+                continue;
+            }
+            if let Some(equals) = equals.take() {
+                self.add_default(c.last_mut(), equals, *x);
                 continue;
             }
             let inner = unwrap(*x);
@@ -529,6 +538,31 @@ impl B<'_, '_> {
         }
         c.push(self.t(a[a.len() - 1]));
         r(self.src, "typeparams", c)
+    }
+
+    /// Appends `= [*] test` to the type parameter before it.
+    fn add_default(&self, parameter: Option<&mut N>, equals: Node, value: Node) {
+        let Some(N::Rule(_, children)) = parameter else {
+            return;
+        };
+        children.push(self.t(equals));
+        if let Some(star) = self.unpacking(equals.end_byte(), value.start_byte()) {
+            children.push(N::Tok(self.src.tok("'*'", star, star + 1)));
+        }
+        children.push(self.test(value));
+    }
+
+    /// The place of the `*` between `from` and `to`, past blanks and comments; the masked text
+    /// that was parsed has a space there.
+    fn unpacking(&self, from: usize, to: usize) -> Option<usize> {
+        let mut rest = &self.src.text[from..to];
+        loop {
+            rest = rest.trim_start_matches(|c: char| c.is_whitespace() || c == '\\');
+            if !rest.starts_with('#') {
+                return rest.starts_with('*').then(|| to - rest.len());
+            }
+            rest = rest.trim_start_matches(|c| c != '\n');
+        }
     }
 
     // ----- expressions

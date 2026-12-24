@@ -131,6 +131,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   `minimum-age-days` and `internal`, and refuses both keys on any other check. A PyPI pin that writes a
   version differently from the registry (`1.0` for `1.0.0`) now gets its date, and an unlisted NuGet
   version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
+- A default of a Python 3.13 type parameter (`class Flow[T: int = int]`, `[**P = []]`, `type Pair[*Ts = *x]`) is no
+  longer a syntax error, and an import used only in a default is not reported as unused (#1380). A type parameter, or an
+  annotation of a generic method, now sees the names of its class, so they are not reported as undefined; an import
+  used only in a quoted bound is not reported as unused; and `ward format` writes a bound as `T: int`, not `T:int`.
 
 ## [0.13.1] - 2026-12-16
 

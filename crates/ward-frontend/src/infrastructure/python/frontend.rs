@@ -1,6 +1,7 @@
 //! The Python `LanguageFrontend`: parse with tree-sitter, shape the tree, report a broken file once.
 
 use super::builder::B;
+use super::defaults;
 use super::layout::{layout, leaves};
 use super::tree::convert;
 use crate::infrastructure::syntax_error::{parse_result, position};
@@ -38,9 +39,12 @@ impl PythonFrontend {
         }
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
         let parsed = text.replace('\0', "\u{1}");
-        let Some(tree) = parser.parse(&parsed, None) else {
+        let Some(mut tree) = parser.parse(&parsed, None) else {
             return Err((1, 1));
         };
+        if tree.root_node().has_error() {
+            tree = defaults::reparse(&mut parser, &parsed, tree);
+        }
         let root = tree.root_node();
         if root.has_error() {
             return Err(first_error(root, text));
@@ -58,11 +62,16 @@ impl PythonFrontend {
 
 /// The place of the first `ERROR` or `MISSING` node under `node`.
 fn first_error(node: Node, text: &str) -> (usize, usize) {
+    position(first_error_node(node), text)
+}
+
+/// The first `ERROR` or `MISSING` node under `node`, or `node` itself when there is none.
+pub(super) fn first_error_node(node: Node) -> Node {
     let mut cursor = node.walk();
     let mut pending = vec![node];
     while let Some(next) = pending.pop() {
         if next.is_error() || next.is_missing() {
-            return position(next, text);
+            return next;
         }
         pending.extend(
             next.children(&mut cursor)
@@ -72,7 +81,7 @@ fn first_error(node: Node, text: &str) -> (usize, usize) {
                 .rev(),
         );
     }
-    position(node, text)
+    node
 }
 
 impl LanguageFrontend for PythonFrontend {

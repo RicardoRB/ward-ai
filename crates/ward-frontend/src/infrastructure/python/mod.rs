@@ -2,6 +2,7 @@
 //! made from `Python3Parser.g4`, so every rule sees the same nodes, tokens and spans.
 
 mod builder;
+mod defaults;
 mod expressions;
 mod frontend;
 mod layout;

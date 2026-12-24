@@ -54,3 +54,34 @@ import xml.dom
 import xml
 
 print(xml.dom.minidom)
+
+
+from collections import OrderedDict
+
+
+def registry[T: dict = OrderedDict](value: T) -> T:
+    return value
+
+
+from pkg.defaults import Plain, Spec, Unpacked, Bounded, Alias, Quoted, QuotedBound, InLambda, InClass
+
+
+async def every_form[**P = [Spec], *Ts = *Unpacked[int]](value: Plain) -> None:
+    return value
+
+
+type Every[*Ts = *Alias, U: Bounded = InLambda[int], V = lambda: InLambda] = tuple[*Ts, U, V]
+
+
+class Forward[T = "Quoted", U: "QuotedBound" = int]:
+    pass
+
+
+class Outer:
+    from pkg.nested import Nested
+
+    def method[
+        T: int
+        = Nested,  # over two lines
+    ](self) -> T:
+        return InClass

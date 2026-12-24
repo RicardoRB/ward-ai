@@ -22,3 +22,9 @@ def probes(text):
     second = f"{str(f'{text}')} {1_000}"
     with (open(text) as handle):
         return first, second, handle
+
+from pkg.defaults import Used, Unused
+
+
+def beside[T = Used](value: T) -> T:
+    return value

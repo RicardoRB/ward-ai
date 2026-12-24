@@ -18,3 +18,10 @@ def inside_fields(text):
 def inside_with():
     with (open(missing_path) as handle):
         return handle
+
+
+class GenericBody:
+    Default = int
+
+    def body[T = Default](self, item: T) -> T:
+        return item, Default

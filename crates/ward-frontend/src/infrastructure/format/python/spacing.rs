@@ -42,6 +42,12 @@ pub(super) fn is_subscript(opener: &str, previous: Option<&Entry>) -> bool {
     opener == "[" && is_value_end(previous)
 }
 
+/// Whether an opening square bracket after `class Name`, `def name` or `type Name` starts type
+/// parameters, so that the colon of a bound takes a space, unlike the colon of a slice.
+pub(super) fn is_type_parameters(before_previous: Option<&Entry>) -> bool {
+    before_previous.is_some_and(|entry| matches!(entry.text.as_str(), "class" | "def" | "type"))
+}
+
 /// Whether a token ends a value, so that a following bracket is a call or a subscript.
 pub(super) fn is_value_end(entry: Option<&Entry>) -> bool {
     let Some(entry) = entry else {
@@ -190,6 +196,8 @@ mod tests {
         assert!(!is_value_end(Some(&symbol("+"))) && !is_value_end(None));
         assert!(is_subscript("[", Some(&name("x"))) && !is_subscript("(", Some(&name("x"))));
         assert!(!is_subscript("[", None));
+        assert!(is_type_parameters(Some(&symbol("class"))) && is_type_parameters(Some(&name("type"))));
+        assert!(!is_type_parameters(Some(&name("x"))) && !is_type_parameters(None));
         assert!(is_opener("{") && is_closer("}") && !is_opener("}"));
     }
 }

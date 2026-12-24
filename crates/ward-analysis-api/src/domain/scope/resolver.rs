@@ -42,7 +42,8 @@ impl<'a> ScopeResolver<'a> {
         let mut current = first;
         while let Some(id) = current {
             let scope = &self.scopes[id];
-            let candidates = self.candidates(scope, name, id == start, in_type);
+            let own = id == start || self.holds_type_parameters_in(start, id);
+            let candidates = self.candidates(scope, name, own, in_type);
             if !candidates.is_empty() {
                 let found = self.choose(&candidates, start, offset);
                 if !is_alias(found.binding, scope) {
@@ -69,6 +70,13 @@ impl<'a> ScopeResolver<'a> {
             }
         }
         current
+    }
+
+    /// Whether `start` is a block right under the class `id`, which where class scopes are skipped
+    /// holds the type parameters of a definition of that class and sees the class's names.
+    fn holds_type_parameters_in(&self, start: usize, id: usize) -> bool {
+        let block = &self.scopes[start];
+        block.kind == ScopeKind::Block && block.parent == Some(id)
     }
 
     fn candidates(&self, scope: &'a Scope, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
