@@ -96,7 +96,7 @@ fn every_source_formats_as_the_java_formatter_does() {
         }
     }
     assert!(different.is_empty(), "{matched} match, differ:\n{}", different.join("\n"));
-    assert_eq!(matched, 444, "148 sources, 3 option sets each");
+    assert_eq!(matched, 447, "149 sources, 3 option sets each");
 }
 
 #[test]

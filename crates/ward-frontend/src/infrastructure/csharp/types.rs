@@ -1,6 +1,7 @@
 //! Types and names: `type_`, `non_array_type`, `type_name` and `namespace_or_type_name`.
 
 use super::builder::{B, ch, named};
+use super::newer::with_tuple_type;
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -50,6 +51,7 @@ impl B<'_, '_> {
                 _ => self.simple_type(n),
             },
             "tuple_type" => self.tuple_type(n),
+            "identifier" if self.text(n).starts_with('(') => self.named_tuple(n),
             _ => self.type_name(n),
         };
         r(self.src, "non_array_type", vec![inner])
@@ -87,6 +89,15 @@ impl B<'_, '_> {
             })
             .collect();
         r(self.src, "tuple_type", out)
+    }
+
+    /// A tuple type that was parsed as a name (see `newer::rewrite`), which ends before the next
+    /// token.
+    fn named_tuple(&self, n: Node) -> J {
+        let next = self.leaves.partition_point(|&(start, _)| start < n.end_byte());
+        let end = self.leaves.get(next).map_or(n.end_byte(), |&(start, _)| start);
+        with_tuple_type(self.src.text, n.start_byte(), end, |tuple| self.tuple_type(tuple))
+            .unwrap_or_else(|| self.type_name(n))
     }
 
     fn pointer_type(&self, n: Node) -> J {

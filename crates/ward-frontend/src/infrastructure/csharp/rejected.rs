@@ -47,7 +47,7 @@ pub(super) fn rejected_at(parser: &mut Parser, text: &str) -> usize {
 }
 
 /// The first byte from `at` that is neither white space nor part of a comment.
-fn skip_trivia(text: &str, mut at: usize) -> usize {
+pub(super) fn skip_trivia(text: &str, mut at: usize) -> usize {
     loop {
         let rest = text.get(at..).unwrap_or_default();
         let trimmed = rest.trim_start();

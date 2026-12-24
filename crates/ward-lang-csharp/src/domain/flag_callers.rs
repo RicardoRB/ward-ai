@@ -17,7 +17,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::ProjectMatch;
 
-const TYPES: [&str; 6] = ["class_declaration", "struct_declaration", "record_declaration", "interface_declaration", "enum_declaration", "delegate_declaration"];
+const TYPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "record_declaration", "interface_declaration", "enum_declaration", "delegate_declaration"];
 /// The nodes that declare a type with their modifiers.
 const DECLARERS: [&str; 2] = ["type_declaration", "member_declaration"];
 

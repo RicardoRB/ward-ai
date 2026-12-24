@@ -60,6 +60,7 @@ impl<'a> Decl<'a> {
             self.kind(),
             "class_declaration"
                 | "struct_declaration"
+                | "union_declaration"
                 | "interface_declaration"
                 | "enum_declaration"
                 | "record_declaration"

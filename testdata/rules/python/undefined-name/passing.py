@@ -86,3 +86,29 @@ def parenthesized_with(address):
 
 def names_that_start_with_await(call, awaitable):
     return call.await_args or awaitable
+
+
+class ClassNamesInTypeParameters:
+    Default = int
+    Bound = str
+
+    def method[T: Bound = Default](self, item: T, other: Default) -> Bound:
+        return item, other
+
+    class Inner[T = Default](Bound):
+        item: T
+
+    type Alias[T = Default] = list[T] | Bound
+
+    def later[T = After](self, item: T) -> T:
+        return item
+
+    After = int
+
+
+def forward_defaults[T = Later, U = list[T], V: Later = U](first: T, second: U) -> V:
+    return first, second
+
+
+class Later:
+    pass

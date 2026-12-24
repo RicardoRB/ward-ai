@@ -8,7 +8,7 @@ use super::tree::{TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeMembers, TypeReach, UnitTypeFacts};
 
-pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
+pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 
 /// An internal class: not visible outside the assembly and not a kind that cannot be made or sealed.
 struct Internal<'a> {

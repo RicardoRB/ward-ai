@@ -48,7 +48,7 @@ fn walk(node: &SyntaxNode, scope: &str, namespaces: &mut Vec<Symbol>, usings: &m
     }
 }
 
-const TYPE_DECLARATIONS: &[&str] = &["class_declaration", "struct_declaration", "record_declaration", "interface_declaration"];
+const TYPE_DECLARATIONS: &[&str] = &["class_declaration", "struct_declaration", "union_declaration", "record_declaration", "interface_declaration"];
 
 /// The types the file declares, its global usings and every capitalised name it writes, which is
 /// how it can name a type.

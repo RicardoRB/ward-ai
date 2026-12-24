@@ -9,7 +9,7 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
 
 pub(super) const REFERENCE_KINDS: &[&str] = &["class_declaration", "struct_declaration", "parameter"];
-pub(super) const PUBLIC_KINDS: &[&str] = &["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
+pub(super) const PUBLIC_KINDS: &[&str] = &["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 /// The library classes that every type of a kind has above it.
 const IMPLIED_BASES: [&str; 4] = ["System.Object", "System.ValueType", "System.Enum", "System.MulticastDelegate"];
 

@@ -27,7 +27,7 @@ struct Declared {
 
 fn declared_types(node: &SyntaxNode, found: &mut Vec<Declared>) {
     let value = match node.kind.as_str() {
-        "struct_declaration" | "enum_declaration" => Some(true),
+        "struct_declaration" | "union_declaration" | "enum_declaration" => Some(true),
         "class_declaration" | "interface_declaration" | "record_declaration" | "delegate_declaration" => Some(false),
         _ => None,
     };

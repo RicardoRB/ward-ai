@@ -58,7 +58,7 @@ fn is_redundant_alias(node: &SyntaxNode) -> bool {
 
 fn annotation_words(node: &SyntaxNode, words: &mut HashSet<String>) {
     match node.kind.as_str() {
-        "tfpdef" => words_in_strings(node, words),
+        "tfpdef" | "typeparam" => words_in_strings(node, words),
         "annassign" => {
             for part in &node.children {
                 if text(part) == "=" {

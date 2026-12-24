@@ -181,3 +181,93 @@ fn a_name_that_starts_with_await_is_a_name_and_an_await_is_a_keyword_token() {
     let keyword = find("async def f(x):\n    return await x\n", "'await'");
     assert_eq!(keyword.len(), 1);
 }
+
+#[test]
+fn a_type_parameter_default_parses_and_an_incomplete_one_does_not() {
+    for text in [
+        "class A[T: int = int]: ...\n",
+        "def f[**P = []](): ...\n",
+        "type Pair[*Ts = *tuple[int, str]] = tuple[*Ts]\n",
+        "class A[\n    T: int\n    = int,  # why [\n    U = dict[\n        str, int\n    ],\n]: ...\n",
+        "class A[T = f(a=1, b=[\"]\", '=']) if x == 1 else {\"k\": (y := 2)}]: ...\n",
+        "def f[T = lambda a, b=1: a, U = lambda: {a: b}, V = int](): ...\n",
+        "@d(x=1)\ndef f[T = int](): ...\n",
+        "class A[T = int]:\n    def f[U = T](self): ...\n\n    class B[V = a.b.C]: ...\n\nclass C[W = A | None]: ...\n",
+        "type = 3\ntype[x] = 1\nprint(type, type[int])\n",
+    ] {
+        assert!(PythonFrontend.parse(&unit(text)).diagnostics.is_empty(), "{text}");
+    }
+    for text in [
+        "class A[T = ]: ...\n",
+        "class A[= int]: ...\n",
+        "class A[T, = int]: ...\n",
+        "class A[T = a = b]: ...\n",
+        "class A[T = a: int]: ...\n",
+        "class A[T = *x]: ...\n",
+        "class A[*Ts = **x]: ...\n",
+        "class A[**P = *x]: ...\n",
+        "class A(B[T = int]): ...\n",
+        "f(type)[k=1]\n",
+    ] {
+        assert_eq!(PythonFrontend.parse(&unit(text)).diagnostics.len(), 1, "{text}");
+    }
+}
+
+#[test]
+fn an_error_after_a_type_parameter_default_is_reported_where_it_is() {
+    for (text, line) in [
+        ("class A[T = int]: ...\n\ndef f(x:\n    pass\n", 3),
+        ("def f[T = int](): ...\n\n\nx = = 1\n", 4),
+        ("x = 1\nclass A[T = ]: ...\n", 2),
+    ] {
+        let parsed = PythonFrontend.parse(&unit(text));
+        assert_eq!(parsed.diagnostics.len(), 1, "{text}");
+        assert_eq!(parsed.diagnostics[0].line(), Some(line), "{text}");
+    }
+}
+
+/// The kinds of the children of each type parameter, and the text of its tokens.
+fn type_parameters(text: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    find(text, "typeparam")
+        .iter()
+        .map(|parameter| {
+            let kinds = parameter.children.iter().map(|c| c.kind.to_string()).collect();
+            let mut texts = Vec::new();
+            collect(parameter, &mut texts);
+            (kinds, texts)
+        })
+        .collect()
+}
+
+#[test]
+fn a_default_follows_its_type_parameter_in_the_tree() {
+    for (text, kinds, texts) in [
+        (
+            "class A[T = int]: ...\n",
+            &["name", "'='", "test"][..],
+            &["T", "=", "int"][..],
+        ),
+        (
+            "class A[T: str = int]: ...\n",
+            &["name", "':'", "test", "'='", "test"],
+            &["T", ":", "str", "=", "int"],
+        ),
+        (
+            "def f[**P = []](): ...\n",
+            &["'**'", "name", "'='", "test"],
+            &["**", "P", "=", "[", "]"],
+        ),
+        (
+            "type X[*Ts = *y] = Ts\n",
+            &["'*'", "name", "'='", "'*'", "test"],
+            &["*", "Ts", "=", "*", "y"],
+        ),
+        (
+            "class A[*Ts = *  # a * b\n    y]: ...\n",
+            &["'*'", "name", "'='", "'*'", "test"],
+            &["*", "Ts", "=", "*", "y"],
+        ),
+    ] {
+        assert_eq!(type_parameters(text), [(owned(kinds), owned(texts))], "{text}");
+    }
+}

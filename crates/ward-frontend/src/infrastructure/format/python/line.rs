@@ -136,7 +136,9 @@ impl<'a> Line<'a> {
 impl<'a> Line<'a> {
     fn open_frame(&mut self, token: &Entry, backslash: bool) {
         let separator = self.separator(token, backslash).doc();
-        let subscript = spacing::is_subscript(&token.text, self.tokens.last());
+        let before_previous = self.tokens.len().checked_sub(2).and_then(|i| self.tokens.get(i));
+        let subscript = spacing::is_subscript(&token.text, self.tokens.last())
+            && !spacing::is_type_parameters(before_previous);
         self.top().items.push(separator);
         self.frames.push(Frame::bracket(&token.text, subscript));
     }

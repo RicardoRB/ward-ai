@@ -15,6 +15,7 @@ mod literals;
 mod loops;
 mod lowering;
 mod names;
+mod never;
 mod params;
 pub mod project;
 mod query;

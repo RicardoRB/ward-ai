@@ -181,7 +181,7 @@ fn kind_of(shape: &SyntaxNode) -> TypeKind {
     match shape.kind.as_str() {
         "interface_declaration" => TypeKind::Interface,
         "enum_declaration" => TypeKind::Enum,
-        "struct_declaration" => TypeKind::Struct,
+        "struct_declaration" | "union_declaration" => TypeKind::Struct,
         "delegate_declaration" => TypeKind::Delegate,
         "record_declaration" if has_token(shape, "struct") => TypeKind::Struct,
         "record_declaration" => TypeKind::Record,

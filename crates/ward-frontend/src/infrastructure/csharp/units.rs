@@ -2,6 +2,8 @@
 
 use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
+use super::preprocess::prepare;
+use super::rejected::skip_trivia;
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -308,6 +310,8 @@ impl B<'_, '_> {
             "interface_declaration" => "interface_declaration",
             _ => "class_declaration",
         };
+        let union = ch(n).iter().any(|c| c.kind() == "class" && self.text(*c) == "union");
+        let kind = if union { "union_declaration" } else { kind };
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
@@ -315,6 +319,7 @@ impl B<'_, '_> {
                 "identifier" => out.push(self.ident(c)),
                 "type_parameter_list" => out.push(self.type_parameter_list(c)),
                 "parameter_list" => out.push(r(self.src, "primary_parameters", self.parameters(c))),
+                "base_list" if union => out.extend(self.union_base(c)),
                 "base_list" => out.push(self.class_base(c)),
                 "type_parameter_constraints_clause" => out.push(self.constraints_clause(c)),
                 "declaration_list" => out.push(self.class_body(c)),
@@ -347,6 +352,41 @@ impl B<'_, '_> {
             }
         }
         r(self.src, "class_base", out)
+    }
+
+    /// The base list of a union (see `newer::rewrite`): its case list, with the `)` that the
+    /// rewrite blanked, and then the interfaces it implements.
+    fn union_base(&self, n: Node) -> Vec<J> {
+        let parts = ch(n);
+        let Some(first) = parts.get(1) else { return Vec::new() };
+        // Directives and false branches may stand before the `)`.
+        let code = prepare(self.src.text).text;
+        let mut end = first.end_byte();
+        let mut cases = 1;
+        let close = loop {
+            let at = skip_trivia(&code, end);
+            if !code[at..].starts_with(',') {
+                break at;
+            }
+            let Some(case) = parts.get(cases + 2) else { break at };
+            (cases, end) = (cases + 2, case.end_byte());
+        };
+        let mut out: Vec<J> = parts
+            .iter()
+            .take(cases + 1)
+            .map(|&c| if c.is_named() { self.ty(c) } else { self.t(c) })
+            .collect();
+        out.push(self.tk("')'", close, close + 1));
+        let mut union = vec![r(self.src, "union_cases", out)];
+        let interfaces = &parts[cases + 1..];
+        if !interfaces.is_empty() {
+            union.push(r(self.src, "class_base", interfaces.iter().map(|&c| self.base_part(c)).collect()));
+        }
+        union
+    }
+
+    fn base_part(&self, c: Node) -> J {
+        if c.is_named() { r(self.src, "base_type", vec![self.type_name(c)]) } else { self.t(c) }
     }
 
     fn enum_declaration(&self, n: Node) -> J {

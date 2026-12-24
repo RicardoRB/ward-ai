@@ -49,7 +49,7 @@ impl<'f> TypeReader<'f> {
         let type_name = format!("{prefix}{dot}{}{arity}", name(shape).map(text).unwrap_or_default());
         let visibility = mods.visibility(unmarked);
         let is_interface = shape.kind == "interface_declaration";
-        let is_struct = shape.kind == "struct_declaration" || shape.kind == "record_declaration" && has_token(shape, "struct");
+        let is_struct = matches!(shape.kind.as_str(), "struct_declaration" | "union_declaration") || shape.kind == "record_declaration" && has_token(shape, "struct");
         let clauses: Vec<&SyntaxNode> = children(shape, "type_parameter_constraints_clause").collect();
         let type_parameters = refs.type_parameters(&own, &clauses);
         let supertypes = supertypes(shape, &refs);

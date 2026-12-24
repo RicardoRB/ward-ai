@@ -40,7 +40,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 15);
+    assert_eq!(names.len(), 16);
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let golden =
@@ -89,6 +89,91 @@ fn the_grammar_readings_tree_sitter_does_not_share_are_rebuilt() {
     for (text, kind) in cases {
         let actual = tree(text);
         assert!(actual.contains(&format!("{kind} ")), "{text}\n{actual}");
+    }
+}
+
+#[test]
+fn a_union_of_plain_names_is_a_union_and_not_a_method() {
+    let cases = [
+        "public union Pet(Cat, Dog);",
+        "union Pet(Cat, Dog);",
+        "class N { public union Inner(Cat, Dog); }",
+        "class N { union Inner(Cat, Dog); }",
+    ];
+    for text in cases {
+        let actual = tree(text);
+        assert!(actual.contains("union_declaration "), "{text}\n{actual}");
+        assert!(!actual.contains("method_declaration "), "{text}\n{actual}");
+    }
+}
+
+#[test]
+fn the_parenthesis_that_closes_the_cases_is_found_past_comments_and_directives() {
+    let actual = tree("union Pet(Cat, Dog // )\n#if NEVER\n, Fish)\n#endif\n);");
+    assert!(actual.contains("')' 5:1-5:1"), "{actual}");
+}
+
+#[test]
+fn union_stays_a_name_where_no_union_is_declared() {
+    let cases = [
+        "class union { }",
+        "class C { union M() => null; union F; union P { get; set; } }",
+        "class C { union M(int a); union G<T>(T x) => x; union A(__arglist); }",
+        "class C { void M(union union) { union x = union(union, 2); x = new union(x); } }",
+        "class C { void M() { union F(int x) => x; var z = union is (1, 2); } }",
+        "enum E { union, other }",
+    ];
+    for text in cases {
+        let actual = tree(text);
+        assert!(!actual.contains("union_declaration "), "{text}\n{actual}");
+    }
+}
+
+#[test]
+fn the_rewrites_leave_comments_and_strings_as_written() {
+    let text = "class C { void M(object v) {\n// union set\n(a, b) = (b, a);\n\
+        var s = \"(int, int)[] union A(B);\"; var t = v is (int, int)[] p; } }";
+    let actual = tree(text);
+    assert_eq!(actual.matches("tuple_type ").count(), 1, "{actual}");
+    assert!(actual.contains("assignment_operator "), "{actual}");
+    assert!(!actual.contains("union_declaration "), "{actual}");
+}
+
+#[test]
+fn a_tuple_type_before_brackets_is_a_tuple_type_wherever_it_stands() {
+    let cases = [
+        "v is (int, int)[]",
+        "v is not (string?, string?)[] p",
+        "v is (int, int)?[] p",
+        "v is (int, int)[,][] p",
+        "v is null or (int, int)[]",
+        "v is [(int, int)[] x, ..]",
+        "v is { P: (int, int)[] x }",
+        "v as (int, int)[]",
+        "typeof((int, int)[])",
+        "((int,\n// second (\nint)[])v",
+        "v is (int A, /* ) */ List<int> B)\n[] p",
+    ];
+    for case in cases {
+        let actual = tree(&format!("class C {{ object M(object v) => {case}; }}"));
+        assert!(actual.contains("tuple_type "), "{case}\n{actual}");
+    }
+}
+
+#[test]
+fn a_malformed_union_or_tuple_array_is_a_syntax_error_where_it_breaks() {
+    let cases = [
+        ("public union Pet(int,);", 21),
+        ("public union Pet(,int);", 18),
+        ("public union Pet(int, string)", 21),
+        ("public union Pet(int, string) x;", 21),
+        ("public union Pet(int, string) {", 31),
+        ("class C { bool M(object v) => v is (int, )[] p; }", 42),
+        ("class C { bool M(object v) => v is (int, int)[ p; }", 49),
+    ];
+    for (text, column) in cases {
+        let error = CSharpFrontend::shape_text(text).err();
+        assert_eq!(error, Some((1, column)), "{text}");
     }
 }
 

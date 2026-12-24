@@ -611,3 +611,262 @@ def nested_block_with_a_flag(x, opened):
         for item in x.items():
             if opened:
                 res.drop(item)
+
+
+import asyncio
+import os
+import sys
+from sys import exit as leave_program
+from typing import Never, NoReturn
+
+
+def stop_with_message(text):
+    print(text, file=sys.stderr)
+    sys.exit(1)
+
+
+def read_or_stop(raw):
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        stop_with_message("bad")
+    return text
+
+
+def stop_annotated_none(text: str) -> None:
+    raise ValueError(text)
+
+
+def stop_annotated_no_return() -> NoReturn:
+    raise ValueError
+
+
+def stop_annotated_never() -> Never:
+    raise ValueError
+
+
+def stop_by_alias():
+    leave_program(2)
+
+
+def stop_hard():
+    os._exit(1)
+
+
+def stop_by_assert():
+    assert False, "unreachable"
+
+
+def after_the_chain(flag):
+    if flag:
+        verdict = 1
+    else:
+        stop_through_another()
+    return verdict
+
+
+def stop_through_another():
+    stop_last_link()
+
+
+def stop_last_link():
+    raise RuntimeError("done")
+
+
+def stop_on_every_branch(code):
+    if code > 1:
+        raise ValueError(code)
+    elif code:
+        stop_hard()
+    else:
+        sys.exit(code)
+
+
+def stop_on_every_case(code):
+    match code:
+        case 1:
+            raise ValueError(code)
+        case _:
+            stop_by_alias()
+
+
+def stop_after_writing(path):
+    with open(path, "w") as log:
+        log.write("bye")
+        sys.exit(1)
+
+
+def stop_in_every_handler():
+    try:
+        sys.exit(1)
+    except SystemExit:
+        raise RuntimeError("again")
+    finally:
+        print("bye")
+
+
+def stop_in_finally():
+    try:
+        print("bye")
+    finally:
+        sys.exit(1)
+
+
+def stop_in_else():
+    try:
+        print("bye")
+    except ValueError:
+        raise
+    else:
+        sys.exit(1)
+
+
+def stop_after_serving(server):
+    while True:
+        server.handle()
+
+
+def stop_after_the_items(items):
+    for item in items:
+        print(item)
+    else:
+        sys.exit(1)
+
+
+async def stop_the_loop():
+    await asyncio.sleep(1)
+    raise RuntimeError("stopped")
+
+
+def called_in_except(raw):
+    try:
+        verdict = int(raw)
+    except ValueError:
+        stop_annotated_none("bad")
+    return verdict
+
+
+def called_in_elif(code):
+    if code > 1:
+        verdict = 1
+    elif code:
+        stop_annotated_no_return()
+    else:
+        stop_annotated_never()
+    return verdict
+
+
+def called_in_a_case(code):
+    match code:
+        case 1:
+            verdict = 1
+        case 2:
+            stop_on_every_branch(code)
+        case _:
+            stop_on_every_case(code)
+    return verdict
+
+
+def called_in_a_with(lock, flag):
+    if flag:
+        verdict = 1
+    else:
+        with lock:
+            stop_after_writing("log")
+    return verdict
+
+
+def called_in_a_try_else(flag):
+    try:
+        print(flag)
+    except ValueError:
+        verdict = 1
+    else:
+        stop_in_every_handler()
+    return verdict
+
+
+def called_in_a_loop_else(items):
+    for item in items:
+        verdict = item
+        break
+    else:
+        stop_in_finally()
+    return verdict
+
+
+def called_with_long_arguments(flag):
+    if flag:
+        verdict = 1
+    else:
+        stop_with_message(
+            """two
+lines""".format(flag, (flag)),
+        )
+    return verdict
+
+
+def called_after_the_other_shapes(flag, server, items):
+    if flag == 1:
+        verdict = 1
+    elif flag == 2:
+        stop_in_else()
+    elif flag == 3:
+        stop_after_serving(server)
+    elif flag == 4:
+        stop_after_the_items(items)
+    else:
+        stop_by_assert()
+    return verdict
+
+
+async def awaited_in_a_branch(flag):
+    if flag:
+        verdict = 1
+    else:
+        await stop_the_loop()
+    return verdict
+
+
+def called_from_a_nested_function(flag):
+    def inner():
+        if flag:
+            verdict = 1
+        else:
+            stop_hard()
+        return verdict
+
+    return inner
+
+
+def stop_annotated_with_a_value(text: str) -> str:
+    raise NotImplementedError(text)
+
+
+def stop_by_returning_a_call(text):
+    if text:
+        return stop_with_message(text)
+    raise ValueError(text)
+
+
+def stop_before_a_return():
+    sys.exit(1)
+    return None
+
+
+async def stop_by_returning_an_await():
+    return await stop_the_loop()
+
+
+async def called_after_the_forms_of_return(flag):
+    if flag == 1:
+        verdict = 1
+    elif flag == 2:
+        stop_annotated_with_a_value("x")
+    elif flag == 3:
+        stop_by_returning_a_call("x")
+    elif flag == 4:
+        stop_before_a_return()
+    else:
+        await stop_by_returning_an_await()
+    return verdict

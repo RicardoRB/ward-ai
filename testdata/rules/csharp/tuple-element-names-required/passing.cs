@@ -8,4 +8,6 @@ public class A
         // (int, int) other;
         var text = "(int, int)";
     }
+    public bool P(object value) => value is (string, string)[];
+    public object Q(object value) => value is (int, int)[] pairs ? pairs : ((int, int)[])value;
 }

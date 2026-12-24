@@ -12,7 +12,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
-kinds = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration", "enum_member_declaration"]
+kinds = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration", "enum_member_declaration"]
 name = "identifier"
 skip = ["attributes", "type_", "return_type", "alias_qualifier", "type_parameter_list", "primary_parameters", "class_base", "type_parameter_constraints_clause", "class_body", "enum_body", "parameter_list", "method_body", "property_body"]
 pattern = '[^_]*'
@@ -330,7 +330,7 @@ options.max = { type = "integer", min = 1 }
 body = '''
 check = "count"
 kinds = ["compilation_unit"]
-counted = ["class_declaration", "struct_declaration", "record_declaration",
+counted = ["class_declaration", "struct_declaration", "union_declaration", "record_declaration",
   "interface_declaration", "enum_declaration"]
 skip = ["class_body"]
 max = 1
@@ -397,7 +397,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
-kinds = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration"]
+kinds = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration"]
 not-modifiers = ["extern"]
 exempt-attribute = '[\[,:.]LibraryImport(Attribute)?\('
 name = "identifier"

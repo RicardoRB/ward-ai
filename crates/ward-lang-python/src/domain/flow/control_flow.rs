@@ -10,6 +10,7 @@ use super::facts::{
 use super::imports::{self, module_name};
 use super::literals;
 use super::lowering::Lowering;
+use super::never;
 use super::params::{Parameters, decorators_of};
 use super::project;
 use std::collections::BTreeSet;
@@ -93,13 +94,15 @@ fn file_facts(
     let owner = module_name(unit.path()).map_or_else(String::new, |module| format!("{module}#"));
     let mut collections = literals::of(tree);
     collections.extend(literals::fixed_calls(tree, &collections));
-    FileFacts {
+    let mut facts = FileFacts {
         imports,
         collections,
         owner,
         functions: top_level_functions(tree),
         never: NeverFacts {
             local: declared_never(tree, &project_imports),
+            awaited: HashSet::new(),
+            shadowed: HashSet::new(),
             callables: project_never.iter().cloned().collect(),
             test_cases: test_cases(tree, &project_imports, &HashSet::new()),
             imports: project_imports,
@@ -107,7 +110,9 @@ fn file_facts(
         aliases: callee_aliases(tree),
         enums,
         patterns,
-    }
+    };
+    never::infer(tree, &mut facts);
+    facts
 }
 
 type Built = Result<ControlFlowGraph, ward_analysis_api::domain::error::InvalidArgument>;
@@ -130,20 +135,27 @@ fn collect_definitions(
         } else {
             test_case
         };
-        if child.kind == "funcdef" || child.kind == "classdef" {
+        let hiding = (child.kind == "funcdef" || child.kind == "classdef")
+            .then(|| facts.shadowing(never::function_bindings(child)));
+        if let Some(own) = &hiding {
             let scoped = if test_case {
-                facts.plus_never(&SELF_NEVER)
+                own.plus_never(&SELF_NEVER)
             } else {
-                facts.clone()
+                own.clone()
             };
             out.push(definition(child, &scoped, &inherited));
         }
+        // a function's names hide the file's in its nested functions; a class's do not
+        let visible = hiding
+            .as_ref()
+            .filter(|_| child.kind == "funcdef")
+            .unwrap_or(facts);
         let passed: &[&SyntaxNode] = if child.kind == "funcdef" {
             &[]
         } else {
             &inherited
         };
-        collect_definitions(child, out, facts, passed, inside);
+        collect_definitions(child, out, visible, passed, inside);
     }
 }
 

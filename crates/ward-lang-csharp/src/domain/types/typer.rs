@@ -21,7 +21,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{SpanFacts, TypeMembers, UnitTypeFacts};
 
-const SHAPES: [&str; 6] = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
+const SHAPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 const WRAPPERS: [&str; 11] = [
     "expression",
     "non_assignment_expression",

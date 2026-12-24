@@ -61,7 +61,7 @@ fn declared_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
         "type_parameter_declaration" => {
             names.insert(text(child(node, "type_parameter").unwrap_or(node)));
         }
-        "class_declaration" | "struct_declaration" | "record_declaration" | "interface_declaration" | "enum_declaration" | "delegate_declaration" => {
+        "class_declaration" | "struct_declaration" | "union_declaration" | "record_declaration" | "interface_declaration" | "enum_declaration" | "delegate_declaration" => {
             names.insert(name_text(node));
         }
         _ => {}

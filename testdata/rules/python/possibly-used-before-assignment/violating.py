@@ -463,3 +463,359 @@ def suppressed_under_a_guard(x, log, flag):
     finally:
         log.close()
     return res
+
+
+import asyncio
+import contextlib
+import sys
+
+
+def warn_and_return(text):
+    if text:
+        sys.exit(1)
+    return None
+
+
+def after_a_function_that_returns(flag):
+    if flag:
+        value = 1
+    else:
+        warn_and_return("x")
+    return value
+
+
+def warn_and_fall_off(text):
+    if text:
+        sys.exit(1)
+
+
+def after_a_function_that_falls_off(flag):
+    if flag:
+        value = 1
+    else:
+        warn_and_fall_off("x")
+    return value
+
+
+def yields_then_exits():
+    yield 1
+    sys.exit(1)
+
+
+def after_a_generator(flag):
+    if flag:
+        value = 1
+    else:
+        yields_then_exits()
+    return value
+
+
+async def exits_when_awaited():
+    sys.exit(1)
+
+
+def after_an_unawaited_coroutine(flag):
+    if flag:
+        value = 1
+    else:
+        exits_when_awaited()
+    return value
+
+
+@contextlib.contextmanager
+def exits_behind_a_decorator():
+    sys.exit(1)
+
+
+def after_a_decorated_function(flag):
+    if flag:
+        value = 1
+    else:
+        exits_behind_a_decorator()
+    return value
+
+
+def halt():
+    sys.exit(1)
+
+
+def a_parameter_hides_it(flag, halt):
+    if flag:
+        value = 1
+    else:
+        halt()
+    return value
+
+
+def a_local_hides_it(flag, other):
+    halt = other
+    if flag:
+        value = 1
+    else:
+        halt()
+    return value
+
+
+def a_nested_function_hides_it(flag):
+    def halt():
+        print(flag)
+
+    if flag:
+        value = 1
+    else:
+        halt()
+    return value
+
+
+def an_outer_local_hides_it(flag, other):
+    halt = other
+
+    def inner():
+        if flag:
+            value = 1
+        else:
+            halt()
+        return value
+
+    return inner
+
+
+def defined_twice():
+    sys.exit(1)
+
+
+def defined_twice():
+    print("kept going")
+
+
+def after_a_redefinition(flag):
+    if flag:
+        value = 1
+    else:
+        defined_twice()
+    return value
+
+
+def rebound_later():
+    sys.exit(1)
+
+
+rebound_later = print
+
+
+def after_a_rebinding(flag):
+    if flag:
+        value = 1
+    else:
+        rebound_later()
+    return value
+
+
+def declared_global():
+    sys.exit(1)
+
+
+def replace_it(other):
+    global declared_global
+    declared_global = other
+
+
+def after_a_global_rebinding(flag):
+    if flag:
+        value = 1
+    else:
+        declared_global()
+    return value
+
+
+def calls_itself(depth):
+    if depth:
+        raise ValueError
+    else:
+        calls_itself(depth + 1)
+
+
+def after_recursion(flag):
+    if flag:
+        value = 1
+    else:
+        calls_itself(0)
+    return value
+
+
+def ping():
+    pong()
+
+
+def pong():
+    ping()
+
+
+def after_mutual_recursion(flag):
+    if flag:
+        value = 1
+    else:
+        ping()
+    return value
+
+
+def catches_its_own_error():
+    try:
+        raise ValueError
+    except ValueError:
+        print("caught")
+
+
+def after_a_caught_error(flag):
+    if flag:
+        value = 1
+    else:
+        catches_its_own_error()
+    return value
+
+
+def returns_in_finally():
+    try:
+        sys.exit(1)
+    finally:
+        return
+
+
+def after_a_return_in_finally(flag):
+    if flag:
+        value = 1
+    else:
+        returns_in_finally()
+    return value
+
+
+def breaks_out(server):
+    while True:
+        if server.done():
+            break
+
+
+def after_a_loop_with_a_break(flag):
+    if flag:
+        value = 1
+    else:
+        breaks_out(flag)
+    return value
+
+
+def suppresses_it():
+    with contextlib.suppress(SystemExit):
+        sys.exit(1)
+
+
+def after_a_suppressed_exit(flag):
+    if flag:
+        value = 1
+    else:
+        suppresses_it()
+    return value
+
+
+def expects_it():
+    with pytest.raises(SystemExit):
+        sys.exit(1)
+
+
+def after_an_expected_exit(flag):
+    if flag:
+        value = 1
+    else:
+        expects_it()
+    return value
+
+
+def exits_on_some_cases(code):
+    match code:
+        case 1:
+            sys.exit(1)
+
+
+def after_a_partial_match(flag):
+    if flag:
+        value = 1
+    else:
+        exits_on_some_cases(flag)
+    return value
+
+
+def exits_on_one_side(code):
+    sys.exit(1) if code else print(code)
+
+
+def after_a_conditional_expression(flag):
+    if flag:
+        value = 1
+    else:
+        exits_on_one_side(flag)
+    return value
+
+
+class Halting:
+    def stop(self):
+        sys.exit(1)
+
+    def after_a_method(self, flag):
+        if flag:
+            value = 1
+        else:
+            self.stop()
+        return value
+
+
+def returns_a_call_that_returns(text):
+    return warn_and_return(text)
+
+
+def after_a_returned_call(flag):
+    if flag:
+        value = 1
+    else:
+        returns_a_call_that_returns("x")
+    return value
+
+
+def returns_from_a_loop(server):
+    while True:
+        if server.done():
+            return
+
+
+def after_a_return_from_a_loop(flag):
+    if flag:
+        value = 1
+    else:
+        returns_from_a_loop(flag)
+    return value
+
+
+def returns_from_a_handler():
+    try:
+        sys.exit(1)
+    except SystemExit:
+        return
+
+
+def after_a_return_from_a_handler(flag):
+    if flag:
+        value = 1
+    else:
+        returns_from_a_handler()
+    return value
+
+
+def yields_after_the_exit():
+    sys.exit(1)
+    yield 1
+
+
+def after_a_generator_that_exits_first(flag):
+    if flag:
+        value = 1
+    else:
+        yields_after_the_exit()
+    return value
