@@ -798,8 +798,8 @@ In a Turborepo root, a workspace member with another language's build file, such
 a Python service, is one of these projects, configured with its own toolchain in the same run. See
 [Turborepo projects](/guides/turborepo/#members-in-other-languages).
 - With none, init stops without changing any file. If the `-C` directory is inside a project of
-  another build tool, such as Poetry or Cargo, the error names that build tool and says that init
-  supports Maven, Gradle, TypeScript, JavaScript and Python projects. Inside a JavaScript package without
+  a build tool that init does not configure, such as PDM, Hatch, Tuist, XcodeGen or Go, the error names
+  that build tool and lists the ones init supports. Inside a JavaScript package without
   sources, it reports that no supported project was detected.
 - `.js` files inside a Java project, such as `src/main/resources/static/app.js`, belong to that
   project, so they do not make the repository root a JavaScript project.

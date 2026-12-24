@@ -490,14 +490,17 @@ ward check --format json --verbose > report.json 2> diagnostics.log
 ```
 
 With the `ward` gate, `--verbose` also prints one line per stage with its duration in
-milliseconds (`stage reading sources took 120 ms`; the stages are loading rules, reading sources,
-taint summaries, unit keys, cache read, analysis, cache write and project-wide rules). A file whose
-work runs longer than 30 seconds is named while the run is still going
-(`slow file still running file=<path> work=<rule id or summary> seconds=<n>`). At the end the 10
-slowest files are listed with their parse and analysis times (`file=<path> parse=<n> ms
-analysis=<n> ms`): parse is the parse and dependency summary of the file, analysis the time of the
-rules on it, with the tree building they need. Paths are relative to the project; no source text is
-logged.
+milliseconds:
+
+```text
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="discovery" elapsed_ms=16
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="project index" elapsed_ms=9
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="project rules" elapsed_ms=4
+```
+
+A stage can be part of another one, so the lines do not add up to the run. For a table of the
+phases, the slowest rules and the slowest files, use [`--timings`](#where-the-time-goes). Paths are
+relative to the project; no source text is logged.
 
 Diagnostics describe discovery, profile selection, the gate lifecycle, fail-fast skips, and safe
 process status metadata. They never contain gate stdout or stderr, command arguments, configuration

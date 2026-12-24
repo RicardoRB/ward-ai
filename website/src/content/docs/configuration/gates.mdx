@@ -17,7 +17,7 @@ defines the actual tool invocation. Ward does not install gate tools during `che
 | | `tests` | JUnit 5 | Run the project's automated tests. |
 | | `coverage` | JaCoCo / lcov reports | Fail below a `minimum` line coverage and an optional `minimum-branches`, read by Ward from the tool's report. |
 | | `mutation` | PIT | Run mutation testing, optionally with a `minimum` score. |
-| Code Quality | `ward` | Ward rules | Check the style and bug rules that `ward-rules.toml` selects, for Java, Kotlin, TypeScript, JavaScript, Python and Swift. |
+| Code Quality | `ward` | Ward rules | Check the style and bug rules that `ward-rules.toml` selects, for Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust and C#. |
 | | `ward-format` | Ward's native formatter | Check source formatting against `.editorconfig`. Always selected by `ward init`. |
 | | `crap` | Ward analysis and a coverage report | Fail functions that are both complex and untested, by their CRAP score. |
 | Security | `secrets` | Ward's native secret rules | Detect committed secrets with no tool to install. See [secret detection](/configuration/secrets/). |
@@ -885,7 +885,7 @@ see `event=source-skipped reason=generated`.
 ### Suppressions the project already has
 
 The `ward` gate honors the reviewed suppressions that a JavaScript or TypeScript project carries
-from ESLint, so a project that moves to Ward does not review them again. A finding is suppressed
+from ESLint, and the unused-import ones of a Python project, so a project that moves to Ward does not review them again. A finding is suppressed
 when a comment on its own line or the line before names the ESLint rule that the Ward rule
 mirrors:
 
@@ -905,8 +905,12 @@ project, with the comment that did it and the reason after `--` when the comment
 Only a suppression that names its rule and covers one line is reviewed. These are not honored, and
 the finding stays: a bare `eslint-disable-next-line` or `eslint-disable-line` with no rule name, an
 `eslint-disable` block comment, with or without rule names (a whole file or a region), and a comment
-that names another rule. A suppression of another tool, or Ward's own `#[allow]` of Rust, is not
-read here.
+that names another rule.
+
+In Python files the gate honors `# noqa` for one rule only: a bare `# noqa` or one that lists `F401`
+suppresses `ward:python/unused-import` on every line of its statement. Any other code has no effect.
+A suppression of another tool is not read here; Rust attributes and C# pragmas are read by the rules
+themselves (see [no suppressions](/configuration/ward-rules/#no-suppressions)).
 
 `honor-suppressions = false` turns this off, and every finding counts again. It is on when the key
 is absent. Ward's own repository sets it to `false`, because its code takes no suppressions:
@@ -1190,7 +1194,7 @@ forbidden = ["adapter", "infrastructure"]
 ```
 
 Both lists are non-empty and name plain directory names. The rule covers Java, Kotlin, Python,
-TypeScript, JavaScript and Swift (Swift folder names compare ignoring case; Swift edges exist when
+TypeScript, JavaScript, Rust, C# and Swift (Swift folder names compare ignoring case; Swift edges exist when
 the folder is a SwiftPM or Xcode project). A Kotlin file importing a Java file of a forbidden layer,
 and the reverse, are both reported. Java, Kotlin and Swift test sources are not checked. `ward init` writes this table for the
 chosen style.

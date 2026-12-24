@@ -78,7 +78,10 @@ codes are fixed, so any CI system can use them. See [CI/CD](/guides/ci-cd/) and
 
 ## Is it ready for production?
 
-Ward is in alpha. Use it, but expect change before 1.0: commands, options and the configuration file can
-change between releases, and a configuration written by an older release may need `ward init
---overwrite` to regenerate it. Pin the Ward version your CI installs, and read the release notes when you
+Ward is in alpha. Use it, but expect change before 1.0: commands and options can change between
+releases, and a configuration written before 0.14.0 may need `ward init --overwrite` to regenerate it.
+From 0.14.0 the keys of `ward.toml` and `ward-rules.toml` are
+[deprecated before they are removed](/configuration/ward-toml/#frozen-format-and-deprecated-keys), and
+[`preset-version`](/configuration/ward-rules/#pin-a-preset-to-a-ward-version) keeps new rules out until
+you ask for them. Pin the Ward version your CI installs, and read the release notes when you
 upgrade. See [installation](/getting-started/installation/) for the version variable.
