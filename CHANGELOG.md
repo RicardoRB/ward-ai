@@ -137,6 +137,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   used only in a quoted bound is not reported as unused; and `ward format` writes a bound as `T: int`, not `T:int`.
 - C# arrays of tuple types in patterns and conversions, `_` as a query range variable and C# 15 `union` declarations no
   longer make a file a syntax error, and `tuple-element-names-required` no longer reads a tuple in an expression (#1381).
+- A call to a function of the same Python file that always raises or exits, with no `NoReturn`
+  annotation, now ends its branch, so `possibly-used-before-assignment` and the other flow rules no
+  longer follow the path past it. An `await` of such an `async` function counts too (#1385).
 
 ## [0.13.1] - 2026-12-16
 
