@@ -1,0 +1,51 @@
+== run(3)
+graph run(3)
+B0 [entry] -> B2
+  p:items p:pairs p:stream
+  s:param items @#parameter(0)
+  s:param pairs @#parameter(0)
+  s:param stream @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@2, expression@3] -> B2
+  r:items w:item r:item w:item
+B4 [empty] -> B5
+B5 [empty] -> B6:true B7:false
+B6 [for_header@5, expression@6] -> B5
+  r:pairs w:a w:b r:a r:b w:a
+B7 [empty] -> B8
+B8 [empty] -> B9:true B10:false
+B9 [for_header@8, expression@9] -> B8
+  r:stream w:value r:value w:value
+B10 [empty] -> B11
+B11 [empty] -> B12:true B13:false
+B12 [for_header@11, expression@12] -> B11
+  r:stream w:value r:value w:value
+B13 [empty] -> B14
+B14 [condition@14] -> B16:true B15:false
+  s:call ready(0)
+B15 [empty] -> B17
+B16 [empty] -> B14
+B17 [condition@15] -> B19:true B18:false
+  s:call ready(0)
+B18 [condition@16] -> B21:true B20:false
+B19 [empty] -> B17
+B20 [return_statement@16] -> B1
+B21 [condition@16] -> B22:true B20:false
+  s:call contains@store(1)
+B22 [condition@17] -> B25:true B24:false
+  s:call ready(0)
+B23 [declaration@18, expression@19, declaration@20, declaration@21, declaration@22, declaration@23, expression@24, expression@25, expression@26, expression@27] -> B1
+  w:chosen w:checks w:negated w:flipped w:total r:total w:total r:total w:total r:total w:total w:total
+  s:call ready(0)
+  s:call other(0)
+  s:call ready(0)
+  s:call send(2)
+  s:call ready(0)
+  s:call contains@store(1)
+  s:call make(0)
+  s:call next(0)
+  s:call next(0)
+  s:call next(0)
+B24 [empty] -> B23
+B25 [empty] -> B23

@@ -99,6 +99,20 @@ pub(crate) fn expression_statement(s: &Stream, p: usize) -> bool {
         return false;
     }
     !(MODIFIERS.contains(&text) && first_is_letter(&s.lt(p, 2).text))
+        && !(text == "nonisolated" && starts_type_declaration(s, p))
+}
+
+/// Whether the token after `nonisolated` starts a type declaration, also on a following line: it
+/// is then a modifier of that declaration, not an expression.
+fn starts_type_declaration(s: &Stream, p: usize) -> bool {
+    match s.lt(p, 2).text.as_str() {
+        "struct" | "class" | "enum" | "protocol" | "extension" | "typealias" | "func"
+        | "public" | "private" | "fileprivate" | "internal" => true,
+        "actor" | "final" | "open" | "indirect" | "package" => {
+            first_is_letter(&s.lt(p, 3).text)
+        }
+        _ => false,
+    }
 }
 
 fn postfix_directive(s: &Stream, p: usize) -> bool {

@@ -5,3 +5,5 @@ public struct Settings {
 struct Cache {
     let value = 2
 }
+/// A card.
+nonisolated public struct Card {}

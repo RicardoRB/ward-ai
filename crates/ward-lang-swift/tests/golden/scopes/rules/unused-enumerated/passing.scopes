@@ -4,6 +4,10 @@ module
     variable index @1:6 [destructured]
     variable item @1:13 [destructured]
     block @1:41
+  block @6:1
+    variable index @6:10 [destructured]
+    variable item @6:17 [destructured]
+    block @6:45
 references
   1:6 index write -> block variable index @1:6
   1:13 item write -> block variable item @1:13
@@ -12,3 +16,9 @@ references
   2:11 index read -> block variable index @1:6
   2:18 item read -> block variable item @1:13
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  6:10 index write -> block variable index @6:10
+  6:17 item write -> block variable item @6:17
+  6:26 items read -> unresolved
+  7:5 item read -> block variable item @6:17
+  7:5 item write -> block variable item @6:17
+  7:13 index read -> block variable index @6:10

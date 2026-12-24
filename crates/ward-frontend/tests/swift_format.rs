@@ -84,7 +84,7 @@ fn every_fixture_formats_as_the_java_formatter_does() {
         "{matched} match, differ:\n{}",
         different.join("\n")
     );
-    assert_eq!((matched, refused), (258, 3), "86 sources, 3 option sets each");
+    assert_eq!((matched, refused), (273, 3), "91 sources, 3 option sets each");
 }
 
 #[test]

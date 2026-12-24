@@ -19,3 +19,8 @@ func ignoring(stream: Stream) {
     let d = { (_: Int, _: String) in }
     stream.forEach { _ in }
 }
+final class Owner {
+    isolated deinit {
+        print(1)
+    }
+}

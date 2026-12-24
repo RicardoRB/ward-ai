@@ -46,6 +46,7 @@ kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_d
 not-inside = ["class_body", "struct_body", "enum_body", "actor_body", "protocol_body", "extension_body", "code_block"]
 shape = [
   "(class_declaration|struct_declaration|actor_declaration|protocol_declaration|typealias_declaration|constant_declaration|enum_declaration 'fileprivate' ..)",
+  "(class_declaration|struct_declaration|actor_declaration|protocol_declaration|typealias_declaration|enum_declaration nonisolated_modifier 'fileprivate' ..)",
   "(function_declaration (function_head 'fileprivate' ..) ..)",
   "(variable_declaration (variable_declaration_head 'fileprivate' ..) ..)",
 ]

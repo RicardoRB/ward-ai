@@ -12,3 +12,6 @@ func typed() {
     let mixed = { (_: Int, name: String) in }
     let named = { _, name in }
 }
+final class Owner {
+    isolated deinit {}
+}

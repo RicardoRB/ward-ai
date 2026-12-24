@@ -4,3 +4,4 @@ public struct Settings {
 struct Cache {
     let value = 2
 }
+nonisolated public struct Card {}

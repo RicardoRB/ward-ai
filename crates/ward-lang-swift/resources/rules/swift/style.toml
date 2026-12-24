@@ -182,7 +182,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "preceding-comment"
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration"]
-modifiers = ["access_level_modifier"]
+modifiers = ["access_level_modifier", "nonisolated_modifier"]
 required = "public"
 message = "public type has no documentation comment"
 '''

@@ -55,6 +55,7 @@ fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), bet
         || (tokens::ends_range(before, previous) && text != ".")
         || matches!(text, ")" | "]" | "," | ";")
         || matches!(previous.text.as_str(), "(" | "[")
+        || (between.is_empty() && tokens::closes_after_mark(previous, text))
         || tokens::is_prefix(src, before, previous)
     {
         return Some(Spacing::None);

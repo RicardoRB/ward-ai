@@ -14,3 +14,6 @@ struct Implicit {
 
 // private struct S { public var x = 1 } in a comment
 let note = "private struct S { public var x = 1 }"
+nonisolated public struct Shown {
+    public var shown = 1
+}

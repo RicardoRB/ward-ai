@@ -104,7 +104,7 @@ for_init
 // GRAMMAR OF A FOR_IN STATEMENT
 
 for_in_statement
-    : 'for' 'try'? 'await'? ('case' pattern | pattern__binding) 'in' expression__condition where_clause? code_block
+    : 'for' 'try'? 'await'? ('case' pattern | 'var'? pattern__binding) 'in' expression__condition where_clause? code_block
     ;
 
 // GRAMMAR OF A WHILE STATEMENT
@@ -653,7 +653,7 @@ didSet_clause
 // GRAMMAR OF A TYPE ALIAS DECLARATION
 
 typealias_declaration
-    : attributes? access_level_modifier? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
     ;
 
 typealias_name
@@ -719,12 +719,12 @@ default_argument_clause
 // GRAMMAR OF AN ENUMERATION DECLARATION
 
 enum_declaration
-    : attributes? access_level_modifier? union_style_enum
-    | attributes? access_level_modifier? raw_value_style_enum
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? union_style_enum
+    | attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? raw_value_style_enum
     ;
 
 union_style_enum
-    : 'indirect'? 'enum' enum_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? '{' union_style_enum_members? '}'
+    : 'indirect'? nonisolated_modifier? 'enum' enum_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? '{' union_style_enum_members? '}'
     ;
 
 union_style_enum_members
@@ -798,7 +798,7 @@ raw_value_literal
 // GRAMMAR OF A STRUCTURE DECLARATION TODO did not update
 
 struct_declaration
-    : attributes? access_level_modifier? 'struct' struct_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? struct_body
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'struct' struct_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? struct_body
     ;
 
 struct_name
@@ -834,7 +834,7 @@ contextual_macro
 // GRAMMAR OF A CLASS DECLARATION
 
 class_declaration
-    : attributes? access_level_modifier? ('final' access_level_modifier?)? ('class' | 'actor') class_name generic_parameter_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? ('final' (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)?)? ('class' | 'actor') class_name generic_parameter_clause?
         type_inheritance_clause? generic_where_clause? class_body
     ;
 
@@ -854,7 +854,7 @@ class_member
 // GRAMMAR OF A PROTOCOL DECLARATION
 
 protocol_declaration
-    : attributes? access_level_modifier? 'protocol' protocol_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? protocol_body
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'protocol' protocol_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? protocol_body
     ;
 
 protocol_name
@@ -930,13 +930,13 @@ initializer_body
 // GRAMMAR OF A DEINITIALIZER DECLARATION
 
 deinitializer_declaration
-    : attributes? declaration_modifiers? 'deinit' code_block
+    : attributes? declaration_modifiers? ({_input.LT(1).getText().equals("isolated")}? Contextual_keyword)? 'deinit' code_block
     ;
 
 // GRAMMAR OF AN EXTENSION DECLARATION
 
 extension_declaration
-    : attributes? access_level_modifier? 'extension' (type_identifier | array_type | dictionary_type) type_inheritance_clause? generic_where_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'extension' (type_identifier | array_type | dictionary_type) type_inheritance_clause? generic_where_clause?
         extension_body
     ;
 
@@ -1030,8 +1030,9 @@ precedence_group_name
 
 // GRAMMAR OF A DECLARATION MODIFIER
 
+// on a line of its own the word is lexed as an identifier
 nonisolated_modifier
-    : {_input.LT(1).getText().equals("nonisolated")}? Contextual_keyword ('(' 'unsafe' ')')?
+    : {_input.LT(1).getText().equals("nonisolated")}? (Contextual_keyword | Identifier) ('(' 'unsafe' ')')?
     ;
 declaration_modifier
     : nonisolated_modifier
@@ -1179,7 +1180,7 @@ expression_pattern
 // GRAMMAR OF AN ATTRIBUTE
 
 attribute
-    : '@' attribute_name generic_argument_clause? attribute_argument_clause?
+    : '@' attribute_name (generic_argument_clause ('.' declaration_identifier generic_argument_clause?)*)? attribute_argument_clause?
     ;
 
 // `@SwiftUI.Environment`: an attribute may name the module that declares it
@@ -1267,7 +1268,9 @@ expression_list
 prefix_expression
     : contextual_operator postfix_expression
     | prefix_operator postfix_expression
-    | 'await' postfix_expression
+    // `!await ready()`
+    | prefix_operator 'await' postfix_expression
+    | 'await' prefix_operator? postfix_expression
     | postfix_expression
     | in_out_expression
     | 'repeat' prefix_expression
@@ -1296,6 +1299,8 @@ binary_expression
     : binary_operator prefix_expression
     // without `try` the first alternative reads the assignment
     | assignment_operator try_operator prefix_expression
+    // a compound assignment, as in `total += try make()`
+    | binary_operator try_operator prefix_expression
     | conditional_operator try_operator? prefix_expression
     | type_casting_operator
     ;
@@ -1491,6 +1496,8 @@ parenthesized_expression
     | '(' operator_ ')'
     // an existential type, as in `(any Named).self`
     | '(' contextual_keyword type_ ')'
+    // an attributed type, as in `(@Sendable () -> Void).self`
+    | '(' attributes type_ ')'
     ;
 
 // GRAMMAR OF A TUPLE EXPRESSION
@@ -1607,7 +1614,8 @@ expression__next
 prefix_expression__next
     : contextual_operator postfix_expression
     | prefix_operator__next postfix_expression
-    | 'await' postfix_expression
+    | prefix_operator__next 'await' postfix_expression
+    | 'await' prefix_operator? postfix_expression
     | postfix_expression__next
     | 'repeat' prefix_expression
     ;
@@ -1679,6 +1687,7 @@ binary_expressions__condition
 binary_expression__condition
     : binary_operator prefix_expression__condition
     | assignment_operator try_operator prefix_expression__condition
+    | binary_operator try_operator prefix_expression__condition
     | conditional_operator try_operator? prefix_expression__condition
     | type_casting_operator
     ;
@@ -1686,7 +1695,8 @@ binary_expression__condition
 prefix_expression__condition
     : contextual_operator postfix_expression__condition
     | prefix_operator postfix_expression__condition
-    | 'await' postfix_expression__condition
+    | prefix_operator 'await' postfix_expression__condition
+    | 'await' prefix_operator? postfix_expression__condition
     | postfix_expression__condition
     | in_out_expression
     | 'repeat' prefix_expression__condition

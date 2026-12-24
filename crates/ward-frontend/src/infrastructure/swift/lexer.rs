@@ -334,7 +334,7 @@ impl Lexer<'_> {
             &|| "Block_comment".into(),
             Channel::Comment,
         );
-        if self.starts(i, "//") {
+        if self.starts(i, "//") || self.starts_interpreter_line(i) {
             offer(
                 2 + self.count_while(i + 2, |c| c != '\n' && c != '\r'),
                 &|| "Line_comment".into(),
@@ -342,6 +342,11 @@ impl Lexer<'_> {
             );
         }
         best
+    }
+
+    /// A `#!` first line, after a byte order mark at most; it is read as a comment.
+    fn starts_interpreter_line(&self, i: usize) -> bool {
+        (i == 0 || (i == 1 && self.at(0) == Some('\u{feff}'))) && self.starts(i, "#!")
     }
 
     fn count_while(&self, i: usize, test: impl Fn(char) -> bool) -> usize {

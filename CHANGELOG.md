@@ -134,6 +134,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Kotlin files parse with a definitely non-null type (`T & Any`), and Java files with a record pattern
   whose type is a qualified name (`o instanceof Outer.Some(int number)`), in `instanceof`, in `case` and
   nested. Each was a syntax error, so no rule ran on the file (#1377).
+- Swift files parse with `nonisolated` on a type, extension or type alias, `isolated deinit`, `for var`,
+  `await !ready()`, `total += try make()`, an attribute that names a member of a generic type
+  (`@FocusState<Int?>.Binding`), an attributed type in parentheses and a `#!` first line. Each was a
+  syntax error, so no rule ran on the file (#1378).
 
 ## [0.13.1] - 2026-12-16
 

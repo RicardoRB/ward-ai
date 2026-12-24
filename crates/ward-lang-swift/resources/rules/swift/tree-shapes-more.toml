@@ -84,7 +84,7 @@ kinds = ["function_body", "initializer_body", "deinitializer_declaration", "clos
 shape = [
   "(function_body (code_block '{' '}'))",
   "(initializer_body (code_block '{' '}'))",
-  "(deinitializer_declaration 'deinit' (code_block '{' '}'))",
+  "(deinitializer_declaration .. 'deinit' (code_block '{' '}'))",
   "(closure_expression '{' '}')",
   "(closure_expression '{' closure_signature '}')",
 ]
