@@ -83,6 +83,8 @@ fn marker_project(dir: &Path) -> Option<Project> {
         Some(Project::new(dir.to_path_buf(), Language::Go, BuildTool::Go, Framework::None))
     } else if has(cargo::MANIFEST) {
         Some(cargo::project_at(dir))
+    } else if gradle::has_settings(dir) {
+        Some(gradle::project_at(dir))
     } else {
         None
     }
@@ -145,7 +147,7 @@ fn is_module_of(aggregator: &Path, candidate: &Path) -> bool {
     if aggregator == candidate || !candidate.starts_with(aggregator) {
         return false;
     }
-    (gradle::has_settings(aggregator) && gradle::has_build(candidate))
+    (gradle::has_settings(aggregator) && gradle::is_build(candidate))
         || maven::modules(aggregator).iter().any(|module| module == candidate)
         || node::is_member(aggregator, candidate)
         || python::is_member(aggregator, candidate)
@@ -208,6 +210,21 @@ mod tests {
         fs::write(dir.join("ward.toml"), "version = 2").unwrap();
         let project = FileSystemProjectInspection.detect(&dir).unwrap();
         assert_eq!((project.root, project.language, project.build_tool), (dir.clone(), Language::Java, BuildTool::None));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_gradle_root_with_only_a_settings_file_is_the_project_of_its_modules() {
+        let dir = temp("settings-only");
+        fs::create_dir_all(dir.join("app")).unwrap();
+        fs::write(dir.join("settings.gradle.kts"), "include(\"app\")").unwrap();
+        fs::write(dir.join("app/build.gradle.kts"), "plugins { application }").unwrap();
+        for start in [dir.clone(), dir.join("app")] {
+            let project = FileSystemProjectInspection.detect(&start).unwrap();
+            assert_eq!((project.root, project.build_tool), (dir.clone(), BuildTool::Gradle));
+        }
+        fs::write(dir.join("package.json"), "{}").unwrap();
+        assert_ne!(project_at(&dir).unwrap().build_tool, BuildTool::Gradle);
         fs::remove_dir_all(dir).unwrap();
     }
 

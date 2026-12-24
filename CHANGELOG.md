@@ -200,6 +200,17 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A Turborepo member whose `ward.toml` is missing, does not parse or does not have the profile of the run
   stops `ward check` before any gate runs, and the message names the member; before, the run failed only
   after the root's analysis (#1387).
+- `ward init` on projects as they are created today:
+  - Python: a tool declared without a version, or with a range that admits the version Ward verified (`mypy`,
+    `pytest>=8`), no longer stops init. The version in `uv.lock` or `poetry.lock` decides when there is one.
+  - Gradle: a root with only `settings.gradle(.kts)` is the project, not its `app` module; modules that apply `java` or
+    `application`, or get their plugin from a convention plugin, get the coverage and mutation settings; the coverage
+    task works with the configuration cache; and the report is written in every run, so a second `ward check` no longer
+    fails with a report of an earlier run. In a build that an earlier Ward set up, add
+    `outputs.upToDateWhen { false }` to `jacocoTestReport`.
+  - Maven: a module with its own or its parent's `<sourceDirectory>` counts as a module with Java sources.
+  - Init prints which folder it configures when you start it in a folder below the project, and its messages no longer
+    name only Maven and Gradle.
 
 ## [0.13.1] - 2026-12-16
 

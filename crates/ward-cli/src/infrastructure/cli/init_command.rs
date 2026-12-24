@@ -141,7 +141,7 @@ fn only_hooks_asked(args: &InitArgs) -> bool {
 /// The projects to configure, or why there are none.
 fn targets(args: &InitArgs, base: &Path, services: &Services, wizard: &Wizard, out: &mut dyn Write) -> Result<Vec<Project>, String> {
     let service = &services.init;
-    let not_found = || format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display());
+    let not_found = || format!("No supported project detected in {}.", base.display());
     let supported = |project: &Project| unsupported(service, project).is_none() && service.handles(project);
     let detect = |dir: &Path| services.check.find_project(dir);
     let discover = |dir: &Path| service.discover(dir);
@@ -160,7 +160,10 @@ fn targets(args: &InitArgs, base: &Path, services: &Services, wizard: &Wizard, o
     }
     if found.choice_required {
         let options: Vec<String> = ids.iter().map(|id| format!("--project {id}")).collect();
-        return Err(format!("Found several Maven or Gradle projects. Choose them with --project: {}. No files were changed.", options.join(" ")));
+        return Err(format!("Found several projects. Choose them with --project: {}. No files were changed.", options.join(" ")));
+    }
+    if let Some(containing) = found.projects.first().filter(|first| !found.discovered && args.projects.is_empty() && first.project.root != base) {
+        emit(out, &format!("Configuring the project in {}, which contains this folder.\n", containing.project.root.display()));
     }
     if found.discovered {
         emit(out, &format!("Discovered project {}.\n", ids[0]));

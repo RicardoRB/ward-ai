@@ -10,7 +10,7 @@ use crate::domain::init::{layers, marker, Approval, BuildFileChange, ConfigTarge
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Framework, Project};
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -58,7 +58,7 @@ impl PythonSetup {
             problems.extend(self.too_old(root, &command, name, floor, minimum));
         }
         if let Some(text) = read(&root.join(PYPROJECT)) {
-            problems.extend(outside_range(&parse(&text)?));
+            problems.extend(outside_range(&parse(&text)?, &locked(root)));
         }
         Ok(problems)
     }
@@ -381,8 +381,17 @@ fn declared(table: &toml::Table) -> BTreeSet<String> {
     names
 }
 
-/// A declared tool whose major differs from the one Ward verified.
-fn outside_range(table: &toml::Table) -> Vec<String> {
+/// The versions uv.lock or poetry.lock resolved, by normalized name.
+fn locked(root: &Path) -> BTreeMap<String, String> {
+    let table = ["uv.lock", "poetry.lock"].iter().find_map(|file| parse(&read(&root.join(file))?).ok()).unwrap_or_default();
+    let packages = table.get("package").and_then(toml::Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    let text = |package: &toml::Value, key: &str| package.get(key).and_then(toml::Value::as_str).map(str::to_owned);
+    packages.iter().filter_map(|package| Some((normalize(&text(package, "name")?), text(package, "version")?))).collect()
+}
+
+/// A declared tool whose locked version has another major than the one Ward verified or, without a
+/// locked version, whose requirement admits no version of that major.
+fn outside_range(table: &toml::Table, locked: &BTreeMap<String, String>) -> Vec<String> {
     let mut requirements: Vec<String> = strings(lookup(table, &["project", "dependencies"]));
     if let Some(groups) = lookup(table, &["dependency-groups"]).and_then(toml::Value::as_table) {
         requirements.extend(groups.values().flat_map(|group| strings(Some(group))));
@@ -393,10 +402,31 @@ fn outside_range(table: &toml::Table) -> Vec<String> {
         .filter_map(|(name, version)| {
             let declared = first(&normalize(name))?;
             let major = version.split('.').next().unwrap_or_default();
-            let declared_major = Regex::new("(\\d+)\\.").ok()?.captures(declared).map(|captures| captures[1].to_owned()).unwrap_or_default();
-            (declared_major != major).then(|| format!("INCOMPATIBLE {declared}: Ward verified {name} {version}; declare a {major}.x version, or remove the requirement so init can pin one."))
+            let (fits, found) = match locked.get(&normalize(name)) {
+                Some(resolved) => (resolved.split('.').next() == Some(major), format!("{declared} (locked at {resolved})")),
+                None => (admits(declared, major.parse().ok()?), declared.clone()),
+            };
+            (!fits).then(|| format!("INCOMPATIBLE {found}: Ward verified {name} {version}; declare a {major}.x version, or remove the requirement so init can pin one."))
         })
         .collect()
+}
+
+/// Whether a PEP 508 requirement admits some version of `major`; one without a version admits all.
+fn admits(requirement: &str, major: u32) -> bool {
+    let specifiers = requirement.split(';').next().unwrap_or_default();
+    let Ok(clause) = Regex::new("(===|==|~=|!=|<=|>=|<|>)\\s*(\\d+)((?:\\.\\d+)*)") else {
+        return true;
+    };
+    clause.captures_iter(specifiers).all(|found| {
+        let bound: u32 = found[2].parse().unwrap_or(u32::MAX);
+        match &found[1] {
+            "!=" => true,
+            "<" => major < bound || (major == bound && found[3].contains(|digit: char| ('1'..='9').contains(&digit))),
+            "<=" => major <= bound,
+            ">" | ">=" => bound <= major,
+            _ => bound == major,
+        }
+    })
 }
 
 fn requirement_names(root: &Path) -> BTreeSet<String> {
@@ -527,11 +557,36 @@ mod tests {
     }
 
     #[test]
+    fn a_requirement_admits_the_verified_major_or_not() {
+        for fits in ["pytest", "pytest>=8", "pytest>=8.3.3,<10", "pytest==9.*", "pytest~=9.0", "pytest<9.5", "pytest!=8.1", "pytest[x]>=9; python_version < '3.8'"] {
+            assert!(admits(fits, 9), "{fits}");
+        }
+        for differs in ["pytest==8.4.2", "pytest~=8.0", "pytest>=8,<9", "pytest<9.0", "pytest<=8.9", "pytest>=10"] {
+            assert!(!admits(differs, 9), "{differs}");
+        }
+        assert!(admits("httpx>=0.27,<1", 0));
+    }
+
+    #[test]
+    fn a_locked_version_decides_over_the_declared_range() {
+        let root = std::env::temp_dir().join(format!("ward-python-locked-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("root");
+        fs::write(root.join("uv.lock"), "version = 1\n[[package]]\nname = \"mypy\"\nversion = \"1.18.2\"\n[[package]]\nname = \"x\"\nsource = { virtual = \".\" }\n").expect("lock");
+        let found = locked(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
+        assert_eq!(found, BTreeMap::from([("mypy".to_owned(), "1.18.2".to_owned())]));
+        let table = parse("[dependency-groups]\ndev = [\"mypy\"]\n").unwrap();
+        assert!(outside_range(&table, &found)[0].starts_with("INCOMPATIBLE mypy (locked at 1.18.2): "));
+    }
+
+    #[test]
     fn reads_declared_names_and_majors() {
         let table = parse("[project]\ndependencies = [\"Mypy_Extensions>=1\", \"pytest>=8\"]\n[tool.poetry.dependencies]\npython = \"^3.12\"\nDjango = \"*\"\n").unwrap();
         let names = declared(&table);
         assert!(names.contains("mypy-extensions") && names.contains("django") && !names.contains("python"));
-        assert_eq!(outside_range(&table), vec!["INCOMPATIBLE pytest>=8: Ward verified pytest 9.1.1; declare a 9.x version, or remove the requirement so init can pin one.".to_owned()]);
+        assert_eq!(outside_range(&table, &BTreeMap::new()), Vec::<String>::new());
+        let old = BTreeMap::from([("pytest".to_owned(), "8.4.2".to_owned())]);
+        assert_eq!(outside_range(&table, &old), vec!["INCOMPATIBLE pytest>=8 (locked at 8.4.2): Ward verified pytest 9.1.1; declare a 9.x version, or remove the requirement so init can pin one.".to_owned()]);
         assert!(has_section("[coverage:run]\n", "coverage:") && !has_section("[tool]\n", "mypy"));
         assert!(parse("[x").unwrap_err().starts_with("pyproject.toml is not valid TOML: "));
     }

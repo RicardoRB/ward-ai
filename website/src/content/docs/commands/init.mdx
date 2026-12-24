@@ -25,7 +25,7 @@ each choice for this codebase, and runs `init` with explicit options after you a
 | Option | What it does |
 |---|---|
 | `-C`, `--directory <dir>` | Start in `<dir>` instead of the current directory. See [Choosing projects](#choosing-projects). |
-| `--project <dir>` | Configure this Maven, Gradle, TypeScript, or JavaScript project, relative to `-C`. Repeat for several. |
+| `--project <dir>` | Configure this project, relative to `-C`. Repeat for several. |
 | `--preset <standard\|strict\|agent>` | Pre-select the preset's gates and rules. See [Presets and gates](#presets-and-gates). |
 | `--gate <id>[,...]` | Enable these [gates](/configuration/gates/). With `--preset`, adds to the preset's gates. |
 | `--integration <none\|agent>[,...]` | Install agent integrations. `none` cannot be combined with an agent. |
@@ -302,7 +302,7 @@ and prefers the Gradle Wrapper when one exists.
 Init then appends blocks that make the plugins use what it generated:
 
 - The JaCoCo setup of the `coverage` gate: the engine version, `jacocoTestReport` with the XML report
-  enabled, and a `wardCoverageData` task that fails a module whose tests left no execution data.
+  enabled and written in every run, and a `wardCoverageData` task that fails a module whose tests left no execution data.
   The gate runs `jacocoTestReport`, and Ward checks the report against the `minimum` (and
   `minimum-branches`) of `[checks.coverage]` in `ward.toml`; the build has no `violationRules`. A
   build from an earlier Ward keeps its old rules, and init adds only the XML report setting.
@@ -781,9 +781,12 @@ enforce: the Ward rule preset for Java and Kotlin, coverage and mutation minimum
 
 ## Choosing projects
 
-Init configures the Maven, Gradle, TypeScript, or JavaScript project that contains the `-C` directory. Started inside a
-build module, it configures the aggregator that lists the module, so `ward.toml` lands next to the
-aggregator's `pom.xml` or `settings.gradle(.kts)`.
+Init configures the project that contains the `-C` directory (the current directory by default), so it runs from the
+project root or from any folder below it. Started inside a build module or a workspace member, it configures the build
+that lists it, so `ward.toml` lands next to the aggregator's `pom.xml`, `settings.gradle(.kts)`, `package.json`,
+`pyproject.toml`, `Cargo.toml` or solution. When that is not the folder you started in, init prints the folder it
+configures. The search never leaves the Git repository. A Gradle root needs no build script: a `settings.gradle(.kts)`
+is enough.
 
 When the `-C` directory is not inside a project init supports, such as the root of a pnpm or Turbo
 monorepo whose `package.json` has no JavaScript sources of its own, init looks for projects below it:
@@ -813,7 +816,7 @@ projects in one run:
 ward init --project apps/api --project services/billing --preset standard --integration none
 ```
 
-Each value must be a Maven, Gradle, TypeScript, or JavaScript project root. A module or a subdirectory fails before anything
+Each value must be the root of a project that init supports. A module or a subdirectory fails before anything
 is planned, and the error names the project to use instead. The answers apply to every selected
 project; run init again with a single `--project` to give one project different settings.
 

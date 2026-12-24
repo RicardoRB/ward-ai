@@ -267,10 +267,10 @@ fn projects_below_the_start_are_discovered_or_named_with_project() {
         repository.write(&format!("{name}/pyproject.toml"), PYPROJECT);
         repository.write(&format!("{name}/uv.lock"), "");
     }
-    let several = "ward: Found several Maven or Gradle projects. Choose them with --project: --project api --project svc. No files were changed.\n";
+    let several = "ward: Found several projects. Choose them with --project: --project api --project svc. No files were changed.\n";
     assert_eq!(repository.init(&["-C", "work", "--yes"]).1, several);
     assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "svc/x"]).1, "ward: 'svc/x' is inside the project 'svc'; use --project svc.\n");
-    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "nope"]).1, "ward: 'nope' is not inside a Maven, Gradle, TypeScript or JavaScript project.\n");
+    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "nope"]).1, "ward: 'nope' is not inside a project that Ward init supports.\n");
     let (out, _, code) = repository.init(&["-C", "work", "--yes", "--dry-run", "--project", "svc", "--project", "api", "--integration", "claude-code"]);
     assert_eq!(code, Some(0));
     assert!(out.starts_with("Project ROOT/work/svc:\nSelected quality gate 'mypy': AVAILABLE\n"), "{out}");
@@ -279,7 +279,7 @@ fn projects_below_the_start_are_discovered_or_named_with_project() {
     fs::remove_dir_all(repository.0.join("work/api")).expect("remove");
     let (out, _, code) = repository.init(&["-C", "work", "--yes"]);
     assert_eq!((code, out.starts_with("Discovered project svc.\n")), (Some(0), true), "{out}");
-    assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
+    assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ROOT.\n");
 }
 
 #[test]

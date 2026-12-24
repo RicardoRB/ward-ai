@@ -789,7 +789,8 @@ To make each tool write the report:
 - **Maven:** the `jacoco-maven-plugin` goal `prepare-agent` before the tests and `report` after them;
   the XML report is written by default.
 - **Gradle:** the `jacoco` plugin with `jacocoTestReport { reports { xml.required = true } }`, run
-  after `test`.
+  after `test`. Add `outputs.upToDateWhen { false }` to `jacocoTestReport`: Ward reads only the
+  reports of its own run, and Gradle does not write one again that is up to date. `ward init` adds it.
 - **Vitest:** `coverage: { reporter: ['lcov'], include: ['src/**'] }` and `vitest run --coverage`.
   **Jest:** `collectCoverageFrom` and `jest --coverage`, whose default reporters include `lcov`.
   List the source files in `include` or `collectCoverageFrom`, or the files no test loads are absent

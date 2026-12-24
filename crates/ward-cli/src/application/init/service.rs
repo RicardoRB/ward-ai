@@ -33,7 +33,7 @@ const OPENAPI_GATES: [&str; 3] = ["openapi-lint", "openapi-diff", "openapi-compa
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
 const SHARED_DIRECTORY: &str = "A Python project shares this directory with the Node project, so init did not configure it. One ward.toml serves one project per directory.";
 const NO_BRANCH_MINIMUM: &str = "The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.";
-const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
+const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java or Kotlin sources: ";
 
 /// What a successful run changed, as the result lines show it.
 #[derive(Debug, Default)]
@@ -410,6 +410,7 @@ impl InitService {
         if !skipped.is_empty() {
             notes.push(format!("{SKIPPED_MODULES}{}.", skipped.join(", ")));
         }
+        notes.extend(self.shared_directory_note(project));
         if let Some(preset) = preset {
             notes.extend(setup.omissions(project, &self.toolchain_preset_gates(project, preset)).iter().map(|omission| omission.note()));
         }
@@ -595,7 +596,6 @@ impl InitService {
         result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
         result.warnings.extend(self.notes(project, selection)?);
-        result.warnings.extend(self.shared_directory_note(project));
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
         for section in self.owned_sections(project, selection, gates)? {
