@@ -7,6 +7,7 @@ use super::{
     is_array, is_primitive, type_of, value_kind,
 };
 use crate::domain::checks::lint::text::{children_of, is_token, nodes_of, text_of};
+use crate::domain::checks::type_text::split_outer;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
@@ -541,8 +542,8 @@ fn is_error_name(name: &str) -> bool {
 /// Whether every member of a type is an error, or an error with more members. `null` and
 /// `undefined` do not count: the test of a property that drops them is not followed.
 fn throws_error(name: &str) -> bool {
-    let mut members = name.split(" | ").filter(|member| !matches!(*member, "null" | "undefined")).peekable();
-    members.peek().is_some() && members.all(|member| member.split(" & ").any(is_error_name))
+    let mut members = split_outer(name, '|').into_iter().filter(|member| !matches!(*member, "null" | "undefined")).peekable();
+    members.peek().is_some() && members.all(|member| split_outer(member, '&').into_iter().any(is_error_name))
 }
 
 /// Whether the type is named by a class or interface identifier, and not a primitive, a literal or

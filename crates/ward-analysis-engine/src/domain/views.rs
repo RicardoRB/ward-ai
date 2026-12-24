@@ -34,6 +34,13 @@ impl ScopeView {
             .with_builtins(&self.analysis.builtins(environments))
     }
 
+    /// Whether the JSX of `unit`, whose tree is `tree`, creates DOM elements, not elements of a
+    /// virtual DOM.
+    #[must_use]
+    pub fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {
+        self.analysis.creates_dom_from_jsx(unit, tree)
+    }
+
     /// The base classes of the classes of the project, by class name.
     #[must_use]
     pub fn project_class_bases(&self) -> std::collections::BTreeMap<String, Vec<String>> {

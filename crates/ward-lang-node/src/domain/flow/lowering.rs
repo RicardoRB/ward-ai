@@ -2,6 +2,7 @@
 //! `NodeSteps` do. A nested function is one opaque node; its own body is lowered apart.
 
 use super::accesses::Accesses;
+use super::escaping::EscapeTables;
 use super::guards::Guards;
 use super::imports::NodeImports;
 use super::marks::ReturnMarks;
@@ -49,6 +50,7 @@ pub(super) struct FileFacts {
     pub(super) caches: HashMap<String, Vec<i64>>,
     pub(super) never: Arc<NeverCalls>,
     pub(super) rewritten: Arc<[(Span, String)]>,
+    pub(super) escapes: Arc<EscapeTables>,
 }
 
 /// The lowering of one body.
@@ -60,6 +62,7 @@ pub(super) struct Lowering {
     pub(super) marks: ReturnMarks,
     imports: Arc<NodeImports>,
     never: Arc<NeverCalls>,
+    escapes: Arc<EscapeTables>,
 }
 
 impl Lowering {
@@ -75,6 +78,7 @@ impl Lowering {
             marks: ReturnMarks::new(facts.collections.clone(), facts.caches.clone()),
             imports: Arc::clone(&facts.imports),
             never: Arc::clone(&facts.never),
+            escapes: Arc::clone(&facts.escapes),
         }
     }
 
@@ -225,7 +229,7 @@ impl Lowering {
     /// with a normal edge to the next one.
     pub(super) fn step(&mut self, node: &SyntaxNode, throws: bool) {
         let found = self.accesses.of(node);
-        let sites = SiteWalk::of(node, &mut self.types, &self.accesses.skipped);
+        let sites = SiteWalk::of(node, &mut self.types, &self.accesses.skipped, &self.escapes);
         self.flow.record(found, sites);
         self.flow.add(node.clone(), throws);
         if suspends(node) {

@@ -2,12 +2,13 @@
 //! `import type` and type-only specifiers bind type-only names. A `with` statement and a call of
 //! `eval` make a scope open. The names of a `/* global */` comment, and in a test file the globals
 //! of the test frameworks and the runtime the nearest project config declares, are builtins of the
-//! file.
+//! file. The analysis also says which JSX runtime a file uses.
 
 mod expressions;
 mod functions;
 mod globals;
 mod imports;
+mod jsx_runtime;
 mod names;
 mod runtime;
 mod statements;
@@ -16,6 +17,7 @@ mod walk;
 
 pub use globals::{comment_globals, flow_declarations, test_globals};
 use imports::ImportScan;
+use jsx_runtime::JsxRuntimes;
 use runtime::RuntimeGlobals;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -42,6 +44,7 @@ pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
 pub struct NodeScopes {
     builtins: Arc<dyn BuiltinNames>,
     runtimes: Arc<RuntimeGlobals>,
+    jsx: Arc<JsxRuntimes>,
 }
 
 impl NodeScopes {
@@ -51,6 +54,7 @@ impl NodeScopes {
         Self {
             builtins,
             runtimes: Arc::new(RuntimeGlobals::default()),
+            jsx: Arc::new(JsxRuntimes::default()),
         }
     }
 }
@@ -109,11 +113,20 @@ impl ScopeAnalysis for NodeScopes {
         Some(Arc::new(Self {
             builtins: Arc::clone(&self.builtins),
             runtimes: Arc::new(RuntimeGlobals::read(&project.files)),
+            jsx: Arc::new(JsxRuntimes::read(&project.files)),
         }))
     }
 
     fn project_digest(&self) -> String {
-        self.runtimes.digest()
+        let jsx = self.jsx.digest();
+        if jsx.is_empty() {
+            return self.runtimes.digest();
+        }
+        format!("{}|jsx={jsx}", self.runtimes.digest())
+    }
+
+    fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {
+        self.jsx.creates_dom(unit, tree)
     }
 }
 

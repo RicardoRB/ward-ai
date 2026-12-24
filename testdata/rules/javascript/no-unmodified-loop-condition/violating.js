@@ -10,3 +10,10 @@ export function poll(ready) {
     console.log('polling');
   } while (!ready);
 }
+export function* generate(done) {
+  while (!done) {
+    yield 1;
+  }
+  do yield* more(); while (!done);
+  for (; !done; ) yield;
+}

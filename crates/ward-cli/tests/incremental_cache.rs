@@ -844,6 +844,30 @@ fn typescript_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+/// #1384: a helper of another file that escapes markup cleans the value for a page, also through a
+/// second file, and not for `eval`; an edit that leaves a character raw is read by a warm run.
+#[test]
+fn typescript_markup_escape_of_another_file_is_part_of_the_cache_key() {
+    let escape = "export function escapeText(value: string) {\n  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;');\n}\n";
+    let partial = escape.replace(".replaceAll('>', '&gt;')", "");
+    assert_ne!(partial, escape);
+    let card = "import { escapeText } from './escape';\n\nexport function card(value: string) {\n  return `<pre>${value ? escapeText(value) : ''}</pre>`;\n}\n";
+    let page = "import { card } from './card';\nimport { escapeText } from './escape';\n\nexport function show(req, res) {\n  res.send(card(req.query.name));\n  res.send(escapeText(req.query.name));\n}\n\nexport function run(req) {\n  eval(escapeText(req.query.code));\n}\n";
+    let files = [("page.ts", page), ("card.ts", card), ("escape.ts", escape)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("**/*.ts", "typescript.xss") {
+        warm.write(path, text);
+    }
+    let (escaped, _) = warm.check();
+    assert_eq!(escaped.len(), 1, "only the value that eval runs: {escaped:?}");
+    for (text, count) in [(partial.as_str(), 3), (escape, 1)] {
+        warm.write("escape.ts", text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found.len(), count, "{found:?}");
+    }
+}
+
 const CSHARP_SEARCH: &str = "using Microsoft.AspNetCore.Mvc;\nusing Microsoft.Data.SqlClient;\nusing Shop.Data;\n\nnamespace Shop.Web;\n\npublic class SearchController : ControllerBase\n{\n    public void Search(SqlConnection db)\n    {\n        ProductStore store = new ProductStore();\n        store.Find(Request.Query[\"term\"], db);\n    }\n}\n";
 const CSHARP_STORE: &str = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class ProductStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n        var command = new SqlCommand(\"SELECT * FROM p WHERE n = '\" + text + \"'\", db);\n        command.ExecuteReader();\n    }\n}\n";
 

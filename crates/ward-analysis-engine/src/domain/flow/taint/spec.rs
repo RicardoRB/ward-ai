@@ -90,6 +90,29 @@ impl TaintSpec {
     }
 }
 
+// Splitting a specification whose sanitizers do not clean for every sink.
+impl TaintSpec {
+    /// The specifications to run one after the other. A sanitizer cleans a value for the whole
+    /// run, also inside the methods it follows, so when some clean for markup only and some sinks
+    /// run code, those sinks run apart, without them.
+    #[must_use]
+    pub fn passes(&self) -> Vec<Self> {
+        let limited = self.sanitizers.iter().any(|entry| entry.markup_only);
+        if !limited || !self.sinks.iter().any(|entry| entry.runs_code) {
+            return vec![self.clone()];
+        }
+        let only = |runs_code: bool| self.sinks.iter().filter(|entry| entry.runs_code == runs_code).cloned().collect();
+        let mut markup = self.clone();
+        markup.sinks = only(false);
+        markup.lookup = Arc::default();
+        let mut code = self.clone();
+        code.sinks = only(true);
+        code.sanitizers.retain(|entry| !entry.markup_only);
+        code.lookup = Arc::default();
+        vec![markup, code]
+    }
+}
+
 // Listing and matching its entries.
 impl TaintSpec {
     #[cfg(test)]

@@ -25,3 +25,11 @@ class J extends K {
     this.y = 2;
   }
 }
+class Loud extends Set {
+  constructor(item) {
+    super();
+    super.add(item);
+    super.add(this.size);
+    super[item](this);
+  }
+}

@@ -2,6 +2,9 @@
 //! unresolved import of a name: `import { fooo } from "./foo"` when `./foo` has no `fooo`. A specifier
 //! that resolves to no file is the business of `knip-unresolved`.
 //!
+//! TypeScript reads the declaration file beside a JavaScript file (`a.d.ts` beside `a.js`) in its
+//! place, so what that file exports counts as well.
+//!
 //! A name counts as exported when it is written anywhere in the file as an identifier or a string
 //! (a declaration, a destructuring, a generator, a list entry), so only a name the file never writes
 //! is reported. A file with no sound answer is skipped: one that uses CommonJS (`module` or
@@ -18,6 +21,9 @@ use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const OPAQUE_TAGS: [&str; 2] = ["@typedef", "@callback"];
+/// The extension of a JavaScript file and that of the declaration file that describes it.
+const DECLARATION_FILES: [(&str, &str); 4] =
+    [(".js", ".d.ts"), (".jsx", ".d.ts"), (".mjs", ".d.mts"), (".cjs", ".d.cts")];
 
 /// The check; `{value}` of the message is the imported name.
 #[derive(Debug, Clone)]
@@ -65,6 +71,15 @@ impl Provides {
         if !seen.insert(path) {
             return Self::No;
         }
+        match Self::of_file(project, path, name, seen) {
+            Self::No => declaration_beside(project, path)
+                .map_or(Self::No, |declaration| Self::of(project, declaration, name, seen)),
+            Self::Maybe => Self::Maybe,
+        }
+    }
+
+    /// What the file itself, with its star re-exports, can export.
+    fn of_file<'t>(project: &Project<'t>, path: &'t str, name: &str, seen: &mut BTreeSet<&'t str>) -> Self {
         let tree = &project.trees[path];
         if writes(tree, name) || is_opaque(tree) {
             log::debug!("event=export_assumed_present file={path} name={name}");
@@ -79,6 +94,14 @@ impl Provides {
         }
         Self::No
     }
+}
+
+/// The parsed declaration file beside a JavaScript file.
+fn declaration_beside<'t>(project: &Project<'t>, path: &str) -> Option<&'t str> {
+    DECLARATION_FILES.iter().find_map(|(script, declaration)| {
+        let beside = format!("{}{declaration}", path.strip_suffix(script)?);
+        project.trees.get_key_value(&beside).map(|(key, _)| key.as_str())
+    })
 }
 
 /// Whether the file writes `name` as a word or a string literal.

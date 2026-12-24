@@ -112,14 +112,22 @@ pub(super) fn super_calls(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     found
 }
 
-/// A call whose callee's first token is the super keyword, and which has arguments.
+/// A call of the super keyword itself, with arguments. `super.add(x)` calls a method of the base
+/// and is none.
 pub(super) fn is_super_call(node: &SyntaxNode) -> bool {
     node.kind == "singleExpression"
-        && node
-            .children
-            .first()
-            .is_some_and(|callee| first_leaf(callee).kind == "'super'")
-            && node.children.iter().any(|child| child.kind == "arguments")
+        && node.children.first().is_some_and(is_super_keyword)
+        && node.children.iter().any(|child| child.kind == "arguments")
+}
+
+/// Whether the node is the `super` keyword alone, perhaps with type arguments.
+pub(super) fn is_super_keyword(node: &SyntaxNode) -> bool {
+    match node.children.as_slice() {
+        [] => node.kind == "'super'",
+        [only] => is_super_keyword(only),
+        [callee, types] => types.kind == "typeArguments" && is_super_keyword(callee),
+        _ => false,
+    }
 }
 
 fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {

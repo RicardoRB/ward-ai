@@ -5,6 +5,7 @@
 use super::accesses::CAPTURERS;
 use super::content_types::content_types;
 use super::declarations::literal_of;
+use super::escaping::{EscapeTables, strip};
 use super::shapes::{
     argument_values, concat_receiver, is_chain, is_member, is_new, is_parenthesized_list,
     literal_text, operands, parenthesized_values, plain_site, spans, substitutions, template_of,
@@ -27,6 +28,8 @@ const STRUCTURED: &str = "<structured>";
 const ROOTED: &str = "<rooted>";
 /// The name of the site of a string that starts with a fixed path, such as `/user/` plus a value.
 const FIXED_PATH: &str = "<fixed-path>";
+/// The name of the site of an expression that replaces every markup character by its entity.
+const ESCAPED_MARKUP: &str = "<escaped-markup>";
 
 /// Whether a call argument is an object or an array literal, a whole request member that holds an
 /// object (`req.params`, `req.query`), or the array a `.map(...)` call returns.
@@ -97,6 +100,10 @@ fn is_method_shorthand(node: &SyntaxNode) -> bool {
 pub(super) struct SiteWalk<'a> {
     types: &'a mut NodeTypes,
     skipped: &'a HashSet<usize>,
+    escapes: &'a EscapeTables,
+    /// The expressions that a member is read from or called on: what comes of them may no longer
+    /// be escaped.
+    objects: HashSet<usize>,
     found: Vec<FlowSite>,
 }
 
@@ -106,10 +113,13 @@ impl<'a> SiteWalk<'a> {
         node: &SyntaxNode,
         types: &'a mut NodeTypes,
         skipped: &'a HashSet<usize>,
+        escapes: &'a EscapeTables,
     ) -> Vec<FlowSite> {
         let mut walk = Self {
             types,
             skipped,
+            escapes,
+            objects: HashSet::new(),
             found: Vec::new(),
         };
         walk.walk(node);
@@ -144,9 +154,12 @@ impl<'a> SiteWalk<'a> {
         let inner = parts(node);
         if inner.len() == 2 && inner[1].kind == "arguments" {
             self.call(inner[0], &argument_values(inner[1]));
+            self.escaped(node);
         } else if inner.len() == 2 && is_parenthesized_list(inner[1]) {
             self.call(inner[0], &parenthesized_values(inner[1]));
+            self.escaped(node);
         } else if is_member(&inner) {
+            self.objects.insert(identity(strip(inner[0])));
             if !self.types.is_rewritten_param(&text(inner[0]), &text(inner[inner.len() - 1]), node.span) {
                 self.walk(inner[0]);
             }
@@ -217,6 +230,7 @@ impl<'a> SiteWalk<'a> {
         }
         let member = is_member(&callee_parts);
         if member {
+            self.objects.insert(identity(strip(callee_parts[0])));
             self.walk(callee_parts[0]);
         }
         for value in values {
@@ -247,6 +261,13 @@ impl<'a> SiteWalk<'a> {
                 arguments: spans(values),
                 span: callee.span,
             });
+        }
+    }
+
+    /// Marks `call` when it escapes markup and nothing is read from or called on its result.
+    fn escaped(&mut self, call: &SyntaxNode) {
+        if !self.objects.contains(&identity(call)) && self.escapes.proves(call) {
+            self.found.push(plain_site(FlowSiteKind::Call, ESCAPED_MARKUP, "", vec![call.span], call.span));
         }
     }
 

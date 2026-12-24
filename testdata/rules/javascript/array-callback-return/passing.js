@@ -1,3 +1,4 @@
+const xs = [1];
 [1].map((x) => x + 1);
 [1].forEach((x) => { f(x); });
 [1].filter(function (x) { return x; });
@@ -69,3 +70,20 @@ xs.map((x) => { while (1) { if (read() > x) { return x; } } });
 xs.map((x) => { do { if (read() > x) { return x; } } while (1); });
 xs.map((x) => { for (;1;) { if (read() > x) { return x; } } });
 xs.map((x) => { try { while (1) { if (read() > x) { return x; } } } finally { done(); } });
+const Box = { map: (f) => f };
+Box.map((n) => { if (n > 1) return; return n; });
+import { Option } from "./option.js";
+Option.map((n) => { if (n > 1) return n; });
+class Stream { map(f) { return f; } filter(f) { return f; } }
+new Stream().map((x) => {});
+const stream = new Stream(); stream.filter((x) => { if (x) return true; });
+function unknown(list) { list.map((x) => {}); list.sort((a, b) => {}); }
+load().map((x) => {});
+let later = []; later = other; later.map((x) => {});
+class Keeper { run() { this.items.map((x) => {}); } }
+const { entries } = shape; entries.map((x) => {});
+function shadows() { const xs = Box; xs.map((x) => {}); }
+"text".slice(1).map((x) => {});
+var again = []; var again = other; again.map((x) => {});
+let either = []; either ||= other; either.map((x) => {});
+let spread = []; [spread] = other; spread.map((x) => {});

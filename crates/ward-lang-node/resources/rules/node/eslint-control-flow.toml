@@ -252,7 +252,7 @@ message = "'this' is not allowed before 'super()'."
 [[rules]]
 id = "ward:typescript/array-callback-return"
 language = "TYPESCRIPT"
-capability = "CFG"
+capability = "TYPES"
 severity = "ERROR"
 category = "correctness"
 presets = ["standard", "strict"]
@@ -270,7 +270,7 @@ message = "Array callback must return a value."
 [[rules]]
 id = "ward:javascript/array-callback-return"
 language = "JAVASCRIPT"
-capability = "CFG"
+capability = "TYPES"
 severity = "ERROR"
 category = "correctness"
 presets = ["standard", "strict"]

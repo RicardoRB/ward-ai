@@ -7,6 +7,7 @@ mod content_types;
 mod control;
 mod control_flow;
 mod declarations;
+mod escaping;
 mod facts;
 mod guards;
 mod imports;

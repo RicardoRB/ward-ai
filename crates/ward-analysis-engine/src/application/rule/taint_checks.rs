@@ -17,7 +17,7 @@ pub type SpecSource = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 const MIN_CONFIDENCE: &str = "min-confidence";
 const TABLES: [&str; 4] = ["sources", "sinks", "sanitizers", "propagators"];
-const KEYS: [&str; 10] = [
+const KEYS: [&str; 12] = [
     "kind",
     "name",
     "receiver",
@@ -28,6 +28,8 @@ const KEYS: [&str; 10] = [
     "except-calls",
     "text-calls",
     "assumed",
+    "runs-code",
+    "markup-only",
 ];
 
 /// Registers the `taint` check over the specifications that `source` bundles.
@@ -78,7 +80,7 @@ fn build(body: &RuleBody, source: &SpecSource) -> Result<BuiltCheck, BodyError> 
         BodyError::Configuration(RuleConfigurationError::new(format!("certainty must be high or low, not '{certainty}'")))
     })?;
     Ok(BuiltCheck::Unit(Box::new(TaintCheck::new(
-        TaintSpec::combine(&specs),
+        &TaintSpec::combine(&specs),
         body.required("message")?,
         minimum,
     )
@@ -201,7 +203,17 @@ fn site_entry(
     found.except_calls = calls(where_, table, entry, "except-calls")?;
     found.text_calls = calls(where_, table, entry, "text-calls")?;
     found.assumptions = assumed(where_, table, entry)?;
+    found.runs_code = flag(where_, table, entry, "runs-code", "sinks")?;
+    found.markup_only = flag(where_, table, entry, "markup-only", "sanitizers")?;
     Ok(found)
+}
+
+fn flag(where_: &str, table: &str, entry: &Table, key: &str, taker: &str) -> Result<bool, RuleConfigurationError> {
+    match entry.get(key) {
+        None => Ok(false),
+        Some(Value::Boolean(value)) if table == taker => Ok(*value),
+        Some(_) => Err(problem(format!("{where_} names {key}, which only {taker} take, as true or false"))),
+    }
 }
 
 fn pattern_entry(

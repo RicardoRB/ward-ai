@@ -15,3 +15,11 @@ class F extends G {
     super(a), this.x = 1;
   }
 }
+class Loud extends Set {
+  constructor(item) {
+    super();
+    super.add(item);
+    super.add(this.size);
+    super[item](this);
+  }
+}

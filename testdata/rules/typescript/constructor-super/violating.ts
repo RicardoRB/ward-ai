@@ -29,3 +29,15 @@ class WithBody extends Error {
     this.a = a;
   }
 }
+class Silent extends Set {
+  constructor(item) {
+    super.add(item);
+  }
+}
+class Twice extends Set {
+  constructor() {
+    super();
+    super.add(1);
+    super();
+  }
+}

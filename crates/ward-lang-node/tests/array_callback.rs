@@ -7,7 +7,7 @@ use ward_lang_node::domain::checks::flow::{ArrayCallbackOptions, NodeArrayCallba
 
 /// The number of findings on a `map` callback whose `try` body is `body` and whose `catch` returns.
 fn found_with_try_body(body: &str) -> usize {
-    let text = format!("list.map((x) => {{ try {{ {body} }} catch {{ return 1; }} }});");
+    let text = format!("[1].map((x) => {{ try {{ {body} }} catch {{ return 1; }} }});");
     let unit = SourceUnit::new("a.ts", AnalysisLanguage::TypeScript, text).expect("a valid unit");
     let tree = TypeScriptFrontend.parse(&unit).tree;
     let options = ArrayCallbackOptions { allow_implicit: false, check_for_each: false, allow_void: false };

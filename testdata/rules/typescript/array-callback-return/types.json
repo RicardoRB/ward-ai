@@ -1,0 +1,26 @@
+{
+  "62:1-62:6": {
+    "type": {
+      "args": [],
+      "array": 1,
+      "name": "string",
+      "primitive": false
+    }
+  },
+  "63:1-63:5": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string[] | undefined",
+      "primitive": false
+    }
+  },
+  "64:1-64:4": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "[string, number]",
+      "primitive": false
+    }
+  }
+}

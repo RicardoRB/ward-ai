@@ -22,13 +22,15 @@ const SERVER_MODULES: [&str; 15] = [
 
 /// The taint check of one rule.
 pub struct TaintCheck {
-    spec: TaintSpec,
+    /// One specification, or one for each group of sinks that the sanitizers treat apart.
+    passes: Vec<TaintSpec>,
     message: String,
     minimum: Confidence,
     server_only: bool,
     project_flows: bool,
     certainty: Certainty,
-    project: OnceLock<ProjectSummaries>,
+    /// The project's summaries, one for each pass.
+    project: OnceLock<Vec<ProjectSummaries>>,
 }
 
 impl TaintCheck {
@@ -51,9 +53,9 @@ impl TaintCheck {
 
     /// A check over `spec` that reports flows at least as sure as `minimum`.
     #[must_use]
-    pub fn new(spec: TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
+    pub fn new(spec: &TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
         Self {
-            spec,
+            passes: spec.passes(),
             message: message.into(),
             minimum,
             server_only: false,
@@ -91,18 +93,29 @@ impl RuleCheck for TaintCheck {
     /// computing them again.
     fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
         self.project.get_or_init(|| {
-            let summaries = ProjectSummaries::following(graphs, &self.spec, self.project_flows);
-            log::debug!("event=taint-project-summaries methods={}", summaries.len());
-            summaries
+            self.passes
+                .iter()
+                .map(|spec| {
+                    let summaries = ProjectSummaries::following(graphs, spec, self.project_flows);
+                    log::debug!("event=taint-project-summaries methods={}", summaries.len());
+                    summaries
+                })
+                .collect()
         });
     }
 
     fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
-        surface.write_rule(&self.spec, self.project.get(), hasher);
+        for (at, spec) in self.passes.iter().enumerate() {
+            surface.write_rule(spec, self.summaries(at), hasher);
+        }
     }
 
     fn write_reads(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) -> bool {
-        self.project.get().is_some_and(|project| surface.write_reads(project, hasher))
+        let mut wrote = false;
+        for project in self.project.get().into_iter().flatten() {
+            wrote |= surface.write_reads(project, hasher);
+        }
+        wrote
     }
 
     /// Without the graphs of the unit nothing can be found.
@@ -122,8 +135,11 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
-        let mut found: Vec<RuleMatch> = run_viewed(&flow.graphs, &flow.related, &flow.taint, self.project.get(), &self.spec)
-            .into_iter()
+        let mut found: Vec<RuleMatch> = self
+            .passes
+            .iter()
+            .enumerate()
+            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec))
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {
                 span: Some(finding.sink.span),
@@ -142,6 +158,13 @@ impl RuleCheck for TaintCheck {
         found.sort_by_key(|found| (found.span.map(|span| (span.start_offset(), span.end_offset())), found.confidence));
         found.dedup_by_key(|found| found.span.map(|span| (span.start_offset(), span.end_offset())));
         found
+    }
+}
+
+impl TaintCheck {
+    /// The project's summaries of the pass at `at`.
+    fn summaries(&self, at: usize) -> Option<&ProjectSummaries> {
+        self.project.get().and_then(|passes| passes.get(at))
     }
 }
 
@@ -185,7 +208,7 @@ mod tests {
         use crate::domain::flow::taint::TaintEntry;
         use ward_analysis_api::domain::ir::FlowSiteKind;
         let entry = |name: &str| TaintEntry::new(FlowSiteKind::Call, name, None, None, Vec::new());
-        let check = TaintCheck::new(TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new()), "flow", Confidence::Proven);
+        let check = TaintCheck::new(&TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new()), "flow", Confidence::Proven);
         assert_ne!(surface_digest(&check, "src"), surface_digest(&check, "other"));
         assert_eq!(surface_digest(&check, "other"), surface_digest(&check, "another"));
     }

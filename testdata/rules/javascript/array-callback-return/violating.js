@@ -1,3 +1,4 @@
+const xs = [1];
 [1].map(function (x) { if (x) { return x; } });
 [1].filter((x) => { if (x) return; return 1; });
 [1].forEach((x) => x);
@@ -38,3 +39,15 @@ xs.map((x) => { out: while (true) { for (;;) { break out; } } });
 xs.map((x) => { try { out: while (true) { for (;;) { break out; } } } finally { done(); } });
 xs.map((x) => { try { do { if (x) { break; } return x; } while (true); } finally { done(); } });
 xs.map((x) => { while (1) { if (x) { break; } } });
+const made = Array.from({ length: 2 });
+made.map((x) => {});
+new Array(3).filter((x) => {});
+Array.of(1).every((x) => {});
+Object.keys(o).map((key) => {});
+"a,b".split(",").map((part) => {});
+[1].slice().concat(2).map((x) => {});
+(made).sort((a, b) => {});
+function rest(...all) { all.map((x) => {}); }
+new Uint8Array(2).map((x) => {});
+let grown = []; grown.push(1); grown.map((x) => {});
+var old = [1]; old.filter((x) => {});

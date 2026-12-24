@@ -1,13 +1,16 @@
 //! Reports array method callbacks that do not return a value, like ESLint
-//! `array-callback-return`.
+//! `array-callback-return`. A method name alone says nothing: only a receiver known to be an
+//! array counts.
 
+use super::array_receiver::Arrays;
 use super::completion::{completes, has_try};
 use super::support::{falls_off_end, first_leaf, graph_of, graphs_of, leaf_text, returns_in};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, visits};
 use ward_analysis_engine::domain::regex::Builtin;
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 /// The children of a member access: the object, `.` and the name.
 const MEMBER_ACCESS_PARTS: usize = 3;
@@ -45,21 +48,24 @@ impl NodeArrayCallbackReturnCheck {
         Self { options, message }
     }
 
-    fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
+    fn found(
+        &self,
+        root: &SyntaxNode,
+        graphs: &[ControlFlowGraph],
+        view: Option<&ScopeView>,
+        types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
+        let arrays = Arrays::new(root, view, types);
         let mut found = Vec::new();
-        self.collect(root, graphs, &mut found);
+        for visit in visits(root, &|kind| kind == "singleExpression") {
+            let Some(method) = target_method(visit.node) else { continue };
+            if let Some(function) = first_argument_function(visit.node)
+                && arrays.holds(&visit.node.children[0].children[0], &visit.ancestors)
+            {
+                self.check_callback(function, &method, graphs, &mut found);
+            }
+        }
         found
-    }
-
-    fn collect(&self, node: &SyntaxNode, graphs: &[ControlFlowGraph], found: &mut Vec<RuleMatch>) {
-        if let Some(method) = target_method(node)
-            && let Some(function) = first_argument_function(node)
-        {
-            self.check_callback(function, &method, graphs, found);
-        }
-        for child in &node.children {
-            self.collect(child, graphs, found);
-        }
     }
 
     fn check_callback(
@@ -242,8 +248,13 @@ fn starts_with_void(node: &SyntaxNode) -> bool {
 }
 
 impl RuleCheck for NodeArrayCallbackReturnCheck {
+    /// Without scopes and types, only a receiver that is itself an array counts.
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        self.found(root, &[])
+        self.found(root, &[], None, &UnitTypeFacts::default())
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&["singleExpression"], &[FactKind::Type])
     }
 
     fn matches_viewed(
@@ -252,6 +263,16 @@ impl RuleCheck for NodeArrayCallbackReturnCheck {
         _unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
-        self.found(root, graphs_of(views))
+        self.found(root, graphs_of(views), views.scopes.as_ref(), &UnitTypeFacts::default())
+    }
+
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.found(root, graphs_of(views), views.scopes.as_ref(), types)
     }
 }

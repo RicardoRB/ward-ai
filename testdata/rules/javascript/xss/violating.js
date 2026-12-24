@@ -124,3 +124,108 @@ export function elsewhere(app) {
     res.send('post ' + req.params.id);
   });
 }
+
+// An escape that misses a character, a step of it or a path leaves the value unsafe.
+function missingQuote(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+export function partialHelper(req, res) {
+  res.send(missingQuote(req.query.a));
+}
+export function firstOccurrenceOnly(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replace("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"));
+}
+export function regexWithoutGlobal(req, res) {
+  res.send(req.query.a.replace(/&/g, "&amp;").replace(/</, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"));
+}
+export function notAnEntity(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "<").replaceAll(">", "&gt;").replaceAll('"', "&quot;"));
+}
+export function decodedAfterwards(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("&lt;", "<"));
+}
+export function changedByAMethod(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").split("&lt;").join("<"));
+}
+export function rawAppended(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;") + req.query.a);
+}
+
+function escapeText(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+function escapedUnlessRaw(value, raw) {
+  return raw ? value : escapeText(value);
+}
+export function onOnePathOnly(req, res) {
+  res.send(escapedUnlessRaw(req.query.a, req.query.raw));
+}
+export function rawNextToEscaped(req, res) {
+  const name = req.query.a;
+  const safe = escapeText(name);
+  res.send(`<p title="${safe}">${name}</p>`);
+}
+export function otherVariableWritten(req, res) {
+  const name = req.query.a;
+  const safe = escapeText(name);
+  res.send(name);
+}
+
+const SHORT = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+export function tableLacksACharacter(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => SHORT[c] ?? c));
+}
+let loose = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+export function mutableTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => loose[c]));
+}
+const PATCHED = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+PATCHED["<"] = "<";
+export function writtenTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => PATCHED[c]));
+}
+const PASSED = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+Object.assign(PASSED, overrides);
+export function handedOverTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => PASSED[c]));
+}
+export function unprovenCallback(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => encodeChar(c)));
+}
+
+// Escaping for markup does not make a value safe to run as code.
+export function escapedThenEvaluated(req) {
+  eval(escapeText(req.query.a));
+}
+export function escapedThenCompiled(req) {
+  return new Function(escapeText(req.query.a));
+}
+export function escapedInlineThenEvaluated(req) {
+  eval(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"));
+}
+function run(code) {
+  eval(code);
+}
+export function escapedThenRunByAHelper(req) {
+  run(escapeText(req.query.a));
+}
+
+// A step that can match more than whitespace, or computes its text, voids the escape.
+export function decodesWithTheNewline(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/\n|&lt;/g, "<"));
+}
+export function classWithAnotherCharacter(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/[\n;]/g, ""));
+}
+export function computedReplacement(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/\n/g, () => req.query.a));
+}
+export function replacementWithADollar(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/\n/g, "$&"));
+}
+export function templateReplacement(req, res) {
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/\n/g, `${req.query.a}`));
+}
+export function onlyBreaksLines(req, res) {
+  res.send(req.query.a.replace(/\n/g, "<br>").trim());
+}

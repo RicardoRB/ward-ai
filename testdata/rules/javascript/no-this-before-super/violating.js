@@ -25,3 +25,15 @@ class J extends K {
     a ? super() : this.w = 1;
   }
 }
+class Early extends Set {
+  constructor(item) {
+    super.add(item);
+    super();
+  }
+}
+class Reads extends Set {
+  constructor(key) {
+    super[key](this.size);
+    super();
+  }
+}

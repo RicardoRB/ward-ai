@@ -32,3 +32,12 @@ export function byParam(id) {
   while (kind(id) === "x") id = next(id);
   return id;
 }
+export function* delegate(ready) {
+  while (!(yield* ready)) yield 1;
+  while (yield ready) {}
+  while ((yield* ready) === false) {}
+  let go = true;
+  while (go && (yield)) {}
+  for (; yield go; ) {}
+  do {} while (!(yield));
+}
