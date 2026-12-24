@@ -82,12 +82,20 @@ impl Variables {
         let mut written = HashMap::new();
         collect_writes(body, &mut written);
         let fixed = |name: &String| declared.get(name).is_none_or(|(count, mutable)| *count == 1 && !mutable);
+        let ends: HashMap<String, usize> = written
+            .iter()
+            .filter_map(|(name, writes)| {
+                let values = &writes.as_ref()?.0;
+                Some((name.clone(), values.iter().map(|value| value.span.end_offset()).max()?))
+            })
+            .collect();
         let writes = written
             .into_iter()
             .filter(|(name, _)| declared.get(name).is_some_and(|(count, _)| *count == 1) && !lent(body, name))
             .filter_map(|(name, writes)| {
                 let writes = writes?;
-                writes.0.iter().all(|value| mentioned(value).iter().all(&fixed)).then_some((name, writes))
+                let known = |value| mentioned(value).iter().all(&fixed) && !reads_outer(value, &ends);
+                writes.0.iter().all(known).then_some((name, writes))
             })
             .collect();
         let mut vouched = Vec::new();
@@ -370,6 +378,16 @@ fn mentioned(node: &SyntaxNode) -> Vec<String> {
         return vec![text(node)];
     }
     node.children.iter().flat_map(mentioned).collect()
+}
+
+/// Whether `node` reads a name before its last write in `ends`: that of a variable outside the body,
+/// as in the `let x = &x` of a closure, which following the writes would never leave.
+fn reads_outer(node: &SyntaxNode, ends: &HashMap<String, usize>) -> bool {
+    match node.kind.as_str() {
+        "identifierPattern" => false,
+        "identifier" => ends.get(&text(node)).is_some_and(|end| node.span.start_offset() < *end),
+        _ => node.children.iter().any(|c| reads_outer(c, ends)),
+    }
 }
 
 /// The names that an `if x != <constant> { return }` holds to the constant for the rest of its
