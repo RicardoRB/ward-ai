@@ -206,7 +206,7 @@ presets = ["standard", "strict"]
 options.test-class-pattern = { type = "regex", parameter = "class-pattern" }
 body = '''
 check = "unit-test-missing-annotation"
-class-pattern = "Test"
+class-pattern = "Test(?!er)"
 junit4-only = true
 message = "the public test method '{value}' has no @Test annotation, so JUnit 4 never runs it"
 '''

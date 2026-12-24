@@ -146,6 +146,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   syntax error, so no rule ran on the file (#1378).
 - A Swift property created from one with the same name (`let shared = Panel.shared`) no longer ends the run
   with a stack overflow when another file calls a method with a `Bool` parameter through it (#1389).
+- `ward:java/unit-test-should-use-test-annotation` and `ward:java/j-unit4-test-not-run` no longer report the
+  tests of a JUnit 3 class, which its runner finds by their name, nor a class called `...Tester` (#1390).
 
 ## [0.13.1] - 2026-12-16
 

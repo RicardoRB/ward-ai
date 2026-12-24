@@ -514,7 +514,7 @@ presets = ["standard", "strict"]
 options.test-class-pattern = { type = "regex", parameter = "class-pattern" }
 body = '''
 check = "unit-test-missing-annotation"
-class-pattern = "Test"
+class-pattern = "Test(?!er)"
 message = "public test method '{value}' has no @Test annotation"
 '''
 
