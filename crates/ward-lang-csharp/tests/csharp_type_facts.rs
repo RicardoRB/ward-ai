@@ -36,7 +36,7 @@ fn project_with(files: &[(&str, &str)], settings: Vec<ProjectSettings>) -> Proje
         files.iter().map(|&(path, text)| (path.to_owned(), SourceUnit::new(path, AnalysisLanguage::CSharp, text).expect("unit"))).collect();
     let trees: BTreeMap<String, SyntaxNode> = units.iter().map(|(path, unit)| (path.clone(), ward_analysis_api::domain::port::LanguageFrontend::parse(&CSharpFrontend, unit).tree)).collect();
     let all: Vec<SourceUnit> = units.values().cloned().collect();
-    Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings), trees, units }
+    Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings, &ward_analysis_api::domain::port::WorkLimit::serial()), trees, units }
 }
 
 fn find<'t>(node: &'t SyntaxNode, kind: &str, written: &str) -> Option<&'t SyntaxNode> {

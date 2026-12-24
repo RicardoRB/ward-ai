@@ -134,6 +134,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The first check of a large TypeScript or JavaScript project takes less time: the data-flow analysis shares what it
   knows of the project's methods instead of copying it for each method and reads only the text it compares, and Ward
   reads the files and works out their types on every core (#1393).
+- A check of a large Python or C# project takes less time, a second one too: Ward indexes the classes of the project on
+  every core, and the Python class rules read the head of a class instead of its whole text at each method and call
+  (#1386).
 
 ### Fixed
 

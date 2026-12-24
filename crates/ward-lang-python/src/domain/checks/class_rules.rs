@@ -3,7 +3,7 @@ use super::bodies::child;
 use super::class_index::class_assignments;
 use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
 use crate::domain::summary::origins::Origins;
-use super::shapes::class_name_of;
+use super::shapes::{class_name, class_name_of};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -258,7 +258,7 @@ struct Members {
 fn owner(ancestors: &[&SyntaxNode]) -> String {
     for ancestor in ancestors.iter().rev() {
         match ancestor.kind.as_str() {
-            "classdef" => return class_name_of(&text(ancestor)),
+            "classdef" => return class_name(ancestor),
             "funcdef" => return String::new(),
             _ => {}
         }

@@ -150,34 +150,43 @@ impl<'p> Files<'p> {
         }
     }
 
-    /// Parses the Python files not read yet whose text matches `pattern`.
+    /// Parses the Python files not read yet whose text matches `pattern`, on the threads of the
+    /// project: a large project has thousands of files, and each round searches all of them.
     fn read(&mut self, pattern: &Builtin) {
-        for unit in &self.project.units {
-            let unread = unit.language() == AnalysisLanguage::Python
-                && !self.parsed.contains_key(unit.path())
-                && !self.unreadable.contains(unit.path());
-            if unread && pattern.is_match(unit.text()) {
-                self.read_one(unit);
+        let unread: Vec<&SourceUnit> = self
+            .project
+            .units
+            .iter()
+            .filter(|unit| {
+                unit.language() == AnalysisLanguage::Python
+                    && !self.parsed.contains_key(unit.path())
+                    && !self.unreadable.contains(unit.path())
+            })
+            .collect();
+        let read = self.project.limit.map(&unread, |unit| {
+            pattern.is_match(unit.text()).then(|| self.read_one(unit))
+        });
+        for (unit, outcome) in unread.into_iter().zip(read) {
+            match outcome {
+                Some(Some(parsed)) => {
+                    self.parsed.insert(unit.path().to_owned(), parsed);
+                }
+                Some(None) => {
+                    self.unreadable.insert(unit.path().to_owned());
+                }
+                None => {}
             }
         }
     }
 
-    fn read_one(&mut self, unit: &SourceUnit) {
+    /// The file of `unit`, or none when it does not parse.
+    fn read_one(&self, unit: &SourceUnit) -> Option<Parsed> {
         let result = self.project.frontend.parse(unit);
-        if !result.diagnostics.is_empty() {
-            self.unreadable.insert(unit.path().to_owned());
-            return;
-        }
-        let imports = import_aliases(&result.tree, Some(unit.path()));
-        let modules = module_names(unit.path(), &self.paths);
-        self.parsed.insert(
-            unit.path().to_owned(),
-            Parsed {
-                tree: result.tree,
-                imports,
-                modules,
-            },
-        );
+        result.diagnostics.is_empty().then(|| Parsed {
+            imports: import_aliases(&result.tree, Some(unit.path())),
+            modules: module_names(unit.path(), &self.paths),
+            tree: result.tree,
+        })
     }
 }
 
