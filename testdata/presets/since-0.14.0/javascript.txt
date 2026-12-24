@@ -9,7 +9,6 @@ ward:javascript/arrow-body-style
 ward:javascript/atclause-order
 ward:javascript/block-scoped-var
 ward:javascript/boolean-expression-complexity
-ward:javascript/capitalized-comments
 ward:javascript/catch-parameter-name
 ward:javascript/cdk-open-security-group
 ward:javascript/cdk-public-bucket
@@ -65,7 +64,6 @@ ward:javascript/header-injection
 ward:javascript/hex-literal-case
 ward:javascript/hidden-field
 ward:javascript/hostname-verification-disabled
-ward:javascript/id-length
 ward:javascript/illegal-block-tag
 ward:javascript/illegal-token-text
 ward:javascript/inappropriate-javadoc-block-tags-on-field
@@ -336,7 +334,6 @@ ward:javascript/no-sync-scripts
 ward:javascript/no-tailwind-arbitrary-value
 ward:javascript/no-tailwind-raw-colors
 ward:javascript/no-template-curly-in-string
-ward:javascript/no-ternary
 ward:javascript/no-then-property
 ward:javascript/no-this-before-super
 ward:javascript/no-this-in-static
@@ -346,7 +343,6 @@ ward:javascript/no-unassigned-vars
 ward:javascript/no-undeclared-env-vars
 ward:javascript/no-undef
 ward:javascript/no-undef-init
-ward:javascript/no-undefined
 ward:javascript/no-unexpected-multiline
 ward:javascript/no-unknown-attribute
 ward:javascript/no-unmodified-loop-condition
@@ -448,7 +444,6 @@ ward:javascript/shell-option
 ward:javascript/simplify-boolean-expression
 ward:javascript/simplify-boolean-return
 ward:javascript/single-line-javadoc
-ward:javascript/sort-keys
 ward:javascript/sort-vars
 ward:javascript/sql-built-from-parameter
 ward:javascript/sql-injection
@@ -499,7 +494,6 @@ ward:javascript/use-effect-cleanup
 ward:javascript/use-error-message
 ward:javascript/use-exhaustive-dependencies
 ward:javascript/use-explicit-length-check
-ward:javascript/use-exports-last
 ward:javascript/use-filenaming-convention
 ward:javascript/use-flat-map
 ward:javascript/use-flat-math-min-max

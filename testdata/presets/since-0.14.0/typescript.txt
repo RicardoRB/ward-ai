@@ -16,7 +16,6 @@ ward:typescript/block-scoped-var
 ward:typescript/boolean-expression-complexity
 ward:typescript/boolean-flag-parameter
 ward:typescript/boolean-flag-parameters
-ward:typescript/capitalized-comments
 ward:typescript/catch-parameter-name
 ward:typescript/cdk-open-security-group
 ward:typescript/cdk-public-bucket
@@ -90,7 +89,6 @@ ward:typescript/header-injection
 ward:typescript/hex-literal-case
 ward:typescript/hidden-field
 ward:typescript/hostname-verification-disabled
-ward:typescript/id-length
 ward:typescript/illegal-block-tag
 ward:typescript/illegal-token-text
 ward:typescript/inappropriate-javadoc-block-tags-on-field
@@ -415,7 +413,6 @@ ward:typescript/no-svg-without-title
 ward:typescript/no-sync-scripts
 ward:typescript/no-tailwind-arbitrary-value
 ward:typescript/no-tailwind-raw-colors
-ward:typescript/no-ternary
 ward:typescript/no-then-property
 ward:typescript/no-this-alias
 ward:typescript/no-this-before-super
@@ -426,8 +423,6 @@ ward:typescript/no-unassigned-vars
 ward:typescript/no-uncalled-signals
 ward:typescript/no-undeclared-env-vars
 ward:typescript/no-undef-init
-ward:typescript/no-undefined
-ward:typescript/no-underscore-dangle
 ward:typescript/no-unexpected-multiline
 ward:typescript/no-unknown-attribute
 ward:typescript/no-unmodified-loop-condition
@@ -580,7 +575,6 @@ ward:typescript/shell-option
 ward:typescript/simplify-boolean-expression
 ward:typescript/simplify-boolean-return
 ward:typescript/single-line-javadoc
-ward:typescript/sort-keys
 ward:typescript/sort-lifecycle-methods
 ward:typescript/sort-vars
 ward:typescript/sql-built-from-parameter
@@ -640,7 +634,6 @@ ward:typescript/use-effect-cleanup
 ward:typescript/use-error-message
 ward:typescript/use-exhaustive-dependencies
 ward:typescript/use-explicit-length-check
-ward:typescript/use-exports-last
 ward:typescript/use-filenaming-convention
 ward:typescript/use-flat-map
 ward:typescript/use-flat-math-min-max

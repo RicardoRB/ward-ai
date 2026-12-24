@@ -173,9 +173,9 @@ Quality Gate: PASSED
 ```
 
 <Aside type="note">
-The Vite template's demo `main.ts` does not pass: it has lines over 100 characters
-(`ward:typescript/line-length`) and duplicated code. A test with literal numbers fails
-`ward:typescript/magic-number`, and a JSDoc comment on a function must tag every parameter
+The Vite template's demo `main.ts` does not pass: it has duplicated code. With the `strict` preset it
+also has lines over 100 characters (`ward:typescript/line-length`), and a test with literal numbers
+fails `ward:typescript/magic-number`. A JSDoc comment on a function must tag every parameter
 (`ward:typescript/javadoc-method`). For this guide the demo was replaced and the test uses named
 constants, so the run above is clean. On your own project, let the agent work through the list with the
 [`ward-fix` skill](/integrations/agent-skills/).

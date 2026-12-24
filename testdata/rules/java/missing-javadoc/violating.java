@@ -4,3 +4,12 @@ public class Undocumented {
     return 0;
   }
 }
+/** A test class with a helper. */
+public class HelperTest {
+  public void helper() {
+  }
+
+  @BeforeEach
+  public void prepare() {
+  }
+}

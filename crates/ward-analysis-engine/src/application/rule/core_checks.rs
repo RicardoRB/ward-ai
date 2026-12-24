@@ -185,7 +185,7 @@ fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChe
         modifier_kinds: body.strings("modifiers")?,
         required: body.string("required")?,
         excluded: body.string("excluded")?,
-        exempt_annotation: body.string("exempt-annotation")?,
+        exempt_annotations: body.optional_strings("exempt-annotations")?.into_iter().chain(body.string("exempt-annotation")?).collect(),
         message: body.required("message")?,
     }))
 }
@@ -258,12 +258,13 @@ fn target(value: &str) -> Result<Target, BodyError> {
         "lines" => Ok(Target::Lines),
         "code" => Ok(Target::Code),
         "comments" => Ok(Target::Comments),
+        "comment-starts" => Ok(Target::CommentStarts),
         "strings" => Ok(Target::Strings),
         "trailing-comments" => Ok(Target::Trailing),
         "filename" => Ok(Target::Filename),
         "header" => Ok(Target::Header),
         _ => Err(BodyError::Invalid(
-            "target must be lines, code, comments, strings, trailing-comments, filename or header".to_owned(),
+            "target must be lines, code, comments, comment-starts, strings, trailing-comments, filename or header".to_owned(),
         )),
     }
 }

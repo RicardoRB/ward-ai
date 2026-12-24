@@ -4,3 +4,7 @@ export function scale(n) {
 }
 export const view = <div tabIndex={5 + 1} />;
 export const radix = parseInt(text, 3 + 1);
+export let changing = 30 * 60;
+export const scaled = changing * 60;
+export const waited = wait(30 * 60);
+export const list = [31, 28];

@@ -51,6 +51,7 @@ impl MagicNumberFlags {
 /// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported, and nor
 /// are the numbers inside the callbacks of a test framework (`it`, `test`, `describe`, ...), which
 /// are the data of the test. A number in a type, as in `type Code = 200 | 404`, is a literal type.
+/// A `const`, a `readonly` class field and an enum member name a value computed from numbers alone.
 #[derive(Debug, Clone)]
 pub struct MagicNumberCheck {
     ignore: Vec<Decimal>,
@@ -96,6 +97,9 @@ impl MagicNumberCheck {
             return;
         }
         let usage = roles.usage(leaf);
+        if usage.role != Role::Declarator && roles.named_constant(leaf) {
+            return;
+        }
         let signed = if usage.negative {
             value.negate()
         } else {
