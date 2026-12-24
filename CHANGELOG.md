@@ -125,6 +125,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- Valid TypeScript is no longer a `syntax` error where a keyword is a name (tuple labels, members such as `in` or
+  `abstract`, a variable compared with `<`, as in `n < unique.length`), where generic call signatures follow one
+  another without `;`, or where a variance modifier stands in a file with curried generic arrows (#1379).
 - The `dependency-trust` check runs again. Since 0.13.0 it only said that it was not available in the
   Rust build and failed, also in a project set up with `ward init --preset agent`. It reports
   `ward:deps/unknown-package` and `ward:deps/minimum-release-age` for every ecosystem, reads

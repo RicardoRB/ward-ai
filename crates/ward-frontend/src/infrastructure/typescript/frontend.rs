@@ -4,6 +4,7 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
+use super::names::{code_view, mask_names, separate_generic_signature};
 use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
 use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
@@ -58,10 +59,10 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let repaired = mask_template_escapes(&mask_using_identifier(&mask_generic_import_type(
-            &mask_type_query_import(&mask_export_type_star(&separate_generic_signature(
-                &mask_variance_modifiers(&tagged),
-            ))),
+        let code = code_view(&tagged, &language);
+        let named = mask_variance_modifiers(&mask_names(&tagged, &code));
+        let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
+            &mask_export_type_star(&separate_generic_signature(&named, &code)),
         )));
         // The statement-fragment repair turns each `name (args) {` line into a call and a block,
         // which breaks the methods of a whole file, so it is tried second.
@@ -176,53 +177,6 @@ fn is_variance_word(head: &str) -> bool {
             code_before(rest).ends_with(['<', ','])
         })
     })
-}
-
-/// Returns the text with a `;` at the first indent byte of each line that starts with `<` and
-/// follows a member that has no separator (`<T>(x: T): T` after `(): Foo` in an interface):
-/// tree-sitter reads the `<` as the start of an operator and rejects the missing separator, while
-/// TypeScript inserts one. The builder drops the `;` (see `is_semicolon`).
-fn separate_generic_signature(text: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    let mut offset = 0;
-    let mut previous: Option<u8> = None;
-    for line in text.split_inclusive('\n') {
-        let body = line.trim_start();
-        let indent = line.len() - body.len();
-        let breaks = body.starts_with('<') && indent > 0;
-        if breaks && previous.is_some_and(|c| !b"{;,(=&|?:+-*%!<[".contains(&c)) {
-            out[offset] = b';';
-        }
-        if let Some(last) = line.trim_end().as_bytes().last() {
-            previous = Some(*last);
-        }
-        offset += line.len();
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
-}
-
-/// Returns the text with each `using` that is a name, not the start of a `using` declaration,
-/// overwritten by `usin_`: tree-sitter-typescript 0.23 reads every `using` as that keyword and fails
-/// on `function f(using: string)` or `using !== x`. A declaration is `using` and a name on the same line.
-/// The builder reads names from the original text.
-fn mask_using_identifier(text: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
-    for (at, _) in text.match_indices("using") {
-        let after = &text[at + "using".len()..];
-        if text[..at].chars().last().is_some_and(word) || after.starts_with(word) {
-            continue;
-        }
-        let rest = after.trim_start_matches([' ', '\t']);
-        let operator = ["in", "instanceof", "as", "satisfies"]
-            .iter()
-            .any(|w| rest.strip_prefix(w).is_some_and(|tail| !tail.starts_with(word)));
-        let declaration = rest.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$') && !operator;
-        if !declaration {
-            out[at + "usin".len()] = b'_';
-        }
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.

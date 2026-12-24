@@ -130,7 +130,7 @@ fn every_typescript_fixture_formats_as_its_golden() {
         &TypeScriptFormatter,
         &TypeScriptFormatSyntax,
     );
-    assert_eq!(cases, 16);
+    assert_eq!(cases, 17);
 }
 
 #[test]

@@ -10,6 +10,7 @@ mod frontend;
 mod functions;
 mod jsx;
 mod modules;
+mod names;
 mod node;
 mod statements;
 mod tagged_template;
