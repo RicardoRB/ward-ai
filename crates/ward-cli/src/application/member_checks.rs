@@ -8,8 +8,11 @@ use std::path::{Path, PathBuf};
 
 /// Whether `path` lies in `directory`, comparing normalized absolute paths.
 pub(super) fn inside(path: &Path, directory: &Path) -> bool {
-    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    paths::normalize(&absolute).starts_with(directory)
+    absolute(path).starts_with(absolute(directory))
+}
+
+fn absolute(path: &Path) -> PathBuf {
+    paths::normalize(&std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()))
 }
 
 /// Whether `path` lies in one of `directories`.
@@ -53,4 +56,16 @@ pub(super) fn rebased(finding: &Finding, label: &str) -> Finding {
 
 fn label(root: &Path, member: &Path) -> String {
     member.strip_prefix(root).unwrap_or(member).to_string_lossy().replace('\\', "/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_inside_a_directory_that_is_written_without_its_full_root() {
+        assert!(inside(Path::new("api/a.py"), Path::new("api")));
+        assert!(inside(&absolute(Path::new("api/a.py")), Path::new("./api")));
+        assert!(!inside(Path::new("apis/a.py"), Path::new("api")));
+    }
 }
