@@ -61,13 +61,21 @@ pub fn class_name_of(class_text: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The name of the class `classdef` declares, or empty. It reads only the head of the class: the
+/// text of a whole class is long, and a check asks for the name at each node of the body.
+#[must_use]
+pub fn class_name(classdef: &SyntaxNode) -> String {
+    let head: String = classdef.children.iter().take(2).map(text).collect();
+    class_name_of(&head)
+}
+
 /// The name of the class whose body directly holds a node with these ancestors, or empty when a
 /// function or lambda comes first.
 #[must_use]
 pub fn nearest_scope_class(ancestors: &[&SyntaxNode]) -> String {
     for ancestor in ancestors.iter().rev() {
         match ancestor.kind.as_str() {
-            "classdef" => return class_name_of(&text(ancestor)),
+            "classdef" => return class_name(ancestor),
             "funcdef" | "lambdef" => return String::new(),
             _ => {}
         }

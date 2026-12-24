@@ -1,0 +1,7 @@
+version = 2
+
+[checks.ward]
+enabled = true
+uses = "ward"
+profiles = ["default"]
+rules-file = "ward-rules.toml"

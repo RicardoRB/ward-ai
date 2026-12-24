@@ -1,0 +1,5 @@
+version = 1
+
+[select]
+preset = "strict"
+languages = ["kotlin", "swift", "java"]
