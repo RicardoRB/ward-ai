@@ -288,3 +288,16 @@ fn words_in_strings_comments_and_templates_keep_their_text() {
     let text = "// [never: x]\nconst a = 'n < never.length';\nconst b = `in: ${n < @never.length}`;\nconst c = /n < keyof/;\n";
     assert_read_as_names("m.ts", text);
 }
+
+#[test]
+fn a_static_index_signature_keeps_its_modifier() {
+    let text = "class A {\n  static [key: string]: number;\n  static readonly [key: number]: string;\n  static [name]: string;\n}\n";
+    assert_eq!(count(text, "indexMemberDeclaration"), 2);
+    assert_eq!(count(text, "'static'"), 3);
+}
+
+#[test]
+fn a_member_of_an_import_type_parses() {
+    let text = "type A = import('./m')['b'];\ntype B = Same<import('./m')[\"b\"], import('./m').C | undefined>;\n";
+    assert_eq!(count(text, "importType"), 3);
+}

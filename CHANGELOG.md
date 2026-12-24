@@ -150,6 +150,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Current JavaScript and TypeScript module syntax is no longer a `syntax` error: `type` as an exported name, import
   attributes on `export ... from` and with `assert`, `import defer`, `import source` and their dynamic forms, import
   types in parentheses, and a tuple label named `type` (#1388).
+- JavaScript and TypeScript files are no longer rejected for a reserved word as a name in an import or export list
+  (`export { x as do }`), a variable named `using` or `as`, a static index signature, or `import("./x")["name"]` as a
+  type (#1388).
 - TypeScript and JavaScript: nine rules no longer report correct code (#1384):
   - `constructor-super`: `super.method()` after `super()`.
   - `array-callback-return` reports only calls on a value it knows to be an array.

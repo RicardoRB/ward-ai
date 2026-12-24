@@ -21,6 +21,15 @@ const NAMES: &[(&[&str], IsName)] = &[
     (&["in", "instanceof"], member_on_new_line),
     (&["using"], not_a_using_declaration),
     (&["type"], listed_name),
+    (&["as"], as_name),
+    (
+        &[
+            "break", "case", "catch", "class", "const", "continue", "debugger", "delete", "do", "else", "enum", "export",
+            "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return",
+            "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
+        ],
+        listed_keyword,
+    ),
 ];
 
 /// Returns `text` with the contents of its comments, strings, regexes and JSX text overwritten by
@@ -133,7 +142,6 @@ fn member_on_new_line(before: &str, after: &str) -> bool {
 /// `type` as a name in an import or export list: `{ type }`, `{ a, type as x }`. In `{ type T }`,
 /// `{ type as }` and `{ type as as x }` it is the modifier of a type-only name.
 fn listed_name(before: &str, after: &str) -> bool {
-    let ends = |rest: &str| rest.starts_with([',', '}']);
     let alias = |rest: &str| {
         let tail = rest.strip_prefix("as")?;
         (!tail.starts_with(is_word)).then(|| tail.trim_start().to_owned())
@@ -144,6 +152,66 @@ fn listed_name(before: &str, after: &str) -> bool {
         None => name.starts_with(is_word) || name.starts_with(['"', '\'']),
     });
     before.trim_end().ends_with(['{', ',']) && (ends(rest) || renamed)
+}
+
+/// Whether a name of an import or export list ends before `rest`.
+fn ends(rest: &str) -> bool {
+    rest.starts_with([',', '}'])
+}
+
+/// A reserved word in an import or export list: `{ class as x }`, `{ x as do }`, `{ if }`.
+fn listed_keyword(before: &str, after: &str) -> bool {
+    let head = before.trim_end();
+    let rest = after.trim_start();
+    let renamed = rest.strip_prefix("as").is_some_and(|tail| !tail.starts_with(is_word));
+    let first = head.ends_with(['{', ',']) && (renamed || ends(rest));
+    let alias = strip_word(head, "as").is_some() && ends(rest);
+    (first || alias) && in_module_list(before)
+}
+
+/// Whether `before` ends inside the braces of an `import` or `export`.
+fn in_module_list(before: &str) -> bool {
+    let Some(open) = before.rfind('{') else {
+        return false;
+    };
+    let listed = before[open + 1..].chars().all(|c| is_word(c) || c.is_whitespace() || matches!(c, ',' | '"' | '\''));
+    let head = before[..open].trim_end();
+    let head = strip_word(head, "type").unwrap_or(head).trim_end();
+    let after_default = || {
+        let default = head.strip_suffix(',')?.trim_end().trim_end_matches(is_word);
+        strip_word(default.trim_end(), "import")
+    };
+    listed && (strip_word(head, "export").is_some() || strip_word(head, "import").is_some() || after_default().is_some())
+}
+
+/// `head` without the whole word `word` at its end.
+fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
+    head.strip_suffix(word).filter(|rest| !rest.ends_with(is_word))
+}
+
+/// An `as` where a name starts, as in `let as`, `f(as)` and `async as => as`: the operator follows
+/// a value or a name.
+fn as_name(before: &str, _: &str) -> bool {
+    let head = before.trim_end();
+    let opened = head.is_empty() || head.ends_with("=>") || head.ends_with(['(', '[', '{', ',', ';', '=', ':', '&', '|']);
+    opened || ["let", "const", "var", "return", "async"].iter().any(|word| strip_word(head, word).is_some())
+}
+
+/// Returns `text` with the `static` of each static index signature, as in `static [key: string]: T`,
+/// overwritten by spaces; the builder reads it from the original text. `code` is the `code_view` of
+/// `text`.
+pub(super) fn hide_static_index(text: &str, code: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    for (at, word) in code.match_indices("static") {
+        let after = &code[at + word.len()..];
+        let rest = after.trim_start();
+        let rest = rest.strip_prefix("readonly").map_or(rest, str::trim_start);
+        let index = rest.strip_prefix('[').map(|key| key.trim_start().trim_start_matches(is_word).trim_start());
+        if !code[..at].ends_with(is_word) && !after.starts_with(is_word) && index.is_some_and(|key| key.starts_with(':')) {
+            out[at..at + word.len()].fill(b' ');
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// A `using` that no name follows on its line: a `using` declaration is `using` and a name.

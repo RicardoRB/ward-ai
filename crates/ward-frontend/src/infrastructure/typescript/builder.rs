@@ -327,6 +327,13 @@ impl B<'_, '_> {
         (e <= to && words.contains(&&self.src.text[s..e])).then_some((s, e))
     }
 
+    /// The token right before `n` when it is `word`, which the parse text hid.
+    pub(super) fn hidden_before(&self, n: Node, word: &str) -> Option<J> {
+        let at = self.leaves.partition_point(|&(s, _)| s < n.start_byte()).checked_sub(1)?;
+        let (s, e) = self.leaves[at];
+        (&self.src.text[s..e] == word).then(|| self.tk(&format!("'{word}'"), s, e))
+    }
+
     /// `identifierName`: an `identifier` or a reserved word.
     pub(super) fn identifier_name(&self, n: Node) -> J {
         self.identifier_name_at(n.start_byte(), n.end_byte())

@@ -222,16 +222,9 @@ impl B<'_, '_> {
             }
             "index_signature" => {
                 let (eos, used) = self.member_eos(n, semi);
-                (
-                    r(self.src,
-                        "classElement",
-                        vec![r(self.src,
-                            "indexMemberDeclaration",
-                            vec![self.index_signature(n), eos],
-                        )],
-                    ),
-                    used,
-                )
+                let mut member: Vec<J> = self.hidden_before(n, "static").into_iter().collect();
+                member.extend([self.index_signature(n), eos]);
+                (r(self.src, "classElement", vec![r(self.src, "indexMemberDeclaration", member)]), used)
             }
             "method_definition" | "method_signature" if self.is_constructor(n) => {
                 let mut ctor = self.constructor(n);

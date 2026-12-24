@@ -174,3 +174,37 @@ fn a_tuple_label_may_be_type_in_a_type_argument_of_a_call() {
         dumps(&view.text, false);
     }
 }
+
+#[test]
+fn a_reserved_word_is_a_name_in_an_import_or_export_list() {
+    let texts = [
+        ("export { a as do, b as if, c as null };\n", 6),
+        ("export { if } from './m';\nexport { class as x, for, void as y } from './m';\n", 6),
+        ("import { class as x, null as nil } from './m';\n", 2),
+        ("import d, { delete as remove } from './m';\n", 1),
+        ("import { using, as, in as within } from './m';\n", 3),
+    ];
+    for (text, names) in texts {
+        for tree in dumps(text, true) {
+            assert_eq!(tree.iter().filter(|line| line.contains("moduleExportName")).count(), names, "{text}");
+        }
+    }
+    // The words around a list stay what they are.
+    let mixed = "export { a as do };\nconst o = { n: null, f: function () { return new A(); } };\nif (o) { for (const k in o) { delete o[k]; } }\n";
+    for tree in dumps(mixed, true) {
+        for kind in ["ifStatement", "functionBody", "iterationStatement", "Literal"] {
+            assert!(tree.iter().any(|line| line.to_lowercase().contains(&kind.to_lowercase())), "{kind}");
+        }
+    }
+}
+
+#[test]
+fn using_and_as_are_names_where_no_declaration_or_type_follows() {
+    for tree in dumps("const using = 1;\nusing.x;\nrun(using);\nusing;\n", true) {
+        assert_eq!(tree.iter().filter(|line| line.contains("expressionStatement")).count(), 3);
+    }
+    let text = "let as: unknown;\nas = 1;\nconst f = async as => as;\nconst g = as as string;\n";
+    for tree in dumps(text, false) {
+        assert_eq!(tree.iter().filter(|line| line.trim_start().starts_with("'as'")).count(), 6, "{tree:#?}");
+    }
+}

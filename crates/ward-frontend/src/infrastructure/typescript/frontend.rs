@@ -5,7 +5,7 @@ use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
 use super::module_repairs::mask_module_syntax;
-use super::names::{code_view, mask_names, separate_generic_signature};
+use super::names::{code_view, hide_static_index, mask_names, separate_generic_signature};
 use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
 use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
@@ -61,7 +61,7 @@ impl TypeScriptFrontend {
             return plain;
         }
         let code = code_view(&tagged, &language);
-        let named = mask_module_syntax(&mask_variance_modifiers(&mask_names(&tagged, &code)), &code);
+        let named = mask_module_syntax(&mask_variance_modifiers(&hide_static_index(&mask_names(&tagged, &code), &code)), &code);
         let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
             &mask_export_type_star(&separate_generic_signature(&named, &code)),
         )));
@@ -203,7 +203,7 @@ fn mask_type_query_import(text: &str) -> String {
 }
 
 /// Returns the text with each `import("m")` that a dotted name and `<`, `[`, `)`, `|` or `&`
-/// follow, or that `[]` follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
+/// follow, or that `[]` or `["name"]` follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
 /// but fails on the type arguments or the array suffix after it, while it reads `_______.Shape<string>`
 /// as a generic type and `_______.Shape[]` as an array type. The builder reads
 /// `import`, the parentheses and the string from the original text (see `masked_import_type`).
@@ -233,7 +233,7 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
 }
 
 /// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<`, `[`,
-/// `)`, `|` or `&`, or the array suffix `[]` after the call and a `)`. A property of the promise of
+/// `)`, `|` or `&`, or, after the call, a member `["name"]` or the array suffix `[]`. A property of the promise of
 /// a runtime `import()` is only read to call it, as in `.then(`.
 fn generic_name_follows(rest: &str) -> bool {
     let mut rest = rest;
@@ -248,7 +248,8 @@ fn generic_name_follows(rest: &str) -> bool {
     }
     let rest = rest.trim_start();
     if names == 0 {
-        return is_array_suffix(rest.strip_prefix(')').map_or(rest, str::trim_start));
+        let member = rest.strip_prefix('[').is_some_and(|key| key.trim_start().starts_with(['"', '\'']));
+        return member || is_array_suffix(rest.strip_prefix(')').map_or(rest, str::trim_start));
     }
     rest.starts_with(['<', '[', ')']) || starts_type_operator(rest)
 }
@@ -300,7 +301,8 @@ impl JavaScriptFrontend {
             return plain;
         }
         let repaired = flow::repair_for_tree_sitter(text);
-        let masked = mask_template_escapes(&mask_module_syntax(&repaired, &code_view(&repaired, &language)));
+        let code = code_view(&repaired, &language);
+        let masked = mask_template_escapes(&mask_module_syntax(&mask_names(&repaired, &code), &code));
         if masked == text {
             return plain;
         }
