@@ -273,6 +273,13 @@ jobs:
           testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out" "${{ matrix.groups }}"
       - name: Corpus test
         run: ${{ matrix.run }}
+      # A rule change alters the counts: the report of this run is the one to commit.
+      - uses: actions/upload-artifact@v6
+        if: ${{ failure() }}
+        with:
+          name: corpus-report-${{ matrix.name }}
+          path: target/*-report.txt
+          if-no-files-found: ignore
 
   # The corpus counts of the rules a pull request changes (ADR 0001, #760): a pull request into a work branch runs only the
   # corpora and rules that `testdata/corpus/affected.sh` derives from the files it changes, and compares their rows with the
