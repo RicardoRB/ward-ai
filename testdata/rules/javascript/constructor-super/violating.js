@@ -21,3 +21,15 @@ class G extends H {
     super();
   }
 }
+class Silent extends Set {
+  constructor(item) {
+    super.add(item);
+  }
+}
+class Twice extends Set {
+  constructor() {
+    super();
+    super.add(1);
+    super();
+  }
+}

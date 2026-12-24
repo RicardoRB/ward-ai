@@ -3,6 +3,7 @@
 
 use super::{EXPRESSION, TypedFind, compact_parts, is_nullish_part, type_of};
 use crate::domain::checks::lint::text::{is_token, nodes_of, text_of};
+use crate::domain::checks::type_text::split_outer;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -73,15 +74,7 @@ fn adds_member(source: &[String], target: &[String]) -> bool {
 
 /// Whether one of the members of an object type, compacted, is not optional.
 fn has_required_member(members: &str) -> bool {
-    let mut depth = 0_i32;
-    let outer = members.split(|c| {
-        depth += match c {
-            '{' | '(' | '[' | '<' => 1,
-            '}' | ')' | ']' => -1,
-            _ => 0,
-        };
-        depth == 0 && matches!(c, ';' | ',')
-    });
+    let outer = split_outer(members, ';').into_iter().flat_map(|part| split_outer(part, ','));
     outer.filter(|member| !member.is_empty()).any(|member| !member.split([':', '(']).next().unwrap_or(member).ends_with('?'))
 }
 

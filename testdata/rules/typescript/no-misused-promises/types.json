@@ -108,5 +108,37 @@
       "name": "Promise<number>",
       "primitive": false
     }
+  },
+  "47:5-47:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Promise<{ stop: () => void; }> | undefined",
+      "primitive": false
+    }
+  },
+  "50:5-50:15": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Promise<() => void> | null",
+      "primitive": false
+    }
+  },
+  "13:5-13:11": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Promise<() => void>",
+      "primitive": false
+    }
+  },
+  "16:5-16:13": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Promise<() => void> | Promise<{ stop: () => void; }>",
+      "primitive": false
+    }
   }
 }

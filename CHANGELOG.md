@@ -131,6 +131,17 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Current JavaScript and TypeScript module syntax is no longer a `syntax` error: `type` as an exported name, import
   attributes on `export ... from` and with `assert`, `import defer`, `import source` and their dynamic forms, import
   types in parentheses, and a tuple label named `type` (#1388).
+- TypeScript and JavaScript: nine rules no longer report correct code (#1384):
+  - `constructor-super`: `super.method()` after `super()`.
+  - `array-callback-return` reports only calls on a value it knows to be an array.
+  - `no-unmodified-loop-condition`: a `yield*` in the condition.
+  - `no-unassigned-vars`: `ref={name}` in a file whose JSX creates DOM elements, as Solid does.
+  - `use-jsx-key-in-iterable`: the same files, which have no `key`.
+  - `no-unresolved-imports`: a name that the `.d.ts` file beside a `.js` file declares.
+  - `no-misused-promises`: the test of a promise that may be missing, when its type holds a function.
+  - `no-unreachable`: functions and types declared over several lines after a `return`.
+  - `xss`: text whose `&`, `<`, `>` and `"` the code of the project replaces with entities; `eval` and
+    `new Function` still report it.
 - The `dependency-trust` check runs again. Since 0.13.0 it only said that it was not available in the
   Rust build and failed, also in a project set up with `ward init --preset agent`. It reports
   `ward:deps/unknown-package` and `ward:deps/minimum-release-age` for every ecosystem, reads

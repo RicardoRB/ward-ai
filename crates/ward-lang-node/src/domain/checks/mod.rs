@@ -26,6 +26,7 @@ pub mod sequence;
 pub mod smells;
 pub mod statements;
 pub mod swallowed_error;
+mod type_text;
 pub mod typescript_members;
 pub mod vue;
 pub mod style;

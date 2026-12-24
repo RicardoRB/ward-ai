@@ -65,6 +65,7 @@ arguments = [1]
 kind = "call"
 name = "eval"
 arguments = [0]
+runs-code = true
 
 # new Function(...args, body): the body is the last argument, so every position is guarded.
 [[sinks]]
@@ -72,6 +73,7 @@ kind = "call"
 name = "<init>"
 qualifier = "Function"
 arguments = [0, 1, 2, 3]
+runs-code = true
 
 # Assignments to these properties write markup into the page.
 [[sinks]]
@@ -90,6 +92,13 @@ arguments = [0]
 [[sanitizers]]
 kind = "call"
 name = "<key>"
+
+# An expression that replaces every `&`, `<`, `>` and `"` by its entity, which the lowering marks.
+# The value is safe in markup and not in code that runs.
+[[sanitizers]]
+kind = "call"
+name = "<escaped-markup>"
+markup-only = true
 
 # Encoders that make a string safe to put in markup.
 [[sanitizers]]

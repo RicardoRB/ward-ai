@@ -148,6 +148,14 @@ fn a_specification_with_a_mistake_is_refused_and_says_which() {
             "only sinks take",
         ),
         (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\nruns-code = true",
+            "only sinks take",
+        ),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = [0]\nmarkup-only = true",
+            "only sanitizers take",
+        ),
+        (
             "[[sources]]\nkind = \"call\"\nname = \"a\"\nreceiver = \"\"",
             "empty receiver",
         ),
@@ -156,6 +164,22 @@ fn a_specification_with_a_mistake_is_refused_and_says_which() {
         let error = parse_spec("bad.toml", text).expect_err(text);
         assert!(error.to_string().contains(reason), "{text}: {error}");
     }
+}
+
+#[test]
+fn sinks_that_run_code_are_analysed_apart_from_sanitizers_that_clean_for_markup_only() {
+    let text = "[[sinks]]\nkind = \"call\"\nname = \"write\"\narguments = [0]\n\
+        [[sinks]]\nkind = \"call\"\nname = \"eval\"\narguments = [0]\nruns-code = true\n\
+        [[sanitizers]]\nkind = \"call\"\nname = \"number\"\n\
+        [[sanitizers]]\nkind = \"call\"\nname = \"html\"\nmarkup-only = true\n";
+    let spec = parse_spec("markup.toml", text).expect("spec");
+    let names = |entries: &[ward_analysis_engine::domain::flow::taint::TaintEntry]| entries.iter().map(|entry| entry.name.clone()).collect::<Vec<_>>();
+    let passes = spec.passes();
+    let found: Vec<_> = passes.iter().map(|pass| (names(&pass.sinks), names(&pass.sanitizers))).collect();
+    let owned = |texts: &[&str]| texts.iter().map(|text| (*text).to_owned()).collect::<Vec<_>>();
+    assert_eq!(found, [(owned(&["write"]), owned(&["number", "html"])), (owned(&["eval"]), owned(&["number"]))]);
+    let plain = parse_spec("plain.toml", "[[sinks]]\nkind = \"call\"\nname = \"eval\"\narguments = [0]\nruns-code = true\n").expect("spec");
+    assert_eq!(plain.passes().len(), 1, "no sanitizer is limited");
 }
 
 fn provider(files: &'static [(&'static str, &'static str)]) -> TaintCheckProvider {

@@ -1,8 +1,9 @@
 //! The scoped checks of single names: labels named like variables, computed namespace accesses,
 //! unused parameters and variables that are read but never assigned.
 
+use super::jsx_ref::ref_names;
 use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, sort_by_start, text};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
     Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
@@ -212,7 +213,8 @@ impl ViewedCheck for UnusedParameterCheck {
 }
 
 /// Reports a `let` or `var` declared without a value, never assigned and still read, like ESLint
-/// `no-unassigned-vars`; `{value}` in the message is the name.
+/// `no-unassigned-vars`; `{value}` in the message is the name. In a file whose JSX creates DOM
+/// elements, `ref={name}` assigns the element to the name.
 #[derive(Debug, Clone)]
 pub struct UnassignedVarsCheck {
     message: String,
@@ -300,13 +302,14 @@ impl UnassignedVarsCheck {
         first_identifier_leaf(declaration).map(|leaf| leaf.span)
     }
 
-    /// Whether the binding is read somewhere and written nowhere; its own name is not a use.
-    fn read_only(scopes: &UnitScopes, binding: &Binding) -> bool {
+    /// Whether the binding is read somewhere and written nowhere; its own name is not a use, and a
+    /// reference at one of `assigned` writes it.
+    fn read_only(scopes: &UnitScopes, binding: &Binding, assigned: &BTreeSet<usize>) -> bool {
         let mut read = false;
         for reference in scopes.references() {
             let declaration = reference.span.start_offset() == binding.declaration.start_offset();
             if !declaration && reference.resolved.as_ref() == Some(binding) {
-                if reference.access == ReferenceAccess::Write {
+                if reference.access == ReferenceAccess::Write || assigned.contains(&reference.span.start_offset()) {
                     return false;
                 }
                 read |= reference.access == ReferenceAccess::Read;
@@ -323,6 +326,7 @@ impl ViewedCheck for UnassignedVarsCheck {
         if !unit.path().ends_with(".d.ts") {
             Self::collect(root, &mut declarators);
         }
+        let assigned = if view.creates_dom_from_jsx(unit, root) { ref_names(root) } else { BTreeSet::new() };
         declarators
             .values()
             .filter_map(|identifier| {
@@ -333,7 +337,7 @@ impl ViewedCheck for UnassignedVarsCheck {
                         binding.kind == BindingKind::Variable
                             && binding.declaration.start_offset() == identifier.start_offset()
                     })
-                    .filter(|binding| Self::read_only(scopes, binding))
+                    .filter(|binding| Self::read_only(scopes, binding, &assigned))
                     .map(|binding| RuleMatch::at(*identifier, fill(&self.message, &binding.name)))
             })
             .collect()

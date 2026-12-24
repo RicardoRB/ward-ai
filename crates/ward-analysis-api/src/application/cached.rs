@@ -41,6 +41,10 @@ macro_rules! delegate_project_queries {
             self.delegate.project_digest()
         }
 
+        fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {
+            self.delegate.creates_dom_from_jsx(unit, tree)
+        }
+
         fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
             self.delegate.project_class_bases()
         }

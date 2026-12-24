@@ -4,6 +4,8 @@ pub mod block_var;
 pub mod distance;
 pub mod hidden_field;
 pub mod imports_shadows;
+pub mod jsx_key;
+mod jsx_ref;
 pub mod localize;
 pub mod loop_condition;
 pub mod loop_function;

@@ -184,7 +184,8 @@ fn configs(owner: &Manifest, files: &ProjectFiles, implied: &mut BTreeSet<String
     }
 }
 
-fn is_tsconfig(name: &str) -> bool {
+/// Whether a file name is `tsconfig.json` or a variant of it.
+pub(crate) fn is_tsconfig(name: &str) -> bool {
     name == TSCONFIG || is_tsconfig_variant(name)
 }
 

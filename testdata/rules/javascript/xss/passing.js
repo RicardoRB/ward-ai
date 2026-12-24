@@ -117,3 +117,81 @@ export function helperWithoutNosniff(req, res) {
 function setTextType(res) {
   res.setHeader('Content-Type', 'text/plain');
 }
+
+// Text whose `&`, `<`, `>` and `"` are all replaced by their entities is safe in markup.
+function escapeText(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+export function helperEscaped(req, res) {
+  res.send(`<pre>${escapeText(req.query.a)}</pre>`);
+}
+
+export function inlineEscaped(req, res) {
+  res.send('<p>' + req.query.a.replace(/"/g, '&#34;').replace(/>/g, '&#x3E;').replace(/</g, '&#60;').replace(/&/g, '&#38;') + '</p>');
+}
+
+export function removedCharacters(req, res) {
+  res.send(req.query.a.replace(/[<>]/g, "").replaceAll("&", "&amp;").replace(/\"/g, "&#x22;").replaceAll("'", "&#39;"));
+}
+
+const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+export function byTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"']/g, (c) => ENTITIES[c]));
+}
+
+export function byTableWithFallback(req, res) {
+  res.send(req.query.a.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c));
+  res.send(req.query.a.replace(/[&<>"]/g, c => ENTITIES[c] || c));
+}
+
+export function byFunctionAndInlineTable(req, res) {
+  res.send(req.query.a.replaceAll(/[<>&"]/g, function (c) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+  }));
+}
+
+const escapeArrow = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+function escapeTwice(value) {
+  return escapeArrow(value);
+}
+function card(detail) {
+  return `<pre>${detail ? escapeTwice(detail) : ""}</pre>`;
+}
+
+export function nestedHelpers(req, response) {
+  response.writeHead(400, { "Content-Type": "text/html" }).end(card(req.query.error));
+}
+
+export function escapedInDocument(req, element) {
+  element.innerHTML = (escapeText(req.query.a));
+}
+
+// Whitespace replaced by written text, and trimming, keep an escaped value escaped.
+export function escapedThenBroken(req, res) {
+  res.send(escapeText(req.query.a).replace(/\n/g, "<br>"));
+  res.send(escapeText(req.query.a).replace(/\r?\n/g, "<br/>").replace(/(\r\n|\n|\r)/g, "<br>"));
+  res.send(escapeText(req.query.a).replace(/\s+/g, " ").replaceAll("\n", "<br>").replace(/(?:[ \t]|\n)*/gm, ""));
+  res.send(req.query.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replace(/\n/g, "<br>"));
+}
+
+export function trimmed(req, res) {
+  res.send(req.query.a.trim().replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").trim());
+  res.send(req.query.a.replace(/\n/g, "<br>").trimStart().replaceAll("&", "&amp;").trimEnd().replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"));
+  res.send(escapeText(req.query.a).trim());
+}
+
+function escapeLines(value) {
+  return escapeText(value).trim().replace(/\n/g, "<br>");
+}
+export function escapedLinesByAHelper(req, res) {
+  res.send(escapeLines(req.query.a));
+}
+
+const FROZEN = Object.freeze({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" });
+const FROZEN_CONSTANT = Object.freeze({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" });
+export function byFrozenTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => FROZEN[c]));
+  res.send(req.query.a.replace(/[&<>"]/g, (c) => FROZEN_CONSTANT[c]));
+}

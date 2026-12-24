@@ -2,8 +2,8 @@
 //! `no-this-before-super`.
 
 use super::support::{
-    extends_something, graph_of, graphs_of, is_class, is_constructor, is_super_call, leaf_text,
-    super_calls,
+    extends_something, graph_of, graphs_of, is_class, is_constructor, is_super_call,
+    is_super_keyword, leaf_text, super_calls,
 };
 use std::collections::{HashSet, VecDeque};
 use ward_analysis_api::domain::ir::{
@@ -295,7 +295,7 @@ fn any_child<'g>(
     let call = node.children.iter().any(|child| child.kind == "arguments");
     let mut called = false;
     for child in &node.children {
-        if !(call && leaf_text(child) == "super") {
+        if !(call && is_super_keyword(child)) {
             called |= scan(child, false, out, keys);
         }
     }

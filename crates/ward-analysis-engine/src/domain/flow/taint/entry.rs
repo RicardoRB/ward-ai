@@ -47,6 +47,10 @@ pub struct TaintEntry {
     pub assumptions: Vec<String>,
     /// Which half of a result a source gives taint to.
     pub halves: Halves,
+    /// Whether a sink runs its value as code, which escaping for markup does not stop.
+    pub runs_code: bool,
+    /// Whether a sanitizer makes a value safe to put in markup only, not to run.
+    pub markup_only: bool,
 }
 
 // Building an entry and its exemptions.
@@ -71,6 +75,8 @@ impl TaintEntry {
             text_calls: Vec::new(),
             assumptions: Vec::new(),
             halves: Halves::Both,
+            runs_code: false,
+            markup_only: false,
         }
     }
 

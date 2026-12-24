@@ -43,6 +43,10 @@ impl ScopeAnalysis for Counting {
         "digest".to_owned()
     }
 
+    fn creates_dom_from_jsx(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> bool {
+        true
+    }
+
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::from([("A".to_owned(), vec!["B".to_owned()])])
     }
@@ -67,6 +71,7 @@ fn scopes_are_built_once_for_the_same_language_path_and_text() {
     assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
     assert_eq!(cached.builtins(&BTreeSet::new()).len(), 1);
     assert_eq!(cached.project_digest(), "digest");
+    assert!(cached.creates_dom_from_jsx(&unit("x"), &tree()));
     assert_eq!(cached.project_class_bases()["A"], ["B"]);
 }
 
@@ -81,6 +86,7 @@ fn the_last_scopes_are_remembered_until_another_file_is_analysed() {
     assert_eq!(inner.calls.load(Ordering::SeqCst), 3);
     assert_eq!(last.builtins(&BTreeSet::new()).len(), 1);
     assert_eq!(last.project_digest(), "digest");
+    assert!(last.creates_dom_from_jsx(&unit("x"), &tree()));
     assert_eq!(last.project_class_bases()["A"], ["B"]);
 }
 
@@ -91,6 +97,7 @@ fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
     assert!(LastScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(NoScopes.for_project(&project).is_none());
     assert_eq!(NoScopes.project_digest(), "");
+    assert!(!NoScopes.creates_dom_from_jsx(&unit("x"), &tree()));
     assert!(NoScopes.project_class_bases().is_empty());
     assert!(NoScopes.builtins(&BTreeSet::new()).is_empty());
     assert_eq!(NoScopes.analyze(&unit("x"), &tree()).scopes().len(), 2);

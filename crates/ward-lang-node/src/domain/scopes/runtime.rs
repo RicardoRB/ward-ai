@@ -41,17 +41,7 @@ impl RuntimeGlobals {
     /// The runtime globals of the file at `path`: those of the nearest folder that declares any.
     #[must_use]
     pub fn of(&self, path: &str) -> BTreeSet<&'static str> {
-        let mut folder = path.rsplit_once('/').map_or("", |(parent, _)| parent);
-        loop {
-            if let Some(found) = self.folders.get(folder) {
-                return found.clone();
-            }
-            match folder.rsplit_once('/') {
-                Some((parent, _)) => folder = parent,
-                None if folder.is_empty() => return BTreeSet::new(),
-                None => folder = "",
-            }
-        }
+        nearest(&self.folders, path).cloned().unwrap_or_default()
     }
 
     /// Text that changes when what a folder declares does.
@@ -62,6 +52,21 @@ impl RuntimeGlobals {
             .map(|(folder, names)| format!("{folder}={}", names.iter().copied().collect::<Vec<_>>().join(",")))
             .collect::<Vec<_>>()
             .join(";")
+    }
+}
+
+/// What the nearest folder up the path of the file at `path` holds in `folders`.
+pub(super) fn nearest<'f, T>(folders: &'f BTreeMap<String, T>, path: &str) -> Option<&'f T> {
+    let mut folder = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+    loop {
+        if let Some(found) = folders.get(folder) {
+            return Some(found);
+        }
+        match folder.rsplit_once('/') {
+            Some((parent, _)) => folder = parent,
+            None if folder.is_empty() => return None,
+            None => folder = "",
+        }
     }
 }
 

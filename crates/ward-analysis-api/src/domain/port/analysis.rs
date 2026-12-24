@@ -127,6 +127,12 @@ pub trait ScopeAnalysis: Send + Sync {
         String::new()
     }
 
+    /// Whether the JSX of `unit`, whose tree is `tree`, creates DOM elements, as Solid does,
+    /// rather than elements of a virtual DOM, which is the default.
+    fn creates_dom_from_jsx(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> bool {
+        false
+    }
+
     /// The base classes of the classes of the project, by class name.
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::new()

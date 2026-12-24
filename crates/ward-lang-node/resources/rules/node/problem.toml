@@ -990,8 +990,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
-# `var x;` and function declarations are hoisted: they are not dead code after a `return`
-hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
+# `var x;` and function declarations are hoisted, and types emit no code: none is dead after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?((async )?function( [\s\S]*)?|interface [A-Za-z_$][\s\S]*|type [A-Za-z_$]\S* [<=][\s\S]*|declare (abstract|class|const|enum|function|global|interface|let|module|namespace|type|var) [\s\S]*))$'
 '''
 
 [[rules]]
@@ -1004,8 +1005,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
-# `var x;` and function declarations are hoisted: they are not dead code after a `return`
-hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
+# `var x;` and function declarations are hoisted: they are not dead code after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?(async )?function( [\s\S]*)?)$'
 '''
 
 [[rules]]

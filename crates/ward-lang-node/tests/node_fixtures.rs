@@ -279,7 +279,7 @@ fn project_folder(file: &Path) -> PathBuf {
 /// The language of a project file by its extension, as the Java source walk maps it.
 fn language_of(path: &Path) -> Option<AnalysisLanguage> {
     match path.extension()?.to_str()? {
-        "ts" | "tsx" => Some(AnalysisLanguage::TypeScript),
+        "ts" | "tsx" | "mts" | "cts" => Some(AnalysisLanguage::TypeScript),
         "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
         _ => None,
     }
@@ -299,8 +299,8 @@ fn walk(directory: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// The other sources of the case's project folder in the rule's language, by their path in the
-/// folder: project rules read them for cross-file facts, and their own findings are not compared.
+/// The other sources of the case's project folder that the rule's language reads (a TypeScript
+/// project check reads the JavaScript files too), by their path in the folder: project rules read them for cross-file facts, and their own findings are not compared.
 fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
     let project = project_folder(file);
     let mut files = Vec::new();
@@ -308,14 +308,18 @@ fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
     files.sort();
     files
         .iter()
-        .filter(|path| language_of(path) == Some(language))
-        .map(|path| {
+        .filter_map(|path| language_of(path).filter(|own| reads(language, *own)).map(|own| (path, own)))
+        .map(|(path, own)| {
             let relative = path.strip_prefix(&project).expect("inside the project");
             let name = relative.to_string_lossy().replace('\\', "/");
             let text = fs::read_to_string(path).expect("project source");
-            SourceUnit::new(&name, language, &text).expect("unit")
+            SourceUnit::new(&name, own, &text).expect("unit")
         })
         .collect()
+}
+
+fn reads(rule: AnalysisLanguage, file: AnalysisLanguage) -> bool {
+    rule == file || (rule == AnalysisLanguage::TypeScript && file == AnalysisLanguage::JavaScript)
 }
 
 /// The manifests of the case's project folder, as the Java fixture runner reads them: every

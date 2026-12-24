@@ -5,6 +5,7 @@ use crate::domain::checks::scoped::distance::VariableDistanceCheck;
 use crate::domain::checks::scoped::focused_tests::FocusedTestCheck;
 use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
 use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
+use crate::domain::checks::scoped::jsx_key::JsxKeyCheck;
 use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
 use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
 use crate::domain::checks::scoped::loop_function::LoopFunctionCheck;
@@ -23,7 +24,8 @@ use crate::domain::checks::scoped::use_before_define::{
     DefineKinds, DefineTypes, UseBeforeDefineCheck,
 };
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody, forbidden_node};
+use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::exclude_glob;
 
@@ -132,6 +134,10 @@ fn focused_tests(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))
 }
 
+fn jsx_key(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(JsxKeyCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
 fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(VariableDistanceCheck::new(
         body.integer("max")?,
@@ -143,6 +149,7 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("node-focused-tests".to_owned(), CheckFactory::new(focused_tests)),
+        ("node-jsx-key-in-iterable".to_owned(), CheckFactory::new(jsx_key)),
         (
             "node-no-module-state".to_owned(),
             message_only(ModuleStateCheck::new),

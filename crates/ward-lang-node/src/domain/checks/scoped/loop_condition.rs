@@ -20,7 +20,7 @@ const DYNAMIC: [&str; 14] = [
     "'['",
     "'new'",
     "'await'",
-    "'yield'",
+    "yieldStatement",
     "'='",
     "assignmentOperator",
     "'++'",

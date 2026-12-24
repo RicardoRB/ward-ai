@@ -5,6 +5,7 @@
 
 use super::tree::dotted_name;
 use crate::domain::checks::scoped::support::sort_by_start;
+use crate::domain::checks::type_text::split_outer;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
@@ -102,7 +103,7 @@ impl Known<'_> {
 /// Whether every member of a type is a typed array, such as `Uint8Array<ArrayBufferLike>`.
 fn is_typed_type(ty: &TypeRef) -> bool {
     ty.array_depth == 0
-        && ty.name.split(" | ").all(|member| TYPED_ARRAYS.contains(&member.split('<').next().unwrap_or(member)))
+        && split_outer(&ty.name, '|').iter().all(|member| TYPED_ARRAYS.contains(&member.split('<').next().unwrap_or(member)))
 }
 
 /// The receiver and the member of `receiver.member(...)`.
