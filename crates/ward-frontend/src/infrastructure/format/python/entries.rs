@@ -146,15 +146,13 @@ impl Builder<'_> {
     /// Adds the comments that start before `to`, and moves the scan past them.
     fn scan_comments(&mut self, to: usize) {
         let end = to.min(self.chars.len());
-        let mut index = self.scanned;
-        while index < end {
-            index = if self.chars[index] == COMMENT_START {
-                self.add_comment(index)
-            } else {
-                index + 1
-            };
+        let mut after_comment = self.scanned;
+        for index in self.scanned..end {
+            if index >= after_comment && self.chars[index] == COMMENT_START {
+                after_comment = self.add_comment(index);
+            }
         }
-        self.scanned = self.scanned.max(index.max(end));
+        self.scanned = after_comment.max(end);
     }
 
     fn add_comment(&mut self, at: usize) -> usize {
@@ -198,10 +196,10 @@ mod tests {
 
     #[test]
     fn comments_are_found_between_tokens_with_their_place() {
-        let entries = entries_of("x = 1  # one \n# own\ny = 2\n");
+        let entries = entries_of("x = 1  # one # 1 \n# own\ny = 2\n");
         let comments: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Comment).collect();
         assert_eq!(comments.len(), 2);
-        assert_eq!((comments[0].text.as_str(), comments[0].own_line), ("# one", false));
+        assert_eq!((comments[0].text.as_str(), comments[0].own_line), ("# one # 1", false));
         assert_eq!((comments[0].line, comments[0].column), (1, 7));
         assert_eq!((comments[1].text.as_str(), comments[1].own_line), ("# own", true));
         assert_eq!(comments[1].line, 2);
