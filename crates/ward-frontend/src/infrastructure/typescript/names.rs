@@ -193,9 +193,12 @@ fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
 }
 
 /// An `as` or `satisfies` where a name starts, as in `let as`, `f(as)` and `async as => as`: the operator follows
-/// a value or a name.
+/// a value, a name or the `const` of `as const`.
 fn as_name(before: &str, after: &str) -> bool {
     let head = before.trim_end();
+    if strip_word(head, "const").is_some_and(|value| strip_word(value.trim_end(), "as").is_some()) {
+        return false;
+    }
     let opened = head.is_empty() || head.ends_with("=>") || head.ends_with(['(', '[', '{', ',', ';', '=', ':', '&', '|']);
     let parameter = strip_word(head, "async").is_some() && after.trim_start().starts_with("=>");
     opened || parameter || ["let", "const", "var", "return"].iter().any(|word| strip_word(head, word).is_some())

@@ -61,16 +61,19 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
+        // The repairs of names and line ends change more of a file, so they only run on one that
+        // the repairs of types leave broken.
+        let types = repair_types(&mask_variance_modifiers(&tagged));
         let tagged = plain_line_ends(&tagged);
-        let code = code_view(&tagged, &language);
+        // From the text with the repairs of types: in TSX, the type arguments they repair would
+        // turn the code after them into the text of an element.
+        let code = code_view(&repair_types(&mask_variance_modifiers(&tagged)), &language);
         let named = mask_module_syntax(&mask_variance_modifiers(&hide_static_index(&mask_names(&tagged, &code), &code)), &code);
         let named = insert_semicolons(&mask_rare_types(&named, &code), &code);
-        let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
-            &mask_export_type_star(&separate_generic_signature(&named, &code)),
-        )));
+        let repaired = repair_types(&separate_generic_signature(&named, &code));
         // The statement-fragment repair turns each `name (args) {` line into a call and a block,
-        // which breaks the methods of a whole file, so it is tried second.
-        for candidate in [repaired.clone(), separate_call_from_block(&repaired)] {
+        // which breaks the methods of a whole file, so it is tried last.
+        for candidate in [types, repaired.clone(), separate_call_from_block(&repaired)] {
             let masked = if jsx { flow::repair_jsx_ampersands(&candidate) } else { candidate };
             if masked != text
                 && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript, max_nodes, counting)
@@ -80,6 +83,11 @@ impl TypeScriptFrontend {
         }
         plain
     }
+}
+
+/// The repairs of imports and exports of types and of template escapes.
+fn repair_types(text: &str) -> String {
+    mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(text))))
 }
 
 /// Returns the text with the space before the `{` of each line that is only `name (args) {` turned
@@ -336,6 +344,12 @@ impl JavaScriptFrontend {
         let plain = shape_with(text, text, &language, Dialect::JavaScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
+        }
+        let fewest = mask_template_escapes(&flow::repair_for_tree_sitter(text));
+        if fewest != text
+            && let Ok(shaped) = shape_with(text, &fewest, &language, Dialect::JavaScript, max_nodes, counting)
+        {
+            return Ok(shaped);
         }
         // The repairs of rare forms read the tokens around a word, so they only run on a file that
         // the others leave broken.
