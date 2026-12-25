@@ -41,3 +41,11 @@ func liteBound(_ name: String, db: Connection) throws {
   _ = try db.scalar("SELECT count(*) FROM users WHERE name = ?", name)
   _ = try db.prepare("SELECT * FROM users WHERE name = ?", name)
 }
+
+func grdbTypedBound(_ name: String) -> SQLRequest<Row> {
+  SQLRequest<Row>(sql: "SELECT * FROM users WHERE name = ?", arguments: [name])
+}
+
+func typedText(_ name: String) -> Message<Row> {
+  Message<Row>(sql: "no user called " + name)
+}

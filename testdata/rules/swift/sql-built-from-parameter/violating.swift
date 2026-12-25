@@ -87,3 +87,12 @@ func fmdbStatements(_ name: String, database: FMDatabase) throws {
 func grdbFetchOne(_ name: String, db: Database) throws {
   _ = try Row.fetchOne(db, sql: "SELECT * FROM users WHERE name = '" + name + "'")
 }
+
+func grdbTyped(_ name: String) {
+  let request = SQLRequest<Row>(sql: "SELECT * FROM users WHERE name = '" + name + "'")
+  _ = request
+}
+
+func grdbTypedText(_ city: String) -> SQLRequest<[String: Int]> {
+  SQLRequest<[String: Int]>(sql: "SELECT id FROM places WHERE city = '\(city)'")
+}

@@ -22,6 +22,15 @@ pub fn text(node: &SyntaxNode) -> String {
     crate::domain::checks::trees::compact(node)
 }
 
+/// The text of `node`, without the generic arguments of a name: `Box` for `Box<Int>`.
+pub fn plain_text(node: &SyntaxNode) -> String {
+    match node.children.as_slice() {
+        [only] => plain_text(only),
+        [name, arguments] if arguments.kind == "generic_argument_clause" => text(name),
+        _ => text(node),
+    }
+}
+
 /// `node` or its first descendant of kind `kind`.
 pub fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
     if node.kind == kind {

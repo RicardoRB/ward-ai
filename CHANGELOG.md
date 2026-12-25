@@ -163,6 +163,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   sign is no longer a `syntax` error after an `import` or `export`, a variable with no value, or a class field that has
   no value or ends in an arrow function. A line break or a comment may stand between `export` and `default`, which
   TypeScript files read as two names (#1396).
+- Swift security rules follow a call with written generic arguments, such as `Request<Row>(sql: text)`, as the same call
+  without them (#1298).
 - JavaScript and TypeScript: rare valid forms are no longer a `syntax` error, such as `yield`, `await` or `let` as a
   name, a destructuring target in parentheses (`[(a)] = b`), an HTML comment in a script, `for (using of of)`,
   `import type from from "m"`, `x as bigint < 1`, `<const in out T>`, a no-break space at the end of a line without

@@ -2,7 +2,7 @@
 //! `SwiftReceivers` record them: each call, each member read that is not called, and each
 //! assignment to a member, with the type of the receiver when it is known.
 
-use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, text};
+use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
@@ -30,7 +30,7 @@ struct Chain {
 
 impl Chain {
     fn primary(node: &SyntaxNode) -> Self {
-        let text = text(node);
+        let text = plain_text(node);
         let name = if is_plain(&text) && text != "self" { text.clone() } else { String::new() };
         let path = if text == "self" { "this".to_owned() } else { text };
         Self { start: node.span, end: node.span, path, name, qualifier: String::new(), member: false }
