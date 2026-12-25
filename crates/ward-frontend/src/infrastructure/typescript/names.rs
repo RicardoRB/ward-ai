@@ -21,7 +21,10 @@ const NAMES: &[(&[&str], IsName)] = &[
     (&["in", "instanceof"], member_on_new_line),
     (&["using"], not_a_using_declaration),
     (&["type"], listed_name),
-    (&["as"], as_name),
+    (&["as", "satisfies"], as_name),
+    (&["as"], type_only_as),
+    (&["from"], type_only_from),
+    (&["abstract"], statement_name),
     (
         &[
             "break", "case", "catch", "class", "const", "continue", "debugger", "delete", "do", "else", "enum", "export",
@@ -189,12 +192,36 @@ fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
     head.strip_suffix(word).filter(|rest| !rest.ends_with(is_word))
 }
 
-/// An `as` where a name starts, as in `let as`, `f(as)` and `async as => as`: the operator follows
+/// An `as` or `satisfies` where a name starts, as in `let as`, `f(as)` and `async as => as`: the operator follows
 /// a value or a name.
-fn as_name(before: &str, _: &str) -> bool {
+fn as_name(before: &str, after: &str) -> bool {
     let head = before.trim_end();
     let opened = head.is_empty() || head.ends_with("=>") || head.ends_with(['(', '[', '{', ',', ';', '=', ':', '&', '|']);
-    opened || ["let", "const", "var", "return", "async"].iter().any(|word| strip_word(head, word).is_some())
+    let parameter = strip_word(head, "async").is_some() && after.trim_start().starts_with("=>");
+    opened || parameter || ["let", "const", "var", "return"].iter().any(|word| strip_word(head, word).is_some())
+}
+
+/// `as` as a type-only name in an import or export list: `{ type as }`, `{ type as as x }`.
+fn type_only_as(before: &str, after: &str) -> bool {
+    let list = strip_word(before.trim_end(), "type").map(str::trim_end);
+    let rest = after.trim_start();
+    let renamed = rest.strip_prefix("as").filter(|tail| !tail.starts_with(is_word)).is_some_and(|tail| !ends(tail.trim_start()));
+    list.is_some_and(|head| head.ends_with(['{', ','])) && (ends(rest) || renamed)
+}
+
+/// `from` as the name of a type-only default import: `import type from from "m"`.
+fn type_only_from(before: &str, after: &str) -> bool {
+    let import = strip_word(before.trim_end(), "type").and_then(|head| strip_word(head.trim_end(), "import"));
+    let rest = after.trim_start().strip_prefix("from");
+    import.is_some() && rest.is_some_and(|tail| tail.trim_start().starts_with(['"', '\'']))
+}
+
+/// A variable that starts a statement and is all of it or is assigned: `abstract;`, `abstract = a`.
+fn statement_name(before: &str, after: &str) -> bool {
+    let head = before.trim_end();
+    let starts = head.is_empty() || head.ends_with([';', '{', '}']) || before[head.len()..].contains('\n');
+    let rest = after.trim_start();
+    starts && (rest.starts_with(';') || rest.starts_with('=') && !rest.starts_with("=="))
 }
 
 /// Returns `text` with the `static` of each static index signature, as in `static [key: string]: T`,

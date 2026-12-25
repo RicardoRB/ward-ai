@@ -169,6 +169,7 @@ impl B<'_, '_> {
             "try_statement" => statement(self.src, self.try_statement(n)),
             "with_statement" => statement(self.src, self.with_statement(n)),
             "import_statement" => statement(self.src, self.import_statement(n)),
+            "import_alias" => statement(self.src, self.import_equals(n, n)),
             "export_statement" => self.export_statement(n),
             _ => self.declaration_statement(n),
         }

@@ -79,8 +79,11 @@ impl B<'_, '_> {
     pub(super) fn class_expression(&self, n: Node) -> Vec<J> {
         let decl = self.class_declaration(n, &[]);
         match decl {
-            J::R(_, children) => children
+            // The parse text hid the `abstract` of `export default abstract class {}`.
+            J::R(_, children) => self
+                .hidden_before(n, "abstract")
                 .into_iter()
+                .chain(children)
                 .filter(|c| !matches!(c, J::R("decoratorList", _)))
                 .collect(),
             other => vec![other],

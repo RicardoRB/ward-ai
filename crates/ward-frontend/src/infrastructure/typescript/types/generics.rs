@@ -72,10 +72,11 @@ impl B<'_, '_> {
         let mut children = self.masked_variance(n);
         for c in ch(n) {
             match c.kind() {
-                "const" => children.push(r(self.src,
-                    "typeParameterModifier",
-                    vec![r(self.src, "constModifier", vec![self.lit(c)])],
-                )),
+                "const" => {
+                    children.push(r(self.src, "typeParameterModifier", vec![r(self.src, "constModifier", vec![self.lit(c)])]));
+                    let next = c.next_sibling().map_or(n.end_byte(), |next| next.start_byte());
+                    children.extend(self.variance_words(c.end_byte(), next));
+                }
                 "in" | "out" => children.push(r(self.src,
                     "typeParameterModifier",
                     vec![r(self.src, "varianceModifier", vec![self.lit(c)])],
@@ -101,8 +102,12 @@ impl B<'_, '_> {
         let Some(from) = n.prev_sibling().map(|p| p.end_byte()) else {
             return Vec::new();
         };
-        let start = n.start_byte();
-        let Some(gap) = self.src.text.get(from..start) else {
+        self.variance_words(from, n.start_byte())
+    }
+
+    /// A `varianceModifier` for each `in` and `out` between two tokens, at `from..to`.
+    fn variance_words(&self, from: usize, to: usize) -> Vec<J> {
+        let Some(gap) = self.src.text.get(from..to) else {
             return Vec::new();
         };
         let mut found = Vec::new();

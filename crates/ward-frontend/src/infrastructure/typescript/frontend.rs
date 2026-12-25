@@ -4,8 +4,8 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
-use super::line_break_repairs::{insert_semicolons, join_default_exports};
-use super::module_repairs::mask_module_syntax;
+use super::line_break_repairs::{insert_semicolons, join_default_exports, plain_line_ends};
+use super::module_repairs::{is_word, mask_module_syntax, strip_word, words};
 use super::names::{code_view, hide_static_index, mask_names, separate_generic_signature};
 use super::node::Comment;
 use super::tagged_template::{mask_template_escapes, mask_type_arguments};
@@ -61,9 +61,10 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
+        let tagged = plain_line_ends(&tagged);
         let code = code_view(&tagged, &language);
         let named = mask_module_syntax(&mask_variance_modifiers(&hide_static_index(&mask_names(&tagged, &code), &code)), &code);
-        let named = insert_semicolons(&named, &code);
+        let named = insert_semicolons(&mask_rare_types(&named, &code), &code);
         let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
             &mask_export_type_star(&separate_generic_signature(&named, &code)),
         )));
@@ -105,7 +106,7 @@ fn separate_call_from_block(text: &str) -> String {
 fn call_then_block(line: &str) -> Option<usize> {
     let head = line.strip_suffix('{')?;
     let call = head.trim_end();
-    if call.len() == head.len() || !call.ends_with(')') {
+    if !head.ends_with([' ', '\t']) || !call.ends_with(')') {
         return None;
     }
     let open = call.find('(')?;
@@ -173,13 +174,47 @@ fn code_before(head: &str) -> &str {
     head
 }
 
-/// Whether `head` ends with the word `in` or `out` that is itself a masked modifier candidate.
+/// Whether `head` ends with modifiers of a type parameter (`const`, `in`, `out`) that follow `<` or
+/// `,`.
 fn is_variance_word(head: &str) -> bool {
-    ["in", "out"].iter().any(|w| {
-        head.strip_suffix(w).is_some_and(|rest| {
-            code_before(rest).ends_with(['<', ','])
-        })
-    })
+    let mut head = head;
+    while let Some(rest) = ["const", IN_MODIFIER, OUT_MODIFIER].iter().find_map(|word| strip_word(head, word)) {
+        head = code_before(rest);
+    }
+    head.ends_with(['<', ','])
+}
+
+/// Returns the text with the `type` of `import type a = b.c` and the `abstract` of
+/// `export default abstract class {` overwritten by spaces, and with the `<` of `a as bigint < b`
+/// as a `>`: tree-sitter-typescript 0.23 reads none of them. The builder reads the words and the
+/// sign from the original text.
+fn mask_rare_types(text: &str, code: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    for (at, word) in words(code, TYPE_KEYWORD) {
+        let alias = code[at + word.len()..].trim_start().trim_start_matches(is_word).trim_start();
+        let named = !code[at + word.len()..].trim_start().starts_with('=');
+        let value = alias.strip_prefix('=').map(str::trim_start);
+        if strip_word(code[..at].trim_end(), "import").is_some() && named && value.is_some_and(|name| !name.starts_with("require")) {
+            out[at..at + word.len()].fill(b' ');
+        }
+    }
+    for (at, word) in words(code, "abstract") {
+        let after_class = code[at + word.len()..].trim_start().strip_prefix("class").map(str::trim_start);
+        let unnamed = after_class.is_some_and(|rest| rest.starts_with('{') || rest.starts_with("extends ") || rest.starts_with("implements "));
+        if unnamed && strip_word(code[..at].trim_end(), "default").is_some() {
+            out[at..at + word.len()].fill(b' ');
+        }
+    }
+    for (at, word) in words(code, "bigint") {
+        let rest = code[at + word.len()..].trim_start();
+        let asserted = ["as", "satisfies"].iter().any(|operator| strip_word(code[..at].trim_end(), operator).is_some());
+        if asserted && rest.starts_with('<') {
+            let sign = code.len() - rest.len();
+            let length = rest.len() - rest.trim_start_matches('<').len();
+            out[sign..sign + length].fill(b'>');
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.
@@ -302,14 +337,21 @@ impl JavaScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let repaired = flow::repair_for_tree_sitter(text);
-        let code = code_view(&repaired, &language);
-        let named = mask_module_syntax(&mask_names(&repaired, &code), &code);
-        let masked = mask_template_escapes(&insert_semicolons(&join_default_exports(&named, &language), &code));
-        if masked == text {
-            return plain;
+        // The repairs of rare forms read the tokens around a word, so they only run on a file that
+        // the others leave broken.
+        let spaced = plain_line_ends(text);
+        for source in [spaced.clone(), flow::repair_rare_forms(&spaced)] {
+            let repaired = flow::repair_for_tree_sitter(&source);
+            let code = code_view(&repaired, &language);
+            let named = mask_module_syntax(&mask_names(&repaired, &code), &code);
+            let masked = mask_template_escapes(&insert_semicolons(&join_default_exports(&named, &language), &code));
+            if masked != text
+                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::JavaScript, max_nodes, counting)
+            {
+                return Ok(shaped);
+            }
         }
-        shape_with(text, &masked, &language, Dialect::JavaScript, max_nodes, counting).or(plain)
+        plain
     }
 }
 
@@ -338,6 +380,7 @@ fn shape_with(
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
+    comments.iter_mut().for_each(|(start, _)| *start = whole_comment(text, parse_text, *start));
     // A leaf over blanks of the source is a `;` a repair put in the parse text.
     leaves.retain(|&(s, e)| !text[s..e].trim().is_empty());
     leaves.extend(masked_words(text, parse_text));
@@ -358,6 +401,13 @@ fn shape_with(
     let placed = place_comments(&src, shaped, comments);
     drop(tree);
     Ok(finished(&placed, &src, counting, at_start))
+}
+
+/// The start of the comment at `start` in the original text: a repair moves the `/*` of a comment by
+/// one to put a line break before it.
+fn whole_comment(text: &str, parse_text: &str, start: usize) -> usize {
+    let moved = |at: &usize| text.as_bytes()[*at] == b'/' && parse_text.as_bytes()[*at] == b'\n';
+    start.checked_sub(1).filter(moved).unwrap_or(start)
 }
 
 /// The runs of the original text that the parse text overwrote with spaces: words a repair hid from

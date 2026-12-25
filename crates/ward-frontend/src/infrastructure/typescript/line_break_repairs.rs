@@ -11,10 +11,26 @@ use tree_sitter::Language;
 /// The characters that make tree-sitter join a line to the one before, whatever that one ends with.
 const JOINED: [char; 8] = ['[', '(', '/', '`', '+', '-', '*', '<'];
 const EXPORT: &str = "export";
+const VERTICAL_TAB: u8 = 0x0b;
 /// The length of `//`, `/*` and `*/`.
 const COMMENT_SIGN: usize = 2;
 /// The length of `/**/`: a shorter line comment has no room to become a block comment.
 const SHORTEST_BLOCK_COMMENT: usize = 4;
+
+/// Returns `text` with the blanks outside ASCII, such as a no-break space, that stand before a line
+/// break or a comment as vertical tabs of the same length: tree-sitter ends no statement after them.
+/// No repair overwrites a vertical tab, so none cuts such a blank in two.
+pub(super) fn plain_line_ends(text: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    let blank = |c: char| (c.is_whitespace() || c == '\u{feff}') && !matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}');
+    for (end, _) in text.match_indices(['\n', '\r', '/']) {
+        let start = text[..end].trim_end_matches(blank).len();
+        if !text[start..end].is_ascii() {
+            out[start..end].fill(VERTICAL_TAB);
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+}
 
 /// Returns `text` with a `;` where a declaration or an arrow function ends at a line break and
 /// tree-sitter would join the next line to it. The builder drops the `;` (see `is_semicolon`).
@@ -28,7 +44,7 @@ pub(super) fn insert_semicolons(text: &str, code: &str) -> String {
         if line.trim_start().starts_with(JOINED) && (is_complete(head) || is_field_before_method(head, code[offset..].trim_start())) {
             // A comment may follow `head` at once; the `;` then goes into the indent.
             let after_head = out[head.len()].is_ascii_whitespace().then_some(head.len());
-            if let Some(at) = after_head.or((indent > 0).then_some(offset)) {
+            if let Some(at) = after_head.or((indent > 0 && out[offset].is_ascii_whitespace()).then_some(offset)) {
                 out[at] = b';';
             }
         }
@@ -39,7 +55,19 @@ pub(super) fn insert_semicolons(text: &str, code: &str) -> String {
 
 /// Whether `head` ends with code that no operator, call or index can continue.
 fn is_complete(head: &str) -> bool {
-    ends_module_declaration(head) || ends_with_unset_variable(head) || ends_with_arrow_block(head)
+    ends_module_declaration(head) || ends_with_unset_variable(head) || ends_with_arrow_block(head) || ends_with_type(head)
+}
+
+/// `a as T`, `a satisfies T` or `declare const a: T`: the last line ends with a type.
+fn ends_with_type(head: &str) -> bool {
+    let line = head.rsplit('\n').next().unwrap_or(head).trim_start();
+    let name = line.trim_end_matches(is_word);
+    let asserted = name.len() < line.len() && ["as", "satisfies"].iter().any(|word| strip_word(name.trim_end(), word).is_some_and(|value| !value.trim().is_empty()));
+    let ambient = line.strip_prefix(EXPORT).unwrap_or(line).trim_start().strip_prefix("declare ").is_some_and(|variable| {
+        let word = variable.split(|c: char| !is_word(c)).next().unwrap_or("");
+        ["const", "let", "var"].contains(&word) && variable.contains(':') && !variable.contains('=')
+    });
+    asserted || ambient
 }
 
 /// `export {…}`, `import "m"` or `… from "m"`.

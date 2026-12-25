@@ -58,7 +58,8 @@ impl B<'_, '_> {
         )
     }
 
-    fn import_equals(&self, n: Node, clause: Node) -> J {
+    /// `importEqualsDeclaration`: `import a = require("m")` or `import a = b.c`.
+    pub(super) fn import_equals(&self, n: Node, clause: Node) -> J {
         let mut children = vec![self.lit(ch(n)[0])];
         for c in ch(clause) {
             match c.kind() {

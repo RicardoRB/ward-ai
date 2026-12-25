@@ -5,8 +5,10 @@
 
 mod blanker;
 mod brackets;
+mod code;
 mod declares;
 mod enums;
+mod functions;
 mod import_specifiers;
 mod keyword_types;
 mod kind;
@@ -14,9 +16,11 @@ mod lexer;
 mod lexer_default;
 mod lexer_jsx;
 mod lexer_literals;
+mod loose_names;
 mod marks;
 mod matches;
 mod pragma;
+mod separators;
 mod state;
 mod statements;
 mod stripper;
@@ -90,6 +94,18 @@ pub(super) fn repair_for_tree_sitter(text: &str) -> String {
     hide_raw_closers(&chars, &mut out);
     hooks_as_functions(&chars, &mut out);
     break_after_modifiers(&chars, &mut out);
+    out.into_iter().collect()
+}
+
+/// Returns the text with the repairs of rare JavaScript: names that are keywords elsewhere, line
+/// breaks in comments, HTML comments and wrapped assignment targets. Every byte offset stays.
+pub(super) fn repair_rare_forms(text: &str) -> String {
+    let chars = separators::normalize_line_breaks(&text.chars().collect::<Vec<char>>());
+    let code = code::Code::of(&chars);
+    let mut out = chars;
+    separators::separate(&code, &mut out);
+    loose_names::mask_loose_names(&code, &mut out);
+    loose_names::mask_targets(&code, &mut out);
     out.into_iter().collect()
 }
 
