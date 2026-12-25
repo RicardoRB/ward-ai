@@ -936,7 +936,7 @@ deinitializer_declaration
 // GRAMMAR OF AN EXTENSION DECLARATION
 
 extension_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'extension' (type_identifier | array_type | dictionary_type) type_inheritance_clause? generic_where_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'extension' (type_identifier | array_type | dictionary_type) '?'? type_inheritance_clause? generic_where_clause?
         extension_body
     ;
 
@@ -1032,7 +1032,7 @@ precedence_group_name
 
 // on a line of its own the word is lexed as an identifier
 nonisolated_modifier
-    : {_input.LT(1).getText().equals("nonisolated")}? (Contextual_keyword | Identifier) ('(' 'unsafe' ')')?
+    : {_input.LT(1).getText().equals("nonisolated")}? (Contextual_keyword | Identifier) ('(' ('unsafe' | {_input.LT(1).getText().equals("nonsending")}? Identifier) ')')?
     ;
 declaration_modifier
     : nonisolated_modifier
@@ -1798,6 +1798,7 @@ dynamic_type_expression
 type_
     : 'repeat' type_
     | contextual_keyword type_
+    | nonisolated_modifier type_
     | array_type
     | dictionary_type
     | function_type

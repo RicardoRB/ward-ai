@@ -84,13 +84,22 @@ impl Spacing<'_> {
         if self.is_shift_or_glued(index, previous, kind) {
             return false;
         }
-        if kind == Kind::Range && self.tokens[index - 1].text == "@" {
+        if kind == Kind::Range && self.tokens[index - 1].text == "@" || self.would_join_dots(index, previous, kind) {
             return true;
         }
         if let Some(braces) = self.braces(index, previous, kind) {
             return braces;
         }
         self.general_rules(index, previous, kind)
+    }
+
+    /// A float such as `0.` before a range or a dot, and an open range before
+    /// `=>`: without the space the lexer reads other tokens.
+    fn would_join_dots(&self, index: usize, previous: Kind, kind: Kind) -> bool {
+        let before = self.tokens[index - 1].text.as_str();
+        let float = before.starts_with(|c: char| c.is_ascii_digit()) && before.ends_with('.');
+        (matches!(kind, Kind::Range | Kind::Dot) && float)
+            || (previous == Kind::Range && self.tokens[index].text == "=>")
     }
 
     fn general_rules(&self, index: usize, previous: Kind, kind: Kind) -> bool {

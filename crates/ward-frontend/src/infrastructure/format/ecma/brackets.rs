@@ -8,6 +8,7 @@ const COLON: &str = ":";
 const COMMA: &str = ",";
 const SEMICOLON: &str = ";";
 const OPEN_BRACE: &str = "{";
+const CLOSE_PARENTHESIS: &str = ")";
 const DEFAULT: &str = "default";
 const CASE: &str = "case";
 const BLOCK_PRECEDERS: [&str; 10] = [
@@ -120,7 +121,8 @@ impl<'a> Brackets<'a> {
         let Some(key) = self.previous_code(colon) else {
             return false;
         };
-        if is_switch_label(self.text(key)) {
+        // `f(a, b): { ... }`: a closing parenthesis is no key, the brace opens a return type.
+        if is_switch_label(self.text(key)) || self.text(key) == CLOSE_PARENTHESIS {
             return false;
         }
         self.previous_code(key)

@@ -140,6 +140,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward format` formats code that it refused as changed or not stable: Python files with an emoji before a `#` or a
+  backslash, TypeScript with braces in the text of a template, `-?` and `+?` in mapped types and an object return type
+  after a trailing comma, Rust ranges after a float such as `0.`, and Swift ranges such as `0... {`.
+- C# files with a typed `foreach` deconstruction, `x is null || x?.Y`, a `var (a, b)` arm or `#` in an interpolation
+  format, and Swift files with `nonisolated(nonsending)`, `sending @isolated(any)` or an extension of an optional type,
+  are read in full by the rules and the formatter.
 - Four style rules no longer report code that follows their convention (#1391): `capitalized-comments` the lines that go
   on from a `//` comment, and comments for a tool; `ward:java/missing-javadoc` methods with a test annotation;
   `ward:java/google-method-name` a `_` between the parts of a test name; and `magic-number` for TypeScript and

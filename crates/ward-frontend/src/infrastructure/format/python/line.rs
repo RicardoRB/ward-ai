@@ -10,7 +10,7 @@ use ward_analysis_engine::domain::format::Document;
 
 const COMMENT_GAP: &str = "  ";
 const CONTINUATION: &str = " \\";
-const BACKSLASH: u16 = b'\\' as u16;
+const BACKSLASH: char = '\\';
 const COLON: &str = ":";
 const COMMA: &str = ",";
 
@@ -43,7 +43,7 @@ impl Sep {
 
 /// One logical line under construction.
 pub(super) struct Line<'a> {
-    units: &'a [u16],
+    chars: &'a [char],
     depth: usize,
     indent_unit: &'a str,
     frames: Vec<Frame>,
@@ -53,10 +53,10 @@ pub(super) struct Line<'a> {
 
 // Adding to a line.
 impl<'a> Line<'a> {
-    /// Starts a logical line: `units` is the whole source, for the characters between tokens.
-    pub(super) fn new(units: &'a [u16], depth: usize, indent_unit: &'a str) -> Self {
+    /// Starts a logical line: `chars` is the whole source, for the characters between tokens.
+    pub(super) fn new(chars: &'a [char], depth: usize, indent_unit: &'a str) -> Self {
         Self {
-            units,
+            chars,
             depth,
             indent_unit,
             frames: vec![Frame::root()],
@@ -199,14 +199,14 @@ impl<'a> Line<'a> {
     }
 
     /// Whether the source has a backslash between the previous token and this one; the window is
-    /// read in UTF-16 units, as the Java formatter did.
+    /// read by character, as the token positions count.
     fn continues_from_previous(&self, token: &Entry) -> bool {
         let Some(prev) = self.tokens.last() else {
             return false;
         };
         let from = usize::try_from(prev.stop + 1).unwrap_or(0);
         let to = usize::try_from(token.start).unwrap_or(0);
-        self.units
+        self.chars
             .get(from..to)
             .is_some_and(|window| window.contains(&BACKSLASH))
     }

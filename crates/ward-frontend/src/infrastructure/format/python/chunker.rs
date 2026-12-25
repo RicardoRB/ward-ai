@@ -18,7 +18,7 @@ struct Pending {
 
 /// Chunks one source text.
 pub(super) struct Chunker<'a> {
-    units: &'a [u16],
+    chars: &'a [char],
     lines: Vec<&'a str>,
     indent_unit: &'a str,
     max_blank: usize,
@@ -32,11 +32,11 @@ pub(super) struct Chunker<'a> {
 
 // Reading tokens into chunks.
 impl<'a> Chunker<'a> {
-    /// A chunker for a source text with `\n` line endings: `units` are its UTF-16 units, `indent_unit`
+    /// A chunker for a source text with `\n` line endings: `chars` are its characters, `indent_unit`
     /// is the text of one level and `max_blank` the most blank lines kept in a row.
-    pub(super) fn new(source: &'a str, units: &'a [u16], indent_unit: &'a str, max_blank: usize) -> Self {
+    pub(super) fn new(source: &'a str, chars: &'a [char], indent_unit: &'a str, max_blank: usize) -> Self {
         Self {
-            units,
+            chars,
             lines: source.split('\n').collect(),
             indent_unit,
             max_blank,
@@ -123,7 +123,7 @@ impl<'a> Chunker<'a> {
             self.indent_pending = false;
         }
         self.resolve_pending();
-        self.line = Some(Line::new(self.units, self.columns.len() - 1, self.indent_unit));
+        self.line = Some(Line::new(self.chars, self.columns.len() - 1, self.indent_unit));
     }
 
     fn finish_line(&mut self) {

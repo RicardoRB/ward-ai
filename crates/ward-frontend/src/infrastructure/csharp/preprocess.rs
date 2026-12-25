@@ -80,6 +80,14 @@ impl Scan<'_> {
         let mut depth = 0_usize;
         while let Some(c) = self.peek() {
             match c {
+                ':' if hole && depth == 0 => {
+                    if self.at("::") {
+                        self.pos += 2;
+                    } else {
+                        self.format_text();
+                        return;
+                    }
+                }
                 '#' => self.directive(),
                 '/' if self.at("//") => self.line_comment(),
                 '/' if self.at("/*") => self.block_comment(),
@@ -98,6 +106,13 @@ impl Scan<'_> {
                 }
                 _ => self.bump(),
             }
+        }
+    }
+
+    /// The format of an interpolation hole, as in `{total:#,##0}`: text up to the closing brace.
+    fn format_text(&mut self) {
+        while self.peek().is_some_and(|c| c != '}' && c != '"') {
+            self.bump();
         }
     }
 

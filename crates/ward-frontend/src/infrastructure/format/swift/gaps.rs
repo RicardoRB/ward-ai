@@ -38,7 +38,8 @@ pub(super) fn group_gap(
 
 /// The spacing on one line, decided by the token pair.
 pub(super) fn space(src: &Source, pair: (Option<&Tk>, &Tk, &Tk), between: &str) -> Document {
-    let spacing = closing(src, pair, between)
+    let spacing = kept(src, pair, between)
+        .or_else(|| closing(src, pair, between))
         .or_else(|| opening(pair.1, pair.2))
         .unwrap_or_else(|| operator(src, pair));
     match spacing {
@@ -47,6 +48,18 @@ pub(super) fn space(src: &Source, pair: (Option<&Tk>, &Tk, &Tk), between: &str) 
         Spacing::Keep if between.is_empty() => Document::concat(Vec::new()),
         Spacing::Keep => Document::text(" "),
     }
+}
+
+/// A space the code needs or reads better with: after the postfix range of `0... {`, and between
+/// the argument of an attribute and the function type it applies to.
+fn kept(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), between: &str) -> Option<Spacing> {
+    let text = token.text.as_str();
+    let after_range = tokens::ends_range(before, previous) && tokens::is_postfix_range(src, previous);
+    let after_argument = text == "("
+        && previous.text == ")"
+        && before.is_some_and(|word| matches!(word.text.as_str(), "nonsending" | "any"));
+    (!between.is_empty() && !matches!(text, ")" | "]" | "," | ";" | ".") && (after_range || after_argument))
+        .then_some(Spacing::Space)
 }
 
 fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), between: &str) -> Option<Spacing> {

@@ -448,7 +448,7 @@ impl Lexer<'_> {
         let spaces = self.count_while(at, |c| c == ' ' || c == '\t');
         let next = self.at(at + spaces);
         let name_start = next.is_some_and(|c| c.is_alphabetic() || c == '_' || c == '`');
-        let open = matches!(next, Some('(' | '['));
+        let open = matches!(next, Some('(' | '[' | '@'));
         (spaces > 0 && (name_start || open)) || (next == Some('(') && spaces == 0)
     }
 

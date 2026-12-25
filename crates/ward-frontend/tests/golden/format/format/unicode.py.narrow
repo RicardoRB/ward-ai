@@ -15,4 +15,5 @@ def f(
   **kwargs
 ) -> None: return a
 
-total = (1 + 2) + 3
+total = (1 + 2) \
+  + 3

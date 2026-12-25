@@ -2,7 +2,7 @@
 //! only inside brackets, and every token, comment and backslash continuation is kept as written.
 //!
 //! It reads the tokens of the tree that [`crate::infrastructure::python::PythonFrontend`] shapes,
-//! with the string offsets the Java formatter used: UTF-16 units indexed by code point positions.
+//! whose positions count characters.
 
 mod blank_lines;
 mod chunk;

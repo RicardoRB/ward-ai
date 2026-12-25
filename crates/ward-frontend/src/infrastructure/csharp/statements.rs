@@ -554,10 +554,22 @@ impl B<'_, '_> {
             .map(|c| match c.kind() {
                 "(" | ")" | "," => self.t(c),
                 "identifier" | "discard" => r(self.src, "deconstruction_element", vec![self.ident(c)]),
+                "argument" => self.deconstruction_argument(c),
                 _ => r(self.src, "deconstruction_element", vec![self.deconstruction_inner(c)]),
             })
             .collect();
         r(self.src, "deconstruction_tuple", out)
+    }
+
+    /// An element of `foreach ((string name, var value) in ...)`: a typed name, a name or a tuple.
+    fn deconstruction_argument(&self, n: Node) -> J {
+        let element = match ch(n)[..] {
+            [inner] if inner.kind() == "tuple_expression" => self.deconstruction_inner(inner),
+            [inner] if inner.kind() == "identifier" => self.ident(inner),
+            [inner] => self.expr_at(inner, Lv::Expr),
+            _ => self.deconstruction_inner(n),
+        };
+        r(self.src, "deconstruction_element", vec![element])
     }
 }
 

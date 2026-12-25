@@ -114,6 +114,15 @@ pub(super) fn ends_range(before: Option<&Tk>, previous: &Tk) -> bool {
         && matches!(previous.text.as_str(), "." | "<")
 }
 
+/// Whether the `...` that ends at `last` touches the operand before it, as in `0... {`: with a
+/// space after it, it is a postfix operator, and without one it would be a binary one.
+pub(super) fn is_postfix_range(src: &Source, last: &Tk) -> bool {
+    let Some(before) = last.stop.checked_sub("...".len()) else {
+        return false;
+    };
+    last.text == "." && !src.char_at(before).is_whitespace() && !matches!(src.char_at(before), '(' | '[' | ',')
+}
+
 pub(super) fn has_no_left_operand(src: &Source, before: Option<&Tk>, previous: &Tk) -> bool {
     let first = match before {
         Some(b) if is_adjacent_operator(before, previous) => b,
