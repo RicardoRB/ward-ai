@@ -525,6 +525,10 @@ impl B<'_, '_> {
             return;
         };
         let property = field(n, "property");
+        // The `._` after the call of `for (f() in a)`, which the source has not.
+        if property.is_some_and(|name| name.byte_range().is_empty()) {
+            return self.flat(object, out);
+        }
         let optional = field(n, "optional_chain");
         // `a!.b` is one member access with the `!` in it.
         let mut bang = None;

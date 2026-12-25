@@ -369,9 +369,14 @@ fn shape_with(
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
     let parsed = parse_text.replace('\0', "\u{1}");
-    let Some(tree) = parser.parse(&parsed, None) else {
+    let Some(mut tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
+    if let Some(completed) = first_error(tree.root_node(), text).and_then(|_| flow::parse_with_additions(&mut parser, &parsed))
+        && first_error(completed.root_node(), text).is_none()
+    {
+        tree = completed;
+    }
     let root = tree.root_node();
     if let Some(error) = first_error(root, text) {
         return Err(position(error, text));

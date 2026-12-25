@@ -3,6 +3,7 @@
 //! Every removed character becomes a space and line breaks stay, so no offset, line or column of
 //! the remaining code moves. Pure string to string; no I/O.
 
+mod additions;
 mod blanker;
 mod brackets;
 mod code;
@@ -33,6 +34,7 @@ mod words;
 #[cfg(test)]
 mod tests;
 
+pub(super) use additions::parse_with_additions;
 use std::collections::HashSet;
 
 /// Tells whether the header comments of a file hold an `@flow` pragma, which is how Flow itself

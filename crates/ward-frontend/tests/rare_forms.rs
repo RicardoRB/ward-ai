@@ -269,3 +269,82 @@ fn rare_types_keep_every_word() {
         assert!(TypeScriptFrontend::shape_text(text, false).is_err(), "{text}");
     }
 }
+
+/// The tokens of the tree, in order and without blanks.
+fn written(outline: &[String]) -> String {
+    outline.iter().filter(|line| line.starts_with('\'') || !line.ends_with(' ')).map(|line| line.split_once(' ').map_or("", |(_, text)| text)).collect::<String>().replace(' ', "")
+}
+
+#[test]
+fn a_default_export_needs_no_blank_before_the_next_statement() {
+    let exports = ["function(){return a}", "function*(){yield a}", "async function(){await a}", "class{b(){}}", "class A{}", "function f(){}"];
+    let statements = ["function g(){return A}", "let c=1;", "f(g(),g())", "class C{}", "/* é */var d", "export{A}"];
+    for export in exports {
+        for statement in statements {
+            let text = format!("init();var A='é';export default {export}{statement}");
+            let usual = format!("init();var A='é';export default {export}\n{statement}");
+            assert_eq!(javascript(&text), javascript(&usual), "in:\n{text}");
+            assert_eq!(typescript(&text), typescript(&usual), "in:\n{text}");
+        }
+    }
+    // A named one is a declaration, also where the file needs another repair.
+    for export in ["class A{}", "function f(){}", "async function*f(){}"] {
+        assert_eq!(javascript(&format!("export default {export}let a;for(f()in a);")), javascript(&format!("export default {export}\nlet a;for(f()in a);")));
+    }
+}
+
+#[test]
+fn a_loop_may_assign_to_a_call_in_sloppy_code() {
+    for target in ["f()", "async()", "a.b(c, 'é')", "a[0]()", "f()()", "this.f(...a)", "(f())"] {
+        for word in ["in", "of"] {
+            let text = format!("for ({target} {word} [1]) {{ a; }} b;");
+            let tree = javascript(&text);
+            assert_eq!(written(&tree), text.replace([' ', ';'], "") + "<EOF>", "{tree:#?}");
+            assert!(tree.iter().any(|line| line.starts_with("arguments")), "{tree:#?}");
+            assert!(!tree.iter().any(|line| line.contains('_')), "{tree:#?}");
+        }
+    }
+    for text in ["for (f() + 1 of a);", "for (new f() of a);", "for (a, f() of b);", "for (f(), 1);", "for (let f() of a);"] {
+        assert!(JavaScriptFrontend::shape_text(text).is_err(), "{text}");
+    }
+}
+
+#[test]
+fn a_sign_the_parser_adds_moves_no_node() {
+    fn ends(node: &SyntaxNode, out: &mut Vec<(usize, usize, String)>) {
+        if let Some(text) = node.fields.get("text").filter(|text| *text != "<EOF>") {
+            out.push((node.span.start_offset(), node.span.end_offset(), text.clone()));
+        }
+        node.children.iter().for_each(|child| ends(child, out));
+    }
+    let script = "for (f('é')in a);\nexport default function(){}let b; for (g() of a); /* c */ d;";
+    let types = "type A<T> = T extends [infer U extends 'é' ? 1 : 2] ? U : 0;\nexport default class{}let b; /* c */ d;";
+    for (text, tree) in [(script, JavaScriptFrontend::shape_text(script)), (types, TypeScriptFrontend::shape_text(types, false))] {
+        let mut leaves = Vec::new();
+        ends(&tree.expect("parses"), &mut leaves);
+        for (start, end, leaf) in leaves {
+            let at: String = text.chars().skip(start).take(end - start).collect();
+            assert_eq!(at, leaf, "in:\n{text}");
+        }
+    }
+}
+
+#[test]
+fn a_conditional_type_may_check_an_inferred_type() {
+    for (before, after) in [("[", "]"), ("[A, ", "]"), ("[a: ", ", B]"), ("{ a: ", "; b?: C }"), ("Foo<", ">"), ("(", ")"), ("[A | ", "]")] {
+        for constraint in ["string", "Map<A, 'é'>", "[A, B?]", "{ a?: 1 }"] {
+            let text = |infer: &str| format!("let f: T extends {before}{infer} extends {constraint} ? 1 : 2{after} ? U : never;\nlet g = 1;");
+            let parentheses = typescript(&text("(infer U)"));
+            let tree = typescript(&text("infer U"));
+            // The parentheses hold a whole type, so they add these nodes around it.
+            let own = ["type_ ", "unionOrIntersectionOrPrimaryType ", "primaryType "];
+            let bare = |lines: &[String]| lines.iter().filter(|line| !own.contains(&line.as_str())).cloned().collect::<Vec<_>>();
+            let usual = bare(&parentheses).join("\n").replace("'(' (\ninferType", "inferType").replace("Identifier U\n')' )", "Identifier U");
+            assert_eq!(bare(&tree).join("\n"), usual, "{}", text("infer U"));
+        }
+    }
+    // The constraint of an `infer` that another conditional type checks against.
+    let constraint = typescript("let f: T extends infer U extends string ? 1 : 2; let g: T extends [infer V extends string ? 1 : 2] ? V : 0;");
+    assert_eq!(constraint.iter().filter(|line| line.starts_with("constraint")).count(), 2, "{constraint:#?}");
+    assert!(TypeScriptFrontend::shape_text("let f: T extends [infer U extends string ? 1] ? U : 0;", false).is_err());
+}

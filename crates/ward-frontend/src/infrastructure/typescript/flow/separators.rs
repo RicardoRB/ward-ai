@@ -90,9 +90,8 @@ fn break_line_before(out: &mut [char], before: Option<&Raw>, comment: &Raw) {
 }
 
 /// Puts a `;` after each statement or class field that ends at a line break and that
-/// tree-sitter-javascript joins to the next line, and between a default export and code after it on
-/// its line. Joins the lines of a `let` and its pattern, of a method name and its parameters, and of
-/// a modifier and its member.
+/// tree-sitter-javascript joins to the next line. Joins the lines of a `let` and its pattern, of a
+/// method name and its parameters, and of a modifier and its member.
 pub(super) fn separate(code: &Code, out: &mut [char]) {
     for at in 0..code.tokens.len().saturating_sub(1) {
         let gap = code.tokens[at].stop..code.tokens[at + 1].start;
@@ -102,9 +101,6 @@ pub(super) fn separate(code: &Code, out: &mut [char]) {
         let pattern = code.text(at) == "let" && matches!(code.text(at + 1), "{" | "[");
         if pattern || is_method_name(code, at) || is_modifier(code, at) {
             join_lines(&mut out[gap]);
-        }
-        if let Some(end) = default_export_end(code, at).filter(|end| end + 1 < code.tokens.len()) {
-            end_statement(&mut out[code.tokens[end].stop..code.tokens[end + 1].start]);
         }
     }
 }
@@ -170,7 +166,7 @@ fn is_method_name(code: &Code, at: usize) -> bool {
 
 /// The `}` that ends the function or class of `export default`, when `default` stands at `at`: a
 /// declaration, which needs no `;` or line break before the next statement.
-fn default_export_end(code: &Code, at: usize) -> Option<usize> {
+pub(super) fn default_export_end(code: &Code, at: usize) -> Option<usize> {
     let default = code.text(at) == "default" && code.before(at, 1) == "export";
     let named = if code.text(at + 1) == "async" { at + 2 } else { at + 1 };
     if !default || !matches!(code.text(named), "function" | "class") {

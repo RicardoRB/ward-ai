@@ -43,6 +43,12 @@ impl B<'_, '_> {
     }
 
     fn parenthesized_type(&self, n: Node) -> Vec<J> {
+        // The parentheses of `[infer U extends A ? B : C]`, which the source has not.
+        if let [open, inner, _] = ch(n)[..]
+            && open.byte_range().is_empty()
+        {
+            return self.named_primary_children(inner);
+        }
         ch(n)
             .into_iter()
             .map(|c| if c.is_named() { self.type_(c) } else { self.lit(c) })
