@@ -140,6 +140,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:swift/no-empty-block` accepts an empty `deinit` that writes its isolation (`nonisolated`,
+  `isolated` or a global actor such as `@MainActor`): that alone decides where the stored properties are
+  released.
 - `ward format` formats code that it refused as changed or not stable: Python files with an emoji before a `#` or a
   backslash, TypeScript with braces in the text of a template, `-?` and `+?` in mapped types and an object return type
   after a trailing comma, Rust ranges after a float such as `0.`, and Swift ranges such as `0... {`.

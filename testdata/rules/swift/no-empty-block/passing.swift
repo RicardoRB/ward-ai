@@ -24,3 +24,29 @@ final class Owner {
         print(1)
     }
 }
+final class Released {
+    nonisolated deinit {}
+}
+final class Spread {
+    nonisolated deinit {
+    }
+}
+final class Decorated {
+    @objc
+    nonisolated deinit
+    {
+    }
+}
+final class Hopping {
+    isolated deinit {}
+}
+final class Pinned {
+    @MainActor deinit {}
+}
+final class Qualified {
+    @_Concurrency.MainActor
+    deinit {}
+}
+final class Custom {
+    @objc @StorageActor deinit {}
+}

@@ -13,5 +13,13 @@ func typed() {
     let named = { _, name in }
 }
 final class Owner {
-    isolated deinit {}
+    @objc deinit {}
+}
+final class Legacy {
+    @available(*, deprecated) deinit {
+    }
+}
+final class Plain {
+    nonisolated init() {}
+    nonisolated func run() {}
 }
