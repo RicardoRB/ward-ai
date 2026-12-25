@@ -107,7 +107,7 @@ fn whole_statement(visit: &Visit, own: &str) -> bool {
 }
 
 /// Reports each argument written with the spread operator, as detekt's `SpreadOperator` does,
-/// except one that passes on a `vararg` parameter of an enclosing function.
+/// except one that passes on a `vararg` parameter of an enclosing function or the arguments of `main`.
 pub struct SpreadOperatorCheck {
     /// The message of each finding.
     pub message: String,
@@ -129,7 +129,7 @@ impl RuleCheck for SpreadOperatorCheck {
 }
 
 fn passes_own_vararg(name: &str, visit: &Visit) -> bool {
-    let Ok(declared) = JavaRegex::new(&format!("(?<![\\w$])vararg\\s+\\Q{name}\\E\\s*:")) else {
+    let Ok(declared) = JavaRegex::new(&format!("(?<![\\w$])(?:vararg\\s+|fun\\s+main\\s*\\(\\s*)\\Q{name}\\E\\s*:")) else {
         return false;
     };
     visit

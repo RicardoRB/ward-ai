@@ -13,7 +13,7 @@ spring-petclinic-kotlin | files 38 | not analysed 0
 ktor-samples | files 151 | not analysed 0
 kotlinx-serialization | files 554 | not analysed 0
 moshi | files 45 | not analysed 0
-rules 347 | not run (need type facts) 0 | findings 23451
+rules 347 | not run (need type facts) 0 | findings 23450
 ward:kotlin/abbreviation-as-word-in-name | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/abstract-class-name | findings 61 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/also-could-be-apply | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -260,7 +260,7 @@ ward:kotlin/simplify-boolean-return | findings 0 | labelled 0 | tp 0 | fp 0 | un
 ward:kotlin/single-line-javadoc | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/sleep-instead-of-delay | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/spacing-between-package-and-imports | findings 23 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/spread-operator | findings 32 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/spread-operator | findings 31 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/sql-built-from-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/sql-string-formatting | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

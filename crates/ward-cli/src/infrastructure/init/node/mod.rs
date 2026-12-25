@@ -9,7 +9,7 @@ use crate::infrastructure::best_effort::best_effort;
 use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, MemberScripts, PackageManifest, Preset, Restore, ToolchainSetup, WorkspaceMember};
-use crate::domain::process::CommandExecutor;
+use crate::domain::process::{CommandExecutor, CommandResult};
 use crate::domain::project::{BuildTool, Framework, Language, Project, TaskRunner};
 use crate::infrastructure::project::{has_node_sources, node_members, node_project_at};
 use catalog::Package;
@@ -22,6 +22,8 @@ use std::rc::Rc;
 const PACKAGE_JSON: &str = "package.json";
 const MARKERS: [&str; 2] = ["// managed-by: ward", "# managed-by: ward"];
 const MINIMUM_NODE: u32 = 22;
+/// How many lines of a failed install the error shows.
+const FAILURE_LINES: usize = 8;
 const VITEST_CONFIG: &str = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: \"v8\",\n      reporter: [\"text\", \"lcov\"],\n    },\n  },\n});\n";
 // Stryker has no Bun runner plugin; its command runner runs the whole suite per mutant.
 /// The Stryker keys that sort before `mutate` when it runs `bun test` (the keys stay in ascending order).
@@ -65,8 +67,16 @@ impl NodeSetup {
                 None => {}
             }
         }
-        Err(format!("`{}` failed with exit code {}; package.json and {} were restored.", command.join(" "), result.exit_code, file_name(&lock_file(project))))
+        Err(format!("`{}` failed with exit code {}; package.json and {} were restored.{}", command.join(" "), result.exit_code, file_name(&lock_file(project)), last_lines(&result)))
     }
+}
+
+/// The end of what a failed command printed: the user cannot see it by running it again, since the
+/// files it failed on are restored.
+fn last_lines(result: &CommandResult) -> String {
+    let printed = if result.stderr.trim().is_empty() { &result.stdout } else { &result.stderr };
+    let lines: Vec<&str> = printed.lines().filter(|line| !line.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(FAILURE_LINES)..].iter().map(|line| format!("\n  {line}")).collect()
 }
 
 fn file_name(file: &Path) -> String {
@@ -370,7 +380,6 @@ impl ToolchainSetup for NodeSetup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::process::CommandResult;
     use std::time::Duration;
 
     struct NoCommands;

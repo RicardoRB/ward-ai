@@ -152,6 +152,8 @@ fn path<'a>(table: &'a Table, keys: &[&str]) -> Option<&'a Value> {
 fn manager(dir: &Path, pyproject: &Table) -> BuildTool {
     let has = |file: &str| dir.join(file).is_file();
     let table = |keys: &[&str]| path(pyproject, keys).is_some_and(Value::is_table);
+    // `uv init` and `poetry new` write no lock and no table: only the build backend names the tool
+    let backend = path(pyproject, &["build-system", "build-backend"]).and_then(Value::as_str).unwrap_or_default();
     if has("uv.lock") || table(&["tool", "uv"]) {
         BuildTool::Uv
     } else if has("poetry.lock") || table(&["tool", "poetry"]) {
@@ -160,6 +162,10 @@ fn manager(dir: &Path, pyproject: &Table) -> BuildTool {
         BuildTool::Pdm
     } else if table(&["tool", "hatch"]) {
         BuildTool::Hatch
+    } else if backend == "uv_build" {
+        BuildTool::Uv
+    } else if backend.starts_with("poetry.") {
+        BuildTool::Poetry
     } else {
         BuildTool::Pip
     }
@@ -303,6 +309,8 @@ mod tests {
     fn the_manager_is_decided_by_the_first_matching_rule() {
         let manager = |label: &str, files: &[(&str, &str)]| detect(label, files).build_tool;
         assert_eq!(manager("m1", &[("setup.py", ""), ("uv.lock", "")]), BuildTool::Uv);
+        assert_eq!(manager("m9", &[("pyproject.toml", "[build-system]\nbuild-backend = \"uv_build\"\n")]), BuildTool::Uv);
+        assert_eq!(manager("m10", &[("pyproject.toml", "[build-system]\nbuild-backend = \"poetry.core.masonry.api\"\n")]), BuildTool::Poetry);
         assert_eq!(manager("m2", &[("pyproject.toml", "[tool.uv]\n")]), BuildTool::Uv);
         assert_eq!(manager("m3", &[("pyproject.toml", ""), ("poetry.lock", "")]), BuildTool::Poetry);
         assert_eq!(manager("m4", &[("pyproject.toml", "[tool.poetry]\nname = \"x\"\n")]), BuildTool::Poetry);

@@ -71,7 +71,7 @@ Integration: Created Ward-owned Claude Code edit/write integration (or refreshed
 ```
 
 Init chose `vitest` because the project has no test runner and declares `vite`; it pins the Vitest release
-that supports the declared Vite (4.1.11 for Vite 8). It changed these files:
+that supports the declared Vite (5.1.2 for Vite 8). It changed these files:
 
 - `package.json` gets `vitest` and `@vitest/coverage-v8`, and init ran `npm install`. If the install
   fails, init restores `package.json` and the lock file.
@@ -80,9 +80,8 @@ that supports the declared Vite (4.1.11 for Vite 8). It changed these files:
 - `ward.toml`, `ward-rules.toml` (with `languages = ["typescript"]`), `.editorconfig` and `.claude/`, as in the other guides.
 
 <Aside type="caution">
-Vitest 4.1.11 needs npm 11.6 or later, and Node 22 bundles npm 10.9, which crashes on it. On Node 22,
-upgrade npm first. Otherwise init prints `npm install failed`, restores `package.json` and leaves nothing
-behind. The first run for this guide hit exactly that on a machine with an older npm. See
+Vitest 5.1.2 needs Node 22.12 or later. When `npm install` fails, init shows the last lines npm
+printed, restores `package.json` and leaves nothing behind. See
 [Compatibility checks](/commands/init/#compatibility-checks).
 </Aside>
 

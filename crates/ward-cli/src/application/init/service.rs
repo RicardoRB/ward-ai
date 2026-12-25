@@ -238,6 +238,9 @@ impl InitService {
 
     /// The gate `id` as the project offers it, or why it cannot be selected.
     pub fn gate(&self, project: &Project, id: &str) -> Result<GateOption, String> {
+        if ["ward", WARD_FORMAT].contains(&id) {
+            return Err(format!("Quality gate '{id}' comes with a preset: use --preset standard, strict or agent instead of --gate {id}."));
+        }
         if id == crap::CRAP && self.crap_setup(self.setup(project)?, project).is_none() {
             return Err(crap::MANUAL_STEP.to_owned());
         }
@@ -286,7 +289,8 @@ impl InitService {
             let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
             gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
         }
-        for gate in explicit {
+        // every preset brings both of its own accord
+        for gate in explicit.iter().filter(|gate| !["ward", WARD_FORMAT].contains(&gate.as_str())) {
             if !gates.contains(gate) {
                 gates.push(gate.clone());
             }

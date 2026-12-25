@@ -102,7 +102,9 @@ For Python, the first rule that matches decides the build tool:
 2. Poetry, when `poetry.lock` exists or `pyproject.toml` has a `[tool.poetry]` table.
 3. PDM, when `pdm.lock` exists.
 4. Hatch, when `pyproject.toml` has a `[tool.hatch]` table.
-5. pip otherwise, including a `pyproject.toml` that has only a `[project]` table.
+5. uv or Poetry, when `build-backend` in `pyproject.toml` is `uv_build` or starts with `poetry.`, as
+   in a package that `uv init --package` or `poetry new` has just created.
+6. pip otherwise, including a `pyproject.toml` that has only a `[project]` table.
 
 PDM and Hatch are detected, but `ward doctor` warns that Ward does not support them yet. A
 `pyproject.toml` that does not parse is treated as having no tables, so a lock file still decides and

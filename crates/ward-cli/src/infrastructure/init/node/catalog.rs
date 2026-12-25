@@ -12,7 +12,9 @@ const STRYKER_CORE: &str = "@stryker-mutator/core";
 const ANGULAR_CORE: &str = "@angular/core";
 const VITEST_VERSION: &str = "4.0.18";
 const VITEST_NODE: &str = "^20.0.0 || ^22.0.0 || >=24.0.0";
-const STRYKER_VERSION: &str = "10.1.1";
+const VITEST_5: &str = "5.1.2";
+const VITEST_5_NODE: &str = "^22.12.0 || ^24.0.0 || >=26.0.0";
+const STRYKER_VERSION: &str = "10.2.0";
 const STRYKER_NODE: &str = ">=22.0.0";
 
 /// One pinned package: its exact version and the Node and TypeScript versions it supports.
@@ -45,8 +47,9 @@ fn pin(name: &str) -> Option<Package> {
 /// The framework checkers' supported ranges: a declared checker outside one is incompatible.
 const CHECKER_SUPPORTED: [(&str, &str); 3] = [("@astrojs/check", ">=0.9.10 <1.0.0"), ("svelte-check", ">=4.7.6 <5.0.0"), ("vue-tsc", ">=3.3.12 <4.0.0")];
 
-/// The Vitest releases init pins, newest first, with the Vite range each declares.
-const VITEST_RELEASES: [(&str, &str); 2] = [("4.1.11", "^6.0.0 || ^7.0.0 || ^8.0.0"), (VITEST_VERSION, "^6.0.0 || ^7.0.0")];
+/// The Vitest releases with the Vite range each declares; init pins the first that admits the
+/// project's Vite. 4.1 is last, for a project that declares it: npm before 11.6 crashes on it.
+const VITEST_RELEASES: [(&str, &str); 3] = [(VITEST_5, "^6.4.0 || ^7.0.0 || ^8.0.0"), (VITEST_VERSION, "^6.0.0 || ^7.0.0"), ("4.1.11", "^6.0.0 || ^7.0.0 || ^8.0.0")];
 
 /// The verified Angular majors with the Node and TypeScript versions each supports.
 const ANGULAR_RELEASES: [(&str, &str, &str); 2] = [("21", "^20.19.0 || ^22.12.0 || >=24.0.0", ">=5.9 <6.1"), ("22", "^22.22.3 || ^24.15.0 || >=26.0.0", ">=6.0 <6.1")];
@@ -98,7 +101,8 @@ fn pinned(name: &str, manifest: &PackageManifest) -> Option<Package> {
     if name == VITEST || name == COVERAGE_V8 {
         let vite = manifest.dependencies.get(VITE).and_then(|declared| lower_bound(declared));
         let version = vite.and_then(|vite| vitest_for_vite(&vite)).map_or(VITEST_VERSION, |(version, _)| version);
-        return Some(Package { version: version.to_owned(), ..tool });
+        let node = if version == VITEST_5 { VITEST_5_NODE } else { tool.node };
+        return Some(Package { version: version.to_owned(), node, ..tool });
     }
     Some(tool)
 }
@@ -263,10 +267,12 @@ mod tests {
         let gates = [GateOption::native("vitest", ""), GateOption::native("stryker", "")];
         let vite8 = manifest(&[("vite", "^8.0.1")]);
         let added = missing(&gates, &vite8, None);
-        assert_eq!(added.iter().map(|tool| format!("{} {}", tool.name, tool.version)).collect::<Vec<_>>(), ["vitest 4.1.11", "@vitest/coverage-v8 4.1.11", "@stryker-mutator/core 10.1.1", "@stryker-mutator/vitest-runner 10.1.1"]);
+        assert_eq!(added.iter().map(|tool| format!("{} {}", tool.name, tool.version)).collect::<Vec<_>>(), ["vitest 5.1.2", "@vitest/coverage-v8 5.1.2", "@stryker-mutator/core 10.2.0", "@stryker-mutator/vitest-runner 10.2.0"]);
         let result = check(20, &vite8, &added, &["vitest", "stryker"]);
-        assert_eq!(result.findings[0].1, "@stryker-mutator/core 10.1.1 supports Node >=22.0.0; the project uses Node 20.");
-        assert_eq!(check(24, &manifest(&[("vite", "^9.0.0")]), &[], &["vitest"]).findings, [("vitest".to_owned(), "No pinned vitest supports Vite 9.0.0; the newest supports ^6.0.0 || ^7.0.0 || ^8.0.0.".to_owned())]);
+        assert_eq!(result.findings[0].1, "vitest 5.1.2 supports Node ^22.12.0 || ^24.0.0 || >=26.0.0; the project uses Node 20.");
+        assert_eq!(check(22, &vite8, &added, &["vitest"]).notes[0], "vitest needs Node 22.12.0 or later.");
+        assert_eq!(missing(&gates[..1], &manifest(&[("vite", "^6.0.0")]), None)[0].version, VITEST_VERSION);
+        assert_eq!(check(24, &manifest(&[("vite", "^9.0.0")]), &[], &["vitest"]).findings, [("vitest".to_owned(), "No pinned vitest supports Vite 9.0.0; the newest supports ^6.4.0 || ^7.0.0 || ^8.0.0.".to_owned())]);
         assert_eq!(check(24, &manifest(&[("@angular/core", "^20.0.0")]), &[], &[]).findings[0].1, "@angular/core ^20.0.0 is outside the supported Angular majors 21, 22.");
     }
 }

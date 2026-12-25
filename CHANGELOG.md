@@ -209,8 +209,22 @@ still change behavior. Breaking changes are called out under **Changed**.
     fails with a report of an earlier run. In a build that an earlier Ward set up, add
     `outputs.upToDateWhen { false }` to `jacocoTestReport`.
   - Maven: a module with its own or its parent's `<sourceDirectory>` counts as a module with Java sources.
+  - Vite 8: init adds Vitest 5.1.2 instead of 4.1.11, which npm before 11.6 cannot install, so init failed on a new
+    Vite project with the npm of Node 22. A failed install now shows what the package manager printed.
+  - TypeScript 7: init adds Stryker 10.2.0, because 10.1.1 fails on it.
+  - Python: a package that `uv init --package` or `poetry new` has just created is a uv or Poetry project, not pip.
+  - `--gate ward` and `--gate ward-format` are accepted with a preset, which brings both, and without one the message
+    says so instead of "Unknown quality gate".
+  - The Git quality hooks print the readable report instead of JSON. Run `ward init --quality-hooks` again to refresh
+    the hooks of a repository.
   - Init prints which folder it configures when you start it in a folder below the project, and its messages no longer
     name only Maven and Gradle.
+- Findings on the projects that the usual generators write:
+  - The unused-export rules no longer report the exports a framework reads by name: pages and layouts of Next.js, and
+    the route files of SvelteKit, Remix, React Router, Astro and Gatsby.
+  - `use-semantic-elements` leaves `role="presentation"` and `role="none"` alone.
+  - `ward:swift/custom-import-order` sorts the `@testable` imports as a group of their own.
+  - `ward:kotlin/spread-operator` leaves the arguments of `main` alone, as in `runApplication<App>(*args)`.
 
 ## [0.13.1] - 2026-12-16
 

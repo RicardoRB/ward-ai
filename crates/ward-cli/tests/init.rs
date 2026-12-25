@@ -177,7 +177,7 @@ fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section()
     assert_eq!(repository.init(&["--quality-hooks", "--dry-run"]).0, "  create     .git/hooks/pre-commit\n               Ward pre-commit section\n  create     .git/hooks/pre-push\n               Ward pre-push section\n");
     assert_eq!(repository.init(&["--quality-hooks"]), ("Installed Ward quality hooks.\n  ROOT/.git/hooks/pre-commit\n  ROOT/.git/hooks/pre-push\n".to_owned(), String::new(), Some(0)));
     let hook = repository.read(".git/hooks/pre-commit").unwrap_or_default();
-    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit --format json"), "{hook}");
+    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit \"$@\""), "{hook}");
     repository.write(".git/hooks/pre-push", &format!("{}echo mine\n", repository.read(".git/hooks/pre-push").unwrap_or_default()));
     assert_eq!(repository.init(&["--remove-quality-hooks"]).0, "Removed Ward quality hooks.\n");
     assert_eq!((repository.read(".git/hooks/pre-commit"), repository.read(".git/hooks/pre-push").as_deref()), (None, Some("echo mine\n")));
@@ -243,6 +243,9 @@ fn wrong_options_name_the_supported_values() {
     let (out, err, code) = repository.init(&["--yes", "--integration", "none,claude-code"]);
     assert!(out.ends_with("Selected quality gate 'coverage': AVAILABLE\n"));
     assert_eq!((err.as_str(), code), ("ward: The no-integration choice cannot be combined with another integration.\n", Some(2)));
+    assert_eq!(repository.init(&["--yes", "--gate", "ward"]).1, "ward: Quality gate 'ward' comes with a preset: use --preset standard, strict or agent instead of --gate ward.\n");
+    let (_, err, code) = repository.init(&["--yes", "--dry-run", "--preset", "standard", "--gate", "ward,ward-format"]);
+    assert_eq!(code, Some(0), "{err}");
     assert!(repository.init(&["--gate", "jest"]).1.starts_with("ward: Unknown quality gate 'jest'. Supported gates: [tests, compile, "));
     assert_eq!(repository.read("ward.toml"), None);
 }
@@ -450,7 +453,7 @@ fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
     let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
-    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
+    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.2.0\",\n    \"@stryker-mutator/vitest-runner\": \"10.2.0\"\n  }\n}\n"));
     for file in ["ward.toml", "stryker.config.mjs", "vitest.config.mjs"] {
         assert_eq!(repository.read(file), Some(golden(&format!("init-npm-strict/{file}.txt"))), "{file}");
     }

@@ -444,7 +444,7 @@ and Ward does not run it.
 
 - JavaScript gets the same gates except `tsc`.
 - The test runner is the one the project declares: `vitest`, then `jest`. A Bun project without
-  either gets `bun-test`, and any other project gets `vitest` with `@vitest/coverage-v8`. Their version follows the declared `vite`: the newest pinned release whose Vite range includes it (4.1.11 for Vite 6 to 8), and 4.0.18 without `vite`.
+  either gets `bun-test`, and any other project gets `vitest` with `@vitest/coverage-v8`. Their version follows the declared `vite`: 5.1.2 for Vite 6.4 to 8, and 4.0.18 for an older Vite 6 or without `vite`.
 - `secrets` is offered as for Java.
 - `crap` is opt-in. Selected with `vitest`, `jest` or `bun-test`, it reads the `coverage/lcov.info`
   that the test gate writes. It is not offered for `ng-test`.
@@ -493,7 +493,7 @@ Init adds each package its gates need, at the pinned version, unless the project
 | `vue-tsc` | 3.3.12 | `>=22.12.0` | `>=5.9.3` |
 | `svelte-check` | 4.7.6 | `>=18.0.0` | `^5.0.0 \|\| ^6.0.0` |
 | `@astrojs/check` | 0.9.10 | `>=22.12.0` | `^5.0.0 \|\| ^6.0.0` |
-| `@stryker-mutator/core` and its runner | 10.1.1 | `>=22.0.0` | none |
+| `@stryker-mutator/core` and its runner | 10.2.0 | `>=22.0.0` | none |
 | `turbo` (Turborepo root) | 2.11.9 | `>=18` | none |
 
 A declared package keeps its version. Init writes its changes only after the compatibility checks
@@ -515,8 +515,9 @@ Before writing, init checks each package it would add against the project's Node
   such as `vitest` 4.0.18 with `vite` `^8.2.2`, which names the Vitest, the Vite version, and the
   range it supports (`^6.0.0 || ^7.0.0`). Without a declared Vitest, a Vite that no pinned release
   supports, such as `^9.0.0`, is `INCOMPATIBLE`. Vitest minors Ward does not pin are not checked.
-  Vitest 4.1.11 needs npm 11.6 or later: Node 22 bundles npm 10.9, which crashes on it
-  (npm/cli#9787), so a Vite 8 project on Node 22 must upgrade npm first.
+  Vitest 5.1.2 needs Node 22.12 or later. Init does not add Vitest 4.1, because npm before 11.6, such
+  as the npm 10.9 of Node 22, crashes on it (npm/cli#9787).
+- When the install fails, init restores the files and shows the last lines the package manager printed.
 - A SvelteKit project (`@sveltejs/kit` declared) with the `svelte-check` gate needs `svelte-kit sync`
   before the check, because `svelte-check` reads `.svelte-kit/tsconfig.json`. When the `check`
   script runs `svelte-kit sync`, as the SvelteKit template's does, the gate runs that script with
@@ -730,9 +731,9 @@ Quality hooks are opt-in and separate from agent integrations. `--quality-hooks`
 sections to `.git/hooks/pre-commit` and `.git/hooks/pre-push`:
 
 - Each section goes after the shebang and before your own logic. It does not replace the hook.
-- pre-commit runs `ward check --profile pre-commit --format json` with each staged file as a
+- pre-commit runs `ward check --profile pre-commit` with each staged file as a
   `--path`, so [partial checks](/configuration/gates/#partial-checks) cover the commit's files;
-  pre-push runs `ward check --profile pre-push --format json` on the whole project.
+  pre-push runs `ward check --profile pre-push` on the whole project.
 - Re-run the option to refresh the sections.
 - `--remove-quality-hooks` removes only Ward's marked sections. It keeps your content, executable
   permissions, and other Ward integrations.
