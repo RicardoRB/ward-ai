@@ -262,7 +262,7 @@ fn opens_signature(code: &str) -> bool {
 
 /// What follows the `close` that matches the `open` at the start of `code`. The `>` of an arrow
 /// closes nothing.
-fn after_closing(code: &str, open: char, close: char) -> Option<&str> {
+pub(super) fn after_closing(code: &str, open: char, close: char) -> Option<&str> {
     let mut depth = 0_usize;
     let mut last = ' ';
     for (at, c) in code.char_indices() {

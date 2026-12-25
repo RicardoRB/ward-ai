@@ -165,7 +165,8 @@ impl B<'_, '_> {
 impl B<'_, '_> {
     /// `classTail`: TypeScript `'{' classElement* '}'`; JavaScript puts `extends` in it.
     fn class_tail(&self, body: Node, mut children: Vec<J>) -> J {
-        let parts = ch(body);
+        // A `;` that a repair put in the parse text is no member.
+        let parts: Vec<Node> = ch(body).into_iter().filter(|c| c.kind() != ";" || self.is_semicolon(*c)).collect();
         let mut decorators: Vec<J> = Vec::new();
         let mut skip_semi = std::collections::HashSet::new();
         for (i, c) in parts.iter().enumerate() {

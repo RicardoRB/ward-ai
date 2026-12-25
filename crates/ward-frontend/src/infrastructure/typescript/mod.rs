@@ -10,6 +10,7 @@ mod flow;
 mod frontend;
 mod functions;
 mod jsx;
+mod line_break_repairs;
 mod module_repairs;
 mod modules;
 mod names;

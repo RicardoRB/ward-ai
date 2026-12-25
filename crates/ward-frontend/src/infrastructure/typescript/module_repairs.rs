@@ -27,17 +27,17 @@ pub(super) fn mask_module_syntax(text: &str, code: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
-fn is_word(c: char) -> bool {
+pub(super) fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '$'
 }
 
 /// The places of the whole word `word` in `code`.
-fn words<'a>(code: &'a str, word: &'a str) -> impl Iterator<Item = (usize, &'a str)> {
+pub(super) fn words<'a>(code: &'a str, word: &'a str) -> impl Iterator<Item = (usize, &'a str)> {
     code.match_indices(word).filter(|(at, _)| !code[..*at].ends_with(is_word) && !code[at + word.len()..].starts_with(is_word))
 }
 
 /// `head` without the whole word `word` at its end.
-fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
+pub(super) fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
     head.strip_suffix(word).filter(|rest| !rest.ends_with(|c: char| is_word(c) || c == '.'))
 }
 

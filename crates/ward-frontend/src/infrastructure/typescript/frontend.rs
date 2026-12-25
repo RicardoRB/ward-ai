@@ -4,6 +4,7 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
+use super::line_break_repairs::{insert_semicolons, join_default_exports};
 use super::module_repairs::mask_module_syntax;
 use super::names::{code_view, hide_static_index, mask_names, separate_generic_signature};
 use super::node::Comment;
@@ -55,13 +56,14 @@ impl TypeScriptFrontend {
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        let tagged = mask_type_arguments(text);
+        let tagged = join_default_exports(&mask_type_arguments(text), &language);
         let plain = shape_with(text, &tagged, &language, Dialect::TypeScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
         let code = code_view(&tagged, &language);
         let named = mask_module_syntax(&mask_variance_modifiers(&hide_static_index(&mask_names(&tagged, &code), &code)), &code);
+        let named = insert_semicolons(&named, &code);
         let repaired = mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(
             &mask_export_type_star(&separate_generic_signature(&named, &code)),
         )));
@@ -302,7 +304,8 @@ impl JavaScriptFrontend {
         }
         let repaired = flow::repair_for_tree_sitter(text);
         let code = code_view(&repaired, &language);
-        let masked = mask_template_escapes(&mask_module_syntax(&mask_names(&repaired, &code), &code));
+        let named = mask_module_syntax(&mask_names(&repaired, &code), &code);
+        let masked = mask_template_escapes(&insert_semicolons(&join_default_exports(&named, &language), &code));
         if masked == text {
             return plain;
         }

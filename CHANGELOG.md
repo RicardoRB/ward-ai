@@ -159,6 +159,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - JavaScript and TypeScript files are no longer rejected for a reserved word as a name in an import or export list
   (`export { x as do }`), a variable named `using` or `as`, a static index signature, or `import("./x")["name"]` as a
   type (#1388).
+- JavaScript and TypeScript without semicolons: a line that starts with `[`, `(`, a regular expression, a template or a
+  sign is no longer a `syntax` error after an `import` or `export`, a variable with no value, or a class field that has
+  no value or ends in an arrow function. A line break or a comment may stand between `export` and `default`, which
+  TypeScript files read as two names (#1396).
 - TypeScript and JavaScript: nine rules no longer report correct code (#1384):
   - `constructor-super`: `super.method()` after `super()`.
   - `array-callback-return` reports only calls on a value it knows to be an array.
