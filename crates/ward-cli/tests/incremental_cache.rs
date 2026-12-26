@@ -11,6 +11,8 @@
 
 #[path = "support/copy_tree.rs"]
 mod copy_tree;
+#[path = "support/csharp_flag_summaries.rs"]
+mod csharp_flag_summaries;
 #[path = "support/edited_project.rs"]
 mod edited_project;
 #[path = "support/ward_run.rs"]

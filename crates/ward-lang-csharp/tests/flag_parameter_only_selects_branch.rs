@@ -2,10 +2,11 @@
 //! callers and declarations keep it silent.
 
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_analysis_engine::domain::check::ProjectCheck;
+use ward_analysis_engine::domain::rule::ProjectMatch;
 use ward_lang_csharp::domain::FlagParameterCheck;
 
 /// The `line:column` of each reported parameter of `source`.
@@ -18,8 +19,19 @@ fn reported_in(files: &[(&str, &str)]) -> Vec<String> {
         let unit = SourceUnit::new(*path, AnalysisLanguage::CSharp, *source).expect("unit");
         ((*path).to_owned(), CSharpFrontend.parse(&unit).tree)
     });
-    let found = FlagParameterCheck::new(String::new()).project(&trees.collect::<BTreeMap<_, _>>());
+    let trees = trees.collect::<BTreeMap<_, _>>();
+    let check = FlagParameterCheck::new(String::new());
+    let found = check.project(&trees);
+    assert_eq!(joined_from_summaries(&check, &trees), found, "the summaries of the files give what their trees give");
     found.iter().filter_map(|m| m.span).map(|s| format!("{}:{}", s.start_line(), s.start_column())).collect()
+}
+
+/// The matches over the summary of each file, as a warm run of the engine finds them.
+fn joined_from_summaries(check: &FlagParameterCheck, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+    let summaries = check.summaries().expect("the check reads summaries");
+    let kept: BTreeMap<String, String> = trees.iter().map(|(path, root)| (path.clone(), summaries.summarize(root))).collect();
+    assert!(kept.values().all(|summary| summaries.is_readable(summary)), "{kept:?}");
+    summaries.join(&kept)
 }
 
 #[test]
