@@ -124,7 +124,7 @@ pub fn forbidden(
 
 /// `engine.run_cached` over `units` with `cache` at `version`, with nothing read besides the units.
 pub fn run_cached(engine: &RuleEngine, units: &[SourceUnit], frontends: &[FrontendSupport], rules: &[RuleDefinition], cache: &dyn AnalysisCache, version: &str) -> CachedRun {
-    engine.run_cached(&StageInputs { cache, version, extra: "", units, frontends }, rules)
+    engine.run_cached(&StageInputs { cache, version, release: version, extra: "", units, frontends }, rules)
 }
 
 /// A cache in memory.
@@ -134,6 +134,13 @@ pub struct MemoryCache(Mutex<BTreeMap<String, String>>, AtomicUsize);
 impl MemoryCache {
     pub fn len(&self) -> usize {
         self.0.lock().expect("lock").len()
+    }
+
+    /// Stores what `change` gives in place of each value it gives something for; how many it did.
+    pub fn rewrite(&self, change: impl Fn(&str) -> Option<String>) -> usize {
+        let mut values = self.0.lock().expect("lock");
+        let changed = values.values_mut().filter_map(|value| change(value).map(|new| *value = new));
+        changed.count()
     }
 
     /// How many times a value was stored, rewrites of a key included.

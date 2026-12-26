@@ -35,7 +35,8 @@ use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
 use super::doctor::{FileUpdateCheckCache, GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
-use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, Platform, UpdateHost, UpdateNotice, OPT_OUT};
+use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, UpdateHost, UpdateNotice, OPT_OUT};
+use super::installation::FileSystemInstallationInspection;
 use std::io::IsTerminal;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -209,11 +210,16 @@ fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
     let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::from(integrations()), toolchains);
     let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
     let opted_out = set(OPT_OUT);
-    let host = UpdateHost { interactive: std::io::stdin().is_terminal() && std::io::stdout().is_terminal(), ci: set("CI"), opted_out, platform: if cfg!(windows) { Platform::Windows } else { Platform::Unix } };
+    let host = UpdateHost { interactive: std::io::stdin().is_terminal() && std::io::stdout().is_terminal(), ci: set("CI"), opted_out };
     let cache = FileUpdateCheckCache::for_user(std::env::var("XDG_CACHE_HOME").ok(), &std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default());
     let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs());
-    let notice = UpdateNotice::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), Box::new(cache), Box::new(now), host);
-    DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), opted_out, cfg!(windows)), notice }
+    let notice = UpdateNotice::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup::github()), Box::new(cache), Box::new(now), host, Box::new(installation_inspection()));
+    DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup::github()), opted_out, Box::new(installation_inspection())), notice }
+}
+
+/// How the running binary was installed, read from its own path.
+fn installation_inspection() -> FileSystemInstallationInspection {
+    FileSystemInstallationInspection::new(std::env::current_exe().ok(), std::env::consts::OS, std::env::consts::ARCH, PathBuf::from("/"))
 }
 
 #[cfg(test)]

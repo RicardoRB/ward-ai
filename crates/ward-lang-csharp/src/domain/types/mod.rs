@@ -15,6 +15,7 @@ mod lookup;
 mod members;
 mod model;
 mod read;
+mod recent;
 mod resolve;
 mod settings;
 mod typer;
@@ -24,6 +25,7 @@ pub use bcl::Framework;
 pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 use read::Declared;
+use recent::Recent;
 use resolve::Index;
 pub use resolve::IndexCounts;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -42,7 +44,8 @@ struct Project {
     index: Index,
     /// Parses a file again when its facts are asked for: the trees of a project are not kept.
     frontend: Arc<dyn LanguageFrontend>,
-    tables: Mutex<HashMap<String, Table>>,
+    /// The tables of the files asked most recently: the analysis of a file alone reads its table.
+    tables: Mutex<Recent<Table>>,
 }
 
 /// The C# type facts: none until [`TypeFacts::for_project`] gives the project.
@@ -94,7 +97,7 @@ impl CSharpTypeFacts {
         declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);
-        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }), assembly }
+        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly }
     }
 }
 
@@ -115,10 +118,10 @@ impl Project {
             return None;
         }
         if let Some(known) = self.tables.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
-            return Some(Arc::clone(known));
+            return Some(known);
         }
         let built: Table = Arc::new(typer::facts_of_file(&self.index, path, &self.frontend.parse(unit).tree));
-        self.tables.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&built));
+        self.tables.lock().unwrap_or_else(PoisonError::into_inner).insert(path, Arc::clone(&built));
         Some(built)
     }
 }

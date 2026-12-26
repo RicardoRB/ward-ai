@@ -1,0 +1,31 @@
+{
+    "version": "1.2.3",
+    "description": "Quality gates for code written by coding agents",
+    "homepage": "https://github.com/RicardoRB/ward-ai",
+    "license": "Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/RicardoRB/ward-ai/releases/download/v1.2.3/ward-windows-x86_64.zip",
+            "hash": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        "arm64": {
+            "url": "https://github.com/RicardoRB/ward-ai/releases/download/v1.2.3/ward-windows-aarch64.zip",
+            "hash": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+    },
+    "bin": "ward.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/RicardoRB/ward-ai/releases/download/v$version/ward-windows-x86_64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/RicardoRB/ward-ai/releases/download/v$version/ward-windows-aarch64.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}

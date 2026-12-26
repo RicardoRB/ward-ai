@@ -54,6 +54,10 @@ ward --version
   irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
   ```
 
+  If an older Ward came from Homebrew, Scoop or a `.deb` or `.rpm` package, do not run the installer: it
+  would leave a second copy. Offer to update it with that package manager; `ward doctor` names the
+  command from 0.14.1.
+
   Run an installer only if the user explicitly says yes. Otherwise, give them the command and stop.
 - After an install, run `ward --version` again. Do not continue below the minimum.
 

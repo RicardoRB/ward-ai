@@ -5,10 +5,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_analysis_api::domain::ir::AnalysisLanguage::{Java, Python};
 use ward_analysis_api::domain::ir::{
-    AnalysisLanguage, AnalysisSeverity, SourceUnit, Span, SyntaxNode,
+    AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, Span, SyntaxNode,
 };
 use ward_analysis_api::domain::port::{
-    AnalysisFailed, FilePhase, FileWork, FindingSuppression, LanguageFrontend, ProjectHides,
+    AnalysisFailed, FilePhase, FileWork, FindingSuppression, LanguageFrontend, ParseResult, ProjectHides,
     SuppressionDeclared,
     WorkLimit,
 };
@@ -16,9 +16,9 @@ use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher,
-    FixtureTypeFacts, RuleEngine, StageInputs,
+    FixtureTypeFacts, FrontendSupport, RuleEngine, StageInputs,
 };
-use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
+use ward_analysis_engine::domain::check::{FileSummaries, ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{
     CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
     RuleMatch, RuleMatcher,
@@ -150,6 +150,183 @@ impl ProjectCheck for Counting {
     }
 }
 
+/// Reads a summary of each file, the text of its tree, and reports it with how many it joined.
+struct Words;
+
+/// The first line of every summary `Words` writes.
+const WORDS: &str = "words-1\n";
+
+impl ProjectCheck for Words {
+    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        Vec::new()
+    }
+
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        Some(self)
+    }
+}
+
+impl FileSummaries for Words {
+    fn summarize(&self, root: &SyntaxNode) -> String {
+        format!("{WORDS}{}", root.fields.get("text").map_or("", String::as_str))
+    }
+
+    fn is_readable(&self, summary: &str) -> bool {
+        summary.starts_with(WORDS)
+    }
+
+    fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch> {
+        summaries
+            .iter()
+            .map(|(path, summary)| ProjectMatch {
+                path: path.clone(),
+                span: None,
+                message: format!("{} of {}", summary.trim_start_matches(WORDS), summaries.len()),
+            })
+            .collect()
+    }
+}
+
+/// Parses a file to one token holding its text, so an edit changes the tree; a text that starts
+/// with `!` does not parse. Counts parses.
+#[derive(Default)]
+struct Echo(AtomicUsize);
+
+impl LanguageFrontend for Echo {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        let diagnostics = if unit.text().starts_with('!') {
+            vec![super::common::finding("syntax", unit.path(), 1, "broken")]
+        } else {
+            Vec::new()
+        };
+        ParseResult { tree: leaf("NAME", unit.text(), 1, 1), diagnostics }
+    }
+}
+
+/// A project run of the summary rules of Python through one cache, with the parses it made.
+#[derive(Default)]
+struct Stored {
+    echo: Arc<Echo>,
+    cache: MemoryCache,
+}
+
+impl Stored {
+    fn supports(&self) -> [FrontendSupport; 1] {
+        [FrontendSupport::new(Python, Arc::clone(&self.echo) as Arc<dyn LanguageFrontend>)]
+    }
+
+    /// The findings of `rule` over `units` with the engine `release` and the stage `version`, and
+    /// how many files were parsed for them.
+    fn run_as(&self, rule: &RuleDefinition, units: &[SourceUnit], release: &str, version: &str) -> (Vec<AnalysisFinding>, usize) {
+        let supports = self.supports();
+        let inputs = StageInputs { cache: &self.cache, version, release, extra: "", units, frontends: &supports };
+        let before = self.echo.0.load(Ordering::SeqCst);
+        let found = provider_engine().run_project_cached(&inputs, std::slice::from_ref(rule), &ProjectFiles::empty());
+        (found, self.echo.0.load(Ordering::SeqCst) - before)
+    }
+
+    /// Like `run_as` with one release, at a `version` that a test changes to run the stage again
+    /// over the same files, since its outcome is cached too.
+    fn run(&self, units: &[SourceUnit], version: &str) -> (Vec<AnalysisFinding>, usize) {
+        self.run_as(&words("ward:python/words"), units, "1", version)
+    }
+
+    /// Damages the stored summaries with `change`, which gets the entry of one; how many it did.
+    fn damage(&self, change: impl Fn(&str) -> String) -> usize {
+        self.cache.rewrite(|value| value.contains(WORDS).then(|| change(value)))
+    }
+}
+
+fn words(id: &str) -> RuleDefinition {
+    rule_of(id, Python, RuleCapability::Syntax, "check = \"project-words\"")
+}
+
+fn messages(found: &[AnalysisFinding]) -> Vec<(&str, &str)> {
+    found.iter().map(|finding| (finding.file().unwrap_or(""), finding.message())).collect()
+}
+
+fn two_files() -> [SourceUnit; 2] {
+    [unit("a.py", Python, "one"), unit("b.py", Python, "two")]
+}
+
+#[test]
+fn an_edit_parses_only_the_edited_file_of_a_summary_check_and_finds_what_a_cold_run_finds() {
+    let stored = Stored::default();
+    let (cold, parsed) = stored.run(&two_files(), "v1");
+    assert_eq!((messages(&cold), parsed), (vec![("a.py", "one of 2"), ("b.py", "two of 2")], 2));
+    let edited = [unit("a.py", Python, "one"), unit("b.py", Python, "three")];
+    let (warm, parsed) = stored.run(&edited, "v1");
+    assert_eq!(parsed, 1, "only the edited file is parsed");
+    assert_eq!(warm, Stored::default().run(&edited, "v1").0);
+    assert_eq!(messages(&warm), [("a.py", "one of 2"), ("b.py", "three of 2")]);
+    let uncached = provider_engine().run_project(&edited, &stored.supports(), &[words("ward:python/words")]);
+    assert_eq!(uncached, warm);
+}
+
+#[test]
+fn a_renamed_file_keeps_its_summary() {
+    let stored = Stored::default();
+    stored.run(&two_files(), "v1");
+    let renamed = [unit("c.py", Python, "one"), unit("b.py", Python, "two")];
+    let (found, parsed) = stored.run(&renamed, "v1");
+    assert_eq!((messages(&found), parsed), (vec![("b.py", "two of 2"), ("c.py", "one of 2")], 0));
+}
+
+#[test]
+fn a_stored_summary_that_is_cut_altered_or_unreadable_is_built_and_written_again() {
+    let stored = Stored::default();
+    let (cold, _) = stored.run(&two_files(), "v1");
+    let damages: [fn(&str) -> String; 3] = [
+        |entry| entry[..entry.len() - 1].to_owned(),
+        |entry| entry.replace(WORDS, "words-2\n"),
+        // A whole entry, as another version of the check would have written it.
+        |_| format!("{}\nold", ward_analysis_api::application::sha256("old")),
+    ];
+    for (round, damage) in damages.into_iter().enumerate() {
+        assert_eq!(stored.damage(damage), 2);
+        let (again, parsed) = stored.run(&two_files(), &format!("damaged {round}"));
+        assert_eq!((&again, parsed), (&cold, 2), "round {round}");
+        let (after, parsed) = stored.run(&two_files(), &format!("repaired {round}"));
+        assert_eq!((&after, parsed), (&cold, 0), "round {round}");
+    }
+}
+
+#[test]
+fn summaries_are_built_again_for_another_release_or_rule_body_but_not_for_another_version() {
+    let stored = Stored::default();
+    let rule = words("ward:python/words");
+    stored.run_as(&rule, &two_files(), "1", "v1");
+    assert_eq!(stored.run_as(&rule, &two_files(), "1", "v2").1, 0);
+    assert_eq!(stored.run_as(&rule, &two_files(), "2", "v3").1, 2);
+    let changed = rule_of("ward:python/words", Python, RuleCapability::Syntax, "check = \"project-words\"\n# changed");
+    assert_eq!(stored.run_as(&changed, &two_files(), "2", "v4").1, 2);
+}
+
+#[test]
+fn a_file_that_does_not_parse_is_left_out_of_the_summaries_and_gets_no_entry() {
+    let stored = Stored::default();
+    let units = [unit("a.py", Python, "one"), unit("b.py", Python, "!two")];
+    let (found, parsed) = stored.run(&units, "v1");
+    assert_eq!((messages(&found), parsed), (vec![("a.py", "one of 1")], 2));
+    assert_eq!(stored.damage(str::to_owned), 1, "one summary is stored");
+    let (again, parsed) = stored.run(&units, "v2");
+    assert_eq!((again, parsed), (found, 1), "the broken file is read again");
+}
+
+#[test]
+fn a_summary_check_and_a_tree_check_of_one_language_both_report_in_rule_order() {
+    let stored = Stored::default();
+    let tree = rule_of("ward:python/fact", Python, RuleCapability::Syntax, "check = \"project-fact\"");
+    let summary = words("ward:python/words");
+    for rules in [[tree.clone(), summary.clone()], [summary, tree]] {
+        let found = provider_engine().run_project(&two_files(), &stored.supports(), &rules);
+        let ids: Vec<&str> = found.iter().map(AnalysisFinding::rule_id).collect();
+        let [first, second] = rules.each_ref().map(RuleDefinition::id);
+        assert_eq!(ids, [first, first, second, second]);
+    }
+}
+
 /// Reports each manifest of the project at the first file, to show that the files reach the check.
 struct Manifests;
 
@@ -216,6 +393,10 @@ impl CheckProvider for Provider {
             (
                 "project-fact".to_owned(),
                 CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Counting)))),
+            ),
+            (
+                "project-words".to_owned(),
+                CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Words)))),
             ),
             (
                 "manifests".to_owned(),
@@ -596,7 +777,7 @@ fn an_edit_to_one_language_leaves_the_cached_project_rules_of_another_untouched(
     let engine = provider_engine();
     let cache = MemoryCache::default();
     let run = |units: &[SourceUnit]| {
-        let inputs = StageInputs { cache: &cache, version: "0.13.0", extra: "", units, frontends: &supports };
+        let inputs = StageInputs { cache: &cache, version: "0.13.0", release: "0.13.0", extra: "", units, frontends: &supports };
         engine.run_project_cached(&inputs, &rules, &ProjectFiles::empty())
     };
     let units = [unit("a.py", Python, "x"), unit("A.java", Java, "x")];

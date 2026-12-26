@@ -863,3 +863,45 @@ fn a_pointer_member_access_on_an_imported_name_is_not_the_collection_the_enclosi
     ]);
     assert!(p.facts_at("K.cs", "simple_name", "Keys").members.is_none());
 }
+
+/// Parses C#, counting the files it parses.
+#[derive(Default)]
+struct Counting {
+    parses: std::sync::atomic::AtomicUsize,
+}
+
+impl ward_analysis_api::domain::port::LanguageFrontend for Counting {
+    fn parse(&self, unit: &SourceUnit) -> ward_analysis_api::domain::port::ParseResult {
+        self.parses.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        ward_analysis_api::domain::port::LanguageFrontend::parse(&CSharpFrontend, unit)
+    }
+}
+
+#[test]
+fn the_facts_of_a_file_are_built_once_in_a_row_and_again_after_many_other_files() {
+    // More files than the facts keep the tables of.
+    let files: Vec<(String, String)> = (0..300)
+        .map(|file| (format!("A{file}.cs"), format!("class A{file} {{ int Size() {{ var text = \"a\"; return text.Length; }} }}\n")))
+        .collect();
+    let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+    let project = project(&borrowed);
+    let units: Vec<SourceUnit> = project.units.values().cloned().collect();
+    let frontend = Arc::new(Counting::default());
+    let facts = CSharpTypeFacts::of(&units, Arc::clone(&frontend) as Arc<dyn ward_analysis_api::domain::port::LanguageFrontend>);
+    let asked = |path: &str| {
+        let span = find(&project.trees[path], "primary_expression", "text.Length").expect("the expression").span;
+        ward_analysis_api::domain::port::TypeFacts::facts_of(&facts, &project.units[path], &[span], &BTreeSet::from([FactKind::Type]))
+    };
+    let parses = || frontend.parses.load(std::sync::atomic::Ordering::SeqCst);
+    let read = parses();
+    let first = asked("A0.cs");
+    assert!(*first != ward_analysis_api::domain::types::UnitTypeFacts::default(), "the type of the expression is known");
+    assert_eq!(asked("A0.cs"), first);
+    assert_eq!(parses(), read + 1, "asked twice in a row, parsed once");
+    project.units.keys().filter(|path| *path != "A0.cs").for_each(|path| {
+        asked(path);
+    });
+    let before = parses();
+    assert_eq!(asked("A0.cs"), first, "the answer is the same");
+    assert_eq!(parses(), before + 1, "a table that was dropped is built again");
+}

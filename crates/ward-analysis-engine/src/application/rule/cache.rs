@@ -43,6 +43,25 @@ pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit, related: &
     digest(&[version, rules, unit.path(), &language, &sha256(unit.text()), related])
 }
 
+/// The key of the summary a project check keeps of one file: the engine version, the rule, and the
+/// language and text of the file. Not the path, which the summary does not depend on, so a renamed
+/// file keeps its summary.
+pub(super) fn summary_key(release: &str, rule: &RuleDefinition, unit: &SourceUnit) -> String {
+    let language = format!("{:?}", unit.language());
+    digest(&["project-summary", release, rule.id(), rule.body(), &language, &sha256(unit.text())])
+}
+
+/// The text of a summary entry: the digest of the summary on a line of its own, then the summary.
+pub(super) fn encode_summary(summary: &str) -> String {
+    format!("{}\n{summary}", sha256(summary))
+}
+
+/// The summary of an entry; none when the entry was cut short or altered.
+pub(super) fn decode_summary(entry: &str) -> Option<&str> {
+    let (digest, summary) = entry.split_once('\n')?;
+    (digest == sha256(summary)).then_some(summary)
+}
+
 /// The key of a whole-project stage: the engine version, the stage name, the rules each of its
 /// passes runs, the path, language and text digest of every unit, and `extra`, the digest of what
 /// else the stage reads (manifests, build files, architecture settings).
@@ -277,6 +296,16 @@ mod tests {
         let (again, second) = through(&cache, "k", RuleRunCollector::default);
         assert_eq!((first, second), (false, true), "the second run reads the cache");
         assert_eq!(again.findings, [finding]);
+    }
+
+    #[test]
+    fn a_summary_entry_that_is_cut_short_or_altered_gives_no_summary() {
+        let entry = encode_summary("a summary\nof two lines");
+        assert_eq!(decode_summary(&entry), Some("a summary\nof two lines"));
+        assert_eq!(decode_summary(&entry[..entry.len() - 1]), None);
+        assert_eq!(decode_summary(&entry.replace("two", "ten")), None);
+        assert_eq!(decode_summary("no digest"), None);
+        assert_eq!(decode_summary(""), None);
     }
 
     /// #994: per-file cache lines stay below the debug level of `--verbose`, at trace.

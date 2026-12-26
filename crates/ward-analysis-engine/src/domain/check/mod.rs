@@ -49,6 +49,8 @@ pub use order::{GroupBy, OrderCheck};
 pub use preceding_comment::PrecedingCommentCheck;
 pub use required_node::{RequiredNodeCheck, Requirement};
 pub use rule_check::{ProjectCheck, RuleCheck};
+// Declared with the rules, which also name it; a check implements it beside `ProjectCheck`.
+pub use crate::domain::rule::FileSummaries;
 pub use scoped::{
     ReassignedBindingCheck, UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
     UnusedBindings,

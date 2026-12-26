@@ -8,6 +8,22 @@ use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// A project check that reads a small summary of each file instead of every tree. The engine keeps
+/// each summary in the analysis cache by the text of its file, so a run parses only the files whose
+/// text has no summary yet, and holds no tree once it has summarized it.
+pub trait FileSummaries: Send + Sync {
+    /// What the check reads from the file whose tree is `root`, as text. It depends on nothing but
+    /// the tree.
+    fn summarize(&self, root: &SyntaxNode) -> String;
+
+    /// Whether `summary`, read from the cache, is one that this version of the check writes; one
+    /// that is not is built again.
+    fn is_readable(&self, summary: &str) -> bool;
+
+    /// The matches over the summary of every file of the rule's languages, by path.
+    fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch>;
+}
+
 /// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.
 pub trait CompiledRule: Send + Sync {
     /// The definition this rule was built from.
@@ -105,6 +121,11 @@ pub trait CompiledRule: Send + Sync {
         _files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
         self.project(trees)
+    }
+
+    /// The summaries a project rule reads in place of the trees; none by default.
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        None
     }
 }
 

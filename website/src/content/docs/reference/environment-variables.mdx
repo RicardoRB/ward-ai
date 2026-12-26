@@ -23,9 +23,18 @@ exists:
 ward: v0.14.0 is available (you have v0.13.1). Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
 ```
 
-On Windows the line shows
-`irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex` instead. Ward never
-updates itself.
+The command after `Update:` depends on how the running `ward` was installed:
+
+| Installed with | Command |
+|---|---|
+| `install.sh`, or any way Ward does not recognize | The one above |
+| `install.ps1`, or any way Ward does not recognize on Windows | `irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 \| iex` |
+| Homebrew | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Scoop | `scoop update ward` |
+| The `.deb` package | Downloads the new `.deb` to a temporary directory and installs it with `sudo apt install` |
+| The `.rpm` package | `sudo dnf install` with the address of the new `.rpm` |
+
+Ward never updates itself.
 
 The check runs at most once every 24 hours. Its result is stored in
 `$XDG_CACHE_HOME/ward/update-check` (by default `~/.cache/ward/update-check`), never in the

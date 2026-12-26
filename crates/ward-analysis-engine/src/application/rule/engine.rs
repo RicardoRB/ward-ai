@@ -3,6 +3,7 @@ use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
+use super::project::Sources;
 use super::related::{ReadKeys, Related};
 use super::stages::StageInputs;
 use super::unit_run::analyze_unit;
@@ -159,7 +160,7 @@ impl RuleEngine {
     /// project summaries or the read surfaces (#1300).
     #[must_use]
     pub fn run_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition]) -> CachedRun {
-        let StageInputs { cache, version, extra, units, frontends } = *inputs;
+        let StageInputs { cache, version, extra, units, frontends, .. } = *inputs;
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
@@ -340,8 +341,22 @@ impl RuleEngine {
         rules: &[RuleDefinition],
         files: &ProjectFiles,
     ) -> Vec<AnalysisFinding> {
+        self.project_rules(units, frontends, rules, files, None)
+    }
+
+    /// [`Self::run_project_with_files`], keeping in `store` (the cache and the engine version) the
+    /// summaries of the checks that read them.
+    pub(super) fn project_rules(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+        files: &ProjectFiles,
+        store: Option<(&dyn AnalysisCache, &str)>,
+    ) -> Vec<AnalysisFinding> {
         let support = by_language(frontends);
-        super::project::run_project(self.matcher.as_ref(), units, &support, rules, files, &self.limit)
+        let sources = Sources { units, support: &support, limit: &self.limit, store };
+        super::project::run_project(self.matcher.as_ref(), &sources, rules, files)
     }
 
     /// The findings of the rules that read the summaries of the whole project (unused
@@ -511,7 +526,7 @@ mod tests {
         let units = [SourceUnit::new("a", language, "x").expect("unit")];
         let id = format!("ward:{}/r", format!("{language:?}").to_lowercase());
         let rule = RuleDefinition::new(&id, [language], capability, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
-        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule]).len() > 0
+        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule]).len() == units.len()
     }
 
     use crate::domain::rule::CompiledRule;

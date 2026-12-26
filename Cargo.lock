@@ -2239,6 +2239,7 @@ name = "ward-lang-csharp"
 version = "0.14.1"
 dependencies = [
  "log",
+ "serde_json",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",

@@ -67,6 +67,9 @@ fn a_push_with_code_data_or_a_file_the_tests_read_runs_the_test_gates() {
         ".editorconfig",
         "website/public/schemas/ward-rules.schema.json",
         "website/src/content/docs/commands/check.mdx",
+        // Read by the packaging tests of crates/ward-cli.
+        "packaging/render.sh",
+        ".github/workflows/release.yml",
     ] {
         assert!(runs(path), "{path} does not run every test gate");
     }
