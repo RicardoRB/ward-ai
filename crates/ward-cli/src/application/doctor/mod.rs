@@ -3,14 +3,14 @@
 mod notice;
 mod toolchains;
 
-pub use notice::{Platform, UpdateHost, UpdateNotice};
+pub use notice::{UpdateHost, UpdateNotice};
 
 use crate::application::agent::AgentIntegration;
 use crate::application::rules::RulesService;
 use crate::domain::agent::HealthStatus;
 use crate::domain::command_type;
 use crate::domain::config::{ConfigurationReader, WardConfiguration, WardError};
-use crate::domain::doctor::{EnvironmentFacts, EnvironmentInspection, Finding, PinnedTools, ReleaseLookup, RuntimeJdk, XcodeInspection};
+use crate::domain::doctor::{EnvironmentFacts, EnvironmentInspection, Finding, Installation, InstallationInspection, PinnedTools, ReleaseLookup, RuntimeJdk, XcodeInspection};
 use crate::domain::project::{Project, ProjectInspection};
 use regex::Regex;
 use std::path::Path;
@@ -129,16 +129,19 @@ pub struct UpdateCheck {
     running: String,
     lookup: Box<dyn ReleaseLookup>,
     opted_out: bool,
-    windows: bool,
+    installation: Box<dyn InstallationInspection>,
 }
 
 pub const OPT_OUT: &str = "WARD_NO_UPDATE_CHECK";
-const INSTALL: &str = "Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh";
-const INSTALL_WINDOWS: &str = "Update: irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex";
+const INSTALL: &str = "curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh";
+const INSTALL_WINDOWS: &str = "irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex";
+const BREW_UPGRADE: &str = "brew update && brew upgrade ward-ai-hq/tap/ward";
+const SCOOP_UPDATE: &str = "scoop update ward";
+const DOWNLOADS: &str = "https://github.com/RicardoRB/ward-ai/releases/download";
 
 impl UpdateCheck {
-    pub fn new(running: &str, lookup: Box<dyn ReleaseLookup>, opted_out: bool, windows: bool) -> UpdateCheck {
-        UpdateCheck { running: running.to_owned(), lookup, opted_out, windows }
+    pub fn new(running: &str, lookup: Box<dyn ReleaseLookup>, opted_out: bool, installation: Box<dyn InstallationInspection>) -> UpdateCheck {
+        UpdateCheck { running: running.to_owned(), lookup, opted_out, installation }
     }
 
     /// The `ward` finding: an outdated or unknown version is a warning.
@@ -151,7 +154,7 @@ impl UpdateCheck {
         };
         match self.lookup.latest().as_deref().and_then(release) {
             None => Finding::warning("ward", &format!("Could not determine the latest release (you have v{}).", shown(running))),
-            Some(latest) if latest > running => Finding::warning("ward", &outdated(latest, running, self.windows)),
+            Some(latest) if latest > running => Finding::warning("ward", &outdated(latest, running, self.installation.installation())),
             Some(_) => Finding::ok("ward", &format!("v{} is the latest release.", shown(running))),
         }
     }
@@ -162,8 +165,26 @@ fn shown(version: [u32; 3]) -> String {
 }
 
 /// The line that names the newer release and how to install it.
-fn outdated(latest: [u32; 3], running: [u32; 3], windows: bool) -> String {
-    format!("v{} is available (you have v{}). {}", shown(latest), shown(running), if windows { INSTALL_WINDOWS } else { INSTALL })
+fn outdated(latest: [u32; 3], running: [u32; 3], installation: Installation) -> String {
+    let latest = shown(latest);
+    format!("v{latest} is available (you have v{}). Update: {}", shown(running), update_command(installation, &latest))
+}
+
+/// The command that installs release `latest` the way the running binary was installed.
+fn update_command(installation: Installation, latest: &str) -> String {
+    match installation {
+        Installation::UnixScript => INSTALL.to_owned(),
+        Installation::WindowsScript => INSTALL_WINDOWS.to_owned(),
+        Installation::Homebrew => BREW_UPGRADE.to_owned(),
+        Installation::Scoop => SCOOP_UPDATE.to_owned(),
+        Installation::Deb(architecture) => deb_command(&format!("{DOWNLOADS}/v{latest}"), &format!("ward-linux-{architecture}.deb")),
+        Installation::Rpm(architecture) => format!("sudo dnf install {DOWNLOADS}/v{latest}/ward-linux-{architecture}.rpm"),
+    }
+}
+
+/// `apt` installs no package from an address, so the package is downloaded into a folder of its own.
+fn deb_command(release: &str, package: &str) -> String {
+    format!("(cd \"$(mktemp -d)\" && curl -fsSLO {release}/{package} && sudo apt install ./{package})")
 }
 
 /// The capture groups of the version pattern of `release`.
@@ -181,6 +202,7 @@ pub fn release(text: &str) -> Option<[u32; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     struct Latest(Option<&'static str>);
 
@@ -190,8 +212,30 @@ mod tests {
         }
     }
 
+    struct Installed(Installation);
+
+    impl InstallationInspection for Installed {
+        fn installation(&self) -> Installation {
+            self.0
+        }
+    }
+
+    /// Counts how often the installation is asked for.
+    struct Counted(Rc<Cell<u32>>);
+
+    impl InstallationInspection for Counted {
+        fn installation(&self) -> Installation {
+            self.0.set(self.0.get() + 1);
+            Installation::UnixScript
+        }
+    }
+
     fn check(running: &str, latest: Option<&'static str>) -> Finding {
-        UpdateCheck::new(running, Box::new(Latest(latest)), false, false).finding()
+        UpdateCheck::new(running, Box::new(Latest(latest)), false, Box::new(Installed(Installation::UnixScript))).finding()
+    }
+
+    fn outdated_check(installation: Installation) -> String {
+        UpdateCheck::new("0.12.4", Box::new(Latest(Some("v0.12.10"))), false, Box::new(Installed(installation))).finding().message
     }
 
     #[test]
@@ -199,8 +243,31 @@ mod tests {
         assert_eq!(check("0.13.0-SNAPSHOT", None), Finding::ok("ward", "Development build 0.13.0-SNAPSHOT."));
         assert_eq!(check("0.12.4", Some("v0.12.4")), Finding::ok("ward", "v0.12.4 is the latest release."));
         assert_eq!(check("0.12.4", None), Finding::warning("ward", "Could not determine the latest release (you have v0.12.4)."));
-        assert!(check("0.12.4", Some("v0.12.10")).message.starts_with("v0.12.10 is available (you have v0.12.4). Update: curl"));
-        assert_eq!(UpdateCheck::new("0.12.4", Box::new(Latest(None)), true, false).finding().message, "Update check disabled by WARD_NO_UPDATE_CHECK.");
+        assert_eq!(UpdateCheck::new("0.12.4", Box::new(Latest(None)), true, Box::new(Installed(Installation::UnixScript))).finding().message, "Update check disabled by WARD_NO_UPDATE_CHECK.");
         assert_eq!(release("0.12"), None);
+    }
+
+    #[test]
+    fn the_installation_is_asked_for_only_when_a_newer_release_is_shown() {
+        let asked = Rc::new(Cell::new(0));
+        for (latest, expected) in [(None, 0), (Some("v0.12.4"), 0), (Some("v0.12.10"), 1)] {
+            UpdateCheck::new("0.12.4", Box::new(Latest(latest)), false, Box::new(Counted(Rc::clone(&asked)))).finding();
+            assert_eq!(asked.get(), expected, "{latest:?}");
+        }
+    }
+
+    #[test]
+    fn an_outdated_release_names_the_command_of_the_installation() {
+        let commands = [
+            (Installation::UnixScript, "curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh"),
+            (Installation::WindowsScript, "irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex"),
+            (Installation::Homebrew, "brew update && brew upgrade ward-ai-hq/tap/ward"),
+            (Installation::Scoop, "scoop update ward"),
+            (Installation::Deb("x86_64"), "(cd \"$(mktemp -d)\" && curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/download/v0.12.10/ward-linux-x86_64.deb && sudo apt install ./ward-linux-x86_64.deb)"),
+            (Installation::Rpm("aarch64"), "sudo dnf install https://github.com/RicardoRB/ward-ai/releases/download/v0.12.10/ward-linux-aarch64.rpm"),
+        ];
+        for (installation, command) in commands {
+            assert_eq!(outdated_check(installation), format!("v0.12.10 is available (you have v0.12.4). Update: {command}"), "{installation:?}");
+        }
     }
 }

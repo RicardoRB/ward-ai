@@ -104,3 +104,75 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md \
             --generate-notes
+
+  # Writes the Homebrew formula and the Scoop manifest of the published release to their repositories
+  # (#1405). WARD_PACKAGES_TOKEN may write the contents of those two repositories and nothing else.
+  # A failure fails this job and leaves the release as it is; without the secret the job only warns.
+  package-managers:
+    name: ${{ matrix.repository }}
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { repository: ward-ai-hq/homebrew-tap, source: homebrew/Formula/ward.rb, target: Formula/ward.rb }
+          - { repository: ward-ai-hq/scoop-bucket, source: scoop/bucket/ward.json, target: bucket/ward.json }
+    steps:
+      - name: See whether the credential is there
+        id: credential
+        env:
+          TOKEN: ${{ secrets.WARD_PACKAGES_TOKEN }}
+          REPOSITORY: ${{ matrix.repository }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            message="The secret WARD_PACKAGES_TOKEN is not set, so $REPOSITORY is not updated for $GITHUB_REF_NAME."
+            echo "::warning title=Package repository not updated::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.credential.outputs.present == 'true'
+        with:
+          sparse-checkout: packaging
+
+      - name: Make the file from the checksums of the release
+        if: steps.credential.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*.sha256' --dir "$RUNNER_TEMP/checksums"
+          packaging/render.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/checksums" "$RUNNER_TEMP/rendered"
+
+      - uses: actions/checkout@v5
+        if: steps.credential.outputs.present == 'true'
+        with:
+          repository: ${{ matrix.repository }}
+          token: ${{ secrets.WARD_PACKAGES_TOKEN }}
+          path: package-repository
+
+      - name: Commit and push the file when it changed
+        if: steps.credential.outputs.present == 'true'
+        working-directory: package-repository
+        env:
+          SOURCE: ${{ matrix.source }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$TARGET")"
+          cp "$RUNNER_TEMP/rendered/$SOURCE" "$TARGET"
+          git add "$TARGET"
+          if git diff --cached --quiet; then
+            echo "$TARGET is already that of $GITHUB_REF_NAME"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "ward ${GITHUB_REF_NAME#v}"
+          git push origin HEAD

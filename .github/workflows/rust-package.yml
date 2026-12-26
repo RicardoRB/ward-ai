@@ -1,8 +1,9 @@
 name: Rust package
 
 # Builds the Rust `ward` for the six release targets and packs it under the artifact names of
-# 0.12.x (`ward-<os>-<arch>.tar.gz|zip` plus `.sha256`). It publishes nothing: the callers
-# (release.yml and rust-compatibility.yml) download the `rust-ward-*` artifacts. release.yml publishes the archives
+# 0.12.x (`ward-<os>-<arch>.tar.gz|zip` plus `.sha256`), and makes a .deb and an .rpm of each Linux
+# archive (`ward-linux-<arch>.deb|rpm` plus `.sha256`, #1405). It publishes nothing: the callers
+# (release.yml and rust-compatibility.yml) download the `rust-ward-*` artifacts. release.yml publishes the files
 # inside them.
 #
 # Toolchain choice: macOS and Windows build natively on their runners (macos-15 cross-compiles the
@@ -37,6 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       include: ${{ steps.targets.outputs.include }}
+      linux: ${{ steps.targets.outputs.linux }}
     steps:
       - name: Choose the targets
         id: targets
@@ -60,6 +62,11 @@ jobs:
             exit 1
           fi
           echo "include=$include" >> "$GITHUB_OUTPUT"
+          # The Linux targets chosen, each with a runner of its own architecture to try its packages on.
+          linux=$(jq -c 'map(select(.platform | startswith("linux-"))
+            | (.platform | ltrimstr("linux-")) as $arch
+            | {arch: $arch, runner: (if $arch == "aarch64" then "ubuntu-24.04-arm" else "ubuntu-24.04" end)})' <<< "$include")
+          echo "linux=$linux" >> "$GITHUB_OUTPUT"
 
   package:
     name: package (${{ matrix.platform }})
@@ -158,4 +165,70 @@ jobs:
             ward-${{ matrix.platform }}.tar.gz
             ward-${{ matrix.platform }}.zip
             ward-${{ matrix.platform }}.*.sha256
+          if-no-files-found: error
+
+  # The .deb and .rpm of each Linux archive, without building Ward again. Each is installed, run and
+  # removed on its architecture before it is uploaded.
+  linux-packages:
+    name: linux packages (${{ matrix.arch }})
+    needs: [targets, package]
+    if: needs.targets.outputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.targets.outputs.linux) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-${{ matrix.arch }}
+          path: archive
+
+      - name: Install nfpm 2.49.2
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          case "$ARCH" in
+            x86_64) asset=x86_64 sha256=494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15 ;;
+            aarch64) asset=arm64 sha256=c8fbda66464c76d0dff238ac6edbca5d818c14b333a10611f7dd9a492b7cefde ;;
+          esac
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nfpm.tar.gz" \
+            "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_$asset.tar.gz"
+          echo "$sha256  $RUNNER_TEMP/nfpm.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/nfpm"
+          tar -xzf "$RUNNER_TEMP/nfpm.tar.gz" -C "$RUNNER_TEMP/nfpm" nfpm
+          echo "$RUNNER_TEMP/nfpm" >> "$GITHUB_PATH"
+
+      - name: Make the packages
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          packaging/linux/build.sh "$version" "$ARCH" "archive/ward-linux-$ARCH.tar.gz" packages
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install, run and remove the .deb on Debian
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+        run: |
+          docker run --rm -v "$PWD/packaging/linux:/check:ro" -v "$PWD/packages:/packages:ro" "$IMAGE" \
+            sh /check/check.sh deb "/packages/ward-linux-$ARCH.deb" "$VERSION"
+
+      - name: Install, run and remove the .rpm on Fedora
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+        run: |
+          docker run --rm -v "$PWD/packaging/linux:/check:ro" -v "$PWD/packages:/packages:ro" "$IMAGE" \
+            sh /check/check.sh rpm "/packages/ward-linux-$ARCH.rpm" "$VERSION"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rust-ward-linux-${{ matrix.arch }}-packages
+          path: packages/
           if-no-files-found: error
