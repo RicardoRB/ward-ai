@@ -1006,7 +1006,9 @@ source folders of a Maven or Gradle module, and the effective `tsconfig.json` op
 parses nothing for them. An edit to a Java file runs again only the Java project rules and the Java
 duplicate-code group. The unused-definition, import-cycle and architecture rules read every
 language's files, so an edit to any file runs them again; findings equal those of a cold run.
-`--verbose` prints `event=project-stage-cache stage=<name> outcome=hit|miss` for each stage.
+`--verbose` prints `event=project-stage-cache stage=<name> outcome=hit|miss` for each stage, and
+`event=files-analysed-again files=<count> unnamed=<count> paths=[...]` with the first 50 files that a
+run with cached results analyzed again.
 
 ### Java rules
 

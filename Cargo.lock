@@ -2319,6 +2319,7 @@ version = "0.14.1"
 dependencies = [
  "log",
  "regex",
+ "serde_json",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",
