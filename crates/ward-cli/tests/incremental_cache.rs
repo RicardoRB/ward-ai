@@ -15,6 +15,8 @@ mod copy_tree;
 mod edited_project;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/unnamed_functions.rs"]
+mod unnamed_functions;
 #[path = "support/ward_run.rs"]
 mod ward_run;
 use copy_tree::copy_tree;
@@ -71,13 +73,16 @@ fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's
 /// text for each step: a body edit that keeps the summaries, a summary change, the base again, a
-/// renamed method, then a file added, the helper renamed and removed.
+/// comment above it (#1395: it moves every place and analyses what a body edit does), a renamed
+/// method, then a file added, the helper renamed and removed.
 fn steps(helper: &'static str, renamed: &'static str, texts: [&'static str; 4], added: (&'static str, &'static str), body_analyses: Option<usize>) -> Vec<Step> {
     let [body, summary, base, signature] = texts;
+    let comment = if helper.ends_with(".py") { "# a note\n" } else { "// a note\n" };
     vec![
         Step { name: "body", edits: vec![Edit::Write(helper, body)], analysed: body_analyses },
         Step { name: "summary", edits: vec![Edit::Write(helper, summary)], analysed: None },
         Step { name: "base", edits: vec![Edit::Write(helper, base)], analysed: None },
+        Step { name: "comment", edits: vec![Edit::Prepend(helper, comment)], analysed: body_analyses },
         Step { name: "signature", edits: vec![Edit::Write(helper, signature)], analysed: None },
         Step { name: "add", edits: vec![Edit::Write(helper, base), Edit::Write(added.0, added.1)], analysed: None },
         Step { name: "rename", edits: vec![Edit::Rename(helper, renamed)], analysed: None },

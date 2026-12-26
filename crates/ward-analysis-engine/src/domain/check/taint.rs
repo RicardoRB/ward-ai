@@ -199,7 +199,7 @@ mod tests {
         blocks[0].sites = vec![site];
         let graphs = [ControlFlowGraph::new("lib#run(0)", span, blocks, 0, 1).expect("graph")];
         let mut hasher = std::hash::DefaultHasher::new();
-        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default()), &mut hasher);
+        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default(), |bytes| format!("{bytes:?}")), &mut hasher);
         hasher.finish()
     }
 

@@ -9,7 +9,13 @@ const SHA256_HEX_LEN: usize = 64;
 /// The SHA-256 of the UTF-8 bytes of `text`, as lowercase hexadecimal.
 #[must_use]
 pub fn sha256(text: &str) -> String {
-    let digest = Sha256::digest(text.as_bytes());
+    sha256_bytes(text.as_bytes())
+}
+
+/// The SHA-256 of `bytes`, as lowercase hexadecimal.
+#[must_use]
+pub fn sha256_bytes(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
     digest.iter().fold(String::with_capacity(digest.len() * 2), |mut out, byte| {
         let _ = write!(out, "{byte:02x}");
         out

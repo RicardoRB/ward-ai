@@ -139,7 +139,7 @@ fn extension(site: &FlowSite, declared: Option<&str>, known: &Known) -> Option<T
     only(owners.collect()).map(|owner| Target::Extension(owner, at))
 }
 
-fn span(written: &str) -> Option<Span> {
+pub(super) fn span(written: &str) -> Option<Span> {
     let parts: Vec<usize> = written.split(',').filter_map(|part| part.parse().ok()).collect();
     let [line, column, end_line, end_column, start, end] = parts[..] else {
         return None;

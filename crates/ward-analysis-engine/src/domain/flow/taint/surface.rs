@@ -10,13 +10,15 @@
 //! - for each rule, which of its sources and sinks the names of the file's sites admit;
 //! - for each method a call of the project can reach: the calls it makes, the parameters it checks
 //!   against an allow-list or sets a content type on, for each rule whether it has a source or a
-//!   sink, and for each rule the project's summary of it, or its whole graph when the project does
-//!   not know it (a file reads nothing else of a method whose summary the project gives).
+//!   sink, and for each rule the project's summary of it, or the digest of its whole graph, without
+//!   places (see `graph_digest`), when the project does not know it (a file reads nothing else of a
+//!   method whose summary the project gives).
 //!
 //! A check that a membership or a listing may vouch for has its proof read whole bodies of the
 //! files around (`whole`): a file that has one, or that reads a file that has one, keys on their
 //! text instead.
 
+use super::graph_digest::{BytesDigest, GraphDigests};
 use super::guarded_calls::checked_parameters;
 use super::local::LocalMethod;
 use super::member_lookups::reads_whole_bodies;
@@ -26,7 +28,6 @@ use super::spec::TaintSpec;
 use super::summary::ProjectSummaries;
 use super::typed_calls::typed_parameters;
 use std::collections::{BTreeSet, HashSet};
-use std::fmt::Write as _;
 use std::hash::{Hash, Hasher};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 
@@ -48,12 +49,15 @@ pub struct FileSurface<'g> {
     index: SiteIndex,
     /// For each graph, its key `owner#name/arity` when a call of the project can reach it.
     reachable: Vec<Option<String>>,
+    /// The digests of the graphs, each computed once for every rule that reads it.
+    digests: GraphDigests<'g>,
 }
 
 impl<'g> FileSurface<'g> {
-    /// The surface of `graphs` in a project whose calls are `calls`.
+    /// The surface of `graphs` in a project whose calls are `calls`; `digest_of` digests the graphs
+    /// that are read whole.
     #[must_use]
-    pub fn of(graphs: &'g [ControlFlowGraph], calls: &ProjectCalls) -> Self {
+    pub fn of(graphs: &'g [ControlFlowGraph], calls: &ProjectCalls, digest_of: BytesDigest) -> Self {
         let keys: Vec<Option<String>> = graphs
             .iter()
             .map(|graph| {
@@ -65,7 +69,7 @@ impl<'g> FileSurface<'g> {
         // A key that two graphs of the file declare is ambiguous in every closure that holds the
         // file, so no reader reaches either graph.
         let reachable = keys.iter().map(|key| key.clone().filter(|key| keys.iter().flatten().filter(|other| *other == key).count() == 1)).collect();
-        Self { graphs, index: SiteIndex::of(graphs.iter()), reachable }
+        Self { graphs, index: SiteIndex::of(graphs.iter()), reachable, digests: GraphDigests::of(graphs, digest_of) }
     }
 
     /// Whether the files that read these graphs read whole bodies: a check that a membership or a
@@ -73,6 +77,13 @@ impl<'g> FileSurface<'g> {
     #[must_use]
     pub fn whole(&self) -> bool {
         reads_whole_bodies(self.graphs)
+    }
+
+    /// The digest of every graph of the file, without places: what a file reads that reads whole
+    /// bodies of this one.
+    #[must_use]
+    pub fn graphs_digest(&self) -> String {
+        self.digests.all()
     }
 
     /// Writes the facets that no rule changes.
@@ -103,17 +114,13 @@ impl<'g> FileSurface<'g> {
         let sinks: Vec<bool> = spec.sinks.iter().map(|entry| entry.may_occur_in(&self.index)).collect();
         (&sources, &sinks).hash(&mut Dyn(hasher));
         let (any_source, any_sink) = (sources.contains(&true), sinks.contains(&true));
-        for (graph, key) in self.graphs.iter().zip(&self.reachable) {
+        for (at, (graph, key)) in self.graphs.iter().zip(&self.reachable).enumerate() {
             let Some(key) = key else { continue };
             self.verify_admitted(graph, spec, any_source, any_sink);
             (any_source && has_source(graph, spec), any_sink && has_sink(graph, spec)).hash(&mut Dyn(hasher));
             match project.and_then(|project| project.summary_of(key, graph)) {
                 Some(summary) => (true, summary).hash(&mut Dyn(hasher)),
-                None => {
-                    false.hash(&mut Dyn(hasher));
-                    let mut whole = Dyn(hasher);
-                    let _ = write!(whole, "{graph:?}");
-                }
+                None => (false, self.digests.digest(at)).hash(&mut Dyn(hasher)),
             }
         }
     }
@@ -155,7 +162,7 @@ impl<'g> FileSurface<'g> {
     fn verify_admitted(&self, _: &ControlFlowGraph, _: &TaintSpec, _: bool, _: bool) {}
 }
 
-/// A `dyn Hasher` that `Hash` and `fmt::Write` can write to.
+/// A `dyn Hasher` that `Hash` can write to.
 struct Dyn<'h>(&'h mut dyn Hasher);
 
 impl Hasher for Dyn<'_> {
@@ -165,13 +172,6 @@ impl Hasher for Dyn<'_> {
 
     fn write(&mut self, bytes: &[u8]) {
         self.0.write(bytes);
-    }
-}
-
-impl std::fmt::Write for Dyn<'_> {
-    fn write_str(&mut self, text: &str) -> std::fmt::Result {
-        self.0.write(text.as_bytes());
-        Ok(())
     }
 }
 
@@ -197,11 +197,15 @@ mod tests {
         ControlFlowGraph::new(body, span(), blocks, 0, 1).expect("graph")
     }
 
+    fn digest_of(bytes: &[u8]) -> String {
+        format!("{bytes:?}")
+    }
+
     /// The digest of the facets of `graphs` that no rule changes, in a project whose graphs are
     /// `project`.
     fn written(graphs: &[ControlFlowGraph], project: &[ControlFlowGraph]) -> u64 {
         let mut hasher = DefaultHasher::new();
-        FileSurface::of(graphs, &ProjectCalls::of(project.iter())).write(&mut hasher);
+        FileSurface::of(graphs, &ProjectCalls::of(project.iter()), digest_of).write(&mut hasher);
         hasher.finish()
     }
 
@@ -225,11 +229,22 @@ mod tests {
         assert_ne!(written(&run("String", "save", "Store"), &caller), written(&run("String", "load", "Store"), &caller));
     }
 
+    /// The place a frontend writes into the name of a function without one moves with the code
+    /// above it. Such a name is no signature, so nothing reads it here.
+    #[test]
+    fn a_place_in_a_name_is_not_read() {
+        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()], ..site(FlowSiteKind::Call, "run", "") }])];
+        for (name, moved) in [("<anonymous>@3:7", "<anonymous>@4:9"), ("<lambda>@3:7", "<lambda>@4:9"), ("Shell#closure@120(0)", "Shell#closure@129(0)")] {
+            let of = |body: &str| written(&[graph(body, Vec::new())], &caller);
+            assert_eq!(of(name), of(moved), "{name}");
+        }
+    }
+
     #[test]
     fn a_check_that_a_membership_may_vouch_for_has_the_readers_read_whole_bodies() {
         let calls = ProjectCalls::default();
-        assert!(FileSurface::of(&[graph("lib#run(0)", vec![site(FlowSiteKind::Call, "<null-checked>", "")])], &calls).whole());
-        assert!(!FileSurface::of(&run("String", "load", "Store"), &calls).whole());
+        assert!(FileSurface::of(&[graph("lib#run(0)", vec![site(FlowSiteKind::Call, "<null-checked>", "")])], &calls, digest_of).whole());
+        assert!(!FileSurface::of(&run("String", "load", "Store"), &calls, digest_of).whole());
     }
 
     #[test]

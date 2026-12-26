@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use super::prepared::PreparedRule;
 use std::hash::Hash;
-use ward_analysis_api::application::{DigestHasher, sha256};
+use ward_analysis_api::application::{DigestHasher, sha256, sha256_bytes};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
@@ -243,7 +243,7 @@ impl Related {
     /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
     /// language may read more of it, such as whole bodies its project summaries do not cover.
     pub(super) fn surface_of(&self, file: usize, calls: &ProjectCalls, rules: &[PreparedRule]) -> Surface {
-        let surface = FileSurface::of(&self.graphs[file], calls);
+        let surface = FileSurface::of(&self.graphs[file], calls, sha256_bytes);
         let mut hasher = DigestHasher::default();
         self.names[file].hash(&mut hasher);
         surface.write(&mut hasher);

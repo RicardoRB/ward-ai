@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// One edit of the project.
 pub enum Edit {
     Write(&'static str, &'static str),
+    /// Writes text above what the file holds, which moves every place in it.
+    Prepend(&'static str, &'static str),
     Rename(&'static str, &'static str),
     Remove(&'static str),
 }
@@ -35,6 +37,10 @@ impl Project {
     pub fn apply(&self, edit: &Edit) {
         match edit {
             Edit::Write(path, text) => self.write(path, text),
+            Edit::Prepend(path, text) => {
+                let below = fs::read_to_string(self.0.join(path)).expect("read");
+                self.write(path, &format!("{text}{below}"));
+            }
             Edit::Rename(from, to) => fs::rename(self.0.join(from), self.0.join(to)).expect("rename"),
             Edit::Remove(path) => fs::remove_file(self.0.join(path)).expect("remove"),
         }
