@@ -2,7 +2,7 @@
 use crate::domain::flow::taint::FileSurface;
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
-use crate::domain::rule::{FactNeed, ProjectFiles, ProjectMatch, RuleMatch};
+use crate::domain::rule::{FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -85,6 +85,12 @@ pub trait ProjectCheck: Send + Sync {
         _files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
         self.project(trees)
+    }
+
+    /// The summaries the check reads in place of the trees; none by default, and then it gets the
+    /// trees.
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        None
     }
 }
 

@@ -15,6 +15,9 @@ pub struct StageInputs<'a> {
     pub cache: &'a dyn AnalysisCache,
     /// The engine version joined with the project digests of the languages.
     pub version: &'a str,
+    /// The engine version alone. What depends only on the text of a file, such as a project check's
+    /// summary of it, is kept under it, since an edit to another file can change `version`.
+    pub release: &'a str,
     /// A digest of what the stages read besides the units: manifests, project files, build layout.
     pub extra: &'a str,
     /// Every unit of the run.
@@ -37,7 +40,7 @@ impl RuleEngine {
     pub fn run_project_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition], files: &ProjectFiles) -> Vec<AnalysisFinding> {
         let reads = |rule: &RuleDefinition| project_reads(rule, inputs.frontends);
         let groups = merged(rules.iter().map(|rule| (reads(rule), rule.clone())).collect());
-        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "project", &languages, &own, || (self.run_project_with_files(&of(inputs.units, &languages), inputs.frontends, &own, files), Vec::new())).0).collect()
+        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "project", &languages, &own, || (self.project_rules(&of(inputs.units, &languages), inputs.frontends, &own, files, Some((inputs.cache, inputs.release))), Vec::new())).0).collect()
     }
 
     /// The findings and architecture errors of the symbols rules among `rules`. They read the
