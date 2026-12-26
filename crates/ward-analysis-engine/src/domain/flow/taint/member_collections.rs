@@ -24,7 +24,7 @@ use super::spec::TaintSpec;
 use crate::domain::regex::JavaRegex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{AccessKind, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess};
 
 const SET: &str = "set";
 const TEXT: &str = "text";
@@ -33,6 +33,93 @@ const USES: [&str; 6] = ["has", "get", "keys", "values", "entries", "set"];
 static INITIALIZER: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
     JavaRegex::new(r"^(?:const|let|var)([A-Za-z_$][\w$]*)(?::[^=]+)?=(?:await)?(?:[\w$]+\.)*([\w$]+)\(\);?$").ok()
 });
+
+/// The keywords that start a statement `INITIALIZER` matches.
+const DECLARATIONS: [&str; 3] = ["const", "let", "var"];
+
+/// `graphs` with only what a reader of the graphs of another file reads of their syntax nodes
+/// (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
+/// statements that `initialized` matches, and in the statements that read a local of one of those,
+/// the read and the tokens that `following` reads after it. A new reader of a node adds what it
+/// reads here; verify mode compares the findings of both forms.
+#[must_use]
+pub fn slim(graphs: &[ControlFlowGraph]) -> Vec<ControlFlowGraph> {
+    graphs.iter().map(slim_graph).collect()
+}
+
+fn slim_graph(graph: &ControlFlowGraph) -> ControlFlowGraph {
+    let reads = local_reads(graph);
+    let blocks = graph
+        .blocks()
+        .iter()
+        .map(|block| {
+            let nodes: Vec<SyntaxNode> = block.nodes.iter().map(|node| slim_node(node, &reads)).collect();
+            BasicBlock { nodes: nodes.into(), ..block.clone() }
+        })
+        .collect();
+    ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).unwrap_or_else(|_| graph.clone())
+}
+
+/// The start and end offsets of each read of a local that a statement of `graph` initializes with
+/// a call.
+fn local_reads(graph: &ControlFlowGraph) -> BTreeSet<(usize, usize)> {
+    let locals: BTreeSet<String> = graph.blocks().iter().flat_map(|block| block.nodes.iter()).filter_map(initialized_local).collect();
+    graph
+        .blocks()
+        .iter()
+        .flat_map(|block| block.accesses.iter())
+        .filter(|access| access.kind == AccessKind::Read && locals.contains(&access.name))
+        .map(|access| (access.span.start_offset(), access.span.end_offset()))
+        .collect()
+}
+
+/// The local of the statement `node` when `INITIALIZER` matches it.
+fn initialized_local(node: &SyntaxNode) -> Option<String> {
+    let first = first_token(node);
+    if !DECLARATIONS.iter().any(|keyword| first.starts_with(keyword)) {
+        return None;
+    }
+    INITIALIZER.as_ref()?.whole_captures(&text(node))?.get(1).map(str::to_owned)
+}
+
+fn first_token(node: &SyntaxNode) -> &str {
+    node.children.iter().next().map_or_else(|| node.fields.get(TEXT).map_or("", String::as_str), first_token)
+}
+
+fn slim_node(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode {
+    if initialized_local(node).is_some() {
+        return node.clone();
+    }
+    let tokens = read_tokens(node, reads);
+    if returns::is_return_statement(node) {
+        returns::slim(node, tokens)
+    } else {
+        SyntaxNode { children: tokens.into(), ..SyntaxNode::leaf("", node.span) }
+    }
+}
+
+/// The leaves of `node` that `following` reads: each of `reads` and the tokens after it.
+fn read_tokens(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> Vec<SyntaxNode> {
+    let (start, end) = (node.span.start_offset(), node.span.end_offset());
+    if reads.range((start, start)..=(end, end)).next().is_none() {
+        return Vec::new();
+    }
+    let mut leaves = Vec::new();
+    collect(node, &mut leaves);
+    let mut left = 0_usize;
+    leaves
+        .into_iter()
+        .filter(|leaf| {
+            if reads.contains(&(leaf.span.start_offset(), leaf.span.end_offset())) {
+                left = FOLLOWING_TOKENS + 1;
+            }
+            let kept = left > 0;
+            left = left.saturating_sub(1);
+            kept
+        })
+        .cloned()
+        .collect()
+}
 
 /// Whether `method` gives a value only for a key of a collection of keys of the program.
 pub(super) fn holds(
@@ -221,4 +308,126 @@ fn text(node: &SyntaxNode) -> String {
         return node.fields.get(TEXT).cloned().unwrap_or_default();
     }
     node.children.iter().map(text).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::Span;
+
+    /// A span over the offsets `start..end` of one line.
+    fn span(start: usize, end: usize) -> Span {
+        Span::new(1, start + 1, 1, end + 1, start, end).expect("span")
+    }
+
+    fn token(text: &str, at: usize) -> SyntaxNode {
+        let mut token = SyntaxNode::leaf("token", span(at, at + 1));
+        token.fields = [("text".to_owned(), text.to_owned())].into();
+        token
+    }
+
+    fn node(kind: &'static str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let start = children.first().map_or(0, |first| first.span.start_offset());
+        let end = children.last().map_or(1, |last| last.span.end_offset());
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind, span(start, end)) }
+    }
+
+    /// One token at each offset from `at`.
+    fn tokens(texts: &[&str], at: usize) -> Vec<SyntaxNode> {
+        texts.iter().zip(at..).map(|(text, at)| token(text, at)).collect()
+    }
+
+    /// A graph of one block holding `nodes`, which reads `name` at each of `reads`.
+    fn graph(nodes: Vec<SyntaxNode>, name: &str, reads: &[usize]) -> ControlFlowGraph {
+        let mut block = BasicBlock::plain(0, nodes, Vec::new());
+        block.accesses = reads
+            .iter()
+            .map(|at| VariableAccess { name: name.to_owned(), kind: AccessKind::Read, span: span(*at, at + 1), declaration: span(1, 2) })
+            .collect();
+        let blocks = vec![block, BasicBlock::plain(1, Vec::new(), Vec::new())];
+        ControlFlowGraph::new("lib#run(0)", span(0, 100), blocks, 0, 1).expect("graph")
+    }
+
+    fn slimmed(node: &SyntaxNode) -> SyntaxNode {
+        slim(&[graph(vec![node.clone()], "x", &[])])[0].blocks()[0].nodes[0].clone()
+    }
+
+    /// What `returns` reads of `node`.
+    fn returned_of(node: &SyntaxNode) -> (bool, Option<Span>) {
+        (returns::is_return_statement(node), returns::value(node))
+    }
+
+    fn texts(node: &SyntaxNode) -> Vec<&str> {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        leaves.into_iter().filter_map(|leaf| leaf.fields.get(TEXT).map(String::as_str)).collect()
+    }
+
+    #[test]
+    fn a_return_keeps_its_mark_and_the_span_of_its_value() {
+        let value = node("expressionSequence", tokens(&["a", "+", "b"], 1));
+        let full = node("returnStatement", vec![token("return", 0), value, token(";", 4)]);
+        let slim = slimmed(&full);
+        assert_eq!((slim.span, returned_of(&slim)), (full.span, (true, Some(span(1, 4)))));
+        assert!(texts(&slim).is_empty(), "no token is kept");
+    }
+
+    #[test]
+    fn a_return_without_a_value_keeps_its_mark_alone() {
+        let shapes = [
+            node("returnStatement", vec![token("return", 0), token(";", 1)]),
+            node("returnStatement", vec![token("return", 0)]),
+            SyntaxNode::leaf("returnStatement", span(0, 1)),
+            node("statement", vec![token("return", 0), token(";", 1)]),
+        ];
+        for full in shapes {
+            assert_eq!(returned_of(&slimmed(&full)), (true, None), "{full:?}");
+            assert_eq!(returned_of(&full), (true, None), "{full:?}");
+        }
+    }
+
+    #[test]
+    fn a_statement_that_starts_with_return_is_a_return_whatever_its_kind() {
+        let full = node("statement", vec![token("return", 0), token("a", 1)]);
+        assert_eq!(returned_of(&slimmed(&full)), (true, Some(span(1, 2))));
+        assert_eq!(returned_of(&full), (true, Some(span(1, 2))));
+    }
+
+    #[test]
+    fn any_other_node_becomes_a_leaf_with_its_span() {
+        for full in [node("statement", tokens(&["a", "(", ")"], 0)), token("return", 0)] {
+            assert_eq!(slimmed(&full), SyntaxNode::leaf("", full.span));
+        }
+    }
+
+    #[test]
+    fn the_statement_that_initializes_a_local_with_a_call_stays_whole() {
+        for keyword in DECLARATIONS {
+            let full = node("statement", tokens(&[keyword, "x", "=", "await", "keys", "(", ")", ";"], 0));
+            assert_eq!(slimmed(&full), full);
+        }
+        let other = node("statement", tokens(&["const", "x", "=", "keys", "(", "a", ")"], 0));
+        assert_eq!(slimmed(&other), SyntaxNode::leaf("", other.span), "a call with an argument");
+    }
+
+    #[test]
+    fn a_statement_that_reads_such_a_local_keeps_the_read_and_the_tokens_after_it() {
+        let initializer = node("statement", tokens(&["const", "x", "=", "f", "(", ")"], 0));
+        let read = node("statement", tokens(&["use", "(", "x", ".", "has", "(", "p", ")", ")"], 10));
+        let result = node("returnStatement", vec![
+            token("return", 30),
+            node("expressionSequence", tokens(&["x", ".", "get"], 31)),
+            token("(", 34),
+            token("p", 35),
+        ]);
+        let full = graph(vec![initializer, read, result], "x", &[12, 31]);
+        let slim = &slim(std::slice::from_ref(&full))[0];
+        let nodes = &slim.blocks()[0].nodes;
+        assert_eq!(texts(&nodes[1]), ["x", ".", "has", "("]);
+        assert_eq!(texts(&nodes[2]), ["x", ".", "get", "("]);
+        assert_eq!(returned_of(&nodes[2]), returned_of(&full.blocks()[0].nodes[2]));
+        for read in &full.blocks()[0].accesses {
+            assert_eq!(following(slim, read), following(&full, read));
+        }
+    }
 }

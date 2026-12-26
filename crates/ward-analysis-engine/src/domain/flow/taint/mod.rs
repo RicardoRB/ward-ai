@@ -35,6 +35,7 @@ mod validating;
 
 pub use catalog::GraphCatalog;
 pub use entry::{Halves, TaintEntry};
+pub use member_collections::slim;
 pub use member_lookups::may_vouch;
 pub use file::{TaintFinding, run, run_shared, run_viewed};
 pub use postings::{DeclarationPostings, FileSet, SitePostings, ClosureSites};

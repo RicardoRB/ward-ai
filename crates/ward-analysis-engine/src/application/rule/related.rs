@@ -7,6 +7,7 @@
 
 use super::frontend::FrontendSupport;
 use super::subtypes;
+use std::borrow::Cow;
 use super::symbols::flow_edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::collections::HashMap;
@@ -18,7 +19,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
+use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch, slim};
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
@@ -55,7 +56,11 @@ pub(super) struct Related {
     closure: Vec<Bits>,
     /// The files that depend, directly or through others, on each file.
     dependents: Vec<Bits>,
+    /// The graphs that other files read, slim for TypeScript and JavaScript (see `kept`).
     graphs: Vec<Vec<ControlFlowGraph>>,
+    /// Verify mode: the graphs with all their nodes of each file whose `graphs` are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: Vec<Option<Vec<ControlFlowGraph>>>,
     /// The language of each file that is a unit.
     languages: Vec<Option<AnalysisLanguage>>,
     trees: Vec<Option<Arc<RelatedFile>>>,
@@ -100,7 +105,10 @@ impl Related {
         if dependencies.is_empty() {
             return Self::default();
         }
-        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies, limit);
+        let parsed = parsed(units, frontends, dependencies, limit);
+        let (summaries, mut graphs, mut trees) = (parsed.summaries, parsed.graphs, parsed.trees);
+        #[cfg(any(test, feature = "verify-shared"))]
+        let mut full = parsed.full;
         let found = flow_edges(units, dependencies, &summaries);
         let names: Vec<String> = units
             .iter()
@@ -149,6 +157,8 @@ impl Related {
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs,
+            #[cfg(any(test, feature = "verify-shared"))]
+            full: names.iter().map(|name| full.remove(name)).collect(),
             trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
             names,
@@ -354,6 +364,15 @@ impl Related {
         let Some(&id) = self.ids.get(path) else {
             return (RelatedGraphs::default(), FileShared::default());
         };
+        let own = kept(self.languages[id as usize], Cow::Borrowed(own));
+        let (related, shared) = self.around(path, id, &own);
+        #[cfg(any(test, feature = "verify-shared"))]
+        let shared = self.with_full(shared, path, id, &own);
+        (related, shared)
+    }
+
+    /// What `of` gives for the file `id`, whose own graphs as others read them are `own`.
+    fn around(&self, path: &str, id: u32, own: &[ControlFlowGraph]) -> (RelatedGraphs, FileShared) {
         if let Some((related, shared)) = self.in_component(id, own) {
             let shared = shared.with_catalog(Arc::clone(&self.catalog));
             #[cfg(any(test, feature = "verify-shared"))]
@@ -410,6 +429,26 @@ impl Related {
         shared
             .with_sites(ClosureSites::new(Arc::clone(&self.sites), with_own.clone()))
             .with_declarations(&self.declarations, with_own, related)
+    }
+
+    /// Verify mode: `shared` with the graphs that `around` reads for the file `id` with all their
+    /// nodes, when some of them are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn with_full(&self, shared: FileShared, path: &str, id: u32, own: &[ControlFlowGraph]) -> FileShared {
+        let mut files = self.closure[id as usize].ids();
+        if may_vouch(own) || may_vouch(&self.graphs_of(&files)) {
+            let around = self.dependents_around(path, &files);
+            files.extend(around);
+        }
+        if files.iter().all(|file| self.full[*file as usize].is_none()) {
+            return shared;
+        }
+        let full = files
+            .iter()
+            .flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize]))
+            .cloned()
+            .collect();
+        shared.with_full_related(path, RelatedGraphs::new(full))
     }
 
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
@@ -564,11 +603,15 @@ fn closure_of(file: u32, reach: &[Bits], declared: &[Vec<u32>]) -> Bits {
 
 /// The summary, the graphs and, for a language whose trees are read, the file of each unit that
 /// parses, from one parse of each.
-type Parsed = (
-    BTreeMap<String, FileSummary>,
-    BTreeMap<String, Vec<ControlFlowGraph>>,
-    BTreeMap<String, Arc<RelatedFile>>,
-);
+#[derive(Default)]
+struct Parsed {
+    summaries: BTreeMap<String, FileSummary>,
+    graphs: BTreeMap<String, Vec<ControlFlowGraph>>,
+    trees: BTreeMap<String, Arc<RelatedFile>>,
+    /// Verify mode: the graphs with all their nodes of the files whose `graphs` are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: BTreeMap<String, Vec<ControlFlowGraph>>,
+}
 
 /// Whether the rules of `language` read the syntax trees of the files a unit depends on. Only
 /// TypeScript and JavaScript do. No tree is kept after its readers: each is parsed again when a
@@ -577,25 +620,35 @@ fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
 }
 
+/// The graphs of a file of `language` as the units around it read them: a TypeScript or JavaScript
+/// file keeps of its syntax nodes only what they read (#1395).
+fn kept(language: Option<AnalysisLanguage>, graphs: Cow<'_, [ControlFlowGraph]>) -> Cow<'_, [ControlFlowGraph]> {
+    if language.is_some_and(reads_related_trees) { Cow::Owned(slim(&graphs)) } else { graphs }
+}
+
 /// What a file gives the units around it.
 struct ParsedFile {
     summary: Option<FileSummary>,
     graphs: Option<Vec<ControlFlowGraph>>,
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: Option<Vec<ControlFlowGraph>>,
     tree: Option<Arc<RelatedFile>>,
 }
 
 /// The files are read on the workers of `limit`, one parse a file.
 fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport], limit: &WorkLimit) -> Parsed {
     let files = limit.map(units, |unit| parsed_file(unit, frontends, dependencies));
-    let (mut summaries, mut graphs, mut trees) = Parsed::default();
+    let mut parsed = Parsed::default();
     for (unit, file) in units.iter().zip(files) {
         let Some(file) = file else { continue };
         let path = || unit.path().to_owned();
-        summaries.extend(file.summary.map(|summary| (path(), summary)));
-        graphs.extend(file.graphs.map(|found| (path(), found)));
-        trees.extend(file.tree.map(|tree| (path(), tree)));
+        parsed.summaries.extend(file.summary.map(|summary| (path(), summary)));
+        parsed.graphs.extend(file.graphs.map(|found| (path(), found)));
+        parsed.trees.extend(file.tree.map(|tree| (path(), tree)));
+        #[cfg(any(test, feature = "verify-shared"))]
+        parsed.full.extend(file.full.map(|found| (path(), found)));
     }
-    (summaries, graphs, trees)
+    parsed
 }
 
 /// What `unit` gives, or none when no unit reads it or it does not parse.
@@ -611,7 +664,16 @@ fn parsed_file(unit: &SourceUnit, frontends: &[FrontendSupport], dependencies: &
     let graphs = lowering.map(|lowering| lowering.lower(unit, &parsed.tree).graphs);
     let read = graphs.is_some() && reads_related_trees(unit.language());
     let tree = read.then(|| Arc::new(RelatedFile::new(unit.clone(), support.shared_frontend())));
-    Some(ParsedFile { summary, graphs, tree })
+    #[cfg(any(test, feature = "verify-shared"))]
+    let full = graphs.clone().filter(|_| read);
+    let graphs = graphs.map(|found| kept(Some(unit.language()), Cow::Owned(found)).into_owned());
+    Some(ParsedFile {
+        summary,
+        graphs,
+        #[cfg(any(test, feature = "verify-shared"))]
+        full,
+        tree,
+    })
 }
 
 #[cfg(test)]

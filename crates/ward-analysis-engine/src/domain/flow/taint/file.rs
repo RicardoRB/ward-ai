@@ -81,7 +81,32 @@ pub fn run_viewed(
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, related, shared, project, spec, true)
+    let found = findings(graphs, related, shared, project, spec, true);
+    #[cfg(any(test, feature = "verify-shared"))]
+    verify_slim(graphs, related, shared, project, spec, &found);
+    found
+}
+
+/// Verify mode (#1395): panics, naming the file, when the slim graphs `related` give other findings
+/// than the graphs with all their nodes. With `project`, a related method takes its summary; without
+/// it, every summary is computed from the related graphs.
+#[cfg(any(test, feature = "verify-shared"))]
+fn verify_slim(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    project: Option<&ProjectSummaries>,
+    spec: &TaintSpec,
+    found: &[TaintFinding],
+) {
+    let Some((path, full)) = shared.full_related() else {
+        return;
+    };
+    let alone = |related, project| findings(graphs, related, &FileShared::default(), project, spec, true);
+    assert!(
+        found == alone(full, project) && alone(related, None) == alone(full, None),
+        "the slim related graphs of {path} give other findings than the full ones"
+    );
 }
 
 /// The findings of the bodies of `graphs` without the checks that a membership vouches for, as

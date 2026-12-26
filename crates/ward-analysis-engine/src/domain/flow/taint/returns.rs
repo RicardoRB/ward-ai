@@ -50,6 +50,20 @@ pub(super) fn is_return_statement(node: &SyntaxNode) -> bool {
     !node.children.is_empty() && is_return(node) || node.kind == RETURN_STATEMENT
 }
 
+/// The return statement `node` with only what this module reads of it: its mark and the span of its
+/// value. `tokens`, the leaves of it that another reader needs, stay in their order, those of the
+/// value below the value.
+pub(super) fn slim(node: &SyntaxNode, tokens: Vec<SyntaxNode>) -> SyntaxNode {
+    let mut slim = SyntaxNode::leaf(RETURN_STATEMENT, node.span);
+    if let Some(value) = value(node) {
+        let (inside, after): (Vec<SyntaxNode>, Vec<SyntaxNode>) = tokens.into_iter().partition(|token| contains(value, token.span));
+        let keyword = SyntaxNode::leaf("", node.span);
+        let held = SyntaxNode { children: inside.into(), ..SyntaxNode::leaf("", value) };
+        slim.children = [keyword, held].into_iter().chain(after).collect::<Vec<_>>().into();
+    }
+    slim
+}
+
 fn is_return(node: &SyntaxNode) -> bool {
     node.kind == RETURN_STATEMENT
         || node

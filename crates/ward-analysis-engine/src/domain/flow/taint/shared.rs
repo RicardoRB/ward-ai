@@ -204,6 +204,10 @@ pub struct FileShared {
     closure_sites: Option<ClosureSites>,
     /// What the file and the files around it declare, read from the project's postings.
     closure_declared: Option<(Known, Declared, ClosureExternals)>,
+    /// Verify mode (#1395): the path of the file and the graphs around it with their syntax nodes,
+    /// when those the rules read are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: Option<(String, RelatedGraphs)>,
 }
 
 // Building the shared part of a file.
@@ -264,6 +268,22 @@ impl FileShared {
             ClosureExternals::new(Arc::clone(postings), related),
         ));
         self
+    }
+}
+
+// The graphs that verify mode compares the slim ones with.
+#[cfg(any(test, feature = "verify-shared"))]
+impl FileShared {
+    /// These parts of the file at `path`, whose related graphs with all their nodes are `full`.
+    #[must_use]
+    pub fn with_full_related(mut self, path: &str, full: RelatedGraphs) -> Self {
+        self.full = Some((path.to_owned(), full));
+        self
+    }
+
+    /// The path and the full related graphs given to `with_full_related`.
+    pub(super) fn full_related(&self) -> Option<(&str, &RelatedGraphs)> {
+        self.full.as_ref().map(|(path, full)| (path.as_str(), full))
     }
 }
 
