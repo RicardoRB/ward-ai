@@ -5,6 +5,7 @@
 //! Files are numbered in path order and a set of files is a bit set, so the closure of every file
 //! stays small even when most files reach most others.
 
+use super::bits::Bits;
 use super::frontend::FrontendSupport;
 use super::subtypes;
 use std::borrow::Cow;
@@ -15,7 +16,7 @@ use std::sync::{Arc, OnceLock};
 use super::prepared::PreparedRule;
 use std::hash::Hash;
 use ward_analysis_api::application::{DigestHasher, sha256};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
@@ -66,6 +67,9 @@ pub(super) struct Related {
     trees: Vec<Option<Arc<RelatedFile>>>,
     /// The digest of the text of each file that is a unit.
     texts: Vec<Option<String>>,
+    /// The digest of the file each import of a TypeScript or JavaScript file names; none for a
+    /// file of another language or one that imports no file.
+    imports: Vec<Option<String>>,
     /// The dependency component of each file that shares one with another file: the files whose
     /// closure with themselves is the same set.
     component: Vec<Option<u32>>,
@@ -145,6 +149,7 @@ impl Related {
         );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let mut imports = imports_of(&found, &language);
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         super::related_size::log(&graphs, std::iter::empty());
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
@@ -155,6 +160,7 @@ impl Related {
             sites,
             declarations,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
+            imports: names.iter().map(|name| imports.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs,
             #[cfg(any(test, feature = "verify-shared"))]
@@ -194,7 +200,21 @@ impl Related {
         if self.texts[id as usize].is_none() || self.closure[id as usize].is_empty() {
             return String::new();
         }
-        self.text_digest(&self.closure[id as usize].ids())
+        let closure = self.closure[id as usize].ids();
+        self.with_imports(id, &closure, self.text_digest(&closure))
+    }
+
+    /// `digest`, for a TypeScript or JavaScript unit also over the file that each import of the
+    /// unit and of the files of its `closure` names: the same files with the same texts give
+    /// other types when an import comes to name another of them (tsconfig `paths`).
+    fn with_imports(&self, id: u32, closure: &[u32], digest: String) -> String {
+        if !matches!(self.languages[id as usize], Some(AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)) {
+            return digest;
+        }
+        let mut hasher = DigestHasher::default();
+        digest.hash(&mut hasher);
+        std::iter::once(&id).chain(closure).for_each(|file| self.imports[*file as usize].hash(&mut hasher));
+        hasher.hex()
     }
 
     /// The digest of the names and texts of `files`.
@@ -316,7 +336,7 @@ impl Related {
             let mut read = closure.clone();
             read.extend(self.dependents_around(path, &closure));
             read.sort_unstable();
-            return self.text_digest(&read);
+            return self.with_imports(id, &closure, self.text_digest(&read));
         }
         if closure.is_empty() {
             return String::new();
@@ -336,6 +356,25 @@ impl Related {
         }
         hasher.hex()
     }
+}
+
+/// The digest of the file each import of a TypeScript or JavaScript file of `edges` names, by the
+/// path of the importing file; `languages` gives the language of each unit.
+fn imports_of<'a>(edges: &'a [DependencyEdge], languages: &BTreeMap<&str, AnalysisLanguage>) -> BTreeMap<&'a str, String> {
+    let mut named: BTreeMap<&str, BTreeSet<(&str, &str)>> = BTreeMap::new();
+    for edge in edges {
+        if matches!(languages.get(edge.from.as_str()), Some(AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)) {
+            named.entry(&edge.from).or_default().insert((&edge.reference.specifier, &edge.to));
+        }
+    }
+    named
+        .into_iter()
+        .map(|(from, imports)| {
+            let mut hasher = DigestHasher::default();
+            imports.hash(&mut hasher);
+            (from, hasher.hex())
+        })
+        .collect()
 }
 
 // Closures, components and dependents.
@@ -474,49 +513,6 @@ impl Related {
     #[cfg(test)]
     fn closure_names(&self, path: &str) -> Vec<String> {
         self.closure_at(path).iter().map(|file| self.names[*file as usize].clone()).collect()
-    }
-}
-
-/// A set of file numbers.
-#[derive(Clone)]
-struct Bits(Vec<u64>);
-
-impl Bits {
-    fn new(len: usize) -> Self {
-        Self(vec![0; len.div_ceil(64)])
-    }
-
-    /// Adds `file`; whether it was missing.
-    fn insert(&mut self, file: u32) -> bool {
-        let (word, bit) = (file as usize / 64, 1_u64 << (file % 64));
-        let missing = self.0[word] & bit == 0;
-        self.0[word] |= bit;
-        missing
-    }
-
-    fn union(&mut self, other: &Self) {
-        self.0.iter_mut().zip(&other.0).for_each(|(word, more)| *word |= more);
-    }
-
-    fn remove_all(&mut self, other: &Self) {
-        self.0.iter_mut().zip(&other.0).for_each(|(word, less)| *word &= !less);
-    }
-
-    fn is_empty(&self) -> bool {
-        self.0.iter().all(|word| *word == 0)
-    }
-
-    /// The files in the set, ascending.
-    fn ids(&self) -> Vec<u32> {
-        let mut found = Vec::new();
-        for (index, word) in self.0.iter().enumerate() {
-            let mut rest = *word;
-            while rest != 0 {
-                found.push(index as u32 * 64 + rest.trailing_zeros());
-                rest &= rest - 1;
-            }
-        }
-        found
     }
 }
 

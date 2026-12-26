@@ -1,4 +1,5 @@
 //! Loading rules and running them over units.
+mod bits;
 mod body;
 mod cache;
 mod catalog;

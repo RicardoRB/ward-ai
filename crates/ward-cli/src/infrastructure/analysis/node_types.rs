@@ -2,6 +2,9 @@
 //! `NativeNodeTypes` opens them: the project's source files are walked once on the first query,
 //! and declarations are read from the root, never from outside it. The declarations of a package
 //! file are kept under `.ward/cache/types/node` by the hash of its package.
+//!
+//! The cache key of a unit holds what the facts read that no import of it shows: the `.d.ts` files
+//! of the project, the installed packages and the index option of its config.
 
 use super::node_dependencies::layout;
 use crate::application::analysis::TypeFactsAdapters;
@@ -9,15 +12,16 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::fs;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::application::CachedTypeFacts;
+use ward_analysis_api::application::{CachedTypeFacts, DigestHasher};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_lang_node::domain::dependency::{index_may_be_undefined, resolve};
+use ward_lang_node::domain::dependency::{NodeProjectLayout, index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program};
@@ -25,6 +29,11 @@ use ward_lang_node::infrastructure::builtins::NodeBuiltins;
 
 const CACHE_DIRECTORY: &str = ".ward/cache/types/node";
 const PACKAGE_FILES: [&str; 3] = [".d.ts", ".d.mts", ".d.cts"];
+const NODE_MODULES: &str = "node_modules";
+const MANIFEST: &str = "package.json";
+/// What npm, pnpm, yarn 1 and later yarn write in a `node_modules` when they install, nested
+/// packages included.
+const INSTALL_RECORDS: [&str; 4] = [".package-lock.json", ".pnpm/lock.yaml", ".yarn-integrity", ".yarn-state.yml"];
 const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const SKIPPED_DIRECTORIES: [&str; 9] = ["node_modules", ".git", ".ward", "dist", "build", "out", "coverage", "target", ".next"];
 const EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
@@ -38,7 +47,7 @@ impl TypeFactsAdapters for NodeTypeFactsAdapters {
     }
 
     fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> {
-        let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), facts: OnceLock::new() });
+        let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), project: OnceLock::new(), installed: OnceLock::new(), facts: OnceLock::new() });
         vec![(AnalysisLanguage::TypeScript, Arc::clone(&facts)), (AnalysisLanguage::JavaScript, facts)]
     }
 }
@@ -50,19 +59,89 @@ fn absolute(root: &Path) -> PathBuf {
 /// Opens the project on the first query, as 0.12.x does.
 struct NodeTypes {
     root: PathBuf,
+    /// What the root holds, read once for the facts and the digest.
+    project: OnceLock<NodeProject>,
+    /// The digest of the declarations that every unit may read.
+    installed: OnceLock<String>,
     facts: OnceLock<CachedTypeFacts>,
+}
+
+impl NodeTypes {
+    fn project(&self) -> &NodeProject {
+        self.project.get_or_init(|| NodeProject::read(&self.root))
+    }
 }
 
 impl TypeFacts for NodeTypes {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts.get_or_init(|| open(&self.root)).facts_of(unit, spans, kinds)
+        self.facts.get_or_init(|| open(&self.root, self.project())).facts_of(unit, spans, kinds)
+    }
+
+    /// The project's `.d.ts` files and installed packages, and the index option of the unit. No
+    /// source is parsed. A package that another keeps in its own `node_modules` is seen through the
+    /// record that the package manager writes at install. A package edited by hand without a new
+    /// version in its `package.json` stays unseen, and so does a nested one where no such record is
+    /// written: reading the files of every installed package would cost every run. A package that a
+    /// link puts there from the project's own folders changes without a version, so its
+    /// declarations are read.
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        if !matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript) {
+            return String::new();
+        }
+        let project = self.project();
+        let installed = self.installed.get_or_init(|| declarations_digest(&self.root, project));
+        format!("{installed}:{}", index_may_be_undefined(&project.layout, unit.path()))
     }
 }
 
-fn open(root: &Path) -> CachedTypeFacts {
-    let files = project_files(root);
-    log::debug!("event=native-node-types-opened files={}", files.len());
-    let layout = Arc::new(layout(root, files));
+/// The layout of the sources under a root, and the `node_modules` directories beside them.
+struct NodeProject {
+    layout: Arc<NodeProjectLayout>,
+    modules: BTreeSet<String>,
+}
+
+impl NodeProject {
+    fn read(root: &Path) -> Self {
+        let (files, mut modules) = project_files(root);
+        log::debug!("event=native-node-types-walked files={} modules={}", files.len(), modules.len());
+        let layout = layout(root, files);
+        modules.extend(layout.packages.iter().filter(|package| !package.directory.is_empty()).map(|package| format!("{}/{NODE_MODULES}", package.directory)));
+        Self { layout: Arc::new(layout), modules }
+    }
+}
+
+/// The digest of the path and text of each `.d.ts` of the project, of each installed package and
+/// of each install record.
+fn declarations_digest(root: &Path, project: &NodeProject) -> String {
+    let files = ProjectDeclarationFiles::new(root.to_path_buf());
+    let mut digest = DigestHasher::default();
+    for path in project.layout.files.iter().filter(|path| path.ends_with(".d.ts")) {
+        (path, files.read(path)).hash(&mut digest);
+    }
+    for record in project.modules.iter().flat_map(|modules| INSTALL_RECORDS.map(|name| format!("{modules}/{name}"))) {
+        (&record, files.bytes(&record)).hash(&mut digest);
+    }
+    for package in project.modules.iter().flat_map(|modules| packages_in(&files, modules)) {
+        let linked = files.is_linked_source(&package).then(|| files.package_hash(&package));
+        (&package, files.read(&format!("{package}/{MANIFEST}")), linked).hash(&mut digest);
+    }
+    digest.hex()
+}
+
+/// The directory of each package of the `node_modules` directory `modules`, those of a scope one
+/// by one; hidden entries are the tools' own.
+fn packages_in(files: &ProjectDeclarationFiles, modules: &str) -> Vec<String> {
+    let entries = |directory: &str| {
+        let names = files.list(directory).into_iter().filter(|name| !name.starts_with('.'));
+        names.map(|name| format!("{directory}/{name}")).collect::<Vec<_>>()
+    };
+    let scoped = |entry: String| if entry[modules.len() + 1..].starts_with('@') { entries(&entry) } else { vec![entry] };
+    entries(modules).into_iter().flat_map(scoped).collect()
+}
+
+fn open(root: &Path, project: &NodeProject) -> CachedTypeFacts {
+    let layout = Arc::clone(&project.layout);
+    log::debug!("event=native-node-types-opened files={}", layout.files.len());
     let options = Arc::clone(&layout);
     let project_files = layout.files.clone();
     let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
@@ -84,9 +163,11 @@ impl LanguageFrontend for NodeFrontend {
     }
 }
 
-/// The TypeScript and JavaScript files under `root`, skipping dependencies, outputs and hidden folders.
-fn project_files(root: &Path) -> BTreeSet<String> {
+/// The TypeScript and JavaScript files under `root`, skipping dependencies, outputs and hidden
+/// folders, and the `node_modules` directories (or links) in the folders walked.
+fn project_files(root: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut found = BTreeSet::new();
+    let mut modules = BTreeSet::new();
     let mut pending = vec![root.to_path_buf()];
     while let Some(directory) = pending.pop() {
         let Ok(entries) = fs::read_dir(&directory) else {
@@ -96,15 +177,21 @@ fn project_files(root: &Path) -> BTreeSet<String> {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
             let Ok(kind) = entry.file_type() else { continue };
-            if kind.is_dir() && !SKIPPED_DIRECTORIES.contains(&name.as_str()) && !name.starts_with('.') {
+            if name == NODE_MODULES && !kind.is_file() {
+                modules.extend(below(root, &entry.path()));
+            } else if kind.is_dir() && !SKIPPED_DIRECTORIES.contains(&name.as_str()) && !name.starts_with('.') {
                 pending.push(entry.path());
-            } else if kind.is_file() && EXTENSIONS.iter().any(|extension| name.ends_with(extension))
-                && let Ok(relative) = entry.path().strip_prefix(root) {
-                    found.insert(relative.to_string_lossy().replace('\\', "/"));
-                }
+            } else if kind.is_file() && EXTENSIONS.iter().any(|extension| name.ends_with(extension)) {
+                found.extend(below(root, &entry.path()));
+            }
         }
     }
-    found
+    (found, modules)
+}
+
+/// `path` relative to `root`, with `/` separators.
+fn below(root: &Path, path: &Path) -> Option<String> {
+    path.strip_prefix(root).ok().map(|relative| relative.to_string_lossy().replace('\\', "/"))
 }
 
 /// The files of a project as the type resolver reads them. A path that leaves the root, by `..` or
@@ -129,6 +216,24 @@ impl ProjectDeclarationFiles {
         let real = resolved.canonicalize().ok()?;
         let root = self.real_root.get_or_init(|| self.root.canonicalize().ok()).as_ref()?;
         real.starts_with(root).then_some(resolved)
+    }
+
+    /// The bytes of the file at `path`, whatever their size or encoding.
+    fn bytes(&self, path: &str) -> Option<Vec<u8>> {
+        let file = self.inside(path).filter(|file| file.is_file())?;
+        fs::read(file).inspect_err(|_| log::debug!("event=install-record-unreadable")).ok()
+    }
+
+    /// Whether `directory` is a link to a folder of the project that is not under a
+    /// `node_modules`, as a workspace package is linked in.
+    fn is_linked_source(&self, directory: &str) -> bool {
+        let entry = self.root.join(directory);
+        if !fs::symlink_metadata(&entry).is_ok_and(|metadata| metadata.is_symlink()) {
+            return false;
+        }
+        let root = self.real_root.get_or_init(|| self.root.canonicalize().ok()).as_ref();
+        let real = entry.canonicalize().ok();
+        root.zip(real).is_some_and(|(root, real)| real.strip_prefix(root).is_ok_and(|inner| inner.components().all(|part| part.as_os_str() != NODE_MODULES)))
     }
 
     /// The SHA-256 of the manifest and declaration files of a package, each as its relative path and
@@ -255,7 +360,7 @@ mod tests {
         write(&root, "node_modules/pkg/index.d.ts", "export declare function load(id: number): string;\n");
         write(&root, "dist/skipped.ts", "");
         write(&dir, "outside.d.ts", "");
-        assert_eq!(project_files(&root), BTreeSet::from(["src/app.ts".to_owned()]));
+        assert_eq!(project_files(&root), (BTreeSet::from(["src/app.ts".to_owned()]), BTreeSet::from(["node_modules".to_owned()])));
         let files = ProjectDeclarationFiles::new(root.clone());
         assert!(files.read("../outside.d.ts").is_none() && !files.exists("/etc/hosts"));
         assert_eq!(files.list("node_modules/pkg"), ["index.d.ts", "package.json"]);
@@ -278,5 +383,42 @@ mod tests {
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("number"));
         assert_eq!(fs::read_dir(root.join(CACHE_DIRECTORY)).unwrap().count(), 2);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn unit_digest_of(root: &Path, path: &str, language: AnalysisLanguage) -> String {
+        let unit = SourceUnit::new(path, language, "").unwrap();
+        NodeTypeFactsAdapters.for_project(root)[0].1.unit_digest(&unit)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_unit_digest_follows_what_is_installed_linked_and_configured() {
+        let root = std::env::temp_dir().join(format!("ward-node-digest-{}", std::process::id()));
+        write(&root, "src/app.ts", "");
+        write(&root, "packages/ui/package.json", "{\"name\": \"ui\"}");
+        write(&root, "packages/ui/index.d.ts", "export declare const a: string;\n");
+        write(&root, "node_modules/@s/dep/package.json", "{\"version\": \"1.0.0\"}");
+        write(&root, "node_modules/.pnpm/kept/package.json", "{\"version\": \"1.0.0\"}");
+        std::os::unix::fs::symlink("../packages/ui", root.join("node_modules/ui")).unwrap();
+        std::os::unix::fs::symlink(".pnpm/kept", root.join("node_modules/kept")).unwrap();
+        let digest = || unit_digest_of(&root, "src/app.ts", AnalysisLanguage::TypeScript);
+        let mut seen = vec![digest()];
+        assert_eq!(digest(), seen[0], "nothing changed");
+        assert_eq!(unit_digest_of(&root, "a.py", AnalysisLanguage::Python), "");
+        for (path, text) in [
+            ("node_modules/@s/dep/package.json", "{\"version\": \"1.0.1\"}"),
+            ("node_modules/.pnpm/kept/package.json", "{\"version\": \"1.0.1\"}"),
+            ("packages/ui/index.d.ts", "export declare const a: number;\n"),
+            ("node_modules/.package-lock.json", "{\"packages\": {\"node_modules/kept/node_modules/inner\": {\"version\": \"2.0.0\"}}}"),
+            ("node_modules/.pnpm/lock.yaml", "packages:\n  inner@2.0.0: {}\n"),
+            ("src/globals.d.ts", "declare const b: string;\n"),
+            ("tsconfig.json", "{\"compilerOptions\": {\"noUncheckedIndexedAccess\": true}}"),
+        ] {
+            write(&root, path, text);
+            let now = digest();
+            assert!(!seen.contains(&now), "{path}");
+            seen.push(now);
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 }
