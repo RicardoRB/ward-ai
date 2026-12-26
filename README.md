@@ -231,7 +231,7 @@ Cline, Factory Droid, and Amp. See [integrations](https://ricardorb.github.io/wa
 
 ## Project status
 
-**Alpha** (`0.14.0`). Ward is one native binary, written in Rust, with no runtime to install
+**Alpha** (`0.14.1`). Ward is one native binary, written in Rust, with no runtime to install
 (no JVM; when a JDK is installed, Ward reads its class files to give the Java and Kotlin rules the
 types of JDK classes). Releases ship archives for Linux x86_64 and aarch64 (statically linked), macOS Apple
 Silicon and Intel, and Windows x86_64 and ARM64 (`ward-<os>-<arch>.tar.gz`, or `.zip` on Windows, each with a
