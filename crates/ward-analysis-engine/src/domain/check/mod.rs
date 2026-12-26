@@ -63,5 +63,5 @@ pub use variable_distance::VariableDistanceCheck;
 pub use unused_assignment::UnusedAssignmentCheck;
 // Kept so the callers of the views still name them through `check`.
 pub use crate::domain::flow::RelatedGraphs;
-pub use crate::domain::views::{FlowView, RelatedFile, ScopeView, SharedWork, UnitViews};
+pub use crate::domain::views::{FlowView, RelatedFile, RelatedFiles, ScopeView, SharedWork, UnitViews};
 pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};

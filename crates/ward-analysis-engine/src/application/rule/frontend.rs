@@ -241,6 +241,12 @@ impl FrontendSupport {
         self.capabilities.contains(&capability)
     }
 
+    /// The frontend that parses, for what parses again after the support is gone.
+    #[must_use]
+    pub fn shared_frontend(&self) -> Arc<dyn LanguageFrontend> {
+        Arc::clone(&self.frontend)
+    }
+
     /// The frontend that parses.
     #[must_use]
     pub fn frontend(&self) -> &dyn LanguageFrontend {

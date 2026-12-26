@@ -13,7 +13,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::ScopeAnalysis;
 use ward_analysis_api::domain::scope::{Binding, UnitScopes};
-use ward_analysis_engine::domain::check::RelatedFile;
+use ward_analysis_engine::domain::check::RelatedFiles;
 
 /// A file of the analysis, by its position: the file with the sink is [`OWN`].
 pub(super) type FileId = usize;
@@ -37,37 +37,43 @@ pub(super) struct Index<'a> {
 
 /// The files of one analysis.
 pub(super) struct Files<'a> {
-    units: Vec<(&'a SourceUnit, &'a SyntaxNode)>,
+    units: Vec<&'a SourceUnit>,
+    /// The tree of the file with the sink.
+    root: &'a SyntaxNode,
+    /// The other files, in the order of `units`, whose trees are read when first indexed.
+    related: &'a RelatedFiles,
     modules: HashMap<String, FileId>,
     indexes: RefCell<HashMap<FileId, Rc<Index<'a>>>>,
 }
 
 impl<'a> Files<'a> {
     /// The file with the sink and the files it depends on.
-    pub(super) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a [Arc<RelatedFile>]) -> Self {
-        let mut units = vec![(unit, root)];
+    pub(super) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a RelatedFiles) -> Self {
+        let mut units = vec![unit];
         let mut modules = HashMap::new();
-        for file in related {
-            modules.entry(module_of(file.unit.path())).or_insert(units.len());
-            units.push((&file.unit, &file.tree));
+        for other in related.units() {
+            modules.entry(module_of(other.path())).or_insert(units.len());
+            units.push(other);
         }
         Self {
             units,
+            root,
+            related,
             modules,
             indexes: RefCell::new(HashMap::new()),
         }
     }
 
     pub(super) fn path(&self, file: FileId) -> &str {
-        self.units[file].0.path()
+        self.units[file].path()
     }
 
     pub(super) fn index(&self, file: FileId) -> Rc<Index<'a>> {
         if let Some(known) = self.indexes.borrow().get(&file) {
             return Rc::clone(known);
         }
-        let (unit, root) = self.units[file];
-        let built = Rc::new(index_of(unit, root));
+        let root = if file == OWN { self.root } else { self.related.tree(file - 1) };
+        let built = Rc::new(index_of(self.units[file], root));
         self.indexes.borrow_mut().insert(file, Rc::clone(&built));
         built
     }
@@ -152,5 +158,40 @@ fn walk<'a>(node: &'a SyntaxNode, index: &mut Index<'a>) {
     for child in &node.children {
         index.parents.insert(address(child), node);
         walk(child, index);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+    use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+    use ward_analysis_engine::domain::check::RelatedFile;
+
+    /// Counts the files it parses into one leaf.
+    #[derive(Default)]
+    struct Counting(AtomicUsize);
+
+    impl LanguageFrontend for Counting {
+        fn parse(&self, _: &SourceUnit) -> ParseResult {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            ParseResult { tree: SyntaxNode::leaf("program", Span::NOWHERE), diagnostics: Vec::new() }
+        }
+    }
+
+    #[test]
+    fn a_related_file_is_parsed_when_it_is_first_indexed() {
+        let unit = |path| SourceUnit::new(path, AnalysisLanguage::TypeScript, "").expect("unit");
+        let frontend = Arc::new(Counting::default());
+        let related: RelatedFiles = std::iter::once(Arc::new(RelatedFile::new(unit("src/b.ts"), frontend.clone()))).collect();
+        let (own, root) = (unit("src/a.ts"), SyntaxNode::leaf("program", Span::NOWHERE));
+        let files = Files::new(&own, &root, &related);
+        let imported = files.imported(OWN, "./b").expect("the module of the related file");
+        assert_eq!(files.path(imported), "src/b.ts");
+        let _ = files.index(OWN);
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 0);
+        let _ = (files.index(imported), files.index(imported));
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 1);
     }
 }

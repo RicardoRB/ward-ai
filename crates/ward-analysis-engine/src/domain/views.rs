@@ -1,10 +1,10 @@
 //! What the frontend of a language derives from a unit besides its tree.
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::ScopeAnalysis;
+use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
 use ward_analysis_api::domain::scope::UnitScopes;
 
 /// The scopes of a unit and the analysis that built them.
@@ -62,20 +62,101 @@ pub struct FlowView {
     /// The graphs of the files the unit depends on, directly or not, when the engine was given the
     /// dependency analysis of the language.
     pub related: crate::domain::flow::RelatedGraphs,
-    /// The files the unit depends on that parsed, with their trees, in path order; empty when
-    /// `related` is.
-    pub files: std::sync::Arc<[Arc<RelatedFile>]>,
+    /// The files the unit depends on that parsed, in path order; empty when `related` is.
+    pub files: RelatedFiles,
     /// What the taint rules of this unit compute from its graphs alone, built once for all of them.
     pub taint: std::sync::Arc<crate::domain::flow::taint::FileShared>,
 }
 
-/// A file a unit depends on, with its syntax tree.
-#[derive(Debug, Clone)]
+/// A file a unit depends on, which parses its syntax tree again when a check reads it.
 pub struct RelatedFile {
+    unit: SourceUnit,
+    frontend: Arc<dyn LanguageFrontend>,
+    /// The tree while a unit reads it, so that units analysed at the same time share it.
+    tree: Mutex<Weak<SyntaxNode>>,
+}
+
+impl RelatedFile {
+    /// The file `unit`, which `frontend` has parsed before.
+    #[must_use]
+    pub fn new(unit: SourceUnit, frontend: Arc<dyn LanguageFrontend>) -> Self {
+        Self { unit, frontend, tree: Mutex::new(Weak::new()) }
+    }
+
     /// The file.
-    pub unit: SourceUnit,
-    /// Its syntax tree.
-    pub tree: SyntaxNode,
+    #[must_use]
+    pub const fn unit(&self) -> &SourceUnit {
+        &self.unit
+    }
+
+    /// The tree that a reader still holds, else the file parsed again. It goes with its last
+    /// reader.
+    fn tree(&self) -> Arc<SyntaxNode> {
+        let mut held = self.tree.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tree) = held.upgrade() {
+            return tree;
+        }
+        log::debug!("event=related-tree-parsed file={}", self.unit.path());
+        let tree = Arc::new(self.frontend.parse(&self.unit).tree);
+        *held = Arc::downgrade(&tree);
+        tree
+    }
+}
+
+impl std::fmt::Debug for RelatedFile {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("RelatedFile").field("unit", &self.unit.path()).finish_non_exhaustive()
+    }
+}
+
+/// The files one unit depends on, in path order, holding each tree that the unit has read for as
+/// long as the views of the unit live.
+#[derive(Debug, Clone, Default)]
+pub struct RelatedFiles {
+    files: Vec<ReadFile>,
+}
+
+/// A related file and the tree that the unit holds of it, once read.
+#[derive(Debug, Clone)]
+struct ReadFile {
+    file: Arc<RelatedFile>,
+    tree: OnceCell<Arc<SyntaxNode>>,
+}
+
+impl RelatedFiles {
+    /// How many files there are.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.files.len()
+    }
+
+    /// Whether there is no file.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
+    /// The files, in path order, without their trees.
+    pub fn units(&self) -> impl Iterator<Item = &SourceUnit> {
+        self.files.iter().map(|read| read.file.unit())
+    }
+
+    /// The tree of the file at position `at`: the one way to a tree of a related file.
+    ///
+    /// # Panics
+    ///
+    /// When there is no file at `at`.
+    #[must_use]
+    pub fn tree(&self, at: usize) -> &SyntaxNode {
+        let read = &self.files[at];
+        read.tree.get_or_init(|| read.file.tree())
+    }
+}
+
+impl FromIterator<Arc<RelatedFile>> for RelatedFiles {
+    fn from_iter<I: IntoIterator<Item = Arc<RelatedFile>>>(files: I) -> Self {
+        Self { files: files.into_iter().map(|file| ReadFile { file, tree: OnceCell::new() }).collect() }
+    }
 }
 
 /// What several checks compute alike from one unit, such as a solved data flow, computed by the
@@ -115,6 +196,66 @@ pub struct UnitViews {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use ward_analysis_api::domain::ir::{AnalysisLanguage, Span};
+    use ward_analysis_api::domain::port::ParseResult;
+
+    /// Counts the files it parses.
+    #[derive(Default)]
+    struct Counting(AtomicUsize);
+
+    impl LanguageFrontend for Counting {
+        fn parse(&self, _: &SourceUnit) -> ParseResult {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            ParseResult { tree: SyntaxNode::leaf("program", Span::NOWHERE), diagnostics: Vec::new() }
+        }
+    }
+
+    fn related() -> (Arc<Counting>, Arc<RelatedFile>) {
+        let frontend = Arc::new(Counting::default());
+        let unit = SourceUnit::new("a.ts", AnalysisLanguage::TypeScript, "").expect("unit");
+        let file = Arc::new(RelatedFile::new(unit, frontend.clone()));
+        (frontend, file)
+    }
+
+    fn view(file: &Arc<RelatedFile>) -> RelatedFiles {
+        std::iter::once(file.clone()).collect()
+    }
+
+    #[test]
+    fn a_tree_is_not_parsed_until_it_is_read() {
+        let (frontend, file) = related();
+        let files = view(&file);
+        assert_eq!((files.len(), files.units().count()), (1, 1));
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 0);
+        assert_eq!(files.tree(0).kind, "program");
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn a_tree_is_parsed_once_while_a_reader_holds_it() {
+        let (frontend, file) = related();
+        let (first, second) = (view(&file), view(&file));
+        assert!(std::ptr::eq(first.tree(0), second.tree(0)), "two units share one tree");
+        assert!(std::ptr::eq(first.tree(0), first.tree(0)));
+        drop(first);
+        assert_eq!(view(&file).tree(0).kind, "program", "the second reader still holds it");
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn a_tree_is_dropped_after_its_last_reader_and_parsed_again_for_the_next() {
+        let (frontend, file) = related();
+        let files = view(&file);
+        let held = Arc::downgrade(&file.tree());
+        assert!(held.upgrade().is_none(), "nothing keeps a tree that no unit holds");
+        assert_eq!(files.tree(0).kind, "program");
+        let held = Arc::downgrade(&file.tree());
+        drop(files);
+        assert!(held.upgrade().is_none());
+        assert_eq!(view(&file).tree(0).kind, "program");
+        assert_eq!(frontend.0.load(Ordering::Relaxed), 3);
+    }
 
     #[test]
     fn the_work_of_a_type_is_done_by_its_first_check_only() {

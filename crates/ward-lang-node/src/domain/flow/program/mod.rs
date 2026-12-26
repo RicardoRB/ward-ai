@@ -17,10 +17,9 @@ use crate::domain::syntax::{parts, text};
 use files::{FileId, Files, OWN};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use values::Values;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::RelatedFile;
+use ward_analysis_engine::domain::check::RelatedFiles;
 
 const MAX_DEPTH: usize = 24;
 /// The steps the analysis may take for one file, which bounds its work.
@@ -60,7 +59,7 @@ pub(crate) struct NodeProgramData<'a> {
 
 impl<'a> NodeProgramData<'a> {
     /// The analysis of `unit`, whose tree is `root`, over the files it depends on.
-    pub(crate) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a [Arc<RelatedFile>]) -> Self {
+    pub(crate) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a RelatedFiles) -> Self {
         Self {
             program: Program {
                 files: Files::new(unit, root, related),

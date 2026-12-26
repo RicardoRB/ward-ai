@@ -16,7 +16,7 @@ use std::hash::Hash;
 use ward_analysis_api::application::{DigestHasher, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
-use crate::domain::check::RelatedFile;
+use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
 use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
 
@@ -138,7 +138,7 @@ impl Related {
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
-        super::related_size::log(&graphs, trees.values().map(|file| &file.tree));
+        super::related_size::log(&graphs, std::iter::empty());
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         let sites = Arc::new(SitePostings::of(&graphs));
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
@@ -335,9 +335,9 @@ impl Related {
         self.ids.get(path).map_or_else(Vec::new, |id| self.closure[*id as usize].ids())
     }
 
-    /// The files that the unit at `path` depends on and that parsed, with their trees, in path
-    /// order.
-    pub(super) fn files_of(&self, path: &str) -> Arc<[Arc<RelatedFile>]> {
+    /// The files that the unit at `path` depends on and that parsed, whose trees it may read, in
+    /// path order.
+    pub(super) fn files_of(&self, path: &str) -> RelatedFiles {
         self.closure_at(path)
             .iter()
             .filter_map(|other| self.trees[*other as usize].clone())
@@ -562,7 +562,8 @@ fn closure_of(file: u32, reach: &[Bits], declared: &[Vec<u32>]) -> Bits {
     seen
 }
 
-/// The summary, the graphs and the tree of each unit that parses, from one parse of each.
+/// The summary, the graphs and, for a language whose trees are read, the file of each unit that
+/// parses, from one parse of each.
 type Parsed = (
     BTreeMap<String, FileSummary>,
     BTreeMap<String, Vec<ControlFlowGraph>>,
@@ -570,8 +571,8 @@ type Parsed = (
 );
 
 /// Whether the rules of `language` read the syntax trees of the files a unit depends on. Only
-/// TypeScript and JavaScript do; keeping the tree of every other file holds the whole project's
-/// trees in memory for the length of the run (#1207).
+/// TypeScript and JavaScript do. No tree is kept after its readers: each is parsed again when a
+/// check reads it (#1207, #1395).
 fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
 }
@@ -609,7 +610,7 @@ fn parsed_file(unit: &SourceUnit, frontends: &[FrontendSupport], dependencies: &
     let summary = summarizer.map(|summarizer| summarizer.summarize(unit, &parsed.tree));
     let graphs = lowering.map(|lowering| lowering.lower(unit, &parsed.tree).graphs);
     let read = graphs.is_some() && reads_related_trees(unit.language());
-    let tree = read.then(|| Arc::new(RelatedFile { unit: unit.clone(), tree: parsed.tree }));
+    let tree = read.then(|| Arc::new(RelatedFile::new(unit.clone(), support.shared_frontend())));
     Some(ParsedFile { summary, graphs, tree })
 }
 
