@@ -5,8 +5,8 @@ use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
 use crate::domain::check::{MetricCheck, ModifierTable, UnitViews, has_generated_header};
 use crate::domain::rule::{
-    CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleConfigurationError, RuleDefinition,
-    RuleMatch, RuleMatcher,
+    CompiledRule, FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleConfigurationError,
+    RuleDefinition, RuleMatch, RuleMatcher,
 };
 use crate::domain::flow::taint::FileSurface;
 use std::collections::BTreeMap;
@@ -236,6 +236,13 @@ impl CompiledRule for CheckedRule {
         match &self.check {
             BuiltCheck::Project(check) => check.project_with_files(trees, files),
             BuiltCheck::Unit(_) => Vec::new(),
+        }
+    }
+
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        match &self.check {
+            BuiltCheck::Project(check) => check.summaries(),
+            BuiltCheck::Unit(_) => None,
         }
     }
 }

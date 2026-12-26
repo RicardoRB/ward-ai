@@ -43,7 +43,7 @@ impl AnalysisGate {
         // What the run reads besides the units: manifests, project files and the layout each language resolves files with.
         let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
         let extra = sha256(&format!("{files:?}{project:?}{layout}"));
-        let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+        let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &toolkit.version, extra: &extra, units, frontends: &frontends };
         // Before the per-file run: its tokens are freed before the compiler facts of the run fill the memory, so they add nothing to its peak.
         let duplicates = engine.phase("duplicate code", || engine.run_duplicates_cached(&inputs, rules));
         let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
