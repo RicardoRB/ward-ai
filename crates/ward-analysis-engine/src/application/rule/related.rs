@@ -138,6 +138,7 @@ impl Related {
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
+        super::related_size::log(&graphs, trees.values().map(|file| &file.tree));
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         let sites = Arc::new(SitePostings::of(&graphs));
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
