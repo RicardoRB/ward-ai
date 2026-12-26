@@ -31,3 +31,24 @@ fun load(): Int {
     }
 }
 """
+
+fun count(map: MutableMap<String, Int>, key: String, items: List<Int>) {
+    try {
+        work()
+    } finally {
+        map.compute(key) { _, current ->
+            if (current == null) {
+                return@compute null
+            }
+            current - 1
+        }
+        items.forEach each@{
+            if (it == 0) return@each
+        }
+        items.forEach { if (it == 0) return@forEach }
+        run(fun() { return })
+        fun log() {
+            return
+        }
+    }
+}

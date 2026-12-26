@@ -7,3 +7,9 @@ class Name {
 
 class Sub extends Name {
 }
+
+class Matcher {
+  boolean equals(Object left, Object right) {
+    return left instanceof String && right instanceof String;
+  }
+}

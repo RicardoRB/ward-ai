@@ -2,6 +2,7 @@
 graph Hasher2#async(1)
 B0 [entry] -> B1
   p:work
+  s:param work @#parameter(0)
 B1 [exit]
 == Hasher2#run(0)
 graph Hasher2#run(0)

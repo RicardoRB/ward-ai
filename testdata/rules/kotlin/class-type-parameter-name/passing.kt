@@ -7,7 +7,7 @@ class Cache<K, V>
 class Keyed<TKey>
 
 class Holder {
-    fun <r> map(value: r): r = value
+    fun <R> map(value: R): R = value
 }
 
 val note = "text with if (a) { } and 0xab and Suppress"

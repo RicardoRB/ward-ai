@@ -1,13 +1,15 @@
 //! The program and its statements.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, named};
 use super::node::{J, r};
 use tree_sitter::Node;
 
-fn statement(inner: J) -> J {
-    r("statement", vec![inner])
+fn statement(src: &Src, inner: J) -> J {
+    r(src, "statement", vec![inner])
 }
 
+// The program and its elements.
 impl B<'_, '_> {
     /// `program`: `HashBangLine? sourceElements? EOF`.
     pub(super) fn program(&self, root: Node) -> J {
@@ -23,15 +25,15 @@ impl B<'_, '_> {
         if !items.is_empty() {
             children.push(self.source_elements(&items));
         }
-        children.push(J::T(self.eof_tok()));
-        r("program", children)
+        children.push(J::T(self.src.eof()));
+        r(self.src, "program", children)
     }
 
     /// `sourceElements`: one `sourceElement` per statement.
     pub(super) fn source_elements(&self, items: &[Node]) -> J {
-        r(
+        r(self.src,
             "sourceElements",
-            items.iter().map(|n| self.source_element(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.source_element(*n)).collect(),
         )
     }
 
@@ -41,13 +43,13 @@ impl B<'_, '_> {
             let export = parts.iter().find(|c| c.kind() == "export").copied();
             let decl = field(n, "declaration");
             if let (Some(export), Some(decl)) = (export, decl) {
-                return r(
+                return r(self.src,
                     "sourceElement",
                     vec![self.lit(export), self.statement(decl)],
                 );
             }
         }
-        r("sourceElement", vec![self.statement(n)])
+        r(self.src, "sourceElement", vec![self.statement(n)])
     }
 
     /// Whether the `export` of a top-level statement is the prefix of `sourceElement`.
@@ -63,10 +65,15 @@ impl B<'_, '_> {
 
     /// `statementList`.
     pub(super) fn statement_list(&self, items: &[Node]) -> J {
-        r(
+        r(self.src,
             "statementList",
-            items.iter().map(|n| self.statement(*n)).collect(),
+            items.iter().filter(|n| !self.is_consumed_semicolon(**n)).map(|n| self.statement(*n)).collect(),
         )
+    }
+
+    /// Whether `n` is the `;` of a shorthand ambient module, which the declaration took as its `eos`.
+    fn is_consumed_semicolon(&self, n: Node) -> bool {
+        n.kind() == "empty_statement" && self.consumed.borrow().contains(&n.start_byte())
     }
 
     /// `block`: `'{' statementList? '}'`.
@@ -80,16 +87,19 @@ impl B<'_, '_> {
         if parts.len() > 1 {
             children.push(self.lit(parts[parts.len() - 1]));
         }
-        r("block", children)
+        r(self.src, "block", children)
     }
+}
 
+// Statement ends: the `;` and the `eos` rule.
+impl B<'_, '_> {
     /// `eos` at the end of statement `n`: its `;`, the end of the file, or nothing.
     pub(super) fn eos(&self, n: Node) -> J {
         let last = ch(n).into_iter().last();
         if let Some(semi) = last.filter(|c| self.is_semicolon(*c))
             && !self.consumed.borrow().contains(&semi.start_byte())
         {
-            return r("eos", vec![self.lit(semi)]);
+            return r(self.src, "eos", vec![self.lit(semi)]);
         }
         self.eos_at(n.end_byte())
     }
@@ -98,9 +108,9 @@ impl B<'_, '_> {
     pub(super) fn eos_at(&self, byte: usize) -> J {
         let i = self.leaves.partition_point(|&(s, _)| s < byte);
         if i >= self.leaves.len() {
-            r("eos", vec![J::T(self.eof_tok())])
+            r(self.src, "eos", vec![J::T(self.src.eof())])
         } else {
-            self.empty("eos", byte)
+            J::empty(self.src, &self.leaves, "eos", byte)
         }
     }
 
@@ -114,31 +124,34 @@ impl B<'_, '_> {
     }
 
     /// Whether `c` is a `;` of the source, not one a repair put in the parse text (see
-    /// `separate_call_from_block`).
+    /// `separate_call_from_block` and `insert_semicolons`).
     pub(super) fn is_semicolon(&self, c: Node) -> bool {
         c.kind() == ";" && self.src.text(c) == ";"
     }
+}
 
+// Statement dispatch.
+impl B<'_, '_> {
     /// `statement`.
     pub(super) fn statement(&self, n: Node) -> J {
         match n.kind() {
-            "statement_block" => statement(self.block(n)),
+            "statement_block" => statement(self.src, self.block(n)),
             "expression_statement" => self.expression_statement(n),
             "lexical_declaration" | "variable_declaration" => {
-                statement(self.variable_statement(n, None))
+                statement(self.src, self.variable_statement(n, None))
             }
-            "if_statement" => statement(self.if_statement(n)),
-            "for_statement" => statement(self.for_statement(n)),
-            "for_in_statement" => statement(self.for_in_statement(n)),
-            "while_statement" => statement(self.while_statement(n)),
-            "do_statement" => statement(self.do_statement(n)),
-            "return_statement" => statement(self.keyword_statement(n, "returnStatement")),
-            "throw_statement" => statement(self.keyword_statement(n, "throwStatement")),
-            "break_statement" => statement(self.jump(n, "breakStatement")),
-            "continue_statement" => statement(self.jump(n, "continueStatement")),
+            "if_statement" => statement(self.src, self.if_statement(n)),
+            "for_statement" => statement(self.src, self.for_statement(n)),
+            "for_in_statement" => statement(self.src, self.for_in_statement(n)),
+            "while_statement" => statement(self.src, self.while_statement(n)),
+            "do_statement" => statement(self.src, self.do_statement(n)),
+            "return_statement" => statement(self.src, self.keyword_statement(n, "returnStatement")),
+            "throw_statement" => statement(self.src, self.keyword_statement(n, "throwStatement")),
+            "break_statement" => statement(self.src, self.jump(n, "breakStatement")),
+            "continue_statement" => statement(self.src, self.jump(n, "continueStatement")),
             "debugger_statement" => {
                 let parts = ch(n);
-                statement(r(
+                statement(self.src, r(self.src,
                     "debuggerStatement",
                     vec![self.lit(parts[0]), self.eos(n)],
                 ))
@@ -149,13 +162,14 @@ impl B<'_, '_> {
 
     fn other_statement(&self, n: Node) -> J {
         match n.kind() {
-            "empty_statement" => statement(r("emptyStatement_", vec![self.lit(n)])),
-            "using_declaration" => statement(self.js_using(n)),
-            "labeled_statement" => statement(self.labelled(n)),
-            "switch_statement" => statement(self.switch_statement(n)),
-            "try_statement" => statement(self.try_statement(n)),
-            "with_statement" => statement(self.with_statement(n)),
-            "import_statement" => statement(self.import_statement(n)),
+            "empty_statement" => statement(self.src, r(self.src, "emptyStatement_", vec![self.lit(n)])),
+            "using_declaration" => statement(self.src, self.js_using(n)),
+            "labeled_statement" => statement(self.src, self.labelled(n)),
+            "switch_statement" => statement(self.src, self.switch_statement(n)),
+            "try_statement" => statement(self.src, self.try_statement(n)),
+            "with_statement" => statement(self.src, self.with_statement(n)),
+            "import_statement" => statement(self.src, self.import_statement(n)),
+            "import_alias" => statement(self.src, self.import_equals(n, n)),
             "export_statement" => self.export_statement(n),
             _ => self.declaration_statement(n),
         }
@@ -164,45 +178,45 @@ impl B<'_, '_> {
     fn declaration_statement(&self, n: Node) -> J {
         match n.kind() {
             "function_declaration" | "generator_function_declaration" => {
-                statement(self.function_declaration(n, false))
+                statement(self.src, self.function_declaration(n, false))
             }
-            "function_signature" => statement(self.function_declaration(n, false)),
+            "function_signature" => statement(self.src, self.function_declaration(n, false)),
             "class_declaration" | "abstract_class_declaration" => {
-                statement(self.class_declaration(n, &[]))
+                statement(self.src, self.class_declaration(n, &[]))
             }
-            "interface_declaration" => statement(self.interface_declaration(n, None)),
-            "type_alias_declaration" => statement(self.type_alias(n, None)),
-            "enum_declaration" => statement(self.enum_declaration(n, &[])),
-            "internal_module" | "module" => statement(self.namespace(n, None)),
+            "interface_declaration" => statement(self.src, self.interface_declaration(n, None)),
+            "type_alias_declaration" => statement(self.src, self.type_alias(n, None)),
+            "enum_declaration" => statement(self.src, self.enum_declaration(n, &[])),
+            "internal_module" | "module" => statement(self.src, self.namespace(n, None)),
             "ambient_declaration" => self.ambient(n),
             "expression" => self.expression_statement(n),
-            _ => statement(self.expression_statement_of(n, None)),
+            _ => statement(self.src, self.expression_statement_of(n, None)),
         }
     }
 
     fn expression_statement(&self, n: Node) -> J {
         let parts = ch(n);
         let Some(e) = parts.first().copied() else {
-            return statement(r("expressionStatement", Vec::new()));
+            return statement(self.src, r(self.src, "expressionStatement", Vec::new()));
         };
         if matches!(e.kind(), "internal_module" | "module") {
-            return statement(self.namespace(e, None));
+            return statement(self.src, self.namespace(e, None));
         }
         if self.ts()
             && e.kind() == "assignment_expression"
             && let Some(left) =
             field(e, "left").filter(|l| matches!(l.kind(), "array_pattern" | "object_pattern"))
         {
-            return statement(self.binding_statement(n, e, left));
+            return statement(self.src, self.binding_statement(n, e, left));
         }
         if let Some(using) = self.using_declaration(n, e) {
-            return statement(using);
+            return statement(self.src, using);
         }
         if self.ts() && e.kind() == "yield_expression" {
             // `yield x;` is a statement of its own.
-            return statement(self.yield_as_statement(n, e));
+            return statement(self.src, self.yield_as_statement(n, e));
         }
-        statement(self.expression_statement_of(e, Some(n)))
+        statement(self.src, self.expression_statement_of(e, Some(n)))
     }
 
     /// `using x = a, y = b;` and `await using x = a;`, which tree-sitter reads as an assignment
@@ -249,7 +263,7 @@ impl B<'_, '_> {
             if let Some(right) = field(*a, "right") {
                 vd.push(self.expr(right));
             }
-            declarations.push(r("variableDeclaration", vd));
+            declarations.push(r(self.src, "variableDeclaration", vd));
         }
         let mut commas = list.into_iter();
         let mut joined = Vec::new();
@@ -259,9 +273,9 @@ impl B<'_, '_> {
             }
             joined.push(d);
         }
-        children.push(r("variableDeclarationList", joined));
+        children.push(r(self.src, "variableDeclarationList", joined));
         children.push(self.eos(stmt));
-        Some(r("usingDeclaration", children))
+        Some(r(self.src, "usingDeclaration", children))
     }
 
     /// `usingDeclaration` of JavaScript: `Await? identifier variableDeclaration (',' ...)* eos`.
@@ -270,7 +284,7 @@ impl B<'_, '_> {
         for c in ch(n) {
             match c.kind() {
                 "await" | "," => children.push(self.lit(c)),
-                "using" => children.push(r(
+                "using" => children.push(r(self.src,
                     "identifier",
                     vec![self.tk("Identifier", c.start_byte(), c.end_byte())],
                 )),
@@ -279,7 +293,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r("usingDeclaration", children)
+        r(self.src, "usingDeclaration", children)
     }
 
     /// `[a, b] = c;`: the first alternative of `variableStatement`.
@@ -289,7 +303,7 @@ impl B<'_, '_> {
         } else {
             self.object_literal(left)
         };
-        let mut children = vec![r("bindingPattern", vec![pattern])];
+        let mut children = vec![r(self.src, "bindingPattern", vec![pattern])];
         let mut init = Vec::new();
         if let Some(eq) = ch(e).into_iter().find(|c| c.kind() == "=") {
             init.push(self.lit(eq));
@@ -297,9 +311,9 @@ impl B<'_, '_> {
         if let Some(v) = field(e, "right") {
             init.push(self.expr(v));
         }
-        children.push(r("initializer", init));
+        children.push(r(self.src, "initializer", init));
         children.extend(self.semi(stmt));
-        r("variableStatement", children)
+        r(self.src, "variableStatement", children)
     }
 
     fn expression_statement_of(&self, e: Node, stmt: Option<Node>) -> J {
@@ -310,7 +324,7 @@ impl B<'_, '_> {
         } else {
             children.push(self.eos(holder));
         }
-        r("expressionStatement", children)
+        r(self.src, "expressionStatement", children)
     }
 
     fn yield_as_statement(&self, stmt: Node, e: Node) -> J {
@@ -320,9 +334,12 @@ impl B<'_, '_> {
             children.push(self.seq(*x));
         }
         children.push(self.eos(stmt));
-        r("yieldStatement", children)
+        r(self.src, "yieldStatement", children)
     }
+}
 
+// Variable declarations.
+impl B<'_, '_> {
     /// `variableStatement`. `declare` is the `declare` of an ambient declaration.
     pub(super) fn variable_statement(&self, n: Node, declare: Option<Node>) -> J {
         let parts = ch(n);
@@ -349,13 +366,13 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        children.push(r("variableDeclarationList", list));
+        children.push(r(self.src, "variableDeclarationList", list));
         if self.ts() {
             children.extend(self.semi(n));
         } else {
             children.push(self.eos(n));
         }
-        r("variableStatement", children)
+        r(self.src, "variableStatement", children)
     }
 
     /// `varModifier`.
@@ -366,12 +383,12 @@ impl B<'_, '_> {
             } else {
                 "NonStrictLet"
             };
-            return r(
+            return r(self.src,
                 "varModifier",
-                vec![r("let_", vec![self.tk(kind, m.start_byte(), m.end_byte())])],
+                vec![r(self.src, "let_", vec![self.tk(kind, m.start_byte(), m.end_byte())])],
             );
         }
-        r("varModifier", vec![self.lit(m)])
+        r(self.src, "varModifier", vec![self.lit(m)])
     }
 
     /// `variableDeclaration`.
@@ -386,7 +403,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("variableDeclaration", children)
+        r(self.src, "variableDeclaration", children)
     }
 
     fn declaration_name(&self, c: Node) -> J {
@@ -404,7 +421,7 @@ impl B<'_, '_> {
         // `= <T>(x: T) => x`: the rule takes the type parameters itself.
         if self.ts() && c.kind() == "arrow_function" && field(c, "type_parameters").is_some() {
             let mut out: Vec<J> = field(c, "type_parameters").map(|tp| self.type_parameters(tp)).into_iter().collect();
-            out.push(r(
+            out.push(r(self.src,
                 "singleExpression",
                 vec![self.anonymous_function_without_type_parameters(c)],
             ));
@@ -429,20 +446,23 @@ impl B<'_, '_> {
                 list.push(self.lit(*c));
             } else {
                 let word = self.word(c.start_byte(), c.end_byte());
-                list.push(r("typeParameter", vec![r("identifier", vec![word])]));
+                list.push(r(self.src, "typeParameter", vec![r(self.src, "identifier", vec![word])]));
             }
         }
-        let parameters = r(
+        let parameters = r(self.src,
             "typeParameters",
             vec![
                 self.lit(parts[0]),
-                r("typeParameterList", list),
+                r(self.src, "typeParameterList", list),
                 self.lit(parts[parts.len() - 1]),
             ],
         );
         vec![parameters, self.climb_all(&mut items)]
     }
+}
 
+// Conditions and loops.
+impl B<'_, '_> {
     fn if_statement(&self, n: Node) -> J {
         let mut children = Vec::new();
         for c in ch(n) {
@@ -460,7 +480,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("ifStatement", children)
+        r(self.src, "ifStatement", children)
     }
 
     /// `'(' expressionSequence ')'` of a statement header.
@@ -486,7 +506,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("iterationStatement", children)
+        r(self.src, "iterationStatement", children)
     }
 
     fn do_statement(&self, n: Node) -> J {
@@ -501,7 +521,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r("iterationStatement", children)
+        r(self.src, "iterationStatement", children)
     }
 
     fn for_statement(&self, n: Node) -> J {
@@ -509,7 +529,7 @@ impl B<'_, '_> {
         let init = field(n, "initializer");
         for c in ch(n) {
             match c.kind() {
-                "for" | "(" | ")" | ";" => children.push(self.lit(c)),
+                "for" | "(" | ")" | ";" | "empty_statement" => children.push(self.lit(c)),
                 "lexical_declaration" | "variable_declaration" if Some(c) == init => {
                     children.push(self.for_declarations(c));
                     if let Some(semi) = ch(c).into_iter().last().filter(|x| x.kind() == ";") {
@@ -525,13 +545,12 @@ impl B<'_, '_> {
                         children.push(self.lit(*semi));
                     }
                 }
-                "empty_statement" => children.push(self.lit(c)),
                 _ if field(n, "body") == Some(c) => children.push(self.statement(c)),
                 _ if c.is_named() => children.push(self.seq(c)),
                 _ => {}
             }
         }
-        r("iterationStatement", children)
+        r(self.src, "iterationStatement", children)
     }
 
     /// The declarations of a classic for loop: `forVariableDeclarationList` (TypeScript) or
@@ -546,7 +565,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r(
+        r(self.src,
             if self.ts() {
                 "forVariableDeclarationList"
             } else {
@@ -570,7 +589,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("iterationStatement", children)
+        r(self.src, "iterationStatement", children)
     }
 
     /// The binding before `in` or `of`, after its optional `const`, `let` or `var`.
@@ -587,9 +606,9 @@ impl B<'_, '_> {
             "object_pattern" => self.object_literal(c),
             _ => self.identifier_or_keyword(c),
         };
-        r(
+        r(self.src,
             "singleVariableDeclaration",
-            vec![self.var_modifier(k), r("variableDeclaration", vec![decl_name])],
+            vec![self.var_modifier(k), r(self.src, "variableDeclaration", vec![decl_name])],
         )
     }
 
@@ -597,30 +616,33 @@ impl B<'_, '_> {
     /// first, and reads the keyword indexed by the names, `singleExpression '[' expressionSequence
     /// ']'`.
     fn keyword_index(&self, keyword: Node, pattern: Node) -> J {
-        let mut children = vec![r("singleExpression", vec![self.identifier_name(keyword)])];
+        let mut children = vec![r(self.src, "singleExpression", vec![self.identifier_name(keyword)])];
         let mut names = Vec::new();
         for c in ch(pattern) {
             match c.kind() {
                 "[" | "]" if !names.is_empty() => {
-                    children.push(r("expressionSequence", std::mem::take(&mut names)));
+                    children.push(r(self.src, "expressionSequence", std::mem::take(&mut names)));
                     children.push(self.lit(c));
                 }
                 "[" | "]" => children.push(self.lit(c)),
                 "," => names.push(self.lit(c)),
-                _ => names.push(r("singleExpression", vec![self.identifier_name(c)])),
+                _ => names.push(r(self.src, "singleExpression", vec![self.identifier_name(c)])),
             }
         }
-        r("singleExpression", children)
+        r(self.src, "singleExpression", children)
     }
 
     fn pattern_expr_or_target(&self, n: Node) -> J {
         match n.kind() {
-            "array_pattern" => r("singleExpression", vec![self.array_literal(n)]),
-            "object_pattern" => r("singleExpression", vec![self.object_literal(n)]),
+            "array_pattern" => r(self.src, "singleExpression", vec![self.array_literal(n)]),
+            "object_pattern" => r(self.src, "singleExpression", vec![self.object_literal(n)]),
             _ => self.expr(n),
         }
     }
+}
 
+// Jumps, switch, try and with.
+impl B<'_, '_> {
     /// `return`, `throw`: a keyword, an optional expression sequence and `eos`.
     fn keyword_statement(&self, n: Node, kind: &'static str) -> J {
         let mut children = Vec::new();
@@ -632,7 +654,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r(kind, children)
+        r(self.src, kind, children)
     }
 
     fn jump(&self, n: Node, kind: &'static str) -> J {
@@ -645,7 +667,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r(kind, children)
+        r(self.src, kind, children)
     }
 
     fn labelled(&self, n: Node) -> J {
@@ -658,7 +680,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("labelledStatement", children)
+        r(self.src, "labelledStatement", children)
     }
 
     fn switch_statement(&self, n: Node) -> J {
@@ -671,7 +693,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("switchStatement", children)
+        r(self.src, "switchStatement", children)
     }
 
     fn case_block(&self, n: Node) -> J {
@@ -681,7 +703,7 @@ impl B<'_, '_> {
         for c in &parts[1..parts.len() - 1] {
             if c.kind() == "switch_default" {
                 if !clauses.is_empty() {
-                    children.push(r("caseClauses", std::mem::take(&mut clauses)));
+                    children.push(r(self.src, "caseClauses", std::mem::take(&mut clauses)));
                 }
                 children.push(self.case_clause(*c, "defaultClause"));
             } else {
@@ -689,10 +711,10 @@ impl B<'_, '_> {
             }
         }
         if !clauses.is_empty() {
-            children.push(r("caseClauses", clauses));
+            children.push(r(self.src, "caseClauses", clauses));
         }
         children.push(self.lit(parts[parts.len() - 1]));
-        r("caseBlock", children)
+        r(self.src, "caseBlock", children)
     }
 
     fn case_clause(&self, n: Node, kind: &'static str) -> J {
@@ -715,7 +737,7 @@ impl B<'_, '_> {
         if !body.is_empty() {
             children.push(self.statement_list(&body));
         }
-        r(kind, children)
+        r(self.src, kind, children)
     }
 
     fn try_statement(&self, n: Node) -> J {
@@ -731,12 +753,12 @@ impl B<'_, '_> {
                     if let Some(b) = parts.get(1) {
                         f.push(self.block(*b));
                     }
-                    children.push(r("finallyProduction", f));
+                    children.push(r(self.src, "finallyProduction", f));
                 }
                 _ => {}
             }
         }
-        r("tryStatement", children)
+        r(self.src, "tryStatement", children)
     }
 
     fn catch_production(&self, n: Node) -> J {
@@ -758,7 +780,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("catchProduction", children)
+        r(self.src, "catchProduction", children)
     }
 
     fn with_statement(&self, n: Node) -> J {
@@ -771,7 +793,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("withStatement", children)
+        r(self.src, "withStatement", children)
     }
 }
 

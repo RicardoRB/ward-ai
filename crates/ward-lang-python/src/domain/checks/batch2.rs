@@ -8,7 +8,11 @@ use super::shapes::{blocks, matching_close, statements, top_level_arguments};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{spaced_text, text};
+
+/// The regular expression groups of `COMPARISON` that hold the left and the right operand.
+const LEFT_GROUP: usize = 1;
+const RIGHT_GROUP: usize = 3;
 
 /// `pass` or `...` next to other statements of a block.
 pub fn statement_list(ellipsis: bool) -> FindBoxed {
@@ -70,7 +74,7 @@ pub fn confusing_with(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     found
 }
 
-/// The same import statement twice at module level.
+/// The same import statement twice at module level, or `import package` after `import package.sub`.
 #[must_use]
 pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     const WRAPPERS: [&str; 7] = [
@@ -83,17 +87,55 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         "import_stmt",
     ];
     let mut seen = HashSet::new();
+    let mut bound_by_submodule = HashSet::new();
     let mut found = Vec::new();
     for visit in of_kinds(root, &["import_name", "import_from"]) {
         let top = visit
             .ancestors
             .iter()
             .all(|a| WRAPPERS.contains(&a.kind.as_str()));
-        if top && !seen.insert(text(visit.node)) {
-            found.push(Hit::at(visit.node.span));
+        if !top {
+            continue;
+        }
+        let statement = text(visit.node);
+        let repeated = !seen.insert(statement);
+        // `import pkg.sub` already binds `pkg`, so a later `import pkg` adds nothing.
+        let package = plain_import(visit.node);
+        let implied = package.is_some_and(|name| bound_by_submodule.contains(&name));
+        if let Some(name) = submodule_import(visit.node) {
+            bound_by_submodule.insert(name);
+        }
+        if repeated || implied {
+            found.push(Hit::with(visit.node.span, spaced_text(visit.node).replace(" . ", ".")));
         }
     }
     found
+}
+
+/// The dotted name of an `import` of one module with no alias, read from the syntax tree: the
+/// text of a statement drops the spaces, so `import a.b as c` would read as the module `a.bas c`.
+fn single_import(statement: &SyntaxNode) -> Option<String> {
+    let [_, names] = statement.children.as_slice() else {
+        return None;
+    };
+    let [only] = names.children.as_slice() else {
+        return None;
+    };
+    let [dotted] = only.children.as_slice() else {
+        return None;
+    };
+    (statement.kind == "import_name").then(|| text(dotted))
+}
+
+/// The module of `import module`, a single name with no alias.
+fn plain_import(statement: &SyntaxNode) -> Option<String> {
+    single_import(statement).filter(|name| !name.contains('.'))
+}
+
+/// The package that `import package.sub` binds, a dotted name with no alias.
+fn submodule_import(statement: &SyntaxNode) -> Option<String> {
+    let name = single_import(statement)?;
+    name.split_once('.').map(|(package, _)| package.to_owned())
 }
 
 static METHOD_NAME: Pattern = Pattern::new(|| java_pattern("^def(\\w+)"));
@@ -294,7 +336,7 @@ pub fn callable_comparison(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter(|visit| {
             COMPARISON
                 .whole_captures(&text(visit.node))
-                .is_some_and(|c| usize::from(bare(c.text(1))) + usize::from(bare(c.text(3))) == 1)
+                .is_some_and(|c| usize::from(bare(c.text(LEFT_GROUP))) + usize::from(bare(c.text(RIGHT_GROUP))) == 1)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

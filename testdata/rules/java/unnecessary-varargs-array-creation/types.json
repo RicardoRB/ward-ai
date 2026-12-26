@@ -66,5 +66,68 @@
         "T"
       ]
     }
+  },
+  "32:5-32:31": {
+    "call": {
+      "declaring": {
+        "name": "Chosen"
+      },
+      "name": "flags",
+      "params": [
+        {
+          "name": "boolean",
+          "array": 1,
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    },
+    "varargsArrayNeeded": true
+  },
+  "33:5-33:29": {
+    "call": {
+      "declaring": {
+        "name": "Chosen"
+      },
+      "name": "some",
+      "params": [
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    },
+    "varargsArrayNeeded": true
+  },
+  "16:5-16:35": {
+    "call": {
+      "declaring": {
+        "name": "Spread"
+      },
+      "name": "some",
+      "params": [
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    }
   }
 }

@@ -7,4 +7,8 @@ final class Workers {
   void name(Thread thread) {
     thread.setName("worker");
   }
+
+  boolean low(Thread thread) {
+    return thread.getPriority() < Thread.NORM_PRIORITY;
+  }
 }

@@ -6,10 +6,13 @@
 //! not know are not decided.
 
 use super::serialized::has_attribute;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::{child, children, descendants_of, text};
 use super::library::{call_parts, core, string_literal, type_of};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
 
 pub(super) const KINDS: &[&str] = &["parameter", "type_", "primary_expression", "argument_value"];
 const MARKER: &str = "ConstantExpected";
@@ -164,7 +167,7 @@ fn number(written: &str) -> Option<Bound> {
     }
     let digits = plain.trim_end_matches(['u', 'U', 'l', 'L']);
     let value = match digits.strip_prefix("0x") {
-        Some(hex) => i128::from_str_radix(hex, 16).ok()?,
+        Some(hex) => i128::from_str_radix(hex, HEX_RADIX).ok()?,
         None => digits.parse::<i128>().ok()?,
     };
     Some(Bound::Integer(if negative { -value } else { value }))
@@ -195,19 +198,6 @@ fn non_constant_arguments(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
 
 fn parameter_name(parameter: &SyntaxNode) -> Option<String> {
     child(parameter, "identifier").map(text)
-}
-
-fn descendants_of<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
-    let mut found = Vec::new();
-    collect(node, kind, &mut found);
-    found
-}
-
-fn collect<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) {
-    if node.kind == kind {
-        found.push(node);
-    }
-    node.children.iter().for_each(|c| collect(c, kind, found));
 }
 
 fn calls<'a>(node: &'a SyntaxNode, visit: &mut impl FnMut(&'a SyntaxNode, Vec<&'a SyntaxNode>)) {

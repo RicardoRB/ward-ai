@@ -10,6 +10,7 @@ pub fn other(x: u32) -> u32 {
 
 pub fn different(x: u32) -> u32 {
     let result = x * 2;
+    println!("{result}");
     x
 }
 

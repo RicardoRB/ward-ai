@@ -1,6 +1,7 @@
 //! The quality hooks in the directory Git runs (`git rev-parse --git-path hooks`) or in a shared
 //! folder, and the `core.hooksPath` that points a clone at that folder.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::agent::{FileAction, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::init::hooks::{HookChange, HookPlacement, HookSection, HookSnapshot, QualityHooks};
 use crate::domain::process::CommandExecutor;
@@ -197,23 +198,26 @@ impl QualityHooks for GitQualityHooks {
 
     fn rollback(&self, change: &HookChange) {
         if let Some((root, previous)) = &change.hooks_path {
-            let _ = match previous {
+            let (configured, _) = match previous {
                 Some(value) => self.git(root, &["config", "--local", "core.hooksPath", value]),
                 None => self.git(root, &["config", "--local", "--unset", "core.hooksPath"]),
             };
+            if !configured {
+                log::debug!("event=git-hooks-path action=restore status=failed");
+            }
             log::info!("event=git-hooks-path action=restore");
         }
         for snapshot in &change.snapshots {
             match &snapshot.content {
                 None => {
-                    let _ = fs::remove_file(&snapshot.path);
+                    best_effort("hook-restore-failed", fs::remove_file(&snapshot.path));
                 }
                 Some(content) => {
                     if let Some(parent) = snapshot.path.parent() {
-                        let _ = fs::create_dir_all(parent);
+                        best_effort("hook-restore-failed", fs::create_dir_all(parent));
                     }
-                    let _ = fs::write(&snapshot.path, content);
-                    let _ = set_executable(&snapshot.path, snapshot.executable);
+                    best_effort("hook-restore-failed", fs::write(&snapshot.path, content));
+                    best_effort("hook-restore-failed", set_executable(&snapshot.path, snapshot.executable));
                 }
             }
         }
@@ -246,7 +250,7 @@ mod tests {
     #[test]
     fn a_rollback_restores_the_hooks_path_and_each_hook_file() {
         let root = std::env::temp_dir().join(format!("ward-hooks-rollback-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         let created = root.join("created");
         fs::write(&created, "new").expect("created");
@@ -264,6 +268,6 @@ mod tests {
         let commands = executor.commands.borrow();
         assert_eq!(commands[0][1..], ["config", "--local", "core.hooksPath", "shared"]);
         assert_eq!(commands[1][1..], ["config", "--local", "--unset", "core.hooksPath"]);
-        let _ = fs::remove_dir_all(&root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

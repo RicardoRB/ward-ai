@@ -1,11 +1,15 @@
 //! Lowers one Rust body to its control-flow graph: blocks, `let` with `else`, loops, `if`,
 //! `match`, labeled blocks, jumps, diverging calls and the `?` that leaves the function.
 use super::accesses::Lowered;
+use super::outcomes;
+use super::results::Variables;
+use super::values::{self, Leaves, Use};
 use crate::domain::trees::{child, is_token, text};
 use std::collections::HashSet;
+use std::rc::Rc;
 use ward_analysis_api::domain::error::InvalidArgument;
 use ward_analysis_api::domain::ir::{
-    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, Span, SyntaxNode, VariableAccess,
+    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, RETURNED_VALUE, Span, SyntaxNode, VariableAccess,
 };
 
 const BLOCK: &str = "blockExpression";
@@ -34,12 +38,16 @@ const DIVERGING_PATHS: [&str; 6] = [
 ];
 const STD_ROOTS: [&str; 4] = ["std::", "core::", "::std::", "::core::"];
 const CALL_PARTS: usize = 3;
-const BODY_AFTER_ARM: usize = 2;
+pub(super) const BODY_AFTER_ARM: usize = 2;
 
 pub(super) struct BodyLowering<'a> {
     pub(super) flow: ControlFlowBuilder,
     pub(super) lowered: Lowered,
     pub(super) never: &'a HashSet<String>,
+    /// What the value of each expression that ends a body or a `let` value is used for.
+    pub(super) leaves: Leaves,
+    /// The variables of the body, which a binding of a result takes apart.
+    pub(super) variables: Rc<Variables>,
 }
 
 impl BodyLowering<'_> {
@@ -48,10 +56,11 @@ impl BodyLowering<'_> {
         mut self,
         name: &str,
         entry: Vec<VariableAccess>,
+        marks: Vec<FlowSite>,
         body: &SyntaxNode,
         span: Span,
     ) -> Result<ControlFlowGraph, InvalidArgument> {
-        self.flow.record(entry, Vec::new());
+        self.flow.record(entry, marks);
         if body.kind == BLOCK {
             self.block(body);
         } else {
@@ -60,10 +69,16 @@ impl BodyLowering<'_> {
         self.flow.build(name, span)
     }
 
+    /// Adds `node`, or in its place the node that binds its value to a `let` pattern.
     fn add(&mut self, node: Option<&SyntaxNode>) {
-        if let Some(node) = node {
-            self.flow.add(node.clone(), false);
-        }
+        let Some(node) = node else {
+            return;
+        };
+        let added = match self.leaves.get(&offsets(node)) {
+            Some(Use::Bound(binding)) => binding.clone(),
+            _ => node.clone(),
+        };
+        self.flow.add(added, false);
     }
 
     fn lowered(&self, span: Span) {
@@ -111,13 +126,114 @@ impl BodyLowering<'_> {
         }
     }
 
+    fn let_statement(&mut self, node: &SyntaxNode) {
+        let parts = &node.children;
+        let value = parts
+            .iter()
+            .position(|p| is_token(p, "'='"))
+            .and_then(|at| parts.get(at + 1));
+        let control = value
+            .is_some_and(|v| matches!(v.children.as_slice(), [only] if only.kind == WITH_BLOCK));
+        let pattern = child(node, "patternNoTopAlt");
+        let bound = control && value.zip(pattern).is_some_and(|(v, p)| values::bind(&mut self.leaves, v, p));
+        match value {
+            Some(value) if control => self.expression(value),
+            Some(value) => self.nested(value),
+            None => {}
+        }
+        let otherwise = child(node, BLOCK).and(pattern).zip(value).filter(|(p, v)| self.takes_apart(v, p));
+        if control {
+            self.add(pattern.filter(|_| !bound));
+        } else if let Some((pattern, value)) = otherwise {
+            self.bind(node.span, value, pattern);
+        } else {
+            self.flow.add(head(node), false);
+        }
+        self.propagates(value);
+        if let Some(otherwise) = child(node, BLOCK) {
+            let ok = self.flow.new_block();
+            let bad = self.flow.new_block();
+            self.flow.branch(ok, bad);
+            self.flow.move_to(bad);
+            self.block(otherwise);
+            self.flow.move_to(ok);
+        }
+    }
+
+    fn macro_statement(&mut self, step: &SyntaxNode, called: Option<&SyntaxNode>) {
+        self.add(Some(step));
+        if called.is_some_and(diverging_macro) {
+            self.flow.tries().return_from();
+        }
+    }
+
+    fn jump_or_step(&mut self, node: &SyntaxNode) {
+        let Some(first) = node.children.first() else {
+            return;
+        };
+        let value = child(node, "expression").filter(|_| is_token(first, "'break'"));
+        match value.filter(|value| self.leaves.contains_key(&offsets(value))) {
+            Some(value) => {
+                self.add(Some(value));
+                self.mark_returned(value);
+            }
+            None => self.add(Some(node)),
+        }
+        let label = child(node, "LIFETIME_OR_LABEL").map(text);
+        if is_token(first, "'return'") {
+            self.flow.tries().return_from();
+        } else if is_token(first, "'break'") {
+            self.flow.jumps().break_to(label.as_deref());
+        } else if is_token(first, "'continue'") {
+            self.flow.jumps().continue_to(label.as_deref());
+        } else if self.diverges(first, node) {
+            self.flow.tries().return_from();
+        } else {
+            self.propagates(Some(node));
+        }
+    }
+}
+
+/// Lowering expressions and the blocks that nest them.
+impl BodyLowering<'_> {
     fn expression(&mut self, node: &SyntaxNode) {
+        self.evaluate(node);
+        self.mark_returned(node);
+    }
+
+    fn mark_returned(&mut self, node: &SyntaxNode) {
+        if matches!(self.leaves.get(&offsets(node)), Some(Use::Returned)) {
+            let mut marks = vec![values::marker(RETURNED_VALUE, node.span)];
+            marks.extend(self.variables.marks(node));
+            self.flow.record(Vec::new(), marks);
+        }
+    }
+
+    /// Lowers `x = <block, if, match or loop>` as writes of `x` from each of its values; whether
+    /// `node` is one.
+    fn assigns(&mut self, node: &SyntaxNode) -> bool {
+        let [target, equals, value] = node.children.as_slice() else {
+            return false;
+        };
+        let control = matches!(value.children.as_slice(), [only] if only.kind == WITH_BLOCK);
+        let plain = || text(target).chars().all(|c| c.is_alphanumeric() || c == '_');
+        if !is_token(equals, "'='") || !control || !plain() || !values::bind(&mut self.leaves, value, target) {
+            return false;
+        }
+        self.expression(value);
+        self.lowered(value.span);
+        self.propagates(Some(node));
+        true
+    }
+
+    fn evaluate(&mut self, node: &SyntaxNode) {
         if node.kind == WITH_BLOCK {
             return self.with_block(node);
         }
         match node.children.as_slice() {
             [only] if only.kind == WITH_BLOCK => self.with_block(only),
             [] => self.add(Some(node)),
+            _ if self.assigns(node) => {}
             _ => {
                 self.nested(node);
                 self.jump_or_step(node);
@@ -173,61 +289,6 @@ impl BodyLowering<'_> {
         self.flow.edge(self.flow.current(), to, FlowEdgeKind::Normal);
     }
 
-    fn let_statement(&mut self, node: &SyntaxNode) {
-        let parts = &node.children;
-        let value = parts
-            .iter()
-            .position(|p| is_token(p, "'='"))
-            .and_then(|at| parts.get(at + 1));
-        let control = value
-            .is_some_and(|v| matches!(v.children.as_slice(), [only] if only.kind == WITH_BLOCK));
-        match value {
-            Some(value) if control => self.expression(value),
-            Some(value) => self.nested(value),
-            None => {}
-        }
-        if control {
-            self.add(child(node, "patternNoTopAlt"));
-        } else {
-            self.flow.add(head(node), false);
-        }
-        self.propagates(value);
-        if let Some(otherwise) = child(node, BLOCK) {
-            let ok = self.flow.new_block();
-            let bad = self.flow.new_block();
-            self.flow.branch(ok, bad);
-            self.flow.move_to(bad);
-            self.block(otherwise);
-            self.flow.move_to(ok);
-        }
-    }
-
-    fn macro_statement(&mut self, step: &SyntaxNode, called: Option<&SyntaxNode>) {
-        self.add(Some(step));
-        if called.is_some_and(diverging_macro) {
-            self.flow.tries().return_from();
-        }
-    }
-
-    fn jump_or_step(&mut self, node: &SyntaxNode) {
-        let Some(first) = node.children.first() else {
-            return;
-        };
-        self.add(Some(node));
-        let label = child(node, "LIFETIME_OR_LABEL").map(text);
-        if is_token(first, "'return'") {
-            self.flow.tries().return_from();
-        } else if is_token(first, "'break'") {
-            self.flow.jumps().break_to(label.as_deref());
-        } else if is_token(first, "'continue'") {
-            self.flow.jumps().continue_to(label.as_deref());
-        } else if self.diverges(first, node) {
-            self.flow.tries().return_from();
-        } else {
-            self.propagates(Some(node));
-        }
-    }
-
     fn diverges(&self, first: &SyntaxNode, node: &SyntaxNode) -> bool {
         if first.kind == "macroInvocation" {
             return diverging_macro(first);
@@ -251,7 +312,50 @@ impl BodyLowering<'_> {
             );
         }
     }
+}
 
+/// Binding the patterns of results.
+impl BodyLowering<'_> {
+    /// Adds the condition of an `if` or `while`; the pattern of an `if let` on a result that can be
+    /// taken apart is bound from what its half comes from.
+    fn condition(&mut self, node: Option<&SyntaxNode>) {
+        let parts = node.map(|n| n.children.as_slice()).unwrap_or_default();
+        if let [keyword, pattern, equals, subject] = parts
+            && is_token(keyword, "'let'")
+            && is_token(equals, "'='")
+            && self.takes_apart(subject, pattern)
+        {
+            self.add(Some(subject));
+            self.bind(keyword.span, subject, pattern);
+            return;
+        }
+        self.add(node);
+    }
+
+    fn bind(&mut self, keyword: Span, subject: &SyntaxNode, pattern: &SyntaxNode) {
+        let bindings = values::arm_bindings(keyword, subject, pattern, &self.variables);
+        let several = bindings.len() > 1;
+        for binding in bindings {
+            // a binding from an earlier statement has to be alone in its block: a source found there
+            // would else be written where that statement is
+            if several || binding.span.start_offset() < keyword.start_offset() {
+                let own = self.flow.new_block();
+                self.edge_from_current(own);
+                self.flow.move_to(own);
+            }
+            self.add(Some(&binding));
+        }
+    }
+
+    fn takes_apart(&self, subject: &SyntaxNode, pattern: &SyntaxNode) -> bool {
+        outcomes::pattern_half(pattern).is_some_and(|half| {
+            !matches!(self.variables.sources(subject, half).as_slice(), [only] if only.node.span == subject.span)
+        })
+    }
+}
+
+/// Lowering loops and branches.
+impl BodyLowering<'_> {
     fn loop_expression(&mut self, node: &SyntaxNode) {
         let label = child(node, "loopLabel").map(label_of);
         for part in &node.children {
@@ -284,7 +388,7 @@ impl BodyLowering<'_> {
         let after = self.flow.new_block();
         self.edge_from_current(header);
         self.flow.move_to(header);
-        self.add(child(node, "expression"));
+        self.condition(child(node, "expression"));
         self.flow.branch(body, after);
         self.flow.move_to(body);
         self.loop_body(child(node, BLOCK), label, after, header);
@@ -310,7 +414,7 @@ impl BodyLowering<'_> {
             )
             .unwrap_or(pattern.span);
             let mut header_node = SyntaxNode::leaf("forHeader", span);
-            header_node.children = vec![pattern.clone(), iterable.clone()];
+            header_node.children = vec![pattern.clone(), iterable.clone()].into();
             self.flow.add(header_node, false);
         }
         self.loop_body(child(node, BLOCK), label, after, header);
@@ -342,7 +446,7 @@ impl BodyLowering<'_> {
         let then = self.flow.new_block();
         let otherwise = self.flow.new_block();
         let after = self.flow.new_block();
-        self.add(child(node, "expression"));
+        self.condition(child(node, "expression"));
         self.flow.branch(then, otherwise);
         self.flow.move_to(then);
         if let Some(block) = child(node, BLOCK) {
@@ -372,12 +476,14 @@ impl BodyLowering<'_> {
         let after = self.flow.new_block();
         match child(node, "matchArms") {
             None => self.flow.edge(subject, after, FlowEdgeKind::Normal),
-            Some(arms) => self.arms(arms, subject, after),
+            Some(arms) => self.arms(node, arms, subject, after),
         }
         self.flow.move_to(after);
     }
 
-    fn arms(&mut self, arms: &SyntaxNode, subject: usize, after: usize) {
+    fn arms(&mut self, node: &SyntaxNode, arms: &SyntaxNode, subject: usize, after: usize) {
+        let subject_of = child(node, "expression");
+        let keyword = node.children.first().map_or(node.span, |k| k.span);
         let parts = &arms.children;
         for (index, part) in parts.iter().enumerate() {
             if part.kind != "matchArm" {
@@ -386,6 +492,9 @@ impl BodyLowering<'_> {
             let arm = self.flow.new_block();
             self.flow.edge(subject, arm, FlowEdgeKind::Normal);
             self.flow.move_to(arm);
+            if let (Some(subject), Some(pattern)) = (subject_of, child(part, "pattern")) {
+                self.bind(keyword, subject, pattern);
+            }
             self.add(child(part, "matchArmGuard"));
             let body = &parts[(index + BODY_AFTER_ARM).min(parts.len() - 1)];
             let body = if body.kind == "matchArmExpression" {
@@ -397,6 +506,10 @@ impl BodyLowering<'_> {
             self.edge_from_current(after);
         }
     }
+}
+
+pub(super) fn offsets(node: &SyntaxNode) -> (usize, usize) {
+    (node.span.start_offset(), node.span.end_offset())
 }
 
 /// The `let` without its `else` block, which runs only on the branch that does not match: its
@@ -420,7 +533,7 @@ fn head(node: &SyntaxNode) -> SyntaxNode {
         kind: node.kind.clone(),
         span,
         fields: node.fields.clone(),
-        children: kept.to_vec(),
+        children: kept.to_vec().into(),
     }
 }
 
@@ -432,7 +545,7 @@ fn structured(node: &SyntaxNode) -> bool {
             .is_some_and(|last| STRUCTURED.contains(&last.kind.as_str()) || structured(last))
 }
 
-fn label_of(label: &SyntaxNode) -> String {
+pub(super) fn label_of(label: &SyntaxNode) -> String {
     text(label).replace(':', "").trim().to_owned()
 }
 
@@ -444,7 +557,7 @@ fn configured(node: &SyntaxNode) -> bool {
         .any(|attribute| text(attribute).starts_with("#[cfg("))
 }
 
-fn diverging_macro(called: &SyntaxNode) -> bool {
+pub(super) fn diverging_macro(called: &SyntaxNode) -> bool {
     let Some(path) = child(called, "simplePath") else {
         return false;
     };

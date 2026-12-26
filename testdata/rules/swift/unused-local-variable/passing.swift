@@ -1,6 +1,6 @@
 func compute() -> Int {
     let used = 1
-    return used
+    return used + 1
 }
 
 func describe() -> String {
@@ -59,5 +59,29 @@ struct Menu {
     var body: some View {
         @Bindable var model = Model.shared
         return Toggle("on", isOn: $model.enabled)
+    }
+}
+
+final class Loader {
+    func load() {
+        fetch { [weak self] in
+            guard let `self` = self else { return }
+            self.finish()
+        }
+    }
+
+    func reload() {
+        fetch { [weak self] in
+            if let `self` = self {
+                print("\(self.name)")
+            }
+        }
+    }
+
+    func again() {
+        fetch { [weak self] in
+            guard let `self` = self else { return }
+            print(self)
+        }
     }
 }

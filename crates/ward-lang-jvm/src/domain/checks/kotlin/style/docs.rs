@@ -183,7 +183,7 @@ fn is_public_member(visit: &Visit) -> bool {
         && visit
         .ancestors
         .iter()
-        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()))
+        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()) || ancestor.kind == "companionObject")
         .all(|ancestor| is_public(ancestor))
 }
 

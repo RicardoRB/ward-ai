@@ -13,6 +13,10 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The capture groups of the two names in `|x| *x` and in `|x| x.clone()`.
+const DEREF_CLOSURE_GROUPS: (usize, usize) = (3, 4);
+const CLONE_CLOSURE_GROUPS: (usize, usize) = (5, 6);
+
 /// The impl or trait around a node, its function, and the typed locals of that function.
 #[derive(Clone, Default)]
 struct Context {
@@ -178,11 +182,11 @@ const WITH_IS_EMPTY: [&str; 7] = [
 ];
 
 fn same_item(call: &Captures) -> bool {
-    let pair = |a: usize, b: usize| match (call.get(a), call.get(b)) {
+    let pair = |(a, b): (usize, usize)| match (call.get(a), call.get(b)) {
         (Some(x), Some(y)) => Some(x.as_str() == y.as_str()),
         _ => None,
     };
-    pair(3, 4).or_else(|| pair(5, 6)).unwrap_or(true)
+    pair(DEREF_CLOSURE_GROUPS).or_else(|| pair(CLONE_CLOSURE_GROUPS)).unwrap_or(true)
 }
 
 fn typed(message: String, target: impl Target + 'static) -> Box<dyn RuleCheck> {
@@ -280,6 +284,77 @@ impl Target for KvMapTarget {
         let call = MAP_SOURCE.captures(&source)?;
         let (head, path) = call.get(1).map_or_else(|| (&call[3], &call[4]), |head| (head.as_str(), &call[2]));
         MAPS.contains(&scope.receiver(head, path).ty.as_str()).then_some(node.span)
+    }
+}
+
+static ITER_KV_MAP: LazyLock<StdBuiltin> = LazyLock::new(|| {
+    ascii(
+        r"^([A-Za-z_]\w*)((?:\.\w+)*)(?:\.clone\(\))?\.(?:iter|into_iter|iter_mut)\(\)\.map\(\|\((?:_,([A-Za-z]\w*)|([A-Za-z]\w*),_)\)\|([A-Za-z]\w*)\)$",
+    )
+});
+/// Capture groups of `ITER_KV_MAP`: the name kept by `|(_, v)|`, by `|(k, _)|`, and the name returned.
+const VALUE_BINDING_GROUP: usize = 3;
+const KEY_BINDING_GROUP: usize = 4;
+const RESULT_GROUP: usize = 5;
+const KEYED: [&str; 3] = ["HashMap", "BTreeMap", "IndexMap"];
+
+/// Reports `map.iter().map(|(_, v)| v)` and `map.iter().map(|(k, _)| k)` where the receiver is a
+/// map that the file states: a `Vec` of pairs or a slice of tuples has no `values` or `keys`.
+pub struct IterKvMapCheck;
+
+impl IterKvMapCheck {
+    /// The check with the message of each finding.
+    pub fn boxed(message: String) -> Box<dyn RuleCheck> {
+        typed(
+            message,
+            ReceiverTarget {
+                patterns: vec![&ITER_KV_MAP],
+                accepts: |receiver, call| {
+                    let bound = call.get(VALUE_BINDING_GROUP).or_else(|| call.get(KEY_BINDING_GROUP)).map(|m| m.as_str());
+                    bound == Some(&call[RESULT_GROUP]) && KEYED.contains(&receiver.ty.as_str())
+                },
+            },
+        )
+    }
+}
+
+static MANUAL_CONTAINS: LazyLock<StdBuiltin> = LazyLock::new(|| {
+    ascii(
+        r"^([A-Za-z_]\w*)((?:\.\w+)*)\.iter\(\)\.any\(\|([A-Za-z_]\w*)\|(&?)([A-Za-z_]\w*)==(&?)([A-Za-z_]\w*)\)$",
+    )
+});
+
+/// Reports `items.iter().any(|x| x == wanted)` where the file states the item type of `items` and
+/// the type of `wanted`, and `wanted` is a reference to an item: `contains` takes `&T`, so a
+/// `Vec<String>` searched for a `&str` has no `contains` call to write.
+pub struct ManualContainsCheck;
+
+impl ManualContainsCheck {
+    /// The check with the message of each finding.
+    pub fn boxed(message: String) -> Box<dyn RuleCheck> {
+        typed(message, ContainsTarget)
+    }
+}
+
+struct ContainsTarget;
+
+impl Target for ContainsTarget {
+    fn target(&self, node: &SyntaxNode, scope: &Scope) -> Option<Span> {
+        if node.kind != "expression" {
+            return None;
+        }
+        let text = text(node);
+        let call = MANUAL_CONTAINS.captures(&text)?;
+        let (borrow, other) = if call[3] == call[5] && call[4].is_empty() {
+            (&call[6], &call[7])
+        } else if call[3] == call[7] && call[6].is_empty() {
+            (&call[4], &call[5])
+        } else {
+            return None;
+        };
+        let item = element(&scope.receiver(&call[1], &call[2]).written);
+        let wanted = scope.receiver(other, "").written;
+        (!item.is_empty() && wanted != UNKNOWN && format!("{borrow}{wanted}") == format!("&{item}")).then_some(node.span)
     }
 }
 

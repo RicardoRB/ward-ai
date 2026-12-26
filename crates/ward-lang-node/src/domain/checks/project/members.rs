@@ -82,7 +82,8 @@ impl ProjectCheck for UnusedMemberCheck {
         let paths: BTreeSet<String> = trees.keys().cloned().collect();
         let resolver = ModuleResolver::of_project(paths.clone(), files);
         let public = public_files(trees, &resolver, entry_paths(files, &paths));
-        let project = Project { trees, resolver, public };
+        let importers = importers_of(trees, &resolver);
+        let project = Project { trees, public, importers };
         trees
             .iter()
             .flat_map(|(path, tree)| {
@@ -98,13 +99,30 @@ impl ProjectCheck for UnusedMemberCheck {
 /// The files of the project and the resolver of their relative and tsconfig imports.
 struct Project<'t> {
     trees: &'t BTreeMap<String, SyntaxNode>,
-    resolver: ModuleResolver,
     /// The entry files and the files they reach through `export * from`: their exports are public.
     public: BTreeSet<String>,
+    /// For each file, the imports of the other files that resolve to it, with the file that writes
+    /// each, in path order.
+    importers: Importers<'t>,
+}
+
+type Importers<'t> = BTreeMap<String, Vec<(&'t SyntaxNode, ImportedName)>>;
+
+/// The importers of every file, found once for the project.
+fn importers_of<'t>(trees: &'t BTreeMap<String, SyntaxNode>, resolver: &ModuleResolver) -> Importers<'t> {
+    let mut importers: Importers<'t> = BTreeMap::new();
+    for (from, tree) in trees {
+        for imported in imported_names(tree) {
+            if let Some(target) = resolver.resolve(from, &imported.specifier).filter(|target| target != from) {
+                importers.entry(target).or_default().push((tree, imported));
+            }
+        }
+    }
+    importers
 }
 
 /// The `entries` and every file that a chain of star re-exports from them reaches.
-fn public_files(
+pub(super) fn public_files(
     trees: &BTreeMap<String, SyntaxNode>,
     resolver: &ModuleResolver,
     entries: BTreeSet<String>,
@@ -129,13 +147,9 @@ impl Project<'_> {
     /// The combined use of `name`, declared in `path`, by the file and by its importers.
     fn usage(&self, path: &str, name: &str) -> MemberUsage {
         let mut usage = member_usage(&self.trees[path], name);
-        for (from, tree) in self.trees.iter().filter(|(from, _)| *from != path) {
-            for imported in imported_names(tree) {
-                if self.resolver.resolve(from, &imported.specifier).as_deref() == Some(path)
-                    && let Some(reached) = reached_by(tree, &imported, name)
-                {
-                    usage.absorb(reached);
-                }
+        for (tree, imported) in self.importers.get(path).into_iter().flatten() {
+            if let Some(reached) = reached_by(tree, imported, name) {
+                usage.absorb(reached);
             }
         }
         usage

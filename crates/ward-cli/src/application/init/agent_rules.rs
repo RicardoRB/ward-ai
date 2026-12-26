@@ -6,6 +6,9 @@ use crate::domain::project::{Framework, Language, Project, TaskRunner, Toolchain
 
 const BEGIN: &str = "<!-- ward-owned: agent-rules v1 begin -->";
 const END: &str = "<!-- ward-owned: agent-rules v1 end -->";
+/// The line coverage percent that the strict and the standard Python presets require.
+const STRICT_LINE_COVERAGE: u32 = 85;
+const STANDARD_LINE_COVERAGE: u32 = 80;
 const NEW_TESTS: &str = "New code needs tests that assert behavior.";
 
 /// The section for `gates`; `owned` holds the rule files the user owns, relative to the root.
@@ -74,7 +77,7 @@ fn jvm_limits(ids: &[&str], preset: Preset) -> Vec<String> {
 fn python(project: &Project, gates: &[GateOption], preset: Option<Preset>) -> Vec<String> {
     let strict = Preset::strict_gates(preset);
     let branches = if strict { " and 75% branch" } else { "" };
-    let minimum = if strict { 85 } else { 80 };
+    let minimum = if strict { STRICT_LINE_COVERAGE } else { STANDARD_LINE_COVERAGE };
     let mut lines = rows(gates, |id| match id {
         "django-check" => Some("- Django: `{command}` must report no issues; fix the settings or model that fails.".to_owned()),
         "mypy" => Some("- mypy: `{command}` must report no errors. Fix the types; do not add `# type: ignore` comments.".to_owned()),
@@ -118,7 +121,6 @@ fn node(project: &Project, gates: &[GateOption], preset: Option<Preset>, owned: 
 
 fn rust_row(id: &str) -> Option<String> {
     Some(match id {
-        "cargo-clippy" => "- Clippy: `{command}` must report no warnings. Fix the code; do not add `#[allow]` attributes.".to_owned(),
         "cargo-test" => format!("- Tests: `{{command}}`. {NEW_TESTS}"),
         // 0.12.x applies the Rust rows to every toolchain, so any coverage gate gets this line.
         "coverage" => "- Coverage: `{command}` writes the lcov report that Ward checks against the minimum in `ward.toml`. Add tests for new code; do not lower the minimum.".to_owned(),
@@ -197,8 +199,8 @@ mod tests {
 
     #[test]
     fn a_rust_project_gets_a_row_for_each_gate_it_runs() {
-        let text = body(Language::Rust, BuildTool::Cargo, &["cargo-clippy", "cargo-test", "coverage", "cargo-mutants", "ward-format"], None, &[]);
-        for row in ["- Clippy: `run cargo-clippy`", "- Tests: `run cargo-test`.", "- Coverage: `run coverage` writes", "- Mutation testing: `run cargo-mutants`", "- Format: `ward-format`"] {
+        let text = body(Language::Rust, BuildTool::Cargo, &["cargo-test", "coverage", "cargo-mutants", "ward-format"], None, &[]);
+        for row in ["- Tests: `run cargo-test`.", "- Coverage: `run coverage` writes", "- Mutation testing: `run cargo-mutants`", "- Format: `ward-format`"] {
             assert!(text.contains(row), "missing {row}");
         }
     }

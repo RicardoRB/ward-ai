@@ -1,5 +1,5 @@
 {
   "name": "app",
   "dependencies": { "react": "^18.2.0" },
-  "devDependencies": { "vitest": "^3.0.0" }
+  "devDependencies": { "@types/lodash": "^4.17.0", "vitest": "^3.0.0" }
 }

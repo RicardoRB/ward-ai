@@ -46,5 +46,21 @@
       "name": "number",
       "primitive": true
     }
+  },
+  "35:28-35:35": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "<T>(strings: TemplateStringsArray) => Promise<T>",
+      "primitive": false
+    }
+  },
+  "35:28-35:60": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Promise<number[]>",
+      "primitive": false
+    }
   }
 }

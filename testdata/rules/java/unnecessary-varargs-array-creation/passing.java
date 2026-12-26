@@ -20,3 +20,26 @@ final class Lists {
     return Arrays.asList(new String[][] {{"a"}});
   }
 }
+
+final class Chosen {
+  static void flags(boolean... values) {}
+
+  static void flags(Boolean... values) {}
+
+  static void some(Object... values) {}
+
+  void run() {
+    flags(new boolean[] {true});
+    some(new Object[] {null});
+  }
+}
+
+final class Joined {
+  static <T> T[] join(T[] first, T... rest) {
+    return first;
+  }
+
+  Number[] run() {
+    return join(new Number[] {1}, new Long[] {2L});
+  }
+}

@@ -13,6 +13,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of `export = value`.
+const EXPORT_ASSIGNMENT_PARTS: usize = 3;
+
 /// The key of the `declare global` declarations in [`FileDecls::modules`].
 pub const GLOBAL: &str = "*global*";
 const STATEMENT: &str = "statement";
@@ -45,10 +48,15 @@ pub fn read(tree: &SyntaxNode, text: &str) -> FileDecls {
 
 fn references(text: &str) -> Vec<String> {
     let mut found = Vec::new();
+    let mut in_block = false;
     for line in text.split('\n') {
         let trimmed = line.trim();
-        let comment_or_blank = trimmed.is_empty() || trimmed.starts_with("//") || trimmed.starts_with("/*") || trimmed.starts_with('*');
-        if !comment_or_blank {
+        // the lines of a block comment need no `*`: the TypeScript library opens with a licence
+        if in_block || trimmed.starts_with("/*") {
+            in_block = !trimmed.contains("*/");
+            continue;
+        }
+        if !trimmed.is_empty() && !trimmed.starts_with("//") {
             break;
         }
         if let Some(reference) = reference(trimmed) {
@@ -162,7 +170,7 @@ fn expression_statement(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     let found = parts(expression);
     if found.len() == 2 && text(found[0]) == "default" {
         default_expression(Some(found[1]), flags | Decl::EXPORTED | Decl::DEFAULT, sink);
-    } else if found.len() == 3 && text(found[0]) == "export" && text(found[1]) == "=" {
+    } else if found.len() == EXPORT_ASSIGNMENT_PARTS && text(found[0]) == "export" && text(found[1]) == "=" {
         sink.exports.push(Export { exported: "=".to_owned(), local: text(found[2]), specifier: String::new() });
     }
 }
@@ -308,6 +316,7 @@ mod tests {
         assert_eq!(reference("/// <reference lib=\"es2015\" />"), Some("lib:es2015".to_owned()));
         assert_eq!(reference("///<reference types='node'/>"), Some("types:node".to_owned()));
         assert_eq!(reference("/// <referencelib=\"x\" />"), None);
+        assert_eq!(references("/*! ***\nCopyright (c) someone\n\n*** */\n\n/// <reference lib=\"es5\" />\n/* one line */\n/// <reference lib=\"dom\" />\n"), ["lib:es5", "lib:dom"]);
         assert_eq!(references("// a\n/// <reference path=\"b.d.ts\" />\nlet x;\n/// <reference lib=\"c\" />"), ["path:b.d.ts"]);
     }
 }

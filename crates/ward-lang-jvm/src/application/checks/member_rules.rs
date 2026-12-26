@@ -1,9 +1,8 @@
 //! The factories of the checks on the members of one class.
-use super::typed::{Plain, plain};
+use super::typed::{Plain, plain_and_low};
 use crate::domain::checks::member_rules as rules;
-use crate::domain::checks::support::{FindBoxed, FindCheck};
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 const PLAIN: [Plain; 15] = [
     ("missing-implements-comparable", rules::missing_implements_comparable),
@@ -28,16 +27,6 @@ const NAMED: [Plain; 1] = [
     ("throwable-equals-hash-code", rules::throwable_equals_hash_code),
 ];
 
-fn low(build: fn() -> FindBoxed) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, build()).low();
-        Ok(BuiltCheck::Unit(Box::new(check)))
-    })
-}
-
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    let mut all: BTreeMap<String, CheckFactory> =
-        PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.extend(NAMED.into_iter().map(|(name, build)| (name.to_owned(), low(build))));
-    all
+    plain_and_low(&PLAIN, &NAMED)
 }

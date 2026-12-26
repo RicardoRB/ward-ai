@@ -43,6 +43,10 @@ impl ScopeAnalysis for Counting {
         "digest".to_owned()
     }
 
+    fn creates_dom_from_jsx(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> bool {
+        true
+    }
+
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::from([("A".to_owned(), vec!["B".to_owned()])])
     }
@@ -67,6 +71,7 @@ fn scopes_are_built_once_for_the_same_language_path_and_text() {
     assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
     assert_eq!(cached.builtins(&BTreeSet::new()).len(), 1);
     assert_eq!(cached.project_digest(), "digest");
+    assert!(cached.creates_dom_from_jsx(&unit("x"), &tree()));
     assert_eq!(cached.project_class_bases()["A"], ["B"]);
 }
 
@@ -81,21 +86,18 @@ fn the_last_scopes_are_remembered_until_another_file_is_analysed() {
     assert_eq!(inner.calls.load(Ordering::SeqCst), 3);
     assert_eq!(last.builtins(&BTreeSet::new()).len(), 1);
     assert_eq!(last.project_digest(), "digest");
+    assert!(last.creates_dom_from_jsx(&unit("x"), &tree()));
     assert_eq!(last.project_class_bases()["A"], ["B"]);
 }
 
 #[test]
 fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
-    let project = ProjectContext {
-        units: vec![unit("x")],
-        files: BTreeMap::new(),
-        frontend: Arc::new(Frontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(vec![unit("x")], BTreeMap::new(), Arc::new(Frontend), Arc::new(WorkLimit::serial()));
     assert!(CachedScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(LastScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(NoScopes.for_project(&project).is_none());
     assert_eq!(NoScopes.project_digest(), "");
+    assert!(!NoScopes.creates_dom_from_jsx(&unit("x"), &tree()));
     assert!(NoScopes.project_class_bases().is_empty());
     assert!(NoScopes.builtins(&BTreeSet::new()).is_empty());
     assert_eq!(NoScopes.analyze(&unit("x"), &tree()).scopes().len(), 2);
@@ -120,12 +122,7 @@ impl ScopeAnalysis for Projected {
 
 #[test]
 fn a_cache_over_a_project_analysis_caches_the_project_one() {
-    let project = ProjectContext {
-        units: Vec::new(),
-        files: BTreeMap::new(),
-        frontend: Arc::new(Frontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(Vec::new(), BTreeMap::new(), Arc::new(Frontend), Arc::new(WorkLimit::serial()));
     let scoped = CachedScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
     assert_eq!(scoped.project_digest(), "digest");
     let last = LastScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
@@ -163,6 +160,32 @@ fn type_facts_are_asked_once_and_the_default_types_of_uses_the_facts() {
     let types = cached.types_of(&unit("a"), &[span(), other]);
     assert_eq!(types.types.len(), 1);
     assert_eq!(types.types[&span()], "int");
+}
+
+#[test]
+fn type_facts_are_remembered_for_the_file_a_thread_asked_about_last_and_not_for_the_files_before() {
+    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
+    let cached = CachedTypeFacts::new(inner.clone(), "classpath");
+    let kinds = BTreeSet::from([FactKind::Type]);
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    cached.facts_of(&unit("b"), &[span()], &kinds);
+    cached.facts_of(&unit("b"), &[span()], &kinds);
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 2, "the file asked about last is answered from memory");
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 3, "a file the thread moved on from is asked again, not held for the run");
+}
+
+#[test]
+fn each_thread_keeps_the_answers_of_its_own_file() {
+    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
+    let cached = Arc::new(CachedTypeFacts::new(inner.clone(), "classpath"));
+    let kinds = BTreeSet::from([FactKind::Type]);
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    let other = Arc::clone(&cached);
+    let elsewhere = BTreeSet::from([FactKind::Type]);
+    std::thread::spawn(move || other.facts_of(&unit("b"), &[span()], &elsewhere)).join().unwrap();
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 2, "the other thread's file did not push this thread's out");
 }
 
 #[test]

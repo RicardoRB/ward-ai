@@ -1,7 +1,9 @@
 //! The scenarios of #1042, written before the engine. Each module is one scenario of the issue.
 mod cache;
 mod checks;
+mod comment_checks;
 mod common;
+mod complexity_checks;
 mod core_checks;
 mod duplicates;
 mod end_to_end;
@@ -14,6 +16,8 @@ mod regex;
 mod scoped_checks;
 mod registry;
 mod selection;
+mod structure_checks;
 mod syntax_errors;
 mod taint;
 mod taint_specs;
+mod unit_facts;

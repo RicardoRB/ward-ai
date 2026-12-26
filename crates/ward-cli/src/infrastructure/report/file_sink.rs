@@ -1,6 +1,7 @@
 //! Writes a report file as UTF-8: a temporary file in the same directory, then a rename, so a
 //! reader never sees half a report.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::gate::ReportSink;
 use std::fs;
 use std::path::Path;
@@ -16,7 +17,7 @@ impl ReportSink for FileReportSink {
         let temporary = directory.join(format!(".ward-report-{}.tmp", std::process::id()));
         fs::write(&temporary, content).map_err(|e| e.to_string())?;
         fs::rename(&temporary, &absolute).map_err(|e| {
-            let _ = fs::remove_file(&temporary);
+            best_effort("temporary-file-removal-failed", fs::remove_file(&temporary));
             e.to_string()
         })
     }

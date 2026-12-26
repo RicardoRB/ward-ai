@@ -19,6 +19,7 @@ pub(super) const CODE_LITERALS: &[(&str, T)] = &[
     ("++", T::Incr),
     ("--", T::Decr),
     ("&&", T::Conj),
+    ("&", T::Amp),
     ("||", T::Disj),
     ("!", T::Excl),
     (":", T::Colon),
@@ -219,14 +220,17 @@ fn double(cs: &[char]) -> usize {
     }
 }
 
+/// The `0` and the letter that open a number of another radix.
+const RADIX_PREFIX_LEN: usize = 2;
+
 fn radix(cs: &[char], marks: [char; 2], digit: fn(char) -> bool) -> usize {
     if cs.first() != Some(&'0') || !cs.get(1).is_some_and(|c| marks.contains(c)) {
         return 0;
     }
-    if !cs.get(2).is_some_and(|&c| digit(c)) {
+    if !cs.get(RADIX_PREFIX_LEN).is_some_and(|&c| digit(c)) {
         return 0;
     }
-    3 + cs[3..]
+    RADIX_PREFIX_LEN + cs[RADIX_PREFIX_LEN..]
         .iter()
         .take_while(|&&c| digit(c) || c == '_')
         .count()

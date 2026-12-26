@@ -288,6 +288,13 @@ pub struct KotlinPropertyNameCheck {
     pub pattern: JavaRegex,
     /// The message; `{value}` is the name.
     pub message: String,
+    /// Whether local values are left to the rules of local names.
+    pub members_only: bool,
+}
+
+/// Whether a property is a `val` or `var` of a block, which is a local value.
+fn is_local(visit: &Visit) -> bool {
+    visit.ancestors.iter().rev().nth(1).is_some_and(|a| a.kind == "statement")
 }
 
 impl RuleCheck for KotlinPropertyNameCheck {
@@ -300,6 +307,7 @@ impl RuleCheck for KotlinPropertyNameCheck {
                     .ancestors
                     .iter()
                     .all(|a| !OBJECTS.contains(&a.kind.as_str()))
+                    && !(self.members_only && is_local(visit))
             })
             .filter_map(|visit| self.check(&visit, &skip))
             .collect()

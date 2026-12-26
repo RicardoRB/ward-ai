@@ -2,9 +2,13 @@
 //! names a function binds are its parameters, its `let` patterns and its `match` arm patterns, kept for the block
 //! that holds them.
 use super::Found;
+use crate::domain::test_code;
 use crate::domain::trees::{child, children, text};
 use std::cmp::Ordering;
 use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// The shortest name that is compared; two names of this length are too short to be confused.
+const MIN_NAME_LENGTH: usize = 3;
 
 /// Names that read apart although they are one letter away from each other; a name that starts or ends with one of
 /// a group is not compared with the others of the group.
@@ -37,7 +41,7 @@ pub(super) fn similar_names(root: &SyntaxNode) -> Vec<Found> {
 }
 
 fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>) {
-    let test = test || children(node, "outerAttribute").any(|a| text(a) == "#[test]");
+    let test = test || test_code::is_test_item(node);
     if node.kind == "function_" && !test {
         check_function(node, found);
     }
@@ -115,7 +119,7 @@ fn bind(pattern: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
 fn record(identifier: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
     let name = text(identifier);
     let length = name.chars().count();
-    if length < 3 || name.starts_with('_') || name.chars().any(char::is_uppercase) {
+    if length < MIN_NAME_LENGTH || name.starts_with('_') || name.chars().any(char::is_uppercase) {
         return;
     }
     if known.iter().any(|earlier| confusable(&name, length, earlier)) {
@@ -139,7 +143,7 @@ fn alike(a: char, b: char) -> bool {
 fn confusable(name: &str, length: usize, earlier: &Known) -> bool {
     let first = (name.chars().next(), earlier.name.chars().next());
     let starts_alike = matches!(first, (Some(a), Some(b)) if alike(a, b));
-    if in_group(name, earlier.group) || !starts_alike || (length == 3 && earlier.length == 3) {
+    if in_group(name, earlier.group) || !starts_alike || (length == MIN_NAME_LENGTH && earlier.length == MIN_NAME_LENGTH) {
         return false;
     }
     match earlier.length.cmp(&length) {

@@ -23,6 +23,7 @@ const ITEMS: &[&str] = &[
     "foreign_mod_item",
 ];
 
+// Blocks and control flow.
 impl B<'_, '_> {
     /// `expressionWithBlock`.
     pub(super) fn with_block(&self, n: Node) -> J {
@@ -43,13 +44,13 @@ impl B<'_, '_> {
                     out.extend(self.toks(n.start_byte(), b.start_byte()));
                     out.push(self.block(b));
                 }
-                r(kind, out)
+                r(self.src, kind, out)
             }
             "if_expression" => self.if_expr(n),
             "match_expression" => self.match_expr(n),
             _ => self.loop_expr(n),
         };
-        r("expressionWithBlock", vec![inner])
+        r(self.src, "expressionWithBlock", vec![inner])
     }
 
     fn labelled_block(&self, n: Node) -> J {
@@ -58,12 +59,12 @@ impl B<'_, '_> {
             out.push(self.loop_label(label));
         }
         out.push(self.block(n));
-        r("expressionWithBlock", out)
+        r(self.src, "expressionWithBlock", out)
     }
 
     fn loop_label(&self, label: Node) -> J {
         let i = self.idx(label.start_byte());
-        r("loopLabel", vec![self.tok(i), self.tok(i + 1)])
+        r(self.src, "loopLabel", vec![self.tok(i), self.tok(i + 1)])
     }
 
     fn loop_expr(&self, n: Node) -> J {
@@ -96,8 +97,8 @@ impl B<'_, '_> {
             "while_expression" => "predicateLoopExpression",
             _ => "iteratorLoopExpression",
         };
-        out.push(r(kind, body));
-        r("loopExpression", out)
+        out.push(r(self.src, kind, body));
+        r(self.src, "loopExpression", out)
     }
 
     fn if_expr(&self, n: Node) -> J {
@@ -118,7 +119,7 @@ impl B<'_, '_> {
                 });
             }
         }
-        r("ifExpression", out)
+        r(self.src, "ifExpression", out)
     }
 
     fn match_expr(&self, n: Node) -> J {
@@ -140,11 +141,11 @@ impl B<'_, '_> {
                 self.match_arm(*arm, k + 1 == arm_nodes.len(), &mut arms);
             }
             if !arms.is_empty() {
-                out.push(r("matchArms", arms));
+                out.push(r(self.src, "matchArms", arms));
             }
             out.push(self.tok(self.idx(body.end_byte()) - 1));
         }
-        r("matchExpression", out)
+        r(self.src, "matchExpression", out)
     }
 
     fn match_arm(&self, arm: Node, last: bool, out: &mut Vec<J>) {
@@ -161,10 +162,10 @@ impl B<'_, '_> {
             }
             if let Some(g) = field(p, "condition") {
                 let guard = vec![self.tok(self.idx(g.start_byte()) - 1), self.expr(g)];
-                head.push(r("matchArmGuard", guard));
+                head.push(r(self.src, "matchArmGuard", guard));
             }
         }
-        out.push(r("matchArm", head));
+        out.push(r(self.src, "matchArm", head));
         let Some(v) = field(arm, "value") else {
             return;
         };
@@ -176,12 +177,15 @@ impl B<'_, '_> {
                 out.push(self.tok_at(v.end_byte()));
             }
         } else if comma {
-            out.push(r("matchArmExpression", vec![self.expr(v), self.tok_at(v.end_byte())]));
+            out.push(r(self.src, "matchArmExpression", vec![self.expr(v), self.tok_at(v.end_byte())]));
         } else {
-            out.push(r("matchArmExpression", vec![self.with_block(v)]));
+            out.push(r(self.src, "matchArmExpression", vec![self.with_block(v)]));
         }
     }
+}
 
+// Statements and block-like expressions.
+impl B<'_, '_> {
     /// `blockExpression`.
     pub(super) fn block(&self, n: Node) -> J {
         let open = ch(n)
@@ -215,7 +219,7 @@ impl B<'_, '_> {
                     let mac = named(*c)[0];
                     statements.push(self.statement(std::mem::take(&mut attrs), mac, false));
                     let semi = self.tok(self.idx(c.end_byte()) - 1);
-                    statements.push(r("statement", vec![semi]));
+                    statements.push(r(self.src, "statement", vec![semi]));
                 }
                 _ => {
                     let mut stmt = self.statement(std::mem::take(&mut attrs), *c, last || next_semi.is_some());
@@ -228,25 +232,25 @@ impl B<'_, '_> {
             }
         }
         if !statements.is_empty() {
-            out.push(r("statements", statements));
+            out.push(r(self.src, "statements", statements));
         }
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        r("blockExpression", out)
+        r(self.src, "blockExpression", out)
     }
 
     /// A `statement`, or the trailing `expression` of a block.
     fn statement(&self, attrs: Vec<J>, c: Node, last: bool) -> J {
         let kind = c.kind();
         if kind == "empty_statement" {
-            return r("statement", self.all(c));
+            return r(self.src, "statement", self.all(c));
         }
         if kind == "let_declaration" {
             let mut out = attrs;
             out.extend(self.let_statement(c));
-            return r("statement", vec![r("letStatement", out)]);
+            return r(self.src, "statement", vec![r(self.src, "letStatement", out)]);
         }
         if ITEMS.contains(&kind) || self.is_macro_item(c) {
-            return r("statement", self.item_list_one(attrs, c));
+            return r(self.src, "statement", self.item_list_one(attrs, c));
         }
         if kind == "expression_statement" {
             let inner = named(c)[0];
@@ -258,11 +262,11 @@ impl B<'_, '_> {
                 out.push(self.attributed(attrs, inner));
             }
             out.extend(semi);
-            return r("statement", vec![r("expressionStatement", out)]);
+            return r(self.src, "statement", vec![r(self.src, "expressionStatement", out)]);
         }
         if block_like(c) && last {
             let inner = self.with_block_attributed(attrs, c);
-            return r("statement", vec![r("expressionStatement", vec![inner])]);
+            return r(self.src, "statement", vec![r(self.src, "expressionStatement", vec![inner])]);
         }
         self.attributed(attrs, c)
     }
@@ -291,7 +295,7 @@ impl B<'_, '_> {
         } else {
             let mut out = attrs;
             out.push(self.with_block(n));
-            r("expressionWithBlock", out)
+            r(self.src, "expressionWithBlock", out)
         }
     }
 
@@ -304,7 +308,10 @@ impl B<'_, '_> {
         }
         (node.id() != c.id() && self.curly(node) && node.end_byte() < named(c).first()?.end_byte()).then_some(node)
     }
+}
 
+// Macro items, curly items and let statements.
+impl B<'_, '_> {
     /// The statements of the text from `start` to `end`, parsed again on their own at their own offsets.
     fn after_macro(&self, start: usize, end: usize, last: bool) -> Vec<J> {
         const WRAP: &str = "fn f(){";

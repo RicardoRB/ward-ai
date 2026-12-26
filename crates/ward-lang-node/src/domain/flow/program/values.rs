@@ -77,17 +77,6 @@ impl<'p, 'a> Values<'p, 'a> {
         }
     }
 
-    fn single<'x>(&self, file: FileId, expression: &'x SyntaxNode, part: &SyntaxNode, depth: usize) -> Terms<'x>
-    where
-        'a: 'x,
-    {
-        match part.kind.as_str() {
-            "literal" | "arrayLiteral" | "objectLiteral" | "anonymousFunction" => Some(vec![Term { file, expression }]),
-            "identifierName" => shapes::name(expression).and_then(|token| self.resolve(file, token, depth)),
-            _ => None,
-        }
-    }
-
     /// The values of the binding a name token resolves to.
     pub(super) fn resolve<'x>(&self, file: FileId, token: &SyntaxNode, depth: usize) -> Terms<'x>
     where
@@ -111,6 +100,32 @@ impl<'p, 'a> Values<'p, 'a> {
         };
         self.active.borrow_mut().remove(&key);
         found
+    }
+
+    /// The values of either of two expressions; both are read, as 0.12.x does.
+    fn union<'x>(&self, file: FileId, depth: usize, first: &'x SyntaxNode, second: &'x SyntaxNode) -> Terms<'x>
+    where
+        'a: 'x,
+    {
+        let left = self.of(file, first, depth + 1);
+        let right = self.of(file, second, depth + 1);
+        let mut all = left?;
+        all.extend(right?);
+        Some(all)
+    }
+}
+
+/// Reading the shape of an expression.
+impl<'p, 'a> Values<'p, 'a> {
+    fn single<'x>(&self, file: FileId, expression: &'x SyntaxNode, part: &SyntaxNode, depth: usize) -> Terms<'x>
+    where
+        'a: 'x,
+    {
+        match part.kind.as_str() {
+            "literal" | "arrayLiteral" | "objectLiteral" | "anonymousFunction" => Some(vec![Term { file, expression }]),
+            "identifierName" => shapes::name(expression).and_then(|token| self.resolve(file, token, depth)),
+            _ => None,
+        }
     }
 
     fn two_parts<'x>(&self, file: FileId, expression: &'x SyntaxNode, inner: &[&'x SyntaxNode], depth: usize) -> Terms<'x>
@@ -144,18 +159,6 @@ impl<'p, 'a> Values<'p, 'a> {
         }
     }
 
-    /// The values of either of two expressions; both are read, as 0.12.x does.
-    fn union<'x>(&self, file: FileId, depth: usize, first: &'x SyntaxNode, second: &'x SyntaxNode) -> Terms<'x>
-    where
-        'a: 'x,
-    {
-        let left = self.of(file, first, depth + 1);
-        let right = self.of(file, second, depth + 1);
-        let mut all = left?;
-        all.extend(right?);
-        Some(all)
-    }
-
     fn member<'x>(&self, file: FileId, expression: &'x SyntaxNode, member: &Member<'x>, depth: usize) -> Terms<'x>
     where
         'a: 'x,
@@ -167,6 +170,16 @@ impl<'p, 'a> Values<'p, 'a> {
             .and_then(|found| self.flatten(found, depth))
     }
 
+    fn index<'x>(&self, file: FileId, expression: &'x SyntaxNode, depth: usize) -> Terms<'x>
+    where
+        'a: 'x,
+    {
+        shapes::indexed(expression).and_then(|object| self.elements(file, object, depth))
+    }
+}
+
+/// Properties, elements and calls.
+impl<'p, 'a> Values<'p, 'a> {
     /// The expressions that the property of a member read holds in each object it may read.
     pub(super) fn properties<'x>(&self, file: FileId, member: &Member<'x>, depth: usize) -> Terms<'x>
     where
@@ -196,13 +209,6 @@ impl<'p, 'a> Values<'p, 'a> {
             all.extend(self.of(term.file, term.expression, depth + 1)?);
         }
         Some(all)
-    }
-
-    fn index<'x>(&self, file: FileId, expression: &'x SyntaxNode, depth: usize) -> Terms<'x>
-    where
-        'a: 'x,
-    {
-        shapes::indexed(expression).and_then(|object| self.elements(file, object, depth))
     }
 
     /// The values of the elements of the arrays that `array` may hold.

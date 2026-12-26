@@ -9,6 +9,7 @@ use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use regex::Regex;
 use serde_json::Value;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -22,7 +23,10 @@ const SHOWN_SURVIVORS: usize = 5;
 const STRYKER_REPORT: &str = "reports/mutation/mutation.json";
 const STRYKER_NET_REPORT: &str = ".ward/stryker/reports/mutation-report.json";
 const MUTMUT_RESULTS: &str = "mutants";
-const CARGO_RESULTS: &str = "mutants.out";
+const CARGO_OUTCOMES: &str = "mutants.out/outcomes.json";
+/// The mutants of the project that no test can tell from the original, one per line: `<name> -- <reason>`.
+const EQUIVALENT_MUTANTS: &str = "mutants-equivalent.txt";
+const REASON_SEPARATOR: &str = " -- ";
 /// Killed, timed out and caught by type check: mutmut's detected statuses.
 const MUTMUT_DETECTED: [i64; 8] = [1, 3, 24, 36, -24, 37, 152, 255];
 /// Survived and no tests: mutmut's undetected statuses.
@@ -35,11 +39,15 @@ struct Counts {
     detected: u64,
     undetected: u64,
     survivors: Vec<String>,
+    /// The counts of each package (cargo-mutants only).
+    packages: BTreeMap<String, Counts>,
+    /// Lines of the equivalent-mutants file that are wrong (cargo-mutants only).
+    problems: Vec<String>,
 }
 
 impl Counts {
     fn new(detected: u64, undetected: u64) -> Counts {
-        Counts { detected, undetected, survivors: Vec::new() }
+        Counts { detected, undetected, survivors: Vec::new(), packages: BTreeMap::new(), problems: Vec::new() }
     }
 
     fn valid(&self) -> u64 {
@@ -86,13 +94,13 @@ impl MutationScoreGate {
             "stryker" => "Enable Stryker's json reporter in the command, for example with `--reporters json`.",
             "mutmut" => "Run `mutmut run` from mutmut 3, which writes its results under mutants/.",
             "stryker-net" => "Run `dotnet stryker --reporter json --output .ward/stryker`, which writes the JSON report Ward reads.",
-            "cargo-mutants" => "Run `cargo mutants`, which writes its results under mutants.out/.",
+            "cargo-mutants" => "Run `cargo mutants`, which writes its results under mutants.out/ (outcomes.json).",
             _ => "Run PIT with its XML output format, which writes mutations.xml.",
         }
     }
 
     fn command(&self, project: &Project) -> GateResult {
-        let result = CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), self.check.command.clone()).execute(project);
+        let result = CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), self.check.command.clone()).defaulting_to(&self.check.gate_type).execute(project);
         let finished = self.check.gate_type == "cargo-mutants" && CARGO_FINISHED.contains(&result.exit_code);
         if result.status == GateStatus::Failed && finished {
             return GateResult { status: GateStatus::Passed, ..result };
@@ -124,16 +132,44 @@ impl QualityGate for MutationScoreGate {
                 log::info!("event=mutation-report-unusable gate={} reason=no-valid-mutants", self.check.name);
                 (GateStatus::ExecutionError, format!("The mutation report has no valid mutants, so no mutation score can be computed. {hint}"))
             }
-            Ok(counts) => {
-                log::info!("event=mutation-score gate={} detected={} undetected={} score={} minimum={minimum}", self.check.name, counts.detected, counts.undetected, counts.score());
-                if counts.below(minimum) {
-                    (GateStatus::Failed, format!("Mutation score {}% is below the minimum of {minimum}%.{}", counts.score(), survivors(&counts)))
-                } else {
-                    (GateStatus::Passed, format!("Mutation score {}% meets the minimum of {minimum}%.", counts.score()))
-                }
-            }
+            Ok(counts) => self.verdict(&counts, minimum),
         };
         GateResult { status, summary: Some(summary), ..result }
+    }
+}
+
+impl MutationScoreGate {
+    fn verdict(&self, counts: &Counts, minimum: u64) -> (GateStatus, String) {
+        log::info!("event=mutation-score gate={} detected={} undetected={} score={} minimum={minimum}", self.check.name, counts.detected, counts.undetected, counts.score());
+        let packages = self.packages_below(counts);
+        let mut failures = Vec::new();
+        if counts.below(minimum) {
+            failures.push(format!("Mutation score {}% is below the minimum of {minimum}%.{}", counts.score(), survivors(counts)));
+        }
+        if !packages.is_empty() {
+            failures.push(format!("Packages below their minimum: {}.", packages.join(", ")));
+        }
+        if !counts.problems.is_empty() {
+            failures.push(format!("{EQUIVALENT_MUTANTS}: {}.", counts.problems.join("; ")));
+        }
+        if failures.is_empty() {
+            return (GateStatus::Passed, format!("Mutation score {}% meets the minimum of {minimum}%.", counts.score()));
+        }
+        (GateStatus::Failed, failures.join(" "))
+    }
+
+    /// The packages that have their own minimum and score below it; a package the run did not mutate has no score to compare.
+    fn packages_below(&self, counts: &Counts) -> Vec<String> {
+        let mut below = Vec::new();
+        for (package, minimum) in &self.check.package_minimums {
+            let minimum = u64::try_from(*minimum).unwrap_or(0);
+            match counts.packages.get(package) {
+                Some(own) if own.below(minimum) => below.push(format!("{package} {}% (minimum {minimum}%)", own.score())),
+                Some(_) => {}
+                None => log::debug!("event=package-not-mutated gate={} package={package}", self.check.name),
+            }
+        }
+        below
     }
 }
 
@@ -258,28 +294,63 @@ fn elements_of(root: &Path, report: &Path, what: &str, relative: &str) -> Result
     Ok(counts)
 }
 
-/// `caught.txt` and `timeout.txt` hold the detected mutants and `missed.txt` the survivors.
+/// `mutants.out/outcomes.json`: each mutant's package, name and summary. A missed mutant that
+/// `mutants-equivalent.txt` lists counts as caught.
 fn cargo_mutants(root: &Path, since: SystemTime) -> Result<Counts, String> {
-    let directory = root.join(CARGO_RESULTS);
-    let what = format!("cargo-mutants' results under {CARGO_RESULTS}/");
-    let caught = directory.join("caught.txt");
-    if !caught.is_file() {
-        return Err(format!("{what} are missing."));
-    }
-    if modified(&caught) < since {
-        return Err(format!("{what} were written before the gate started."));
-    }
-    let lines = |name: &str| -> Result<Vec<String>, String> {
-        let file = directory.join(name);
-        if !file.is_file() {
-            return Ok(Vec::new());
+    let report = fresh(vec![root.join(CARGO_OUTCOMES)], since, "cargo-mutants' report", CARGO_OUTCOMES)?;
+    let unparsable = || format!("cargo-mutants' report {CARGO_OUTCOMES} cannot be parsed.");
+    let json: Value = serde_json::from_str(&fs::read_to_string(&report[0]).map_err(|_| unparsable())?).map_err(|_| unparsable())?;
+    let outcomes = json.get("outcomes").and_then(Value::as_array).ok_or_else(unparsable)?;
+    let (equivalent, mut problems) = equivalent_mutants(root);
+    let mut seen = HashSet::new();
+    let mut counts = Counts::new(0, 0);
+    for outcome in outcomes {
+        let Some(mutant) = outcome.pointer("/scenario/Mutant") else { continue };
+        let name = mutant.get("name").and_then(Value::as_str).unwrap_or_default();
+        let package = mutant.get("package").and_then(Value::as_str).unwrap_or_default();
+        seen.insert(name);
+        let own = counts.packages.entry(package.to_owned()).or_insert_with(|| Counts::new(0, 0));
+        match outcome.get("summary").and_then(Value::as_str) {
+            Some("CaughtMutant" | "Timeout") => own.detected += 1,
+            Some("MissedMutant") if equivalent.contains_key(name) => {
+                log::debug!("event=equivalent-mutant gate=cargo-mutants mutant={name}");
+                own.detected += 1;
+            }
+            Some("MissedMutant") => {
+                own.undetected += 1;
+                counts.survivors.push(name.to_owned());
+            }
+            _ => {}
         }
-        let text = fs::read_to_string(&file).map_err(|_| format!("{what} cannot be read."))?;
-        Ok(text.lines().map(str::trim).filter(|line| !line.is_empty()).map(str::to_owned).collect())
-    };
-    let missed = lines("missed.txt")?;
-    let detected = lines("caught.txt")?.len() + lines("timeout.txt")?.len();
-    Ok(Counts { detected: detected as u64, undetected: missed.len() as u64, survivors: missed })
+    }
+    for (name, line) in &equivalent {
+        if !seen.contains(name.as_str()) {
+            problems.push(format!("line {line} names a mutant the run does not have ({name})"));
+        }
+    }
+    counts.detected = counts.packages.values().map(|own| own.detected).sum();
+    counts.undetected = counts.packages.values().map(|own| own.undetected).sum();
+    counts.problems = problems;
+    Ok(counts)
+}
+
+/// The mutant names of `mutants-equivalent.txt` with their line numbers, and the lines without a reason.
+fn equivalent_mutants(root: &Path) -> (BTreeMap<String, usize>, Vec<String>) {
+    let mut names = BTreeMap::new();
+    let mut problems = Vec::new();
+    let Ok(text) = fs::read_to_string(root.join(EQUIVALENT_MUTANTS)) else { return (names, problems) };
+    for (index, line) in text.lines().enumerate().map(|(index, line)| (index + 1, line.trim())) {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        match line.split_once(REASON_SEPARATOR).map(|(name, reason)| (name.trim(), reason.trim())) {
+            Some((name, reason)) if !name.is_empty() && !reason.is_empty() => {
+                names.insert(name.to_owned(), index);
+            }
+            _ => problems.push(format!("line {index} has no reason after '{}'", REASON_SEPARATOR.trim())),
+        }
+    }
+    (names, problems)
 }
 
 #[cfg(test)]
@@ -299,7 +370,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-mutation-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).expect("dir");
         dir
     }
@@ -322,7 +393,7 @@ mod tests {
         assert_eq!((met.status, met.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 66% meets the minimum of 66%.")));
         let low = gate("mutation", 67, 0).execute(&project(&root, BuildTool::Maven));
         assert_eq!(low.status, GateStatus::Failed);
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -334,7 +405,30 @@ mod tests {
         fs::write(root.join("mutants/pkg/a.py.meta"), r#"{"exit_code_by_key":{"a":1,"b":0,"c":null,"d":33,"e":3}}"#).expect("meta");
         let result = gate("mutmut", 50, 0).execute(&project(&root, BuildTool::Uv));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 50% meets the minimum of 50%.")));
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    struct Scored;
+
+    impl crate::application::gates::NativeGates for Scored {
+        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+            Box::new(MutationScoreGate::new(check.clone(), Rc::new(Exits(0))))
+        }
+    }
+
+    #[test]
+    fn a_stryker_check_with_a_directory_reads_the_report_of_that_folder() {
+        let root = scratch("stryker-dir");
+        let package = root.join("apps").join("web");
+        fs::create_dir_all(package.join("reports").join("mutation")).expect("dir");
+        let json = r#"{"files":{"src/a.ts":{"mutants":[{"status":"Killed"},{"status":"Killed"}]}}}"#;
+        fs::write(package.join("reports").join("mutation").join("mutation.json"), json).expect("report");
+        let check = GateConfiguration { gate_type: "stryker".to_owned(), minimum: Some(80), command: Vec::new(), directory: Some("apps/web".to_owned()), ..GateConfiguration::simple("mutation", true, &[]) };
+        let factory = crate::application::gates::GateFactory::new(Rc::new(Exits(0)), Box::new(Scored));
+        let configuration = crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50, cache: Default::default() };
+        let result = factory.create(&configuration, &[])[0].execute(&project(&root, BuildTool::Npm));
+        assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 100% meets the minimum of 80%.")));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -346,11 +440,79 @@ mod tests {
         let result = gate("stryker", 80, 0).execute(&project(&root, BuildTool::Npm));
         assert_eq!(result.status, GateStatus::Failed);
         assert_eq!(result.summary.as_deref(), Some("Mutation score 50% is below the minimum of 80%. Surviving mutants: src/a.ts:3 Plus."));
-        fs::create_dir_all(root.join("mutants.out")).expect("dir");
-        fs::write(root.join("mutants.out/caught.txt"), "a\nb\n").expect("caught");
-        fs::write(root.join("mutants.out/missed.txt"), "c\n").expect("missed");
+        outcomes(&root, &[("p", "a", "CaughtMutant"), ("p", "b", "CaughtMutant"), ("p", "c", "MissedMutant")]);
         let cargo = gate("cargo-mutants", 60, 2).execute(&project(&root, BuildTool::Cargo));
         assert_eq!(cargo.status, GateStatus::Passed);
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    fn outcomes(root: &Path, mutants: &[(&str, &str, &str)]) {
+        fs::create_dir_all(root.join("mutants.out")).expect("dir");
+        let items: Vec<String> = mutants.iter().map(|(package, name, summary)| format!(r#"{{"scenario":{{"Mutant":{{"name":"{name}","package":"{package}"}}}},"summary":"{summary}"}}"#)).collect();
+        let json = format!(r#"{{"outcomes":[{{"scenario":"Baseline","summary":"Success"}},{}]}}"#, items.join(","));
+        fs::write(root.join("mutants.out/outcomes.json"), json).expect("outcomes");
+    }
+
+    fn per_package(minimums: &[(&str, i64)], exit: i32) -> MutationScoreGate {
+        let mut check = GateConfiguration { gate_type: "cargo-mutants".to_owned(), minimum: Some(60), ..GateConfiguration::simple("cargo-mutants", true, &["tool"]) };
+        check.package_minimums = minimums.iter().map(|(package, score)| ((*package).to_owned(), *score)).collect();
+        MutationScoreGate::new(check, Rc::new(Exits(exit)))
+    }
+
+    /// Package `a` has 9 of 10 caught and package `b` 1 of 2: the total, 10 of 12, is 83%.
+    fn two_packages(root: &Path) {
+        let mut mutants = Vec::new();
+        for n in 0..9 {
+            mutants.push(("a", format!("a.rs:{n}: caught"), "CaughtMutant"));
+        }
+        mutants.push(("a", "a.rs:9: missed".to_owned(), "MissedMutant"));
+        mutants.push(("b", "b.rs:1: caught".to_owned(), "Timeout"));
+        mutants.push(("b", "b.rs:2: missed".to_owned(), "MissedMutant"));
+        mutants.push(("b", "b.rs:3: unviable".to_owned(), "Unviable"));
+        let borrowed: Vec<(&str, &str, &str)> = mutants.iter().map(|(package, name, summary)| (*package, name.as_str(), *summary)).collect();
+        outcomes(root, &borrowed);
+    }
+
+    #[test]
+    fn a_package_under_its_own_minimum_fails_while_the_total_passes() {
+        let root = scratch("package-fails");
+        two_packages(&root);
+        let result = per_package(&[("b", 75)], 2).execute(&project(&root, BuildTool::Cargo));
+        assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Failed, Some("Packages below their minimum: b 50% (minimum 75%).")));
+        let met = per_package(&[("a", 75)], 2).execute(&project(&root, BuildTool::Cargo));
+        assert_eq!((met.status, met.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 83% meets the minimum of 60%.")));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    #[test]
+    fn a_package_without_its_own_minimum_counts_only_in_the_total_against_the_default() {
+        let root = scratch("package-default");
+        two_packages(&root);
+        let result = per_package(&[], 2).execute(&project(&root, BuildTool::Cargo));
+        assert_eq!(result.status, GateStatus::Passed);
+        let strict = MutationScoreGate::new(GateConfiguration { minimum: Some(84), ..per_package(&[], 2).check }, Rc::new(Exits(2))).execute(&project(&root, BuildTool::Cargo));
+        assert_eq!((strict.status, strict.summary.as_deref()), (GateStatus::Failed, Some("Mutation score 83% is below the minimum of 84%. Surviving mutants: a.rs:9: missed, b.rs:2: missed.")));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    #[test]
+    fn an_equivalent_mutant_that_survives_counts_as_caught() {
+        let root = scratch("equivalent");
+        two_packages(&root);
+        fs::write(root.join("mutants-equivalent.txt"), "# why each one cannot be told apart\nb.rs:2: missed -- the replaced value is never read\n").expect("list");
+        let result = per_package(&[("b", 100)], 2).execute(&project(&root, BuildTool::Cargo));
+        assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 91% meets the minimum of 60%.")));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    #[test]
+    fn a_stale_or_reasonless_equivalent_line_is_reported() {
+        let root = scratch("stale");
+        two_packages(&root);
+        fs::write(root.join("mutants-equivalent.txt"), "b.rs:2: missed\ngone.rs:1: replace x with y -- it was removed\n").expect("list");
+        let result = per_package(&[], 2).execute(&project(&root, BuildTool::Cargo));
+        let expected = "mutants-equivalent.txt: line 1 has no reason after '--'; line 2 names a mutant the run does not have (gone.rs:1: replace x with y).";
+        assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Failed, Some(expected)));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 }

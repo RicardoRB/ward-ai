@@ -30,11 +30,12 @@ interface Boolean { valueOf(): boolean; }
 interface Function { call(thisArg: any): any; }
 ";
 
-/// Files kept in memory, listed by directory as a file system lists them; reads are counted.
+/// Files kept in memory, listed by directory as a file system lists them; reads and lookups are counted.
 #[derive(Default)]
 pub struct MemoryFiles {
     files: BTreeMap<String, String>,
     reads: AtomicUsize,
+    lookups: AtomicUsize,
 }
 
 impl DeclarationFiles for MemoryFiles {
@@ -44,6 +45,7 @@ impl DeclarationFiles for MemoryFiles {
     }
 
     fn exists(&self, path: &str) -> bool {
+        self.lookups.fetch_add(1, Ordering::Relaxed);
         self.files.contains_key(path)
     }
 
@@ -108,6 +110,10 @@ impl TypeProject {
 
     pub fn reads(&self) -> usize {
         self.files.reads.load(Ordering::Relaxed)
+    }
+
+    pub fn lookups(&self) -> usize {
+        self.files.lookups.load(Ordering::Relaxed)
     }
 
     pub fn cache_hits(&self) -> usize {

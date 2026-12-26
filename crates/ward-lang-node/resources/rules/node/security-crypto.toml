@@ -185,6 +185,7 @@ shape = [
   "(fieldDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
   "(propertyMemberDeclaration .. Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
 ]
+report-shape = ["(singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))"]
 message = "Math.random is predictable and this name holds a token, key, secret, password, salt, nonce, session, csrf, auth, reset or one-time value; use crypto.randomBytes or crypto.randomUUID"
 '''
 
@@ -209,6 +210,7 @@ shape = [
   "(fieldDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
   "(propertyMemberDeclaration .. Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
 ]
+report-shape = ["(singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))"]
 message = "Math.random is predictable and this name holds a token, key, secret, password, salt, nonce, session, csrf, auth, reset or one-time value; use crypto.randomBytes or crypto.randomUUID"
 '''
 

@@ -11,3 +11,20 @@ from stat import (  # NOQA:E501,F401
     S_IRUSR,
 )
 import tempfile  # noqa
+
+
+import ast
+import zlib
+
+
+def probes(text):
+    first = f"{b'x' + text}"
+    second = f"{str(f'{text}')} {1_000}"
+    with (open(text) as handle):
+        return first, second, handle
+
+from pkg.defaults import Used, Unused
+
+
+def beside[T = Used](value: T) -> T:
+    return value

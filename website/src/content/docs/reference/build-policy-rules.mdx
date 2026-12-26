@@ -114,6 +114,11 @@ before Maven chose one. It is the check of Maven Enforcer's `dependencyConvergen
 lockfile, which can hold several versions of a package, it counts the versions that the lockfile
 lists.
 
+For Cargo, versions that are not semver-compatible (`syn` 2 and 3, `hashbrown` 0.14 and 0.15)
+are separate crates that Cargo builds side by side, so the rule compares only the versions Cargo
+could unify: those that share the leftmost non-zero part (`2.0.1` and `2.0.119`, `0.15.1` and
+`0.15.5`). `multiple-crate-versions` reports every crate locked in more than one version.
+
 For Gradle, which picks the highest version inside each configuration, two versions in the build do
 not mean two on one classpath. The rule compares the runtime classpaths only (`runtimeClasspath`,
 `testRuntimeClasspath` and any configuration whose name ends in `runtimeClasspath`): it reports a

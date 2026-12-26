@@ -1,7 +1,7 @@
 //! Reports each write of a local variable or parameter whose value no read can observe, with the
 //! meaning of PMD's `UnusedAssignment`. A write is reported when a later write can replace it, so
 //! an initializer or incoming parameter value that nothing overwrites is left alone. A plain
-//! assignment is reported unless its name is exempt, which starts with `_`, `ignored` or `unused`.
+//! assignment is always reported. A name that starts with `_`, `ignored` or `unused` is exempt.
 //! A variable that a nested body captures is never reported.
 
 use super::rule_check::RuleCheck;
@@ -14,7 +14,11 @@ use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowGraph, SourceUnit, Span, SyntaxNode, VariableAccess,
 };
 
-const FINALLY_BLOCK: &str = "finallyBlock";
+/// The `finally` clause of a `try`, as the JVM and the TypeScript grammars name it.
+const FINALLY_CLAUSES: [&str; 2] = ["finallyBlock", "finallyProduction"];
+const TRY_STATEMENT: &str = "tryStatement";
+const TRY_BLOCK: &str = "block";
+const CATCH_CLAUSE: &str = "catchProduction";
 const NAME: &str = "{value}";
 const EXEMPT_PREFIXES: [&str; 3] = ["_", "ignored", "unused"];
 
@@ -34,27 +38,27 @@ impl UnusedAssignmentCheck {
     /// The unused writes of `flow`, in source order.
     #[must_use]
     pub fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
-        let finallies = finally_spans(root);
+        let finallies = finally_clauses(root);
+        let handlers = try_handlers(root);
         let mut found: Vec<RuleMatch> = graphs
             .iter()
-            .flat_map(|graph| self.unused(graph, &finallies))
+            .flat_map(|graph| self.unused(graph, &finallies, &handlers))
             .collect();
         found.sort_by_key(|hit| hit.span.map_or(0, |span| span.start_offset()));
         found
     }
 
-    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span]) -> Vec<RuleMatch> {
-        let reaching = ReachingDefinitions::of(graph);
+    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Finally], handlers: &[Handler]) -> Vec<RuleMatch> {
+        let reaching = ReachingDefinitions::observed(graph);
         let captured = declarations_with(graph, AccessKind::Capture, |_| true);
-        let read_in_finally = declarations_with(graph, AccessKind::Read, |span| {
-            finallies.iter().any(|f| inside(*f, span))
-        });
+        let reads = reads_of(graph);
         reaching
             .definitions()
             .iter()
             .filter(|definition| !is_read(&reaching, definition))
             .filter(|definition| !captured.contains(&definition.access.declaration))
-            .filter(|definition| !held_by_finally(definition, &read_in_finally, finallies))
+            .filter(|definition| !held_by_finally(&reaching, definition, finallies, &reads))
+            .filter(|definition| !held_by_handler(definition, handlers, &reads))
             .filter(|definition| reportable(definition, &reaching))
             .map(|definition| {
                 let access = &definition.access;
@@ -94,10 +98,10 @@ fn is_read(reaching: &ReachingDefinitions, definition: &AccessSite) -> bool {
 }
 
 /// An initializer and a parameter's incoming value are findings only when a later write replaces
-/// them; a plain assignment is also one when its name is not exempt.
+/// them, a plain assignment always; neither is one when its name is exempt.
 fn reportable(definition: &AccessSite, reaching: &ReachingDefinitions) -> bool {
     let access = &definition.access;
-    reaching.overwritten(definition) || is_assignment(access) && !exempt(&access.name)
+    !exempt(&access.name) && (reaching.overwritten(definition) || is_assignment(access))
 }
 
 fn is_assignment(access: &VariableAccess) -> bool {
@@ -110,12 +114,67 @@ fn exempt(name: &str) -> bool {
         .any(|prefix| name.starts_with(prefix))
 }
 
-/// The spans of the finally blocks, which any statement of their try can reach.
-fn finally_spans(root: &SyntaxNode) -> Vec<Span> {
-    visits(root, &|kind| kind == FINALLY_BLOCK)
+/// A `finally` clause, and the part of its `try` statement that runs before it.
+struct Finally {
+    start: usize,
+    clause: Span,
+}
+
+impl Finally {
+    fn follows(&self, span: Span) -> bool {
+        self.start <= span.start_offset() && span.end_offset() <= self.clause.start_offset()
+    }
+}
+
+fn finally_clauses(root: &SyntaxNode) -> Vec<Finally> {
+    visits(root, &|kind| FINALLY_CLAUSES.contains(&kind))
         .iter()
-        .map(|visit| visit.node.span)
+        .filter_map(|visit| {
+            let start = visit.ancestors.last()?.span.start_offset();
+            Some(Finally { start, clause: visit.node.span })
+        })
         .collect()
+}
+
+/// A `try` body and the `catch` clause that handles what it throws.
+struct Handler {
+    body: Span,
+    catch: Span,
+}
+
+/// The `try` bodies that have a `catch` clause.
+fn try_handlers(root: &SyntaxNode) -> Vec<Handler> {
+    visits(root, &|kind| kind == TRY_STATEMENT)
+        .iter()
+        .filter_map(|visit| {
+            let parts = &visit.node.children;
+            let body = parts.iter().find(|part| part.kind == TRY_BLOCK)?;
+            let catch = parts.iter().find(|part| part.kind == CATCH_CLAUSE)?;
+            Some(Handler { body: body.span, catch: catch.span })
+        })
+        .collect()
+}
+
+/// The declaration and the span of each read of the graph.
+fn reads_of(graph: &ControlFlowGraph) -> Vec<(Span, Span)> {
+    graph
+        .blocks()
+        .iter()
+        .flat_map(|block| block.accesses.iter())
+        .filter(|access| access.kind == AccessKind::Read)
+        .map(|access| (access.declaration, access.span))
+        .collect()
+}
+
+/// The graph has an exception edge only from the end of a block, so a write in a `try` body that a
+/// later write of the block replaces looks unread even when the `catch` clause reads the variable
+/// after the call that threw: a write in a `try` body of a variable that its `catch` clause reads is kept.
+fn held_by_handler(definition: &AccessSite, handlers: &[Handler], reads: &[(Span, Span)]) -> bool {
+    let access = &definition.access;
+    handlers.iter().any(|handler| {
+        inside(handler.body, access.span)
+            && reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(handler.catch, *at))
+    })
 }
 
 /// Where each variable is declared that has an access of `kind` whose span passes `keep`.
@@ -133,20 +192,90 @@ fn declarations_with(
         .collect()
 }
 
-/// The graph has no edge from the start of a try body to the finally block, so a read there cannot
-/// see an earlier value: a write before the block of a variable the block reads is kept.
-fn held_by_finally(
-    definition: &AccessSite,
-    read_in_finally: &HashSet<Span>,
-    finallies: &[Span],
-) -> bool {
+/// The graph has an exception edge to the `finally` clause only from the end of a block, so a value
+/// that the clause reads is kept when an exception can still leave the `try` with it: the write is in
+/// the `try` or `catch` block, or it reaches a write there, which may throw before it assigns.
+fn held_by_finally(reaching: &ReachingDefinitions, definition: &AccessSite, finallies: &[Finally], reads: &[(Span, Span)]) -> bool {
     let access = &definition.access;
-    read_in_finally.contains(&access.declaration)
-        && finallies
-            .iter()
-            .any(|f| access.span.end_offset() <= f.start_offset())
+    finallies.iter().any(|finally| {
+        reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(finally.clause, *at))
+            && (finally.follows(access.span)
+                || reaching.definitions().iter().any(|later| {
+                    later.access.declaration == access.declaration
+                        && finally.follows(later.access.span)
+                        && reaching.reaching(later).iter().any(|d| d.key() == definition.key())
+                }))
+    })
 }
 
 fn inside(outer: Span, inner: Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CATCH_CLAUSE, TRY_BLOCK, TRY_STATEMENT, UnusedAssignmentCheck};
+    use ward_analysis_api::domain::ir::{
+        AccessKind, BasicBlock, ControlFlowGraph, FlowEdge, FlowEdgeKind, Span, SyntaxNode, VariableAccess,
+    };
+
+    /// A span of line 1 over the offsets `start..end`.
+    fn at(start: usize, end: usize) -> Span {
+        Span::new(1, start + 1, 1, end, start, end).expect("span")
+    }
+
+    fn node(kind: &'static str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind, span);
+        children.into_iter().for_each(|child| node.children.push(child));
+        node
+    }
+
+    fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
+        VariableAccess { name: name.to_owned(), kind, span, declaration }
+    }
+
+    fn edge(target: usize) -> FlowEdge {
+        FlowEdge { target, kind: FlowEdgeKind::Normal }
+    }
+
+    /// `x` and `y` are each written twice in the `try` body (offsets 6..30); the `catch` clause
+    /// (31..50) reads `x`, and only the code after the statement reads `y`.
+    fn found() -> Vec<(usize, String)> {
+        let x = at(0, 1);
+        let y = at(1, 2);
+        let tree = node(
+            "file",
+            at(0, 60),
+            vec![node(
+                TRY_STATEMENT,
+                at(2, 50),
+                vec![
+                    SyntaxNode::leaf("TOKEN", at(2, 5)),
+                    SyntaxNode::leaf(TRY_BLOCK, at(6, 30)),
+                    SyntaxNode::leaf(CATCH_CLAUSE, at(31, 50)),
+                ],
+            )],
+        );
+        let mut body = BasicBlock::plain(1, vec![], vec![edge(2)]);
+        body.accesses = vec![
+            access("x", AccessKind::Write, at(7, 8), x),
+            access("y", AccessKind::Write, at(9, 10), y),
+            access("x", AccessKind::Write, at(11, 12), x),
+            access("y", AccessKind::Write, at(13, 14), y),
+            access("x", AccessKind::Read, at(35, 36), x),
+            access("y", AccessKind::Read, at(51, 52), y),
+        ];
+        let blocks = vec![BasicBlock::plain(0, vec![], vec![edge(1)]), body, BasicBlock::plain(2, vec![], vec![])];
+        let graph = ControlFlowGraph::new("run", at(0, 60), blocks, 0, 2).expect("graph");
+        UnusedAssignmentCheck::new("{value} unused".to_owned())
+            .found(&tree, &[graph])
+            .into_iter()
+            .map(|hit| (hit.span.expect("span").start_offset(), hit.message))
+            .collect()
+    }
+
+    #[test]
+    fn a_write_in_a_try_body_is_kept_when_its_catch_clause_reads_the_variable_and_reported_otherwise() {
+        assert_eq!(found(), [(9, "y unused".to_owned())]);
+    }
 }

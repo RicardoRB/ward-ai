@@ -17,7 +17,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_lang_node::domain::dependency::resolve;
+use ward_lang_node::domain::dependency::{index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program};
@@ -33,6 +33,10 @@ const EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".m
 pub struct NodeTypeFactsAdapters;
 
 impl TypeFactsAdapters for NodeTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> {
         let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), facts: OnceLock::new() });
         vec![(AnalysisLanguage::TypeScript, Arc::clone(&facts)), (AnalysisLanguage::JavaScript, facts)]
@@ -58,15 +62,17 @@ impl TypeFacts for NodeTypes {
 fn open(root: &Path) -> CachedTypeFacts {
     let files = project_files(root);
     log::debug!("event=native-node-types-opened files={}", files.len());
-    let layout = layout(root, files);
+    let layout = Arc::new(layout(root, files));
+    let options = Arc::clone(&layout);
     let project_files = layout.files.clone();
     let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
     let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
-    let files = Arc::new(ProjectDeclarationFiles { root: root.to_path_buf(), hashes: Mutex::new(HashMap::new()) });
+    let files = Arc::new(ProjectDeclarationFiles::new(root.to_path_buf()));
     let cache = Arc::new(DiskDeclarationCache { directory: root.join(CACHE_DIRECTORY) });
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
-    CachedTypeFacts::new(Arc::new(NativeNodeTypeFacts::new(program, frontend, scopes)), "")
+    let facts = NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)));
+    CachedTypeFacts::new(Arc::new(facts), "")
 }
 
 /// Parses a file with the frontend of its language, as 0.12.x's shared frontend does.
@@ -105,17 +111,24 @@ fn project_files(root: &Path) -> BTreeSet<String> {
 /// by a link, is not readable.
 struct ProjectDeclarationFiles {
     root: PathBuf,
+    /// The root with its links resolved, read once: every lookup compares against it.
+    real_root: OnceLock<Option<PathBuf>>,
     hashes: Mutex<HashMap<String, Option<String>>>,
 }
 
 impl ProjectDeclarationFiles {
+    fn new(root: PathBuf) -> Self {
+        Self { root, real_root: OnceLock::new(), hashes: Mutex::new(HashMap::new()) }
+    }
+
     fn inside(&self, path: &str) -> Option<PathBuf> {
         if path.is_empty() || path.starts_with('/') || path.contains("..") {
             return None;
         }
         let resolved = self.root.join(path);
         let real = resolved.canonicalize().ok()?;
-        real.starts_with(self.root.canonicalize().ok()?).then_some(resolved)
+        let root = self.real_root.get_or_init(|| self.root.canonicalize().ok()).as_ref()?;
+        real.starts_with(root).then_some(resolved)
     }
 
     /// The SHA-256 of the manifest and declaration files of a package, each as its relative path and
@@ -206,7 +219,7 @@ impl DeclarationCache for DiskDeclarationCache {
 
     fn store(&self, key: &str, bytes: &[u8]) {
         let stored = fs::create_dir_all(&self.directory).and_then(|()| {
-            let temporary = self.directory.join(format!("index-{}-{}.tmp", sha256(key), std::process::id()));
+            let temporary = self.directory.join(format!("index-{}-{}-{:?}.tmp", sha256(key), std::process::id(), std::thread::current().id()));
             fs::write(&temporary, bytes)?;
             fs::rename(&temporary, self.file(key))
         });
@@ -219,6 +232,13 @@ impl DeclarationCache for DiskDeclarationCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_adapter_answers_for_typescript_and_javascript_with_one_source() {
+        assert_eq!(NodeTypeFactsAdapters.languages(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
+        let facts = NodeTypeFactsAdapters.for_project(Path::new("."));
+        assert_eq!(facts.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
+    }
 
     fn write(root: &Path, path: &str, text: &str) {
         let file = root.join(path);
@@ -236,7 +256,7 @@ mod tests {
         write(&root, "dist/skipped.ts", "");
         write(&dir, "outside.d.ts", "");
         assert_eq!(project_files(&root), BTreeSet::from(["src/app.ts".to_owned()]));
-        let files = ProjectDeclarationFiles { root: root.clone(), hashes: Mutex::new(HashMap::new()) };
+        let files = ProjectDeclarationFiles::new(root.clone());
         assert!(files.read("../outside.d.ts").is_none() && !files.exists("/etc/hosts"));
         assert_eq!(files.list("node_modules/pkg"), ["index.d.ts", "package.json"]);
 
@@ -252,7 +272,7 @@ mod tests {
         assert_eq!(fs::read_dir(root.join(CACHE_DIRECTORY)).unwrap().count(), 1);
 
         write(&root, "node_modules/pkg/index.d.ts", "export declare function load(id: number): number;\n");
-        let changed = ProjectDeclarationFiles { root: root.clone(), hashes: Mutex::new(HashMap::new()) };
+        let changed = ProjectDeclarationFiles::new(root.clone());
         assert_ne!(changed.package_hash("node_modules/pkg").unwrap(), hash);
         let facts = NodeTypeFactsAdapters.for_project(&root)[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("number"));

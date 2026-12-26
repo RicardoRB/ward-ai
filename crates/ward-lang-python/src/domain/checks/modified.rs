@@ -1,4 +1,5 @@
 //! A container that a loop changes while it iterates over it.
+use crate::domain::syntax::METHOD_CALL_PARTS;
 use super::bodies::{child, parameter_names};
 use super::helpers::{bare_name, binding_targets, is_token, of_kinds, unwrap_any, values_of};
 use super::support::{FindBoxed, Hit};
@@ -114,7 +115,7 @@ fn is_indexed(node: &SyntaxNode, name: &str) -> bool {
 
 fn calls_mutator(atom_expr: &SyntaxNode, name: &str, kind: Kind) -> bool {
     let parts = &atom_expr.children;
-    if parts.len() < 3 || text(&parts[0]) != name || parts[1].kind != "trailer" {
+    if parts.len() < METHOD_CALL_PARTS || text(&parts[0]) != name || parts[1].kind != "trailer" {
         return false;
     }
     let access = leaves(&parts[1]);

@@ -2,6 +2,7 @@
 graph show(1)
 B0 [condition@2] -> B4:true B3:false
   p:name r:name r:name w:name
+  s:param name @#parameter(0)
 B1 [exit]
 B2 [condition@5] -> B6:true B5:false
   r:name r:name w:name

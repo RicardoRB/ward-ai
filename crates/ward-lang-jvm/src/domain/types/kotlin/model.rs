@@ -114,6 +114,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         annotation_values: Default::default(),
         member_classes: Vec::new(),
         sealed: false,
+        unresolved_supertype: false,
     };
     Declared { class, node, scope: inner, members }
 }
@@ -165,6 +166,8 @@ fn type_params(node: &SyntaxNode) -> Vec<TypeParam> {
 
 fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
     JvmMethod {
+        hands_out_own: false,
+        equals: None,
         name: name.to_owned(),
         access: PUBLIC,
         type_params: Vec::new(),
@@ -175,6 +178,8 @@ fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
         param_annotations: Vec::new(),
         compatible_with: Vec::new(),
         annotation_values: Default::default(),
+        param_names: Vec::new(),
+        holds: None,
     }
 }
 
@@ -209,7 +214,7 @@ fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Optio
     let returns = match child(member, "type") {
         Some(declared) => written(declared, inner, exists),
         None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
-    } ?;
+    }?;
     let mut found = method(&name, params, returns);
     if child(member, "functionModifierList").is_some_and(is_suspend) {
         found.access |= SUSPEND;

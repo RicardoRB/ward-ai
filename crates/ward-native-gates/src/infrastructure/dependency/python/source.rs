@@ -22,7 +22,7 @@ impl DependencySource for PythonDependencySource {
             BuildTool::Uv => locked(project, UV_LOCK, "uv lock"),
             BuildTool::Poetry => locked(project, POETRY_LOCK, "poetry lock"),
             _ => pip::read(&project.root),
-        } ?;
+        }?;
         log::debug!("event=dependency-source tool={:?} modules={} entries={}", project.build_tool, inventory.modules.len(), inventory.entry_count());
         Ok(inventory)
     }

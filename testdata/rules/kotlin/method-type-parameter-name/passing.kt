@@ -2,7 +2,7 @@ package fixture
 
 fun <T> identity(value: T): T = value
 
-class Holder<t> {
+class Holder<T> {
     fun <R> map(value: R): R = value
 }
 

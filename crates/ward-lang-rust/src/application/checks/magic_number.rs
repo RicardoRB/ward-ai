@@ -1,0 +1,222 @@
+//! `rust-magic-number`: a numeric literal written in an expression, where a named constant would say what it is.
+//!
+//! The syntax tree decides what is a magic number, never the text around it: a number inside a string or a comment is
+//! no literal node. A literal is left alone where the language already names it or where it is not a value of the
+//! program: the initializer of a `const`, a `static` or an enum discriminant, an attribute, an array length, a
+//! macro argument the parser leaves as tokens, a `let` that binds the literal to a name, and test code (what
+//! `test_code` calls test code, and a file under `benches` or `examples`). The
+//! values 0, 1, 2, 10, 100 and 1000 are never reported, whatever their base, suffix or separators. Bit work is not
+//! counting either: a hexadecimal, octal or binary literal states a bit layout, and an operand of a shift or of
+//! `&`, `|` and `^` is a width or a mask, and so is a bit width (8, 16, 32, 63, 64, 127, 128) in arithmetic
+//! (`64 - x.leading_zeros()`, `byte % 64`, `size * 8`); the same numbers as a limit, a capacity or a loop bound are
+//! still reported. The length argument of a serializer call (`serialize_struct("X", 3)`, `serialize_seq(Some(3))`) is
+//! the count of the fields or items written next, and is not reported either. The position in an index (`parts[3]`) is where an element sits, not a quantity.
+use crate::domain::test_code;
+use crate::domain::trees::{children, text};
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::rule::RuleMatch;
+
+/// The children of an arithmetic operation: the left operand, the operator and the right operand.
+const BINARY_OPERATION_PARTS: usize = 3;
+
+/// The radix of hexadecimal and of octal literals.
+const HEX_RADIX: u32 = 16;
+const OCTAL_RADIX: u32 = 8;
+
+/// The checks of this module, by name.
+pub fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([(
+        "rust-magic-number".to_owned(),
+        CheckFactory::new(|body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(MagicNumber { message: body.required("message")? })))),
+    )])
+}
+
+/// The values every program uses without a name.
+const COMMON: [u128; 6] = [0, 1, 2, 10, 100, 1000];
+
+/// The same values as floats.
+const COMMON_FLOATS: [f64; 6] = [0.0, 1.0, 2.0, 10.0, 100.0, 1000.0];
+
+/// The bit widths of the integer types and their largest bit index, which arithmetic on bits uses.
+const WIDTHS: [u128; 7] = [8, 16, 32, 63, 64, 127, 128];
+
+/// The methods of a serializer that take the number of the fields or items that follow.
+const SERIALIZER_METHODS: [&str; 7] =
+    ["serialize_struct", "serialize_struct_variant", "serialize_tuple", "serialize_tuple_struct", "serialize_tuple_variant", "serialize_seq", "serialize_map"];
+
+struct MagicNumber {
+    message: String,
+}
+
+impl RuleCheck for MagicNumber {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        if test_code::is_test_or_sample_path(unit.path()) {
+            return Vec::new();
+        }
+        let mut found = Vec::new();
+        visit(root, &mut Vec::new(), &mut found);
+        found.into_iter().map(|literal| RuleMatch::at(literal.span, self.message.replace("{value}", &text(literal)))).collect()
+    }
+}
+
+fn visit<'a>(node: &'a SyntaxNode, ancestors: &mut Vec<&'a SyntaxNode>, found: &mut Vec<&'a SyntaxNode>) {
+    match node.kind.as_str() {
+        "constantItem" | "staticItem" | "enumItemDiscriminant" | "outerAttribute" | "innerAttribute" | "tokenTree" | "delimTokenTree" => {}
+        _ if test_code::is_test_item(node) => {}
+        "literalExpression" => report(node, ancestors, found),
+        _ => {
+            ancestors.push(node);
+            for part in measured_children(node) {
+                visit(part, ancestors, found);
+            }
+            ancestors.pop();
+        }
+    }
+}
+
+/// The children of `node` that hold program values: an array type's length and an array repeat's count are sizes of
+/// a type, not values.
+fn measured_children(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    match node.kind.as_str() {
+        "arrayType" => children(node, "type_").collect(),
+        "arrayElements" if node.children.iter().any(|part| part.kind == "';'") => node.children.iter().take(1).collect(),
+        _ => node.children.iter().collect(),
+    }
+}
+
+fn report<'a>(literal: &'a SyntaxNode, ancestors: &[&SyntaxNode], found: &mut Vec<&'a SyntaxNode>) {
+    let numeric = literal.children.iter().any(|part| matches!(part.kind.as_str(), "INTEGER_LITERAL" | "FLOAT_LITERAL"));
+    if numeric && !is_common(&text(literal)) && !is_bit_pattern(&text(literal)) && !is_named_by_let(ancestors) && !is_bit_operand(ancestors) && !is_width_arithmetic(&text(literal), ancestors) && !is_index(ancestors) && !is_serializer_length(ancestors) {
+        found.push(literal);
+    }
+}
+
+/// Whether the literal is written in base 16, 8 or 2.
+fn is_bit_pattern(spelling: &str) -> bool {
+    matches!(spelling.get(..2), Some("0x" | "0X" | "0o" | "0O" | "0b" | "0B"))
+}
+
+/// Whether the literal is an operand of a shift or of a bitwise `&`, `|` or `^`, possibly in the compound assignment.
+fn is_bit_operand(ancestors: &[&SyntaxNode]) -> bool {
+    let operation = ancestors.iter().rev().find(|ancestor| !(ancestor.kind == "expression" && is_wrapper(ancestor)));
+    operation.is_some_and(|operation| operation.children.iter().any(is_bit_operator))
+}
+
+/// Whether the literal is an argument of a serializer method, directly or inside `Some(..)`.
+fn is_serializer_length(ancestors: &[&SyntaxNode]) -> bool {
+    let mut end = ancestors.len();
+    loop {
+        while end > 0 && ancestors[end - 1].kind == "expression" && is_wrapper(ancestors[end - 1]) {
+            end -= 1;
+        }
+        if end < 2 || ancestors[end - 1].kind != "callParams" {
+            return false;
+        }
+        let call = ancestors[end - 2];
+        if is_serializer_call(call) {
+            return true;
+        }
+        if !is_some_call(call) {
+            return false;
+        }
+        end -= 2;
+    }
+}
+
+/// A method call `receiver.name(..)` whose name is one of `SERIALIZER_METHODS`.
+fn is_serializer_call(call: &SyntaxNode) -> bool {
+    children(call, "pathExprSegment").any(|segment| SERIALIZER_METHODS.contains(&text(segment).as_str()))
+        && call.children.iter().any(|part| part.kind == "'.'")
+}
+
+/// A call `Some(..)`.
+fn is_some_call(call: &SyntaxNode) -> bool {
+    call.children.first().is_some_and(|callee| text(callee) == "Some") && call.children.iter().any(|part| part.kind == "callParams")
+}
+
+/// Whether the literal is the whole index of `receiver[index]`.
+fn is_index(ancestors: &[&SyntaxNode]) -> bool {
+    let operation = ancestors.iter().rev().find(|ancestor| !(ancestor.kind == "expression" && is_wrapper(ancestor)));
+    operation.is_some_and(|operation| matches!(operation.children.as_slice(), [_, open, _, close] if open.kind == "'['" && close.kind == "']'"))
+}
+
+/// Whether the literal is a bit width written as an operand of `+`, `-`, `*`, `/` or `%`.
+fn is_width_arithmetic(spelling: &str, ancestors: &[&SyntaxNode]) -> bool {
+    let clean: String = spelling.chars().filter(|c| *c != '_').collect();
+    let width = integer(&clean).is_some_and(|number| WIDTHS.contains(&number));
+    let operation = ancestors.iter().rev().find(|ancestor| !(ancestor.kind == "expression" && is_wrapper(ancestor)));
+    width && operation.is_some_and(|operation| operation.children.iter().any(|part| matches!(part.kind.as_str(), "'+'" | "'-'" | "'*'" | "'/'" | "'%'") && operation.children.len() == BINARY_OPERATION_PARTS))
+}
+
+fn is_bit_operator(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "shl" | "shr" | "'&'" | "'|'" | "'^'" => true,
+        "compoundAssignOperator" => matches!(text(node).as_str(), "<<=" | ">>=" | "&=" | "|=" | "^="),
+        _ => false,
+    }
+}
+
+/// Whether the literal is the whole initializer of a `let`, optionally negated: the binding gives it its name.
+fn is_named_by_let(ancestors: &[&SyntaxNode]) -> bool {
+    let mut parents = ancestors.iter().rev();
+    let mut current = parents.next();
+    while current.is_some_and(|parent| parent.kind == "expression" && is_wrapper(parent)) {
+        current = parents.next();
+    }
+    current.is_some_and(|parent| parent.kind == "letStatement")
+}
+
+/// An `expression` that only wraps its operand or negates it.
+fn is_wrapper(node: &SyntaxNode) -> bool {
+    match node.children.as_slice() {
+        [_] => true,
+        [sign, _] => sign.kind == "'-'",
+        _ => false,
+    }
+}
+
+/// Whether the literal spells one of the common values.
+fn is_common(spelling: &str) -> bool {
+    let clean: String = spelling.chars().filter(|c| *c != '_').collect();
+    match integer(&clean) {
+        Some(number) => COMMON.contains(&number),
+        None => {
+            let end = clean.find(['u', 'i', 'f']).unwrap_or(clean.len());
+            clean[..end].parse::<f64>().is_ok_and(|number| COMMON_FLOATS.contains(&number))
+        }
+    }
+}
+
+/// The value of an integer literal without its suffix, in any base; `None` for a float or a literal too large.
+fn integer(clean: &str) -> Option<u128> {
+    let (radix, digits) = match clean.get(..2) {
+        Some("0x" | "0X") => (HEX_RADIX, &clean[2..]),
+        Some("0o" | "0O") => (OCTAL_RADIX, &clean[2..]),
+        Some("0b" | "0B") => (2, &clean[2..]),
+        _ => (10, clean),
+    };
+    let end = digits.find(['u', 'i']).unwrap_or(digits.len());
+    u128::from_str_radix(&digits[..end], radix).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_common_values_are_never_magic_in_any_spelling() {
+        for spelling in ["0", "1", "2", "10", "100", "1000", "1_000", "100u32", "0x0", "0b1", "0o2", "1000usize", "2.0", "0.0", "1e3", "1000f64", "10_f32"] {
+            assert!(is_common(spelling), "{spelling}");
+        }
+    }
+
+    #[test]
+    fn other_values_are_magic_in_any_spelling() {
+        for spelling in ["3", "7", "255", "0xff", "0b11", "1_001", "2.5", "0.75", "1e4", "86400u64"] {
+            assert!(!is_common(spelling), "{spelling}");
+        }
+    }
+}

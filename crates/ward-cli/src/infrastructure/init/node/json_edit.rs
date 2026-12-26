@@ -6,8 +6,7 @@ use std::collections::HashMap;
 /// The byte offsets of a value's first and last character.
 type Span = (usize, usize);
 
-const MALFORMED: &str = "Ward cannot edit this JSON file: its layout cannot be located. Format it as a multi-line JSON object, then run init again.";
-const ONE_LINE: &str = "Ward cannot edit this JSON file: an object is written on one line. Put each entry on its own line, then run init again.";
+const MALFORMED: &str = "its layout cannot be located: the top level is not a JSON object";
 const DEFAULT_INDENT: &str = "  ";
 
 /// Returns `content` with `members` (name to raw JSON value) appended to the top-level object
@@ -17,9 +16,14 @@ pub fn add_members(content: &str, key: &str, members: &[(String, String)]) -> Re
     let newline = if content.contains("\r\n") { "\r\n" } else { "\n" };
     let unit = layout.indent.as_deref().unwrap_or(DEFAULT_INDENT);
     match layout.objects.get(key) {
+        Some(&(open, close)) if is_inline(content, open, close) && !content[open + 1..close].trim().is_empty() => Ok(insert_inline(content, open, close, &inline(members))),
         Some(&(open, close)) => {
             let indent = entry_indent(content, open, close, unit)?;
             Ok(insert_last(content, open, close, &lines(members, &indent, newline), newline))
+        }
+        None if is_inline(content, layout.root_open, layout.root_close) => {
+            let object = format!("{}:{{{}}}", quoted(key), inline(members));
+            Ok(insert_inline(content, layout.root_open, layout.root_close, &object))
         }
         None => {
             let object = format!("{}: {{{newline}{}{newline}{unit}}}", quoted(key), lines(members, &format!("{unit}{unit}"), newline));
@@ -112,6 +116,21 @@ fn lines(members: &[(String, String)], indent: &str, newline: &str) -> String {
     members.iter().map(|(name, value)| format!("{indent}{}: {value}", quoted(name))).collect::<Vec<_>>().join(&format!(",{newline}"))
 }
 
+/// An object written without a line break, which is edited in place on its own line.
+fn is_inline(content: &str, open: usize, close: usize) -> bool {
+    !content[open..=close].contains('\n')
+}
+
+fn inline(members: &[(String, String)]) -> String {
+    members.iter().map(|(name, value)| format!("{}:{value}", quoted(name))).collect::<Vec<_>>().join(",")
+}
+
+fn insert_inline(content: &str, open: usize, close: usize, text: &str) -> String {
+    let last = content[open + 1..close].trim_end().len() + open + 1;
+    let comma = if content[open + 1..last].trim().is_empty() { "" } else { "," };
+    format!("{}{comma}{text}{}", &content[..last], &content[last..])
+}
+
 fn insert_last(content: &str, open: usize, close: usize, text: &str, newline: &str) -> String {
     let bytes = content.as_bytes();
     let mut last = close - 1;
@@ -127,7 +146,7 @@ fn entry_indent(content: &str, open: usize, close: usize, unit: &str) -> Result<
     if content[open + 1..close].trim().is_empty() {
         return Ok(format!("{}{unit}", indent_of_line(content, open)));
     }
-    let newline = content[open..].find('\n').map(|offset| open + offset).filter(|&newline| newline <= close).ok_or_else(|| ONE_LINE.to_owned())?;
+    let newline = open + content[open..].find('\n').unwrap_or(0);
     let start = newline + 1;
     let end = start + content[start..close].bytes().take_while(|byte| *byte == b' ' || *byte == b'\t').count();
     Ok(content[start..end].to_owned())
@@ -171,6 +190,7 @@ fn mask(content: &str) -> Result<Vec<u8>, String> {
         masked[index..end].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
         index = end;
     }
+    serde_json::from_slice::<serde_json::Value>(&masked).map_err(|error| format!("it is not valid JSON: {error}"))?;
     Ok(masked)
 }
 
@@ -201,7 +221,7 @@ impl Layout {
             }
             scan.position += 1;
         }
-        scan.into_layout(masked)
+        scan.into_layout()
     }
 }
 
@@ -255,9 +275,9 @@ impl Scan {
         }
     }
 
-    fn into_layout(self, masked: &[u8]) -> Result<Layout, String> {
+    fn into_layout(self) -> Result<Layout, String> {
         match (self.root_open, self.root_close) {
-            (Some(open), Some(close)) if masked[open..close].contains(&b'\n') => Ok(Layout { root_open: open, root_close: close, objects: self.objects, indent: self.indent }),
+            (Some(open), Some(close)) => Ok(Layout { root_open: open, root_close: close, objects: self.objects, indent: self.indent }),
             _ => Err(MALFORMED.to_owned()),
         }
     }
@@ -290,7 +310,39 @@ mod tests {
         let text = "{\n    \"name\": \"a\",\n    // dev tools\n    \"devDependencies\": {\n        \"x\": \"1\"\n    }\n}\n";
         assert_eq!(add_members(text, "devDependencies", &[pair("vitest", "4.0.18")]), Ok("{\n    \"name\": \"a\",\n    // dev tools\n    \"devDependencies\": {\n        \"x\": \"1\",\n        \"vitest\": \"4.0.18\"\n    }\n}\n".to_owned()));
         assert_eq!(add_members("{\n  \"name\": \"a\"\n}\n", "devDependencies", &[pair("a", "1"), pair("b", "2")]), Ok("{\n  \"name\": \"a\",\n  \"devDependencies\": {\n    \"a\": \"1\",\n    \"b\": \"2\"\n  }\n}\n".to_owned()));
-        assert_eq!(add_members("{\"a\": {\"b\": 1}}", "a", &[pair("c", "2")]), Err(MALFORMED.to_owned()));
-        assert_eq!(add_members("{\n  \"a\": {\"b\": 1}\n}", "a", &[pair("c", "2")]), Err(ONE_LINE.to_owned()));
+        assert_eq!(add_members("{\"a\": {\"b\": 1}}", "a", &[pair("c", "2")]), Ok("{\"a\": {\"b\": 1,\"c\":\"2\"}}".to_owned()));
+        assert_eq!(add_members("{\n  \"a\": {\"b\": 1}\n}", "a", &[pair("c", "2")]), Ok("{\n  \"a\": {\"b\": 1,\"c\":\"2\"}\n}".to_owned()));
+        assert!(add_members("{", "a", &[pair("c", "2")]).is_err());
+    }
+
+    #[test]
+    fn a_one_line_object_is_edited_in_place_and_a_second_run_changes_nothing() {
+        let text = r#"{"name":"t","private":true,"devDependencies":{"typescript":"5.6.3"}}"#;
+        let with_dev = add_members(text, "devDependencies", &[pair("vitest", "4")]).unwrap();
+        assert_eq!(with_dev, r#"{"name":"t","private":true,"devDependencies":{"typescript":"5.6.3","vitest":"4"}}"#);
+        let with_script = with_script(&with_dev, "test", "vitest").unwrap();
+        assert_eq!(with_script, r#"{"name":"t","private":true,"devDependencies":{"typescript":"5.6.3","vitest":"4"},"scripts":{"test":"vitest"}}"#);
+        assert_eq!(super::with_script(&with_script, "test", "vitest").unwrap(), with_script);
+        assert_eq!(super::with_script(&with_script, "lint", "x").unwrap(), with_script.replace(r#""test":"vitest"}"#, r#""test":"vitest","lint":"x"}"#));
+        assert_eq!(names(&with_script, "devDependencies"), Ok(vec!["typescript".to_owned(), "vitest".to_owned()]));
+    }
+
+    #[test]
+    fn an_empty_one_line_object_receives_the_members() {
+        assert_eq!(add_members("{}", "scripts", &[pair("a", "b")]), Ok(r#"{"scripts":{"a":"b"}}"#.to_owned()));
+        assert_eq!(add_members(r#"{ "scripts": {} }"#, "scripts", &[pair("a", "b")]), Ok("{ \"scripts\": {\n  \"a\": \"b\"\n} }".to_owned()));
+        assert_eq!(add_members(r#"{"name":"t" }"#, "scripts", &[pair("a", "b")]), Ok(r#"{"name":"t","scripts":{"a":"b"} }"#.to_owned()));
+    }
+}
+
+#[cfg(test)]
+mod invalid_json_tests {
+    use super::*;
+
+    #[test]
+    fn invalid_json_is_refused_with_the_position_of_the_error() {
+        let error = add_members("{\"name\":\"t\",,}", "scripts", &[]).unwrap_err();
+        assert!(error.contains("line 1 column 13"), "{error}");
+        assert!(with_script("{\n  \"a\": 1,\n  \"b\" 2\n}", "t", "x").unwrap_err().contains("line 3"));
     }
 }

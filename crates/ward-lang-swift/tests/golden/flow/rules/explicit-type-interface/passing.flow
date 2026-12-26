@@ -2,6 +2,7 @@
 graph Settings#total(1)
 B0 [declaration@9, declaration@10, declaration@11, condition@12] -> B4:true B3:false
   p:items w:base w:low w:high r:items w:_ r:items w:first
+  s:param items @#parameter(0)
   s:member count@items:Int(1)
   s:member first@items:Int(1)
 B1 [exit]

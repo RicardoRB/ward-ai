@@ -93,7 +93,18 @@ fn roots_of(root: &Path, dir: &Path, table: &Table) -> Vec<String> {
         return packages.iter().map(|from| relative_root(root, &dir.join(from))).collect();
     }
     let src = dir.join("src");
-    vec![relative_root(root, if src.is_dir() { &src } else { dir })]
+    vec![relative_root(root, if holds_python(&src, 0) { &src } else { dir })]
+}
+
+/// Whether `dir` holds a Python file: a `src/` of Java or Kotlin sources is not a Python source root.
+fn holds_python(dir: &Path, depth: usize) -> bool {
+    if depth >= MEMBER_DEPTH {
+        return false;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    entries.flatten().map(|entry| entry.path()).any(|path| if path.is_dir() { holds_python(&path, depth + 1) } else { path.extension().is_some_and(|extension| extension == "py") })
 }
 
 fn relative_root(root: &Path, dir: &Path) -> String {
@@ -141,6 +152,8 @@ fn path<'a>(table: &'a Table, keys: &[&str]) -> Option<&'a Value> {
 fn manager(dir: &Path, pyproject: &Table) -> BuildTool {
     let has = |file: &str| dir.join(file).is_file();
     let table = |keys: &[&str]| path(pyproject, keys).is_some_and(Value::is_table);
+    // `uv init` and `poetry new` write no lock and no table: only the build backend names the tool
+    let backend = path(pyproject, &["build-system", "build-backend"]).and_then(Value::as_str).unwrap_or_default();
     if has("uv.lock") || table(&["tool", "uv"]) {
         BuildTool::Uv
     } else if has("poetry.lock") || table(&["tool", "poetry"]) {
@@ -149,6 +162,10 @@ fn manager(dir: &Path, pyproject: &Table) -> BuildTool {
         BuildTool::Pdm
     } else if table(&["tool", "hatch"]) {
         BuildTool::Hatch
+    } else if backend == "uv_build" {
+        BuildTool::Uv
+    } else if backend.starts_with("poetry.") {
+        BuildTool::Poetry
     } else {
         BuildTool::Pip
     }
@@ -292,6 +309,8 @@ mod tests {
     fn the_manager_is_decided_by_the_first_matching_rule() {
         let manager = |label: &str, files: &[(&str, &str)]| detect(label, files).build_tool;
         assert_eq!(manager("m1", &[("setup.py", ""), ("uv.lock", "")]), BuildTool::Uv);
+        assert_eq!(manager("m9", &[("pyproject.toml", "[build-system]\nbuild-backend = \"uv_build\"\n")]), BuildTool::Uv);
+        assert_eq!(manager("m10", &[("pyproject.toml", "[build-system]\nbuild-backend = \"poetry.core.masonry.api\"\n")]), BuildTool::Poetry);
         assert_eq!(manager("m2", &[("pyproject.toml", "[tool.uv]\n")]), BuildTool::Uv);
         assert_eq!(manager("m3", &[("pyproject.toml", ""), ("poetry.lock", "")]), BuildTool::Poetry);
         assert_eq!(manager("m4", &[("pyproject.toml", "[tool.poetry]\nname = \"x\"\n")]), BuildTool::Poetry);
@@ -358,6 +377,8 @@ mod tests {
     fn the_source_roots_are_poetry_packages_then_src_then_the_project_directory() {
         assert_eq!(roots("roots-plain", &[("pyproject.toml", "")]), [""]);
         assert_eq!(roots("roots-src", &[("pyproject.toml", ""), ("src/app/__init__.py", "")]), ["src/"]);
+        // A src/ of Java sources is not a Python root: the modules at the project directory resolve.
+        assert_eq!(roots("roots-java-src", &[("pyproject.toml", ""), ("src/app/A.java", "")]), [""]);
         let poetry = "[tool.poetry]\npackages = [{ include = \"app\", from = \"lib\" }, { include = \"b\" }]\n";
         assert_eq!(roots("roots-poetry", &[("pyproject.toml", poetry)]), ["", "lib/"]);
     }

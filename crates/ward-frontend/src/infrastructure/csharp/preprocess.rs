@@ -59,6 +59,7 @@ struct Scan<'a> {
     taken: Vec<bool>,
 }
 
+// The cursor and the code it passes over.
 impl Scan<'_> {
     fn peek(&self) -> Option<char> {
         self.text[self.pos..].chars().next()
@@ -79,6 +80,14 @@ impl Scan<'_> {
         let mut depth = 0_usize;
         while let Some(c) = self.peek() {
             match c {
+                ':' if hole && depth == 0 => {
+                    if self.at("::") {
+                        self.pos += 2;
+                    } else {
+                        self.format_text();
+                        return;
+                    }
+                }
                 '#' => self.directive(),
                 '/' if self.at("//") => self.line_comment(),
                 '/' if self.at("/*") => self.block_comment(),
@@ -97,6 +106,13 @@ impl Scan<'_> {
                 }
                 _ => self.bump(),
             }
+        }
+    }
+
+    /// The format of an interpolation hole, as in `{total:#,##0}`: text up to the closing brace.
+    fn format_text(&mut self) {
+        while self.peek().is_some_and(|c| c != '}' && c != '"') {
+            self.bump();
         }
     }
 
@@ -130,7 +146,10 @@ impl Scan<'_> {
             }
         }
     }
+}
 
+// String literals.
+impl Scan<'_> {
     /// Reads a string literal at the cursor; false when none starts here.
     fn string(&mut self) -> bool {
         let rest = &self.text[self.pos..];
@@ -140,7 +159,7 @@ impl Scan<'_> {
             self.pos += dollars;
             self.raw_string();
         } else if rest.starts_with("$@\"") || rest.starts_with("@$\"") {
-            self.pos += 3;
+            self.pos += "$@\"".len();
             self.interpolated(true);
         } else if rest.starts_with("$\"") {
             self.pos += 2;
@@ -225,7 +244,10 @@ impl Scan<'_> {
             }
         }
     }
+}
 
+// Preprocessor directives.
+impl Scan<'_> {
     /// A directive from `#` to the end of its line; the line break is consumed with it.
     fn directive(&mut self) {
         let start = self.pos;

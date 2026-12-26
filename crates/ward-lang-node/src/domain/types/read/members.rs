@@ -81,7 +81,7 @@ pub fn class_tail(tail: &SyntaxNode, sink: &mut MemberSink) {
 fn script_method(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink) {
     let flags = if has_token(node, "static") { Member::STATIC } else { 0 };
     if let Some(name) = child(node, CLASS_ELEMENT_NAME) {
-        let sig = Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown };
+        let sig = Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown, guard: None };
         let name = text(name);
         if name == "constructor" {
             sink.constructs.push(sig);
@@ -94,7 +94,7 @@ fn script_method(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSin
 }
 
 fn constructor(node: &SyntaxNode, sink: &mut MemberSink) {
-    sink.constructs.push(Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown });
+    sink.constructs.push(Sig { type_params: Vec::new(), params: sigs::params(node), returns: TsType::Unknown, guard: None });
     for list in children(node, "formalParameterList") {
         for argument in children(list, "formalParameterArg") {
             parameter_property(argument, sink);
@@ -137,8 +137,8 @@ fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {
         return;
     };
     let hidden = if text(modifier) == "public" { 0 } else { Member::HIDDEN };
-    let list = SyntaxNode { kind: "formalParameterList".to_owned(), span: argument.span, fields: Default::default(), children: vec![argument.clone()] };
-    let holder = SyntaxNode { kind: "holder".to_owned(), span: argument.span, fields: Default::default(), children: vec![list] };
+    let list = SyntaxNode { kind: "formalParameterList".into(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
+    let holder = SyntaxNode { kind: "holder".into(), span: argument.span, fields: Default::default(), children: vec![list].into() };
     for param in sigs::params(&holder) {
         sink.add(Member::new(param.name, param.ty, Vec::new(), hidden, Vec::new()));
     }
@@ -185,11 +185,50 @@ pub fn object_type(object_type: &SyntaxNode, sink: &mut MemberSink) {
 }
 
 fn empty_sig() -> Sig {
-    Sig { type_params: Vec::new(), params: Vec::new(), returns: TsType::Unknown }
+    Sig { type_params: Vec::new(), params: Vec::new(), returns: TsType::Unknown, guard: None }
 }
 
 fn property_signature(node: &SyntaxNode, sink: &mut MemberSink) {
     let flags = (if has_token(node, "readonly") { Member::READONLY } else { 0 }) | if has_token(node, "?") { Member::OPTIONAL } else { 0 };
     let name = unquote(&text_of(child(node, PROPERTY_NAME)));
     sink.add(Member::new(name, sigs::annotated(child(node, TYPE_ANNOTATION)), Vec::new(), flags, Vec::new()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::Span;
+
+    fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let span = Span::new(1, 1, 1, 1, 0, 0).expect("span");
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind.to_owned(), span) }
+    }
+
+    fn token(kind: &str, text: &str) -> SyntaxNode {
+        let mut leaf = node(kind, Vec::new());
+        leaf.fields.insert("text", text.to_owned());
+        leaf
+    }
+
+    fn flags_of(modifier: &str) -> Vec<u32> {
+        let argument = node("formalParameterArg", vec![node("accessibilityModifier", vec![token("token", modifier)]), node("assignable", vec![token("identifier", "field")])]);
+        let mut sink = MemberSink::default();
+        parameter_property(&argument, &mut sink);
+        sink.members.iter().map(|member| member.flags).collect()
+    }
+
+    #[test]
+    fn a_public_parameter_property_is_visible_and_a_private_or_protected_one_is_hidden() {
+        assert_eq!(flags_of("public"), [0]);
+        assert_eq!(flags_of("private"), [Member::HIDDEN]);
+        assert_eq!(flags_of("protected"), [Member::HIDDEN]);
+    }
+
+    #[test]
+    fn a_parameter_without_an_access_modifier_is_no_member() {
+        let argument = node("formalParameterArg", vec![node("assignable", vec![token("identifier", "plain")])]);
+        let mut sink = MemberSink::default();
+        parameter_property(&argument, &mut sink);
+        assert!(sink.members.is_empty());
+    }
 }

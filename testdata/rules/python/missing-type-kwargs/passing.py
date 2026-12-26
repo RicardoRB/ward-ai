@@ -2,7 +2,7 @@ def compute(first: int, **kwargs: int) -> int:
     return first
 
 
-def positional(*args) -> None:
+def positional(*args: int) -> None:
     ...
 
 

@@ -17,7 +17,7 @@ no Cargo file. The gates run the `cargo` that is already installed.
 
 ## Gates
 
-- `cargo-clippy`: `cargo clippy --workspace --all-targets -- -D warnings`.
+- The lint gate is Ward's own Rust rules: the `ward` gate runs the `ward:rust/*` rules of the preset, so init writes no Clippy gate.
 - `cargo-test`: `cargo test --workspace`.
 - `coverage`: `cargo llvm-cov --workspace --lcov --output-path .ward/reports/coverage.lcov`, with a
   `minimum` of 80 (85 in `strict`) that Ward checks against the lcov report. Needs `cargo-llvm-cov`

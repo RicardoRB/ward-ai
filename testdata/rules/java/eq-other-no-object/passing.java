@@ -1,18 +1,18 @@
 final class Point {
   public boolean equals(Object other) {
-    return other != null;
+    return other instanceof Point;
   }
 
   static final class Line {
     @Override
     public boolean equals(final Object other) {
-      return other != null;
+      return other instanceof Line;
     }
   }
 
   static final class Dot {
     public boolean equals(final java.lang.Object other) {
-      return other != null;
+      return other instanceof Dot;
     }
   }
 }

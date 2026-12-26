@@ -1,0 +1,18 @@
+module
+  class Editor @1:8
+  constant handler @8:5
+  constant start @9:5
+  constant action @10:5
+  constant optional @11:5
+  class @1:1
+    variable focus @2:35
+    variable other @3:27
+    variable nested @4:42
+    variable plain @5:22
+references
+  8:5 handler write -> module constant handler @8:5
+  8:15 unsafeBitCast read -> unresolved
+  8:29 raw read -> unresolved
+  9:5 start write -> module constant start @9:5
+  10:5 action write -> module constant action @10:5
+  11:5 optional write -> module constant optional @11:5

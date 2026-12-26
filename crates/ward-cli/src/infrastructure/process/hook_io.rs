@@ -65,9 +65,12 @@ impl ProjectChanges for GitProjectChanges {
     }
 }
 
+/// The two status columns and the space before the path of a `git status --short` line.
+const STATUS_PREFIX_LEN: usize = 3;
+
 /// The path of one `git status --short` line: the new name of a rename, without quotes.
 fn changed_path(line: &str) -> Option<PathBuf> {
-    let path = line.get(3..)?;
+    let path = line.get(STATUS_PREFIX_LEN..)?;
     let path = path.rsplit(" -> ").next().unwrap_or(path).trim_matches('"');
     (!path.is_empty()).then(|| PathBuf::from(path))
 }

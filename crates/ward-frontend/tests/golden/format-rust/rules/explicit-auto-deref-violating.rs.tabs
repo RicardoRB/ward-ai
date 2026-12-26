@@ -1,0 +1,45 @@
+use std::ops::Deref;
+fn takes(text: &str) -> usize {
+	text.len()
+}
+fn takes_slice(items: &[u8]) -> usize {
+	items.len()
+}
+fn takes_mut(items: &mut [u8]) {
+	items.reverse();
+}
+struct Wrapper(String);
+impl Deref for Wrapper {
+	type Target = str;
+	fn deref(&self) -> &str {
+		&self.0
+	}
+}
+struct Counter;
+impl Counter {
+	fn count(&self, text: &str) -> usize {
+		text.len()
+	}
+}
+pub fn run(owned: String, list: Vec<u8>, boxed: Box<String>, mut buffer: Vec<u8>, wrapper: Wrapper, counter: Counter) -> usize {
+	takes_mut(&mut *buffer);
+	takes(&*owned) + takes_slice(&*list) + takes(&**boxed) + takes(&*wrapper) + counter.count(&*owned)
+}
+pub fn annotated(owned: String, list: Vec<u8>) -> usize {
+	let text: &str = &*owned;
+	let items: &[u8] = &*list;
+	text.len() + items.len()
+}
+pub fn receiver(text: &str, items: &mut Vec<u8>) -> usize {
+	items.clear();
+	(*text).len() + (*items).len()
+}
+pub fn pointers(shared: std::rc::Rc<String>, boxed: Box<String>, atomic: std::sync::Arc<Vec<u8>>) -> usize {
+	(*shared).len() + (*boxed).len() + (*atomic).len()
+}
+pub fn through_reference(shared: &std::rc::Rc<String>) -> usize {
+	(**shared).len()
+}
+pub fn qualified(boxed: Box<String>) -> usize {
+	String::len(&*boxed)
+}

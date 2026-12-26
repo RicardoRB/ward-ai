@@ -126,7 +126,7 @@ impl Script {
                 self.builder.branch(yes, no);
             }
             "add" => {
-                let node = SyntaxNode::leaf(w[1], span(w[2].parse().unwrap()));
+                let node = SyntaxNode::leaf(w[1].to_owned(), span(w[2].parse().unwrap()));
                 self.builder.add(node, w[3] == "true");
             }
             "access" => {

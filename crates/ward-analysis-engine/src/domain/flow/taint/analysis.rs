@@ -66,23 +66,18 @@ pub(super) fn returned_reusing(
         spec,
     };
     let mut best: Option<Taint> = None;
-    for block in graph.blocks() {
-        for node in block.nodes.iter() {
-            let Some(value) = returns::value(node) else {
-                continue;
+    for (block, value) in returns::values(graph) {
+        let taint = taint_of(block, value, reaching, &origins, spec)
+            .or_else(|| returns::split_taint(graph, block, value, &flow));
+        if let Some(taint) = taint {
+            let next = match best.take() {
+                Some(earlier) => Taint::better(earlier, taint),
+                None => taint,
             };
-            let taint = taint_of(block, value, reaching, &origins, spec)
-                .or_else(|| returns::split_taint(graph, block, value, &flow));
-            if let Some(taint) = taint {
-                let next = match best.take() {
-                    Some(earlier) => Taint::better(earlier, taint),
-                    None => taint,
-                };
-                if next.proven() {
-                    return Some(next);
-                }
-                best = Some(next);
+            if next.proven() {
+                return Some(next);
             }
+            best = Some(next);
         }
     }
     best

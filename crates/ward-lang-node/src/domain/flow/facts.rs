@@ -14,10 +14,16 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 
+/// The offset of `(` from the receiver in `receiver.method(`.
+const CALL_OPEN_OFFSET: isize = 3;
+
 static COLLECTION: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new(
         "^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:null|new(?:Map|Set)(?:<.*>)?\\(\\));?$",
     )
+});
+static MAP_DECLARATION: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^(?:export)?(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=new(?:Map|WeakMap)(?:<.*>)?\\(.*$")
 });
 static CACHE: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new("^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=\\{\\};?$"));
@@ -38,6 +44,19 @@ const ENDS: [&str; 3] = [";", "}", ""];
 
 /// The mention of an exported object, which no function contains.
 pub(super) const NOWHERE: i64 = -1;
+
+/// The names that the top level of the file declares as a new `Map`: whatever key a body reads one
+/// with, the value it answers is one the program stored, never the key.
+///
+/// shortcut: the values a body stored in the map are not checked for request data; upgrade when a
+/// map is filled from a request in one function and read in another.
+pub(super) fn module_maps(program: &SyntaxNode) -> HashSet<String> {
+    statements(program)
+        .into_iter()
+        .filter_map(|statement| MAP_DECLARATION.whole_captures(&text(statement)))
+        .map(|found| found.text(1).to_owned())
+        .collect()
+}
 
 /// The names of the collections that only the file writes to.
 pub(super) fn collections(program: &SyntaxNode) -> HashSet<String> {
@@ -70,7 +89,7 @@ fn allowed(tokens: &Tokens<'_>, index: isize) -> bool {
         return true;
     }
     if after == "." {
-        return METHODS.contains(&tokens.text(index + 2)) && tokens.text(index + 3) == "("
+        return METHODS.contains(&tokens.text(index + 2)) && tokens.text(index + CALL_OPEN_OFFSET) == "("
             || tokens.text(index + 2) == "size";
     }
     if matches!(after, "==" | "===" | "!=" | "!==") {
@@ -177,6 +196,14 @@ pub(super) fn replace_all(pattern: &Builtin, text: &str, with: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_map_declaration_is_read_with_or_without_a_type_and_an_initial_list() {
+        for declaration in ["constM=newMap();", "constM:Map<string,string>=newMap<string,string>();", "exportconstM=newMap(list);"] {
+            assert!(MAP_DECLARATION.whole_captures(declaration).is_some(), "{declaration}");
+        }
+        assert!(MAP_DECLARATION.whole_captures("constM=newSet();").is_none());
+    }
 
     #[test]
     fn a_table_holds_only_literals() {

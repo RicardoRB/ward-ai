@@ -6,3 +6,11 @@ class Sample {
     log(null);
   }
 }
+
+final class Grids {
+  static void grid(int[]... rows) {}
+
+  void run() {
+    grid(null);
+  }
+}

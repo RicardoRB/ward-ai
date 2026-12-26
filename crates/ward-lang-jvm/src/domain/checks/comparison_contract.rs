@@ -9,6 +9,9 @@ use ward_analysis_api::domain::types::{ConstantValue, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
+/// The most decimal digits a number can have and still fit in an `int`.
+const MAX_INT_DIGITS: usize = 9;
+
 const COMPARABLE: &str = "java.lang.Comparable";
 const COMPARATOR: &str = "java.util.Comparator";
 const CONDITIONAL_PARTS: usize = 5;
@@ -114,7 +117,7 @@ fn collect(expression: &SyntaxNode, types: &UnitTypeFacts, seen: &mut BTreeSet<O
 fn classify(expression: &SyntaxNode, types: &UnitTypeFacts) -> Outcome {
     let written = text(expression);
     let digits = written.strip_prefix('-').unwrap_or(&written);
-    if (1..=9).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit()) {
+    if (1..=MAX_INT_DIGITS).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit()) {
         return written.parse().map_or(Outcome::NonConstant, sign);
     }
     match types.constant(&expression.span) {

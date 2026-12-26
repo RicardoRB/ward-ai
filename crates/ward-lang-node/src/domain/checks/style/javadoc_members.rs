@@ -5,7 +5,7 @@ use super::javadoc::{exported, is_line_comment, keywords_start, leaf_text};
 use super::javadoc_tags::{documented_type_parameters, function_tags, tag_match};
 use super::tree::{COMMENT, first_identifier, first_leaf, is_javadoc, is_nonempty};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
+use ward_analysis_engine::domain::check::{RuleCheck, Sources, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// What a declaration is, for the rules that ask for a comment on it or limit its tags.
@@ -273,13 +273,16 @@ impl MissingMemberDocCheck {
 }
 
 impl RuleCheck for MissingMemberDocCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut gathered = Gathered::default();
         gathered.collect(root, None);
         let gathered = gathered.sorted();
+        // The methods of a class in a declaration file are ambient: they describe other code.
+        let ambient = !Sources::Implementation.admits(unit.path());
         gathered
             .declarations
             .iter()
+            .filter(|declaration| !(ambient && declaration.shape == Shape::Method && declaration.node.kind == "classElement"))
             .filter(|declaration| self.wanted(declaration) && gathered.is_exported(declaration))
             .filter(|declaration| gathered.doc_of(declaration).is_none())
             .map(|declaration| RuleMatch::at(declaration.node.span, self.message.clone()))

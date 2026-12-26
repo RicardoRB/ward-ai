@@ -6,6 +6,9 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// What separates the scheme of a URL from its host.
+const SCHEME_SEPARATOR: &str = "://";
+
 /// Reports an `autoFocus` attribute on a DOM element outside a dialog or popover, at the
 /// attribute.
 #[derive(Debug, Clone)]
@@ -96,8 +99,8 @@ impl BlankTargetCheck {
 }
 
 fn host(url: &str) -> String {
-    let rest = if let Some(start) = url.find("://") {
-        &url[start + 3..]
+    let rest = if let Some(start) = url.find(SCHEME_SEPARATOR) {
+        &url[start + SCHEME_SEPARATOR.len()..]
     } else if let Some(rest) = url.strip_prefix("//") {
         rest
     } else {

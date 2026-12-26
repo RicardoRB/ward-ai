@@ -2,6 +2,8 @@
 graph encrypt(2)
 B0 [declaration@5, expression@6, return_statement@7] -> B1
   p:data p:key w:algorithm r:algorithm r:data r:key
+  s:param data @#parameter(0)
+  s:param key @#parameter(0)
   s:call CCAlgorithm(1)
   s:member GCM@AES:AES(1)
   s:call seal@AES.GCM(2)

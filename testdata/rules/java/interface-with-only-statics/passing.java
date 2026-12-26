@@ -1,3 +1,4 @@
+@FunctionalInterface
 interface Reader {
   String read();
 

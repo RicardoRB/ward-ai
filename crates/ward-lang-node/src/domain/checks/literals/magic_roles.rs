@@ -2,6 +2,7 @@
 //! the ESTree parent that ESLint's `no-magic-numbers` looks at.
 
 use super::all_leaves;
+use super::precision::NUMBERS;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -25,6 +26,10 @@ const ASSIGN: &str = "=";
 const MINUS: &str = "-";
 const CONST: &str = "const";
 const OPEN_BRACKET: &str = "[";
+const ENUM_MEMBER: &str = "enumMember";
+const READONLY: &str = "readonly";
+/// The tokens of a value computed from numbers alone.
+const ARITHMETIC: [&str; 14] = ["(", ")", "+", "-", "*", "/", "%", "**", "<<", ">>", ">>>", "&", "|", "~"];
 const PARSE_INT: [&str; 2] = ["parseInt", "Number.parseInt"];
 /// The calls whose callback is a test case or its set-up: a number inside is data of the test.
 const TEST_CALLS: [&str; 10] = [
@@ -121,50 +126,6 @@ impl<'t> Roles<'t> {
         Self { parents }
     }
 
-    fn parent(&self, node: &SyntaxNode) -> Option<&'t SyntaxNode> {
-        self.parents.get(&key(node)).copied()
-    }
-
-    fn ancestor(&self, node: &SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if found.kind == kind {
-                return Some(found);
-            }
-            current = self.parent(found);
-        }
-        None
-    }
-
-    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
-    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if matches!(found.kind.as_str(), "type_" | "primaryType") {
-                return true;
-            }
-            current = self.parent(found);
-        }
-        false
-    }
-
-    /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
-    pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
-        let mut current = self.parent(node);
-        while let Some(found) = current {
-            if found.kind == ARGUMENTS
-                && self
-                    .parent(found)
-                    .and_then(|call| call.children.first())
-                    .is_some_and(|callee| is_test_call(&text(callee)))
-            {
-                return true;
-            }
-            current = self.parent(found);
-        }
-        false
-    }
-
     /// The usage of the number literal leaf.
     pub(super) fn usage(&self, leaf: &'t SyntaxNode) -> Usage<'t> {
         let mut node = self.ancestor(leaf, SINGLE).unwrap_or(leaf);
@@ -220,7 +181,90 @@ impl<'t> Roles<'t> {
                         .is_some_and(|first| text(first) == CONST)
                 })
     }
+}
 
+/// Whether a declaration gives the number its name.
+impl<'t> Roles<'t> {
+    /// Whether the literal is part of a value written only with numbers and arithmetic that a
+    /// `const`, a `readonly` class field or an enum member names.
+    pub(super) fn named_constant(&self, leaf: &'t SyntaxNode) -> bool {
+        let mut value = leaf;
+        while let Some(parent) = self.parent(value) {
+            match parent.kind.as_str() {
+                DECLARATION => return self.constant(parent) && is_arithmetic(value),
+                INITIALIZER => {
+                    return self.parent(parent).is_some_and(is_readonly_field) && is_arithmetic(value);
+                }
+                ENUM_MEMBER => return is_arithmetic(value),
+                CLASS_FIELD | FIELD | ARGUMENTS | PROPERTY_ASSIGNMENT => return false,
+                _ => value = parent,
+            }
+        }
+        false
+    }
+}
+
+/// Whether every token of the value is a number or part of arithmetic.
+fn is_arithmetic(value: &SyntaxNode) -> bool {
+    all_leaves(value)
+        .into_iter()
+        .all(|leaf| NUMBERS.contains(&leaf.kind.as_str()) || ARITHMETIC.contains(&text(leaf).as_str()))
+}
+
+fn is_readonly_field(owner: &SyntaxNode) -> bool {
+    matches!(owner.kind.as_str(), CLASS_FIELD | FIELD)
+        && all_leaves(owner).into_iter().take_while(|leaf| text(leaf) != ASSIGN).any(|leaf| text(leaf) == READONLY)
+}
+
+/// Looking at the nodes around a literal.
+impl<'t> Roles<'t> {
+    fn parent(&self, node: &SyntaxNode) -> Option<&'t SyntaxNode> {
+        self.parents.get(&key(node)).copied()
+    }
+
+    fn ancestor(&self, node: &SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if found.kind == kind {
+                return Some(found);
+            }
+            current = self.parent(found);
+        }
+        None
+    }
+
+    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
+    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if matches!(found.kind.as_str(), "type_" | "primaryType") {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+
+    /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
+    pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if found.kind == ARGUMENTS
+                && self
+                    .parent(found)
+                    .and_then(|call| call.children.first())
+                    .is_some_and(|callee| is_test_call(&text(callee)))
+            {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+}
+
+/// The role a literal has in its parent node.
+impl<'t> Roles<'t> {
     /// The role of the expression under a parent that is not one of the expression kinds.
     fn wrapper_role(&self, node: &SyntaxNode, parent: &SyntaxNode) -> Role {
         match parent.kind.as_str() {

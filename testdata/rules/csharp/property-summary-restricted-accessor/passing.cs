@@ -1,5 +1,6 @@
 public class A
 {
+    private const string Text = "/// <summary>Gets or sets x.</summary> public int Fake { get; private set; }";
     /// <summary>Gets the name.</summary>
     public string Name { get; private set; }
 
@@ -11,11 +12,4 @@ public class A
 
     // <summary>Gets or sets the mode.</summary>
     public int Ordinary { get; private set; }
-    private string text = "/// <summary>Gets or sets x.</summary> public int Fake { get; private set; }";
-}
-
-public class GetOnlyWards
-{
-    /// <summary>Gets or sets the queue name.</summary>
-    public string Queue { get; }
 }

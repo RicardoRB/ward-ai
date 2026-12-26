@@ -6,6 +6,7 @@
 //! adds a vocabulary.
 
 use super::options::DuplicateCodeOptions;
+use std::collections::{BTreeMap, HashMap};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Span, SyntaxNode};
 
 const LITERAL: &str = "<literal>";
@@ -21,6 +22,63 @@ pub struct Token {
     pub value: String,
     /// The place of the token.
     pub span: Span,
+}
+
+/// The tokens of one file with their values replaced by the ids an [`Interner`] gave them, so that a
+/// project's tokens cost a few bytes each instead of a string each.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FileTokens {
+    pub(super) ids: Vec<u32>,
+    pub(super) spans: Vec<Span>,
+}
+
+impl FileTokens {
+    /// The number of tokens.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.ids.len()
+    }
+
+    /// Whether the file has no token.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.ids.is_empty()
+    }
+}
+
+/// Gives equal token values the same id, across every file it is used for.
+#[derive(Debug, Default)]
+pub struct Interner {
+    ids: HashMap<String, u32>,
+}
+
+impl Interner {
+    /// `tokens` as ids and spans.
+    pub fn file(&mut self, tokens: &[Token]) -> FileTokens {
+        FileTokens {
+            ids: tokens.iter().map(|token| self.id(&token.value)).collect(),
+            spans: tokens.iter().map(|token| token.span).collect(),
+        }
+    }
+
+    fn id(&mut self, value: &str) -> u32 {
+        if let Some(id) = self.ids.get(value) {
+            return *id;
+        }
+        let id = u32::try_from(self.ids.len()).unwrap_or(u32::MAX);
+        self.ids.insert(value.to_owned(), id);
+        id
+    }
+}
+
+/// The tokens of every file of `files` as ids, under one [`Interner`].
+#[must_use]
+pub fn compact(files: &BTreeMap<String, Vec<Token>>) -> BTreeMap<String, FileTokens> {
+    let mut interner = Interner::default();
+    files
+        .iter()
+        .map(|(path, tokens)| (path.clone(), interner.file(tokens)))
+        .collect()
 }
 
 struct Vocabulary {
@@ -56,7 +114,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             ],
             identifiers: &["Identifier"],
             annotations: &["annotation", "fileAnnotation", "annotations"],
-            headers: &[],
+            headers: &["packageHeader", "importList"],
         },
         AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => Vocabulary {
             literals: &[

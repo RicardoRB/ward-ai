@@ -1,5 +1,6 @@
 //! Java checks that read the type of a receiver or of a parameter: a `null` given where an
 //! `Optional` is declared, and `iterator` of a stream taken as a method reference.
+use crate::domain::tree_shapes::BINARY_PARTS;
 use super::call_match::call_arguments;
 use super::jnodes::kid;
 use super::support::TypedFind;
@@ -56,7 +57,7 @@ pub fn stream_to_iterable() -> TypedFind {
             .into_iter()
             .filter(|visit| {
                 let parts = &visit.node.children;
-                parts.len() == 3
+                parts.len() == BINARY_PARTS
                     && parts[1].kind == "'::'"
                     && parts[2].kind == "identifier"
                     && text(&parts[2]) == "iterator"

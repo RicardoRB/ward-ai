@@ -4,18 +4,19 @@ use super::builder::{B, index_of, kids, r, unwrap};
 use crate::infrastructure::source::N;
 use tree_sitter::Node;
 
+// Expression lists and star expressions.
 impl B<'_, '_> {
     pub(super) fn yield_expr(&self, n: Node) -> N {
         let a = kids(n);
         let mut c = vec![self.t(a[0])];
         if a.len() > 1 {
             if a[1].kind() == "from" {
-                c.push(r("yield_arg", vec![self.t(a[1]), self.test(a[2])]));
+                c.push(r(self.src, "yield_arg", vec![self.t(a[1]), self.test(a[2])]));
             } else {
-                c.push(r("yield_arg", vec![self.tse(&a[1..])]));
+                c.push(r(self.src, "yield_arg", vec![self.tse(&a[1..])]));
             }
         }
-        r("yield_expr", c)
+        r(self.src, "yield_expr", c)
     }
 
     /// Elements of a comma list, whether given flat or as one expression_list/pattern_list.
@@ -35,7 +36,7 @@ impl B<'_, '_> {
                 _ => self.test(x),
             })
             .collect();
-        r("testlist_star_expr", items)
+        r(self.src, "testlist_star_expr", items)
     }
 
     pub(super) fn testlist(&self, k: &[Node]) -> N {
@@ -49,7 +50,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("testlist", items)
+        r(self.src, "testlist", items)
     }
 
     pub(super) fn exprlist(&self, k: &[Node]) -> N {
@@ -61,24 +62,24 @@ impl B<'_, '_> {
                 _ => self.expr(x),
             })
             .collect();
-        r("exprlist", items)
+        r(self.src, "exprlist", items)
     }
 
     pub(super) fn star_expr(&self, n: Node) -> N {
         let a = kids(n);
-        r("star_expr", vec![self.t(a[0]), self.expr(a[1])])
+        r(self.src, "star_expr", vec![self.t(a[0]), self.expr(a[1])])
     }
 
     pub(super) fn namedexpr_test(&self, n: Node) -> N {
         let n = unwrap(n);
         if n.kind() == "named_expression" {
             let a = kids(n);
-            return r(
+            return r(self.src,
                 "namedexpr_test",
                 vec![self.test(a[0]), self.t(a[1]), self.test(a[2])],
             );
         }
-        r("namedexpr_test", vec![self.test(n)])
+        r(self.src, "namedexpr_test", vec![self.test(n)])
     }
 
     /// An element of testlist_comp, dictorsetmaker or subscript: namedexpr_test or star_expr.
@@ -91,13 +92,16 @@ impl B<'_, '_> {
         }
         self.namedexpr_test(n)
     }
+}
 
+// Tests and operators.
+impl B<'_, '_> {
     pub(super) fn test(&self, n: Node) -> N {
         let n = unwrap(n);
         match n.kind() {
             "conditional_expression" => {
                 let a = kids(n);
-                r(
+                r(self.src,
                     "test",
                     vec![
                         self.or_test(a[0]),
@@ -108,8 +112,8 @@ impl B<'_, '_> {
                     ],
                 )
             }
-            "lambda" => r("test", vec![self.lambdef(n, "lambdef", false)]),
-            _ => r("test", vec![self.or_test(n)]),
+            "lambda" => r(self.src, "test", vec![self.lambdef(n, "lambdef", false)]),
+            _ => r(self.src, "test", vec![self.or_test(n)]),
         }
     }
 
@@ -118,7 +122,7 @@ impl B<'_, '_> {
         let mut c = vec![self.t(a[0])];
         let mut i = 1;
         if a[i].kind() == "lambda_parameters" {
-            c.push(r("varargslist", self.args(&kids(a[i]), "vfpdef")));
+            c.push(r(self.src, "varargslist", self.args(&kids(a[i]), "vfpdef")));
             i += 1;
         }
         c.push(self.t(a[i]));
@@ -127,14 +131,14 @@ impl B<'_, '_> {
         } else {
             self.test(a[i + 1])
         });
-        r(kind, c)
+        r(self.src, kind, c)
     }
 
     pub(super) fn test_nocond(&self, n: Node) -> N {
         if n.kind() == "lambda" {
-            return r("test_nocond", vec![self.lambdef(n, "lambdef_nocond", true)]);
+            return r(self.src, "test_nocond", vec![self.lambdef(n, "lambdef_nocond", true)]);
         }
-        r("test_nocond", vec![self.or_test(n)])
+        r(self.src, "test_nocond", vec![self.or_test(n)])
     }
 
     /// Flattens a chain of one boolean operator: `a or b or c` is one node in ANTLR.
@@ -162,7 +166,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("or_test", c)
+        r(self.src, "or_test", c)
     }
 
     pub(super) fn and_test(&self, n: Node) -> N {
@@ -178,20 +182,20 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("and_test", c)
+        r(self.src, "and_test", c)
     }
 
     pub(super) fn not_test(&self, n: Node) -> N {
         if n.kind() == "not_operator" {
             let a = kids(n);
-            return r("not_test", vec![self.t(a[0]), self.not_test(a[1])]);
+            return r(self.src, "not_test", vec![self.t(a[0]), self.not_test(a[1])]);
         }
-        r("not_test", vec![self.comparison(n)])
+        r(self.src, "not_test", vec![self.comparison(n)])
     }
 
     pub(super) fn comparison(&self, n: Node) -> N {
         if n.kind() != "comparison_operator" {
-            return r("comparison", vec![self.expr(n)]);
+            return r(self.src, "comparison", vec![self.expr(n)]);
         }
         let c = kids(n)
             .into_iter()
@@ -199,11 +203,11 @@ impl B<'_, '_> {
                 if x.is_named() {
                     self.expr(x)
                 } else {
-                    r("comp_op", self.words(x))
+                    r(self.src, "comp_op", self.words(x))
                 }
             })
             .collect();
-        r("comparison", c)
+        r(self.src, "comparison", c)
     }
 
     pub(super) fn expr(&self, n: Node) -> N {
@@ -211,7 +215,7 @@ impl B<'_, '_> {
         match n.kind() {
             "binary_operator" | "union_type" => {
                 let a = kids(n);
-                r("expr", vec![self.expr(a[0]), self.t(a[1]), self.expr(a[2])])
+                r(self.src, "expr", vec![self.expr(a[0]), self.t(a[1]), self.expr(a[2])])
             }
             "unary_operator" => {
                 let mut c = Vec::new();
@@ -222,12 +226,15 @@ impl B<'_, '_> {
                     current = a[1];
                 }
                 c.push(self.expr(current));
-                r("expr", c)
+                r(self.src, "expr", c)
             }
-            _ => r("expr", vec![self.atom_expr(n)]),
+            _ => r(self.src, "expr", vec![self.atom_expr(n)]),
         }
     }
+}
 
+// Atoms with trailers.
+impl B<'_, '_> {
     pub(super) fn atom_expr(&self, n: Node) -> N {
         self.atom_expr_from(n, None)
     }
@@ -246,7 +253,7 @@ impl B<'_, '_> {
             let a = kids(base);
             match base.kind() {
                 "attribute" => {
-                    trailers.push(r("trailer", vec![self.t(a[1]), self.name(a[2])]));
+                    trailers.push(r(self.src, "trailer", vec![self.t(a[1]), self.name(a[2])]));
                     base = a[0];
                 }
                 "call" => {
@@ -269,7 +276,7 @@ impl B<'_, '_> {
         let mut c = prefix;
         c.push(self.atom(splat_base.unwrap_or(base)));
         c.extend(trailers);
-        r("atom_expr", c)
+        r(self.src, "atom_expr", c)
     }
 
     pub(super) fn call_trailer(&self, args: Node) -> N {
@@ -277,12 +284,12 @@ impl B<'_, '_> {
         if args.kind() == "generator_expression" {
             let body = self.element(a[1]);
             let comp = self.comp_for(&a[2..a.len() - 1]);
-            let arg = r("argument", vec![body, comp]);
-            return r(
+            let arg = r(self.src, "argument", vec![body, comp]);
+            return r(self.src,
                 "trailer",
                 vec![
                     self.t(a[0]),
-                    r("arglist", vec![arg]),
+                    r(self.src, "arglist", vec![arg]),
                     self.t(a[a.len() - 1]),
                 ],
             );
@@ -292,7 +299,7 @@ impl B<'_, '_> {
             c.push(self.arglist(&a[1..a.len() - 1]));
         }
         c.push(self.t(a[a.len() - 1]));
-        r("trailer", c)
+        r(self.src, "trailer", c)
     }
 
     /// The bracket tokens and items of a subscript, from '[' to ']'.
@@ -301,15 +308,15 @@ impl B<'_, '_> {
             .iter()
             .map(|x| match x.kind() {
                 "," => self.t(*x),
-                "slice" => r("subscript_", self.slice(*x)),
-                _ => r("subscript_", vec![self.element(unwrap(*x))]),
+                "slice" => r(self.src, "subscript_", self.slice(*x)),
+                _ => r(self.src, "subscript_", vec![self.element(unwrap(*x))]),
             })
             .collect();
-        r(
+        r(self.src,
             "trailer",
             vec![
                 self.t(a[0]),
-                r("subscriptlist", items),
+                r(self.src, "subscriptlist", items),
                 self.t(a[a.len() - 1]),
             ],
         )
@@ -336,7 +343,7 @@ impl B<'_, '_> {
             }
         }
         if !sliceop.is_empty() {
-            out.push(r("sliceop", sliceop));
+            out.push(r(self.src, "sliceop", sliceop));
         }
         out
     }
@@ -348,20 +355,23 @@ impl B<'_, '_> {
                 let a = kids(*x);
                 match x.kind() {
                     "," => self.t(*x),
-                    "keyword_argument" => r(
+                    "keyword_argument" => r(self.src,
                         "argument",
                         vec![self.test(a[0]), self.t(a[1]), self.test(a[2])],
                     ),
                     "list_splat" | "dictionary_splat" => {
-                        r("argument", vec![self.t(a[0]), self.test(a[1])])
+                        r(self.src, "argument", vec![self.t(a[0]), self.test(a[1])])
                     }
-                    _ => r("argument", vec![self.namedexpr_test(*x)]),
+                    _ => r(self.src, "argument", vec![self.namedexpr_test(*x)]),
                 }
             })
             .collect();
-        r("arglist", c)
+        r(self.src, "arglist", c)
     }
+}
 
+// Comprehensions and atoms.
+impl B<'_, '_> {
     pub(super) fn comp_for(&self, clauses: &[Node]) -> N {
         let a = kids(clauses[0]);
         let mut c = Vec::new();
@@ -378,35 +388,35 @@ impl B<'_, '_> {
         if clauses.len() > 1 {
             c.push(self.comp_iter(&clauses[1..]));
         }
-        r("comp_for", c)
+        r(self.src, "comp_for", c)
     }
 
     pub(super) fn comp_iter(&self, clauses: &[Node]) -> N {
         if clauses[0].kind() == "for_in_clause" {
-            return r("comp_iter", vec![self.comp_for(clauses)]);
+            return r(self.src, "comp_iter", vec![self.comp_for(clauses)]);
         }
         let a = kids(clauses[0]);
         let mut c = vec![self.t(a[0]), self.test_nocond(a[1])];
         if clauses.len() > 1 {
             c.push(self.comp_iter(&clauses[1..]));
         }
-        r("comp_iter", vec![r("comp_if", c)])
+        r(self.src, "comp_iter", vec![r(self.src, "comp_if", c)])
     }
 
     pub(super) fn atom(&self, n: Node) -> N {
         let a = kids(n);
         match n.kind() {
-            "identifier" => r("atom", vec![self.name(n)]),
-            "concatenated_string" => r("atom", a.iter().map(|s| self.t(*s)).collect()),
-            "parenthesized_expression" if a[1].kind() == "yield" => r(
+            "identifier" => r(self.src, "atom", vec![self.name(n)]),
+            "concatenated_string" => r(self.src, "atom", a.iter().map(|s| self.t(*s)).collect()),
+            "parenthesized_expression" if a[1].kind() == "yield" => r(self.src,
                 "atom",
                 vec![self.t(a[0]), self.yield_expr(a[1]), self.t(a[2])],
             ),
-            "parenthesized_expression" => r(
+            "parenthesized_expression" => r(self.src,
                 "atom",
                 vec![
                     self.t(a[0]),
-                    r("testlist_comp", vec![self.element(a[1])]),
+                    r(self.src, "testlist_comp", vec![self.element(a[1])]),
                     self.t(a[2]),
                 ],
             ),
@@ -423,17 +433,17 @@ impl B<'_, '_> {
                             }
                         })
                         .collect();
-                    c.push(r("testlist_comp", items));
+                    c.push(r(self.src, "testlist_comp", items));
                 }
                 c.push(self.t(a[a.len() - 1]));
-                r("atom", c)
+                r(self.src, "atom", c)
             }
             "generator_expression" | "list_comprehension" => {
-                let tc = r(
+                let tc = r(self.src,
                     "testlist_comp",
                     vec![self.element(a[1]), self.comp_for(&a[2..a.len() - 1])],
                 );
-                r("atom", vec![self.t(a[0]), tc, self.t(a[a.len() - 1])])
+                r(self.src, "atom", vec![self.t(a[0]), tc, self.t(a[a.len() - 1])])
             }
             "set" | "dictionary" => {
                 let mut c = vec![self.t(a[0])];
@@ -442,24 +452,24 @@ impl B<'_, '_> {
                         .iter()
                         .flat_map(|x| self.maker_item(*x))
                         .collect();
-                    c.push(r("dictorsetmaker", items));
+                    c.push(r(self.src, "dictorsetmaker", items));
                 }
                 c.push(self.t(a[a.len() - 1]));
-                r("atom", c)
+                r(self.src, "atom", c)
             }
             "set_comprehension" | "dictionary_comprehension" => {
                 let mut items = self.maker_item(a[1]);
                 items.push(self.comp_for(&a[2..a.len() - 1]));
-                r(
+                r(self.src,
                     "atom",
                     vec![
                         self.t(a[0]),
-                        r("dictorsetmaker", items),
+                        r(self.src, "dictorsetmaker", items),
                         self.t(a[a.len() - 1]),
                     ],
                 )
             }
-            _ => r("atom", vec![self.t(n)]),
+            _ => r(self.src, "atom", vec![self.t(n)]),
         }
     }
 

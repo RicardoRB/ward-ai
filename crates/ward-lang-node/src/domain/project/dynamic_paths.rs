@@ -12,7 +12,8 @@ use crate::domain::syntax::{leaf_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-const CALLEES: [&str; 4] = ["import", "require", "require.resolve", "import.meta.resolve"];
+const CALLEES: [&str; 6] =
+    ["import", "import.defer", "import.source", "require", "require.resolve", "import.meta.resolve"];
 const TEMPLATE: &str = "templateStringLiteral";
 const ATOM: &str = "templateStringAtom";
 const CHARACTER: &str = "TemplateStringAtom";

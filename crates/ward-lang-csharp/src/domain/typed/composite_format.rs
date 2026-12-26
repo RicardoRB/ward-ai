@@ -5,6 +5,7 @@
 //! with the format first or after a format provider and at least one value after it. The field
 //! must be declared in the same file, as a `string`.
 
+use super::project::NET_8;
 use super::framework::targets_net;
 use super::library::{FACT_KINDS, MemberCall, core, is_type, member_calls, type_of};
 use super::tree::{TypeDecl, type_declarations};
@@ -17,7 +18,7 @@ const BUILDER: &str = "System.Text.StringBuilder";
 const PROVIDERS: [&str; 4] = ["System.IFormatProvider", "System.Globalization.CultureInfo", "System.Globalization.NumberFormatInfo", "System.Globalization.DateTimeFormatInfo"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if !targets_net(types, 8) {
+    if !targets_net(types, NET_8) {
         return Vec::new();
     }
     let declarations = type_declarations(root);

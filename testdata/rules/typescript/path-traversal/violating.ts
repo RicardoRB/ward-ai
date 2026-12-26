@@ -442,3 +442,48 @@ export function readStays(req, res) {
   }
   return fs.readFileSync('public/' + key + '.yml');
 }
+
+// The helper checks nothing, so its callers read whatever the request names.
+import { resolve as resolveName } from 'path';
+
+function anywhere(name: string) {
+  return resolveName('/srv/public', name);
+}
+
+export function readAnywhere(req) {
+  return fs.readFileSync(anywhere(req.query.name));
+}
+
+export function readRequested(req) {
+  const file = req.url;
+  if (!file) {
+    return undefined;
+  }
+  return fs.readFileSync(file);
+}
+
+// A base without a trailing separator also admits the folder next to it: '/srv/public' accepts
+// '/srv/public-private/keys'.
+export function prefixWithoutSeparator(req, res) {
+  const target = path.resolve('public', req.path);
+  if (!target.startsWith(path.resolve('public'))) {
+    return res.status(403).end();
+  }
+  return fs.readFileSync(target);
+}
+
+export function literalPrefixWithoutSeparator(req) {
+  const target = path.join('public', req.query.name);
+  if (!target.startsWith('public')) {
+    throw new Error('outside the folder');
+  }
+  return fs.readFileSync(target);
+}
+
+export function insidePrefixWithoutSeparator(req) {
+  const target = path.resolve('public', req.query.name);
+  if (target.startsWith(path.resolve('public'))) {
+    return fs.readFileSync(target);
+  }
+  return undefined;
+}

@@ -19,6 +19,8 @@ const CONFIGURATIONS: [&str; 12] = [
     "implementation", "api", "compileOnly", "runtimeOnly", "testImplementation", "testCompileOnly", "testRuntimeOnly", "annotationProcessor", "kapt", "ksp", "developmentOnly", "classpath",
 ];
 const COORDINATE_PARTS: usize = 3;
+/// The capture group of the plugin version in the `plugin` pattern.
+const PLUGIN_VERSION_GROUP: usize = 4;
 
 pub struct GradleBuildReader;
 
@@ -33,7 +35,7 @@ fn plugin(text: &str, file: &str, line: usize, out: &mut Vec<Declaration>) {
     if gradle_core::contains(&id) {
         return;
     }
-    let version = found.get(4).map(|inner| inner.as_str().to_owned());
+    let version = found.get(PLUGIN_VERSION_GROUP).map(|inner| inner.as_str().to_owned());
     let flag = if version.is_none() { Flag::Undeterminable } else { Flag::None };
     out.push(declaration(DeclarationKind::Plugin, id, version, "plugins", file, line, flag));
 }
@@ -229,6 +231,6 @@ mod tests {
         assert_eq!(found[0].line, 4);
         assert!(std::fs::write(&path, "= broken").is_ok());
         assert!(read_catalog(&path, "x", false).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity};
 use ward_analysis_engine::application::selection::{RuleConfigFile, RuleConflict, parse_conflicts, select};
-use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
+use ward_analysis_engine::domain::rule::{PresetVersion, RuleCapability, RuleDefinition, RulePreset};
 
 fn rule(
     id: &str,
@@ -17,7 +17,7 @@ fn rule(
     };
     RuleDefinition::new(id, languages, capability, AnalysisSeverity::Error, "")
         .expect("rule")
-        .with_metadata(category, presets.iter().copied(), [], 0)
+        .with_metadata(category, presets.iter().copied(), [])
 }
 
 fn catalog() -> Vec<RuleDefinition> {
@@ -155,10 +155,10 @@ fn the_shape_of_the_file_is_checked() {
     assert_eq!(
         file.problems(),
         [
-            "ward-rules.toml: extra: unknown key; expected [version, select, rules]",
+            "ward-rules.toml: extra: unknown key; expected [version, select, exclude, rules, target-version]",
             "ward-rules.toml: version: expected 1, got 2",
             "ward-rules.toml: [rules.\"ward:java/a\"]: name the table [rules.<language>.<rule-name>]; write [rules.java.a]",
-            "ward-rules.toml: [select] who: unknown key; expected [preset, languages, categories, include, exclude]",
+            "ward-rules.toml: [select] who: unknown key; expected [preset, preset-version, languages, categories, include, exclude]",
             "ward-rules.toml: [select] preset: expected a string, got 3",
             "ward-rules.toml: [select] languages: expected a list of strings, got \"java\"",
         ]
@@ -175,4 +175,54 @@ fn conflict_lines_skip_comments_and_blank_lines() {
 fn a_conflict_line_without_a_reason_is_refused() {
     let error = parse_conflicts("ward:java/a | ward:java/no-a\n").unwrap_err();
     assert!(error.contains("expected 'first | second | reason'"), "{error}");
+}
+
+fn pinned(config: &str) -> (Vec<String>, Vec<String>) {
+    use RulePreset::{Standard, Strict};
+    let later = PresetVersion::parse("0.14.1");
+    let catalog = vec![
+        rule("ward:java/old", Some(AnalysisLanguage::Java), &[Standard], "style"),
+        rule("ward:java/new", Some(AnalysisLanguage::Java), &[Strict], "style").with_preset_since(later),
+        rule("ward:secrets/t", None, &[], "secrets").with_preset_since(later),
+    ];
+    let result = select(RuleConfigFile::parse("ward-rules.toml", config).select(), &catalog, &[]);
+    (result.ids().iter().cloned().collect(), result.problems().to_vec())
+}
+
+#[test]
+fn a_pinned_preset_keeps_only_the_rules_that_were_in_it_then() {
+    let pin = "version = 1\n[select]\npreset = \"strict\"\npreset-version = \"0.14.0\"\n";
+    let (found, problems) = pinned(pin);
+    assert_eq!(problems, Vec::<String>::new());
+    assert_eq!(found, ids(&["ward:java/old", "ward:secrets/t"]));
+}
+
+#[test]
+fn a_pinned_preset_still_takes_an_included_rule_and_no_pin_takes_all() {
+    let included = "version = 1\n[select]\npreset = \"strict\"\npreset-version = \"0.14.0\"\ninclude = [\"java.new\"]\n";
+    assert_eq!(pinned(included).0, ids(&["ward:java/old", "ward:java/new", "ward:secrets/t"]));
+    let (found, _) = pinned("version = 1\n[select]\npreset = \"strict\"\n");
+    assert_eq!(found, ids(&["ward:java/old", "ward:java/new", "ward:secrets/t"]));
+}
+
+#[test]
+fn a_preset_version_that_is_no_supported_release_is_rejected() {
+    for wrong in ["0.13.1", "9.0.0", "0.14", "latest"] {
+        let (_, problems) = pinned(&format!("version = 1\n[select]\npreset-version = \"{wrong}\"\n"));
+        assert_eq!(problems.len(), 1, "{wrong}: {problems:?}");
+        assert!(problems[0].contains("preset-version") && problems[0].contains(wrong), "{problems:?}");
+    }
+}
+
+/// #1257: a deprecated `[select]` key is read as its replacement, with no problem about the old key.
+#[test]
+fn a_deprecated_select_key_is_read_as_its_replacement() {
+    use ward_analysis_engine::application::deprecation::DeprecatedKey;
+    let row = DeprecatedKey { file: "ward-rules.toml", table: "select", key: "only", replacement: "include", since: "0.14.0" };
+    let text = "version = 1\n[select]\nonly = [\"java.a\"]\n";
+    let file = RuleConfigFile::parse_with("ward-rules.toml", text, &[row]);
+    assert_eq!(file.select().include, ["java.a"]);
+    assert!(file.problems().is_empty(), "{:?}", file.problems());
+    let without = RuleConfigFile::parse_with("ward-rules.toml", text, &[]);
+    assert!(without.problems().iter().any(|problem| problem.contains("only")), "{:?}", without.problems());
 }

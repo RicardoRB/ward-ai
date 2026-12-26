@@ -1,4 +1,5 @@
 //! The factories of the statement checks.
+use super::message_only;
 use crate::domain::checks::classes::{DupeClassMembersCheck, UnusedPrivateMembersCheck};
 use crate::domain::checks::expressions::{
     DupeElseIfCheck, OverloadGroupingCheck, StringConcatCheck, UselessConstructorCheck,
@@ -7,6 +8,7 @@ use crate::domain::checks::modules::{
     ConstantClampCheck, ConstructorGroupCheck, GlobalDirnameFilenameCheck, UselessEmptyExportCheck,
 };
 use crate::domain::checks::sequence::{Reported, SiblingSequenceCheck};
+use crate::domain::checks::swallowed_error::SwallowedErrorCheck;
 use crate::domain::checks::statements::{
     ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
     FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
@@ -14,15 +16,8 @@ use crate::domain::checks::statements::{
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::{RuleCheck, Shape};
+use ward_analysis_engine::domain::check::Shape;
 use ward_analysis_engine::domain::regex::JavaRegex;
-
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?))))
-    })
-}
 
 fn confusing_labels(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(ConfusingLabelsCheck::new(
@@ -86,6 +81,10 @@ fn sibling_sequence(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("node-sibling-sequence".to_owned(), CheckFactory::new(sibling_sequence)),
+        (
+            "node-no-swallowed-error".to_owned(),
+            message_only(SwallowedErrorCheck::new),
+        ),
         (
             "node-no-dupe-class-members".to_owned(),
             message_only(DupeClassMembersCheck::new),

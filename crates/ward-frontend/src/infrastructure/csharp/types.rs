@@ -1,9 +1,14 @@
 //! Types and names: `type_`, `non_array_type`, `type_name` and `namespace_or_type_name`.
 
 use super::builder::{B, ch, named};
+use super::newer::with_tuple_type;
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The parts of a member access: the receiver, the `.` and the name.
+const MEMBER_ACCESS_PARTS: usize = 3;
+
+// Type syntax.
 impl B<'_, '_> {
     /// The `type_` rule.
     pub(super) fn ty(&self, n: Node) -> J {
@@ -11,11 +16,11 @@ impl B<'_, '_> {
             return self.ty(super::builder::field(n, "type").unwrap_or(n));
         }
         if n.kind() == "pointer_type" {
-            return r("type_", vec![self.pointer_type(n)]);
+            return r(self.src, "type_", vec![self.pointer_type(n)]);
         }
         let mut out = Vec::new();
         self.type_parts(n, &mut out);
-        r("type_", out)
+        r(self.src, "type_", out)
     }
 
     /// The children of `type_`: the element type, then `?` and rank specifiers in source order.
@@ -24,7 +29,7 @@ impl B<'_, '_> {
             "nullable_type" => {
                 let parts = ch(n);
                 self.type_parts(parts[0], out);
-                out.push(r("nullable_type_annotation", vec![self.t(parts[1])]));
+                out.push(r(self.src, "nullable_type_annotation", vec![self.t(parts[1])]));
             }
             "array_type" => {
                 let parts = named(n);
@@ -36,7 +41,7 @@ impl B<'_, '_> {
     }
 
     pub(super) fn rank_specifier(&self, n: Node) -> J {
-        r("rank_specifier", ch(n).into_iter().map(|c| self.t(c)).collect())
+        r(self.src, "rank_specifier", ch(n).into_iter().map(|c| self.t(c)).collect())
     }
 
     pub(super) fn non_array_type(&self, n: Node) -> J {
@@ -46,9 +51,10 @@ impl B<'_, '_> {
                 _ => self.simple_type(n),
             },
             "tuple_type" => self.tuple_type(n),
+            "identifier" if self.text(n).starts_with('(') => self.named_tuple(n),
             _ => self.type_name(n),
         };
-        r("non_array_type", vec![inner])
+        r(self.src, "non_array_type", vec![inner])
     }
 
     /// `simple_type` of a predefined numeric or `bool` type.
@@ -56,14 +62,14 @@ impl B<'_, '_> {
         let token = self.t(n);
         let inner = match self.text(n) {
             "bool" => token,
-            "decimal" => r("numeric_type", vec![token]),
-            "float" | "double" => r(
+            "decimal" => r(self.src, "numeric_type", vec![token]),
+            "float" | "double" => r(self.src,
                 "numeric_type",
-                vec![r("floating_point_type", vec![token])],
+                vec![r(self.src, "floating_point_type", vec![token])],
             ),
-            _ => r("numeric_type", vec![r("integral_type", vec![token])]),
+            _ => r(self.src, "numeric_type", vec![r(self.src, "integral_type", vec![token])]),
         };
-        r("simple_type", vec![inner])
+        r(self.src, "simple_type", vec![inner])
     }
 
     fn tuple_type(&self, n: Node) -> J {
@@ -76,13 +82,22 @@ impl B<'_, '_> {
                     if let Some(&name) = parts.get(1) {
                         element.push(self.ident(name));
                     }
-                    r("tuple_type_element", element)
+                    r(self.src, "tuple_type_element", element)
                 } else {
                     self.t(c)
                 }
             })
             .collect();
-        r("tuple_type", out)
+        r(self.src, "tuple_type", out)
+    }
+
+    /// A tuple type that was parsed as a name (see `newer::rewrite`), which ends before the next
+    /// token.
+    fn named_tuple(&self, n: Node) -> J {
+        let next = self.leaves.partition_point(|&(start, _)| start < n.end_byte());
+        let end = self.leaves.get(next).map_or(n.end_byte(), |&(start, _)| start);
+        with_tuple_type(self.src.text, n.start_byte(), end, |tuple| self.tuple_type(tuple))
+            .unwrap_or_else(|| self.type_name(n))
     }
 
     fn pointer_type(&self, n: Node) -> J {
@@ -101,16 +116,19 @@ impl B<'_, '_> {
         }];
         stars.reverse();
         out.extend(stars);
-        r("pointer_type", out)
+        r(self.src, "pointer_type", out)
     }
+}
 
+// Type names and type arguments.
+impl B<'_, '_> {
     /// Whether an expression node also reads as a type name.
     pub(super) fn is_type_like(n: Node) -> bool {
         match n.kind() {
             "identifier" | "generic_name" | "qualified_name" | "alias_qualified_name" => true,
             "member_access_expression" => {
                 let parts = ch(n);
-                parts.len() == 3
+                parts.len() == MEMBER_ACCESS_PARTS
                     && Self::is_type_like(parts[0])
                     && matches!(parts[2].kind(), "identifier" | "generic_name")
             }
@@ -124,20 +142,20 @@ impl B<'_, '_> {
             return self.return_type(super::builder::field(n, "type").unwrap_or(n));
         }
         if n.kind() == "predefined_type" && self.text(n) == "void" {
-            r("return_type", vec![self.t(n)])
+            r(self.src, "return_type", vec![self.t(n)])
         } else {
-            r("return_type", vec![self.ty(n)])
+            r(self.src, "return_type", vec![self.ty(n)])
         }
     }
 
     pub(super) fn type_name(&self, n: Node) -> J {
-        r("type_name", vec![self.namespace_or_type_name(n)])
+        r(self.src, "type_name", vec![self.namespace_or_type_name(n)])
     }
 
     pub(super) fn namespace_or_type_name(&self, n: Node) -> J {
         let mut out = Vec::new();
         self.name_segments(n, &mut out);
-        r("namespace_or_type_name", out)
+        r(self.src, "namespace_or_type_name", out)
     }
 
     /// The segments of a dotted name: `identifier type_argument_list?` separated by `.`, with an
@@ -183,7 +201,7 @@ impl B<'_, '_> {
                 _ => out.push(self.ident(c)),
             }
         }
-        r("qualified_alias_member", out)
+        r(self.src, "qualified_alias_member", out)
     }
 
     pub(super) fn type_argument_list(&self, n: Node) -> J {
@@ -191,9 +209,9 @@ impl B<'_, '_> {
             .into_iter()
             .map(|c| match c.kind() {
                 "<" | ">" | "," => self.t(c),
-                _ => r("type_argument", vec![self.ty(c)]),
+                _ => r(self.src, "type_argument", vec![self.ty(c)]),
             })
             .collect();
-        r("type_argument_list", out)
+        r(self.src, "type_argument_list", out)
     }
 }

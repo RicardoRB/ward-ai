@@ -162,7 +162,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
+presets = []
 options.pattern = { type = "regex" }
 body = '''
 check = "text-pattern"

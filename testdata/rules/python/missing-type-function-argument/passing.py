@@ -21,3 +21,7 @@ note = "def compute(value): ..."
 
 def bare_variadic(first: int, *args, **kwargs) -> None:
     ...
+
+
+variadic(1)
+bare_variadic(1)

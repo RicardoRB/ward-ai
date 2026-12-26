@@ -8,3 +8,12 @@ class C extends D {
     super();
   }
 }
+class Loud extends Set {
+  constructor(items) {
+    super();
+    for (const item of items) super.add(item);
+    super[kind](items);
+    super.a.b();
+    (super.add(1), this.ready = true);
+  }
+}

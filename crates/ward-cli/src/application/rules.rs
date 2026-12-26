@@ -129,7 +129,7 @@ impl RulesService {
         if listed {
             return Some(Err(vec![super::analysis::listed_with_file(check, file.name())]));
         }
-        let set = RuleSet::resolve(&file, &self.catalog, 0, bundled_conflicts());
+        let set = RuleSet::resolve(&file, &self.catalog, bundled_conflicts());
         Some(if set.problems().is_empty() { Ok(set.rules().len()) } else { Err(set.problems().to_vec()) })
     }
 
@@ -289,9 +289,24 @@ fn rule_view(rule: &RuleDefinition) -> RuleView {
         languages,
         category: rule.category().to_owned(),
         presets: rule.presets().iter().map(|preset| preset.key().to_owned()).collect(),
-        description: body.get("message").and_then(toml::Value::as_str).unwrap_or_else(|| rule.id()).to_owned(),
+        description: description(&body, rule.id()),
         options: rule.options().iter().map(|option| option_view(option, &body)).collect(),
     }
+}
+
+/// The body's `description`, or its finding message with the placeholders a run fills in written
+/// as words; the id when that leaves no text.
+fn description(body: &toml::Table, id: &str) -> String {
+    if let Some(text) = body.get("description").and_then(toml::Value::as_str) {
+        return text.to_owned();
+    }
+    let bound = |key| body.get(key).map_or_else(|| "…".to_owned(), default_text);
+    let (max, min) = (bound("max"), bound("min"));
+    let filled = ["{value}", "{count}", "{kind}", "{type}", "{method}", "{module}", "{directive}", "{previous}", "{name}", "{visibility}"].map(|name| (name, "…"));
+    let message = body.get("message").and_then(toml::Value::as_str).unwrap_or(id);
+    let words = [("{source}", "a source"), ("{sink}", "a sink"), ("{max}", max.as_str()), ("{min}", min.as_str())];
+    let text = words.iter().chain(&filled).fold(message.to_owned(), |text, (from, to)| text.replace(from, to));
+    if text == "…" { id.to_owned() } else { text }
 }
 
 fn option_view(option: &ward_analysis_engine::domain::rule::RuleOption, body: &toml::Table) -> OptionView {

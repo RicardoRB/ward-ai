@@ -20,6 +20,9 @@
   "overrides": {
     "@expressive-code/core": {
       "postcss-nested": "^9.0.0"
+    },
+    "svgo": {
+      "css-select": "^7.0.0"
     }
   }
 }

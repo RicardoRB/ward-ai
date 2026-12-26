@@ -28,3 +28,18 @@ class Overloaded extends Error {
     super(String(a));
   }
 }
+class Loud extends Set {
+  constructor(items) {
+    super();
+    for (const item of items) super.add(item);
+    super[kind](items);
+    super.a.b();
+    (super.add(1), this.ready = true);
+  }
+}
+class Generic extends Base {
+  constructor() {
+    super<string>();
+    super.add(1);
+  }
+}

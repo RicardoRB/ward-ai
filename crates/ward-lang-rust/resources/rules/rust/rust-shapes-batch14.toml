@@ -221,9 +221,10 @@ shape = [
 ]
 not-shape = [
   "(item .. (visItem (visibility ..) ..))",
-  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|cfg ..) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #no_mangle|cfg ..) ']') ..)",
   "(item .. (visItem (function_ _ 'fn' #main '(' ..)))",
 ]
+test-code = "skip"
 previous-of = "item"
 not-previous-shape = [
   "comment/^\\/\\/\\/(?:[^\\/]|$)/",
@@ -323,7 +324,7 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["standard", "strict"]
 body = '''
 check = "rust-enum-variant-names"
 message = "the variant names of the enum repeat a word, or a variant repeats the name of the enum; drop the repeated word"

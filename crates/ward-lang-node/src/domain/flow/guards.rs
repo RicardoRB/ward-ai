@@ -1,10 +1,14 @@
 //! Gives a name a clean value where the program has proved it safe, as `NodeGuards` and
-//! `NodeAllowLists` do: a resolved path checked with `startsWith`, the value of a lookup in a table
-//! of constants, and a value that an allow-list of constants accepted.
+//! `NodeAllowLists` do: a resolved path checked with `startsWith` against a base that ends with a
+//! separator, the value of a lookup in a table of constants, and a value that an allow-list of
+//! constants accepted.
 //!
 //! shortcut: only a bare name that a declaration of this body assigned the result of
-//! `path.resolve`, `normalize`, `join` or `realpath`, and a bare name assigned the whole lookup
-//! `TABLE[key]` or `TABLE.get(key)`; a constant table is not proved to stay unmodified.
+//! `path.resolve`, `normalize`, `join` or `realpath` (or the same function imported by name, which
+//! is read by its spelling), and a bare name assigned the whole lookup
+//! `TABLE[key]` or `TABLE.get(key)`; a constant table is not proved to stay unmodified. The base of
+//! a `startsWith` check ends with a separator only where the call shows it, so a constant base
+//! declared with a trailing `/` elsewhere is not recognised.
 
 use super::accesses::Scopes;
 use super::null_checks::NullChecks;
@@ -16,6 +20,9 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 
+/// The capture group of the tested name in a list test.
+const TESTED_NAME_GROUP: usize = 3;
+
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 const LITERAL: &str = "(?:'[^']*'|\"[^\"]*\"|-?\\d+(?:\\.\\d+)?)";
 const GUARD: &str = "<allow-listed>";
@@ -26,7 +33,7 @@ fn list() -> String {
 
 static RESOLVED: LazyLock<Builtin> = LazyLock::new(|| {
     Builtin::new(&format!(
-        "^(?:const|let|var){NAME}(?::[^=]+)?=(?:await)?(?:path|fs)\\.(?:resolve|normalize|join|realpath|realpathSync)\\(.*"
+        "^(?:const|let|var){NAME}(?::[^=]+)?=(?:await)?(?:(?:path|fs)\\.)?(?:resolve|normalize|join|realpath|realpathSync)\\(.*"
     ))
 });
 static LOOKUP: LazyLock<Builtin> = LazyLock::new(|| {
@@ -34,10 +41,14 @@ static LOOKUP: LazyLock<Builtin> = LazyLock::new(|| {
         "^(?:const|let|var){NAME}(?::[^=]+)?={NAME}(?:\\[[^\\],]+]|\\.get\\([^,]*\\));?$"
     ))
 });
+/// A base that ends with a path separator: `root + sep`, `root + '/'`, `'public/'` or `` `${root}/` ``.
+/// Without it, `/srv/app` also admits the folder `/srv/app-private` next to it.
+const BASE_WITH_SEPARATOR: &str = r#"(?:.+\+(?:(?:path\.)?sep|'[^']*[/\\]'|"[^"]*[/\\]")|'[^']*[/\\]'|"[^"]*[/\\]"|`[^`]*(?:[/\\]|\$\{(?:path\.)?sep\})`)"#;
+
 static STARTS_WITH: LazyLock<Builtin> =
-    LazyLock::new(|| Builtin::new(&format!("^{NAME}\\.startsWith\\(.+\\)$")));
+    LazyLock::new(|| Builtin::new(&format!("^{NAME}\\.startsWith\\({BASE_WITH_SEPARATOR}\\)$")));
 static NOT_STARTS_WITH: LazyLock<Builtin> =
-    LazyLock::new(|| Builtin::new(&format!("^!{NAME}\\.startsWith\\(.+\\)$")));
+    LazyLock::new(|| Builtin::new(&format!("^!{NAME}\\.startsWith\\({BASE_WITH_SEPARATOR}\\)$")));
 static LIST_TEST: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new(&format!("^(!?){}\\.(?:includes|has)\\({NAME}\\)$", list())));
 static ALLOWED_TERNARY: LazyLock<Builtin> = LazyLock::new(|| {
@@ -146,7 +157,7 @@ impl Guards {
     fn tested(&self, part: &SyntaxNode, negated: bool) -> Option<String> {
         let found = LIST_TEST.whole_captures(&text(part))?;
         (found.text(1).is_empty() != negated && self.constant_list(found.text(2)))
-            .then(|| found.text(3).to_owned())
+            .then(|| found.text(TESTED_NAME_GROUP).to_owned())
     }
 
     fn constant_list(&self, list: &str) -> bool {

@@ -9,3 +9,36 @@ struct Unused;
 pub fn exported() -> u8 {
   2
 }
+
+pub(crate) fn crate_private() {}
+
+mod docs_only {
+  #![cfg_attr(docsrs, doc(hidden))]
+  fn shown_only_in_docs() {}
+}
+
+fn open(path: &str) -> usize {
+  path.len()
+}
+
+fn other(path: &str) -> usize {
+  path.len() + 1
+}
+
+struct Hooks {
+  open: fn(&str) -> usize,
+}
+
+pub fn hooks() -> Hooks {
+  Hooks { open: other }
+}
+
+pub fn call(hooks: &Hooks) -> usize {
+  (hooks.open)("a")
+}
+
+fn not_named_in_any_attribute() {}
+
+extern "C" {
+  fn unused_foreign();
+}

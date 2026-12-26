@@ -4,3 +4,10 @@ public class Person
     {
     }
 }
+
+public class Underscored
+{
+    public void Run(int _Value, int Other)
+    {
+    }
+}

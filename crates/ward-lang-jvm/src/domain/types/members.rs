@@ -1,13 +1,16 @@
 //! Reads the fields and methods a Java type declares, and the members the language adds: the
 //! default constructor, enum constants, `values`, `valueOf` and what a record declares.
+use super::equality;
+use super::holds::{self, Declared};
 use super::jtype::{JType, STRING};
 use super::literals;
-use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR};
+use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS};
 use super::modifiers;
 use super::scope::{Exists, TypeScope};
 use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
 use super::written::Written;
 use ward_analysis_api::domain::ir::SyntaxNode;
+use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
 const ENUM_CONSTANT: u16 = 0x4000;
@@ -16,30 +19,38 @@ const TYPE_KINDS: [&str; 5] = ["classDeclaration", "interfaceDeclaration", "enum
 
 /// A declaration with its modifiers: `outer` is the node whose span includes the modifiers.
 #[derive(Clone)]
-pub(super) struct Entry<'a> {
+pub(crate) struct Entry<'a> {
     pub outer: &'a SyntaxNode,
     pub modifiers: Vec<&'a SyntaxNode>,
     pub declaration: &'a SyntaxNode,
 }
 
 impl Entry<'_> {
-    pub(super) fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         child(self.declaration, "identifier").map(text).unwrap_or_default()
+    }
+
+    /// Whether the modifiers hold the keyword `word` (an annotation is not a keyword).
+    pub(crate) fn has(&self, word: &str) -> bool {
+        self.modifiers
+            .iter()
+            .filter(|m| find(m, "annotation").is_none())
+            .any(|m| text(m) == word)
     }
 }
 
-pub(super) fn is_type(node: &SyntaxNode) -> bool {
+pub(crate) fn is_type(node: &SyntaxNode) -> bool {
     TYPE_KINDS.contains(&node.kind.as_str())
 }
 
 /// The entry of a top-level `typeDeclaration`.
-pub(super) fn top_level(holder: &SyntaxNode) -> Option<Entry<'_>> {
+pub(crate) fn top_level(holder: &SyntaxNode) -> Option<Entry<'_>> {
     let declaration = holder.children.iter().find(|c| is_type(c))?;
     Some(Entry { outer: holder, modifiers: children(holder, "classOrInterfaceModifier"), declaration })
 }
 
 /// The entries of the body of a type declaration.
-pub(super) fn body_entries(type_node: &SyntaxNode) -> Vec<Entry<'_>> {
+pub(crate) fn body_entries(type_node: &SyntaxNode) -> Vec<Entry<'_>> {
     type_node
         .children
         .iter()
@@ -59,6 +70,28 @@ fn entry_of(member: &SyntaxNode) -> Option<Entry<'_>> {
     }
     let inner = member.children.iter().find(|c| c.kind.ends_with("MemberDeclaration") || c.kind == "memberDeclaration")?;
     Some(Entry { outer: member, modifiers, declaration: inner.children.first()? })
+}
+
+/// Whether nothing can override a method with these flags. A constant of an enum can, in its body.
+fn closed(kind: Kind, flags: u16) -> bool {
+    flags & (STATIC | PRIVATE | FINAL) != 0 || kind == Kind::Record
+}
+
+/// Whether the last statement of the body is a `throw` and none of its statements returns.
+fn always_throws(body: &SyntaxNode) -> bool {
+    let last = body.children.iter().rfind(|child| child.kind == "blockStatement");
+    last.and_then(|statement| child(statement, "statement")).is_some_and(|statement| has_token(statement, "throw"))
+        && !returns(body)
+}
+
+/// Whether a statement below `node` returns, outside lambdas and local classes.
+fn returns(node: &SyntaxNode) -> bool {
+    (node.kind == "statement" && has_token(node, "return"))
+        || node
+            .children
+            .iter()
+            .filter(|child| !matches!(child.kind.as_str(), "lambdaExpression" | "classBody"))
+            .any(returns)
 }
 
 /// A parameter or field name with its type, when it resolves.
@@ -180,18 +213,28 @@ impl MemberReader<'_> {
         if varargs {
             flags |= VARARGS;
         }
+        if closed(self.kind, flags) && body.is_some_and(always_throws) {
+            flags |= NEVER_RETURNS;
+        }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();
+        let param_names = variables.iter().map(|v| v.name.clone()).collect();
         let thrown = child(core, "qualifiedNameList")
             .map(|list| children(list, "qualifiedName"))
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|name| {
+            .map(|name| {
                 let written = text(name);
-                inner.resolve(self.exists, &written.split('.').collect::<Vec<_>>()).map(|n| JType::class(&n))
+                // A name that does not resolve stays as a type variable, so `thrown` shows the list is incomplete.
+                inner.resolve(self.exists, &written.split('.').collect::<Vec<_>>()).map_or_else(|| JType::Var(written), |n| JType::class(&n))
             })
             .collect();
         let name = if constructor { CONSTRUCTOR.to_owned() } else { name_of(core) };
+        let holds = body
+            .map(|body| Declared { body, params: &variables, scope: &inner, exists: self.exists, owner: self.owner })
+            .and_then(|declared| holds::summary(&declared, returns.as_ref().filter(|_| !constructor)))
+            .map(Arc::new);
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
+            hands_out_own: false,
             name,
             access: flags,
             type_params: params_of,
@@ -202,6 +245,9 @@ impl MemberReader<'_> {
             param_annotations: Vec::new(),
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
+            param_names,
+            equals: None,
+            holds,
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
     }
@@ -243,6 +289,7 @@ impl MemberReader<'_> {
     /// The methods of the members and those the language adds.
     pub(super) fn methods(&self, members: &[Member<'_>], default_constructor: bool) -> Vec<JvmMethod> {
         let mut methods: Vec<JvmMethod> = members.iter().filter_map(|member| member.method.clone()).collect();
+        equality::read_bodies(members, &mut methods);
         if default_constructor && methods.iter().all(|m| !m.is_constructor()) {
             methods.push(implicit(CONSTRUCTOR, 0, Vec::new(), JType::primitive("void")));
         }
@@ -259,7 +306,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default() }
+    JvmMethod { hands_out_own: false, name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None, holds: None }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

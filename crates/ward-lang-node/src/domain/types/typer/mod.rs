@@ -1,9 +1,15 @@
 //! The type of an expression, as 0.12.x `ExprTyper`, `OperatorTypes`, `LiteralTypes` and
 //! `MemberTypes` compute it; a type that would need full checking is unknown.
 
+mod any;
 mod calls;
+mod compare;
+mod filter;
 mod functions;
 mod names;
+mod narrowing;
+mod tests_over;
+mod values;
 
 pub use calls::Call;
 
@@ -22,6 +28,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The children of a conditional expression: the test, `?`, the first value, `:` and the second value.
+const CONDITIONAL_PARTS: usize = 5;
+
+/// The children of a binary expression: the left side, the operator and the right side.
+const BINARY_PARTS: usize = 3;
+
 const FUNCTION_KINDS: [&str; 3] = ["anonymousFunction", "arrowFunctionDeclaration", "functionDeclaration"];
 const UNARY: [&str; 5] = ["-", "+", "~", "++", "--"];
 
@@ -34,10 +46,12 @@ pub struct Typer<'t> {
     constructs: RefCell<HashMap<usize, Option<Call>>>,
     inferring: RefCell<HashSet<usize>>,
     contextual: RefCell<HashMap<usize, TsType>>,
+    /// An element read by index may be `undefined`.
+    unchecked_index: bool,
 }
 
 impl<'t> Typer<'t> {
-    pub fn new(model: &'t UnitModel<'t>, members: &'t Members) -> Self {
+    pub fn new(model: &'t UnitModel<'t>, members: &'t Members, unchecked_index: bool) -> Self {
         Self {
             model,
             members,
@@ -46,6 +60,7 @@ impl<'t> Typer<'t> {
             constructs: RefCell::default(),
             inferring: RefCell::default(),
             contextual: RefCell::default(),
+            unchecked_index,
         }
     }
 
@@ -62,6 +77,7 @@ impl<'t> Typer<'t> {
     pub fn find_member(&self, receiver: &TsType, name: &str) -> Option<Found> {
         self.members.find(receiver, name)
     }
+
     /// The type of `node`.
     pub fn type_of(&self, node: &'t SyntaxNode) -> TsType {
         if let Some(known) = self.memo.borrow().get(&id(node)) {
@@ -107,7 +123,10 @@ impl<'t> Typer<'t> {
             _ => self.prefix(&first, &found).unwrap_or_else(|| self.infix(node, &found)),
         }
     }
+}
 
+/// Operators and casts.
+impl<'t> Typer<'t> {
     fn infix(&self, node: &'t SyntaxNode, found: &[&'t SyntaxNode]) -> TsType {
         if found[0].kind == IDENTIFIER_NAME {
             return self.leading_cast(found);
@@ -133,7 +152,7 @@ impl<'t> Typer<'t> {
 
     fn unary(&self, operator: &str, operand: &'t SyntaxNode) -> TsType {
         let ty = self.type_of(operand);
-        if operator == "-" && matches!(&ty, TsType::Named(name, _, _) if name.chars().next().is_some_and(|first| first.is_ascii_digit())) {
+        if operator == "-" && matches!(&ty, TsType::Named(name, _, _) if super::literals::starts_number(name)) {
             return TsType::named(format!("-{}", ty.print()));
         }
         if operator == "~" && ty.print() == "bigint" { ty } else { TsType::named(NUMBER) }
@@ -159,15 +178,18 @@ impl<'t> Typer<'t> {
                 if text(target) == "const" { self.type_of(left) } else { self.cast_to(target) }
             }
             "?" => {
-                if found.len() == 5 { join(self.type_of(found[2]), self.type_of(found[4])) } else { TsType::Unknown }
+                if found.len() == CONDITIONAL_PARTS { join(self.type_of(found[2]), self.type_of(found[4])) } else { TsType::Unknown }
             }
             "=" => self.type_of(found[found.len() - 1]),
             "++" | "--" => TsType::named(NUMBER),
-            _ if found.len() == 3 => binary(&operator, self.type_of(left), self.type_of(found[2])),
+            _ if found.len() == BINARY_PARTS => binary(&operator, self.type_of(left), self.type_of(found[2])),
             _ => TsType::Unknown,
         }
     }
+}
 
+/// Members and literals.
+impl<'t> Typer<'t> {
     fn member(&self, found: &[&'t SyntaxNode]) -> TsType {
         let Some(name) = member_name(found) else {
             return TsType::Unknown;
@@ -185,16 +207,23 @@ impl<'t> Typer<'t> {
 
     fn element(&self, found: &[&'t SyntaxNode]) -> TsType {
         match widen(self.type_of(found[0])) {
-            TsType::Arr(element) => *element,
+            TsType::Arr(element) => self.indexed(*element),
             TsType::Tuple(elements) => {
                 let index = found.get(2).map(|part| text(part)).unwrap_or_default();
                 let inside = index.chars().all(|c| c.is_ascii_digit()) && index.parse::<usize>().is_ok_and(|at| at < elements.len());
                 if inside { elements[index.parse::<usize>().unwrap_or(0)].clone() } else { TsType::Unknown }
             }
-            obj @ TsType::Obj(_) => self.find_member(&obj, "[]").map_or(TsType::Unknown, |found| found.ty),
-            TsType::Named(name, _, _) if name == "string" => TsType::named(STRING),
+            obj @ TsType::Obj(_) => self.find_member(&obj, "[]").map_or(TsType::Unknown, |found| self.indexed(found.ty)),
+            TsType::Named(name, _, _) if name == "string" => self.indexed(TsType::named(STRING)),
             _ => TsType::Unknown,
         }
+    }
+
+    /// The type of an element read by an index that may be outside the value.
+    fn indexed(&self, element: TsType) -> TsType {
+        // `any` and `unknown` already include `undefined`
+        let includes_it = matches!(element.name(), Some("any" | "unknown"));
+        if self.unchecked_index && element.is_known() && !includes_it { TsType::Union(vec![element, TsType::named("undefined")]) } else { element }
     }
 
     fn array_literal(&self, node: &'t SyntaxNode) -> TsType {

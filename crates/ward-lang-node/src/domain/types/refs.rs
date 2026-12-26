@@ -6,6 +6,9 @@ use super::model::{Decl, DeclKind, Member, Sig, TsType, needs_parentheses};
 use super::program::{Located, Lookup, Sym};
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, TypeKind, TypeMembers, TypeRef, TypeShape};
 
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
 const MAX_DEPTH: usize = 8;
 
 /// The reference of a known type: an array prints its element and counts its depth.
@@ -134,7 +137,7 @@ fn number(cleaned: &str) -> Option<ConstantValue> {
         if hex.is_empty() || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
-        let magnitude = i64::from_str_radix(hex, 16).ok()?;
+        let magnitude = i64::from_str_radix(hex, HEX_RADIX).ok()?;
         return Some(ConstantValue::Long(if negative { -magnitude } else { magnitude }));
     }
     is_decimal(digits).then(|| cleaned.parse::<f64>().ok().map(ConstantValue::Double)).flatten()
@@ -175,7 +178,7 @@ pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
         methods.extend(inherited.methods);
         fields.extend(inherited.fields);
     }
-    Some(TypeMembers { methods: own.methods, fields: own.fields, ancestors, inherited_methods: methods, inherited_fields: fields, ..TypeMembers::default() })
+    Some(TypeMembers { methods: own.methods.into(), fields: own.fields, ancestors, inherited_methods: methods.into(), inherited_fields: fields, ..TypeMembers::default() })
 }
 
 /// The supertypes of `ty` above its direct bases, all the way up.
@@ -245,7 +248,7 @@ fn own(members: &[Member], owner: &str) -> Own {
         if member.is_method() {
             methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
         } else {
-            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), annotations: Vec::new(), accessibility: None });
+            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations: Vec::new(), accessibility: None });
         }
     }
     Own { methods, fields }

@@ -1,0 +1,3 @@
+4:13 an effect callback must not be async: it returns a Promise, so React never runs the cleanup; define an async function inside the effect and call it
+7:19 an effect callback must not be async: it returns a Promise, so React never runs the cleanup; define an async function inside the effect and call it
+10:19 an effect callback must not be async: it returns a Promise, so React never runs the cleanup; define an async function inside the effect and call it

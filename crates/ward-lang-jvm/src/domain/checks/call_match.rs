@@ -1,4 +1,7 @@
 //! Reports each call whose resolved target meets every given criterion.
+pub use super::call_exempt::Exempt;
+use super::narrowed_operands::compared_as_strings;
+use super::ordinal_position::positional;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -43,6 +46,11 @@ pub struct Criteria {
     pub any_argument_types: BTreeSet<String>,
     /// Whether at least one argument must be an array of primitives.
     pub argument_primitive_array: bool,
+    /// Names of methods that are not reported when their receiver is a call of a method that
+    /// another type declares: a value a library returns and the code converts at once.
+    pub not_on_library_result: BTreeSet<String>,
+    /// A shape of call that is left out although it meets the other criteria.
+    pub exempt: Exempt,
 }
 
 /// Where a call must, and must not, sit; a selector is a node kind or `parent>child`.
@@ -67,7 +75,7 @@ impl CallContext {
 /// What the check reads from the facts.
 #[must_use]
 pub fn need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+    FactNeed::of(&[EXPRESSION, "typeType"], &[FactKind::Call, FactKind::Type])
 }
 
 /// The finder of a call-match check.
@@ -89,6 +97,10 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && receiver_meets(c, call, types)
             && argument_meets(c, call, types)
             && any_argument_meets(c, call, types)
+            && !converts_library_result(c, call, target, types)
+            && !positional(visit, target, types)
+            && !compared_as_strings(visit, target, types)
+            && !c.exempt.covers(visit, types)
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
             && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))
@@ -127,6 +139,13 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         })
 }
 
+/// Whether a `null` passed for this variadic parameter can only be the whole array, as the elements
+/// are primitive.
+#[must_use]
+pub fn takes_only_the_array(parameter: &TypeRef) -> bool {
+    parameter.primitive && parameter.array_depth == 1
+}
+
 /// The argument expressions of a call, in order.
 #[must_use]
 pub fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -142,6 +161,23 @@ pub fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Whether the call is one of the named methods on the result of a call that another type
+/// declares, as in `certificate.getNotBefore().toInstant()`.
+fn converts_library_result(
+    c: &Criteria,
+    call: &SyntaxNode,
+    target: &CallTarget,
+    types: &UnitTypeFacts,
+) -> bool {
+    c.not_on_library_result.contains(&target.name)
+        && call
+            .children
+            .first()
+            .filter(|part| part.kind == EXPRESSION)
+            .and_then(|receiver| types.call_target(&receiver.span))
+            .is_some_and(|source| source.declaring_type != target.declaring_type)
 }
 
 fn argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> bool {

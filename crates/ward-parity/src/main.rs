@@ -12,6 +12,9 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
+/// How many projects run at once when `--jobs` is not given.
+const DEFAULT_JOBS: usize = 4;
+
 const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
   --candidate <cmd>     program under test, e.g. 'target/release/ward' (required)
   --reference <cmd>     the 0.12.x jar, e.g. 'java -jar ward-cli/target/ward.jar' (json; corpora: compare with it instead of the reports)
@@ -46,7 +49,7 @@ fn dispatch(args: &[String], out: &mut dyn Write) -> Result<bool, String> {
     let candidate = Ward::parse(need(&map, "candidate")?)?;
     let jobs = map
         .get("jobs")
-        .map_or(Ok(4), |j| j.parse::<usize>().map_err(|e| e.to_string()))?;
+        .map_or(Ok(DEFAULT_JOBS), |j| j.parse::<usize>().map_err(|e| e.to_string()))?;
     let filter = map.get("filter").map(String::as_str);
     match command.as_str() {
         "fixtures" => {

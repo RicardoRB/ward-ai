@@ -24,10 +24,11 @@ class Sample {
 
   // int lineComment;
   private String text = "int lineComment;";
-}
 
-interface Contract {
-  void run();
-}
+  /* default */ interface Contract {
+    void run();
+    void walk();
+  }
 
-enum Mode { ON, OFF }
+  /* default */ enum Mode { ON, OFF }
+}

@@ -3,12 +3,14 @@ val limit: Int = 3
 
 private val secret: Int = 1
 
+private fun hidden(): Int = secret
+
 /** A user. */
-class User {
+open class User {
   /** The name. */
   val name: String = ""
 
-  private var age: Int = 0
+  private val age: Int = 0
 
   internal val tag: String = ""
 
@@ -16,7 +18,7 @@ class User {
 
   fun greet(): String {
     val message = "hi"
-    return message
+    return message + age
   }
 }
 
@@ -31,4 +33,18 @@ private class Hidden {
 /** Mirrors an expect. */
 class Mirror {
   actual val size: Int = 0
+}
+
+/** Generator. */
+class Generator {
+  private companion object {
+    const val FQN = "a.b.C"
+  }
+}
+
+/** Parser. */
+class Parser {
+  internal companion object {
+    val size = 1
+  }
 }

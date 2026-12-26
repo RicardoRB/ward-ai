@@ -60,7 +60,7 @@ struct Member<'a> {
     at: &'a SyntaxNode,
 }
 
-/// The finder of the rule; the value is the label of the misplaced member's kind.
+/// The finder of the rule; the value names the misplaced member's kind and the later kind declared above it.
 #[must_use]
 pub fn type_contents_order(root: &SyntaxNode) -> Vec<(Span, String)> {
     let mut found = Vec::new();
@@ -90,21 +90,48 @@ fn collect<'a>(parent: &'a SyntaxNode, members: &mut Vec<Member<'a>>) {
     }
 }
 
+/// The members outside the longest run that is already in order are misplaced (the fewest to move,
+/// the earlier of equal runs kept): the finding sits on each and names the kind to put it before or
+/// after.
 fn misplaced(members: &[Member<'_>], found: &mut Vec<(Span, String)>) {
-    let mut last: Option<usize> = None;
-    for content in 0..CONTENTS.len() {
-        let mut others = Vec::new();
-        for (index, member) in members.iter().enumerate().skip(last.map_or(0, |last| last + 1)) {
-            if member.content == content {
-                last = Some(index);
-            } else {
-                others.push(index);
+    let kept = longest_ordered(members);
+    for (index, member) in members.iter().enumerate().filter(|(index, _)| !kept[*index]) {
+        found.push((member.at.span, advice(members, &kept, index)));
+    }
+}
+
+/// Which members belong to the longest run of non-decreasing content kinds, the earliest such run.
+fn longest_ordered(members: &[Member<'_>]) -> Vec<bool> {
+    let mut length = vec![1_usize; members.len()];
+    let mut before: Vec<Option<usize>> = vec![None; members.len()];
+    for at in 0..members.len() {
+        for earlier in 0..at {
+            if members[earlier].content <= members[at].content && length[earlier] + 1 > length[at] {
+                length[at] = length[earlier] + 1;
+                before[at] = Some(earlier);
             }
         }
-        for index in others.into_iter().filter(|index| last.is_some_and(|last| *index < last)) {
-            found.push((members[index].at.span, CONTENTS[members[index].content].to_owned()));
-        }
     }
+    let mut kept = vec![false; members.len()];
+    let mut end = (0..members.len()).fold(None, |best: Option<usize>, at| best.filter(|best| length[*best] >= length[at]).or(Some(at)));
+    while let Some(at) = end {
+        kept[at] = true;
+        end = before[at];
+    }
+    kept
+}
+
+/// What a misplaced member should move past: the nearest kept member above it of a later kind, or
+/// else the nearest kept member below it of an earlier kind.
+fn advice(members: &[Member<'_>], kept: &[bool], index: usize) -> String {
+    let own = members[index].content;
+    let kept_at = |at: &usize| kept[*at];
+    let above = (0..index).rev().filter(kept_at).find(|at| members[*at].content > own);
+    if let Some(above) = above {
+        return format!("{} should be declared before the {} above", CONTENTS[own], CONTENTS[members[above].content]);
+    }
+    let below = (index + 1..members.len()).filter(kept_at).find(|at| members[*at].content < own);
+    below.map_or_else(String::new, |below| format!("{} should be declared after the {} below", CONTENTS[own], CONTENTS[members[below].content]))
 }
 
 fn classify(member: &SyntaxNode) -> Option<Member<'_>> {

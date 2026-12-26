@@ -10,6 +10,7 @@ Commands:
   integrate        Configure a supported coding-agent integration.
   hook             Run an agent hook adapter.
   doctor           Diagnose Ward project and integration prerequisites.
+  hotspots         Rank the files by change frequency times complexity.
   format           Format the project's source files in Ward style.
   loop             Run bounded agent attempts followed by quality checks.
   rules            List, show, enable and disable analysis rules.
@@ -17,5 +18,6 @@ Commands:
   sbom             Write the CycloneDX 1.6 JSON software bill of materials of
                      the project.
   licenses         Write the third-party license notice of the project.
+  telemetry        Show, turn on or turn off usage metrics.
 
 Exit codes: 0 = ok, 1 = failed, 2 = error

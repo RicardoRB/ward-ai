@@ -1,0 +1,150 @@
+# Rules of Vue single-file components (#1234). The gate reads the <script> blocks of a .vue file as TypeScript (lang="ts") or JavaScript and blanks the rest, so a rule sees the script at its own lines and columns; `sources = "vue"` and the checks restrict these rules to such files.
+
+[[rules]]
+id = "ward:typescript/no-vue-duplicate-keys"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "vue-duplicate-keys"
+message = "this key is already declared in the props, data, computed, methods or setup of the component; rename one of them"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-duplicate-keys"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "vue-duplicate-keys"
+message = "this key is already declared in the props, data, computed, methods or setup of the component; rename one of them"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-reserved-keys"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "vue-reserved-keys"
+message = "Vue keeps keys that start with $, and in data those that start with _, for itself and does not expose them on the instance; rename the key"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-reserved-keys"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "vue-reserved-keys"
+message = "Vue keeps keys that start with $, and in data those that start with _, for itself and does not expose them on the instance; rename the key"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-define-macros-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "vue-define-macros-order"
+message = "declare the compiler macros first, in the order defineModel, defineProps, defineEmits, before any other statement of the script setup block"
+'''
+
+[[rules]]
+id = "ward:javascript/use-vue-define-macros-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "vue-define-macros-order"
+message = "declare the compiler macros first, in the order defineModel, defineProps, defineEmits, before any other statement of the script setup block"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-setup-props-reactivity-loss"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["generatorMethod", "propertyAssignment"]
+sources = "vue"
+shape = [
+  "(generatorMethod (propertyName #setup) '(' (formalParameterList (formalParameterArg (assignable objectLiteral)) ..) ..)",
+  "(propertyAssignment (propertyName #setup) '(' (formalParameterList (formalParameterArg (assignable objectLiteral)) ..) ..)",
+]
+message = "destructuring the props in the parameters of setup copies their values once, so the variables stop following the props; read props.name instead, or use toRefs"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-setup-props-reactivity-loss"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["generatorMethod", "propertyAssignment"]
+sources = "vue"
+shape = [
+  "(generatorMethod (propertyName #setup) '(' (formalParameterList (formalParameterArg (assignable objectLiteral)) ..) ..)",
+  "(propertyAssignment (propertyName #setup) '(' (formalParameterList (formalParameterArg (assignable objectLiteral)) ..) ..)",
+]
+message = "destructuring the props in the parameters of setup copies their values once, so the variables stop following the props; read props.name instead, or use toRefs"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-consistent-define-props-declaration"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+sources = "vue"
+shape = [
+  "(singleExpression (singleExpression #defineProps) (arguments '(' (argumentList (argument _) ..) ')'))",
+]
+message = "declare the props with a type, defineProps<{ ... }>(), not with a runtime object or array"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-ref-as-operand"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "vue-ref-as-operand"
+message = "this ref is read as a plain value; use its .value, or the operator sees the ref object and Vue cannot track the change"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-ref-as-operand"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "vue-ref-as-operand"
+message = "this ref is read as a plain value; use its .value, or the operator sees the ref object and Vue cannot track the change"
+'''

@@ -5,6 +5,7 @@
 use crate::application::analysis::DependencyAdapters;
 use crate::infrastructure::project::node_workspace_members;
 use serde_json::{Map, Value};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -118,9 +119,28 @@ fn tsconfigs(root: &Path, files: &BTreeSet<String>, packages: &[NodePackage]) ->
         .into_iter()
         .filter_map(|directory| {
             let config = root.join(&directory).join(TSCONFIG);
-            config.is_file().then(|| NodeTsConfig { directory, ..load(root, &config, packages, 0) })
+            config.is_file().then(|| {
+                let loaded = load(root, &config, packages, 0);
+                let unchecked_index = loaded.unchecked_index.or_else(|| referenced_index_option(root, &config, packages));
+                NodeTsConfig { directory, unchecked_index, ..loaded }
+            })
         })
         .collect()
+}
+
+/// `noUncheckedIndexedAccess` of a config that leaves its files to those it references: on when one
+/// of them sets it. The references of a referenced config are not followed.
+fn referenced_index_option(root: &Path, config: &Path, packages: &[NodePackage]) -> Option<bool> {
+    let json = read(config);
+    let references = json.get("references")?.as_array()?;
+    references
+        .iter()
+        .filter_map(|reference| {
+            let path = normalize(&directory_of(config).join(reference.get("path")?.as_str()?));
+            let file = if path.is_dir() { path.join(TSCONFIG) } else { path };
+            load(root, &file, packages, 0).unchecked_index
+        })
+        .reduce(|one, other| one || other)
 }
 
 fn parent(path: &str) -> &str {
@@ -135,21 +155,65 @@ fn load(root: &Path, config: &Path, packages: &[NodePackage], depth: usize) -> N
     let options = json.get("compilerOptions").and_then(Value::as_object).unwrap_or(&empty);
     let directory = directory_of(config);
     let base_url = options.get("baseUrl").and_then(Value::as_str).map(|value| relative(root, &directory.join(value))).or(inherited.base_url);
+    let unchecked_index = options.get("noUncheckedIndexedAccess").and_then(Value::as_bool).or(inherited.unchecked_index);
     let Some(declared) = options.get("paths").and_then(Value::as_object) else {
-        return NodeTsConfig { base_url, ..inherited };
+        return NodeTsConfig { base_url, unchecked_index, ..inherited };
     };
     let paths_base = Some(base_url.clone().unwrap_or_else(|| relative(root, directory)));
     let paths = declared
         .iter()
         .filter_map(|(pattern, value)| Some((pattern.clone(), value.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect())))
         .collect();
-    NodeTsConfig { directory: String::new(), base_url, paths_base, paths }
+    NodeTsConfig { directory: String::new(), base_url, paths_base, paths, unchecked_index }
+}
+
+/// The `extends` values of a config, none past the depth the chain is followed to.
+fn extended(json: &Map<String, Value>, depth: usize) -> Vec<&str> {
+    match json.get("extends").filter(|_| depth < MAX_EXTENDS_DEPTH) {
+        Some(Value::String(one)) => vec![one],
+        Some(Value::Array(several)) => several.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
-    let Some(extended) = json.get("extends").and_then(Value::as_str).filter(|_| depth < MAX_EXTENDS_DEPTH) else {
-        return NodeTsConfig::default();
-    };
+    extended(json, depth).into_iter().map(|extended| base(root, config, extended, packages, depth)).fold(NodeTsConfig::default(), |earlier, later| {
+        let base_url = later.base_url.clone().or_else(|| earlier.base_url.clone());
+        let unchecked_index = later.unchecked_index.or(earlier.unchecked_index);
+        // the later config wins, and `paths` are never merged
+        let kept = if later.paths_base.is_some() { later } else { earlier };
+        NodeTsConfig { base_url, unchecked_index, ..kept }
+    })
+}
+
+/// The `compilerOptions` of `config` over those of the configs it extends, the later one winning.
+/// The workspace packages are listed into `listed` only when an `extends` names one.
+pub(super) fn compiler_options(root: &Path, config: &Path, listed: &OnceCell<Vec<NodePackage>>) -> Map<String, Value> {
+    options_at(root, config, listed, 0)
+}
+
+fn options_at(root: &Path, config: &Path, listed: &OnceCell<Vec<NodePackage>>, depth: usize) -> Map<String, Value> {
+    let json = read(config);
+    let mut options = Map::new();
+    for base in extended(&json, depth) {
+        let known: &[NodePackage] = if is_path(base) { &[] } else { listed.get_or_init(|| packages(root)) };
+        if let Some(base) = extends_target(root, directory_of(config), base, known) {
+            options.extend(options_at(root, &base, listed, depth + 1));
+        }
+    }
+    if let Some(Value::Object(own)) = json.get("compilerOptions") {
+        options.extend(own.clone());
+    }
+    options
+}
+
+/// Whether an `extends` value is a path rather than the name of a package.
+fn is_path(extended: &str) -> bool {
+    extended.starts_with('.') || extended.starts_with('/')
+}
+
+/// The config an `extends` value names, with its own inherited values.
+fn base(root: &Path, config: &Path, extended: &str, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
     match extends_target(root, directory_of(config), extended, packages) {
         Some(base) => load(root, &base, packages, depth + 1),
         None => {
@@ -159,9 +223,10 @@ fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[
     }
 }
 
-/// The file an `extends` value names: a path, else a workspace package's config.
+/// The file an `extends` value names: a path, else the config of a workspace package or of one
+/// installed at the root.
 fn extends_target(root: &Path, directory: &Path, extended: &str, packages: &[NodePackage]) -> Option<PathBuf> {
-    if extended.starts_with('.') || extended.starts_with('/') {
+    if is_path(extended) {
         let path = normalize(&directory.join(extended));
         return existing(path.clone()).or_else(|| existing(PathBuf::from(format!("{}{JSON_EXTENSION}", path.display()))));
     }
@@ -172,7 +237,7 @@ fn extends_target(root: &Path, directory: &Path, extended: &str, packages: &[Nod
     }
     let name = parts[..segments].join("/");
     let rest = parts.get(segments).copied().unwrap_or_default();
-    let package = root.join(&packages.iter().find(|package| package.name == name)?.directory);
+    let package = packages.iter().find(|package| package.name == name).map_or_else(|| root.join("node_modules").join(&name), |package| root.join(&package.directory));
     if rest.is_empty() {
         return existing(package.join(TSCONFIG));
     }
@@ -211,7 +276,7 @@ fn normalize(path: &Path) -> PathBuf {
 
 /// A JSON object read leniently from a file that may hold comments and trailing commas; an absent
 /// or malformed file is an empty object.
-fn read(file: &Path) -> Map<String, Value> {
+pub(super) fn read(file: &Path) -> Map<String, Value> {
     let Ok(text) = fs::read_to_string(file) else {
         return Map::new();
     };
@@ -299,7 +364,7 @@ mod tests {
     #[test]
     fn workspace_packages_and_extended_paths_resolve_imports() {
         let dir = std::env::temp_dir().join(format!("ward-node-deps-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         let root = dir.as_path();
         write(root, "package.json", r#"{"name": "app", "workspaces": ["packages/*"]}"#);
         write(root, "packages/ui/package.json", r#"{"name": "@acme/ui", "exports": {".": {"import": "./src/index.ts"}}}"#);
@@ -310,11 +375,33 @@ mod tests {
         let supports = NodeDependencyAdapters.for_project(root, &units);
         assert_eq!(supports.len(), 2);
         let span = Span::from_byte_range("", 0..0).expect("span");
-        let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, type_checking: false };
+        let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, deferred: false };
         let summary = FileSummary::declarations("src/main.ts", Vec::new(), vec![reference("static:@lib/util"), reference("static:@acme/ui"), reference("static:react")], Vec::new());
         let edges: Vec<String> = supports[0].resolver.resolve(&[summary]).into_iter().map(|edge| edge.to).collect();
         assert_eq!(edges, ["src/lib/util.ts", "packages/ui/src/index.ts"]);
         assert_eq!(supports[0].resolver.entry_files(), BTreeSet::from(["packages/ui/src/index.ts".to_owned()]));
         fs::remove_dir_all(&dir).expect("clean");
+    }
+
+    #[test]
+    fn the_index_option_is_read_from_the_config_its_bases_and_its_references() {
+        let dir = std::env::temp_dir().join(format!("ward-node-index-option-{}", std::process::id()));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
+        let on = r#"{"compilerOptions": {"noUncheckedIndexedAccess": true}}"#;
+        write(&dir, "own/tsconfig.json", on);
+        write(&dir, "node_modules/@acme/strictest/tsconfig.json", on);
+        write(&dir, "plain.json", "{}");
+        write(&dir, "installed/tsconfig.json", r#"{"extends": "@acme/strictest/tsconfig.json"}"#);
+        write(&dir, "several/tsconfig.json", r#"{"extends": ["@acme/strictest", "../plain.json"]}"#);
+        write(&dir, "off/tsconfig.json", r#"{"extends": "../own/tsconfig.json", "compilerOptions": {"noUncheckedIndexedAccess": false}}"#);
+        write(&dir, "split/tsconfig.json", r#"{"files": [], "references": [{"path": "./tsconfig.node.json"}, {"path": "./tsconfig.app.json"}, {"path": "../own"}]}"#);
+        write(&dir, "split/tsconfig.node.json", "{}");
+        write(&dir, "split/tsconfig.app.json", r#"{"compilerOptions": {"noUncheckedIndexedAccess": false}}"#);
+        write(&dir, "unset/tsconfig.json", "{}");
+        let folders = ["own", "installed", "several", "off", "split", "unset", "none"];
+        let layout = layout(&dir, folders.iter().map(|folder| format!("{folder}/a.ts")).collect());
+        let read: Vec<bool> = folders.iter().map(|folder| ward_lang_node::domain::dependency::index_may_be_undefined(&layout, &format!("{folder}/a.ts"))).collect();
+        fs::remove_dir_all(&dir).expect("clean");
+        assert_eq!(read, [true, true, true, false, true, false, false]);
     }
 }

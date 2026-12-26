@@ -1,8 +1,9 @@
 //! What the `ward` gate needs from the project and from the engine.
 
-use crate::domain::config::WardError;
+use crate::domain::config::{CacheSettings, WardError};
 use crate::domain::oversize;
 use std::collections::{BTreeMap, BTreeSet};
+pub use ward_native_gates::domain::target_version::TargetVersions;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -80,6 +81,10 @@ pub type LanguageTypeFacts = (AnalysisLanguage, Arc<dyn TypeFacts>);
 /// The native type facts of one or more languages for a project, as 0.12.x's
 /// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
 pub trait TypeFactsAdapters {
+    /// The languages `for_project` answers for, known without building the facts: a run builds the
+    /// facts of an adapter only when a rule reads the types of one of them.
+    fn languages(&self) -> &'static [AnalysisLanguage];
+
     /// The facts of each language they answer for the project at `root`.
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts>;
 
@@ -95,8 +100,9 @@ pub trait TypeFactsAdapters {
 
 /// Opens the analysis result cache of a project.
 pub trait AnalysisCaches {
-    /// The cache that keeps the outcomes of the analysis of the project at `root`.
-    fn open(&self, root: &Path) -> Arc<dyn AnalysisCache>;
+    /// The cache that keeps the outcomes of the analysis of the project at `root`, in the folder
+    /// `settings` (the `[cache]` table the run read) and the environment choose.
+    fn open(&self, root: &Path, settings: &CacheSettings) -> Arc<dyn AnalysisCache>;
 }
 
 /// The manifest files of a project that the project checks read, such as `package.json`.
@@ -164,6 +170,8 @@ pub struct RuleToolkit {
     pub caches: Box<dyn AnalysisCaches>,
     /// The version of the engine, the first part of every cache key.
     pub version: String,
+    /// The language version each file targets, for the rules that depend on it.
+    pub targets: Box<dyn TargetVersions>,
 }
 
 impl RuleToolkit {

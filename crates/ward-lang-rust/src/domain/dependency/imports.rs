@@ -86,7 +86,7 @@ impl Walk {
     fn emit(&mut self, segments: Vec<String>, span: Span) {
         if !segments.is_empty() {
             let specifier = self.rewritten(segments).join("::");
-            self.references.push(Reference { specifier, span, type_checking: false });
+            self.references.push(Reference { specifier, span, deferred: false });
         }
     }
 

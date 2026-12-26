@@ -1,7 +1,7 @@
 //! The types of the parameters and locals of one Swift body, from their annotations or from the
 //! type they are created as, as `SwiftLocalTypes` reads them.
 
-use super::syntax::{OTHER_BODIES, child, find, is_type_name, text};
+use super::syntax::{OTHER_BODIES, child, find, is_type_name, plain_text, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -67,7 +67,7 @@ fn created(initializer: &SyntaxNode) -> Option<String> {
     let call = child(child(expression, "prefix_expression")?, "postfix_expression")?;
     match call.children.as_slice() {
         [callee, clause] if clause.kind == "function_call_argument_clause" => {
-            let name = text(callee);
+            let name = plain_text(callee);
             is_type_name(&name).then_some(name)
         }
         _ => None,

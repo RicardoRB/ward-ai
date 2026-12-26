@@ -102,7 +102,7 @@ fn finding(found: NativeFinding) -> Finding {
         column: found.column,
         help_uri: None,
         path: Vec::new(),
-        flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+        flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
         assumptions: Vec::new(),
     }
 }
@@ -112,6 +112,7 @@ pub fn into_result(outcome: GateOutcome) -> GateResult {
     let status = match outcome.status {
         Status::Passed => GateStatus::Passed,
         Status::Failed => GateStatus::Failed,
+        Status::Skipped => GateStatus::Skipped,
         Status::ExecutionError => GateStatus::ExecutionError,
     };
     let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { outcome.stderr };
@@ -144,7 +145,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-core-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(std::fs::create_dir_all(&dir).is_ok());
         dir
     }
@@ -163,7 +164,7 @@ mod tests {
         assert_eq!(gates().create(&excluded, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
         let bad = GateConfiguration { exclude_paths: vec!["[".to_owned()], ..check };
         assert_eq!(gates().create(&bad, &[]).execute(&project(dir.clone())).status, GateStatus::ExecutionError);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 
     #[test]
@@ -178,7 +179,7 @@ mod tests {
         assert!(tuned.errors.is_some_and(|count| count == 0 || count >= 1), "{tuned:?}");
         assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n[rules.secrets.no-such-rule]\nseverity = \"warning\"\n").is_ok());
         assert_eq!(run().status, GateStatus::ExecutionError);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 
     fn git(dir: &std::path::Path, arguments: &[&str]) {
@@ -207,7 +208,7 @@ mod tests {
         assert_eq!((finding.file.as_deref(), finding.line), (Some("leak.txt"), Some(1)));
         let focused = gates().create(&scanning, &["leak.txt".to_owned()]).execute(&project(dir.clone()));
         assert_eq!(focused.status, GateStatus::Passed);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 
     #[test]
@@ -215,6 +216,6 @@ mod tests {
         let check = GateConfiguration { gate_type: "coverage".to_owned(), ..GateConfiguration::simple("cov", true, &[]) };
         let dir = scratch("other");
         assert_eq!(gates().create(&check, &[]).execute(&project(dir.clone())).status, GateStatus::Unavailable);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 }

@@ -22,3 +22,8 @@ export function pick({ first }, flag) {
 
 // function loop(a) { return loop(a); }
 export const text = 'function loop(a) { return loop(a); }';
+
+export async function render(input, depth) {
+  const { render } = await import('./other.js');
+  return render(input, depth);
+}

@@ -1,5 +1,6 @@
 //! Reads source files as strict UTF-8 and rewrites them through a temporary file beside them.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::domain::config::WardError;
 use crate::domain::format::{SourceReader, SourceSink, SourceText};
 use std::fs;
@@ -34,7 +35,7 @@ impl SourceSink for FileSystemSourceFiles {
         let temporary = temporary_beside(file)?;
         let result = write_and_replace(&temporary, file, text, byte_order_mark);
         if result.is_err() {
-            let _ = fs::remove_file(&temporary);
+            best_effort("temporary-file-removal-failed", fs::remove_file(&temporary));
             return Err(WardError::new(format!("Could not write {}.", file.display())));
         }
         Ok(())
@@ -67,7 +68,7 @@ mod tests {
 
     fn directory(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-files-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -80,7 +81,7 @@ mod tests {
         assert_eq!((source.text.as_str(), source.byte_order_mark, source.symbolic_link), ("x = 1\n", true, false));
         fs::write(dir.join("b.py"), "é").unwrap();
         assert!(!FileSystemSourceFiles.read(&dir.join("b.py")).unwrap().byte_order_mark);
-        let _ = fs::remove_dir_all(dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -91,7 +92,7 @@ mod tests {
         assert_eq!(bad, format!("Could not read {} as UTF-8.", dir.join("a.py").display()));
         let missing = FileSystemSourceFiles.read(&dir.join("none.py")).unwrap_err().0;
         assert_eq!(missing, format!("Could not read {}.", dir.join("none.py").display()));
-        let _ = fs::remove_dir_all(dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -104,7 +105,7 @@ mod tests {
         FileSystemSourceFiles.persist(&file, "x\n", false).unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"x\n");
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
-        let _ = fs::remove_dir_all(dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[cfg(unix)]
@@ -116,7 +117,7 @@ mod tests {
         assert!(FileSystemSourceFiles.read(&dir.join("link.py")).unwrap().symbolic_link);
         let error = FileSystemSourceFiles.persist(&dir.join("link.py"), "y", false).unwrap_err().0;
         assert!(error.ends_with("symbolic link, not rewritten"), "{error}");
-        let _ = fs::remove_dir_all(dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -124,6 +125,6 @@ mod tests {
         let dir = directory("missing");
         let error = FileSystemSourceFiles.persist(&dir.join("gone/a.py"), "y", false).unwrap_err().0;
         assert!(error.starts_with("Could not write "), "{error}");
-        let _ = fs::remove_dir_all(dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 }

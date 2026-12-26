@@ -66,7 +66,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["numeric_literal"]
@@ -183,7 +182,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "preceding-comment"
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration"]
-modifiers = ["access_level_modifier"]
+modifiers = ["access_level_modifier", "nonisolated_modifier"]
 required = "public"
 message = "public type has no documentation comment"
 '''
@@ -212,7 +211,7 @@ options.tab-width = { type = "integer", min = 1 }
 options.ignore-pattern = { type = "regex" }
 body = '''
 check = "line-length"
-max = 100
+max = 120
 tab-width = 8
 ignore-pattern = '^import.*|https?://'
 message = "line is {value} characters long; the limit is {max}"
@@ -225,7 +224,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["pattern_initializer"]

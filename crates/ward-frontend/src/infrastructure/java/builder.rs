@@ -1,7 +1,8 @@
 //! The builder: tokens and the helpers every part shares.
 
 use super::node::{Comment, J, r};
-use crate::infrastructure::source::{Src, Tok};
+use super::record_types::Qualifier;
+use crate::infrastructure::source::Src;
 use tree_sitter::Node;
 
 /// Identifiers the Java lexer reads as keyword tokens.
@@ -51,8 +52,8 @@ pub(super) fn ch(n: Node) -> Vec<Node> {
 
 /// The node that stands for a required child a tree without parse errors always has; a tree with
 /// errors is refused before the shape pass, so it is never built.
-pub(super) fn absent() -> J {
-    r("absent", Vec::new())
+pub(super) fn absent(src: &Src) -> J {
+    r(src, "absent", Vec::new())
 }
 
 pub(super) fn is_annotation(n: Node) -> bool {
@@ -94,6 +95,10 @@ pub(super) struct Seg<'t> {
 pub(super) struct B<'s, 'a> {
     pub(super) src: &'s Src<'a>,
     pub(super) leaves: Vec<(usize, usize)>,
+    /// The `final` modifiers of `case` patterns that were cleared before the parse.
+    pub(super) case_finals: Vec<(usize, usize)>,
+    /// The qualifiers of record pattern types that were blanked before the parse.
+    pub(super) qualifiers: &'s [Qualifier],
 }
 
 impl B<'_, '_> {
@@ -102,31 +107,8 @@ impl B<'_, '_> {
         super::node::comment(self.src, s, e)
     }
 
-    pub(super) fn eof(&self) -> Tok {
-        let len = self.src.text.len();
-        let (line, col) = self.src.pos(len);
-        Tok {
-            kind: "EOF".into(),
-            line,
-            col,
-            start: self.src.u16[len],
-            stop: self.src.u16[len] - 1,
-            eof: true,
-        }
-    }
-
-    /// An empty rule whose start token is the first token at or after `byte`.
-    pub(super) fn empty(&self, kind: &'static str, byte: usize) -> J {
-        let i = self.leaves.partition_point(|&(s, _)| s < byte);
-        let tok = match self.leaves.get(i) {
-            Some(&(s, e)) => self.src.tok(String::new(), s, e),
-            None => self.eof(),
-        };
-        J::E(kind, tok)
-    }
-
     pub(super) fn tk(&self, kind: &str, s: usize, e: usize) -> J {
-        J::T(self.src.tok(kind.to_string(), s, e))
+        J::T(self.src.tok(kind, s, e))
     }
 
     pub(super) fn t(&self, n: Node) -> J {
@@ -174,6 +156,6 @@ impl B<'_, '_> {
     }
 
     pub(super) fn ident(&self, n: Node) -> J {
-        r("identifier", vec![self.t(n)])
+        r(self.src, "identifier", vec![self.t(n)])
     }
 }

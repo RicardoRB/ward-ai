@@ -1,4 +1,4 @@
-// passes
+package p; // passes
 @TypeQualifier
 @interface Tainted {
   When when() default When.ALWAYS;

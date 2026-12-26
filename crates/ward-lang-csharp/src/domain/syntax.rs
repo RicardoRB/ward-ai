@@ -2,6 +2,15 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The children of an assignment expression: a target, an assignment operator and a value.
+pub const ASSIGNMENT_PARTS: usize = 3;
+
+/// The children of an `if` statement without `else`: `if`, `(`, the condition, `)` and the body.
+pub const IF_WITHOUT_ELSE_PARTS: usize = 5;
+
+/// The position of the body among the children of an `if` statement.
+pub const IF_BODY_INDEX: usize = 4;
+
 /// The kind of the rule that names a declaration or a use.
 pub const IDENTIFIER: &str = "identifier";
 
@@ -10,6 +19,7 @@ pub const OTHER_BODIES: &[&str] = &[
     "local_function_declaration",
     "class_declaration",
     "struct_declaration",
+    "union_declaration",
     "record_declaration",
     "interface_declaration",
     "enum_declaration",
@@ -80,7 +90,7 @@ pub fn sole_descendant<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n Synta
 #[must_use]
 pub fn is_assignment(node: &SyntaxNode) -> bool {
     node.kind == "expression"
-        && node.children.len() == 3
+        && node.children.len() == ASSIGNMENT_PARTS
         && node.children[1].kind == "assignment_operator"
 }
 
@@ -130,4 +140,29 @@ fn collect_tokens(node: &SyntaxNode, out: &mut Vec<String>) {
         out.extend(node.fields.get("text").cloned());
     }
     node.children.iter().for_each(|c| collect_tokens(c, out));
+}
+
+/// The attributes of a member declaration, as written and without the `Attribute` suffix.
+#[must_use]
+pub fn attribute_names(declaration: &SyntaxNode) -> Vec<String> {
+    children(declaration, "attributes")
+        .flat_map(|attributes| children(attributes, "attribute_section"))
+        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
+        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
+        .map(|written| written.strip_suffix("Attribute").filter(|rest| !rest.is_empty()).map_or(written.clone(), str::to_owned))
+        .collect()
+}
+
+/// Every node of `kind` at or below `node`, in source order, nested ones included.
+#[must_use]
+pub fn descendants_of<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    let mut found = Vec::new();
+    let mut pending = vec![node];
+    while let Some(next) = pending.pop() {
+        if next.kind == kind {
+            found.push(next);
+        }
+        pending.extend(next.children.iter().rev());
+    }
+    found
 }

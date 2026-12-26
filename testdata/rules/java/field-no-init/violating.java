@@ -18,3 +18,68 @@ class OnlyInTest {
     late = "x";
   }
 }
+
+@NullMarked
+class Around {
+  private int count;
+
+  enum Mode {
+    ON;
+
+    private String label;
+  }
+}
+
+@NullMarked
+class Elsewhere {
+  private String name;
+
+  {
+    new Other().prepare();
+  }
+
+  static class Other {
+    void prepare() {}
+  }
+}
+
+@NullMarked
+class Reset {
+  private String cleared;
+  private String sometimes;
+  private String late;
+  private String fromNullable;
+  private String fromLocal;
+  private String either;
+  private String other;
+  private String unused;
+  private String word;
+
+  void init(@Nullable String given) {
+    String none = null;
+    cleared = "x";
+    cleared = null;
+    if (word.isEmpty()) {
+      sometimes = "x";
+    }
+    fromNullable = given;
+    fromLocal = none;
+    either = word.isEmpty() ? "x" : null;
+    if (word.isEmpty()) {
+      return;
+    }
+    late = "x";
+  }
+
+  private void initUnused() {
+    unused = "x";
+  }
+
+  void initial() {
+    other = "x";
+  }
+
+  void setWord() {
+    word = "x";
+  }
+}

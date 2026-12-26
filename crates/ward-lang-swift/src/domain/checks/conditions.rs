@@ -151,6 +151,12 @@ fn dictionary_keys<'a>(node: &'a SyntaxNode, keys: &mut Vec<&'a SyntaxNode>) {
     }
 }
 
+/// Groups of `COMMAND`: the optional `:this`/`:next`/`:previous` scope and the rule list.
+const SCOPE_GROUP: usize = 3;
+const RULES_GROUP: usize = 4;
+/// Operands of `x != nil && x is T`: the value, the nil check, the `&&` operand and the type test.
+const NIL_CHECK_OPERANDS: usize = 4;
+
 static COMMAND: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
     JavaRegex::new(r"^//\s*swiftlint:(disable|enable)(:(this|next|previous))?\s+(.*)$").ok()
 });
@@ -173,13 +179,13 @@ pub fn blanket_disable_command(root: &SyntaxNode) -> Vec<Span> {
         let Some(captures) = command.whole_captures(text) else {
             continue;
         };
-        if captures.get(3).is_some() {
+        if captures.get(SCOPE_GROUP).is_some() {
             continue;
         }
         let disable = captures.text(1) == "disable";
         // the offsets of the regex are code points, not bytes
         let chars: Vec<char> = text.chars().collect();
-        let (rules_start, _) = captures.range(4).unwrap_or((chars.len(), chars.len()));
+        let (rules_start, _) = captures.range(RULES_GROUP).unwrap_or((chars.len(), chars.len()));
         let tail: String = chars[rules_start..].iter().collect();
         for (start, end) in identifier.find_all(&tail) {
             let rule: String = chars[rules_start + start..rules_start + end]
@@ -248,7 +254,7 @@ pub fn unnecessary_nil_check_with_type_test(root: &SyntaxNode) -> Vec<Span> {
 
 fn nil_checks_before_type_tests(items: Vec<Operand<'_>>) -> Vec<Span> {
     items
-        .windows(4)
+        .windows(NIL_CHECK_OPERANDS)
         .filter(|window| {
             let [before, check, joined, test] = window else { return false };
             check.operator == "!=" && check.text == "nil" && joined.operator == "&&" && joined.text == before.text && test.operator == "is"

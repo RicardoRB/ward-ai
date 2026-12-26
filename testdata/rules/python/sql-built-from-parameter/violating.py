@@ -139,3 +139,19 @@ def stored_join_over_raw(cursor, columns, name):
     cols = ", ".join(c for c in columns)
     sql = "SELECT %s FROM %s" % (cols, name)
     cursor.execute(sql)
+
+
+def choice_with_a_parameter_branch(conn, on, name):
+    conn.execute(f"PRAGMA x = {name if on else 'OFF'}")  # <-
+
+
+def choice_next_to_a_parameter(conn, on, name):
+    conn.execute(f"PRAGMA {name} = {'ON' if on else 'OFF'}")  # <-
+
+
+def choice_of_two_parameters(conn, on, first, second):
+    conn.execute(f"PRAGMA x = {first if on else second}")  # <-
+
+
+def choice_with_a_parameter_in_the_sum(conn, on, name):
+    conn.execute("PRAGMA " + name + " = " + ("ON" if on else "OFF"))  # <-

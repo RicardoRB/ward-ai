@@ -1,5 +1,6 @@
 //! Nonlocal names, special methods, repeated keywords, class patterns, shadowed imports and
 //! parameter counts.
+use crate::domain::syntax::{ASSIGNMENT_PARTS, BRACKETED_PARTS};
 use super::bodies::{assigned_names, parameter_names};
 use super::helpers::{MethodSignature, module_definitions, of_kinds};
 use super::shapes::elements;
@@ -167,7 +168,7 @@ fn dictionary_keys(expression: &SyntaxNode) -> Vec<String> {
         return Vec::new();
     };
     let parts = &first.node.children;
-    if parts.len() == 3 && text(&parts[0]) == "{" && parts[1].kind == "dictorsetmaker" {
+    if parts.len() == BRACKETED_PARTS && text(&parts[0]) == "{" && parts[1].kind == "dictorsetmaker" {
         read_keys(&parts[1].children)
     } else {
         Vec::new()
@@ -190,7 +191,7 @@ fn read_keys(items: &[SyntaxNode]) -> Vec<String> {
 
 fn collect_argument(argument: &SyntaxNode, keywords: &mut Vec<String>, keys: &mut Vec<String>) {
     let parts = &argument.children;
-    if parts.len() == 3 && text(&parts[1]) == "=" {
+    if parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" {
         keywords.push(text(&parts[0]));
     } else if parts.len() == 2 && text(&parts[0]) == "**" {
         keys.extend(dictionary_keys(&parts[1]));

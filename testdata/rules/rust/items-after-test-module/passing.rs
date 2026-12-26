@@ -3,9 +3,7 @@ fn first() -> u32 {
 }
 
 #[cfg(feature = "extra")]
-mod extra {
-    pub fn helper() {}
-}
+mod extra;
 
 fn second() -> u32 {
     2

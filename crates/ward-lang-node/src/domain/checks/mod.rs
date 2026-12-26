@@ -1,5 +1,7 @@
 //! The checks of TypeScript and JavaScript rules, one module per family.
 pub mod angular;
+pub mod angular_order;
+pub mod component_exports;
 pub mod aria;
 pub mod braces;
 pub mod classes;
@@ -15,10 +17,17 @@ pub mod modules;
 pub mod npath;
 pub mod ordering;
 pub mod project;
+pub mod react_native;
 pub mod readonly_members;
 pub mod recursion;
+pub mod restricted;
 pub mod scoped;
 pub mod sequence;
+pub mod smells;
 pub mod statements;
+pub mod swallowed_error;
+mod type_text;
 pub mod typescript_members;
+pub mod vue;
 pub mod style;
+pub mod symbols;

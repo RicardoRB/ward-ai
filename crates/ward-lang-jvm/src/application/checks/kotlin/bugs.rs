@@ -1,7 +1,13 @@
 //! Builds the Kotlin checks of detekt's rule sets for potential bugs and coroutines, the ones that
 //! read statements, ranges and type facts.
 use crate::domain::checks::kotlin::bugs::nullness::{Operation, nullable_operation};
+use crate::domain::checks::kotlin::bugs::nullable_uses::{
+    cast_nullable_to_non_nullable, nullable_to_string, unnecessary_not_null_check,
+};
+use crate::domain::checks::kotlin::bugs::declared::{deprecation, implicit_unit_return_type};
 use crate::domain::checks::kotlin::bugs::platform::PlatformTypeCheck;
+use crate::domain::checks::kotlin::bugs::syntax_extra;
+use crate::domain::checks::support::{FindCheck, FindBoxed};
 use crate::domain::checks::kotlin::bugs::statements::{
     InvalidRangeCheck, RethrowCatchCheck, UnreachableStatementCheck, UnusedUnaryOperatorCheck,
 };
@@ -20,6 +26,7 @@ const MESSAGE: &str = "message";
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = value_checks();
     all.extend(nullability_checks());
+    all.extend(tree_checks());
     all
 }
 
@@ -111,4 +118,26 @@ fn nullable(
         wanted,
         body.required(MESSAGE)?,
     ))
+}
+
+/// A check that reports `message` at each place `find` returns, from the tree alone.
+fn found(body: &RuleBody, find: fn(&ward_analysis_api::domain::ir::SyntaxNode, &ward_analysis_api::domain::ir::SourceUnit) -> Vec<crate::domain::checks::support::Hit>) -> Result<BuiltCheck, BodyError> {
+    let find: FindBoxed = Box::new(find);
+    unit(FindCheck::new(body.required(MESSAGE)?, find))
+}
+
+fn tree_checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        entry("kotlin-cast-nullable-to-non-null", |body| unit(cast_nullable_to_non_nullable(body.required(MESSAGE)?))),
+        entry("kotlin-nullable-to-string", |body| unit(nullable_to_string(body.required(MESSAGE)?))),
+        entry("kotlin-unnecessary-not-null-check", |body| unit(unnecessary_not_null_check(body.required(MESSAGE)?))),
+        entry("kotlin-implicit-unit-return-type", |body| unit(implicit_unit_return_type(body.required(MESSAGE)?))),
+        entry("kotlin-deprecation", |body| unit(deprecation(body.required(MESSAGE)?))),
+        entry("kotlin-can-be-non-nullable", |body| found(body, syntax_extra::can_be_non_nullable)),
+        entry("kotlin-use-let", |body| found(body, syntax_extra::use_let)),
+        entry("kotlin-repeated-operand", |body| found(body, syntax_extra::repeated_operand)),
+        entry("kotlin-null-check-on-mutable-property", |body| found(body, syntax_extra::null_check_on_mutable_property)),
+        entry("kotlin-redundant-else-in-when", |body| found(body, syntax_extra::redundant_else_in_when)),
+        entry("kotlin-raw-string-indentation", |body| found(body, syntax_extra::raw_string_indentation)),
+    ])
 }

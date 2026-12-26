@@ -1,9 +1,9 @@
 //! The declarative checks that every language shares.
 use super::body::{BodyError, RuleBody};
-use super::generic::{filter, position, regex};
+use super::generic::{filter, position, regex, shapes};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    CognitiveComplexityCheck, CountCheck, CountPlace, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
@@ -143,6 +143,7 @@ fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyErr
         filter: filter(body, table.clone())?,
         ignore: body.optional_strings("ignore")?,
         ignore_contexts: body.optional_strings("ignore-contexts")?,
+        not_enclosing_shapes: shapes(body, "not-enclosing-shape")?,
         max_repeats,
         min_length: body.integer_or("min-length", 0)?,
         message: body.required("message")?,
@@ -184,7 +185,7 @@ fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChe
         modifier_kinds: body.strings("modifiers")?,
         required: body.string("required")?,
         excluded: body.string("excluded")?,
-        exempt_annotation: body.string("exempt-annotation")?,
+        exempt_annotations: body.optional_strings("exempt-annotations")?.into_iter().chain(body.string("exempt-annotation")?).collect(),
         message: body.required("message")?,
     }))
 }
@@ -193,23 +194,33 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     regex(body, key)?.ok_or_else(|| body.required(key).err().unwrap_or(BodyError::WrongType))
 }
 
+fn count_place(body: &RuleBody) -> Result<CountPlace, BodyError> {
+    match body.string_or("report-at", "node")?.as_str() {
+        "node" => Ok(CountPlace::Node),
+        "first-excess" => Ok(CountPlace::FirstExcess),
+        _ => Err(BodyError::Invalid("report-at must be node or first-excess".to_owned())),
+    }
+}
+
 fn count(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(CountCheck::new(
+    let check = CountCheck::new(
         filter(body, table.clone())?,
         body.strings("counted")?,
         body.optional_strings("skip")?,
         body.integer("max")?,
         body.required("message")?,
-    )))
+    );
+    Ok(unit(check.placed(count_place(body)?)))
 }
 
 fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(DepthCheck::new(
+    let check = DepthCheck::new(
         filter(body, table.clone())?,
         body.optional_strings("reset")?,
         body.integer("max")?,
         body.required("message")?,
-    )))
+    );
+    Ok(unit(check.unlimited_at_zero(body.boolean_or("unlimited-at-zero", false)?)))
 }
 
 fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
@@ -247,12 +258,13 @@ fn target(value: &str) -> Result<Target, BodyError> {
         "lines" => Ok(Target::Lines),
         "code" => Ok(Target::Code),
         "comments" => Ok(Target::Comments),
+        "comment-starts" => Ok(Target::CommentStarts),
         "strings" => Ok(Target::Strings),
         "trailing-comments" => Ok(Target::Trailing),
         "filename" => Ok(Target::Filename),
         "header" => Ok(Target::Header),
         _ => Err(BodyError::Invalid(
-            "target must be lines, code, comments, strings, trailing-comments, filename or header".to_owned(),
+            "target must be lines, code, comments, comment-starts, strings, trailing-comments, filename or header".to_owned(),
         )),
     }
 }

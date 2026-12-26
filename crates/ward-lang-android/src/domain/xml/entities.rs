@@ -33,10 +33,15 @@ fn reference(name: &str, offset: usize) -> Result<char, XmlError> {
     }
 }
 
+const HEX_RADIX: u32 = 16;
+const DECIMAL_RADIX: u32 = 10;
+
 fn numeric(name: &str, offset: usize) -> Result<char, XmlError> {
-    let hex = name.starts_with("#x");
-    let digits = &name[if hex { 2 } else { 1 }..];
-    u32::from_str_radix(digits, if hex { 16 } else { 10 })
+    let (digits, radix) = match name.strip_prefix("#x") {
+        Some(hex) => (hex, HEX_RADIX),
+        None => (&name[1..], DECIMAL_RADIX),
+    };
+    u32::from_str_radix(digits, radix)
         .ok()
         .and_then(char::from_u32)
         .ok_or_else(|| XmlError::new(format!("invalid character reference &{name};"), offset))

@@ -7,3 +7,18 @@ class Cache(private val ignoredName: String) {
 
     fun size() = used
 }
+
+class Named {
+    // unusedInComment is not read
+    private val unusedInComment = 1
+    private val unusedInEscape = 2
+    private val unusedInText = 3
+
+    val text = "\$unusedInEscape unusedInText $" + """unusedInText"""
+}
+
+data class Size(val width: Int) {
+    private val unusedInBody = 1
+
+    private class Inner(private val unusedInPlainClass: Int)
+}

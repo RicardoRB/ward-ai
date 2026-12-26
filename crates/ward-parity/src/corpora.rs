@@ -117,12 +117,15 @@ pub fn differences(expected: &BTreeMap<String, u64>, found: &BTreeMap<String, u6
     lines
 }
 
+/// The fields a manifest line needs here: group, name and hash.
+const MANIFEST_FIELDS: usize = 3;
+
 /// The projects of `group` in the manifest `archives.txt` (`group name sha256 url`) whose hash is listed.
 pub fn names_for_hashes(manifest: &str, group: &str, hashes: &[String]) -> Vec<String> {
     manifest
         .lines()
         .map(|line| line.split_whitespace().collect::<Vec<_>>())
-        .filter(|f| f.len() >= 3 && f[0] == group && hashes.iter().any(|h| h == f[2]))
+        .filter(|f| f.len() >= MANIFEST_FIELDS && f[0] == group && hashes.iter().any(|h| h == f[2]))
         .map(|f| f[1].to_owned())
         .collect()
 }
@@ -160,7 +163,7 @@ fn one(
         parse_report(&fs::read_to_string(reports.join(file)).map_err(|e| format!("{file}: {e}"))?);
     let scratch = Scratch::new(key).map_err(|e| e.to_string())?;
     // Reports without a project name give only the archive hash: the manifest maps it to a name.
-    let mut names = report.projects.clone();
+    let mut names = report.projects;
     if let Some(manifest) = reports
         .parent()
         .and_then(|resources| fs::read_to_string(resources.join("corpus/archives.txt")).ok())
@@ -202,7 +205,10 @@ fn one(
     let expected = match reference {
         Some(jar) => {
             let counts = counts(&jar.check_json(scratch.path(), &args)?)?;
-            let _ = fs::remove_dir_all(scratch.path().join(".ward"));
+            let cache = scratch.path().join(".ward");
+            if cache.exists() {
+                fs::remove_dir_all(&cache).map_err(|e| e.to_string())?;
+            }
             counts
         }
         None => report.counts,

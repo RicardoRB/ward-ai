@@ -113,14 +113,14 @@ pub(super) mod tests {
     use super::*;
 
     pub(crate) fn token(kind: &str, value: &str) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::NOWHERE);
         node.fields.insert(TEXT.to_owned(), value.to_owned());
         node
     }
 
     pub(crate) fn rule(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
-        node.children = children;
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::NOWHERE);
+        node.children = children.into();
         node
     }
 

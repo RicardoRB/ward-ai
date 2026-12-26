@@ -87,8 +87,8 @@ mod tests {
             start + value.len(),
         )
         .expect("span");
-        let mut node = SyntaxNode::leaf(kind, span);
-        node.fields.insert("text".to_owned(), value.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), span);
+        node.fields.insert("text", value.to_owned());
         node
     }
 
@@ -98,7 +98,7 @@ mod tests {
         node.children = vec![
             SyntaxNode::leaf("empty", Span::NOWHERE),
             token("Identifier", "a", 0),
-        ];
+        ].into();
         assert_eq!(raw_text(first_leaf(&node)), "a");
         assert!(first_identifier(&node).is_some());
         assert!(has_token(&node, "a"));

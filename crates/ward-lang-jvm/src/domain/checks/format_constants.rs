@@ -5,6 +5,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, modifiers};
 use super::support::all_descendants;
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -49,12 +50,15 @@ fn read(
     }
 }
 
+static LITERAL: LazyLock<Builtin> = LazyLock::new(|| pattern(BODY));
+static CONCATENATION: LazyLock<Builtin> =
+    LazyLock::new(|| pattern(&format!("^{BODY}(?:\\s*+\\+\\s*+{BODY})*+$")));
+
 /// The source text of a literal or of concatenated literals, without the quotes.
 pub fn value(expression: &str) -> Option<String> {
-    let concatenation = pattern(&format!("^{BODY}(?:\\s*+\\+\\s*+{BODY})*+$"));
-    if !concatenation.is_whole_match(expression) {
+    if !CONCATENATION.is_whole_match(expression) {
         return None;
     }
-    let literals = pattern(BODY).captures_all(expression);
+    let literals = LITERAL.captures_all(expression);
     Some(literals.iter().map(|found| found.text(1)).collect())
 }

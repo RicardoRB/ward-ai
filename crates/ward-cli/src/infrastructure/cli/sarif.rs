@@ -136,7 +136,7 @@ mod tests {
             column: line.map(|_| 4),
             help_uri: Some("https://help".to_owned()),
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }

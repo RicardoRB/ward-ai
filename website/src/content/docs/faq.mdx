@@ -33,7 +33,9 @@ locally. It makes only these network requests, and you can turn each off:
 - the `vulnerabilities` check downloads public advisory data, and `ward check --offline` skips it;
 - the `dependency-trust` check asks each package registry whether a dependency exists, and
   `--offline` skips it;
-- an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off.
+- an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off;
+- [usage metrics](/reference/telemetry/) are sent only if you agree, and
+  `ward telemetry off` stops them.
 
 None of them sends your source. The agent integration returns findings to the agent you already use;
 Ward calls no model of its own; [`ward loop`](/commands/loop/) only runs the agent command you give it. See the [security model](/security/) and
@@ -61,8 +63,9 @@ Gemini CLI, Windsurf, Cline, Factory Droid, Amp and Junie CLI (`ward integrate <
 findings end up depends on what the agent lets a hook do.
 
 "Verified" has a narrow meaning today. The generated files are tested against each agent's documented
-hook contract, and every release runs those tests. A live run with the real agent is not recorded for any
-of them yet, and Junie's tests are still pending. The tables of
+hook contract, and every release runs those tests; Junie's tests are still pending. The maintainer has
+confirmed that the native harness integrations work in the real agents, but no automated live run is
+recorded for any agent yet. The tables of
 [native harnesses](/integrations/native-harnesses/#verification-status) and
 [Claude Code](/integrations/claude-code/#verification) say exactly what is covered.
 
@@ -75,7 +78,10 @@ codes are fixed, so any CI system can use them. See [CI/CD](/guides/ci-cd/) and
 
 ## Is it ready for production?
 
-Ward is in alpha. Use it, but expect change before 1.0: commands, options and the configuration file can
-change between releases, and a configuration written by an older release may need `ward init
---overwrite` to regenerate it. Pin the Ward version your CI installs, and read the release notes when you
+Ward is in alpha. Use it, but expect change before 1.0: commands and options can change between
+releases, and a configuration written before 0.14.0 may need `ward init --overwrite` to regenerate it.
+From 0.14.0 the keys of `ward.toml` and `ward-rules.toml` are
+[deprecated before they are removed](/configuration/ward-toml/#frozen-format-and-deprecated-keys), and
+[`preset-version`](/configuration/ward-rules/#pin-a-preset-to-a-ward-version) keeps new rules out until
+you ask for them. Pin the Ward version your CI installs, and read the release notes when you
 upgrade. See [installation](/getting-started/installation/) for the version variable.

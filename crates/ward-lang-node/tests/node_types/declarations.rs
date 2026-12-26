@@ -2,6 +2,9 @@
 //! `NativeNodeDeclarationFactsTest` and `NativeNodeExportFactsTest` check them.
 
 use super::scenarios::{UNIT, project, span, type_of};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::FactKind;
 
 const NUMBER: &str = "number";
 
@@ -110,6 +113,24 @@ fn keeps_package_indexes_between_runs_by_content_hash() {
     assert!(p.reads() - reads_before < reads_before);
 }
 
+#[test]
+fn a_module_is_looked_for_once_however_many_names_come_through_it() {
+    let calls: Vec<String> = (0..20).map(|at| format!("load{at}(1)")).collect();
+    let names = |write: fn(usize) -> String| (0..20).map(write).collect::<String>();
+    let unit = format!("import {{ {}}} from \"pkg\";\n{}", names(|at| format!("load{at}, ")), names(|at| format!("load{at}(1);\n")));
+    let p = project(&unit)
+        .file("node_modules/pkg/index.d.ts", "export * from \"missing\";\nexport * from \"./parts\";\n")
+        .file("node_modules/pkg/parts.d.ts", &names(|at| format!("export declare function load{at}(id: number): string;\n")));
+
+    let before = p.lookups();
+    p.answer(UNIT, &[&calls[0]]);
+    let one = p.lookups() - before;
+    let all = p.answer(UNIT, &calls.iter().map(String::as_str).collect::<Vec<_>>());
+
+    assert_eq!(all.type_of(&span(&unit, &calls[19])).map(|ty| ty.display()).as_deref(), Some("string"));
+    assert_eq!(p.lookups() - before - one, one);
+}
+
 const EXPORTS: &str = "import dflt from \"a\";
 import assigned from \"b\";
 import { ns, wide } from \"c\";
@@ -150,4 +171,28 @@ fn ambient_modules_and_java_script_classes_resolve() {
     let p = exports();
     assert_eq!(type_of(&p, "q"), "string");
     assert_eq!(type_of(&p, "new K()"), "K");
+}
+
+/// A name that another thread is resolving is not a cycle, so units answered at the same time get the
+/// types they get alone.
+#[test]
+fn units_answered_at_the_same_time_get_the_types_they_get_alone() {
+    let unit = "import { load } from \"./index\";\nconst r = load(1);\n";
+    let mut p = project(unit).file("src/index.ts", "export * from \"./part0\";\n");
+    for at in 0..40 {
+        p = p.file(&format!("src/part{at}.ts"), &format!("export * from \"./part{}\";\n", at + 1));
+    }
+    let p = p.file("src/part40.ts", "export * from \"./index\";\nexport declare function load(id: number): string;\n");
+    assert_eq!(type_of(&p, "load(1)"), "string");
+    let facts = p.facts();
+    let place = span(unit, "load(1)");
+    let read = || {
+        let source = SourceUnit::new(UNIT, AnalysisLanguage::TypeScript, unit).unwrap();
+        facts.facts_of(&source, std::slice::from_ref(&place), &[FactKind::Type].into()).type_of(&place).map(|ty| ty.display())
+    };
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..8).map(|_| scope.spawn(|| (0..50).filter(|_| read().as_deref() != Some("string")).count())).collect();
+        let wrong: usize = workers.into_iter().map(|worker| worker.join().unwrap()).sum();
+        assert_eq!(wrong, 0, "answers that differ from the type read alone");
+    });
 }

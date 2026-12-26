@@ -158,7 +158,7 @@ fn every_fixture_formats_as_the_java_formatter_does() {
         different.len(),
         different.join("\n")
     );
-    assert_eq!(matched, 120, "40 sources, 3 option sets each");
+    assert_eq!(matched, 123, "41 sources, 3 option sets each");
 }
 
 #[test]

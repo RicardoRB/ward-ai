@@ -5,6 +5,9 @@ use super::Found;
 use crate::domain::trees::{child, children, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The fewest field names that share a first or last word.
+const MIN_NAMES_WITH_SHARED_WORD: usize = 3;
+
 /// A struct with named fields, or a unit struct, defined in the file.
 pub(super) struct Def<'a> {
     pub(super) name: String,
@@ -179,7 +182,7 @@ fn words(name: &str) -> Vec<String> {
 
 /// The first word, or the last, that every one of `names` begins or ends with, when there are at least three names.
 fn shared_word(names: &[Vec<String>]) -> bool {
-    if names.len() < 3 || names.iter().any(|n| n.len() < 2) {
+    if names.len() < MIN_NAMES_WITH_SHARED_WORD || names.iter().any(|n| n.len() < 2) {
         return false;
     }
     let first = names.iter().all(|n| n[0] == names[0][0]);
@@ -203,10 +206,13 @@ pub(super) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
         .collect()
 }
 
-/// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum.
+/// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum. A `pub` enum
+/// is left out: renaming its variants breaks the crates that use it, which is the cost the lint's default avoids.
 pub(super) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
-    all(root, "enumeration")
+    all(root, "visItem")
         .into_iter()
+        .filter(|item| child(item, "visibility").is_none_or(|v| text(v) != "pub"))
+        .filter_map(|item| child(item, "enumeration"))
         .filter(|definition| {
             let own = name_of(definition).map(|n| words(&n)).unwrap_or_default();
             let variants: Vec<Vec<String>> = find(definition, "enumItems")

@@ -20,7 +20,7 @@
 use super::guarded_calls::checked_parameters;
 use super::local::LocalMethod;
 use super::member_lookups::reads_whole_bodies;
-use super::shared::SiteIndex;
+use super::shared::{SiteIndex, SiteNames};
 use super::spans::{has_sink, has_source};
 use super::spec::TaintSpec;
 use super::summary::ProjectSummaries;
@@ -38,14 +38,7 @@ pub struct ProjectCalls(HashSet<String>);
 impl ProjectCalls {
     /// The calls of `graphs`.
     pub fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
-        Self(
-            graphs
-                .flat_map(|graph| graph.blocks().iter())
-                .flat_map(|block| block.sites.iter())
-                .filter(|site| site.kind == FlowSiteKind::Call)
-                .map(|site| LocalMethod::key_of(&site.name, site.arguments.len()))
-                .collect(),
-        )
+        Self(graphs.flat_map(|graph| super::file::call_keys(std::slice::from_ref(graph))).collect())
     }
 }
 
@@ -88,9 +81,7 @@ impl<'g> FileSurface<'g> {
             if let Some(signature) = LocalMethod::signature(graph) {
                 (&signature.name, &signature.owner, signature.arity).hash(&mut Dyn(hasher));
             }
-            if let Some(subtype) = super::dispatched::subtype_of(graph) {
-                subtype.hash(&mut Dyn(hasher));
-            }
+            super::dispatched::declared_marks(graph).hash(&mut Dyn(hasher));
             for site in graph.blocks().iter().flat_map(|block| block.sites.iter()).filter(|site| site.kind == FlowSiteKind::Parameter) {
                 (&site.receiver_type, &site.annotations).hash(&mut Dyn(hasher));
             }
@@ -239,6 +230,19 @@ mod tests {
         let calls = ProjectCalls::default();
         assert!(FileSurface::of(&[graph("lib#run(0)", vec![site(FlowSiteKind::Call, "<null-checked>", "")])], &calls).whole());
         assert!(!FileSurface::of(&run("String", "load", "Store"), &calls).whole());
+    }
+
+    #[test]
+    fn what_a_mark_declares_is_read() {
+        let mark = |value: &str| vec![graph(&format!("Web#ward:member:store:{value}"), Vec::new())];
+        assert_ne!(written(&mark("Store"), &[]), written(&mark("Cache"), &[]));
+    }
+
+    #[test]
+    fn a_method_that_a_call_reaches_as_an_extension_is_read() {
+        let extended = FlowSite { annotations: vec!["ward:receiver:1,1,1,2,0,1".to_owned()], ..site(FlowSiteKind::Call, "run", "") };
+        let caller = [graph("app#main(0)", vec![extended])];
+        assert_ne!(written(&run("String", "save", "Store"), &caller), written(&run("String", "load", "Store"), &caller));
     }
 
     #[test]

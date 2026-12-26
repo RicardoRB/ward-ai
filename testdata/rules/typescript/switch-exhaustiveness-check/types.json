@@ -1,0 +1,20 @@
+{
+  "2:15-2:32": {"type":{"name":"Direction","args":[],"array":0,"primitive":false}},
+  "3:9-3:15": {"type":{"name":"Direction","args":[],"array":0,"primitive":false},"shape":{"kind":"Enum"},"members":{"fields":[{"name":"Up"},{"name":"Down"},{"name":"Left"}],"ancestors":[]}},
+  "4:8-4:19": {"type":{"name":"Direction.Up","args":[],"array":0,"primitive":false}},
+  "4:8-4:16": {"type":{"name":"typeof Direction","args":[],"array":0,"primitive":false}},
+  "6:8-6:21": {"type":{"name":"Direction.Down","args":[],"array":0,"primitive":false}},
+  "6:8-6:16": {"type":{"name":"typeof Direction","args":[],"array":0,"primitive":false}},
+  "10:15-10:32": {"type":{"name":"Direction","args":[],"array":0,"primitive":false}},
+  "11:15-11:27": {"type":{"name":"number","args":[],"array":0,"primitive":true}},
+  "12:9-12:15": {"type":{"name":"Direction","args":[],"array":0,"primitive":false},"shape":{"kind":"Enum"},"members":{"fields":[{"name":"Up"},{"name":"Down"}],"ancestors":[]}},
+  "13:8-13:19": {"type":{"name":"Direction.Up","args":[],"array":0,"primitive":false}},
+  "13:8-13:16": {"type":{"name":"typeof Direction","args":[],"array":0,"primitive":false}},
+  "15:8-15:21": {"type":{"name":"Direction.Down","args":[],"array":0,"primitive":false}},
+  "15:8-15:16": {"type":{"name":"typeof Direction","args":[],"array":0,"primitive":false}},
+  "18:9-18:15": {"type":{"name":"Direction","args":[],"array":0,"primitive":false},"shape":{"kind":"Enum"},"members":{"fields":[{"name":"Up"},{"name":"Down"}],"ancestors":[]}},
+  "19:8-19:19": {"type":{"name":"Direction.Up","args":[],"array":0,"primitive":false}},
+  "19:8-19:16": {"type":{"name":"typeof Direction","args":[],"array":0,"primitive":false}},
+  "24:9-24:13": {"type":{"name":"number","args":[],"array":0,"primitive":true}},
+  "25:8-25:8": {"type":{"name":"1","args":[],"array":0,"primitive":false}}
+}

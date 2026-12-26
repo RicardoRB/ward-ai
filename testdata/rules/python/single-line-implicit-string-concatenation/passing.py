@@ -1,4 +1,4 @@
-text = "first" + "second"
+text = "firstsecond"
 words = text.split(" ")
 label = "Error: " + " ".join(words)
 clean = text.replace("\xa0", " ")

@@ -360,3 +360,27 @@ pub fn last_present(items: &[Option<u8>]) -> u8 {
 	}
 	last
 }
+pub fn guard_of_each_turn(value: Option<u32>) {
+	for _ in 0..2 {
+		let _guard = if value.is_some() { 1 } else { 2 };
+	}
+}
+pub fn guard_in_a_tuple(value: Option<u32>) -> u32 {
+	let mut total = 0;
+	while total < 9 {
+		let (_guard, size) = if let Some(size) = value {
+			(None, size)
+		} else {
+			let Some((guard, size)) = open() else {
+				return total;
+			};
+			(Some(guard), size)
+		};
+		total += size;
+	}
+	total
+}
+pub fn named_as_unused() {
+	let mut _held = make();
+	_held = make();
+}

@@ -1,0 +1,66 @@
+//! Helpers of the tests that read the facts rust-analyzer gives for a small project: the facts of
+//! every node of Ward's tree whose text, with no spaces, is the one asked for.
+use crate::fact_project::project;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use ward_frontend::infrastructure::rust::RustFrontend;
+use ward_lang_rust::domain::trees::text;
+
+fn nodes<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>) {
+    found.push((node, text(node)));
+    node.children.iter().for_each(|child| nodes(child, found));
+}
+
+/// A project analysed once: its facts are asked as many times as a test needs.
+pub struct Probe {
+    places: Vec<(Span, String)>,
+    known: Arc<UnitTypeFacts>,
+}
+
+impl Probe {
+    /// The project of one file, `src/lib.rs`.
+    pub fn new(source: &str) -> Probe {
+        Probe::of(&[("src/lib.rs", source)], "src/lib.rs")
+    }
+
+    /// The project of `files`, read through the file `at`.
+    pub fn of(files: &[(&str, &str)], at: &str) -> Probe {
+        let (units, facts) = project(files);
+        let unit = units.iter().find(|unit| unit.path() == at).expect("file");
+        let tree = RustFrontend.parse(unit).tree;
+        let mut all = Vec::new();
+        nodes(&tree, &mut all);
+        let places: Vec<(Span, String)> = all.iter().map(|(node, spelled)| (node.span, spelled.clone())).collect();
+        let spans: Vec<Span> = places.iter().map(|(span, _)| *span).collect();
+        let kinds = BTreeSet::from([FactKind::Type, FactKind::Call, FactKind::Members, FactKind::Resolution]);
+        Probe { places, known: facts.facts_of(unit, &spans, &kinds) }
+    }
+
+    /// The facts of each place whose text, with no spaces, is `wanted`, once for each place.
+    pub fn facts(&self, wanted: &str) -> Vec<SpanFacts> {
+        let mut seen: BTreeSet<Span> = BTreeSet::new();
+        let found = self.places.iter().filter(|(_, spelled)| spelled == wanted).map(|(span, _)| *span).filter(|span| seen.insert(*span));
+        found.map(|span| self.known.at(&span).clone()).collect()
+    }
+
+    pub fn notes(&self, wanted: &str) -> Vec<String> {
+        self.facts(wanted).into_iter().flat_map(|found| found.annotations).collect()
+    }
+
+    pub fn has(&self, wanted: &str, note: &str) -> bool {
+        self.notes(wanted).iter().any(|found| found == note)
+    }
+
+    /// The notes of the call target of each place whose text is `wanted`.
+    pub fn call_notes(&self, wanted: &str) -> Vec<String> {
+        self.facts(wanted).into_iter().filter_map(|found| found.call).flat_map(|call| call.annotations).collect()
+    }
+
+    /// The notes of each place whose text is `wanted` that start with `prefix`.
+    pub fn notes_with(&self, wanted: &str, prefix: &str) -> Vec<String> {
+        self.notes(wanted).into_iter().filter(|note| note.starts_with(prefix)).collect()
+    }
+}

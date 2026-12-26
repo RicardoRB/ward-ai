@@ -4,6 +4,10 @@ use super::Found;
 use crate::domain::trees::{child, children};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// What a trait object and a function pointer add to the score, for each level of nesting.
+const TRAIT_OBJECT_WEIGHT: u64 = 20;
+const BARE_FUNCTION_WEIGHT: u64 = 50;
+
 /// The score above which a type is too complex to write in place.
 const LIMIT: u64 = 250;
 
@@ -49,15 +53,13 @@ fn written_types(node: &SyntaxNode, in_trait_impl: bool) -> Vec<&SyntaxNode> {
 fn score(node: &SyntaxNode, nest: u64, in_bound: bool) -> u64 {
     let (add, deeper, bound) = match node.kind.as_str() {
         "type_" | "typeNoBounds" | "genericArgs" | "genericArgsTypes" => (0, 0, false),
-        "referenceType" | "rawPointerType" => (1, 0, false),
-        "inferredType" => (1, 0, false),
+        "referenceType" | "rawPointerType" | "inferredType" => (1, 0, false),
         "typePath" if in_bound => (0, 0, false),
-        "typePath" | "qualifiedPathInType" => (10 * nest, 1, false),
-        "tupleType" | "sliceType" | "arrayType" => (10 * nest, 1, false),
+        "typePath" | "qualifiedPathInType" | "tupleType" | "sliceType" | "arrayType" => (10 * nest, 1, false),
         "bareFunctionType" => bare_function(node, nest),
-        "traitObjectTypeOneBound" if child(node, "'dyn'").is_some() => (20 * nest, 0, true),
+        "traitObjectTypeOneBound" if child(node, "'dyn'").is_some() => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
         "traitObjectTypeOneBound" => (0, 0, false),
-        "traitObjectType" => (20 * nest, 0, true),
+        "traitObjectType" => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
         "implTraitType" | "implTraitTypeOneBound" => (0, 0, true),
         "expression" => return 0,
         _ => (0, 0, in_bound),
@@ -68,5 +70,5 @@ fn score(node: &SyntaxNode, nest: u64, in_bound: bool) -> u64 {
 /// A function pointer costs more than a plain type unless it has another ABI than Rust's.
 fn bare_function(node: &SyntaxNode, nest: u64) -> (u64, u64, bool) {
     let foreign = child(node, "functionTypeQualifiers").is_some_and(|q| child(q, "'extern'").is_some());
-    if foreign { (0, 0, false) } else { (50 * nest, 1, false) }
+    if foreign { (0, 0, false) } else { (BARE_FUNCTION_WEIGHT * nest, 1, false) }
 }

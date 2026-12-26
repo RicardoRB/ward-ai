@@ -1,0 +1,90 @@
+# TypeScript and JavaScript rules that follow the public pages of Biome and ESLint for loop functions, control labels and component modules (#1222).
+
+
+[[rules]]
+id = "ward:typescript/use-control-label"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-jsx-empty-element"
+elements = ["button", "menuitem"]
+exempt = ["aria-label", "aria-labelledby", "title", "aria-hidden", ""]
+message = "this control has no accessible label; add text content, aria-label, aria-labelledby or title"
+'''
+
+[[rules]]
+id = "ward:javascript/use-control-label"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-jsx-empty-element"
+elements = ["button", "menuitem"]
+exempt = ["aria-label", "aria-labelledby", "title", "aria-hidden", ""]
+message = "this control has no accessible label; add text content, aria-label, aria-labelledby or title"
+'''
+
+[[rules]]
+id = "ward:typescript/no-loop-func"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-loop-func"
+message = "a function written in this loop reads {value}, which the loop or the code after it changes, so every round sees the last value; declare it with let or const inside the loop"
+'''
+
+[[rules]]
+id = "ward:javascript/no-loop-func"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-loop-func"
+message = "a function written in this loop reads {value}, which the loop or the code after it changes, so every round sees the last value; declare it with let or const inside the loop"
+'''
+
+[[rules]]
+id = "ward:typescript/use-component-export-only-modules"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+options.allow-constant-export = { type = "boolean" }
+options.allow-export-names = { type = "string-list" }
+body = '''
+check = "node-component-exports"
+allow-constant-export = false
+allow-export-names = []
+message = "{value} is exported next to components, which Fast Refresh cannot reload; move it to its own module"
+local-message = "the component {value} is not exported, in a module that exports other values; export it or move it"
+unexported-message = "the component {value} is not exported; Fast Refresh only reloads modules that export components"
+'''
+
+[[rules]]
+id = "ward:javascript/use-component-export-only-modules"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+options.allow-constant-export = { type = "boolean" }
+options.allow-export-names = { type = "string-list" }
+body = '''
+check = "node-component-exports"
+allow-constant-export = false
+allow-export-names = []
+message = "{value} is exported next to components, which Fast Refresh cannot reload; move it to its own module"
+local-message = "the component {value} is not exported, in a module that exports other values; export it or move it"
+unexported-message = "the component {value} is not exported; Fast Refresh only reloads modules that export components"
+'''

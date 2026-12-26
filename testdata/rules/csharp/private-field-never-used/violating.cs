@@ -13,3 +13,21 @@ public class Counter
         private bool flag;
     }
 }
+
+public struct Plain
+{
+    private long _element;
+}
+
+[InlineArray(4)]
+public struct Buffer
+{
+    private int _first;
+    private static int leftover;
+}
+
+[System.Serializable]
+public struct Tagged
+{
+    private int unusedValue;
+}

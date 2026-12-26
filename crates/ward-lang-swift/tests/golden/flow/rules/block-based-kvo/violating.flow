@@ -7,4 +7,5 @@ B1 [exit]
 graph Watcher#observeValue(1)
 B0 [entry] -> B1
   p:keyPath
+  s:param keyPath @#parameter(0)
 B1 [exit]

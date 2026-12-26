@@ -17,7 +17,7 @@ class Service:
 Service().run()
 
 
-def user_context(request):
+def user_context(request: object):
     return {}
 
 

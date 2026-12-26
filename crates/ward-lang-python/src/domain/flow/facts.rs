@@ -42,6 +42,10 @@ const TEST_ROOTS: [&str; 4] = [
 #[derive(Clone, Debug, Default)]
 pub struct NeverFacts {
     pub local: HashSet<String>,
+    /// The `async` functions that never return once awaited.
+    pub awaited: HashSet<String>,
+    /// The names that the scope being lowered binds itself, so they are not the file's functions.
+    pub shadowed: HashSet<String>,
     pub callables: HashSet<String>,
     pub test_cases: HashSet<String>,
     pub imports: Aliases,
@@ -58,6 +62,8 @@ pub struct FileFacts {
     pub aliases: Aliases,
     /// The classes of the file that are enums.
     pub enums: HashSet<String>,
+    /// The names bound to `re.compile` of a pattern that no separator or dot can match.
+    pub patterns: HashSet<String>,
 }
 
 impl FileFacts {
@@ -73,6 +79,14 @@ impl FileFacts {
             aliases,
             ..self.clone()
         }
+    }
+
+    /// These facts seen from a scope that binds `names` itself.
+    #[must_use]
+    pub fn shadowing(&self, names: HashSet<String>) -> Self {
+        let mut facts = self.clone();
+        facts.never.shadowed.extend(names);
+        facts
     }
 
     #[must_use]
@@ -204,7 +218,13 @@ pub fn resolve_import(name: &str, imports: &Aliases) -> Option<String> {
 #[must_use]
 pub fn is_no_return(statement: &SyntaxNode, facts: &FileFacts) -> bool {
     let all = words(statement);
-    is_failing_assert(&all) || is_no_return_call(&all.concat(), facts)
+    is_failing_assert(&all) || is_no_return_call(&all, facts)
+}
+
+/// Whether the value of a `return` is a call that never returns, so that the `return` never runs.
+#[must_use]
+pub fn returns_no_return(statement: &SyntaxNode, facts: &FileFacts) -> bool {
+    words(statement).get(1..).is_some_and(|value| is_no_return_call(value, facts))
 }
 
 fn is_failing_assert(all: &[String]) -> bool {
@@ -214,32 +234,57 @@ fn is_failing_assert(all: &[String]) -> bool {
         && (all.len() == 2 || all[2] == ",")
 }
 
-fn is_no_return_call(written: &str, facts: &FileFacts) -> bool {
-    let Some(callee) = call_callee(written) else {
+fn is_no_return_call(all: &[String], facts: &FileFacts) -> bool {
+    let awaited = all.first().is_some_and(|word| word == "await");
+    let Some(callee) = call_callee(&all[usize::from(awaited)..]) else {
         return false;
     };
-    if facts.never.local.contains(callee) && !facts.never.imports.contains_key(callee) {
+    if is_local_never(&callee, awaited, &facts.never) {
         return true;
     }
-    resolve_import(callee, &facts.never.imports).is_some_and(|name| {
+    resolve_import(&callee, &facts.never.imports).is_some_and(|name| {
         NEVER_RETURN.contains(&name.as_str()) || facts.never.callables.contains(&name)
     })
 }
 
-/// The callee of `name(...)` text, when the text is exactly one call.
-fn call_callee(written: &str) -> Option<&str> {
-    let mut chars = written.char_indices();
-    let (_, first) = chars.next()?;
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return None;
+fn is_local_never(callee: &str, awaited: bool, never: &NeverFacts) -> bool {
+    let listed = never.local.contains(callee) || awaited && never.awaited.contains(callee);
+    listed && !never.imports.contains_key(callee) && !never.shadowed.contains(callee)
+}
+
+/// Whether the `with` item is `contextlib.suppress(...)`, which swallows what its block raises.
+#[must_use]
+pub fn swallows(item: &SyntaxNode, imports: &Aliases) -> bool {
+    let written = words(item).concat();
+    let callee = written.split_once('(').and_then(|(callee, _)| resolve_import(callee, imports));
+    callee.as_deref() == Some("contextlib.suppress")
+}
+
+/// The callee of a statement, when its tokens are exactly one call of a dotted name.
+fn call_callee(all: &[String]) -> Option<String> {
+    let open = all.iter().position(|word| word == "(")?;
+    let name = &all[..open];
+    let dotted = name.len() % 2 == 1
+        && name.iter().enumerate().all(|(index, word)| {
+            if index % 2 == 0 { is_identifier(word) } else { word == "." }
+        });
+    (dotted && closes_last(&all[open..])).then(|| name.concat())
+}
+
+/// Whether the parenthesis that opens `call` closes with its last token.
+fn closes_last(call: &[String]) -> bool {
+    let mut depth = 0_usize;
+    for (index, word) in call.iter().enumerate() {
+        match word.as_str() {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if depth == 0 {
+            return index == call.len() - 1;
+        }
     }
-    let end = chars
-        .find(|(_, c)| !(c.is_ascii_alphanumeric() || *c == '_' || *c == '.'))
-        .map_or(written.len(), |(at, _)| at);
-    let rest = &written[end..];
-    let inside = rest.strip_prefix('(')?.strip_suffix(')')?;
-    let ends_lines = |c: char| matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}');
-    (!inside.chars().any(ends_lines)).then_some(&written[..end])
+    false
 }
 
 /// The top-level functions of a file whose annotation says they never return.

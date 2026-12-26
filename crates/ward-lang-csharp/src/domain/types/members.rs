@@ -58,7 +58,7 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
     let decl = index.decl(type_key)?;
     let own = declared(index, type_key, decl);
     let mut result = TypeMembers {
-        methods: own.0,
+        methods: own.0.into(),
         // The library table lists only the members the rules need, so the rest are not known.
         unresolved_methods: own.2 + usize::from(decl.library == Library::Partial),
         fields: own.1,
@@ -66,15 +66,17 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
         ..TypeMembers::default()
     };
     result.base_class = base_class(index, decl);
+    let mut inherited = Vec::new();
     for ancestor in index.ancestors(type_key) {
         let base = index.decl(&ancestor)?;
         result.ancestors.push(named(&base.name));
         result.ancestor_kinds.push(base.kind);
         result.unresolved_methods += usize::from(base.library == Library::Partial);
         let (methods, fields, _) = declared(index, &ancestor, base);
-        result.inherited_methods.extend(methods.into_iter().filter(|m| m.name != ".ctor" && m.accessibility != Some(Accessibility::Private)));
+        inherited.extend(methods.into_iter().filter(|m| m.name != ".ctor" && m.accessibility != Some(Accessibility::Private)));
         result.inherited_fields.extend(fields.into_iter().filter(|f| f.accessibility != Some(Accessibility::Private)));
     }
+    result.inherited_methods = inherited.into();
     Some(Arc::new(result))
 }
 
@@ -113,6 +115,7 @@ fn declared(index: &Index, type_key: &str, decl: &Decl) -> Declared {
                     name: member.name.clone(),
                     ty: index.member_type(type_key, part, member).map(|typed| typed.ty),
                     is_static: member.mods.contains("static"),
+                    is_final: false,
                     annotations: member.attributes.clone(),
                     accessibility: Some(access(&member.mods)),
                 }),

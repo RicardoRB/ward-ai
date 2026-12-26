@@ -49,11 +49,13 @@ mod tests {
     #[test]
     fn folders_are_listed_down_to_the_search_depth() {
         let root = std::env::temp_dir().join(format!("ward-dirs-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).expect("clean");
+        }
         std::fs::create_dir_all(root.join("a/b/c/d/e")).unwrap();
         let mut names: Vec<String> = directories(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         names.sort();
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(names, ["a", "a/b", "a/b/c", "a/b/c/d"]);
     }
 

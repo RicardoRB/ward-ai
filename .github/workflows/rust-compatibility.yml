@@ -291,6 +291,17 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Unpack the Rust binary
         run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      # On a cold cache Maven Central may refuse the download (429); a later try gets it.
+      - name: Fetch the Maven of the fixture's wrapper
+        working-directory: testdata/fixtures/java-matrix/maven
+        run: |
+          for wait in 15 30 60 120 0; do
+            sh ./mvnw --version && exit 0
+            echo "Maven was not fetched; the next try is in $wait s"
+            sleep "$wait"
+          done
+          echo "::error::Maven Central refused the Maven distribution five times"
+          exit 1
       - name: Run matrix cells for JDK ${{ matrix.cell.jdk }}
         env:
           WARD_BINARY: ${{ runner.temp }}/ward
@@ -327,7 +338,7 @@ jobs:
             target
           key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Install the cell's toolchain
-        run: rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal --component clippy --component llvm-tools-preview
+        run: rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov,cargo-mutants

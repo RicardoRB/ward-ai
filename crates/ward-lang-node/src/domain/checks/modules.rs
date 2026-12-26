@@ -7,6 +7,10 @@ use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, UnitViews, te
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The capture groups of the name and of the value of the inner call of a clamp.
+const INNER_NAME_GROUP: usize = 3;
+const INNER_VALUE_GROUP: usize = 4;
+
 /// Reports a constructor of a class body that comes after a member that followed an earlier
 /// constructor, so the constructors are not grouped.
 #[derive(Debug, Clone)]
@@ -30,15 +34,6 @@ impl ConstructorGroupCheck {
         Self { message }
     }
 
-    fn collect(&self, node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
-        if node.kind == "classTail" {
-            self.misplaced(node, matches);
-        }
-        for child in &node.children {
-            self.collect(child, matches);
-        }
-    }
-
     fn misplaced(&self, body: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
         let (mut constructed, mut left_group) = (false, false);
         for member in body.children.iter().filter(|c| c.kind == "classElement") {
@@ -57,10 +52,23 @@ impl ConstructorGroupCheck {
 
 impl RuleCheck for ConstructorGroupCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        let mut matches = Vec::new();
-        self.collect(root, &mut matches);
-        matches
+        in_class_tails(root, |body, matches| self.misplaced(body, matches))
     }
+}
+
+/// What `misplaced` finds in every class body (`classTail`) of the tree under `root`.
+pub(super) fn in_class_tails(root: &SyntaxNode, misplaced: impl Fn(&SyntaxNode, &mut Vec<RuleMatch>)) -> Vec<RuleMatch> {
+    fn walk(node: &SyntaxNode, misplaced: &impl Fn(&SyntaxNode, &mut Vec<RuleMatch>), matches: &mut Vec<RuleMatch>) {
+        if node.kind == "classTail" {
+            misplaced(node, matches);
+        }
+        for child in &node.children {
+            walk(child, misplaced, matches);
+        }
+    }
+    let mut matches = Vec::new();
+    walk(root, &misplaced, &mut matches);
+    matches
 }
 
 /// Reports a call `Math.min(a, Math.max(b, x))` (or the reverse) whose constants make it always
@@ -86,8 +94,8 @@ impl ConstantClampCheck {
             return false;
         };
         let value = |index| clamp.text(index).parse::<f64>().unwrap_or(f64::NAN);
-        let (outer, inner) = (clamp.text(1), clamp.text(3));
-        let (outer_value, inner_value) = (value(2), value(4));
+        let (outer, inner) = (clamp.text(1), clamp.text(INNER_NAME_GROUP));
+        let (outer_value, inner_value) = (value(2), value(INNER_VALUE_GROUP));
         outer == "min" && inner == "max" && outer_value < inner_value
             || outer == "max" && inner == "min" && outer_value > inner_value
     }

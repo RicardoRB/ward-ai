@@ -8,6 +8,12 @@ use crate::domain::syntax::{child, children, name, name_text, text, tokens};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The widest shift of a constant that is evaluated: the width of the widest integer a constant holds.
+const MAX_SHIFT: u32 = 64;
+
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
 const FLAGS: &[&str] = &["Flags", "FlagsAttribute", "System.Flags", "System.FlagsAttribute"];
 
 /// An enumeration whose member values could all be computed.
@@ -104,7 +110,7 @@ impl Calc<'_> {
             if !left && !self.eat(">>") {
                 return Some(value);
             }
-            let by = u32::try_from(self.unary()?).ok().filter(|by| *by < 64)?;
+            let by = u32::try_from(self.unary()?).ok().filter(|by| *by < MAX_SHIFT)?;
             value = if left { value.checked_shl(by)? } else { value >> by };
         }
     }
@@ -140,7 +146,7 @@ fn number(word: &str) -> Option<i128> {
     let digits: String = word.chars().filter(|c| *c != '_').collect();
     let lower = digits.to_ascii_lowercase();
     if let Some(hex) = lower.strip_prefix("0x") {
-        return i128::from_str_radix(hex.trim_end_matches(['u', 'l']), 16).ok();
+        return i128::from_str_radix(hex.trim_end_matches(['u', 'l']), HEX_RADIX).ok();
     }
     if let Some(binary) = lower.strip_prefix("0b") {
         return i128::from_str_radix(binary.trim_end_matches(['u', 'l']), 2).ok();
@@ -188,8 +194,23 @@ fn values_of(e: &Enumeration<'_>) -> Vec<i128> {
     e.members.iter().map(|(_, v)| *v).collect()
 }
 
-/// CA1027: the values are single bits or combinations of other members and not a run of
-/// consecutive numbers, and the enumeration has no `Flags` attribute.
+/// Consecutive values that make a run read as a numbered sequence.
+const MIN_NUMBERED_RUN: usize = 3;
+
+/// Whether the values read as a numbered sequence that happens to hold sums of bits: some run of at
+/// least three consecutive non-zero values holds two or more combinations (`1, 2, 3, 4, 5` holds `3`
+/// and `5`), where a flags enumeration with the one combination `A | B` (`1, 2, 3, 4`) does not.
+fn is_numbered_sequence(all: &[i128]) -> bool {
+    let mut sorted: Vec<i128> = all.iter().copied().filter(|v| *v != 0).collect();
+    sorted.sort_unstable();
+    sorted.dedup();
+    sorted
+        .chunk_by(|a, b| b - a == 1)
+        .any(|run| run.len() >= MIN_NUMBERED_RUN && run.iter().filter(|v| !is_single_bit(**v)).count() >= 2)
+}
+
+/// CA1027: the values are single bits or combinations of other members, do not read as a numbered
+/// sequence, and the enumeration has no `Flags` attribute.
 #[must_use]
 pub fn enum_flags_attribute_missing(root: &SyntaxNode) -> Vec<Span> {
     enumerations(root)
@@ -203,6 +224,7 @@ pub fn enum_flags_attribute_missing(root: &SyntaxNode) -> Vec<Span> {
                 && nonzero.iter().any(|v| is_single_bit(*v) && *v > 1)
                 && nonzero.iter().all(|v| is_single_bit(*v) || is_combination(*v, &all))
                 && !is_contiguous(&all)
+                && !is_numbered_sequence(&all)
         })
         .filter_map(|e| name(e.declared.decl).map(|n| n.span))
         .collect()
@@ -305,9 +327,7 @@ pub fn equality_operator_missing_on_value_type(root: &SyntaxNode) -> Vec<Span> {
 fn is_static_member(member: &Member<'_>) -> bool {
     match member.body.kind.as_str() {
         "constant_declaration" => true,
-        "field_declaration" | "method_declaration" | "property_declaration" | "event_declaration" => member.has("static"),
-        "constructor_declaration" => member.has("static"),
-        "type_declaration_body" => member.has("static"),
+        "field_declaration" | "method_declaration" | "property_declaration" | "event_declaration" | "constructor_declaration" | "type_declaration_body" => member.has("static"),
         _ => false,
     }
 }

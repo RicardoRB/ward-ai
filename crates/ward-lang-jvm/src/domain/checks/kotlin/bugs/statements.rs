@@ -1,14 +1,19 @@
 //! The potential-bug checks that read the tree alone: empty ranges, statements after a jump,
 //! unused unary operators and catch clauses that only rethrow.
-use super::nodes;
+use super::{child, nodes};
 use crate::domain::checks::kotlin::support::{STATEMENTS, expression, statements};
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, spaced_text, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
+
+/// The groups of `LITERALS`: the low bound, the operator and the high bound.
+const LOW_GROUP: usize = 1;
+const OPERATOR_GROUP: usize = 2;
+const HIGH_GROUP: usize = 3;
 
 const RANGE: &str = "rangeExpression";
 const INFIX: &str = "infixFunctionCall";
@@ -82,7 +87,7 @@ impl RuleCheck for InvalidRangeCheck {
             .map(|visit| visit.node)
             .filter(|node| {
                 literals.whole_captures(&text(node)).is_some_and(|groups| {
-                    is_empty(&node.kind, groups.text(1), groups.text(2), groups.text(3))
+                    is_empty(&node.kind, groups.text(LOW_GROUP), groups.text(OPERATOR_GROUP), groups.text(HIGH_GROUP))
                 })
             })
             .map(|node| RuleMatch::at(node.span, self.message.clone()))
@@ -151,7 +156,8 @@ impl RuleCheck for UnreachableStatementCheck {
 /// Reports a Kotlin statement that is only a unary plus or minus and is followed by another
 /// statement, such as the `+ 3` that starts a new line after `val sum = 1 + 2`: its value is
 /// unused. The last statement of a block is skipped, because a lambda returns it, and so is a sign
-/// before a string literal, which is the `unaryPlus` of an HTML builder.
+/// before a string literal, which is the `unaryPlus` of an HTML builder. Where an implicit
+/// receiver can declare `unaryPlus` or `unaryMinus` for the operand, only a number is reported.
 pub struct UnusedUnaryOperatorCheck {
     /// The message reported at the statement.
     pub message: String,
@@ -159,12 +165,14 @@ pub struct UnusedUnaryOperatorCheck {
 
 impl RuleCheck for UnusedUnaryOperatorCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let numbers = Numbers::of(root);
         let mut matches = Vec::new();
-        for list in nodes(root, STATEMENTS) {
-            let statements = statements(list);
+        for visit in visits(root, &|kind| kind == STATEMENTS) {
+            let statements = statements(visit.node);
             let leading = statements.len().saturating_sub(1);
+            let implicit = visit.ancestors.iter().any(|ancestor| has_receiver(ancestor));
             for statement in &statements[..leading] {
-                if is_signed_operand(statement) {
+                if signed_operand(statement).is_some_and(|operand| !implicit || numbers.holds(&operand)) {
                     matches.push(RuleMatch::at(statement.span, self.message.clone()));
                 }
             }
@@ -173,14 +181,57 @@ impl RuleCheck for UnusedUnaryOperatorCheck {
     }
 }
 
-fn is_signed_operand(statement: &SyntaxNode) -> bool {
-    expression(statement, PREFIX).is_some_and(|prefix| {
-        let text = text(prefix);
-        (text.starts_with('+') || text.starts_with('-'))
-            && !text.starts_with("++")
-            && !text.starts_with("--")
-            && !text[1..].trim_start().starts_with('"')
-    })
+/// The operand of a statement that is only a sign and an operand, other than a string literal.
+fn signed_operand(statement: &SyntaxNode) -> Option<String> {
+    let text = text(expression(statement, PREFIX)?);
+    if text.starts_with("++") || text.starts_with("--") {
+        return None;
+    }
+    let operand = text.strip_prefix(['+', '-'])?.trim_start();
+    (!operand.starts_with('"')).then(|| operand.to_owned())
+}
+
+/// Whether the body of `node` may run with an implicit receiver: a lambda, a class or an
+/// extension function.
+fn has_receiver(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "functionLiteral" | "anonymousFunction" | "classBody" | "enumClassBody" => true,
+        "functionDeclaration" => node.children.iter().any(|c| {
+            c.kind == "receiverType" || text(c) == "." || (c.kind == "identifier" && text(c).contains('.'))
+        }),
+        _ => false,
+    }
+}
+
+const NUMBER_TYPES: [&str; 6] = ["Byte", "Short", "Int", "Long", "Float", "Double"];
+
+fn is_number_literal(written: &str) -> bool {
+    written.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+}
+
+/// The names that every declaration of the file writes as a number, by its type or its value.
+struct Numbers(BTreeMap<String, bool>);
+
+impl Numbers {
+    fn of(root: &SyntaxNode) -> Self {
+        let mut found = BTreeMap::new();
+        let wanted = |kind: &str| matches!(kind, "variableDeclaration" | "parameter" | "classParameter");
+        for visit in visits(root, &wanted) {
+            let Some(name) = child(visit.node, "simpleIdentifier") else { continue };
+            let value = visit.ancestors.last().and_then(|parent| child(parent, "expression"));
+            let number = child(visit.node, "type").map_or_else(
+                || value.is_some_and(|value| is_number_literal(&text(value))),
+                |ty| NUMBER_TYPES.contains(&text(ty).as_str()),
+            );
+            *found.entry(text(name)).or_insert(true) &= number;
+        }
+        Self(found)
+    }
+
+    /// Whether `operand` is a number literal or the name of a number.
+    fn holds(&self, operand: &str) -> bool {
+        is_number_literal(operand) || self.0.get(operand).copied().unwrap_or(false)
+    }
 }
 
 /// Reports a `catch` clause that only rethrows the caught exception, like detekt

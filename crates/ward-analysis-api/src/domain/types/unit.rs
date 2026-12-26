@@ -1,6 +1,7 @@
 //! The type facts of one file, looked up by span.
 
-use super::facts::{CallTarget, ConstantValue, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::asked::{AskedSpans, OwnSpans};
+use super::facts::{CallTarget, ConstantValue, FieldRef, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -12,13 +13,18 @@ static UNKNOWN: SpanFacts = SpanFacts {
     shape: None,
     call: None,
     annotations: Vec::new(),
+    resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),
     thrown: Vec::new(),
     constant: None,
     members: None,
+    field: None,
     reach: None,
+    function_result: None,
+    thrown_complete: false,
     hidden_cast: false,
+    varargs_array_needed: false,
 };
 
 /// The facts of a file by span key: `line:column-line:column` for an exact span, or the start
@@ -27,19 +33,22 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
+    /// The spans these facts are restricted to, when they were asked for several rules at once.
+    own: Option<OwnSpans>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.facts == other.facts && self.project == other.project
+        self.visible().eq(other.visible()) && self.project == other.project
     }
 }
 
+// Building the facts and reading their entries.
 impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None }
+        Self { facts: Arc::new(facts), project: None, own: None }
     }
 
     /// These facts, knowing how the project that builds the file is built.
@@ -59,15 +68,16 @@ impl UnitTypeFacts {
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.facts.is_empty()
+        self.visible().next().is_none()
     }
 
     /// The key of a whole span.
     #[must_use]
     pub fn key(span: &Span) -> String {
         format!(
-            "{}-{}:{}",
-            Self::start_key(span),
+            "{}:{}-{}:{}",
+            span.start_line(),
+            span.start_column(),
             span.end_line(),
             span.end_column()
         )
@@ -77,6 +87,18 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn start_key(span: &Span) -> String {
         format!("{}:{}", span.start_line(), span.start_column())
+    }
+
+    /// The entry of `facts` at the exact key of `span`, found without allocating the key.
+    #[must_use]
+    pub fn exact_entry<'m, V>(facts: &'m BTreeMap<String, V>, span: &Span) -> Option<(&'m String, &'m V)> {
+        use std::fmt::Write;
+        let mut key = StackKey { bytes: [0; 64], len: 0 };
+        if write!(key, "{}:{}-{}:{}", span.start_line(), span.start_column(), span.end_line(), span.end_column()).is_ok() {
+            facts.get_key_value(key.text())
+        } else {
+            facts.get_key_value(&Self::key(span))
+        }
     }
 
     /// The facts of a span: those of its exact key, else those of its start, else none.
@@ -90,7 +112,7 @@ impl UnitTypeFacts {
         let Some(start) = start.filter(|_| write!(key, "-{}:{}", span.end_line(), span.end_column()).is_ok()) else {
             return self.at_owned(span);
         };
-        if let Some(found) = self.facts.get(key.text()) {
+        if let Some(found) = self.facts.get(key.text()).filter(|_| self.shows(key.text())) {
             return found;
         }
         key.len = start;
@@ -98,9 +120,32 @@ impl UnitTypeFacts {
     }
 
     fn at_owned(&self, span: &Span) -> &SpanFacts {
-        self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or(&UNKNOWN)
+        let seen = |key: String| self.facts.get(&key).filter(|_| self.shows(&key));
+        seen(Self::key(span)).or_else(|| seen(Self::start_key(span))).unwrap_or(&UNKNOWN)
+    }
+}
+
+// Restricting the facts to what one of several rules asked about.
+impl UnitTypeFacts {
+    /// These facts as a rule that asked about the nodes of `node_kinds` alone sees them, when they
+    /// were asked for all of `spans`: the facts are shared, and those of the other spans hidden.
+    #[must_use]
+    pub fn asked_by<'k>(mut self, spans: &Arc<AskedSpans>, node_kinds: impl IntoIterator<Item = &'k str>) -> Self {
+        self.own = Some(OwnSpans::new(spans, node_kinds));
+        self
     }
 
+    fn shows(&self, key: &str) -> bool {
+        self.own.as_ref().is_none_or(|own| own.shows(key))
+    }
+
+    fn visible(&self) -> impl Iterator<Item = (&String, &SpanFacts)> {
+        self.facts.iter().filter(|(key, _)| self.shows(key))
+    }
+}
+
+// Asking the facts about a node.
+impl UnitTypeFacts {
     /// The type of the expression at `span`.
     #[must_use]
     pub fn type_of(&self, span: &Span) -> Option<&TypeRef> {
@@ -132,6 +177,12 @@ impl UnitTypeFacts {
         self.at(span).members.as_deref()
     }
 
+    /// The field that the expression at `span` reads.
+    #[must_use]
+    pub fn field_of(&self, span: &Span) -> Option<&FieldRef> {
+        self.at(span).field.as_ref()
+    }
+
     /// What the whole project shows of the type declared at `span`.
     #[must_use]
     pub fn reach_of(&self, span: &Span) -> Option<TypeReach> {
@@ -148,6 +199,27 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn constant(&self, span: &Span) -> Option<&ConstantValue> {
         self.at(span).constant.as_ref()
+    }
+}
+
+// Asking the facts about a call and the function it reaches.
+impl UnitTypeFacts {
+    /// Whether the call at `span` needs the array it passes as its variadic argument.
+    #[must_use]
+    pub fn varargs_array_needed(&self, span: &Span) -> bool {
+        self.at(span).varargs_array_needed
+    }
+
+    /// The type the lambda or method reference at `span` returns.
+    #[must_use]
+    pub fn function_result(&self, span: &Span) -> Option<&TypeRef> {
+        self.at(span).function_result.as_ref()
+    }
+
+    /// Whether `thrown` at `span` lists every exception the method declares.
+    #[must_use]
+    pub fn thrown_complete(&self, span: &Span) -> bool {
+        self.at(span).thrown_complete
     }
 }
 
@@ -189,5 +261,15 @@ mod tests {
         assert_eq!(facts.at(&whole).annotations, ["whole"]);
         assert_eq!(facts.at(&start).annotations, ["start"]);
         assert!(facts.at(&Span::from_byte_range(text, 0..3).expect("span")).annotations.is_empty());
+    }
+
+    #[test]
+    fn the_exact_entry_of_a_span_is_found_by_its_key_and_not_by_its_start() {
+        let text = "int a = b + c;";
+        let whole = Span::from_byte_range(text, 8..13).expect("span");
+        let start = Span::from_byte_range(text, 8..9).expect("span");
+        let map = BTreeMap::from([(UnitTypeFacts::key(&whole), 1)]);
+        assert_eq!(UnitTypeFacts::exact_entry(&map, &whole).map(|(key, value)| (key.as_str(), *value)), Some(("1:9-1:13", 1)));
+        assert!(UnitTypeFacts::exact_entry(&map, &start).is_none());
     }
 }

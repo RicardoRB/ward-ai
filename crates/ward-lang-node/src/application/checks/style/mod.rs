@@ -2,6 +2,7 @@
 
 mod decorated;
 
+use super::message_only;
 use crate::domain::checks::style::{
     ArrowCallbackCheck, CommentTextCheck, ConfusingVoidTypeCheck, ImplicitAnyLetCheck,
     IllegalTagCheck, JavadocAlignCheck, JavadocEndDelimiterCheck, JavadocMethodCheck, LinkFirstOccurrenceCheck,
@@ -11,15 +12,10 @@ use crate::domain::checks::style::{
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
-/// A factory of a check whose only parameter is its message.
-fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
-    CheckFactory::new(move |body: &RuleBody| {
-        Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?))))
-    })
-}
+/// How many spaces a continuation line of a tag is indented by when the rule sets none.
+const DEFAULT_TAG_CONTINUATION_OFFSET: usize = 4;
 
 fn javadoc_position(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(JavadocPositionCheck::new(
@@ -69,7 +65,7 @@ fn missing_member_doc(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn tag_continuation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(TagContinuationCheck::new(
-        body.integer_or("offset", 4)?,
+        body.integer_or("offset", DEFAULT_TAG_CONTINUATION_OFFSET)?,
         body.required("message")?,
     ))))
 }

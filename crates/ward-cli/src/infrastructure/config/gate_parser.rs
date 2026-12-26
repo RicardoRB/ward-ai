@@ -10,6 +10,8 @@ use crate::domain::command_line;
 use crate::domain::command_type;
 use crate::domain::config::{GateConfiguration, PartialGateConfiguration, WardError, DEFAULT_PROFILE};
 use crate::domain::gate_definitions;
+use crate::domain::node_tools;
+use std::collections::BTreeMap;
 use toml::{Table, Value};
 
 /// Types whose `command` may be left out because Ward runs them itself.
@@ -36,6 +38,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         profiles: profiles(&at, gate)?,
         partial: partial(&at, gate)?,
         minimum: minimum(&at, &gate_type, gate)?,
+        package_minimums: package_minimums(&at, &gate_type, gate)?,
         analysis: analysis_parser::parse(&at, &gate_type, gate)?,
         exclude_paths: exclude_paths(&at, &gate_type, gate)?,
         secrets: secrets_parser::parse(&at, &gate_type, gate)?,
@@ -44,9 +47,30 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         openapi: openapi_parser::parse(&at, &gate_type, gate, enabled)?,
         api_compat: api_compat_parser::parse(&at, &gate_type, gate)?,
         platform: platform(&at, &gate_type, gate, &command)?,
+        directory: directory(&at, &gate_type, gate)?,
         gate_type,
         command,
     })
+}
+
+/// The `directory` of a check that runs in a package below the project root, or reads its report.
+fn directory(at: &str, gate_type: &str, gate: &Table) -> Result<Option<String>, WardError> {
+    let Some(value) = gate.get("directory") else {
+        return Ok(None);
+    };
+    let key = format!("{at}.directory");
+    if !node_tools::TYPES.contains(&gate_type) && gate_type != "coverage" {
+        return Err(WardError::new(format!("'{key}' is only supported for the tsc, vitest, stryker and coverage checks")));
+    }
+    let text = value.as_str().ok_or_else(|| WardError::new(format!("'{key}' must be a project-relative directory")))?;
+    let path = text.replace('\\', "/");
+    let path = path.trim_start_matches("./").trim_end_matches('/');
+    let inside = !path.is_empty() && path != "." && !path.starts_with('/') && !path.contains(':') && path.split('/').all(|part| !part.is_empty() && part != "..");
+    if !inside {
+        return Err(WardError::new(format!("'{key}' names '{text}', which is not a project-relative directory below the root")));
+    }
+    log::debug!("event=check-directory check={at} directory={path}");
+    Ok(Some(path.to_owned()))
 }
 
 const PLATFORMS: [&str; 2] = ["iOS Simulator", "macOS"];
@@ -105,7 +129,7 @@ fn command(at: &str, gate: &Table, uses: Option<&str>) -> Result<Vec<String>, Wa
         return native_check(at, gate, kind);
     }
     let Some(value) = gate.get("command") else {
-        return if uses.is_some_and(|kind| COMMAND_LESS.contains(&kind)) {
+        return if uses.is_some_and(|kind| COMMAND_LESS.contains(&kind) || node_tools::TYPES.contains(&kind)) {
             Ok(Vec::new())
         } else {
             Err(WardError::new(format!("'{at}.command' is required")))
@@ -199,6 +223,28 @@ fn minimum(at: &str, gate_type: &str, gate: &Table) -> Result<Option<i64>, WardE
         Some(score) => Ok(Some(score)),
         None => Err(WardError::new(format!("'{key}' must be an integer from 0 to 100"))),
     }
+}
+
+/// The `minimums` table of a `cargo-mutants` check: package name to score. A package's minimum is never
+/// below the check's own `minimum`, so no package is held to less than the rest.
+fn package_minimums(at: &str, gate_type: &str, gate: &Table) -> Result<BTreeMap<String, i64>, WardError> {
+    let key = format!("{at}.minimums");
+    let Some(value) = gate.get("minimums") else { return Ok(BTreeMap::new()) };
+    if gate_type != "cargo-mutants" {
+        return Err(WardError::new(format!("'{key}' is only supported for the cargo-mutants check")));
+    }
+    let Value::Table(table) = value else { return Err(WardError::new(format!("'{key}' must be a table of package names and scores"))) };
+    let floor = gate.get("minimum").and_then(Value::as_integer).unwrap_or(0);
+    let mut minimums = BTreeMap::new();
+    for (package, score) in table {
+        match score.as_integer().filter(|score| (0..=100).contains(score)) {
+            Some(score) if score >= floor => minimums.insert(package.clone(), score),
+            Some(score) => return Err(WardError::new(format!("'{key}.{package}' is {score}, below the check's minimum of {floor}; a package minimum may only raise it"))),
+            None => return Err(WardError::new(format!("'{key}.{package}' must be an integer from 0 to 100"))),
+        };
+    }
+    log::debug!("event=package-minimums check={at} packages={}", minimums.len());
+    Ok(minimums)
 }
 
 fn partial(at: &str, gate: &Table) -> Result<Option<PartialGateConfiguration>, WardError> {
@@ -312,6 +358,26 @@ mod tests {
     }
 
     #[test]
+    fn tsc_vitest_and_stryker_need_no_command_and_take_a_directory() {
+        for kind in ["tsc", "vitest", "stryker"] {
+            let check = gate(&format!("uses = \"{kind}\"\ndirectory = \"./apps/web/\"")).unwrap();
+            assert_eq!((check.command.is_empty(), check.directory.as_deref()), (true, Some("apps/web")));
+        }
+        assert_eq!(gate("uses = \"coverage\"\nminimum = 80\ndirectory = \"apps\\\\web\"").unwrap().directory.as_deref(), Some("apps/web"));
+        assert_eq!(gate("uses = \"tsc\"\ncommand = \"tsc -p x\"").unwrap().command, ["tsc", "-p", "x"]);
+        assert_eq!(gate("uses = \"tsc\"").unwrap().directory, None);
+    }
+
+    #[test]
+    fn a_directory_must_stay_below_the_root_and_belong_to_a_node_tool() {
+        for bad in ["..", "a/../b", "/abs", "C:/x", ".", "", "a//b"] {
+            assert!(error(&format!("uses = \"tsc\"\ndirectory = \"{bad}\"")).ends_with("which is not a project-relative directory below the root"), "{bad}");
+        }
+        assert_eq!(error("uses = \"tsc\"\ndirectory = 3"), "'checks.g.directory' must be a project-relative directory");
+        assert_eq!(error("command = \"pytest\"\ndirectory = \"a\""), "'checks.g.directory' is only supported for the tsc, vitest, stryker and coverage checks");
+    }
+
+    #[test]
     fn a_check_named_vulnerabilities_without_a_command_is_native() {
         let table: Table = "".parse().unwrap();
         assert_eq!(parse("vulnerabilities", &table).unwrap().gate_type, "vulnerabilities");
@@ -326,6 +392,16 @@ mod tests {
         assert_eq!(error("command = []"), "'checks.g.command' must not be empty");
         assert_eq!(error("command = [\" \"]"), "'checks.g.command' must not be empty");
         assert_eq!(error("command = \"echo 'a\""), "Unterminated quote in command: echo 'a");
+    }
+
+    #[test]
+    fn a_cargo_mutants_check_takes_a_score_for_each_package_that_never_lowers_its_minimum() {
+        let base = "uses = \"cargo-mutants\"\ncommand = \"cargo mutants\"\nminimum = 60\n[minimums]\n";
+        let own = gate(&format!("{base}ward-analysis-engine = 75\nward-lang-jvm = 60")).unwrap().package_minimums;
+        assert_eq!(own.into_iter().collect::<Vec<_>>(), vec![("ward-analysis-engine".to_owned(), 75), ("ward-lang-jvm".to_owned(), 60)]);
+        assert_eq!(error(&format!("{base}a = 59")), "'checks.g.minimums.a' is 59, below the check's minimum of 60; a package minimum may only raise it");
+        assert_eq!(error(&format!("{base}a = \"x\"")), "'checks.g.minimums.a' must be an integer from 0 to 100");
+        assert_eq!(error("uses = \"mutmut\"\ncommand = \"x\"\n[minimums]\na = 80"), "'checks.g.minimums' is only supported for the cargo-mutants check");
     }
 
     #[test]

@@ -76,11 +76,6 @@ graph Cursor#Next(1)
 B0 [expression@26] -> B1
   p:position r:position
 B1 [exit]
-== Interop#Call(1)
-graph Interop#Call(1)
-B0 [entry] -> B1
-  p:value
-B1 [exit]
 == Interop#Work(4)
 graph Interop#Work(4)
 B0 [expression@36, expression_statement@38, expression_statement@42] -> B2:exception B4
@@ -95,6 +90,6 @@ B5 [expression_statement@50] -> B3:exception B3
   w:result
 B6 [goto_statement@56, expression_statement@58, expression_statement@59, expression_statement@60] -> B1
   r:result w:parsed r:parsed
-  s:call WriteLine@Console:Console(1)
-  s:call TryParse@int(2)
-  s:call WriteLine@Console:Console(1)
+  s:call WriteLine@Console:Console @ward:lookup @ward:field:Console @ward:written:Console @ward:receiver:58,9,58,15,1170,1177(1)
+  s:call TryParse@int @ward:lookup @ward:field:int @ward:receiver:59,9,59,11,1205,1208(2)
+  s:call WriteLine@Console:Console @ward:lookup @ward:field:Console @ward:written:Console @ward:receiver:60,9,60,15,1248,1255(1)

@@ -1,0 +1,43 @@
+# The csharp rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+# empty-string-comparison reports the comparisons with "" that string-empty-literal, in the strict preset, also reports; null-guard-throw-helper needs .NET 6 or later
+ward:csharp/empty-string-comparison
+ward:csharp/null-guard-throw-helper
+ward:csharp/utf8-string-literal
+# parentheses-unnecessary asks to drop the parentheses that parentheses-precedence, in the strict preset, asks for; var-instead-of-explicit-type asks for var where target-typed-new, in the strict preset, asks for new()
+ward:csharp/parentheses-unnecessary
+ward:csharp/var-instead-of-explicit-type
+# string-comparison-kind asks for a StringComparison on every string call that has the overload, which string-search-without-comparison, in the strict preset, already asks for where the search is of a literal; uri-argument-passed-as-string asks for a Uri where a relative string address may be what the client resolves against its base address; literal-as-localized-argument reports every text written to the console, wanted or not in a tool that is not translated
+ward:csharp/string-comparison-kind
+ward:csharp/uri-argument-passed-as-string
+ward:csharp/literal-as-localized-argument
+# opt-in C# rules of batch 6: expression-body layout, guard clauses that have a throw helper, culture and await-style preferences, and conditional rewrites
+ward:csharp/accessor-expression-body
+ward:csharp/await-without-configure-await
+ward:csharp/constructor-expression-body
+ward:csharp/culture-sensitive-case-conversion
+ward:csharp/disposed-guard-throw-helper
+ward:csharp/empty-string-guard-throw-helper
+ward:csharp/if-else-assignment-conditional
+ward:csharp/if-else-return-conditional
+ward:csharp/indexer-expression-body
+ward:csharp/lambda-expression-body
+ward:csharp/lowercase-normalization
+ward:csharp/method-expression-body
+ward:csharp/out-of-range-guard-throw-helper
+ward:csharp/redundant-lambda
+ward:csharp/string-format-without-provider
+# each repeats a strict rule in another phrasing: a header comment (SA1633) and the order of modifiers (SA1206)
+ward:csharp/file-header-missing
+ward:csharp/modifiers-out-of-order
+# a language feature newer than most projects (C# 12 primary constructors, C# 14 unbound generics in nameof) that the syntax cannot tell the project to have
+ward:csharp/primary-constructor-preferred
+ward:csharp/unbound-generic-in-nameof
+# a name that matches a reserved word of another .NET language: only a project that ships a library for several languages wants it
+ward:csharp/identifier-matches-keyword
+# a naming preference for structured log properties that Microsoft leaves off by default
+ward:csharp/logging-placeholder-name-pascal-case
+# IDE0058 is off by default: a fluent call such as Append or Add drops its value on purpose all through ordinary code
+ward:csharp/unused-expression-value
+# CA1014 and CA1017 are off by default: almost every assembly lacks CLSCompliant and ComVisible, and a project that does not ship to other languages or COM wants neither
+ward:csharp/assembly-attribute-missing

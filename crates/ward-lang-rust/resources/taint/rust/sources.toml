@@ -1,24 +1,71 @@
-# Untrusted input of Rust programs, written for Ward from the std::env and std::io documentation named in the
-# catalog rows: the command line and the environment belong to whoever starts the program. A function is matched by
-# its last name and the path written before it (see RustFlowSites), so a name imported with use is not found.
+# Untrusted input of Rust programs that comes from a request, written for Ward from the axum, actix-web and rocket
+# documentation on docs.rs: a handler parameter whose type is an extractor (Query, Path, Json, Form, HeaderMap,
+# TypedHeader, ...; one parsed into only numbers or flags is not), a text or byte body of an async handler in a file
+# that uses axum or actix-web, a text parameter of a rocket route whose path names it, and the query string, route
+# values and headers read from an HttpRequest. A function is matched by its last name and the path written before it
+# (see RustFlowSites), so a name imported with use is not found. The command line and the environment are in
+# ward-process-input.toml.
+
+[[sources]]
+kind = "parameter"
+name = "Query"
+
+[[sources]]
+kind = "parameter"
+name = "Path"
+
+[[sources]]
+kind = "parameter"
+name = "Json"
+
+[[sources]]
+kind = "parameter"
+name = "Form"
+
+[[sources]]
+kind = "parameter"
+name = "HeaderMap"
+
+[[sources]]
+kind = "parameter"
+name = "TypedHeader"
+
+[[sources]]
+kind = "parameter"
+name = "RawQuery"
+
+[[sources]]
+kind = "parameter"
+name = "RawForm"
+
+[[sources]]
+kind = "parameter"
+name = "Multipart"
+
+[[sources]]
+kind = "parameter"
+name = "#body"
+
+[[sources]]
+kind = "parameter"
+name = "#route-parameter"
 
 [[sources]]
 kind = "call"
-name = "args"
-qualifier = "*env"
+name = "query_string"
+receiver = "HttpRequest"
 
 [[sources]]
 kind = "call"
-name = "args_os"
-qualifier = "*env"
+name = "match_info"
+receiver = "HttpRequest"
 
 [[sources]]
 kind = "call"
-name = "var"
-qualifier = "*env"
+name = "headers"
+receiver = "HttpRequest"
 
 [[sources]]
 kind = "call"
-name = "var_os"
-qualifier = "*env"
-
+name = "uri"
+receiver = "HttpRequest"

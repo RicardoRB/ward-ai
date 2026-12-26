@@ -5,7 +5,7 @@ use super::jnodes::{kid, kids};
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::FactKind;
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
@@ -484,9 +484,8 @@ fn redundant_in_member<'a>(
     let locals: BTreeSet<String> = nodes
         .iter()
         .flat_map(|n| match n.kind.as_str() {
-            VARIABLE_ID => kid(n, "identifier").into_iter().collect(),
+            VARIABLE_ID | "catchClause" => kid(n, "identifier").into_iter().collect(),
             "lambdaParameters" | "pattern" => all_descendants(n).into_iter().filter(|d| d.kind == "identifier").collect(),
-            "catchClause" => kid(n, "identifier").into_iter().collect(),
             _ => Vec::new(),
         })
         .map(text)
@@ -571,6 +570,51 @@ fn changes_collection(statement: &SyntaxNode, iterated: &str) -> bool {
         .is_some_and(|(receiver, _, name)| text(receiver) == iterated && CHANGING_CALLS.contains(&name.as_str()))
 }
 
+/// Whether every value the file gives the iterated name is a `java.util.concurrent` collection,
+/// whose iterators allow changes. A local or parameter of the method hides a field of its name.
+fn holds_concurrent(
+    root: &SyntaxNode,
+    ancestors: &[&SyntaxNode],
+    iterated: &SyntaxNode,
+    types: &UnitTypeFacts,
+) -> bool {
+    let written = text(iterated);
+    let name = written.strip_prefix("this.").unwrap_or(&written);
+    let method = ancestors.iter().rev().find(|a| {
+        matches!(a.kind.as_str(), "methodDeclaration" | "constructorDeclaration")
+    });
+    let local = method.filter(|method| {
+        name == written
+            && all_descendants(method)
+                .into_iter()
+                .any(|n| n.kind == "variableDeclaratorId" && text(n) == name)
+    });
+    let scope = local.copied().unwrap_or(root);
+    let targets = [name.to_owned(), format!("this.{name}")];
+    let values: Vec<&SyntaxNode> = all_descendants(scope)
+        .into_iter()
+        .filter_map(|n| match n.children.as_slice() {
+            [id, .., init] if n.kind == "variableDeclarator" && text(id) == name => {
+                init.children.first()
+            }
+            [target, operator, value]
+                if n.kind == EXPRESSION
+                && text(operator) == "="
+                && targets.contains(&text(target)) =>
+            {
+                Some(value)
+            }
+            _ => None,
+        })
+        .collect();
+    !values.is_empty()
+        && values.iter().all(|value| {
+            types
+                .type_of(&value.span)
+                .is_some_and(|t| t.name.starts_with("java.util.concurrent."))
+        })
+}
+
 /// A loop over a collection whose body adds to or removes from that same collection.
 pub fn modify_collection_in_loop() -> TypedFind {
     Box::new(|root, types| {
@@ -592,6 +636,7 @@ pub fn modify_collection_in_loop() -> TypedFind {
                 .filter(|n| n.kind == STATEMENT && !leaving.contains(&n.span) && changes_collection(n, &name))
                 .collect();
             if !changes.is_empty()
+                && !holds_concurrent(root, control.ancestors.as_slice(), iterated, types)
                 && types.type_of(&iterated.span).is_some_and(|t| COLLECTIONS.contains(&t.name.as_str()))
             {
                 spans.extend(changes.into_iter().map(|n| n.span));

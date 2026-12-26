@@ -78,7 +78,7 @@ mod tests {
     }
 
     fn reader(checks: Vec<GateConfiguration>) -> Fixed {
-        Fixed(WardConfiguration { checks, max_findings: 50 })
+        Fixed(WardConfiguration { checks, max_findings: 50, cache: Default::default() })
     }
 
     fn strings(values: &[&str]) -> Vec<String> {

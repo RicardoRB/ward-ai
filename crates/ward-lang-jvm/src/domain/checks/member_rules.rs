@@ -1,5 +1,6 @@
 //! Java checks that read the members of one class: what a class declares against what it says it
 //! is, which fields a constructor or a lock touches, and annotations that do not fit a member.
+use crate::domain::tree_shapes::{BINARY_PARTS, MEMBER_ACCESS_PARTS};
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{
     field_names, holder_modifiers, imported, kid, kids, members_of, modifiers, name,
@@ -10,6 +11,9 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaves, text, visits};
+
+/// The children of `synchronized (lock) { ... }` at least: the keyword, the lock and the block.
+const SYNCHRONIZED_PARTS: usize = 4;
 
 const TYPE_KINDS: [&str; 5] = [
     "classDeclaration",
@@ -112,7 +116,7 @@ fn super_calls<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
             continue;
         }
         if child.kind == "expression"
-            && child.children.len() == 3
+            && child.children.len() == BINARY_PARTS
             && text(&child.children[0]) == "super"
             && child.children[1].kind == "'.'"
             && child.children[2].kind == "methodCall"
@@ -231,7 +235,7 @@ fn time_calls<'a>(node: &'a SyntaxNode, root: &SyntaxNode, out: &mut Vec<(&'a Sy
             continue;
         }
         if child.kind == "expression"
-            && child.children.len() == 3
+            && child.children.len() == MEMBER_ACCESS_PARTS
             && child.children[1].kind == "'.'"
             && child.children[2].kind == "methodCall"
         {
@@ -380,7 +384,7 @@ pub fn synchronize_on_non_final_field() -> FindBoxed {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "statement") {
             let parts = &visit.node.children;
-            if parts.len() < 4 || parts[0].kind != "'synchronized'" {
+            if parts.len() < SYNCHRONIZED_PARTS || parts[0].kind != "'synchronized'" {
                 continue;
             }
             let Some(class) = locking_type(&visit.ancestors) else {
@@ -442,7 +446,7 @@ pub fn system_console_null() -> FindBoxed {
         visits(root, &|k| k == "expression")
             .into_iter()
             .map(|v| v.node)
-            .filter(|n| n.children.len() == 3 && matches!(n.children[1].kind.as_str(), "'=='" | "'!='"))
+            .filter(|n| n.children.len() == BINARY_PARTS && matches!(n.children[1].kind.as_str(), "'=='" | "'!='"))
             .filter(|n| {
                 let (left, right) = (text(&n.children[0]), text(&n.children[2]));
                 (left == "System.console()" && right == "null")

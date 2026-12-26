@@ -3,10 +3,10 @@ name: Rust
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"]
   push:
     branches: [main]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"]
 
 # A newer push to the same pull request or branch replaces its run: stale runs held the mutation runners for hours.
 concurrency:
@@ -21,7 +21,7 @@ env:
 
 jobs:
   test:
-    name: clippy, test (${{ matrix.os }})
+    name: compile, test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -44,9 +44,33 @@ jobs:
             ~/.cargo/git
             target
           key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Every target compiles with no warning; Ward's own rules run in verify.yml (#1237).
+      - run: cargo check --workspace --all-targets --locked
+        env:
+          RUSTFLAGS: -D warnings
       # --no-fail-fast reports every failing test binary of a platform in one run.
       - run: cargo test --workspace --locked --no-fail-fast
+
+  # #1257: a pull request into a release branch that touches rules, presets, the catalog, init or the clean
+  # fixtures runs `ward init` with each preset on the clean fixtures and needs every check to pass. The `test`
+  # job runs the same test on three systems; this job names it, on Ubuntu only. The path list above
+  # decides when the workflow runs (`crates/ward-cli/tests/repository_scope.rs` checks it holds these paths).
+  presets-clean:
+    name: presets on clean fixtures
+    if: github.event_name == 'pull_request' && github.base_ref != 'main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-presets-clean-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo test --locked -p ward-cli --test preset_clean_fixtures --test preset_contract
 
   coverage:
     name: coverage (lines 85, branches 75)
@@ -62,7 +86,8 @@ jobs:
       - name: Toolchains (branch coverage needs nightly)
         run: |
           rustup show active-toolchain || rustup toolchain install
-          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+          # rust-src: the Rust compiler facts load the standard library sources of the toolchain the tests run on.
+          rustup toolchain install nightly --profile minimal --component llvm-tools-preview --component rust-src
       - run: cargo install --locked cargo-llvm-cov
       - run: mkdir -p .ward/reports
       - run: >
@@ -124,17 +149,23 @@ jobs:
           if [ "$FULL" != true ]; then
             if [ ! -s change.diff ]; then
               echo "no Rust change"
-              for kind in caught missed timeout; do echo 0 > "counts/$kind"; done
+              echo '{"outcomes":[]}' > counts/outcomes.json
               exit 0
             fi
             scope=(--in-diff change.diff)
           fi
-          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the threshold.
+          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the thresholds.
           cargo mutants --workspace --jobs 2 --shard ${{ matrix.shard }}/$SHARDS "${scope[@]}" \
             --cargo-arg=--locked || test $? -eq 2 -o $? -eq 3
-          for kind in caught missed timeout; do
-            cat "mutants.out/$kind.txt" 2>/dev/null | wc -l > "counts/$kind"
-          done
+          # A change of test code only leaves no mutant, and cargo-mutants then writes no outcomes.
+          if [ ! -f mutants.out/outcomes.json ]; then
+            echo "no mutant in the change"
+            echo '{"outcomes":[]}' > counts/outcomes.json
+            exit 0
+          fi
+          # Only what the gate reads: each mutant's name, package and result.
+          jq '{outcomes: [.outcomes[] | select(.scenario | type == "object") | {scenario: {Mutant: {name: .scenario.Mutant.name, package: .scenario.Mutant.package}}, summary}]}' \
+            mutants.out/outcomes.json > counts/outcomes.json
       - uses: actions/upload-artifact@v6
         with:
           name: mutants-shard-${{ matrix.shard }}
@@ -145,19 +176,28 @@ jobs:
     needs: mutants-shard
     runs-on: ubuntu-24.04
     env:
+      FULL: ${{ github.event_name == 'workflow_dispatch' }}
       SHARDS: ${{ github.event_name == 'workflow_dispatch' && 48 || 8 }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v7
         with:
           pattern: mutants-shard-*
-      - name: Require a 60 % score over all shards
+      - run: rustup show active-toolchain || rustup toolchain install
+      # The cargo-mutants gate of ward.toml scores the merged outcomes: the total against `minimum` and
+      # each package against its own `minimums`, with mutants-equivalent.txt applied. Only its command
+      # changes here, from running cargo mutants to merging what the shards did.
+      - name: Require the minimums of ward.toml over all shards
         run: |
           test "$(ls -d mutants-shard-* | wc -l)" -eq "$SHARDS"
-          sum() { cat mutants-shard-*/"$1" | awk '{n+=$1} END{print n+0}'; }
-          caught=$(sum caught); missed=$(sum missed); timeout=$(sum timeout)
-          total=$((caught + missed + timeout))
-          echo "caught $caught of $total"
-          test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
+          total=$(jq -s '[.[].outcomes[]] | length' mutants-shard-*/outcomes.json)
+          # A mutant that does not build tests nothing, so a change whose mutants are all unviable has no score.
+          viable=$(jq -s '[.[].outcomes[] | select((.scenario | type) == "object" and .summary != "Unviable")] | length' mutants-shard-*/outcomes.json)
+          echo "mutants run: $total, viable: $viable"
+          test "$viable" -eq 0 && exit 0
+          sed -i 's|^command = \["cargo", "mutants", "--workspace"\]|command = ["sh", ".github/scripts/merge-mutants.sh"]|' ward.toml
+          grep -q 'merge-mutants.sh' ward.toml
+          cargo run --locked -q -p ward-cli -- check --gate cargo-mutants
 
   # The rules over the pinned corpora (the sources are only unpacked, never committed), compared with the
   # committed per-rule counts of testdata/benchmark. One job per language: each fetches only its own archive
@@ -206,6 +246,12 @@ jobs:
       CORPUS: ${{ github.workspace }}/target/corpus
     steps:
       - uses: actions/checkout@v5
+      # The report holds the findings of the rules over the class files of this JDK.
+      - uses: actions/setup-java@v5
+        if: ${{ matrix.name == 'java' || matrix.name == 'kotlin' }}
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: actions/cache@v4
@@ -227,6 +273,13 @@ jobs:
           testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out" "${{ matrix.groups }}"
       - name: Corpus test
         run: ${{ matrix.run }}
+      # A rule change alters the counts: the report of this run is the one to commit.
+      - uses: actions/upload-artifact@v6
+        if: ${{ failure() }}
+        with:
+          name: corpus-report-${{ matrix.name }}
+          path: target/*-report.txt
+          if-no-files-found: ignore
 
   # The corpus counts of the rules a pull request changes (ADR 0001, #760): a pull request into a work branch runs only the
   # corpora and rules that `testdata/corpus/affected.sh` derives from the files it changes, and compares their rows with the
@@ -299,6 +352,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+      # The report holds the findings of the rules over the class files of this JDK.
+      - uses: actions/setup-java@v5
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) && (matrix.name == 'java' || matrix.name == 'kotlin') }}
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchain from rust-toolchain.toml
         if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
         run: rustup show active-toolchain || rustup toolchain install

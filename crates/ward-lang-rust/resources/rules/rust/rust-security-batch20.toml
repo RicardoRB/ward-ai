@@ -13,7 +13,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-template-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-template-injection.toml"]
 message = "untrusted data from {source} is the template that {sink} compiles, so the sender runs what the template language can reach; render only templates the program ships and pass the data as context"
 '''
 
@@ -77,7 +77,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-sql-built-from-parameter"
 kinds = ["statements"]
 shape = [
   "(statements .. (letStatement 'let' (identifierPattern $q@chain) '=' (expression (macroInvocation #format '!' ..)) ';') .. (^ (expression _ '.' #execute|execute_batch|batch_execute|prepare|query|query_row|query_one|query_map|query_as|sql_query '(' (callParams (| $q (expression '&' $q)) ..) ')')) ..)",

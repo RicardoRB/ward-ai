@@ -2,14 +2,35 @@
 graph Delegate#application(2)
 B0 [expression@6] -> B1
   p:application p:launchOptions
+  s:param application @#parameter(0)
+  s:param launchOptions @#parameter(0)
 B1 [exit]
 == Loader#load(1)
 graph Loader#load(1)
 B0 [entry] -> B1
   p:items
+  s:param items @#parameter(0)
 B1 [exit]
 == Mode#apply(1)
 graph Mode#apply(1)
 B0 [entry] -> B1
   p:names
+  s:param names @#parameter(0)
+B1 [exit]
+== Layout#assignments(0)
+graph Layout#assignments(0)
+B0 [expression@16] -> B1
+B1 [exit]
+== Layout#place(2)
+graph Layout#place(2)
+B0 [entry] -> B1
+  p:items p:around
+  s:param items @#parameter(0)
+  s:param around @#parameter(0)
+B1 [exit]
+== Layout#init(1)
+graph Layout#init(1)
+B0 [entry] -> B1
+  p:names
+  s:param names @#parameter(0)
 B1 [exit]

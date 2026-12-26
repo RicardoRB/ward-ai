@@ -1,9 +1,13 @@
 //! Primary expressions: names, literals, access chains, creations and the keyword expressions.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::expressions::Lv;
 use super::node::{J, r};
 use tree_sitter::Node;
+
+/// The children of a null-conditional access: the receiver, the `?` and what follows it.
+const NULL_CONDITIONAL_MIN_CHILDREN: usize = 3;
 
 /// One suffix of an access chain, from the innermost to the outermost.
 pub(super) enum Op<'t> {
@@ -28,6 +32,7 @@ pub(super) fn is_chain(kind: &str) -> bool {
     )
 }
 
+// Primary expressions and member chains.
 impl B<'_, '_> {
     /// A `primary_expression` node.
     pub(super) fn primary(&self, n: Node) -> J {
@@ -35,41 +40,41 @@ impl B<'_, '_> {
             return self.chain(n);
         }
         let inner = match n.kind() {
-            "identifier" => r("simple_name", vec![self.ident(n)]),
+            "identifier" => r(self.src, "simple_name", vec![self.ident(n)]),
             "generic_name" => {
                 let parts = named(n);
-                r(
+                r(self.src,
                     "simple_name",
                     vec![self.ident(parts[0]), self.type_argument_list(parts[1])],
                 )
             }
             "integer_literal" | "real_literal" | "character_literal" | "string_literal"
-            | "verbatim_string_literal" | "raw_string_literal" => r("literal", vec![self.t(n)]),
-            "boolean_literal" => r("literal", vec![r("boolean_literal", vec![self.t(n)])]),
-            "null_literal" => r("literal", vec![r("null_literal", vec![self.t(n)])]),
+            | "verbatim_string_literal" | "raw_string_literal" => r(self.src, "literal", vec![self.t(n)]),
+            "boolean_literal" => r(self.src, "literal", vec![r(self.src, "boolean_literal", vec![self.t(n)])]),
+            "null_literal" => r(self.src, "literal", vec![r(self.src, "null_literal", vec![self.t(n)])]),
             "interpolated_string_expression" => self.interpolated(n),
             "parenthesized_expression" if let Some(tuple) = self.generic_test_as_tuple(n) => {
                 tuple
             }
             "parenthesized_expression" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "parenthesized_expression",
                     vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Expr), self.t(parts[2])],
                 )
             }
             "tuple_expression" => self.tuple_expression(n),
-            "this" => r("this_access", vec![self.t(n)]),
+            "this" => r(self.src, "this_access", vec![self.t(n)]),
             // `[k]` of an index initializer read as an expression: a collection expression.
             "element_binding_expression" => {
                 let out = ch(n)
                     .into_iter()
                     .map(|c| match c.kind() {
                         "[" | "]" | "," => self.t(c),
-                        _ => r("collection_element", vec![self.expr_at(named(c)[0], Lv::Expr)]),
+                        _ => r(self.src, "collection_element", vec![self.expr_at(named(c)[0], Lv::Expr)]),
                     })
                     .collect();
-                r("collection_expression", out)
+                r(self.src, "collection_expression", out)
             }
             "object_creation_expression" | "implicit_object_creation_expression" => {
                 self.object_creation(n)
@@ -81,12 +86,12 @@ impl B<'_, '_> {
             "typeof_expression" => self.typeof_expression(n),
             "sizeof_expression" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "sizeof_expression",
                     vec![
                         self.t(parts[0]),
                         self.t(parts[1]),
-                        r("unmanaged_type", vec![self.ty(parts[2])]),
+                        r(self.src, "unmanaged_type", vec![self.ty(parts[2])]),
                         self.t(parts[3]),
                     ],
                 )
@@ -98,7 +103,7 @@ impl B<'_, '_> {
                 } else {
                     "unchecked_expression"
                 };
-                r(
+                r(self.src,
                     kind,
                     vec![self.t(parts[0]), self.t(parts[1]), self.expr_at(parts[2], Lv::Expr), self.t(parts[3])],
                 )
@@ -110,11 +115,11 @@ impl B<'_, '_> {
             "makeref_expression" | "reftype_expression" | "refvalue_expression" => {
                 self.ref_keyword_expression(n)
             }
-            "predefined_type" => r("predefined_type", vec![self.t(n)]),
+            "predefined_type" => r(self.src, "predefined_type", vec![self.t(n)]),
             "qualified_name" => return self.qualified_as_primary(n),
-            _ => r("simple_name", vec![self.ident(n)]),
+            _ => r(self.src, "simple_name", vec![self.ident(n)]),
         };
-        r("primary_expression", vec![inner])
+        r(self.src, "primary_expression", vec![inner])
     }
 
     /// A dotted type name read as an expression: nested member accesses.
@@ -127,7 +132,7 @@ impl B<'_, '_> {
         let dot = ch(n).into_iter().find(|c| is_tok(*c, ".")).unwrap_or(n);
         let mut out = vec![self.qualified_as_primary(qualifier), self.t(dot)];
         self.member_name_parts(name, &mut out);
-        r("primary_expression", out)
+        r(self.src, "primary_expression", out)
     }
 
     /// `identifier type_argument_list?` of a member name.
@@ -162,7 +167,7 @@ impl B<'_, '_> {
                 rest.next();
                 let mut out = vec![self.t(base)];
                 out.extend(self.bracket_arguments(list));
-                r("primary_expression", vec![r("base_access", out)])
+                r(self.src, "primary_expression", vec![r(self.src, "base_access", out)])
             }
             _ => self.primary(base),
         };
@@ -180,7 +185,7 @@ impl B<'_, '_> {
             match op {
                 Op::Conditional(q, binding) => {
                     if let Some(node) = open.take() {
-                        current = r("primary_expression", node);
+                        current = r(self.src, "primary_expression", node);
                     }
                     let mut node = vec![current, self.t(q)];
                     node.extend(self.binding(binding));
@@ -189,26 +194,26 @@ impl B<'_, '_> {
                 }
                 Op::Postfix(p) if self.text(p) == "!" && open.is_some() && dependent(rest.peek()) => {
                     if let Some(node) = open.as_mut() {
-                        node.push(r("null_forgiving_operator", vec![self.t(p)]));
+                        node.push(r(self.src, "null_forgiving_operator", vec![self.t(p)]));
                     }
                 }
                 Op::Member(..) | Op::Invoke(_) | Op::Index(_) if open.is_some() => {
                     if let Some(node) = open.as_mut() {
-                        node.push(r("dependent_access", self.access(&op)));
+                        node.push(r(self.src, "dependent_access", self.access(&op)));
                     }
                 }
                 _ => {
                     if let Some(node) = open.take() {
-                        current = r("primary_expression", node);
+                        current = r(self.src, "primary_expression", node);
                     }
                     let mut node = vec![current];
                     node.extend(self.access(&op));
-                    current = r("primary_expression", node);
+                    current = r(self.src, "primary_expression", node);
                 }
             }
         }
         if let Some(node) = open.take() {
-            current = r("primary_expression", node);
+            current = r(self.src, "primary_expression", node);
         }
         current
     }
@@ -217,16 +222,16 @@ impl B<'_, '_> {
     fn chain_head(&self, base: Node, dot: Node, name: Node) -> J {
         let mut out = Vec::new();
         match base.kind() {
-            "predefined_type" => out.push(r("predefined_type", vec![self.t(base)])),
+            "predefined_type" => out.push(r(self.src, "predefined_type", vec![self.t(base)])),
             "alias_qualified_name" => out.push(self.qualified_alias_member(base)),
             _ => out.push(self.t(base)),
         }
         out.push(self.t(dot));
         self.member_name_parts(name, &mut out);
         if base.kind() == "base" {
-            return r("primary_expression", vec![r("base_access", out)]);
+            return r(self.src, "primary_expression", vec![r(self.src, "base_access", out)]);
         }
-        r("primary_expression", out)
+        r(self.src, "primary_expression", out)
     }
 
     /// The tokens and nodes an access adds after its receiver.
@@ -240,7 +245,7 @@ impl B<'_, '_> {
             Op::Invoke(list) => self.arguments(list),
             Op::Index(list) => self.bracket_arguments(list),
             Op::Postfix(p) if self.text(p) == "!" => {
-                vec![r("null_forgiving_operator", vec![self.t(p)])]
+                vec![r(self.src, "null_forgiving_operator", vec![self.t(p)])]
             }
             Op::Postfix(p) => vec![self.t(p)],
             Op::Conditional(..) => Vec::new(),
@@ -258,7 +263,10 @@ impl B<'_, '_> {
             self.bracket_arguments(n)
         }
     }
+}
 
+// Arguments, tuples and object creation.
+impl B<'_, '_> {
     /// `argument`: an optional name, then the value with its `in`, `ref` or `out`.
     pub(super) fn argument(&self, n: Node) -> J {
         let parts = ch(n);
@@ -266,7 +274,7 @@ impl B<'_, '_> {
         let mut value = Vec::new();
         let mut i = 0;
         if field(n, "name").is_some() {
-            out.push(r("argument_name", vec![self.ident(parts[0]), self.t(parts[1])]));
+            out.push(r(self.src, "argument_name", vec![self.ident(parts[0]), self.t(parts[1])]));
             i = 2;
         }
         let mut reference = false;
@@ -275,13 +283,13 @@ impl B<'_, '_> {
                 value.push(self.t(c));
                 reference = true;
             } else if reference {
-                value.push(r("variable_reference", vec![self.expr_at(c, Lv::Expr)]));
+                value.push(r(self.src, "variable_reference", vec![self.expr_at(c, Lv::Expr)]));
             } else {
                 value.push(self.expr_at(c, Lv::Expr));
             }
         }
-        out.push(r("argument_value", value));
-        r("argument", out)
+        out.push(r(self.src, "argument_value", value));
+        r(self.src, "argument", out)
     }
 
     pub(super) fn tuple_expression(&self, n: Node) -> J {
@@ -297,13 +305,13 @@ impl B<'_, '_> {
                         element.push(self.t(parts[1]));
                     }
                     element.push(self.expr_at(value, Lv::Expr));
-                    r("tuple_element", element)
+                    r(self.src, "tuple_element", element)
                 } else {
                     self.t(c)
                 }
             })
             .collect();
-        r("tuple_expression", out)
+        r(self.src, "tuple_expression", out)
     }
 
     fn object_creation(&self, n: Node) -> J {
@@ -323,7 +331,7 @@ impl B<'_, '_> {
                     _ => self.ty(c),
                 })
                 .collect();
-            return r("array_creation_expression", out);
+            return r(self.src, "array_creation_expression", out);
         }
         let mut out = Vec::new();
         for c in ch(n) {
@@ -334,7 +342,7 @@ impl B<'_, '_> {
                 _ => out.push(self.ty(c)),
             }
         }
-        r("object_creation_expression", out)
+        r(self.src, "object_creation_expression", out)
     }
 
     /// `object_or_collection_initializer` of a braced initializer.
@@ -355,7 +363,7 @@ impl B<'_, '_> {
                 "{" => out.push(self.t(c)),
                 "," if list.len() % 2 == 1 && !is_last_comma(&parts, c) => list.push(self.t(c)),
                 "}" | "," => {
-                    flush_initializer_list(object, &mut list, &mut out);
+                    flush_initializer_list(self.src, object, &mut list, &mut out);
                     out.push(self.t(c));
                 }
                 _ if object => list.push(self.member_initializer(c)),
@@ -363,7 +371,7 @@ impl B<'_, '_> {
             }
         }
         let kind = if object { "object_initializer" } else { "collection_initializer" };
-        r("object_or_collection_initializer", vec![r(kind, out)])
+        r(self.src, "object_or_collection_initializer", vec![r(self.src, kind, out)])
     }
 
     fn element_initializer(&self, n: Node) -> J {
@@ -374,16 +382,16 @@ impl B<'_, '_> {
                 match c.kind() {
                     "{" => out.push(self.t(c)),
                     "}" => {
-                        out.push(r("expression_list", std::mem::take(&mut list)));
+                        out.push(r(self.src, "expression_list", std::mem::take(&mut list)));
                         out.push(self.t(c));
                     }
                     "," => list.push(self.t(c)),
                     _ => list.push(self.expr_at(c, Lv::Expr)),
                 }
             }
-            return r("element_initializer", out);
+            return r(self.src, "element_initializer", out);
         }
-        r("element_initializer", vec![self.expr_at(n, Lv::NonAssign)])
+        r(self.src, "element_initializer", vec![self.expr_at(n, Lv::NonAssign)])
     }
 
     /// `array_initializer` of a braced initializer.
@@ -396,29 +404,28 @@ impl B<'_, '_> {
                 "{" => out.push(self.t(c)),
                 "}" => {
                     if !list.is_empty() {
-                        out.push(r("variable_initializer_list", std::mem::take(&mut list)));
+                        out.push(r(self.src, "variable_initializer_list", std::mem::take(&mut list)));
                     }
                     out.push(self.t(c));
                 }
                 "," if is_last_comma(&parts, c) => {
-                    out.push(r("variable_initializer_list", std::mem::take(&mut list)));
+                    out.push(r(self.src, "variable_initializer_list", std::mem::take(&mut list)));
                     out.push(self.t(c));
                 }
                 "," => list.push(self.t(c)),
-                _ => list.push(r("variable_initializer", vec![self.initializer(c)])),
+                _ => list.push(r(self.src, "variable_initializer", vec![self.initializer(c)])),
             }
         }
-        r("array_initializer", out)
+        r(self.src, "array_initializer", out)
     }
 
     fn array_creation(&self, n: Node) -> J {
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "new" => out.push(self.t(c)),
+                "new" | "[" | "]" | "," => out.push(self.t(c)),
                 "initializer_expression" => out.push(self.array_initializer(c)),
                 "array_type" => self.sized_array_type(c, &mut out),
-                "[" | "]" | "," => out.push(self.t(c)),
                 _ => {}
             }
         }
@@ -432,12 +439,12 @@ impl B<'_, '_> {
                 }
                 rank.push(j);
                 if matches!(rank.last(), Some(J::T(t)) if t.kind == "']'") {
-                    fixed.push(r("rank_specifier", std::mem::take(&mut rank)));
+                    fixed.push(r(self.src, "rank_specifier", std::mem::take(&mut rank)));
                 }
             }
             out = fixed;
         }
-        r("array_creation_expression", out)
+        r(self.src, "array_creation_expression", out)
     }
 
     /// The type of `new T[n]...`: the element type, then sizes or rank specifiers.
@@ -465,7 +472,7 @@ impl B<'_, '_> {
         };
         out.push(self.non_array_type(base));
         if let Some(q) = nullable {
-            out.push(r("nullable_type_annotation", vec![self.t(q)]));
+            out.push(r(self.src, "nullable_type_annotation", vec![self.t(q)]));
         }
         let first = ranks[0];
         let mut list = Vec::new();
@@ -478,7 +485,7 @@ impl B<'_, '_> {
                 list.push(self.expr_at(c, Lv::Expr));
             }
         }
-        out.push(r("expression_list", list));
+        out.push(r(self.src, "expression_list", list));
         out.push(self.t(parts[parts.len() - 1]));
         for rank in &ranks[1..] {
             out.push(self.rank_specifier(*rank));
@@ -496,17 +503,17 @@ impl B<'_, '_> {
                 "{" => init.push(self.t(c)),
                 "}" => {
                     if !list.is_empty() {
-                        init.push(r("member_declarator_list", std::mem::take(&mut list)));
+                        init.push(r(self.src, "member_declarator_list", std::mem::take(&mut list)));
                     }
                     init.push(self.t(c));
                 }
                 "," if is_last_comma(&parts, c) => {
-                    init.push(r("member_declarator_list", std::mem::take(&mut list)));
+                    init.push(r(self.src, "member_declarator_list", std::mem::take(&mut list)));
                     init.push(self.t(c));
                 }
                 "," => list.push(self.t(c)),
                 "identifier" if parts.get(i + 1).is_some_and(|p| is_tok(*p, "=")) => {
-                    list.push(r(
+                    list.push(r(self.src,
                         "member_declarator",
                         vec![self.ident(c), self.t(parts[i + 1]), self.expr_at(parts[i + 2], Lv::Expr)],
                     ));
@@ -516,9 +523,9 @@ impl B<'_, '_> {
             }
             i += 1;
         }
-        r(
+        r(self.src,
             "anonymous_object_creation_expression",
-            vec![self.t(parts[0]), r("anonymous_object_initializer", init)],
+            vec![self.t(parts[0]), r(self.src, "anonymous_object_initializer", init)],
         )
     }
 
@@ -532,16 +539,19 @@ impl B<'_, '_> {
                 }
             }
             J::R("primary_expression", children)
-                if children.len() >= 3 && matches!(children.get(1), Some(J::T(t)) if t.kind == "'?'") =>
+                if children.len() >= NULL_CONDITIONAL_MIN_CHILDREN && matches!(children.get(1), Some(J::T(t)) if t.kind == "'?'") =>
             {
-                r("null_conditional_projection_initializer", children)
+                r(self.src, "null_conditional_projection_initializer", children)
             }
-            J::R("primary_expression", children) => r("member_access", children),
+            J::R("primary_expression", children) => r(self.src, "member_access", children),
             other => other,
         };
-        r("member_declarator", vec![inner])
+        r(self.src, "member_declarator", vec![inner])
     }
+}
 
+// typeof, default, collection and other keyword expressions.
+impl B<'_, '_> {
     fn typeof_expression(&self, n: Node) -> J {
         let parts = ch(n);
         let ty = parts[2];
@@ -552,7 +562,7 @@ impl B<'_, '_> {
         } else {
             self.ty(ty)
         };
-        r(
+        r(self.src,
             "typeof_expression",
             vec![self.t(parts[0]), self.t(parts[1]), middle, self.t(parts[3])],
         )
@@ -561,7 +571,7 @@ impl B<'_, '_> {
     fn unbound_type_name(&self, n: Node) -> J {
         let mut out = Vec::new();
         self.unbound_segments(n, &mut out);
-        r("unbound_type_name", out)
+        r(self.src, "unbound_type_name", out)
     }
 
     fn unbound_segments(&self, n: Node, out: &mut Vec<J>) {
@@ -582,13 +592,13 @@ impl B<'_, '_> {
                     .into_iter()
                     .map(|c| {
                         if c.kind() == "," {
-                            r("comma", vec![self.t(c)])
+                            r(self.src, "comma", vec![self.t(c)])
                         } else {
                             self.t(c)
                         }
                     })
                     .collect();
-                out.push(r("generic_dimension_specifier", dims));
+                out.push(r(self.src, "generic_dimension_specifier", dims));
             }
             _ => out.push(self.ident(n)),
         }
@@ -597,14 +607,14 @@ impl B<'_, '_> {
     fn default_expression(&self, n: Node) -> J {
         let parts = ch(n);
         let inner = if parts.len() == 1 {
-            r("default_literal", vec![self.t(parts[0])])
+            r(self.src, "default_literal", vec![self.t(parts[0])])
         } else {
-            r(
+            r(self.src,
                 "explicitly_typed_default",
                 vec![self.t(parts[0]), self.t(parts[1]), self.ty(parts[2]), self.t(parts[3])],
             )
         };
-        r("default_value_expression", vec![inner])
+        r(self.src, "default_value_expression", vec![inner])
     }
 
     fn anonymous_method(&self, n: Node) -> J {
@@ -619,7 +629,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("anonymous_method_expression", out)
+        r(self.src, "anonymous_method_expression", out)
     }
 
     fn stackalloc(&self, n: Node) -> J {
@@ -631,12 +641,12 @@ impl B<'_, '_> {
                 "stackalloc" | "[" | "]" => out.push(self.t(c)),
                 "array_type" => {
                     let parts = named(c);
-                    out.push(r("unmanaged_type", vec![self.ty(parts[0])]));
+                    out.push(r(self.src, "unmanaged_type", vec![self.ty(parts[0])]));
                     let rank = ch(parts[1]);
                     out.push(self.t(rank[0]));
                     if rank.len() > 2 {
                         let size = self.expr_at(rank[1], Lv::Expr);
-                        out.push(if initialized { r("constant_expression", vec![size]) } else { size });
+                        out.push(if initialized { r(self.src, "constant_expression", vec![size]) } else { size });
                     }
                     out.push(self.t(rank[rank.len() - 1]));
                 }
@@ -648,7 +658,7 @@ impl B<'_, '_> {
                             "{" => init.push(self.t(p)),
                             "}" => {
                                 if !list.is_empty() {
-                                    init.push(r(
+                                    init.push(r(self.src,
                                         "stackalloc_initializer_element_list",
                                         std::mem::take(&mut list),
                                     ));
@@ -656,18 +666,18 @@ impl B<'_, '_> {
                                 init.push(self.t(p));
                             }
                             "," => list.push(self.t(p)),
-                            _ => list.push(r(
+                            _ => list.push(r(self.src,
                                 "stackalloc_element_initializer",
                                 vec![self.expr_at(p, Lv::Expr)],
                             )),
                         }
                     }
-                    out.push(r("stackalloc_initializer", init));
+                    out.push(r(self.src, "stackalloc_initializer", init));
                 }
                 _ => {}
             }
         }
-        r("stackalloc_expression", out)
+        r(self.src, "stackalloc_expression", out)
     }
 
     fn collection(&self, n: Node) -> J {
@@ -676,10 +686,10 @@ impl B<'_, '_> {
             .map(|c| match c.kind() {
                 "[" | "]" | "," => self.t(c),
                 "spread_element" | "expression_element" | "collection_element" => self.collection_element(c),
-                _ => r("collection_element", vec![self.expr_at(c, Lv::Expr)]),
+                _ => r(self.src, "collection_element", vec![self.expr_at(c, Lv::Expr)]),
             })
             .collect();
-        r("collection_expression", out)
+        r(self.src, "collection_expression", out)
     }
 
     fn collection_element(&self, n: Node) -> J {
@@ -689,12 +699,12 @@ impl B<'_, '_> {
         }
         if n.kind() == "spread_element" {
             let parts = ch(n);
-            return r(
+            return r(self.src,
                 "collection_element",
-                vec![r("spread_element", vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Expr)])],
+                vec![r(self.src, "spread_element", vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Expr)])],
             );
         }
-        r("collection_element", vec![self.expr_at(inner, Lv::Expr)])
+        r(self.src, "collection_element", vec![self.expr_at(inner, Lv::Expr)])
     }
 
     fn ref_keyword_expression(&self, n: Node) -> J {
@@ -715,7 +725,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r(kind, out)
+        r(self.src, kind, out)
     }
 }
 
@@ -755,7 +765,7 @@ fn dependent(op: Option<&Op>) -> bool {
 }
 
 /// Closes the pending list of a braced initializer as a node of its own.
-fn flush_initializer_list(object: bool, list: &mut Vec<J>, out: &mut Vec<J>) {
+fn flush_initializer_list(src: &Src, object: bool, list: &mut Vec<J>, out: &mut Vec<J>) {
     if list.is_empty() {
         return;
     }
@@ -764,7 +774,7 @@ fn flush_initializer_list(object: bool, list: &mut Vec<J>, out: &mut Vec<J>) {
     } else {
         "element_initializer_list"
     };
-    out.push(r(kind, std::mem::take(list)));
+    out.push(r(src, kind, std::mem::take(list)));
 }
 
 fn is_last_comma(parts: &[Node], comma: Node) -> bool {

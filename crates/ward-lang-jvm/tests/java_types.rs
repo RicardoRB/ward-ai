@@ -1,10 +1,13 @@
 //! The native Java type facts over small projects: the scenarios of `NativeJvmTypeFactsTest`,
 //! `NativeJvmTypeFactsBreadthTest`, `NativeJvmTypeFactsMembersTest` and
 //! `NativeJvmTypeFactsComponentsTest`. JDK classes are read from the JDK that runs the tests.
+#[path = "java_types/equals_body.rs"]
+mod equals_body;
 #[path = "common/probe.rs"]
 mod probe;
 
 use probe::Probe;
+use ward_lang_jvm::domain::checks::law_of_demeter::finder as law_of_demeter;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
@@ -41,6 +44,14 @@ fn resolves_a_library_call_target() {
     assert_eq!(target.return_type.expect("return").name, "boolean");
     assert!(target.is_static);
     assert_eq!(probe.type_of("Objects.equals(name, any)"), "boolean");
+}
+
+#[test]
+fn a_call_target_declared_in_source_carries_its_parameter_names_and_a_library_one_does_not() {
+    let probe = Probe::of(&body("    run(items, counts, any);\n    Objects.equals(name, any);"));
+
+    assert_eq!(probe.call("run(items, counts, any)").expect("a target").parameter_names, ["items", "counts", "any"]);
+    assert!(probe.call("Objects.equals(name, any)").expect("a target").parameter_names.is_empty(), "the JDK image keeps no names");
 }
 
 fn parameters(probe: &Probe, call: &str) -> Vec<String> {
@@ -169,6 +180,25 @@ fn answers_shapes_overrides_throws_and_constants() {
     let span = probe.span("\"user\"");
     assert!(matches!(probe.at(&span).constant(&span), Some(ConstantValue::Text(text)) if text == "user"));
     assert_eq!(shape.kind, TypeKind::Class);
+}
+
+#[test]
+fn tells_a_lambda_result_a_method_reference_result_and_a_complete_throws_list() {
+    let text = "package app;\nimport java.io.IOException;\nimport java.util.function.Function;\npublic class App {\n  void read() throws IOException {}\n  void gone() throws Missing {}\n  void run(Function<String, Integer> f) {\n    run((String s) -> s.length());\n    run(String::length);\n    run(String::trim);\n  }\n}\n";
+    let probe = Probe::of(text);
+    let result = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).function_result(&span).map(|t| t.name.clone())
+    };
+    assert_eq!(result("(String s) -> s.length()").as_deref(), Some("int"));
+    assert_eq!(result("String::length").as_deref(), Some("int"));
+    assert_eq!(result("String::trim").as_deref(), Some("java.lang.String"));
+    let complete = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).thrown_complete(&span)
+    };
+    assert!(complete("void read() throws IOException {}"));
+    assert!(!complete("void gone() throws Missing {}"));
 }
 
 const HELPERS: &str = "package app;\npublic interface Shape { double area(); default String label() { return \"s\"; } }\n";
@@ -641,4 +671,250 @@ fn a_class_file_gives_the_values_of_its_annotations_and_the_compatible_with_of_i
     assert_eq!(one("lib.Tag#n"), ["3"]);
     assert_eq!(call.declaring_annotation_values.get("lib.Tag#name"), Some(&vec!["box".to_owned()]));
     let _ = std::fs::remove_dir_all(classes.parent().expect("root"));
+}
+
+// Whether a call needs the array it passes as its variadic argument, as the resolver finds it among
+// the overloads, the own and the inherited ones (#1373).
+const VARARGS_SOURCE: &str = r#"
+import static other.Tools.pick;
+
+class Base {
+  static void inherited(int... values) {}
+}
+
+class Box {
+  Box(Object... values) {}
+  Box(Object value) {}
+}
+
+class App extends Base {
+  static void flags(boolean... values) {}
+  static void flags(Boolean... values) {}
+  static void one(Object value) {}
+  static void one(Object... values) {}
+  static void some(Object... values) {}
+  static void pair(Object first, Object second) {}
+  static void pair(Object... values) {}
+  static void bytes(byte... values) {}
+  static void words(String... values) {}
+  static void rows(String[]... values) {}
+  static void inherited(Integer... values) {}
+
+  void run(Object[] held, String word) {
+    flags(new boolean[] {true});
+    flags(new Boolean[] {false, false});
+    one(new Object[] {"single"});
+    some(new Object[] {null});
+    some(new Object[] {held});
+    pair(new Object[] {"a", "b"});
+    bytes(new byte[] {1});
+    inherited(new int[] {2});
+    pick(new String[] {"picked"});
+    new Box(new Object[] {"boxed"});
+
+    some(new Object[] {word, null});
+    some(new Object[] {});
+    words(new String[] {"w", word});
+    rows(new String[][] {{"r"}});
+    pair(new Object[] {"a", "b", "c"});
+    new Box(new Object[] {"x", "y"});
+  }
+}
+"#;
+
+const VARARGS_TOOLS: &str = r"
+package other;
+
+public class Tools {
+  public static void pick(String... values) {}
+  public static void pick(Object value) {}
+  public static void pick(String value) {}
+}
+";
+
+#[test]
+fn an_array_that_chooses_the_method_is_needed_and_one_that_does_not_is_not() {
+    let probe = Probe::new(VARARGS_SOURCE, &[("other.Tools", VARARGS_TOOLS)]);
+    let needed = |call: &str| {
+        let span = probe.span(call);
+        probe.at(&span).varargs_array_needed(&span)
+    };
+    for call in [
+        "flags(new boolean[] {true})",
+        "flags(new Boolean[] {false, false})",
+        "one(new Object[] {\"single\"})",
+        "some(new Object[] {null})",
+        "some(new Object[] {held})",
+        "pair(new Object[] {\"a\", \"b\"})",
+        "bytes(new byte[] {1})",
+        "inherited(new int[] {2})",
+        "pick(new String[] {\"picked\"})",
+        "new Box(new Object[] {\"boxed\"})",
+    ] {
+        assert!(needed(call), "{call}");
+    }
+    for call in [
+        "some(new Object[] {word, null})",
+        "some(new Object[] {})",
+        "words(new String[] {\"w\", word})",
+        "rows(new String[][] {{\"r\"}})",
+        "pair(new Object[] {\"a\", \"b\", \"c\"})",
+        "new Box(new Object[] {\"x\", \"y\"})",
+    ] {
+        assert!(probe.call(call).is_some(), "{call} resolves");
+        assert!(!needed(call), "{call}");
+    }
+}
+
+fn overridden_types(base: &str, text: &str, method: &str) -> Vec<String> {
+    let others = [("base.Base", base)];
+    let probe = Probe::new(text, &others);
+    let span = probe.span(method);
+    let facts = probe.at(&span);
+    facts.at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect()
+}
+
+#[test]
+fn a_package_private_method_is_overridden_only_from_its_own_package() {
+    let base = "package base;\npublic class Base {\n  void hidden() {}\n  protected void open() {}\n}\n";
+    let other = "package app;\nimport base.Base;\nclass App extends Base {\n  public void hidden() {}\n  public void open() {}\n}\n";
+    let same = "package base;\nclass App extends Base {\n  public void hidden() {}\n}\n";
+
+    assert_eq!(overridden_types(base, other, "public void hidden() {}"), Vec::<String>::new());
+    assert_eq!(overridden_types(base, other, "public void open() {}"), ["base.Base"]);
+    assert_eq!(overridden_types(base, same, "public void hidden() {}"), ["base.Base"]);
+}
+
+#[test]
+fn a_method_that_overrides_a_widening_override_also_overrides_the_package_private_one() {
+    let base = "package base;\npublic class Base {\n  void hidden() {}\n}\n";
+    let middle = "package base;\npublic class Middle extends Base {\n  @Override public void hidden() {}\n}\n";
+    let text = "package app;\nimport base.Middle;\nclass App extends Middle {\n  public void hidden() {}\n}\n";
+    let probe = Probe::new(text, &[("base.Base", base), ("base.Middle", middle)]);
+    let span = probe.span("public void hidden() {}");
+
+    let found: Vec<String> = probe.at(&span).at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect();
+
+    assert_eq!(found, ["base.Middle", "base.Base"]);
+}
+
+// The law of Demeter over these facts, with the classes of the chain in other files.
+const PART: &str = "package shop;\npublic class Part {\n  public void use() {}\n}\n";
+
+fn reported(owner: &str, text: &str) -> usize {
+    let probe = Probe::new(text, &[("shop.Part", PART), ("shop.Owner", owner)]);
+    let facts = probe.every_expression();
+    law_of_demeter(Vec::new())(&probe.tree(), &facts).len()
+}
+
+fn caller(chain: &str) -> String {
+    format!("package shop;\nclass App {{\n  void run(Owner owner) {{\n    {chain};\n  }}\n}}\n")
+}
+
+#[test]
+fn a_method_of_another_file_that_returns_a_field_or_a_new_object_is_no_reach() {
+    let owner = "package shop;\npublic class Owner {\n  private Part held;\n  public Part part() { return held; }\n  public Part fresh() { return create(); }\n  private Part create() { Part made = new Part(); return made; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.part().use()")), 0);
+    assert_eq!(reported(owner, &caller("owner.fresh().use()")), 0);
+    let made = "package shop;\npublic class Owner {\n  public Part made(int size) { return new Part(); }\n  public Part made(String name) { return new Part(); }\n  public Part picked(int size) { return new Part(); }\n  public Part picked(String name) { return Shelf.current; }\n}\nclass Shelf { static Part current; }\n";
+    assert_eq!(reported(made, &caller("owner.made(1).use()")), 0);
+    assert_eq!(reported(made, &caller("owner.picked(1).use()")), 1);
+}
+
+#[test]
+fn a_method_that_returns_a_part_of_something_else_is_a_reach() {
+    let owner = "package shop;\npublic class Owner {\n  private Owner next;\n  public Part found() { return next.lookup(); }\n  public Part lookup() { return null; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.found().use()")), 1);
+}
+
+#[test]
+fn a_private_field_of_a_superclass_counts_and_an_override_decides_for_itself() {
+    let base = "package shop;\npublic class Base {\n  private Part held;\n  public Part part() { return held; }\n}\n";
+    let owner = "package shop;\npublic class Owner extends Base {\n}\n";
+    let over = "package shop;\npublic class Owner extends Base {\n  Owner next;\n  @Override public Part part() { return next.part(); }\n}\n";
+    let with_base = |owner: &str| {
+        let probe = Probe::new(&caller("owner.part().use()"), &[("shop.Part", PART), ("shop.Base", base), ("shop.Owner", owner)]);
+        let facts = probe.every_expression();
+        law_of_demeter(Vec::new())(&probe.tree(), &facts).len()
+    };
+
+    assert_eq!(with_base(owner), 0);
+    assert_eq!(with_base(over), 1);
+}
+
+#[test]
+fn an_interface_accessor_with_a_setter_twin_and_a_choice_of_own_data_are_no_reach() {
+    let pair = "package shop;\npublic interface Owner {\n  Part part();\n  Owner part(Part part);\n  Part other();\n}\n";
+    let choice = "package shop;\npublic class Owner {\n  private static final Part NONE = new Part();\n  public Part end(boolean set) { return set ? make() : NONE; }\n  private Part make() { return new Part(); }\n}\n";
+
+    assert_eq!(reported(pair, &caller("owner.part().use()")), 0);
+    assert_eq!(reported(pair, &caller("owner.other().use()")), 1);
+    assert_eq!(reported(choice, &caller("owner.end(true).use()")), 0);
+}
+
+#[test]
+fn a_method_that_returns_its_own_object_behind_a_cast_is_no_reach() {
+    let owner = "package shop;\npublic class Owner {\n  public Part cast() { return (Part) (Object) this; }\n  public Part self() { return (Part) this; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.self().use()")), 0);
+    assert_eq!(reported(owner, &caller("owner.cast().use()")), 0);
+}
+
+#[test]
+fn a_cast_field_and_a_constant_of_the_class_are_own_data_and_a_cast_stranger_is_not() {
+    let owner = "package shop;\npublic class Owner {\n  static final Part NONE = new Part();\n  private Object held;\n  public Part cast() { return (Part) held; }\n  public Part none() { return Owner.NONE; }\n  public Part foreign() { return Shelf.NONE; }\n  public Part looked(java.util.Map<String, Object> all) { return (Part) all.get(\"k\"); }\n}\nclass Shelf { static Part NONE; }\n";
+
+    assert_eq!(reported(owner, &caller("owner.cast().use()")), 0);
+    assert_eq!(reported(owner, &caller("owner.none().use()")), 0);
+    assert_eq!(reported(owner, &caller("owner.foreign().use()")), 1);
+    assert_eq!(reported(owner, &caller("owner.looked(null).use()")), 1);
+}
+
+#[test]
+fn an_accessor_of_a_generic_base_class_is_no_reach() {
+    let plain = "package shop;\npublic class Owner extends Base<Owner> {}\nabstract class Base<T extends Base<T>> {\n  Part part = new Part();\n  public Part part() { return part; }\n}\n";
+    let both = "package shop;\npublic class Owner extends Base<Owner> implements Whole {}\ninterface Whole extends Common<Whole> {}\ninterface Common<T extends Common<T>> { Part part(); T part(Part part); }\nabstract class Base<T extends Common<T>> implements Common<T> {\n  Part part = new Part();\n  public Part part() { return part; }\n  public T part(Part part) { return null; }\n}\n";
+    let nested = "package shop;\npublic class Owner extends Outer.Base<Owner> {}\nclass Outer {\n  abstract static class Base<T extends Base<T>> {\n    Part part = new Part();\n    public Part part() { return part; }\n  }\n}\n";
+    let twin = "package shop;\npublic interface Owner extends Common<Owner> {}\ninterface Common<T extends Common<T>> { Part part(); T part(Part part); }\n";
+
+    let counts: Vec<usize> = [plain, both, nested, twin].iter().map(|owner| reported(owner, &caller("owner.part().use()"))).collect();
+    assert_eq!(counts, [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_result_of_a_class_that_was_not_read_is_no_reach() {
+    let unread = "package shop;\npublic class Owner {\n  Owner next;\n  public gone.Part part() { return next.part(); }\n}\n";
+    let read = "package shop;\npublic class Owner {\n  Owner next;\n  public Part part() { return next.part(); }\n}\n";
+
+    assert_eq!(reported(unread, &caller("owner.part().use()")), 0);
+    assert_eq!(reported(read, &caller("owner.part().use()")), 1);
+}
+
+#[test]
+fn a_local_the_method_made_is_a_friend_and_one_it_was_given_is_not() {
+    let owner = "package shop;\npublic class Owner {\n  Owner next;\n  public Owner clone() { return new Owner(); }\n  public Part part() { return next.part(); }\n}\n";
+
+    assert_eq!(reported(owner, &caller("Owner made = new Owner(); made.part().use()")), 0);
+    assert_eq!(reported(owner, &caller("Owner copy = owner.clone(); copy.part().use()")), 0);
+    assert_eq!(reported(owner, &caller("Owner given = owner; given.part().use()")), 1);
+    assert_eq!(reported(owner, &caller("Owner made = new Owner(); made = owner; made.part().use()")), 1);
+}
+
+#[test]
+fn a_method_that_returns_a_local_given_a_stranger_later_is_a_reach() {
+    let owner = "package shop;\npublic class Owner {\n  Owner next;\n  public Part swapped() { Part p = new Part(); p = next.lookup(); return p; }\n  public Part filled() { Part p = null; if (next == null) p = new Part(); return p; }\n  public Part lookup() { return null; }\n}\n";
+
+    assert_eq!(reported(owner, &caller("owner.swapped().use()")), 1);
+    assert_eq!(reported(owner, &caller("owner.filled().use()")), 0);
+}
+
+#[test]
+fn a_throwing_method_of_an_enum_can_be_overridden_by_a_constant_and_a_static_one_cannot() {
+    let text = "class App {\n  void run(Unit unit) {\n    unit.size();\n    Unit.fail();\n  }\n}\nenum Unit {\n  ONE { @Override int size() { return 1; } };\n  int size() { throw new AssertionError(); }\n  static int fail() { throw new AssertionError(); }\n}\n";
+    let probe = Probe::of(text);
+
+    assert!(!probe.call("unit.size()").expect("target").never_returns);
+    assert!(probe.call("Unit.fail()").expect("target").never_returns);
 }

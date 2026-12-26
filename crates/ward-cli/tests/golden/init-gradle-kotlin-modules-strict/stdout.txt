@@ -10,7 +10,7 @@ Updated the Gradle build with tools:
 - jacoco-coverage-data
 - jacoco-xml-report
 - pitest-junit5
-Warning: These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: conventions.
+Warning: These modules are left out of the gates that init places per module, because they have no Java or Kotlin sources: conventions.
 Wrote Ward section: ROOT/.gitignore
 Wrote Ward section: ROOT/.editorconfig
 No agent integration installed.

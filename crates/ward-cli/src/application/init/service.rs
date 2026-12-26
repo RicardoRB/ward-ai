@@ -33,7 +33,7 @@ const OPENAPI_GATES: [&str; 3] = ["openapi-lint", "openapi-diff", "openapi-compa
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
 const SHARED_DIRECTORY: &str = "A Python project shares this directory with the Node project, so init did not configure it. One ward.toml serves one project per directory.";
 const NO_BRANCH_MINIMUM: &str = "The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.";
-const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
+const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java or Kotlin sources: ";
 
 /// What a successful run changed, as the result lines show it.
 #[derive(Debug, Default)]
@@ -75,18 +75,25 @@ struct Applied {
     sections: Vec<OwnedSectionChange>,
 }
 
+/// Construction of the service.
 impl InitService {
     pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<[Box<dyn AgentIntegration>]>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
         InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery, configurations: None }
     }
 
-    /// The note for a Node project whose directory also holds a Python project, which one ward.toml
-    /// cannot serve.
-    fn shared_directory_note(&self, project: &Project) -> Option<String> {
-        let python_here = project.build_tool.toolchain() == Toolchain::Node && self.discover(&project.root).iter().any(|other| other.project.build_tool.toolchain() == Toolchain::Python && other.project.root == project.root);
-        python_here.then(|| SHARED_DIRECTORY.to_owned())
+    /// The service with the Ward release a CI workflow installs.
+    pub fn with_version(self, version: &str) -> InitService {
+        InitService { version: version.to_owned(), ..self }
     }
 
+    /// The service reading an existing ward.toml to prefill the wizard's gates.
+    pub fn with_configurations(self, configurations: Box<dyn ConfigurationReader>) -> InitService {
+        InitService { configurations: Some(configurations), ..self }
+    }
+}
+
+/// The projects of the repository and the toolchains this build configures.
+impl InitService {
     /// Every project of the repository containing `start`.
     pub fn discover(&self, start: &Path) -> Vec<DiscoveredProject> {
         self.discovery.discover(start)
@@ -97,6 +104,35 @@ impl InitService {
         if project.task_runner == TaskRunner::Turbo { self.discovery.own_language_members(&project.root) } else { Vec::new() }
     }
 
+    /// The note for a Node project whose directory also holds a Python project, which one ward.toml
+    /// cannot serve.
+    fn shared_directory_note(&self, project: &Project) -> Option<String> {
+        let python_here = project.build_tool.toolchain() == Toolchain::Node && self.discover(&project.root).iter().any(|other| other.project.build_tool.toolchain() == Toolchain::Python && other.project.root == project.root);
+        python_here.then(|| SHARED_DIRECTORY.to_owned())
+    }
+
+    /// Whether this build configures the project's toolchain.
+    pub fn supports(&self, project: &Project) -> bool {
+        self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
+    }
+
+    /// Whether the project is one init sets up at all.
+    pub fn handles(&self, project: &Project) -> bool {
+        self.setup(project).is_ok_and(|setup| setup.handles(project))
+    }
+
+    fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
+        let toolchain = project.build_tool.toolchain();
+        self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
+    }
+
+    pub fn configuration_exists(&self, project: &Project) -> bool {
+        self.files.read(&project.root.join(CONFIGURATION)).is_some()
+    }
+}
+
+/// The quality hooks of the Git repository.
+impl InitService {
     /// The quality-hook files an install at `placement` would change.
     pub fn plan_quality_hooks(&self, project: &Project, placement: &HookPlacement) -> Vec<PlannedFileChange> {
         self.hooks.plan(project, placement)
@@ -119,36 +155,10 @@ impl InitService {
     pub fn hooks_path(&self, project: &Project) -> Option<String> {
         self.hooks.hooks_path(project)
     }
+}
 
-    /// The service with the Ward release a CI workflow installs.
-    pub fn with_version(self, version: &str) -> InitService {
-        InitService { version: version.to_owned(), ..self }
-    }
-
-    /// The service reading an existing ward.toml to prefill the wizard's gates.
-    pub fn with_configurations(self, configurations: Box<dyn ConfigurationReader>) -> InitService {
-        InitService { configurations: Some(configurations), ..self }
-    }
-
-    /// Whether this build configures the project's toolchain.
-    pub fn supports(&self, project: &Project) -> bool {
-        self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
-    }
-
-    /// Whether the project is one init sets up at all.
-    pub fn handles(&self, project: &Project) -> bool {
-        self.setup(project).is_ok_and(|setup| setup.handles(project))
-    }
-
-    fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
-        let toolchain = project.build_tool.toolchain();
-        self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
-    }
-
-    pub fn configuration_exists(&self, project: &Project) -> bool {
-        self.files.read(&project.root.join(CONFIGURATION)).is_some()
-    }
-
+/// The gates init offers and the ones a preset or a selection chooses.
+impl InitService {
     /// The gates init offers the project; `preset` sets the thresholds.
     fn catalog(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<GateOption>, String> {
         let setup = self.setup(project)?;
@@ -228,6 +238,9 @@ impl InitService {
 
     /// The gate `id` as the project offers it, or why it cannot be selected.
     pub fn gate(&self, project: &Project, id: &str) -> Result<GateOption, String> {
+        if ["ward", WARD_FORMAT].contains(&id) {
+            return Err(format!("Quality gate '{id}' comes with a preset: use --preset standard, strict or agent instead of --gate {id}."));
+        }
         if id == crap::CRAP && self.crap_setup(self.setup(project)?, project).is_none() {
             return Err(crap::MANUAL_STEP.to_owned());
         }
@@ -245,6 +258,65 @@ impl InitService {
         }
     }
 
+    fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
+        let gates = match project.build_tool.toolchain() {
+            Toolchain::Node => match self.setup(project) {
+                Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
+                Err(_) => Vec::new(),
+            },
+            Toolchain::Jvm => jvm::preset_gates(preset, project.framework),
+            Toolchain::Rust => rust::preset_gates(preset),
+            Toolchain::Dotnet => dotnet::preset_gates(preset),
+            Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
+            _ => python::preset_gates(preset, project.framework),
+        };
+        gates.iter().map(|gate| (*gate).to_owned()).collect()
+    }
+
+    /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
+    /// ones after them.
+    pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
+        if preset == Preset::Agent && !has_layer_rules(project) {
+            return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
+        }
+        let mut gates = self.toolchain_preset_gates(project, preset);
+        let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
+        gates.retain(|gate| !omitted.contains(gate));
+        if preset == Preset::Agent {
+            gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
+        }
+        if self.tracked_openapi_spec(project) {
+            let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
+            gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
+        }
+        // every preset brings both of its own accord
+        for gate in explicit.iter().filter(|gate| !["ward", WARD_FORMAT].contains(&gate.as_str())) {
+            if !gates.contains(gate) {
+                gates.push(gate.clone());
+            }
+        }
+        Ok(gates)
+    }
+
+    /// The configured gates in ward.toml order: the selection, then ward-format.
+    /// The selected gate `id` as the preset configures it, or why it cannot be selected.
+    pub fn chosen_gate(&self, project: &Project, selection: &InitSelection, id: &str) -> Result<GateOption, String> {
+        let offered = self.gate(project, id)?;
+        Ok(self.catalog(project, selection.preset)?.into_iter().find(|gate| gate.id == id).unwrap_or(offered))
+    }
+
+    pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
+        let mut gates = selection.gates.iter().map(|id| self.chosen_gate(project, selection, id)).collect::<Result<Vec<_>, _>>()?;
+        gates.push(GateOption::native(WARD_FORMAT, ""));
+        match self.crap_setup(self.setup(project)?, project) {
+            Some(setup) => crap::place(gates, &setup),
+            None => Ok(gates),
+        }
+    }
+}
+
+/// The members of a Turborepo workspace: their gates, scripts and files.
+impl InitService {
     /// A Node project's tools; a Turborepo root tests with its members' most common runner.
     fn node_tools<'a>(&self, setup: &dyn ToolchainSetup, project: &'a Project, preset: Option<Preset>) -> NodeTools<'a> {
         let mut tools = node::tools(setup, project, preset);
@@ -306,62 +378,10 @@ impl InitService {
         applied.members.extend(restore);
         Ok(kept)
     }
+}
 
-    fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
-        let gates = match project.build_tool.toolchain() {
-            Toolchain::Node => match self.setup(project) {
-                Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
-                Err(_) => Vec::new(),
-            },
-            Toolchain::Jvm => jvm::preset_gates(preset, project.framework),
-            Toolchain::Rust => rust::preset_gates(preset),
-            Toolchain::Dotnet => dotnet::preset_gates(preset),
-            Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
-            _ => python::preset_gates(preset, project.framework),
-        };
-        gates.iter().map(|gate| (*gate).to_owned()).collect()
-    }
-
-    /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
-    /// ones after them.
-    pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
-        if preset == Preset::Agent && !has_layer_rules(project) {
-            return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
-        }
-        let mut gates = self.toolchain_preset_gates(project, preset);
-        let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
-        gates.retain(|gate| !omitted.contains(gate));
-        if preset == Preset::Agent {
-            gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
-        }
-        if self.tracked_openapi_spec(project) {
-            let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
-            gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
-        }
-        for gate in explicit {
-            if !gates.contains(gate) {
-                gates.push(gate.clone());
-            }
-        }
-        Ok(gates)
-    }
-
-    /// The configured gates in ward.toml order: the selection, then ward-format.
-    /// The selected gate `id` as the preset configures it, or why it cannot be selected.
-    pub fn chosen_gate(&self, project: &Project, selection: &InitSelection, id: &str) -> Result<GateOption, String> {
-        let offered = self.gate(project, id)?;
-        Ok(self.catalog(project, selection.preset)?.into_iter().find(|gate| gate.id == id).unwrap_or(offered))
-    }
-
-    pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
-        let mut gates = selection.gates.iter().map(|id| self.chosen_gate(project, selection, id)).collect::<Result<Vec<_>, _>>()?;
-        gates.push(GateOption::native(WARD_FORMAT, ""));
-        match self.crap_setup(self.setup(project)?, project) {
-            Some(setup) => crap::place(gates, &setup),
-            None => Ok(gates),
-        }
-    }
-
+/// What init tells the user and refuses before it plans: notes, architecture and integrations.
+impl InitService {
     /// Whether Git tracks an OpenAPI spec, for which a preset adds the OpenAPI gates.
     pub fn tracked_openapi_spec(&self, project: &Project) -> bool {
         self.environment.openapi_spec(&project.root).is_some()
@@ -394,6 +414,7 @@ impl InitService {
         if !skipped.is_empty() {
             notes.push(format!("{SKIPPED_MODULES}{}.", skipped.join(", ")));
         }
+        notes.extend(self.shared_directory_note(project));
         if let Some(preset) = preset {
             notes.extend(setup.omissions(project, &self.toolchain_preset_gates(project, preset)).iter().map(|omission| omission.note()));
         }
@@ -422,7 +443,10 @@ impl InitService {
         let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.setup(project)?.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
         Ok(WardArchitecture { from, forbidden, cycle_roots, independence })
     }
+}
 
+/// The plan: the file changes that a selection would make.
+impl InitService {
     fn adapters(&self, selection: &InitSelection) -> Vec<&dyn AgentIntegration> {
         selection.integrations.iter().filter_map(|id| self.integrations.iter().find(|adapter| adapter.id() == id).map(AsRef::as_ref)).collect()
     }
@@ -513,7 +537,10 @@ impl InitService {
         }
         Ok(sections)
     }
+}
 
+/// Applying the plan, and undoing it when a step fails.
+impl InitService {
     /// Writes every file of the plan and ward.toml; a failure restores what the run changed.
     pub fn initialize(&self, project: &Project, selection: &InitSelection, overwrite: bool, approve: Approval) -> Result<InitResult, String> {
         log::info!("event=initialization-start overwrite={overwrite}");
@@ -543,7 +570,7 @@ impl InitService {
                 // The CLI writes 0.12.x's rollback warning itself, with the Java logger name.
                 log::info!("event=initialization-rollback status=applied");
                 if let Some(original) = original {
-                    let _ = self.files.restore(&file, Some(&original));
+                    undo("restore", self.files.restore(&file, Some(&original)));
                 }
                 Err(message)
             }
@@ -573,7 +600,6 @@ impl InitService {
         result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
         result.warnings.extend(self.notes(project, selection)?);
-        result.warnings.extend(self.shared_directory_note(project));
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
         for section in self.owned_sections(project, selection, gates)? {
@@ -609,16 +635,16 @@ impl InitService {
 
     fn rollback(&self, project: &Project, applied: &Applied) {
         for change in applied.sections.iter().rev() {
-            let _ = self.sections.rollback(change);
+            undo("section-rollback", self.sections.rollback(change));
         }
         for (file, original) in applied.rule_files.iter().rev() {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         for (file, original) in applied.build.iter().flat_map(|build| build.restore.iter()) {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         for (file, original) in applied.members.iter().rev() {
-            let _ = self.files.restore(file, original.as_deref());
+            undo("restore", self.files.restore(file, original.as_deref()));
         }
         if let Some(change) = &applied.hooks {
             self.hooks.rollback(change);
@@ -629,9 +655,16 @@ impl InitService {
             }
             if let Some(adapter) = self.integrations.iter().find(|adapter| adapter.id() == id) {
                 let request = IntegrationRequest::removal().for_project(&project.install_path(adapter.installs_at_repository_root()));
-                let _ = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &request);
+                undo("integration-removal", adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &request));
             }
         }
+    }
+}
+
+/// Names a failed undo step on the debug log: a rollback goes on with the steps that remain.
+fn undo<T>(step: &str, result: Result<T, String>) {
+    if let Err(error) = result {
+        log::debug!("event=initialization-undo-failed step={step} error={error}");
     }
 }
 
@@ -678,4 +711,210 @@ fn detail(target: &ConfigTarget) -> Vec<String> {
 /// The relative path a plan line shows.
 pub fn relative(root: &Path, file: &Path) -> String {
     file.strip_prefix(root).unwrap_or(file).to_string_lossy().into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::init::ConfigurationStorage;
+    use std::cell::RefCell;
+
+    /// What the fake ports were asked to do, in order.
+    #[derive(Clone, Default)]
+    struct Journal(Rc<RefCell<Vec<String>>>);
+
+    impl Journal {
+        fn record(&self, entry: String) {
+            self.0.borrow_mut().push(entry);
+        }
+
+        fn entries(&self) -> Vec<String> {
+            self.0.borrow().clone()
+        }
+    }
+
+    struct FakeSetup(Journal);
+
+    impl ToolchainSetup for FakeSetup {
+        fn runner_available(&self, _: &Project) -> bool {
+            true
+        }
+        fn plan_build(&self, _: &Project, _: &[GateOption], _: Option<Preset>, _: Approval) -> Result<Vec<PlannedFileChange>, String> {
+            Ok(Vec::new())
+        }
+        fn apply_build(&self, _: &Project, _: &[GateOption], _: Option<Preset>, _: Approval) -> Result<BuildFileChange, String> {
+            self.0.record("build.apply".to_owned());
+            Ok(BuildFileChange { restore: vec![(PathBuf::from("/p/Cargo.toml"), Some("old build".to_owned()))], ..BuildFileChange::default() })
+        }
+        fn architecture(&self, _: &Project, _: &str) -> Result<(Vec<String>, Vec<String>), String> {
+            Ok((Vec::new(), Vec::new()))
+        }
+    }
+
+    struct FakeEnvironment;
+
+    impl InitEnvironment for FakeEnvironment {
+        fn openapi_spec(&self, _: &Path) -> Option<String> {
+            None
+        }
+        fn fastapi_app(&self, _: &Path) -> Option<String> {
+            None
+        }
+        fn has_release_tag(&self, _: &Path) -> bool {
+            false
+        }
+    }
+
+    struct FakeFiles(Journal);
+
+    impl ConfigurationStorage for FakeFiles {
+        fn read(&self, _: &Path) -> Option<String> {
+            None
+        }
+    }
+
+    impl InitFiles for FakeFiles {
+        fn write(&self, file: &Path, _: &str) -> Result<(), String> {
+            self.0.record(format!("write {}", shown(file)));
+            Ok(())
+        }
+        fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
+            self.0.record(format!("restore {} {original:?}", shown(file)));
+            Ok(())
+        }
+        fn remove_tree(&self, _: &Path) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    /// Applies every section but the editorconfig one, and fails the undo with `undo_error`.
+    struct FakeSections {
+        journal: Journal,
+        undo_error: Option<&'static str>,
+    }
+
+    impl OwnedSectionGeneration for FakeSections {
+        fn plan(&self, _: &OwnedSection) -> Result<PlannedFileChange, String> {
+            Err("not planned".to_owned())
+        }
+        fn apply(&self, section: &OwnedSection) -> Result<OwnedSectionChange, String> {
+            if section.file.ends_with(EDITORCONFIG) {
+                return Err("editorconfig refused".to_owned());
+            }
+            self.journal.record(format!("section.apply {}", section.file.display()));
+            Ok(OwnedSectionChange { file: section.file.clone(), existed: false, previous: String::new(), changed: true })
+        }
+        fn rollback(&self, change: &OwnedSectionChange) -> Result<(), String> {
+            self.journal.record(format!("section.rollback {}", shown(&change.file)));
+            self.undo_error.map_or(Ok(()), |error| Err(error.to_owned()))
+        }
+    }
+
+    struct FakeAgent(Journal);
+
+    impl AgentIntegration for FakeAgent {
+        fn id(&self) -> &'static str {
+            "claude-code"
+        }
+        fn integrate(&self, _: &Path, request: &IntegrationRequest) -> Result<IntegrationResult, String> {
+            self.0.record(format!("agent.integrate remove={}", request.remove));
+            Ok(IntegrationResult::new(IntegrationStatus::Changed, Vec::new(), "done"))
+        }
+        fn plan(&self, _: &Path, _: &IntegrationRequest) -> Result<Vec<PlannedFileChange>, String> {
+            Ok(Vec::new())
+        }
+    }
+
+    struct FakeHooks(Journal);
+
+    impl QualityHooks for FakeHooks {
+        fn plan(&self, _: &Project, _: &HookPlacement) -> Vec<PlannedFileChange> {
+            Vec::new()
+        }
+        fn apply(&self, _: &Project, _: &HookPlacement) -> Result<HookChange, String> {
+            self.0.record("hooks.apply".to_owned());
+            Ok(HookChange { result: IntegrationResult::new(IntegrationStatus::Changed, Vec::new(), "hooks"), snapshots: Vec::new(), hooks_path: None })
+        }
+        fn remove(&self, _: &Project, _: bool) -> Result<IntegrationResult, String> {
+            Err("not removed".to_owned())
+        }
+        fn hooks_path(&self, _: &Project) -> Option<String> {
+            None
+        }
+        fn rollback(&self, _: &HookChange) {
+            self.0.record("hooks.rollback".to_owned());
+        }
+    }
+
+    struct NoDiscovery;
+
+    impl ProjectDiscovery for NoDiscovery {
+        fn nested(&self, _: &Path) -> Vec<Project> {
+            Vec::new()
+        }
+    }
+
+    fn service(journal: &Journal, undo_error: Option<&'static str>) -> InitService {
+        let agents: Rc<[Box<dyn AgentIntegration>]> = Rc::from(vec![Box::new(FakeAgent(journal.clone())) as Box<dyn AgentIntegration>]);
+        InitService::new(
+            vec![(Toolchain::Rust, Box::new(FakeSetup(journal.clone())))],
+            Box::new(FakeEnvironment),
+            Box::new(FakeFiles(journal.clone())),
+            Box::new(FakeSections { journal: journal.clone(), undo_error }),
+            agents,
+            Box::new(FakeHooks(journal.clone())),
+            Rc::new(NoDiscovery),
+        )
+    }
+
+    /// The path with `/` separators, so the journal reads the same on Windows.
+    fn shown(path: &Path) -> String {
+        path.display().to_string().replace('\\', "/")
+    }
+
+    /// A run that installs every kind of change and fails on the last section.
+    fn failing_run(undo_error: Option<&'static str>) -> (Result<InitResult, String>, Vec<String>) {
+        let journal = Journal::default();
+        let project = Project::new(PathBuf::from("/p"), Language::Rust, BuildTool::Cargo, Framework::None);
+        let selection = InitSelection {
+            preset: None,
+            gates: Vec::new(),
+            integrations: vec!["claude-code".to_owned()],
+            architecture: "layered".to_owned(),
+            quality_hooks: true,
+            ci: None,
+            architecture_chosen: false,
+            agent_files: crate::domain::init::AgentFiles { rules: true, prompt_hook: false },
+            replace_scripts: false,
+        };
+        let outcome = service(&journal, undo_error).initialize(&project, &selection, false, &mut |_| true);
+        (outcome, journal.entries())
+    }
+
+    #[test]
+    fn a_failed_run_undoes_every_change_it_made_in_reverse_order() {
+        let (outcome, entries) = failing_run(None);
+        assert_eq!(outcome.unwrap_err(), "editorconfig refused");
+        let undone: Vec<&str> = entries.iter().map(String::as_str).skip_while(|entry| *entry != "section.rollback /p/AGENTS.md").collect();
+        assert_eq!(
+            undone,
+            [
+                "section.rollback /p/AGENTS.md",
+                "section.rollback /p/.gitignore",
+                "restore /p/ward-rules.toml None",
+                "restore /p/Cargo.toml Some(\"old build\")",
+                "hooks.rollback",
+                "agent.integrate remove=true",
+            ]
+        );
+        assert!(entries.contains(&"agent.integrate remove=false".to_owned()));
+        assert!(entries.contains(&"write /p/ward-rules.toml".to_owned()));
+    }
+
+    #[test]
+    fn a_failed_undo_step_does_not_stop_the_rest_of_the_rollback() {
+        let (outcome, entries) = failing_run(Some("section-undo-refused"));
+        assert!(outcome.is_err());
+        assert_eq!(entries.last().map(String::as_str), Some("agent.integrate remove=true"));
+    }
 }

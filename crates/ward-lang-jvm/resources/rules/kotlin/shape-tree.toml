@@ -52,7 +52,7 @@ not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
 parent = ["classMemberDeclaration"]
 every-ancestor-kinds = ["classDeclaration"]
 every-ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
-ancestor-kinds = ["classDeclaration"]
+ancestor-kinds = ["classDeclaration", "objectDeclaration", "companionObject"]
 ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
 message = "a data class holds data; move this function out of it (conversion functions named toX and overrides are allowed)"
 '''
@@ -135,15 +135,7 @@ severity = "warning"
 category = "concurrency"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfixUnaryExpression"]
-shape = ["(postfixUnaryExpression #runCatching ..)"]
-inside = ["functionDeclaration"]
-every-ancestor-kinds = ["functionDeclaration"]
-every-ancestor-shape = ["(functionDeclaration (functionModifierList .. 'suspend' ..) ..)"]
-# Without types the rule cannot prove that the block suspends, and a block that does not suspend
-# cannot swallow a cancellation, so it reports with low certainty.
-certainty = "low"
+check = "kotlin-suspend-fun-swallowed-cancellation"
 message = "runCatching in a suspend function catches CancellationException and so swallows the cancellation; use try and catch, and rethrow CancellationException"
 '''
 
@@ -165,6 +157,10 @@ not-shape = [
 ]
 ancestor-kinds = ["postfixUnaryExpression"]
 not-ancestor-shape = ["(postfixUnaryExpression (parenthesizedExpression ..) (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
+# A string held by a `val` that is trimmed where it is read.
+scope-kinds = ["functionBody"]
+scope-binding-shape = ["(propertyDeclaration .. 'val' .. (variableDeclaration $n ..) '=' .. (expression (literalConstant (stringLiteral multiLineStringLiteral))) ..)"]
+not-scope-shape = ["(^ (postfixUnaryExpression $n (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..))"]
 message = "this raw string spans several lines and keeps the indentation of the source; call trimIndent() or trimMargin() on it"
 '''
 

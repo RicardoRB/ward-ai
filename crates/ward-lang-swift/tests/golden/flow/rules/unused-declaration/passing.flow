@@ -14,3 +14,25 @@ B1 [exit]
 graph Canvas#draw(0)
 B0 [entry] -> B1
 B1 [exit]
+== Config#baseURL(0)
+graph Config#baseURL(0)
+B0 [expression@14] -> B1
+B1 [exit]
+== Config#timeout(0)
+graph Config#timeout(0)
+B0 [expression@15] -> B1
+B1 [exit]
+== Config#retries(0)
+graph Config#retries(0)
+B0 [expression@16] -> B1
+B1 [exit]
+== Config#label(1)
+graph Config#label(1)
+B0 [expression@17] -> B1
+  p:name r:name
+  s:param name @#parameter(0)
+B1 [exit]
+== Config#detail(0)
+graph Config#detail(0)
+B0 [expression@18] -> B1
+B1 [exit]

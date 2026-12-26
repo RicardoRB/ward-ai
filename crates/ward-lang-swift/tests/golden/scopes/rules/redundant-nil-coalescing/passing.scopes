@@ -1,7 +1,46 @@
 module
   constant value @1:5
   constant ward1032_0 @3:5
+  function doubles @4:6
+  class Store @9:13
+  function @4:1
+    parameter settings @4:14
+    parameter once @4:40
+    parameter name @4:53
+    block @4:68
+      constant a @5:9
+      constant b @6:9
+      constant c @7:9
+  class @9:1
+    variable values @10:9
+    variable twice @11:9
+    function read @12:10
+    function @12:5
+      parameter key @12:15
+      block @12:36
+        constant first @13:13
+        constant second @14:13
+        constant third @15:13
 references
   1:5 value write -> module constant value @1:5
   1:13 name read -> unresolved
   3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  5:9 a write -> block constant a @5:9
+  5:13 settings read -> function parameter settings @4:14
+  5:22 key read -> unresolved
+  6:9 b write -> block constant b @6:9
+  6:13 once read -> function parameter once @4:40
+  7:9 c write -> block constant c @7:9
+  7:13 name read -> function parameter name @4:53
+  10:9 values write -> class variable values @10:9
+  11:9 twice write -> class variable twice @11:9
+  13:13 first write -> block constant first @13:13
+  13:21 values read -> class variable values @10:9
+  13:28 key read -> function parameter key @12:15
+  14:13 second write -> block constant second @14:13
+  14:34 key read -> function parameter key @12:15
+  15:13 third write -> block constant third @15:13
+  15:21 twice read -> class variable twice @11:9
+  16:16 first read -> block constant first @13:13
+  16:25 second read -> block constant second @14:13
+  16:35 third read -> block constant third @15:13

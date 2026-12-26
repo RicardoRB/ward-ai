@@ -7,3 +7,11 @@ if not (left >= right):
     pass
 if not left < right:
     pass
+if not 0 <= n < count:
+    pass
+if not (0 <= n < count):
+    pass
+if not a == b == c:
+    pass
+if not lo < 5 <= hi:
+    pass

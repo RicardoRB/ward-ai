@@ -29,7 +29,7 @@ impl SwiftScopes {
 
 impl ScopeAnalysis for SwiftScopes {
     fn analyze(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
-        let mut walk = Walk { builder: ScopeBuilder::new(tree.span, ClassScopes::Visible), open: vec![MODULE_ID], declaring: BindingKind::Constant };
+        let mut walk = Walk { builder: ScopeBuilder::new(tree.span, ClassScopes::Visible), open: vec![MODULE_ID], declaring: BindingKind::Constant, self_bound: false };
         walk.visit(tree);
         Arc::new(walk.builder.build())
     }
@@ -71,6 +71,8 @@ pub(super) struct Walk {
     builder: ScopeBuilder,
     open: Vec<usize>,
     declaring: BindingKind,
+    /// Whether a backticked ``self`` was declared before this point: only then does `self` read a binding.
+    self_bound: bool,
 }
 
 /// Every token text below `node`, comments included, as `SwiftScopeWalk.text` joins them.
@@ -81,6 +83,11 @@ fn text(node: &SyntaxNode) -> String {
     node.children.iter().map(text).collect()
 }
 
+/// The name `self` for the backticked ``self`` of ``guard let `self` = self``: `self` in the body reads it.
+pub(crate) fn plain_self(name: String) -> String {
+    if name == "`self`" { "self".to_owned() } else { name }
+}
+
 fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
     node.children.iter().find(|c| c.kind == kind)
 }
@@ -89,6 +96,7 @@ fn flags(destructured: bool) -> BTreeSet<BindingFlag> {
     if destructured { BTreeSet::from([BindingFlag::Destructured]) } else { BTreeSet::new() }
 }
 
+/// Walking the tree and keeping the stack of scopes.
 impl Walk {
     fn visit(&mut self, node: &SyntaxNode) {
         let kind = node.kind.as_str();
@@ -168,9 +176,13 @@ impl Walk {
         self.generic(node);
         self.close();
     }
+}
 
+/// Declaring and reading the names each construct introduces.
+impl Walk {
     fn declare(&mut self, name: &SyntaxNode, kind: BindingKind, written: bool, destructured: bool) {
-        let value = text(name);
+        let value = plain_self(text(name));
+        self.self_bound |= value == "self";
         self.builder.declare(&value, kind, name.span, flags(destructured));
         if written {
             self.builder.reference(&value, name.span, ReferenceAccess::Write);

@@ -5,9 +5,11 @@
 //! functions, `tests.rs` files and files under a `tests` directory) is exempt from the rules that
 //! panic, print, index, glob-import, forget values or use unsafe code on purpose there, from the safety documentation and the `Default` of a `pub`
 //! item that no crate can use, and from the command and path injection
-//! rules: a test runs the programs and reads the files that it names itself.
+//! rules: a test runs the programs and reads the files that it names itself. What is test code is
+//! decided by `test_code`, which the lints and the report scope share.
+use super::test_code;
 use super::test_modules;
-use super::trees::{child, name, text};
+use super::trees::text;
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -18,18 +20,15 @@ static STRING: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r#""(?:\\.|[^"\\])*""#));
 static LEVEL: LazyLock<StdBuiltin> =
     LazyLock::new(|| StdBuiltin::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$"));
-static TEST_ATTRIBUTE: LazyLock<StdBuiltin> = LazyLock::new(|| {
-    StdBuiltin::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
-});
-static CFG_ALL: LazyLock<StdBuiltin> =
-    LazyLock::new(|| StdBuiltin::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$"));
-const TESTS_DIRECTORY: &str = "tests";
-const TESTS_FILE: &str = "tests.rs";
+static CFG_ATTR: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r"^#!?\[cfg_attr\((.*)\)\]$"));
 /// The lint of the output that a program file, a build script, an example or a binary, writes as its job.
 const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
 const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
 const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
-const TEST_EXEMPT: [&str; 14] = [
+/// The rules that leave test code out, so that a file which only its parent declares as test code
+/// is left out too.
+const TEST_EXEMPT: [&str; 26] = [
     "unsafe_code",
     "missing_safety_doc",
     "new_without_default",
@@ -40,11 +39,27 @@ const TEST_EXEMPT: [&str; 14] = [
     "dbg_macro",
     "print_stdout",
     "print_stderr",
+    "unnecessary_debug_formatting",
     "indexing_slicing",
     "wildcard_imports",
     "command_injection",
     "path_injection",
+    "magic_number",
+    "similar_names",
+    "single_call_fn",
+    "boolean_flag_parameter",
+    "missing_errors_doc",
+    "missing_panics_doc",
+    "inline_modules",
+    "missing_docs_in_private_items",
+    "must_use_candidate",
+    "panic_in_result_fn",
+    "unwrap_in_result",
 ];
+
+/// The rule about tests outside a test module. Every finding of it sits in a test function, so
+/// the exemptions above would hide them all: only the file it sits in can leave it out.
+const OUTSIDE_TEST_MODULE: &str = "tests_outside_test_module";
 
 /// The suppression of Rust files.
 #[derive(Debug, Clone, Copy, Default)]
@@ -80,6 +95,14 @@ impl SuppressionDeclared for Declared {
                 .filter(|r| r.start <= span.start_offset() && span.end_offset() <= r.end)
                 .any(|r| r.lints.contains(&lint) || exempt && r.test)
     }
+
+    fn is_test_code(&self, span: &Span) -> bool {
+        self.test_file
+            || self
+                .regions
+                .iter()
+                .any(|r| r.test && r.start <= span.start_offset() && span.end_offset() <= r.end)
+    }
 }
 
 impl FindingSuppression for RustSuppression {
@@ -90,17 +113,34 @@ impl FindingSuppression for RustSuppression {
         // shortcut: a tests.rs file is read as the module of a #[cfg(test)] mod tests; declared in
         // its parent, which this file cannot see; upgrade when a tests.rs that is not a test is
         // reported.
-        let test_file = parts.contains(&TESTS_DIRECTORY) || parts.last() == Some(&TESTS_FILE);
+        let test_file = test_code::is_test_path(unit.path());
         let program_file = parts.iter().any(|part| PROGRAM_DIRECTORIES.contains(part))
             || parts.last().is_some_and(|last| PROGRAM_FILES.contains(last));
-        Box::new(Declared { regions, test_file, program_file })
+        Box::new(Declared {
+            regions,
+            test_file,
+            program_file,
+        })
     }
 
     fn project(&self, units: &[SourceUnit]) -> ProjectHides {
         let files = test_modules::files(units);
         Box::new(move |finding: &AnalysisFinding| {
-            finding.file().is_some_and(|file| files.contains(file))
-                && TEST_EXEMPT.contains(&lint(finding.rule_id()).as_str())
+            let lint = lint(finding.rule_id());
+            finding.file().is_some_and(|file| {
+                let declared = files.contains(file);
+                declared && TEST_EXEMPT.contains(&lint.as_str())
+                    || lint == OUTSIDE_TEST_MODULE && (declared || test_code::is_integration_test_path(file))
+            })
+        })
+    }
+
+    fn project_test_code(&self, units: &[SourceUnit]) -> ProjectHides {
+        let files = test_modules::files(units);
+        Box::new(move |finding: &AnalysisFinding| {
+            finding.file().is_some_and(|file| {
+                files.contains(file) || test_code::is_non_production_path(file)
+            })
         })
     }
 }
@@ -112,21 +152,12 @@ fn collect(node: &SyntaxNode, regions: &mut Vec<Region>) {
         .filter(|child| child.kind == "outerAttribute" || child.kind == "innerAttribute")
         .map(text)
         .collect();
-    if !attributes.is_empty() || is_tests_module(node) {
+    if !attributes.is_empty() || test_code::is_tests_module(node) {
         let mut region = region(&node.span, &attributes);
-        region.test |= is_tests_module(node);
+        region.test |= test_code::is_tests_module(node);
         regions.push(region);
     }
     node.children.iter().for_each(|child| collect(child, regions));
-}
-
-/// An item that is a module named `tests`, such as one gated by `cfg(any(test, fuzzing))`.
-fn is_tests_module(node: &SyntaxNode) -> bool {
-    node.kind == "item"
-        && child(node, "visItem")
-            .and_then(|vis| child(vis, "module"))
-            .and_then(|module| child(module, "identifier"))
-            .is_some_and(|identifier| name(identifier) == "tests")
 }
 
 fn region(span: &Span, attributes: &[String]) -> Region {
@@ -134,7 +165,7 @@ fn region(span: &Span, attributes: &[String]) -> Region {
     let mut test = false;
     for attribute in attributes {
         lints.extend(lints_of(attribute));
-        test |= TEST_ATTRIBUTE.is_match(attribute) || test_only_all(attribute);
+        test |= test_code::is_test_attribute(attribute);
     }
     Region {
         start: span.start_offset(),
@@ -144,38 +175,23 @@ fn region(span: &Span, attributes: &[String]) -> Region {
     }
 }
 
-/// Whether `attribute` is `#[cfg(all(..))]` with `test` as one of its terms.
-fn test_only_all(attribute: &str) -> bool {
-    let Some(all) = CFG_ALL.captures(attribute) else {
-        return false;
+/// The attributes `attribute` stands for: the ones a `cfg_attr` applies when its condition holds, written as outer
+/// attributes, or the attribute itself. shortcut: the condition is not evaluated, so a conditional `allow` hides in
+/// every configuration; upgrade with the cfg the facts were loaded under.
+fn applied(attribute: &str) -> Vec<String> {
+    let Some(conditional) = CFG_ATTR.captures(attribute) else {
+        return vec![attribute.to_owned()];
     };
-    let list = &all[1];
-    let mut terms = Vec::new();
-    let mut depth = 0_i32;
-    let mut start = 0;
-    for (index, character) in list.char_indices() {
-        match character {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ',' if depth == 0 => {
-                terms.push(list[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    terms.push(list[start..].trim());
-    terms.contains(&"test")
+    test_code::top_level_terms(&conditional[1]).into_iter().skip(1).map(|each| format!("#[{each}]")).collect()
 }
 
 /// The last path segments of the lints that `attribute` allows or expects, if it does.
 fn lints_of(attribute: &str) -> BTreeSet<String> {
     let blanked = STRING.replace_all(attribute, "\"\"");
-    let Some(level) = LEVEL.captures(&blanked) else {
-        return BTreeSet::new();
-    };
-    level[1]
-        .split(',')
+    applied(&blanked)
+        .iter()
+        .filter_map(|each| LEVEL.captures(each).map(|level| level[1].to_owned()))
+        .flat_map(|list| list.split(',').map(str::to_owned).collect::<Vec<_>>())
         .filter(|entry| !entry.contains('='))
         .map(|entry| entry[entry.rfind(':').map_or(0, |colon| colon + 1)..].trim().to_lowercase())
         .filter(|name| !name.is_empty())
@@ -184,7 +200,7 @@ fn lints_of(attribute: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Declared, RustSuppression, lints_of, test_only_all};
+    use super::{Declared, RustSuppression, lints_of};
     use ward_analysis_api::domain::ir::{
         AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit, Span,
     };
@@ -221,12 +237,13 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_lints_of_an_allow_and_the_test_term_of_cfg_all() {
+    fn reads_the_lints_of_an_allow_and_of_a_conditional_allow() {
         let lints: Vec<String> =
             lints_of("#[allow(clippy::unwrap_used,dead_code,reason=\"a,b\")]").into_iter().collect();
         assert_eq!(lints, ["dead_code", "unwrap_used"]);
-        assert!(test_only_all("#[cfg(all(unix,test))]"));
-        assert!(!test_only_all("#[cfg(all(unix,not(test)))]"));
-        assert!(!test_only_all("#[cfg(all(any(x,test,y)))]"));
+        let conditional: Vec<String> =
+            lints_of("#![cfg_attr(any(not(feature=\"full\"),loom),allow(unused_imports,dead_code))]").into_iter().collect();
+        assert_eq!(conditional, ["dead_code", "unused_imports"]);
+        assert!(lints_of("#[cfg_attr(docsrs,doc(cfg(unix)))]").is_empty());
     }
 }

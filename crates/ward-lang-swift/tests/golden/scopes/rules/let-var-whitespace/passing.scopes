@@ -45,6 +45,7 @@ references
   4:5 second write -> module variable second @4:5
   6:5 third write -> module variable third @6:5
   8:5 multi write -> module constant multi @8:5
+  9:3 third read -> module variable third @6:5
   10:5 after write -> module constant after @10:5
   13:7 count write -> class variable count @13:7
   14:7 size write -> class constant size @14:7

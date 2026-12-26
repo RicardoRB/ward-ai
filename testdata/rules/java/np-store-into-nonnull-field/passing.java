@@ -1,4 +1,4 @@
-// passes
+package p; // passes
 final class Check {
   @javax.annotation.Nonnull
   String name = "";

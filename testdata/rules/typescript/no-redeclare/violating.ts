@@ -5,7 +5,7 @@ function g(p) {
 }
 var b = 1;
 var b;
-var Object = 1;
+var Object = 1; // not a built-in redeclaration: the export makes this file a module
 type Twice = string;
 type Twice = number;
 const Pair = 1;

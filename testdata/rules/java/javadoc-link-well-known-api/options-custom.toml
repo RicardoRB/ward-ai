@@ -1,0 +1,2 @@
+well-known-qualified-packages = ["java.util"]
+well-known-simple-names = ["Object"]

@@ -1,0 +1,50 @@
+# Rust rules over the compiler's facts that join the presets of the last default lints of the external gate (#1283): each reports a place only
+# where the facts say what the decision rests on, and nothing where a type, a callee or a manifest is unknown.
+
+[[rules]]
+id = "ward:rust/boxed-local"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-boxed-local"
+message = "this parameter is a box that the function only reads through and never moves or borrows as a whole; take the value (or a reference) and spare the allocation"
+'''
+
+[[rules]]
+id = "ward:rust/chunks-exact-to-as-chunks"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-chunks-exact-to-as-chunks"
+message = "chunks_exact with a fixed size can use as_chunks, whose items are arrays of that size (Rust 1.88)"
+'''
+
+[[rules]]
+id = "ward:rust/inherent-to-string-shadow-display"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-inherent-to-string-shadow-display"
+message = "the type implements the standard Display and also has its own to_string, which hides the one that Display provides; remove the method or make it agree with Display"
+'''
+
+[[rules]]
+id = "ward:rust/needless-borrows-for-generic-args"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-borrows-for-generic-args"
+message = "this borrow is passed for a generic parameter that the borrowed value satisfies as it is; pass the value itself"
+'''

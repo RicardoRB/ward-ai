@@ -1,9 +1,11 @@
 /// Keeps the cart in memory, for tests and previews.
 public final class InMemoryCartRepository: CartRepository {
-    private var cart = Cart()
+    private var cart: Cart
 
     /// Creates an empty instance.
-    public init() {}
+    public init() {
+        cart = Cart()
+    }
 
     /// Returns the cart held in memory.
     ///

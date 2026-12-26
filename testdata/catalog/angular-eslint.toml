@@ -42,8 +42,6 @@ angular-eslint = ["directive-class-suffix"]
 
 [[rule]]
 name = "inject-at-top"
-presets = ["strict"]
-category = "angular"
 angular-eslint = ["inject-at-top"]
 
 [[rule]]
@@ -60,7 +58,6 @@ angular-eslint = ["no-attribute-decorator"]
 
 [[rule]]
 name = "no-developer-preview"
-presets = ["strict"]
 category = "angular"
 angular-eslint = ["no-developer-preview"]
 
@@ -76,7 +73,6 @@ angular-eslint = ["no-empty-lifecycle-method"]
 
 [[rule]]
 name = "no-experimental"
-presets = ["strict"]
 category = "angular"
 angular-eslint = ["no-experimental"]
 
@@ -190,8 +186,6 @@ angular-eslint = ["prefer-standalone"]
 
 [[rule]]
 name = "reactive-context-must-read-signal"
-presets = ["strict"]
-category = "angular"
 angular-eslint = ["reactive-context-must-read-signal"]
 
 [[rule]]
@@ -220,8 +214,6 @@ angular-eslint = ["runtime-localize"]
 
 [[rule]]
 name = "sort-keys-in-type-decorator"
-presets = ["strict"]
-category = "angular"
 angular-eslint = ["sort-keys-in-type-decorator"]
 
 [[rule]]

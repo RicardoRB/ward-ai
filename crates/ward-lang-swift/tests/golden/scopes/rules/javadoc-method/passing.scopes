@@ -21,6 +21,17 @@ module
   function @31:1
     parameter transform @31:17
     block @31:49
+  class @33:1 open
+    function == @37:17
+    function < @40:17
+    function @37:5
+      parameter lhs @37:21
+      parameter rhs @37:33
+      block @37:53
+    function @40:5
+      parameter lhs @40:20
+      parameter rhs @40:32
+      block @40:44
 references
   7:35 a read -> function parameter a @7:10
   7:39 b read -> function parameter b @7:18

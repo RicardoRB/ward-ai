@@ -8,7 +8,7 @@ use super::spec::TaintSpec;
 use super::carried::Taint;
 use crate::domain::flow::ReachingDefinitions;
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, Span, SyntaxNode,
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, RETURNED_VALUE, Span, SyntaxNode,
 };
 
 const RETURN: &str = "return";
@@ -24,6 +24,16 @@ pub(super) fn value(node: &SyntaxNode) -> Option<Span> {
     }
     let value = &node.children[VALUE_INDEX];
     (value.fields.get(TEXT).map(String::as_str) != Some(SEMICOLON)).then_some(value.span)
+}
+
+/// Every value that `graph` gives back, with the block that computes it: the value of each return
+/// statement and each value marked as returned without one.
+pub(super) fn values(graph: &ControlFlowGraph) -> impl Iterator<Item = (&BasicBlock, Span)> {
+    graph.blocks().iter().flat_map(|block| {
+        let written = block.nodes.iter().filter_map(value);
+        let marked = block.sites.iter().filter(|site| site.name == RETURNED_VALUE).map(|site| site.span);
+        written.chain(marked).map(move |value| (block, value))
+    })
 }
 
 /// Whether some return of `graph` has a value.

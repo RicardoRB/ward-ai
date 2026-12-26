@@ -16,6 +16,10 @@ use ward_lang_jvm::infrastructure::types::{jdk_for_release, ClasspathLibrary};
 pub struct JvmTypeFactsAdapters;
 
 impl TypeFactsAdapters for JvmTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::Java, AnalysisLanguage::Kotlin]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         facts(root, |image| image)
     }
@@ -60,6 +64,11 @@ pub fn entries(root: &Path, text: &str) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_adapter_answers_for_java_and_kotlin() {
+        assert_eq!(JvmTypeFactsAdapters.languages(), [AnalysisLanguage::Java, AnalysisLanguage::Kotlin]);
+    }
 
     #[test]
     fn entries_split_on_newlines_and_the_path_separator_and_resolve_against_the_root() {

@@ -174,7 +174,9 @@ mod tests {
 
     fn scratch(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-history-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).expect("clean");
+        }
         assert!(std::fs::create_dir_all(&dir).is_ok());
         dir
     }
@@ -198,7 +200,7 @@ mod tests {
         let shape: Vec<(String, u32, String)> = patches.iter().flat_map(|patch| patch.lines.iter().map(|line| (patch.path.clone(), line.number, line.text.clone()))).collect();
         assert_eq!(shape, [("a.txt".to_owned(), 3, "three".to_owned()), ("a.txt".to_owned(), 1, "one".to_owned()), ("a.txt".to_owned(), 2, "two".to_owned())]);
         assert_eq!(read_all(&dir, Some("2000-01-01")).expect("reads").len(), 2);
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 
     #[test]
@@ -206,6 +208,6 @@ mod tests {
         let dir = scratch("none");
         let error = read_all(&dir, None).expect_err("not a work tree");
         assert!(error.0.contains("not in a Git work tree") || error.0.contains("could not"));
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

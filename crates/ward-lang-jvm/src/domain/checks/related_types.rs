@@ -1,7 +1,9 @@
 //! A comparison of two values whose declared types cannot share a value although javac accepts it:
 //! an interface type against a final class that does not implement it, or two interface types
 //! where neither extends the other. It reports nothing when a type, shape or its ancestors are
-//! unknown.
+//! unknown. Two interfaces compared with `equals` in a comparison that a test asserts to be
+//! false are not reported.
+use super::asserted_false::asserted_false;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -68,6 +70,7 @@ pub fn related_types(comparison: Comparison, pair: Pair) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == EXPRESSION)
             .iter()
+            .filter(|visit| !(comparison == Comparison::Equals && pair == Pair::Interfaces && asserted_false(visit)))
             .map(|visit| visit.node)
             .filter(|node| {
                 let operands = match comparison {

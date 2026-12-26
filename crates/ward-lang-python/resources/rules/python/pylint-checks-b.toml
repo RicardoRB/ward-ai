@@ -222,7 +222,7 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "first-argument"
-message = "method should have \"self\" as its first argument"
+message = "method should have \"{value}\" as its first argument"
 '''
 
 [[rules]]

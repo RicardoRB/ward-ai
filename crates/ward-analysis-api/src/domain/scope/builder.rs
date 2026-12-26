@@ -14,6 +14,9 @@ struct Pending {
     span: Span,
     access: ReferenceAccess,
     scope: usize,
+    /// Whether the name is read where a type is expected, so a binding that is only a value
+    /// cannot be the one it names.
+    in_type: bool,
 }
 
 /// Opens and closes scopes, declares names and records references; [`ScopeBuilder::build`] then
@@ -29,6 +32,7 @@ pub struct ScopeBuilder {
     bindings: Vec<Vec<Binding>>,
 }
 
+// Opening, closing and building scopes.
 impl ScopeBuilder {
     /// A builder for a file that covers `unit`.
     #[must_use]
@@ -70,6 +74,34 @@ impl ScopeBuilder {
         self.stack.pop();
     }
 
+    /// Marks scope `id` open: a name unresolved in it may come from outside the file.
+    pub fn mark_open(&mut self, id: usize) {
+        self.open[id] = true;
+    }
+
+    /// Resolves every reference, in source order, and returns the unit.
+    #[must_use]
+    pub fn build(self) -> UnitScopes {
+        let scopes: Vec<Scope> = (0..self.kinds.len())
+            .map(|id| Scope {
+                id,
+                kind: self.kinds[id],
+                parent: self.parents[id],
+                span: self.spans[id],
+                bindings: self.bindings[id].clone(),
+                open: self.open[id],
+            })
+            .collect();
+        let resolver = ScopeResolver::new(&scopes, self.class_scopes);
+        let mut uses: Vec<&Pending> = self.pending.iter().collect();
+        uses.sort_by_key(|use_| use_.span.start_offset());
+        let references = uses.into_iter().map(|use_| resolved(&resolver, use_)).collect();
+        UnitScopes::new(scopes.clone(), references)
+    }
+}
+
+// Looking up the scope that is open.
+impl ScopeBuilder {
     /// The id of the current scope.
     #[must_use]
     pub fn current(&self) -> usize {
@@ -101,12 +133,10 @@ impl ScopeBuilder {
         }
         id
     }
+}
 
-    /// Marks scope `id` open: a name unresolved in it may come from outside the file.
-    pub fn mark_open(&mut self, id: usize) {
-        self.open[id] = true;
-    }
-
+// Declaring names.
+impl ScopeBuilder {
     /// The latest binding of `name` declared in scope `id`.
     #[must_use]
     pub fn declared(&self, id: usize, name: &str) -> Option<&Binding> {
@@ -190,7 +220,10 @@ impl ScopeBuilder {
         self.bindings[id].push(binding.clone());
         binding
     }
+}
 
+// Recording references.
+impl ScopeBuilder {
     /// Records a use of `name` in the current scope.
     pub fn reference(&mut self, name: &str, span: Span, access: ReferenceAccess) {
         self.reference_in(self.current(), name, span, access);
@@ -203,32 +236,32 @@ impl ScopeBuilder {
             span,
             access,
             scope: id,
+            in_type: false,
         });
     }
 
-    /// Resolves every reference, in source order, and returns the unit.
-    #[must_use]
-    pub fn build(self) -> UnitScopes {
-        let scopes: Vec<Scope> = (0..self.kinds.len())
-            .map(|id| Scope {
-                id,
-                kind: self.kinds[id],
-                parent: self.parents[id],
-                span: self.spans[id],
-                bindings: self.bindings[id].clone(),
-                open: self.open[id],
-            })
-            .collect();
-        let resolver = ScopeResolver::new(&scopes, self.class_scopes);
-        let mut uses: Vec<&Pending> = self.pending.iter().collect();
-        uses.sort_by_key(|use_| use_.span.start_offset());
-        let references = uses.into_iter().map(|use_| resolved(&resolver, use_)).collect();
-        UnitScopes::new(scopes.clone(), references)
+    /// Records a read of `name` in the current scope where a type is expected: a variable, a
+    /// parameter or a function of that name is a value and is passed over (#1324).
+    pub fn type_reference(&mut self, name: &str, span: Span) {
+        self.pending.push(Pending {
+            name: name.to_owned(),
+            span,
+            access: ReferenceAccess::Read,
+            scope: self.current(),
+            in_type: true,
+        });
     }
 }
 
 fn resolved(resolver: &ScopeResolver<'_>, use_: &Pending) -> NameReference {
-    let found = resolver.resolve(&use_.name, use_.scope, use_.span.start_offset());
+    let offset = use_.span.start_offset();
+    // A name in a type position prefers a binding that can be a type; without one it is read as
+    // any other name, so a value of that name is still the one it resolves to.
+    let found = use_
+        .in_type
+        .then(|| resolver.resolve(&use_.name, use_.scope, offset, true))
+        .flatten()
+        .or_else(|| resolver.resolve(&use_.name, use_.scope, offset, false));
     NameReference {
         name: use_.name.clone(),
         span: use_.span,

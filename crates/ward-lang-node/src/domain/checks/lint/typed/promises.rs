@@ -5,9 +5,8 @@ use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TypedFind, children, is_maybe_awaitable, is_primitive,
     is_promise, is_untyped, type_of,
 };
-use crate::domain::checks::lint::text::{
-    INFIX_PARTS, has_token, is_token, java_trim, last, nodes_of, text_of,
-};
+use crate::domain::checks::lint::text::{INFIX_PARTS, has_token, is_token, last, nodes_of, text_of};
+use crate::domain::checks::type_text::split_outer;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -241,24 +240,9 @@ fn is_always_promise(ty: &TypeRef) -> bool {
             .all(|part| part == "Promise" || part.starts_with("Promise<"))
 }
 
-/// Splits a printed type at the `|` outside brackets, braces and parentheses.
-fn union_parts(name: &str) -> Vec<&str> {
-    let mut parts = Vec::new();
-    let mut depth = 0_i32;
-    let mut start = 0;
-    for (index, c) in name.char_indices() {
-        match c {
-            '<' | '(' | '{' | '[' => depth += 1,
-            '>' | ')' | '}' | ']' => depth -= 1,
-            '|' if depth == 0 => {
-                parts.push(java_trim(&name[start..index]));
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    parts.push(java_trim(&name[start..]));
-    parts
+/// The members of a printed union type, or the type alone.
+pub(super) fn union_parts(name: &str) -> Vec<&str> {
+    split_outer(name, '|')
 }
 
 impl TypedFind for MisusedPromiseCheck {

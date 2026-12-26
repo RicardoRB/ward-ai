@@ -99,19 +99,30 @@ fn unary_operand(n: Node) -> Option<Node> {
     }
 }
 
+const MULTIPLICATIVE: u8 = 10;
+const ADDITIVE: u8 = 9;
+const SHIFT: u8 = 8;
+const RELATIONAL: u8 = 7;
+const EQUALITY: u8 = 6;
+const BITWISE_AND: u8 = 5;
+const BITWISE_XOR: u8 = 4;
+const BITWISE_OR: u8 = 3;
+const LOGICAL_AND: u8 = 2;
+const LOGICAL_OR: u8 = 1;
+
 /// The binding strength of a binary operator; `??` is the weakest.
 fn precedence(op: &str) -> u8 {
     match op {
-        "*" | "/" | "%" => 10,
-        "+" | "-" => 9,
-        "<<" | ">>" | ">>>" => 8,
-        "<" | ">" | "<=" | ">=" => 7,
-        "==" | "!=" => 6,
-        "&" => 5,
-        "^" => 4,
-        "|" => 3,
-        "&&" => 2,
-        "||" => 1,
+        "*" | "/" | "%" => MULTIPLICATIVE,
+        "+" | "-" => ADDITIVE,
+        "<<" | ">>" | ">>>" => SHIFT,
+        "<" | ">" | "<=" | ">=" => RELATIONAL,
+        "==" | "!=" => EQUALITY,
+        "&" => BITWISE_AND,
+        "^" => BITWISE_XOR,
+        "|" => BITWISE_OR,
+        "&&" => LOGICAL_AND,
+        "||" => LOGICAL_OR,
         _ => 0,
     }
 }

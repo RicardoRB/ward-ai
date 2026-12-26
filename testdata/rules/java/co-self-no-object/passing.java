@@ -21,9 +21,3 @@ class Derived extends Both {
     return 0;
   }
 }
-
-abstract class Base {
-  public int compareTo(Base other) {
-    return 0;
-  }
-}

@@ -1,0 +1,127 @@
+# Rules that read newer language or library features; each names the lowest Java release it applies
+# to, and reports nothing where the project's release is unknown (#1233).
+
+[[rules]]
+id = "ward:java/add-null-marked-to-package-info"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "null-marked-package-info"
+message = "this package-info.java is in a project that uses the JSpecify annotations, but its package is not annotated @NullMarked, so unannotated types in the package are not known to be non-null"
+'''
+
+[[rules]]
+id = "ward:java/add-null-marked-to-class"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "null-marked-class"
+message = "this type is in a project that uses the JSpecify annotations, but neither it nor a package-info.java of its package is annotated @NullMarked, so its unannotated types are not known to be non-null"
+'''
+
+[[rules]]
+id = "ward:java/prefer-charset-overload"
+language = "java"
+min-java-release = 10
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.String", "java.io.PrintStream", "java.io.PrintWriter", "java.io.ByteArrayOutputStream", "java.util.Scanner", "java.net.URLEncoder", "java.net.URLDecoder", "java.nio.channels.Channels"]
+names = ["<init>", "toString", "encode", "decode", "newReader", "newWriter"]
+parameter-lists = ["java.lang.String#byte[],int,int,java.lang.String", "java.io.PrintStream#java.io.OutputStream,boolean,java.lang.String", "java.io.PrintStream#java.lang.String,java.lang.String", "java.io.PrintStream#java.io.File,java.lang.String", "java.io.PrintWriter#java.lang.String,java.lang.String", "java.io.PrintWriter#java.io.File,java.lang.String", "java.io.ByteArrayOutputStream#java.lang.String", "java.util.Scanner#java.io.InputStream,java.lang.String", "java.util.Scanner#java.io.File,java.lang.String", "java.util.Scanner#java.nio.file.Path,java.lang.String", "java.util.Scanner#java.nio.channels.ReadableByteChannel,java.lang.String", "java.net.URLEncoder#java.lang.String,java.lang.String", "java.net.URLDecoder#java.lang.String,java.lang.String", "java.nio.channels.Channels#java.nio.channels.ReadableByteChannel,java.lang.String", "java.nio.channels.Channels#java.nio.channels.WritableByteChannel,java.lang.String"]
+message = "this call names the charset with a String, which can throw a checked UnsupportedEncodingException; pass a java.nio.charset.Charset such as StandardCharsets.UTF_8 to the overload that takes one"
+'''
+
+[[rules]]
+id = "ward:java/prefer-java-time-overload"
+language = "java"
+min-java-release = 19
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.Thread"]
+names = ["sleep", "join"]
+parameter-lists = ["java.lang.Thread#long"]
+message = "this call counts milliseconds in a long, where the unit is only in the name; the release has an overload that takes a java.time.Duration"
+'''
+
+[[rules]]
+id = "ward:java/refactor-switch"
+language = "java"
+min-java-release = 14
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["switchLabeledRule"]
+shape = [
+  "(switchLabeledRule .. '->' (switchRuleOutcome (block '{' (blockStatement (statement 'yield' _ ';')) '}')))",
+  "(switchLabeledRule .. '->' (switchRuleOutcome (block '{' (blockStatement (statement (expression ..) ';')) '}')))",
+]
+message = "this arrow case wraps a single statement in braces; write the value after yield, or the statement itself, directly after the arrow"
+'''
+
+[[rules]]
+id = "ward:java/statement-switch-to-expression-switch"
+language = "java"
+min-java-release = 14
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "use-enhanced-switch"
+message = "this switch statement uses colon labels that can fall through; write its cases with arrows, grouping neighbouring labels"
+'''
+
+[[rules]]
+id = "ward:java/traditional-javadoc-to-markdown"
+language = "java"
+min-java-release = 23
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "traditional-javadoc"
+message = "this documentation comment is written with /** and */; since Java 23 it can be Markdown on lines that start with ///"
+'''
+
+[[rules]]
+id = "ward:java/unnamed-variable"
+language = "java"
+min-java-release = 22
+capability = "SCOPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "unnamed-variable"
+message = "'{value}' is never mentioned after its declaration; since Java 22 it can be written as the unnamed variable _"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-default-in-enum-switch"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "exhaustive-switch-has-default"
+message = "this switch lists every constant of the enum, so the default label is unnecessary and hides a constant added later from the compiler"
+'''

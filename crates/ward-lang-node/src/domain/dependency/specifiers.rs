@@ -52,6 +52,13 @@ pub fn declares_alias(layout: &NodeProjectLayout, from: &str, specifier: &str) -
     })
 }
 
+/// Whether an element read by index in `from` may be `undefined`: its nearest config sets
+/// `noUncheckedIndexedAccess`.
+#[must_use]
+pub fn index_may_be_undefined(layout: &NodeProjectLayout, from: &str) -> bool {
+    nearest(layout, parent(from)).and_then(|config| config.unchecked_index).unwrap_or(false)
+}
+
 fn is_relative(specifier: &str) -> bool {
     specifier.starts_with("./") || specifier.starts_with("../") || specifier == "." || specifier == ".."
 }
@@ -162,7 +169,7 @@ mod tests {
                 .map(str::to_owned)
                 .collect(),
             tsconfigs: vec![
-                NodeTsConfig { directory: String::new(), base_url: Some("src".to_owned()), paths_base: Some("src".to_owned()), paths: vec![("@lib/*".to_owned(), vec!["lib/*".to_owned()])] },
+                NodeTsConfig { directory: String::new(), base_url: Some("src".to_owned()), paths_base: Some("src".to_owned()), paths: vec![("@lib/*".to_owned(), vec!["lib/*".to_owned()])], ..NodeTsConfig::default() },
                 NodeTsConfig { directory: "web".to_owned(), ..NodeTsConfig::default() },
             ],
             packages: vec![

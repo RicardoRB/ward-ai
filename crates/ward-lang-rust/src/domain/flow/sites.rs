@@ -1,9 +1,14 @@
-//! The call sites of a lowered node: a call of a path and a method call, with the receiver type
-//! the source states, for the taint analysis.
+//! The call sites of a lowered node: a call of a path, a method call and a macro call, with the
+//! receiver type the source states, for the taint analysis. A macro is a call named with its `!`
+//! (`warn!` in `log::warn!`), whose arguments are its parsed expressions (the macros of std) or the
+//! groups of tokens between its top-level commas.
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
+use super::outcomes;
+use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
+use std::rc::Rc;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
 const OTHER_BODIES: [&str; 8] = [
@@ -23,17 +28,32 @@ pub(super) struct RustFlowSites {
     pub(super) lowered: Lowered,
     /// Whether the body is in a build script, where the variables Cargo sets are not input.
     pub(super) build_script: bool,
+    /// The calls kept in a variable of whose result one half is all that is taken.
+    pub(super) stored: Vec<(Span, &'static str)>,
+    /// The variables of the body.
+    pub(super) variables: Rc<Variables>,
 }
 
 impl FlowSites for RustFlowSites {
     fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
         let mut found = Vec::new();
         self.walk(node, &mut found);
+        outcomes::mark_taken_values(node, &self.stored, &mut found);
         found
     }
 }
 
 impl RustFlowSites {
+    /// The marks of what `node` passes on to the caller: the error of a `value?` and the value of
+    /// a `return`.
+    fn marks(&self, node: &SyntaxNode) -> Vec<FlowSite> {
+        match node.children.as_slice() {
+            [value, mark] if is_token(mark, "'?'") => self.variables.passed_on(value),
+            [keyword, value] if is_token(keyword, "'return'") => self.variables.marks(value),
+            _ => Vec::new(),
+        }
+    }
+
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if OTHER_BODIES.contains(&node.kind.as_str())
             || self.lowered.borrow().iter().any(|s| contains(*s, node.span))
@@ -43,6 +63,9 @@ impl RustFlowSites {
         node.children.iter().for_each(|c| self.walk(c, found));
         if node.kind == "expression" {
             found.extend(self.sites(node));
+            found.extend(self.marks(node));
+        } else if matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
+            found.extend(macro_call(node));
         }
     }
 
@@ -83,6 +106,51 @@ impl RustFlowSites {
             site(FlowSiteKind::MemberRead, vec![parts[0].span]),
         ]
     }
+}
+
+fn macro_call(node: &SyntaxNode) -> Option<FlowSite> {
+    let path = text(child(node, "simplePath")?);
+    let (qualifier, called) = path.rsplit_once("::").unwrap_or(("", &path));
+    Some(FlowSite {
+        kind: FlowSiteKind::Call,
+        name: format!("{called}!"),
+        qualifier: qualifier.to_owned(),
+        receiver_type: None,
+        annotations: Vec::new(),
+        arguments: macro_arguments(child(node, "delimTokenTree").unwrap_or(node)),
+        span: node.span,
+    })
+}
+
+/// The expressions of a macro that Ward parses, else the tokens between its top-level commas.
+fn macro_arguments(inside: &SyntaxNode) -> Vec<Span> {
+    let parsed: Vec<Span> = children(inside, "expression").map(|e| e.span).collect();
+    if !parsed.is_empty() {
+        return parsed;
+    }
+    let mut groups: Vec<Span> = Vec::new();
+    let mut group: Option<Span> = None;
+    for unit in children(inside, "tokenTree").flat_map(|tree| tree.children.iter()) {
+        if text(unit) == "," {
+            groups.extend(group.take());
+        } else {
+            group = Some(group.map_or(unit.span, |open| joined(open, unit.span)));
+        }
+    }
+    groups.extend(group);
+    groups
+}
+
+fn joined(from: Span, to: Span) -> Span {
+    Span::new(
+        from.start_line(),
+        from.start_column(),
+        to.end_line(),
+        to.end_column(),
+        from.start_offset(),
+        to.end_offset(),
+    )
+    .unwrap_or(from)
 }
 
 fn function_call(node: &SyntaxNode, parts: &[SyntaxNode]) -> FlowSite {

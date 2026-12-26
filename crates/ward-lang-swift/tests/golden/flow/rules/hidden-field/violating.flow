@@ -2,5 +2,20 @@
 graph Point#move(1)
 B0 [expression@4] -> B1
   p:x r:x
+  s:param x @#parameter(0)
   s:call print(1)
 B1 [exit]
+== Panel#show(1)
+graph Panel#show(1)
+B0 [condition@13] -> B4:true B3:false
+  p:count w:title
+  s:param count @#parameter(0)
+  s:member title@other(1)
+B1 [exit]
+B2 [declaration@14, expression@15] -> B1
+  w:count r:count
+  s:call print(1)
+B3 [empty] -> B2
+B4 [expression@13] -> B2
+  r:title
+  s:call print(1)

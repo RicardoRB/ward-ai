@@ -22,16 +22,16 @@ fn whole(src: &str, text: &str) -> Span {
 
 fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.to_owned().into(),
         span,
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children,
+        children: children.into(),
     }
 }
 
 fn token(text: &str, span: Span) -> SyntaxNode {
     let mut leaf = SyntaxNode::leaf("NAME", span);
-    leaf.fields.insert("text".to_owned(), text.to_owned());
+    leaf.fields.insert("text", text.to_owned());
     leaf
 }
 
@@ -167,6 +167,25 @@ fn a_return_of_a_source_makes_the_function_a_source_for_its_callers() {
     assert_eq!(found[0].source, "helper");
 }
 
+/// `<name>`, which assigns `src()` to `x` and passes it to `put_site`; `src` holds `x = src()` and
+/// `put(x)` in that order.
+fn tainted_put_caller(name: &str, src: &str, put_site: FlowSite) -> ControlFlowGraph {
+    let target = at(src, "x = src()", "x");
+    graph(
+        name,
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "put(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
+        ],
+        vec![call("src", whole(src, "src()"), vec![]), put_site],
+    )
+}
+
 #[test]
 fn a_parameter_that_reaches_a_sink_makes_the_function_a_sink_for_its_callers() {
     let src = "def put(p): sink(p)\nx = src()\nput(x)\n";
@@ -185,23 +204,7 @@ fn a_parameter_that_reaches_a_sink_makes_the_function_a_sink_for_its_callers() {
             vec![at(src, "sink(p)", "p")],
         )],
     );
-    let target = at(src, "x = src()", "x");
-    let caller = graph(
-        "m#caller(0)",
-        src,
-        vec![
-            node("expr_stmt", whole(src, "x = src()"), vec![]),
-            node("expr_stmt", whole(src, "put(x)"), vec![]),
-        ],
-        vec![
-            access("x", AccessKind::Write, target, target),
-            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
-        ],
-        vec![
-            call("src", whole(src, "src()"), vec![]),
-            call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]),
-        ],
-    );
+    let caller = tainted_put_caller("m#caller(0)", src, call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]));
     let found = run(&[put, caller], &[], &spec());
     assert!(
         found.iter().any(|finding| finding.sink.name == "put"),
@@ -298,44 +301,12 @@ fn a_spec_combines_the_entries_of_each_file_in_order() {
 
 #[test]
 fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
-    let lib_src = "def put(p): sink(p)\n";
-    let declared = at(lib_src, "def put(p)", "p");
-    let put = graph(
-        "lib#put(1)",
-        lib_src,
-        vec![node("expr_stmt", whole(lib_src, "sink(p)"), vec![])],
-        vec![
-            access("p", AccessKind::Parameter, declared, declared),
-            access("p", AccessKind::Read, at(lib_src, "sink(p)", "p"), declared),
-        ],
-        vec![call(
-            "sink",
-            whole(lib_src, "sink(p)"),
-            vec![at(lib_src, "sink(p)", "p")],
-        )],
-    );
+    let put = put_in_lib();
     let src = "x = src()\nput(x)\n";
-    let target = at(src, "x = src()", "x");
     let mut imported = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
     imported.receiver_type = Some("lib".to_owned());
-    let caller = graph(
-        "app#caller(0)",
-        src,
-        vec![
-            node("expr_stmt", whole(src, "x = src()"), vec![]),
-            node("expr_stmt", whole(src, "put(x)"), vec![]),
-        ],
-        vec![
-            access("x", AccessKind::Write, target, target),
-            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
-        ],
-        vec![call("src", whole(src, "src()"), vec![]), imported],
-    );
-    let found = run(
-        std::slice::from_ref(&caller),
-        std::slice::from_ref(&put),
-        &spec(),
-    );
+    let caller = tainted_put_caller("app#caller(0)", src, imported);
+    let found = run(std::slice::from_ref(&caller), &put, &spec());
     assert!(
         found.iter().any(|finding| finding.sink.name == "put"),
         "{found:?}"
@@ -405,20 +376,11 @@ fn a_source_returned_three_typed_calls_deep_is_found_in_the_caller() {
         returning("lib#middle(0)", "deep", true),
         returning("lib#top(0)", "middle", true),
     ];
-    let src = "sink(top())\n";
-    let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
-    let caller = graph(
-        "app#caller(0)",
-        src,
-        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
-        vec![],
-        vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])],
-    );
-    let found = run(std::slice::from_ref(&caller), &related, &spec());
+    let caller = caller_of_top();
+    let found = run(&caller, &related, &spec());
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].source, "top");
-    assert!(run(&[caller], &related[1..], &spec()).is_empty(), "no source without the deepest function");
+    assert!(run(&caller, &related[1..], &spec()).is_empty(), "no source without the deepest function");
 }
 
 /// A file that calls `top()` of a related file and passes it to a sink; with `own_deep` it also
@@ -473,17 +435,8 @@ fn a_file_finds_a_source_three_calls_deep_with_the_summaries_of_the_project() {
         returning("lib#middle(0)", "deep", true),
         returning("lib#top(0)", "middle", true),
     ];
-    let src = "sink(top())\n";
-    let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
-    let caller = graph(
-        "app#caller(0)",
-        src,
-        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
-        vec![],
-        vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])],
-    );
-    let own = [caller];
+    let caller = caller_of_top();
+    let own = caller;
     let every: Vec<ControlFlowGraph> = related.iter().chain(&own).cloned().collect();
     let project = ProjectSummaries::of(&every, &spec());
     assert_eq!(project.len(), 3, "every method that a file of the project calls has an entry");

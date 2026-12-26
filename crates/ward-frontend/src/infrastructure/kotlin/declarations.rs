@@ -4,6 +4,7 @@ use super::parser::{C, M, P};
 use super::token::T;
 use crate::infrastructure::java::node::J;
 
+// Classes and primary constructors.
 impl P {
     /// `classDeclaration`.
     pub(super) fn class_declaration(&mut self) -> Option<J> {
@@ -80,7 +81,10 @@ impl P {
             })
         })
     }
+}
 
+// Supertypes and delegation.
+impl P {
     /// `delegationSpecifiers`.
     pub(super) fn delegation_specifiers(&mut self) -> Option<J> {
         self.rule("delegationSpecifiers", |p, c| {
@@ -98,8 +102,8 @@ impl P {
     }
 
     /// `delegationSpecifier`: the first alternative that what follows it allows. A bare
-    /// `userType` before `.(` is the receiver of a function type; before `by` it is kept only in an
-    /// object literal, whose `by x { }` ANTLR reads as a trailing lambda.
+    /// `userType` before `.(` is the receiver of a function type; before `by` it starts an explicit
+    /// delegation.
     fn delegation_specifier(&mut self) -> Option<J> {
         self.rule("delegationSpecifier", |p, c| {
             let save = p.pos;
@@ -125,8 +129,7 @@ impl P {
     fn user_type_ends_specifier(&mut self) -> bool {
         match self.la(0) {
             T::Dot | T::Quest => !matches!(self.la(1), T::Lparen | T::Dot),
-            T::By => self.in_expression && self.lambda_follows(),
-            T::Arrow | T::Lparen => false,
+            T::Arrow | T::Lparen | T::By => false,
             _ => true,
         }
     }
@@ -144,10 +147,16 @@ impl P {
             p.nls(c);
             p.need(c, T::By)?;
             p.nls(c);
-            p.then(c, Self::expression)
+            let outer = p.delegation_start.replace(p.pos);
+            let delegate = p.expression();
+            p.delegation_start = outer;
+            p.sub(c, delegate)
         })
     }
+}
 
+// Class bodies and secondary constructors.
+impl P {
     /// `classBody`.
     pub(super) fn class_body(&mut self) -> Option<J> {
         self.rule("classBody", |p, c| {
@@ -210,7 +219,10 @@ impl P {
             p.then(c, Self::value_arguments)
         })
     }
+}
 
+// Enums, objects and type aliases.
+impl P {
     fn enum_class_body(&mut self) -> Option<J> {
         let save = self.pos;
         for take_semicolon in [true, false] {
@@ -313,7 +325,10 @@ impl P {
             })
         })
     }
+}
 
+// Type parameters and constraints.
+impl P {
     /// `typeParameters`.
     pub(super) fn type_parameters(&mut self) -> Option<J> {
         self.rule("typeParameters", |p, c| {

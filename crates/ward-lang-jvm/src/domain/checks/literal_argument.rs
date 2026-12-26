@@ -5,6 +5,12 @@ use super::support::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The most fields of an offset: the hours, the minutes and the seconds.
+const MAX_OFFSET_FIELDS: usize = 3;
+/// The groups of the call pattern: the delimiter after the literal and the rest of the call.
+const DELIMITER_GROUP: usize = 2;
+const REST_GROUP: usize = 3;
+
 const TIME_ZONES: &str = include_str!("data/time_zone_ids.txt");
 const ZONES: &str = include_str!("data/zone_ids.txt");
 const MAX_OFFSET_HOURS: u32 = 18;
@@ -193,7 +199,7 @@ fn offset_zone(id: &str) -> bool {
                 .flatten()
         })
         .collect();
-    let Some(numbers) = numbers.filter(|n| (1..=3).contains(&n.len())) else {
+    let Some(numbers) = numbers.filter(|n| (1..=MAX_OFFSET_FIELDS).contains(&n.len())) else {
         return false;
     };
     let rest = &numbers[1..];
@@ -232,7 +238,7 @@ pub fn literal_argument(mode: Mode, call: &str) -> Result<FindBoxed, String> {
             .iter()
             .filter_map(|visit| {
                 let found = argument.captures(&text(visit.node))?;
-                if literal_flag(found.text(2), found.text(3)) {
+                if literal_flag(found.text(DELIMITER_GROUP), found.text(REST_GROUP)) {
                     return None;
                 }
                 let literal = unescape(found.text(1));

@@ -82,7 +82,9 @@ mod tests {
     #[test]
     fn reads_registry_and_vendored_manifests_and_names_what_is_missing() {
         let root = std::env::temp_dir().join(format!("ward-cargo-license-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("clean");
+        }
         manifest(&root, "home/registry/src/idx/a-1.0.0", "[package]\nname=\"a\"\nversion=\"1.0.0\"\nlicense=\"MIT/Apache-2.0\"\n");
         manifest(&root, "app/vendor/b", "[package]\nname=\"b\"\nversion=\"2.0.0\"\n");
         let project = Project::new(root.join("app"), BuildTool::Cargo, false);
@@ -92,6 +94,6 @@ mod tests {
         assert_eq!(look("b", "2.0.0").reason, Some(Reason::NoLicenseDeclared));
         assert_eq!(look("b", "3.0.0").reason, Some(Reason::VersionMismatch));
         assert_eq!(look("c", "1.0.0").reason, Some(Reason::NotInstalled));
-        let _ = fs::remove_dir_all(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 }

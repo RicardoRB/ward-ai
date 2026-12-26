@@ -26,12 +26,7 @@ severity = "error"
 category = "error-handling"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["jumpExpression"]
-inside = ["finallyBlock"]
-shape = [
-  "(jumpExpression 'return'|RETURN_AT ..)",
-]
+check = "kotlin-return-from-finally"
 message = "return inside a finally block discards the exception of the try block"
 '''
 

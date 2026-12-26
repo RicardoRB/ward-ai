@@ -19,8 +19,8 @@ pub struct PrecedingCommentCheck {
     pub required: Option<String>,
     /// A modifier that exempts a declaration.
     pub excluded: Option<String>,
-    /// An annotation (`@` then this name among the modifiers) that exempts a declaration.
-    pub exempt_annotation: Option<String>,
+    /// The annotations (`@` then one of these names among the modifiers) that exempt a declaration.
+    pub exempt_annotations: BTreeSet<String>,
     /// The message.
     pub message: String,
 }
@@ -32,7 +32,7 @@ impl PrecedingCommentCheck {
             .ancestors
             .iter()
             .rev()
-            .find(|ancestor| self.kinds.contains(&ancestor.kind))
+            .find(|ancestor| self.kinds.contains(ancestor.kind.as_str()))
             .is_some_and(|parent| IMPLICITLY_PUBLIC_PARENTS.contains(&parent.kind.as_str()));
         if in_interface {
             found.push("public".to_owned());
@@ -46,9 +46,7 @@ impl PrecedingCommentCheck {
     }
 
     fn exempt(&self, modifiers: &[String]) -> bool {
-        self.exempt_annotation
-            .as_ref()
-            .is_some_and(|name| modifiers.windows(2).any(|pair| pair[0] == "@" && pair[1] == *name))
+        modifiers.windows(2).any(|pair| pair[0] == "@" && self.exempt_annotations.contains(&pair[1]))
     }
 
     /// Whether an enclosing declaration lacks the required modifier, so this one is hidden too.
@@ -58,7 +56,7 @@ impl PrecedingCommentCheck {
         };
         visit.ancestors.iter().enumerate().any(|(index, ancestor)| {
             let outer = Visit { node: ancestor, ancestors: visit.ancestors[..index].to_vec() };
-            self.kinds.contains(&ancestor.kind) && !self.effective(&outer).contains(required)
+            self.kinds.contains(ancestor.kind.as_str()) && !self.effective(&outer).contains(required)
         })
     }
 }

@@ -1,11 +1,16 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::foreach_mutation::Loop;
 use super::support::all_descendants;
+use super::written_names::is_word;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+/// The group of the loop bound that holds `.size()` or `.length`.
+const SUFFIX_GROUP: usize = 3;
 
 const ITERABLES: [&str; 3] = [
     "java.lang.Iterable",
@@ -16,7 +21,8 @@ const ASSIGNED: &str = "(?!(?:[-+*/%&|^]|<<|>>>?)?=(?!=)|\\+\\+|--)";
 const CONTROL_PARTS: usize = 3;
 const EXPRESSION: &str = "expression";
 
-/// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]`.
+/// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]` and
+/// does not change `c`.
 pub struct ForeachCheck {
     message: String,
     bound: Builtin,
@@ -34,12 +40,13 @@ impl ForeachCheck {
         visits(root, &|k| k == "statement")
             .into_iter()
             .filter_map(|visit| {
+                let chain = visit.chain();
                 let control = visit
                     .node
                     .children
                     .iter()
                     .find(|c| c.kind == "forControl")?;
-                let collection = self.collection_of(control, visit.node, types)?;
+                let collection = self.collection_of(control, &chain, types)?;
                 Some(RuleMatch::at(
                     visit.node.span,
                     self.message.replace("{value}", &collection),
@@ -51,7 +58,7 @@ impl ForeachCheck {
     fn collection_of(
         &self,
         control: &SyntaxNode,
-        node: &SyntaxNode,
+        chain: &[&SyntaxNode],
         types: Option<&UnitTypeFacts>,
     ) -> Option<String> {
         let parts: Vec<&SyntaxNode> = control
@@ -71,8 +78,10 @@ impl ForeachCheck {
             return None;
         }
         let collection = bound.text(2).to_owned();
-        let body = node.children.last()?;
-        only_reads(body, &index, &collection, types, bound.text(3) == ".length")
+        let body = chain.last()?.children.last()?;
+        let array = bound.text(SUFFIX_GROUP) == ".length";
+        let walked = Loop { body, chain, collection: &collection, index: &index, array };
+        (only_reads(body, &index, &collection, types, array) && !walked.changes_collection(types))
             .then_some(collection)
     }
 }
@@ -90,11 +99,17 @@ fn index_name(init: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
+/// Whether `init` is the declaration or the assignment `index=0`, after a type or a qualifier.
+fn starts_at_zero(init: &str, index: &str) -> bool {
+    init.strip_suffix("=0")
+        .and_then(|target| target.strip_suffix(index))
+        .is_some_and(|before| before.chars().all(|c| is_word(c) || c == '.'))
+}
+
 fn counts_up_from_zero(parts: &[&SyntaxNode], index: &str) -> bool {
     let update = text(parts[2]);
-    let init = Builtin::new(&format!("[\\w.]*\\Q{index}\\E=0"));
     !index.is_empty()
-        && init.is_whole_match(&text(parts[0]))
+        && starts_at_zero(&text(parts[0]), index)
         && (update == format!("{index}++") || update == format!("++{index}"))
 }
 
@@ -147,7 +162,7 @@ impl RuleCheck for ForeachCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members, FactKind::Call])
     }
 
     fn matches_typed(
@@ -161,5 +176,30 @@ impl RuleCheck for ForeachCheck {
 
     fn node_kinds(&self) -> BTreeSet<String> {
         BTreeSet::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::starts_at_zero;
+    use ward_analysis_engine::domain::regex::Builtin;
+
+    #[test]
+    fn a_start_at_zero_is_what_the_pattern_of_the_name_matches() {
+        let mut starts = 0;
+        for index in ["i", "i$", "é"] {
+            let expected = Builtin::new(&format!("[\\w.]*\\Q{index}\\E=0"));
+            for before in ["", "int", "java.lang.Integer", "final int", "List<", "$", "é"] {
+                for name in [index, "j", ""] {
+                    for after in ["=0", "=1", "=00", "==0", "=0,n=9", ""] {
+                        let init = format!("{before}{name}{after}");
+                        let matched = expected.is_whole_match(&init);
+                        assert_eq!(starts_at_zero(&init, index), matched, "{init}");
+                        starts += usize::from(matched);
+                    }
+                }
+            }
+        }
+        assert!(starts > 0);
     }
 }

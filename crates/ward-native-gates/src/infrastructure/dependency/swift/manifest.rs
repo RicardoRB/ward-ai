@@ -36,7 +36,7 @@ fn without_comments(source: &str) -> String {
         } else if rest.starts_with("//") {
             index += rest.find('\n').unwrap_or(rest.len());
         } else if let Some(comment) = rest.strip_prefix("/*") {
-            index += comment.find("*/").map_or(rest.len(), |end| end + 4);
+            index += comment.find("*/").map_or(rest.len(), |end| end + "/*".len() + "*/".len());
         } else {
             let character = rest.chars().next().unwrap_or('\0');
             code.push(character);
@@ -86,5 +86,12 @@ mod tests {
     #[test]
     fn the_repositories_of_a_pbxproj_are_read() {
         assert_eq!(pbxproj("repositoryURL = \"https://github.com/vapor/vapor.git\";\nrepositoryURL=\"git@github.com:a/b.git\"").into_iter().collect::<Vec<_>>(), ["github.com/a/b", "github.com/vapor/vapor"]);
+    }
+
+    #[test]
+    fn a_block_comment_inside_a_dependency_call_is_dropped_whole() {
+        let source = ".package(url: \"https://github.com/a/b\"/* the pin */, from: \"1\")";
+        assert_eq!(package_swift(source).unwrap().into_iter().collect::<Vec<_>>(), ["github.com/a/b"]);
+        assert_eq!(without_comments("a/*b*/c/**/d"), "acd");
     }
 }

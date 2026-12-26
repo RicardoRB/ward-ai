@@ -1,6 +1,7 @@
 # Rust rules that read the type facts of the file and the project (#681): a place is reported only where the facts say
 # what the decision rests on, and nothing where a type or a call target is unknown. Rules of the pedantic, restriction and
-# nursery groups are in no preset.
+# nursery groups are in no preset. Every rule here reads the compiler's facts (#1248, #1276): the types, call targets and
+# trait implementations the rust-analyzer library crates work out, which need the standard library sources (`rust-src`).
 
 [[rules]]
 id = "ward:rust/cast-enum-constructor"
@@ -128,7 +129,7 @@ language = "rust"
 capability = "TYPES"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["strict"]
 body = '''
 check = "rust-let-underscore-must-use"
 message = "the value of this call must be used, and `let _ =` drops it unseen; handle it or say why it is dropped"
@@ -216,4 +217,16 @@ presets = []
 body = '''
 check = "rust-significant-drop-tightening"
 message = "this lock guard is last used before the end of the block, so the lock stays held for the statements after it; drop the guard after its last use or end its scope there"
+'''
+
+[[rules]]
+id = "ward:rust/clone-on-copy"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-clone-on-copy"
+message = "the type of the receiver is Copy; use the value or a dereference instead of clone"
 '''

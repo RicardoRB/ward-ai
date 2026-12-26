@@ -2,6 +2,7 @@
 graph isEmpty(1)
 B0 [condition@6] -> B4:true B3:false
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 B2 [return_statement@7] -> B1
 B3 [empty] -> B2

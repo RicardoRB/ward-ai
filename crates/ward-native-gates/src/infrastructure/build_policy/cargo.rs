@@ -3,7 +3,7 @@
 
 use super::cargo_package::{self as package, is_registry_wildcard};
 use super::paths;
-use super::tomltree::{field, keys, lookup};
+use super::tomltree::{self, field, keys, lookup};
 use crate::domain::build_policy::{BuildEcosystem, BuildFileError, BuildModel, BuildModelReader, Declaration, DeclarationKind, Flag};
 use std::path::Path;
 use toml::de::{DeTable, DeValue};
@@ -16,15 +16,7 @@ const TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependenci
 pub struct CargoBuildReader;
 
 fn parse(root: &Path, dir: &str) -> Result<Option<(String, String)>, BuildFileError> {
-    let file = paths::file(root, dir, FILE);
-    if !file.is_file() {
-        return Ok(None);
-    }
-    let shown = paths::relative(dir, FILE);
-    log::debug!("event=build-policy-read-cargo file={shown}");
-    let text = paths::read(&file, &shown)?;
-    DeTable::parse(&text).map_err(|error| BuildFileError::new(&shown, &format!("not valid TOML: {}", error.message())))?;
-    Ok(Some((shown, text)))
+    tomltree::parse_file(root, dir, FILE, "cargo")
 }
 
 /// A table that holds dependency tables: the root, `workspace`, or one `target`.
@@ -66,11 +58,7 @@ fn crate_of(key: &str, value: &DeValue<'_>) -> String {
 
 impl BuildModelReader for CargoBuildReader {
     fn modules(&self, root: &Path, dir: &str) -> Result<Vec<String>, BuildFileError> {
-        let Some((_, text)) = parse(root, dir)? else { return Ok(Vec::new()) };
-        let Ok(document) = DeTable::parse(&text) else { return Ok(Vec::new()) };
-        let Some(DeValue::Array(members)) = lookup(document.get_ref(), &["workspace", "members"]).map(Spanned::get_ref) else { return Ok(Vec::new()) };
-        let patterns: Vec<String> = members.iter().filter_map(|item| if let DeValue::String(text) = item.get_ref() { Some(text.as_ref().to_owned()) } else { None }).collect();
-        Ok(paths::workspace_members(root, dir, &patterns, FILE))
+        tomltree::workspace_members(root, dir, FILE, "cargo", &["workspace", "members"])
     }
 
     fn read(&self, root: &Path, dir: &str) -> Result<BuildModel, BuildFileError> {
@@ -107,5 +95,26 @@ impl BuildModelReader for CargoBuildReader {
         let crates = package::package(root, dir, document.get_ref(), &text, &shown).into_iter().collect();
         let features = package::features(document.get_ref(), &text, &shown);
         Ok(BuildModel { declarations, crates, features, wildcards, locked: package::locked(root, dir)?, ..BuildModel::default() })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn the_modules_are_the_workspace_members_that_hold_a_manifest() {
+        let root = std::env::temp_dir().join(format!("ward-cargo-modules-{}", std::process::id()));
+        for member in ["crates/a", "crates/b", "crates/no-manifest", "tools/single"] {
+            fs::create_dir_all(root.join(member)).expect("member folder");
+        }
+        for member in ["crates/a", "crates/b", "tools/single"] {
+            fs::write(root.join(member).join(FILE), "[package]\nname = \"m\"\n").expect("member manifest");
+        }
+        fs::write(root.join(FILE), "[workspace]\nmembers = [\"crates/*\", \"tools/single\", \"absent\"]\n").expect("root manifest");
+        assert_eq!(CargoBuildReader.modules(&root, "").expect("modules"), ["crates/a", "crates/b", "tools/single"]);
+        assert!(CargoBuildReader.modules(&root, "crates/a").expect("a member without a workspace").is_empty());
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 }

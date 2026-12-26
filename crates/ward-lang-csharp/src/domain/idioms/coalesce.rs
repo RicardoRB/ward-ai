@@ -5,7 +5,7 @@
 use super::{is_tokens, statements_of};
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable, statement};
-use crate::domain::syntax::{child, is_assignment, sole_descendant};
+use crate::domain::syntax::{IF_WITHOUT_ELSE_PARTS, child, is_assignment, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 #[must_use]
@@ -25,7 +25,7 @@ fn declares_with_value(first: &SyntaxNode) -> Option<String> {
 }
 
 fn null_check_then_default(next: &SyntaxNode, name: &str) -> bool {
-    if next.kind != "if_statement" || next.children.len() != 5 {
+    if next.kind != "if_statement" || next.children.len() != IF_WITHOUT_ELSE_PARTS {
         return false;
     }
     let Some(condition) = child(next, "boolean_expression") else { return false };

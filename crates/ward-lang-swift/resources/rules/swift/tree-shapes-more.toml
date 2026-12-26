@@ -84,9 +84,16 @@ kinds = ["function_body", "initializer_body", "deinitializer_declaration", "clos
 shape = [
   "(function_body (code_block '{' '}'))",
   "(initializer_body (code_block '{' '}'))",
-  "(deinitializer_declaration 'deinit' (code_block '{' '}'))",
+  "(deinitializer_declaration .. 'deinit' (code_block '{' '}'))",
   "(closure_expression '{' '}')",
   "(closure_expression '{' closure_signature '}')",
+]
+not-shape = [
+  "(closure_expression '{' (closure_signature (closure_parameter_clause (closure_parameter_clause_identifier_list (| (declaration_identifier Identifier/^_$/) ',')*)) 'in') '}')",
+  "(closure_expression '{' (closure_signature (closure_parameter_clause '(' (closure_parameter_list (| (closure_parameter (closure_parameter_name Identifier/^_$/) ..) ',')*) ')') 'in') '}')",
+  "(deinitializer_declaration .. Contextual_keyword 'deinit' ..)",
+  "(deinitializer_declaration (^ (nonisolated_modifier ..)) .. 'deinit' ..)",
+  "(deinitializer_declaration (^ (attribute_name .. Identifier/^[A-Z]/)) .. 'deinit' ..)",
 ]
 message = "put a statement in the empty body of the function or closure"
 '''
@@ -235,6 +242,7 @@ shape = [
 ]
 not-shape = [
   "(optional_binding_condition 'let'|'var' (pattern 'self') ..)",
+  "(optional_binding_condition 'let'|'var' (pattern (identifier_pattern (declaration_identifier Identifier/^`self`$/))) ..)",
 ]
 message = "bind self to a constant named self"
 '''

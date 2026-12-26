@@ -1,6 +1,9 @@
 //! Calls resolved through the imports of a file, and the statement shapes of the assert, boolean
 //! argument, builtin shadowing and format rules.
+use crate::domain::syntax::DUNDER_MARKERS_LEN;
 use super::bodies::{assigned_names, parameter_names};
+use super::builtin_names::BUILTINS;
+use super::dunders::CORE;
 use super::helpers::{
     MethodSignature, bare_name, binding_targets, binding_value, module_definitions, of_kinds, unwrap_any,
 };
@@ -10,6 +13,11 @@ use crate::domain::syntax::{identifier, is_identifier};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, callback_names, leaves, text};
+
+/// The children of `assert condition, message`: the keyword, the condition, the comma and the message.
+const ASSERT_MESSAGE_PARTS: usize = 4;
+/// The children that end an `else` clause: the keyword, the colon and the block.
+const ELSE_CLAUSE_PARTS: usize = 3;
 
 // ---- calls ----
 
@@ -134,7 +142,7 @@ fn nearest<'t>(visit: &Visit<'t>, kinds: &[&str]) -> Option<(usize, &'t SyntaxNo
         .map(|(at, a)| (at, *a))
 }
 
-fn in_async_function(visit: &Visit<'_>) -> bool {
+pub(super) fn in_async_function(visit: &Visit<'_>) -> bool {
     nearest(visit, &["funcdef", "lambdef"]).is_some_and(|(at, function)| {
         function.kind == "funcdef"
             && at > 0
@@ -240,7 +248,7 @@ pub fn assert_print_message(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     asserts(root)
         .into_iter()
         .filter(|v| {
-            v.node.children.len() == 4
+            v.node.children.len() == ASSERT_MESSAGE_PARTS
                 && tokens(&v.node.children[3]).starts_with(&["print".to_owned(), "(".to_owned()])
         })
         .map(|v| Hit::at(v.node.span))
@@ -298,7 +306,7 @@ pub fn collapsible_else_if(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter_map(|v| {
             let parts = &v.node.children;
             let last = parts.last().filter(|b| b.kind == "block")?;
-            let keyword = parts.get(parts.len().checked_sub(3)?)?;
+            let keyword = parts.get(parts.len().checked_sub(ELSE_CLAUSE_PARTS)?)?;
             (keyword.children.is_empty() && text(keyword) == "else").then_some(())?;
             let inner = super::shapes::sole_if(last)?;
             Some(Hit::at(inner.span))
@@ -495,16 +503,6 @@ pub fn boolean_type_hint_positional_argument(root: &SyntaxNode, _unit: &SourceUn
 
 // ---- names ----
 
-const BUILTINS: &[&str] = &[
-    "abs", "all", "any", "ascii", "bin", "bool", "breakpoint", "bytearray", "bytes", "callable",
-    "chr", "classmethod", "compile", "complex", "delattr", "dict", "dir", "divmod", "enumerate",
-    "eval", "exec", "filter", "float", "format", "frozenset", "getattr", "globals", "hasattr",
-    "hash", "help", "hex", "id", "input", "int", "isinstance", "issubclass", "iter", "len", "list",
-    "locals", "map", "max", "memoryview", "min", "next", "object", "oct", "open", "ord", "pow",
-    "print", "property", "range", "repr", "reversed", "round", "set", "setattr", "slice", "sorted",
-    "staticmethod", "str", "sum", "super", "tuple", "type", "vars", "zip", "aiter", "anext",
-];
-
 /// A variable assigned a name that a builtin already has.
 #[must_use]
 pub fn builtin_variable_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
@@ -572,29 +570,11 @@ pub fn builtin_argument_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<
         .collect()
 }
 
-const DUNDERS: &[&str] = &[
-    "__abs__", "__add__", "__aenter__", "__aexit__", "__aiter__", "__and__", "__anext__",
-    "__await__", "__bool__", "__bytes__", "__call__", "__ceil__", "__class_getitem__", "__complex__",
-    "__contains__", "__copy__", "__deepcopy__", "__del__", "__delattr__", "__delete__",
-    "__delitem__", "__dir__", "__divmod__", "__enter__", "__eq__", "__exit__", "__float__",
-    "__floor__", "__floordiv__", "__format__", "__fspath__", "__ge__", "__get__", "__getattr__",
-    "__getattribute__", "__getitem__", "__getnewargs__", "__getnewargs_ex__", "__getstate__",
-    "__gt__", "__hash__", "__iadd__", "__iand__", "__ifloordiv__", "__ilshift__", "__imatmul__",
-    "__imod__", "__imul__", "__index__", "__init__", "__init_subclass__", "__instancecheck__",
-    "__int__", "__invert__", "__ior__", "__ipow__", "__irshift__", "__isub__", "__iter__",
-    "__itruediv__", "__ixor__", "__le__", "__len__", "__length_hint__", "__lshift__", "__lt__",
-    "__matmul__", "__missing__", "__mod__", "__mul__", "__ne__", "__neg__", "__new__", "__next__",
-    "__or__", "__pos__", "__post_init__", "__pow__", "__prepare__", "__radd__", "__rand__",
-    "__rdivmod__", "__reduce__", "__reduce_ex__", "__repr__", "__reversed__", "__rfloordiv__",
-    "__rlshift__", "__rmatmul__", "__rmod__", "__rmul__", "__ror__", "__round__", "__rpow__",
-    "__rrshift__", "__rshift__", "__rsub__", "__rtruediv__",
-];
+/// The special methods that numeric, buffer and markup libraries and the class machinery add.
 const MORE_DUNDERS: &[&str] = &[
-    "__rxor__", "__set__", "__set_name__", "__setattr__", "__setitem__", "__setstate__",
-    "__sizeof__", "__str__", "__sub__", "__subclasscheck__", "__subclasses__", "__truediv__",
-    "__trunc__", "__xor__", "__buffer__", "__release_buffer__", "__replace__", "__mro_entries__",
-    "__subclasshook__", "__html__", "__html_format__", "__array__", "__array_ufunc__", "__array_wrap__",
-    "__array_function__", "__array_interface__", "__array_struct__",
+    "__array__", "__array_function__", "__array_interface__", "__array_struct__", "__array_ufunc__",
+    "__array_wrap__", "__buffer__", "__class_getitem__", "__html__", "__html_format__",
+    "__mro_entries__", "__next__", "__prepare__", "__release_buffer__", "__replace__", "__sizeof__", "__subclasshook__",
 ];
 
 /// A method with a double-underscore name that Python does not define.
@@ -605,8 +585,8 @@ pub fn bad_dunder_method_name(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit>
         .filter_map(|v| {
             let name = identifier(v.node.children.iter().find(|c| c.kind == "name")?);
             let in_class = nearest(&v, &["funcdef", "classdef"]).is_some_and(|(_, a)| a.kind == "classdef");
-            let dunder = name.len() > 4 && name.starts_with("__") && name.ends_with("__");
-            (in_class && dunder && !DUNDERS.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str()))
+            let dunder = name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__");
+            (in_class && dunder && !CORE.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str()))
                 .then(|| Hit::at(v.node.span))
         })
         .collect()

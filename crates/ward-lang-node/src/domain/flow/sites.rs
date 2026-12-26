@@ -5,6 +5,7 @@
 use super::accesses::CAPTURERS;
 use super::content_types::content_types;
 use super::declarations::literal_of;
+use super::escaping::{EscapeTables, strip};
 use super::shapes::{
     argument_values, concat_receiver, is_chain, is_member, is_new, is_parenthesized_list,
     literal_text, operands, parenthesized_values, plain_site, spans, substitutions, template_of,
@@ -15,15 +16,20 @@ use super::types::NodeTypes;
 use crate::domain::syntax::{parts, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
+use super::{BINARY_PARTS, INDEXED_PARTS};
 
 const TEST: &str = "<test>";
 const KEY: &str = "<key>";
+/// The name of a write whose key is an expression: `a[key] = value`.
+const DYNAMIC: &str = "<dynamic>";
 /// The name of the site of an argument that is an object or array literal, which no markup is.
 const STRUCTURED: &str = "<structured>";
 /// The name of the site of an argument that is an object literal with a `root` option.
 const ROOTED: &str = "<rooted>";
 /// The name of the site of a string that starts with a fixed path, such as `/user/` plus a value.
 const FIXED_PATH: &str = "<fixed-path>";
+/// The name of the site of an expression that replaces every markup character by its entity.
+const ESCAPED_MARKUP: &str = "<escaped-markup>";
 
 /// Whether a call argument is an object or an array literal, a whole request member that holds an
 /// object (`req.params`, `req.query`), or the array a `.map(...)` call returns.
@@ -94,6 +100,10 @@ fn is_method_shorthand(node: &SyntaxNode) -> bool {
 pub(super) struct SiteWalk<'a> {
     types: &'a mut NodeTypes,
     skipped: &'a HashSet<usize>,
+    escapes: &'a EscapeTables,
+    /// The expressions that a member is read from or called on: what comes of them may no longer
+    /// be escaped.
+    objects: HashSet<usize>,
     found: Vec<FlowSite>,
 }
 
@@ -103,10 +113,13 @@ impl<'a> SiteWalk<'a> {
         node: &SyntaxNode,
         types: &'a mut NodeTypes,
         skipped: &'a HashSet<usize>,
+        escapes: &'a EscapeTables,
     ) -> Vec<FlowSite> {
         let mut walk = Self {
             types,
             skipped,
+            escapes,
+            objects: HashSet::new(),
             found: Vec::new(),
         };
         walk.walk(node);
@@ -141,9 +154,12 @@ impl<'a> SiteWalk<'a> {
         let inner = parts(node);
         if inner.len() == 2 && inner[1].kind == "arguments" {
             self.call(inner[0], &argument_values(inner[1]));
+            self.escaped(node);
         } else if inner.len() == 2 && is_parenthesized_list(inner[1]) {
             self.call(inner[0], &parenthesized_values(inner[1]));
+            self.escaped(node);
         } else if is_member(&inner) {
+            self.objects.insert(identity(strip(inner[0])));
             if !self.types.is_rewritten_param(&text(inner[0]), &text(inner[inner.len() - 1]), node.span) {
                 self.walk(inner[0]);
             }
@@ -175,36 +191,20 @@ impl<'a> SiteWalk<'a> {
             self.found.push(site);
         }
         if let Some(site) = self.write_of(node, inner) {
+            if site.name == DYNAMIC {
+                self.drop_key_read(inner[0]);
+            }
             self.found.push(site);
         }
     }
+}
 
-    /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only
-    /// the rules that read a key as a position drop (a parameter may hold values of the caller).
-    fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
-        if inner.len() != 4 || text(inner[1]) != "[" || text(inner[3]) != "]" {
-            return None;
-        }
-        let name = if self.types.is_parameter(&text(inner[0])) { KEY } else { TEST };
-        Some(plain_site(FlowSiteKind::Call, name, "", vec![inner[2].span], node.span))
-    }
-
-    fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
-        if inner.len() != 3 || !matches!(text(inner[1]).as_str(), "=" | "+=") {
-            return None;
-        }
-        let target = parts(inner[0]);
-        let name = written_name(&target)?;
-        let qualifier = text(target[0]);
-        Some(FlowSite {
-            kind: FlowSiteKind::MemberWrite,
-            name,
-            receiver_type: self.types.receiver_type(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments: spans(&[inner[2]]),
-            span: node.span,
-        })
+/// Calls and constructors.
+impl<'a> SiteWalk<'a> {
+    /// The key of a dynamic write is not a lookup: the `<test>` or `<key>` site that the target `a[key]` gave it
+    /// would drop the key's taint before the write sink reads it.
+    fn drop_key_read(&mut self, target: &SyntaxNode) {
+        self.found.retain(|site| !(site.kind == FlowSiteKind::Call && (site.name == TEST || site.name == KEY) && site.span == target.span));
     }
 
     fn constructor(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> FlowSite {
@@ -230,6 +230,7 @@ impl<'a> SiteWalk<'a> {
         }
         let member = is_member(&callee_parts);
         if member {
+            self.objects.insert(identity(strip(callee_parts[0])));
             self.walk(callee_parts[0]);
         }
         for value in values {
@@ -263,6 +264,13 @@ impl<'a> SiteWalk<'a> {
         }
     }
 
+    /// Marks `call` when it escapes markup and nothing is read from or called on its result.
+    fn escaped(&mut self, call: &SyntaxNode) {
+        if !self.objects.contains(&identity(call)) && self.escapes.proves(call) {
+            self.found.push(plain_site(FlowSiteKind::Call, ESCAPED_MARKUP, "", vec![call.span], call.span));
+        }
+    }
+
     /// The key of `map.get(key)` on a name declared as a `Map`.
     fn map_get(&self, callee: &[&SyntaxNode], values: &[&SyntaxNode]) -> Option<FlowSite> {
         let get = text(callee[callee.len() - 1]) == "get";
@@ -289,6 +297,42 @@ impl<'a> SiteWalk<'a> {
             arguments: spans(values),
             span: node.span,
         }
+    }
+}
+
+/// Index writes and string building.
+impl<'a> SiteWalk<'a> {
+    /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only
+    /// the rules that read a key as a position drop (a parameter may hold values of the caller).
+    fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != INDEXED_PARTS || text(inner[1]) != "[" || text(inner[3]) != "]" {
+            return None;
+        }
+        let name = if self.types.is_parameter(&text(inner[0])) { KEY } else { TEST };
+        Some(plain_site(FlowSiteKind::Call, name, "", vec![inner[2].span], node.span))
+    }
+
+    fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != BINARY_PARTS || !matches!(text(inner[1]).as_str(), "=" | "+=") {
+            return None;
+        }
+        let target = parts(inner[0]);
+        let qualifier = text(target[0]);
+        // The value comes first, as for every write; the key of a dynamic write is the second.
+        let (name, arguments) = match written_name(&target) {
+            Some(name) => (name, spans(&[inner[2]])),
+            None if is_index(&target) => (DYNAMIC.to_owned(), spans(&[inner[2], target[2]])),
+            None => return None,
+        };
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.types.receiver_type(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments,
+            span: node.span,
+        })
     }
 
     fn concatenation(&mut self, node: &SyntaxNode) {
@@ -349,9 +393,14 @@ fn key_test(key: Span, whole: Span) -> FlowSite {
 /// Whether the expression reads `process.argv[0]` or `process.argv[1]`: the path of the node binary
 /// and of the running script, which the runtime sets and a caller does not choose.
 fn is_runtime_slot(inner: &[&SyntaxNode]) -> bool {
-    inner.len() == 4
+    inner.len() == INDEXED_PARTS
         && text(inner[1]) == "["
         && text(inner[3]) == "]"
         && text(inner[0]) == "process.argv"
         && matches!(text(inner[2]).as_str(), "0" | "1")
+}
+
+/// Whether the parts are `a[key]`.
+fn is_index(target: &[&SyntaxNode]) -> bool {
+    target.len() == INDEXED_PARTS && text(target[1]) == "[" && text(target[3]) == "]"
 }

@@ -6,3 +6,6 @@ private struct Hidden {
 fileprivate class Local {
     open func work() {}
 }
+nonisolated private struct Secret {
+    public var shown = 1
+}

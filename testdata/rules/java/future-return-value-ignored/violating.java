@@ -21,3 +21,12 @@ final class Dropped {
     save(s).thenApply(r -> r);
   }
 }
+
+final class Unrecorded {
+  void run(ExecutorService service, Runnable job, Mocks mocks) {
+    service.submit(job);
+    mocks.expectLastCall();
+    service.submit(job);
+    check(service).submit(job);
+  }
+}

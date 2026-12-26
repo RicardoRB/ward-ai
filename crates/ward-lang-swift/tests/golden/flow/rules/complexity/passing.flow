@@ -2,6 +2,7 @@
 graph classify(1)
 B0 [declaration@2, condition@3] -> B4:true B3:false
   p:value w:total r:value
+  s:param value @#parameter(0)
 B1 [exit]
 B2 [condition@4] -> B7:true B6:false
   r:value

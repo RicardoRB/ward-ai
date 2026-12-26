@@ -12,6 +12,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.lang.String", "java.math.BigInteger", "java.math.BigDecimal", "java.nio.file.Path"]
 ignored = true
+exempt = "deliberate-discard"
 message = "the result of this call is ignored; the receiver is immutable, so the call has no effect"
 '''
 
@@ -210,11 +211,12 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "call-match"
 declaring-types = ["java.io.ObjectInputStream", "java.io.ObjectInput"]
 names = ["readObject", "readUnshared"]
+exempt = "trusted-stream"
 message = "reading a serialized object can run attacker-chosen code; read a data format such as JSON instead"
 '''
 

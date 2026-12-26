@@ -24,10 +24,11 @@ final class Counter {
 
   void increment() {
     count++;
+    spec += 1;
   }
 
   int value() {
-    return count + limit + twice + spec;
+    return count + limit + twice + spec + other;
   }
 }
 

@@ -4,6 +4,15 @@
 use super::kind::Kind;
 use super::lexer_default::is_line_terminator;
 
+/// The characters of a braced unicode escape that are not digits: `u`, `{` and `}`.
+const BRACED_ESCAPE_FRAME: usize = 3;
+/// The digits of the fixed form `\uXXXX`.
+const FIXED_ESCAPE_DIGITS: usize = 4;
+/// `xNN`: the letter and two digits of a byte escape after the backslash.
+const HEX_ESCAPE_LEN: usize = 3;
+/// The `0` and the letter that open a number of another radix.
+const PREFIX_LEN: usize = 2;
+
 /// `[\p{L}]`, which Java's `Character.isLetter` also tests.
 pub(super) fn is_letter(c: char) -> bool {
     if c.is_ascii() {
@@ -60,9 +69,9 @@ fn unicode_escape(text: &[char], i: usize, min: usize) -> Option<usize> {
     }
     if at(text, i + 1) == Some('{') {
         let digits = count(text, i + 2, is_hex);
-        return (digits >= min && at(text, i + 2 + digits) == Some('}')).then_some(digits + 3);
+        return (digits >= min && at(text, i + 2 + digits) == Some('}')).then_some(digits + BRACED_ESCAPE_FRAME);
     }
-    (count(text, i + 1, is_hex) >= 4).then_some(5)
+    (count(text, i + 1, is_hex) >= FIXED_ESCAPE_DIGITS).then_some(1 + FIXED_ESCAPE_DIGITS)
 }
 
 /// The length of `IdentifierStart` at `i`, or 0.
@@ -142,10 +151,10 @@ fn decimal_literal(text: &[char]) -> usize {
 /// `'0' [prefix] first rest*`, as a length (0 when it does not match).
 fn prefixed(text: &[char], prefix: char, digit: fn(char) -> bool, underscore: bool) -> usize {
     let prefix_matches = at(text, 1).is_some_and(|c| c.eq_ignore_ascii_case(&prefix));
-    if at(text, 0) != Some('0') || !prefix_matches || !at(text, 2).is_some_and(digit) {
+    if at(text, 0) != Some('0') || !prefix_matches || !at(text, PREFIX_LEN).is_some_and(digit) {
         return 0;
     }
-    3 + count(text, 3, |c| digit(c) || underscore && c == '_')
+    PREFIX_LEN + count(text, PREFIX_LEN, |c| digit(c) || underscore && c == '_')
 }
 
 fn with_n(text: &[char], len: usize) -> usize {
@@ -200,7 +209,7 @@ fn string_escape(text: &[char], i: usize) -> Option<usize> {
         return Some(count(text, i, is_line_terminator));
     }
     match c {
-        'x' => (is_hex_digit_at(text, i + 1) && is_hex_digit_at(text, i + 2)).then_some(3),
+        'x' => (is_hex_digit_at(text, i + 1) && is_hex_digit_at(text, i + 2)).then_some(HEX_ESCAPE_LEN),
         'u' => unicode_escape(text, i, 1),
         _ => Some(1),
     }

@@ -1,4 +1,4 @@
-const a = `single line`;
+const a = "single line";
 const b = `value ${a}`;
 const c = "first\nsecond";
 const d = String.raw`first

@@ -22,16 +22,21 @@ impl InitFiles for FileConfigurationStorage {
     }
 
     fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
-        let restored = match original {
-            Some(text) => fs::write(file, text),
-            None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
-        };
-        restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
+        restore_file(file, original)
     }
 
     fn remove_tree(&self, directory: &Path) -> Result<(), String> {
         fs::remove_dir_all(directory).map_err(|error| format!("Could not remove {}: {error}", directory.display()))
     }
+}
+
+/// Puts `original` back in `file`, or removes the file the run created when there was none.
+pub(super) fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
+    let restored = match original {
+        Some(text) => fs::write(file, text),
+        None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
+    };
+    restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
 }
 
 #[derive(Default)]
@@ -97,7 +102,7 @@ mod tests {
     #[test]
     fn plans_applies_and_rolls_back() {
         let dir = std::env::temp_dir().join(format!("ward-sections-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         let section = OwnedSection { file: dir.join("sub/f"), begin: "# b".to_owned(), end: "# e".to_owned(), body: "x\n".to_owned(), whole_file: false };
         let writer = OwnedSectionWriter;
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Create);
@@ -110,6 +115,37 @@ mod tests {
         assert_eq!(writer.plan(&section).unwrap().action, FileAction::Conflict);
         assert!(writer.apply(&section).is_err());
         assert_eq!(FileConfigurationStorage.read(&PathBuf::from("/nonexistent/ward.toml")), None);
-        let _ = fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
+    }
+
+    #[test]
+    fn restoring_puts_the_original_text_back_or_removes_the_file_the_run_created() {
+        let dir = std::env::temp_dir().join(format!("ward-restore-{}", std::process::id()));
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("f");
+        fs::write(&file, "changed").unwrap();
+        FileConfigurationStorage.restore(&file, Some("original")).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "original");
+        FileConfigurationStorage.restore(&file, None).unwrap();
+        assert!(!file.exists());
+        FileConfigurationStorage.restore(&file, None).expect("a file that is already gone is restored");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_restored_names_it_in_the_error() {
+        let dir = std::env::temp_dir().join(format!("ward-restore-failure-{}", std::process::id()));
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
+        fs::create_dir_all(dir.join("folder")).unwrap();
+        let removal = restore_file(&dir.join("folder"), None).unwrap_err();
+        assert!(removal.starts_with(&format!("Could not restore {}", dir.join("folder").display())), "{removal}");
+        let write = restore_file(&dir.join("absent/f"), Some("x")).unwrap_err();
+        assert!(write.starts_with("Could not restore "), "{write}");
+        fs::remove_dir_all(dir).unwrap();
     }
 }

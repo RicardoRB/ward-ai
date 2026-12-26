@@ -9,6 +9,8 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::RuleMatcher;
+use ward_analysis_engine::domain::rule::RuleRunResult;
 
 /// Lays tokens out on lines, one space apart, with offsets that grow through the file.
 struct Layout {
@@ -31,8 +33,8 @@ impl Layout {
         .expect("span");
         self.column += length + 1;
         self.offset += length + 1;
-        let mut node = SyntaxNode::leaf(kind, span);
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), span);
+        node.fields.insert("text", text.to_owned());
         node
     }
 
@@ -102,15 +104,19 @@ impl ModifierTables for Tables {
     }
 }
 
-fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+fn run_forbidden(path: &str, kinds: &[&str], extra: &str) -> RuleRunResult {
     let frontend = Arc::new(FixedFrontend::default().with(path, sample(), vec![]));
     let support = FrontendSupport::new(Java, Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
     let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
-    let result = RuleEngine::new(Arc::new(matcher)).run(
+    RuleEngine::new(Arc::new(matcher)).run(
         &[unit(path, Java, "x")],
         &[support],
         &[forbidden("ward:java/x", Java, kinds, extra)],
-    );
+    )
+}
+
+fn hits_in(path: &str, kinds: &[&str], extra: &str) -> Vec<(usize, usize)> {
+    let result = run_forbidden(path, kinds, extra);
     assert!(
         result.execution_errors().is_empty(),
         "{:?}",
@@ -330,6 +336,28 @@ fn position_conditions_read_the_siblings_and_ancestors() {
 }
 
 #[test]
+fn previous_shape_needs_a_sibling_before_the_node_that_has_the_shape() {
+    let before = "previous-of = \"call\"\n";
+    assert_eq!(
+        hits(&["call"], &format!("{before}previous-shape = [\"(ifStatement ..)\"]\n")),
+        [(4, 1)]
+    );
+    assert_eq!(
+        hits(&["call"], &format!("{before}previous-shape = [\"(call ..)\"]\n")),
+        []
+    );
+    let first = "previous-of = \"ifStatement\"\n";
+    assert_eq!(
+        hits(&["ifStatement"], &format!("{first}previous-shape = [\"(ifStatement ..)\"]\n")),
+        []
+    );
+    assert_eq!(
+        hits(&["classDeclaration"], "previous-of = \"nothing\"\nprevious-shape = [\"(call ..)\"]\n"),
+        []
+    );
+}
+
+#[test]
 fn every_ancestor_of_a_kind_must_match_unless_it_is_an_implicit_member() {
     let kinds = "every-ancestor-kinds = [\"member\"]\n";
     assert_eq!(
@@ -371,6 +399,32 @@ fn shapes_can_read_the_parent_the_nearest_ancestor_and_the_file() {
 }
 
 #[test]
+fn a_report_shape_moves_the_finding_to_the_first_node_below_that_has_it() {
+    let at = |shape: &str| hits(&["methodDeclaration>block"], &format!("report-shape = [\"{shape}\"]\n"));
+    assert_eq!(at("(call ..)"), [(4, 1)]);
+    assert_eq!(at("(zzz ..)"), [(2, 15)]);
+}
+
+#[test]
+fn report_from_parent_searches_the_parent_of_the_matched_node_for_the_report_shape() {
+    let at = |from: &str, shape: &str| {
+        hits(&["call"], &format!("report-from = \"{from}\"\nreport-shape = [\"{shape}\"]\n"))
+    };
+    // The call holds no `if`; its parent, the block, does, before the call in document order.
+    assert_eq!(at("node", "(ifStatement ..)"), [(4, 1)]);
+    assert_eq!(at("parent", "(ifStatement ..)"), [(3, 1)], "the finding stands at the sibling of the call");
+    assert_eq!(at("parent", "(zzz ..)"), [(4, 1)], "a parent without the shape keeps the matched node");
+}
+
+#[test]
+fn a_report_from_other_than_node_or_parent_is_refused() {
+    let rule = forbidden("ward:java/x", Java, &["call"], "report-from = \"sibling\"\n");
+    let matcher = DeclarativeRuleMatcher::with_modifiers(CheckRegistry::empty(), Arc::new(Tables));
+    let error = matcher.compile(&rule).err().expect("refused");
+    assert!(error.to_string().contains("report-from must be node or parent"), "{error}");
+}
+
+#[test]
 fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
     // The call starts with the word `x.y`; the scope (the method) has a node with the same words.
@@ -378,4 +432,44 @@ fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
     assert_eq!(hits(&["call"], &scope("scope-shape", "(^ (call $n ..))")), [(4, 1)]);
     assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (ifStatement $n ..))")), [(4, 1)]);
     assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (call $n ..))")), []);
+}
+
+#[test]
+fn a_capture_of_the_shape_keeps_its_value_in_the_root_shapes() {
+    let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
+    let root = |shape: &str| hits(&["call"], &format!("{own}not-root-shape = [\"{shape}\"]\n"));
+    // The call starts with `x.y`, so the file has no `if` that starts with the same words.
+    assert_eq!(root("(^ (ifStatement $n ..))"), [(4, 1)]);
+    assert_eq!(root("(^ (call $n ..))"), []);
+}
+
+#[test]
+fn scope_shapes_apply_only_to_the_kinds_named_by_scope_shape_for() {
+    let only_calls = "scope-shape = [\"(^ (zzz ..))\"]\nscope-shape-for = [\"call\"]\n";
+    assert_eq!(hits(&["call", "ifStatement"], only_calls), [(3, 1)]);
+    let everywhere = "scope-shape = [\"(^ (zzz ..))\"]\n";
+    assert_eq!(hits(&["call", "ifStatement"], everywhere), []);
+}
+
+fn messages(kinds: &[&str], extra: &str) -> Vec<String> {
+    let result = run_forbidden("A.java", kinds, extra);
+    result
+        .findings()
+        .iter()
+        .map(|f| format!("{}:{}", f.line().expect("line"), f.message()))
+        .collect()
+}
+
+#[test]
+fn a_node_inside_a_message_inside_kind_gets_the_message_inside() {
+    let both = ["call", "fieldDeclaration"];
+    let inside = "message-inside-kinds = [\"methodDeclaration\"]\nmessage-inside = \"in a method: {value}\"\n";
+    assert_eq!(
+        messages(&both, inside),
+        ["4:in a method: x.y();", "6:found intsize;"]
+    );
+    assert_eq!(
+        messages(&both, ""),
+        ["4:found x.y();", "6:found intsize;"]
+    );
 }

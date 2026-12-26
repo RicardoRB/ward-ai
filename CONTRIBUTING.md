@@ -27,7 +27,7 @@ npm run build   # also validates internal links
 
 ## Code changes
 
-Ward is a Cargo workspace. `rust-toolchain.toml` pins the toolchain (with `clippy`, `rustfmt` and
+Ward is a Cargo workspace. `rust-toolchain.toml` pins the toolchain (with `rustfmt` and
 `llvm-tools-preview`), so with [rustup](https://rustup.rs/) installed the first `cargo` command
 installs it.
 
@@ -35,7 +35,7 @@ installs it.
 cargo build --release -p ward-cli                       # build target/release/ward
 cargo test --workspace                                  # run all tests
 cargo test -p ward-cli --test agent_skills              # run one test target
-cargo clippy --workspace --all-targets -- -D warnings   # lint, as CI does
+ward check --profile pre-commit                         # Ward's rules and the compile check, as CI does
 ward format                                             # format the sources
 ```
 

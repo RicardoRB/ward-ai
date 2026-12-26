@@ -1,6 +1,6 @@
 ---
 title: Security rules
-description: The security rules Ward provides for Java, JavaScript, TypeScript, Python and Swift, the weakness each one reports, and what it does not see.
+description: The security rules Ward provides for Java, Kotlin, JavaScript, TypeScript, Python, Swift, Rust and C#, the weakness each one reports, and what it does not see.
 ---
 
 Ward reports common security weaknesses in source code with its own rules, so a project needs no
@@ -12,7 +12,7 @@ Rules that report injection, broken cryptography, certificate validation bypass,
 deserialization or hard-coded credentials have severity `error` and run in the `standard` and
 `strict` presets. Rules that report a hardening gap, such as cookie flags, CORS, CSRF, insecure
 random numbers, clear-text transport or dynamic markup, have severity `warning` and run in `strict`
-only. Change either with `severity` in `ward-rules.toml`, or skip paths with `exclude-paths`.
+only. Rust and C# differ: most of their warnings run in `standard` too. Change either with `severity` in `ward-rules.toml`, or skip paths with `exclude-paths`.
 
 ## Test files and vendored code
 
@@ -82,7 +82,8 @@ Express application with no frame protection.
 | `ward:java/unsafe-deserialization-settings` | CWE-502 | error | standard, strict | Default typing with no type restrictions lets the input choose the class to build; use a PolymorphicTypeValidator that lists the allowed types |
 | `ward:java/csrf-protection-disabled` | CWE-352 | warning | strict | CSRF protection is switched off; keep it on for browser clients, or, for an API that no browser calls with cookies, leave this file out with exclude-paths for this rule in ward-rules.toml |
 | `ward:java/permissive-cors` | CWE-942 | warning | strict | This setting lets every origin call the API from a browser; list the origins that need access |
-| `ward:java/insecure-cookie` | CWE-614, CWE-1004 | warning | strict | This cookie is allowed over plain http or from scripts; set Secure and HttpOnly |
+| `ward:java/insecure-cookie` | CWE-614 | warning | strict | This cookie is switched to not Secure, so a browser also sends it over plain http; set Secure to true |
+| `ward:java/cookie-missing-http-only` | CWE-1004 | warning | strict | This cookie is switched to not HttpOnly, so scripts on the page can read it; the anti-CSRF cookie named `XSRF-TOKEN` is left out |
 | `ward:java/identity-cipher` | CWE-327 | error | standard, strict | `NullCipher` returns its input unchanged, so nothing is encrypted |
 | `ward:java/static-iv` | CWE-329, CWE-1204 | error | standard, strict | An `IvParameterSpec` built from a string, a zero array or an array literal, so every message gets the same IV |
 | `ward:java/constant-gcm-nonce` | CWE-323 | error | standard, strict | A `GCMParameterSpec` built from a constant nonce; reusing a nonce under one key breaks GCM |
@@ -203,11 +204,6 @@ value, and for paths so does `lastPathComponent`.
 | `ward:swift/command-injection` | CWE-78, CWE-88 | error | standard, strict | A URL or request value is the program or an argument of a `Process` (`arguments`, `launchPath`, `executableURL`, `Process.run`) or of `system`, `popen` and `exec*` |
 | `ward:swift/sql-injection` | CWE-89 | error | standard, strict | A URL or request value is part of the statement text of `sqlite3_prepare*` or `sqlite3_exec`, or of the FMDB, SQLite.swift and GRDB calls listed in the specification; bind it as a parameter |
 | `ward:swift/path-injection` | CWE-22 | error | standard, strict | A URL or request value is part of the path that `FileManager`, `FileHandle`, `fopen` or the file initializers of `String` and `NSData` open; keep `lastPathComponent` |
-| `ward:rust/command-injection` | CWE-78, CWE-88 | error | standard, strict | A command-line or environment value (`std::env::args`, `var`) is the program or an argument of `std::process::Command` (`new`, `arg`, `args`); a value parsed to a number is clean |
-| `ward:rust/sql-injection` | CWE-89 | error | standard, strict | A command-line or environment value is part of the SQL text, for instance built with `format!`, that `execute`, `query`, `prepare` and the related calls of rusqlite, postgres and sqlx run; bind it as a parameter |
-| `ward:rust/path-injection` | CWE-22 | error | standard, strict | A command-line or environment value is part of the path that `std::fs` or `File::open` and `File::create` open; keep `Path::file_name` |
-| `ward:rust/tls-verification-disabled` | CWE-295 | error | standard, strict | `danger_accept_invalid_certs(true)` or `danger_accept_invalid_hostnames(true)` of reqwest, or `dangerous()` of a rustls client configuration |
-| `ward:rust/unsafe-public-function` | CWE-676 | warning | standard, strict | A `pub` function that holds an `unsafe` block |
 
 ## Kotlin
 
@@ -271,3 +267,67 @@ argument is a lambda's value is checked where the lambda is written, not inside 
 | `ward:kotlin/regex-injection` | CWE-1333, CWE-400 | error | standard, strict | Request data compiled as a regular expression, inside one function |
 | `ward:kotlin/environment-injection` | CWE-15, CWE-454 | error | standard, strict | Untrusted data as an environment variable of a started process (`ProcessBuilder.environment().put`, the `envp` of `Runtime.exec`) |
 | `ward:kotlin/session-attribute-injection` | CWE-501 | warning | strict | Untrusted data stored with `HttpSession.setAttribute` or `putValue`, where the application treats it as trusted |
+
+## Rust
+
+The injection rules are taint rules. Their sources are the request data of axum, actix-web and rocket: a
+handler parameter that is an extractor (`Query`, `Path`, `Json`, `Form`, `HeaderMap`, `TypedHeader`,
+`RawQuery`, `RawForm`, `Multipart`), a text or byte body, a route parameter, and the query string, route
+values, headers and address read from an `HttpRequest`.
+
+Some rules, such as `command-injection` and `sql-injection`, also read the command line and the environment
+(`std::env::args`, `args_os`, `var`, `var_os`). For `path-injection` those are only a `possible` flow, shown with
+[`min-confidence = "possible"`](/reference/taint-specs/), because whoever starts a program can already open
+every file their account can.
+
+The success value and the error value of a `Result` are followed apart, also through wrappers, stored
+results and `match`.
+
+| Rule | CWE | Severity | Presets | What it reports |
+|---|---|---|---|---|
+| `ward:rust/command-injection` | CWE-78, CWE-88 | error | standard, strict | A request, command-line or environment value is the program or an argument of `std::process::Command` (`new`, `arg`, `args`); a value parsed to a number is clean |
+| `ward:rust/sql-injection` | CWE-89 | error | standard, strict | A request, command-line or environment value is part of the SQL text, for instance built with `format!`, that `execute`, `query`, `prepare` and the related calls of rusqlite, postgres and sqlx run; bind it as a parameter |
+| `ward:rust/path-injection` | CWE-22 | error | standard, strict | A request value is part of the path that `std::fs` or `File::open` and `File::create` open; keep `Path::file_name` |
+| `ward:rust/tls-verification-disabled` | CWE-295 | error | standard, strict | `danger_accept_invalid_certs(true)` or `danger_accept_invalid_hostnames(true)` of reqwest, or `dangerous()` of a rustls client configuration |
+| `ward:rust/unsafe-public-function` | CWE-676 | warning | standard, strict | A `pub` function that holds an `unsafe` block |
+
+Other rules cover these weaknesses:
+
+| Weakness | Rules (`ward:rust/...`) |
+|---|---|
+| Injection | `code-injection`, `environment-injection`, `expression-injection`, `html-injection`, `ldap-injection`, `nosql-injection`, `regex-injection`, `server-side-request-forgery`, `template-injection`, `untrusted-redirect`, `xml-injection`, `xpath-injection` |
+| SQL built as text | `sql-string-formatting`, `sql-built-from-parameter` |
+| Cryptography | `weak-hash`, `weak-cipher`, `ecb-mode`, `static-iv`, `constant-gcm-nonce`, `weak-gcm-tag-length`, `weak-key-size`, `rsa-without-padding`, `dsa-signature-algorithm`, `weak-password-hash`, `weak-argon2-parameters` |
+| Transport and web | `weak-tls-protocol`, `cleartext-url`, `cleartext-transport`, `permissive-cors`, `insecure-cookie`, `cookie-missing-secure`, `cookie-missing-http-only`, `cookie-missing-same-site`, `cookie-broad-scope`, `template-autoescape-disabled` |
+| Credentials and tokens | `hard-coded-credential`, `jwt-without-verification` |
+| Parsers and hidden text | `xml-external-entities`, `text-direction-codepoint-in-literal`, `text-direction-codepoint-in-comment` |
+| In no preset, select them by name | `hard-coded-password`, `hard-coded-secret`, `insecure-random`, `log-forging`, `unauthenticated-cbc` |
+
+## C#
+
+The injection rules are taint rules. Their sources are the parts of an ASP.NET Core `HttpRequest`: the query
+string, the form, the headers, the cookies, the route values and the path. A parameter bound by the framework,
+such as one with `[FromQuery]`, is not a source yet.
+
+A value is followed into methods of other files, through fields, properties, primary-constructor parameters,
+inherited members and `base.` calls, extension methods, `using static` types, type aliases, the other parts of a
+`partial` class, and receivers that a factory returns. A call through an interface or a base class with one
+implementor is followed into it.
+
+All of these run in `standard` and `strict`, except `hard-coded-security-protocol`, `hard-coded-ssl-protocols`,
+`platform-invoke-search-paths-missing` and `platform-invoke-string-marshaling`, which run in `strict` only.
+
+| Weakness | Rules (`ward:csharp/...`) |
+|---|---|
+| Injection | `command-injection`, `sql-injection`, `path-injection`, `server-side-request-forgery`, `ldap-injection`, `xpath-injection`, `header-injection`, `log-forging`, `untrusted-redirect`, `nosql-injection`, `regex-injection`, `code-injection`, `template-injection`, `environment-injection`, `expression-injection`, `unsafe-reflection`, `session-attribute-injection`, `html-injection`, `xml-injection`, `xaml-injection` |
+| Deserialization and XML | `untrusted-deserialization`, `javascript-serializer-type-resolver`, `xml-external-entities`, `insecure-xml-processing`, `xslt-script-enabled`, `dataset-read-xml-untrusted-input` |
+| Cryptography | `weak-hash`, `weak-cipher`, `ecb-mode`, `static-iv`, `constant-gcm-nonce`, `weak-gcm-tag-length`, `weak-key-size`, `rsa-without-padding`, `unauthenticated-cbc`, `insecure-random`, `weak-password-hash`, `weak-pbkdf2-hash`, `weak-pbkdf2-iterations`, `weak-argon2-parameters` |
+| Transport and certificates | `tls-verification-disabled`, `weak-tls-protocol`, `cleartext-url`, `cleartext-transport`, `certificate-revocation-check-disabled`, `hard-coded-security-protocol`, `hard-coded-ssl-protocols` |
+| Web applications | `csrf-protection-disabled`, `action-missing-antiforgery`, `permissive-cors`, `missing-frame-protection`, `insecure-cookie`, `cookie-missing-secure`, `cookie-missing-http-only`, `cookie-missing-same-site`, `request-validation-disabled` |
+| Credentials and tokens | `hard-coded-password`, `hard-coded-secret`, `hard-coded-credential`, `hard-coded-encryption-key`, `hard-coded-certificate`, `jwt-without-verification`, `token-validation-disabled` |
+| Native code | `platform-invoke-search-paths-missing`, `platform-invoke-string-marshaling`, `unsafe-dll-search-path` |
+| Files | `archive-entry-path-traversal` |
+| AWS CDK | `cdk-public-bucket`, `cdk-unencrypted-storage`, `cdk-wildcard-iam-policy`, `cdk-open-security-group` |
+
+The tables name the main rules. The [rule reference](/reference/rules/security/) lists every security rule of
+both languages with its CWE, severity and presets.

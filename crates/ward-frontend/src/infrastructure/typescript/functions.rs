@@ -4,19 +4,23 @@ use super::builder::{B, ch, field};
 use super::node::{J, SPLICE, r};
 use tree_sitter::Node;
 
+/// The prefix that makes a function a React hook declaration.
+const HOOK: &str = "hook";
+
+// Function expressions and declarations.
 impl B<'_, '_> {
     /// `anonymousFunction`: a function or arrow function expression.
     pub(super) fn anonymous_function(&self, n: Node) -> J {
         if n.kind() == "arrow_function" {
             let arrow = self.arrow_function(n);
             return if self.ts() {
-                r("anonymousFunction", vec![arrow])
+                r(self.src, "anonymousFunction", vec![arrow])
             } else {
-                r("anonymousFunction", arrow_children(arrow))
+                r(self.src, "anonymousFunction", arrow_children(arrow))
             };
         }
         if field(n, "name").is_some() {
-            return r(
+            return r(self.src,
                 "anonymousFunction",
                 vec![self.function_declaration(n, false)],
             );
@@ -34,12 +38,12 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("anonymousFunction", children)
+        r(self.src, "anonymousFunction", children)
     }
 
     /// An arrow function whose type parameters a `variableDeclaration` took.
     pub(super) fn anonymous_function_without_type_parameters(&self, n: Node) -> J {
-        r("anonymousFunction", vec![self.arrow(n, false)])
+        r(self.src, "anonymousFunction", vec![self.arrow(n, false)])
     }
 
     /// `arrowFunctionDeclaration` (TypeScript) or the children of `ArrowFunction` (JavaScript).
@@ -54,13 +58,13 @@ impl B<'_, '_> {
                 "async" | "=>" => children.push(self.lit(c)),
                 "type_parameters" if with_type_parameters => children.push(self.type_parameters(c)),
                 "formal_parameters" => {
-                    children.push(r("arrowFunctionParameters", self.formal_parameters(c)));
+                    children.push(r(self.src, "arrowFunctionParameters", self.formal_parameters(c)));
                 }
                 "type_annotation" | "asserts_annotation" | "type_predicate_annotation" => {
                     children.push(self.type_annotation(c))
                 }
                 _ if field(n, "parameter") == Some(c) => {
-                    children.push(r("arrowFunctionParameters", vec![self.property_name(c)]));
+                    children.push(r(self.src, "arrowFunctionParameters", vec![self.property_name(c)]));
                 }
                 _ if field(n, "body") == Some(c) => {
                     let body = if c.kind() == "statement_block" {
@@ -72,12 +76,12 @@ impl B<'_, '_> {
                     } else {
                         vec![self.expr(c)]
                     };
-                    children.push(r("arrowFunctionBody", body));
+                    children.push(r(self.src, "arrowFunctionBody", body));
                 }
                 _ => {}
             }
         }
-        r("arrowFunctionDeclaration", children)
+        r(self.src, "arrowFunctionDeclaration", children)
     }
 
     /// `'{' functionBody '}'` of TypeScript, whose `functionBody` has no braces.
@@ -87,9 +91,9 @@ impl B<'_, '_> {
         let inner: Vec<Node> = parts[1..parts.len().saturating_sub(1)].to_vec();
         let close = parts[parts.len() - 1];
         if inner.is_empty() {
-            children.push(self.empty("functionBody", close.start_byte()));
+            children.push(J::empty(self.src, &self.leaves, "functionBody", close.start_byte()));
         } else {
-            children.push(r("functionBody", vec![self.source_elements(&inner)]));
+            children.push(r(self.src, "functionBody", vec![self.source_elements(&inner)]));
         }
         children.push(self.lit(close));
         children
@@ -104,7 +108,7 @@ impl B<'_, '_> {
             children.push(self.source_elements(&inner));
         }
         children.push(self.lit(parts[parts.len() - 1]));
-        r("functionBody", children)
+        r(self.src, "functionBody", children)
     }
 
     /// The body of a function of either dialect, as the children the declaring rule holds.
@@ -139,12 +143,12 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        children.push(r("callSignature", sig));
+        children.push(r(self.src, "callSignature", sig));
         match body {
             Some(b) => children.extend(self.function_body(b)),
             None => children.push(self.eos(n)),
         }
-        r("functionDeclaration", children)
+        r(self.src, "functionDeclaration", children)
     }
 
     fn js_function_declaration(&self, n: Node) -> J {
@@ -152,21 +156,21 @@ impl B<'_, '_> {
         let mut hook = None;
         for c in ch(n) {
             match c.kind() {
-                "function" if self.src.text(c).starts_with("hook") => {
+                "function" if self.src.text(c).starts_with(HOOK) => {
                     hook = Some(c.start_byte());
-                    children.push(self.tk("Identifier", c.start_byte(), c.start_byte() + 4));
+                    children.push(self.tk("Identifier", c.start_byte(), c.start_byte() + HOOK.len()));
                 }
                 "async" | "function" | "*" => children.push(self.lit(c)),
                 "formal_parameters" => children.extend(self.formal_parameters(c)),
                 "statement_block" => children.push(self.js_function_body(c)),
                 _ if field(n, "name") == Some(c) => children.push(match hook {
-                    Some(at) => self.hook_name(at + 4, c.end_byte()),
+                    Some(at) => self.hook_name(at + HOOK.len(), c.end_byte()),
                     None => self.identifier(c),
                 }),
                 _ => {}
             }
         }
-        r("functionDeclaration", children)
+        r(self.src, "functionDeclaration", children)
     }
 
     /// The name of a Flow hook declaration, which tree-sitter read in part after the `function` a
@@ -174,9 +178,12 @@ impl B<'_, '_> {
     fn hook_name(&self, after_hook: usize, end: usize) -> J {
         let gap = &self.src.text[after_hook..end];
         let start = after_hook + (gap.len() - gap.trim_start().len());
-        r("identifier", vec![self.tk("Identifier", start, end)])
+        r(self.src, "identifier", vec![self.tk("Identifier", start, end)])
     }
+}
 
+// Formal parameters.
+impl B<'_, '_> {
     /// `'(' formalParameterList? ')'`.
     pub(super) fn formal_parameters(&self, n: Node) -> Vec<J> {
         let parts = ch(n);
@@ -204,7 +211,7 @@ impl B<'_, '_> {
             }
         }
         let _ = only_rest;
-        r("formalParameterList", children)
+        r(self.src, "formalParameterList", children)
     }
 
     /// `formalParameterArg`.
@@ -218,17 +225,16 @@ impl B<'_, '_> {
             match c.kind() {
                 "decorator" => children.push(self.decorator(c)),
                 "accessibility_modifier" => {
-                    children.push(r("accessibilityModifier", vec![self.lit(ch(c)[0])]));
+                    children.push(r(self.src, "accessibilityModifier", vec![self.lit(ch(c)[0])]));
                 }
-                "readonly" | "?" | "=" => children.push(self.lit(c)),
-                "override_modifier" => children.push(self.lit(c)),
+                "readonly" | "?" | "=" | "override_modifier" => children.push(self.lit(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
                 _ if field(n, "pattern") == Some(c) => children.push(self.assignable(c)),
                 _ if field(n, "value") == Some(c) => children.push(self.expr(c)),
                 _ => {}
             }
         }
-        r("formalParameterArg", children)
+        r(self.src, "formalParameterArg", children)
     }
 
     fn js_formal_arg(&self, n: Node) -> J {
@@ -242,9 +248,9 @@ impl B<'_, '_> {
                     _ => {}
                 }
             }
-            return r("formalParameterArg", children);
+            return r(self.src, "formalParameterArg", children);
         }
-        r("formalParameterArg", vec![self.assignable(n)])
+        r(self.src, "formalParameterArg", vec![self.assignable(n)])
     }
 
     /// `lastFormalParameterArg`: `Ellipsis identifier typeAnnotation?` (TypeScript) or
@@ -267,7 +273,7 @@ impl B<'_, '_> {
         if let Some(t) = ch(n).into_iter().find(|c| c.kind() == "type_annotation") {
             children.push(self.type_annotation(t));
         }
-        r("lastFormalParameterArg", children)
+        r(self.src, "lastFormalParameterArg", children)
     }
 
     /// `assignable`: a name, a keyword or a pattern.
@@ -275,17 +281,17 @@ impl B<'_, '_> {
         let inner = match n.kind() {
             "array_pattern" | "array" => self.array_literal(n),
             "object_pattern" | "object" => self.object_literal(n),
-            "this" => r("keyword", vec![self.lit(n)]),
+            "this" => r(self.src, "keyword", vec![self.lit(n)]),
             _ => {
                 let text = self.src.text(n);
                 if self.in_identifier(text) {
                     self.identifier(n)
                 } else {
-                    r("keyword", vec![self.t(n)])
+                    r(self.src, "keyword", vec![self.t(n)])
                 }
             }
         };
-        r("assignable", vec![inner])
+        r(self.src, "assignable", vec![inner])
     }
 
     /// The children of `callSignature` for a parameter list: `'(' parameterList? ')'`.
@@ -311,10 +317,10 @@ impl B<'_, '_> {
             } else if is_rest(*c) {
                 children.push(self.rest_parameter(*c));
             } else {
-                children.push(r("parameter", vec![self.parameter(*c)]));
+                children.push(r(self.src, "parameter", vec![self.parameter(*c)]));
             }
         }
-        r("parameterList", children)
+        r(self.src, "parameterList", children)
     }
 
     fn rest_parameter(&self, n: Node) -> J {
@@ -327,7 +333,7 @@ impl B<'_, '_> {
         if let Some(t) = ch(n).into_iter().find(|c| c.kind() == "type_annotation") {
             children.push(self.type_annotation(t));
         }
-        r("restParameter", children)
+        r(self.src, "restParameter", children)
     }
 
     /// `requiredParameter` or `optionalParameter`.
@@ -339,33 +345,25 @@ impl B<'_, '_> {
             match c.kind() {
                 "decorator" => decorators.push(self.decorator(c)),
                 "accessibility_modifier" => {
-                    children.push(r("accessibilityModifier", vec![self.lit(ch(c)[0])]));
+                    children.push(r(self.src, "accessibilityModifier", vec![self.lit(ch(c)[0])]));
                 }
                 "?" => children.push(self.lit(c)),
                 "=" => {}
                 "type_annotation" => children.push(self.type_annotation(c)),
                 _ if field(n, "pattern") == Some(c) => {
-                    children.push(r(
+                    children.push(r(self.src,
                         "identifierOrPattern",
                         vec![self.identifier_or_pattern(c)],
                     ));
                 }
-                _ if field(n, "value") == Some(c) => {
-                    let eq = ch(n).into_iter().find(|x| x.kind() == "=");
-                    let mut init = Vec::new();
-                    if let Some(eq) = eq {
-                        init.push(self.lit(eq));
-                    }
-                    init.push(self.expr(c));
-                    children.push(r("initializer", init));
-                }
+                _ if field(n, "value") == Some(c) => children.push(self.initializer(n, c)),
                 _ => {}
             }
         }
         if !decorators.is_empty() {
-            children.insert(0, r("decoratorList", decorators));
+            children.insert(0, r(self.src, "decoratorList", decorators));
         }
-        r(
+        r(self.src,
             if optional {
                 "optionalParameter"
             } else {
@@ -374,11 +372,14 @@ impl B<'_, '_> {
             children,
         )
     }
+}
 
+// Property names and assignments.
+impl B<'_, '_> {
     fn identifier_or_pattern(&self, n: Node) -> J {
         match n.kind() {
-            "array_pattern" => r("bindingPattern", vec![self.array_literal(n)]),
-            "object_pattern" => r("bindingPattern", vec![self.object_literal(n)]),
+            "array_pattern" => r(self.src, "bindingPattern", vec![self.array_literal(n)]),
+            "object_pattern" => r(self.src, "bindingPattern", vec![self.object_literal(n)]),
             _ => self.identifier_name(n),
         }
     }
@@ -401,15 +402,15 @@ impl B<'_, '_> {
             }
             _ => vec![self.identifier_name(n)],
         };
-        r("propertyName", inner)
+        r(self.src, "propertyName", inner)
     }
 
     /// `classElementName`: a property name or a private name.
     pub(super) fn class_element_name(&self, n: Node) -> J {
         if n.kind() == "private_property_identifier" {
-            r("classElementName", vec![self.private_identifier(n)])
+            r(self.src, "classElementName", vec![self.private_identifier(n)])
         } else {
-            r("classElementName", vec![self.property_name(n)])
+            r(self.src, "classElementName", vec![self.property_name(n)])
         }
     }
 
@@ -420,9 +421,9 @@ impl B<'_, '_> {
             "object_assignment_pattern" => self.object_assignment(n),
             "shorthand_property_identifier" | "shorthand_property_identifier_pattern" => {
                 if self.ts() {
-                    r("propertyAssignment", vec![self.identifier_or_keyword(n)])
+                    r(self.src, "propertyAssignment", vec![self.identifier_or_keyword(n)])
                 } else {
-                    r("propertyAssignment", vec![self.atom(n)])
+                    r(self.src, "propertyAssignment", vec![self.atom(n)])
                 }
             }
             "spread_element" | "rest_pattern" => {
@@ -431,10 +432,10 @@ impl B<'_, '_> {
                 if let Some(e) = parts.get(1) {
                     children.push(self.pattern_expr(*e));
                 }
-                r("propertyAssignment", children)
+                r(self.src, "propertyAssignment", children)
             }
             "method_definition" => self.object_method(n),
-            _ => r("propertyAssignment", vec![self.expr(n)]),
+            _ => r(self.src, "propertyAssignment", vec![self.expr(n)]),
         }
     }
 
@@ -448,13 +449,13 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("propertyAssignment", children)
+        r(self.src, "propertyAssignment", children)
     }
 
     fn object_assignment(&self, n: Node) -> J {
         if !self.ts() {
             // JavaScript has no `name = value` member: it is a shorthand assignment.
-            return r("propertyAssignment", vec![self.pattern_expr_assign(n)]);
+            return r(self.src, "propertyAssignment", vec![self.pattern_expr_assign(n)]);
         }
         let mut children = Vec::new();
         for c in ch(n) {
@@ -465,7 +466,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("propertyAssignment", children)
+        r(self.src, "propertyAssignment", children)
     }
 
     fn pattern_expr_assign(&self, n: Node) -> J {
@@ -491,9 +492,9 @@ impl B<'_, '_> {
         if matches!(text, "type" | "require" | "module") && !self.in_identifier(text)
             || matches!(text, "require" | "module")
         {
-            r("identifierOrKeyWord", vec![self.t(n)])
+            r(self.src, "identifierOrKeyWord", vec![self.t(n)])
         } else {
-            r("identifierOrKeyWord", vec![self.identifier(n)])
+            r(self.src, "identifierOrKeyWord", vec![self.identifier(n)])
         }
     }
 
@@ -505,7 +506,7 @@ impl B<'_, '_> {
             .find(|c| matches!(c.kind(), "get" | "set"))
             .copied();
         if let Some(kind) = accessor {
-            return r("propertyAssignment", vec![self.accessor(n, kind)]);
+            return r(self.src, "propertyAssignment", vec![self.accessor(n, kind)]);
         }
         if !self.ts() {
             let mut children = Vec::new();
@@ -518,7 +519,7 @@ impl B<'_, '_> {
                     _ => {}
                 }
             }
-            return r("propertyAssignment", children);
+            return r(self.src, "propertyAssignment", children);
         }
         let mut children = Vec::new();
         for c in parts {
@@ -532,9 +533,12 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("propertyAssignment", vec![r("generatorMethod", children)])
+        r(self.src, "propertyAssignment", vec![r(self.src, "generatorMethod", children)])
     }
+}
 
+// Accessors.
+impl B<'_, '_> {
     /// `getAccessor` or `setAccessor`.
     pub(super) fn accessor(&self, n: Node, kind: Node) -> J {
         let get = kind.kind() == "get";
@@ -545,13 +549,13 @@ impl B<'_, '_> {
             head.push(self.class_element_name(name));
         }
         if self.ts() {
-            children.push(r(if get { "getter" } else { "setter" }, head));
+            children.push(r(self.src, if get { "getter" } else { "setter" }, head));
         } else {
             let mut js_head = vec![self.identifier(kind)];
             if let Some(name) = name {
                 js_head.push(self.class_element_name(name));
             }
-            children.push(r(if get { "getter" } else { "setter" }, js_head));
+            children.push(r(self.src, if get { "getter" } else { "setter" }, js_head));
         }
         for c in ch(n) {
             match c.kind() {
@@ -568,7 +572,7 @@ impl B<'_, '_> {
             }
         }
         if self.ts() {
-            r(if get { "getAccessor" } else { "setAccessor" }, children)
+            r(self.src, if get { "getAccessor" } else { "setAccessor" }, children)
         } else {
             J::R(SPLICE, children)
         }

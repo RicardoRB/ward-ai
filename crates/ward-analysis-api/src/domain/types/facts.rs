@@ -2,6 +2,7 @@
 
 use super::refs::{TypeKind, TypeRef, TypeShape};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// A kind of fact to ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -22,6 +23,21 @@ pub enum FactKind {
     Constant,
     /// The members of a type.
     Members,
+    /// What the compiler's name resolution and types say about a span: [`Resolved`].
+    Resolution,
+}
+
+/// What a compiler's resolution of names and types says about a place, for the languages whose
+/// facts come from one (#1248). A place the compiler could not resolve has none of these, and a
+/// rule that reads them reports nothing there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Resolved {
+    /// An import that nothing in its module or the modules below uses.
+    UnusedImport,
+    /// An item private to its crate that nothing but itself names.
+    UnusedItem,
+    /// A `clone` call whose receiver is a `Copy` type.
+    CloneOnCopy,
 }
 
 /// The value of a constant expression.
@@ -98,15 +114,42 @@ pub struct FieldRef {
     pub ty: Option<TypeRef>,
     /// Whether the field is static.
     pub is_static: bool,
+    /// Whether the field is final, so it always holds the value it was initialised with; false
+    /// where the language does not give it.
+    pub is_final: bool,
     /// The annotations.
     pub annotations: Vec<String>,
     /// Who can see the field, when the language has the notion and it is known.
     pub accessibility: Option<Accessibility>,
 }
 
+/// What the result of a call, or the object a constructor builds, holds, as far as the bodies of
+/// the project's methods show it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultHolds {
+    /// A stream or writer over memory only, which holds nothing to release.
+    Memory,
+    /// What the argument at this place holds: the method returns it, or wraps it.
+    Parameter(usize),
+    /// A field the called object keeps, which its owner releases.
+    Owner,
+}
+
+/// What the body of a method shows, when it was read.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BodyFacts {
+    /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
+    pub equals: Option<Arc<EqualsBody>>,
+    /// What the result holds; none when it is not known.
+    pub result_holds: Option<ResultHolds>,
+}
+
 /// The method a call resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CallTarget {
+    /// Whether no call of the method returns normally: no subclass can override it and its body
+    /// ends in a `throw` without returning; false when unknown.
+    pub never_returns: bool,
     /// The type that declares the method.
     pub declaring_type: Option<TypeRef>,
     /// The method name.
@@ -151,13 +194,33 @@ pub struct CallTarget {
     pub parameter_modifiers: Vec<Option<ParameterModifier>>,
     /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
     pub parameter_names: Vec<String>,
+    /// The parameter lists of the other methods that the declaring type itself declares with this
+    /// name and this number of parameters, so a rule can see which overloads the call could have
+    /// chosen; empty when there is none or the language does not give them.
+    pub overloads: Vec<Vec<TypeRef>>,
+    /// What the body of the method shows.
+    pub body: BodyFacts,
+}
+
+/// What the body of an `equals(Object)` does, read from the source or from the class file, for the
+/// rules that ask whether two values are compared by identity.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct EqualsBody {
+    /// Whether it does nothing but compare the argument with `this`, or ask an `equals` that does only that.
+    pub identity: bool,
+    /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
+    /// `equals` for it, so an instance of another class is never equal.
+    pub compares_class: bool,
+    /// The names of the methods without parameters it calls on `this`, or on the argument seen as
+    /// the class itself or a type above it, sorted.
+    pub accessors: Vec<String>,
 }
 
 /// The members of a type and what it inherits.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TypeMembers {
-    /// The methods the type declares.
-    pub methods: Vec<CallTarget>,
+    /// The methods the type declares, shared by the types that differ only in their arguments.
+    pub methods: Arc<[CallTarget]>,
     /// How many declared methods are left out of `methods` because a type they name is unknown.
     pub unresolved_methods: usize,
     /// The fields the type declares.
@@ -172,13 +235,22 @@ pub struct TypeMembers {
     /// The annotations of the type.
     pub annotations: Vec<String>,
     /// The methods the type inherits.
-    pub inherited_methods: Vec<CallTarget>,
+    pub inherited_methods: Arc<[CallTarget]>,
     /// The fields the type inherits.
     pub inherited_fields: Vec<FieldRef>,
     /// The annotation values of the type, by annotation.
     pub annotation_values: BTreeMap<String, Vec<String>>,
     /// The components of a record.
     pub components: Vec<TypeComponent>,
+    /// The instance methods of the type and its supertypes, by name and parameter count, that
+    /// hand out only what is the object's own: their source returns only its fields and objects
+    /// they made, or they take nothing and are named and typed as a field of the declaring class.
+    pub own_data_methods: Vec<(String, usize)>,
+    /// Whether some supertype cannot be read, such as a class of a library that is not on the
+    /// class path, so what the type inherits is not known.
+    pub unreadable_ancestor: bool,
+    /// Whether an annotation on the type or on a supertype generates its `equals`.
+    pub generated_equals: bool,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
@@ -238,6 +310,8 @@ pub struct SpanFacts {
     pub call: Option<CallTarget>,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// What the compiler's resolution says about the span.
+    pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
     pub scopes: Vec<String>,
     /// The overridden methods.
@@ -247,10 +321,21 @@ pub struct SpanFacts {
     /// The constant value.
     pub constant: Option<ConstantValue>,
     /// The members of the type, shared by every span of that type.
-    pub members: Option<std::sync::Arc<TypeMembers>>,
+    pub members: Option<Arc<TypeMembers>>,
+    /// The field that a name or a field access reads.
+    pub field: Option<FieldRef>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
+    /// For a lambda or a method reference: the type its function returns, when the typer found it.
+    pub function_result: Option<TypeRef>,
+    /// Whether `thrown` lists every exception the method declares: false when a declared type is
+    /// not resolved, so a rule cannot tell "declares nothing" from "declares something unknown".
+    pub thrown_complete: bool,
     /// For a cast: whether it converts through a user-defined explicit conversion to a base of
     /// the target type and then casts down, a second cast that the source does not write.
     pub hidden_cast: bool,
+    /// For a call whose variadic argument is an array creation with an initializer: whether writing
+    /// the elements out instead would not reach the same method the same way, because the call would
+    /// be ambiguous, pick another overload, or take a `null` or an array element as the whole array.
+    pub varargs_array_needed: bool,
 }

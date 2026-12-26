@@ -1,0 +1,652 @@
+{
+  "3:5-3:63": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "3:18-3:32": {
+    "thrownComplete": true
+  },
+  "3:45-3:62": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "4:5-4:61": {
+    "thrownComplete": true
+  },
+  "4:5-4:39": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.Mockito"
+      },
+      "name": "doThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "4:21-4:38": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "5:5-5:95": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "5:18-5:32": {
+    "thrownComplete": true
+  },
+  "5:45-5:62": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "5:65-5:94": {
+    "type": {
+      "name": "java.lang.IllegalStateException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.RuntimeException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.RuntimeException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "3:5-3:75": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "3:45-3:74": {
+    "type": {
+      "name": "java.lang.IllegalStateException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.RuntimeException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.RuntimeException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "4:5-4:64": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "4:18-4:31": {
+    "thrownComplete": true,
+    "thrown": [
+      {
+        "name": "java.io.IOException"
+      }
+    ]
+  },
+  "4:44-4:63": {
+    "type": {
+      "name": "java.io.IOException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "5:5-5:74": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "5:18-5:31": {
+    "thrownComplete": true,
+    "thrown": [
+      {
+        "name": "java.io.IOException"
+      }
+    ]
+  },
+  "5:44-5:73": {
+    "type": {
+      "name": "java.io.FileNotFoundException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.io.IOException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.IOException"
+        },
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "6:5-6:65": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "6:18-6:34": {
+    "thrownComplete": false
+  },
+  "6:47-6:64": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "7:5-7:62": {
+    "thrown": [
+      {
+        "name": "java.io.IOException"
+      }
+    ],
+    "thrownComplete": true
+  },
+  "7:5-7:41": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.Mockito"
+      },
+      "name": "doThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "7:21-7:40": {
+    "type": {
+      "name": "java.io.IOException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "8:5-8:63": {
+    "thrownComplete": false
+  },
+  "8:5-8:39": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.Mockito"
+      },
+      "name": "doThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "8:21-8:38": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "9:5-9:61": {
+    "call": {
+      "declaring": {
+        "name": "example.Other"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "9:16-9:30": {
+    "thrownComplete": true
+  },
+  "9:43-9:60": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "10:5-10:61": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "10:18-10:31": {
+    "thrownComplete": true,
+    "thrown": [
+      {
+        "name": "java.io.IOException"
+      }
+    ]
+  },
+  "10:44-10:54": {
+    "type": {
+      "name": "java.io.IOException"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Exception"
+        },
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "6:5-6:60": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.OngoingStubbing"
+      },
+      "name": "thenThrow",
+      "params": [
+        {
+          "name": "java.lang.Throwable"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "6:18-6:32": {
+    "thrownComplete": true
+  },
+  "6:45-6:53": {
+    "type": {
+      "name": "java.lang.Exception"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Throwable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  }
+}

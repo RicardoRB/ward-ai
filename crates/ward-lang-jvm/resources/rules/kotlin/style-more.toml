@@ -121,7 +121,7 @@ category = "naming"
 presets = ["strict"]
 options.pattern = { type = "regex" }
 body = '''
-check = "kotlin-property-name"
+check = "kotlin-field-name"
 pattern = "(?![a-z]$)(?![a-z][A-Z])[a-z][a-z0-9]*+(?:[A-Z][a-z0-9]*+)*+|`[^`]+`"
 message = "property name '{value}' does not match the name pattern of this rule"
 '''

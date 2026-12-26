@@ -4,13 +4,14 @@ use super::builder::{B, absent, ch, is_decl};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Blocks and statements.
 impl B<'_, '_> {
     pub(super) fn block(&self, n: Node) -> J {
         let k = ch(n);
         let mut c = vec![self.t(k[0])];
         c.extend(self.block_statements(&k[1..k.len() - 1]));
         c.push(self.t(k[k.len() - 1]));
-        r("block", c)
+        r(self.src, "block", c)
     }
 
     pub(super) fn block_statements(&self, k: &[Node]) -> Vec<J> {
@@ -31,21 +32,21 @@ impl B<'_, '_> {
                     && next[0].kind() == "parenthesized_expression"
                 {
                     let p = ch(next[0]);
-                    let args = r(
+                    let args = r(self.src,
                         "arguments",
                         vec![
                             self.t(p[0]),
-                            r("expressionList", vec![self.ex(p[1])]),
+                            r(self.src, "expressionList", vec![self.ex(p[1])]),
                             self.t(p[2]),
                         ],
                     );
-                    let call = r(
+                    let call = r(self.src,
                         "expression",
-                        vec![r("methodCall", vec![self.t(ctor[0]), args])],
+                        vec![r(self.src, "methodCall", vec![self.t(ctor[0]), args])],
                     );
-                    out.push(r(
+                    out.push(r(self.src,
                         "blockStatement",
-                        vec![r("statement", vec![call, self.t(next[1])])],
+                        vec![r(self.src, "statement", vec![call, self.t(next[1])])],
                     ));
                     i += 2;
                     continue;
@@ -53,12 +54,12 @@ impl B<'_, '_> {
             }
             // `switchExpression ';'?` takes the empty statement after it.
             if s.kind() == "switch_expression" && self.switch_as_expression(s) {
-                let mut c = vec![r("switchExpression", self.switch_expression(s))];
+                let mut c = vec![r(self.src, "switchExpression", self.switch_expression(s))];
                 if k.get(i + 1).is_some_and(|n| n.kind() == ";") {
                     c.push(self.t(k[i + 1]));
                     i += 1;
                 }
-                out.push(r("blockStatement", vec![r("statement", c)]));
+                out.push(r(self.src, "blockStatement", vec![r(self.src, "statement", c)]));
             } else {
                 out.push(self.block_statement(s));
             }
@@ -71,55 +72,55 @@ impl B<'_, '_> {
         match s.kind() {
             "local_variable_declaration" => {
                 let (d, semi) = self.local_var(s);
-                r("blockStatement", vec![d, semi])
+                r(self.src, "blockStatement", vec![d, semi])
             }
             _ if is_decl(s) => {
                 let mut c: Vec<J> = self.mods(s).into_iter().map(|m| self.coim(m)).collect();
                 c.push(self.decl(s));
-                r("blockStatement", vec![r("localTypeDeclaration", c)])
+                r(self.src, "blockStatement", vec![r(self.src, "localTypeDeclaration", c)])
             }
             "explicit_constructor_invocation" => {
-                r("blockStatement", vec![self.constructor_call(s)])
+                r(self.src, "blockStatement", vec![self.constructor_call(s)])
             }
-            _ => r("blockStatement", vec![self.statement(s)]),
+            _ => r(self.src, "blockStatement", vec![self.statement(s)]),
         }
     }
 
     pub(super) fn constructor_call(&self, s: Node) -> J {
         let k = ch(s);
         let Some(args) = s.child_by_field_name("arguments") else {
-            return absent();
+            return absent(self.src);
         };
         let semi = self.t(k[k.len() - 1]);
         let e = match s.child_by_field_name("object") {
             Some(obj) => {
                 let Some(ctor) = s.child_by_field_name("constructor") else {
-                    return absent();
+                    return absent(self.src);
                 };
                 let Some(dot) = k.iter().find(|x| x.kind() == ".").copied() else {
-                    return absent();
+                    return absent(self.src);
                 };
                 // `methodCall` comes before `SUPER superSuffix` among the member alternatives.
-                r(
+                r(self.src,
                     "expression",
                     vec![
                         self.ex(obj),
                         self.t(dot),
-                        r("methodCall", vec![self.t(ctor), self.arguments(args)]),
+                        r(self.src, "methodCall", vec![self.t(ctor), self.arguments(args)]),
                     ],
                 )
             }
             None => {
                 let Some(ctor) = s.child_by_field_name("constructor") else {
-                    return absent();
+                    return absent(self.src);
                 };
-                r(
+                r(self.src,
                     "expression",
-                    vec![r("methodCall", vec![self.t(ctor), self.arguments(args)])],
+                    vec![r(self.src, "methodCall", vec![self.t(ctor), self.arguments(args)])],
                 )
             }
         };
-        r("statement", vec![e, semi])
+        r(self.src, "statement", vec![e, semi])
     }
 
     /// `(` expression `)` of a parenthesized condition, as three children.
@@ -154,7 +155,7 @@ impl B<'_, '_> {
             | "yield_statement" | "throw_statement" => self.jump_statement(s, k, &mut c),
             "switch_expression" => {
                 if self.switch_as_expression(s) {
-                    c.push(r("switchExpression", self.switch_expression(s)));
+                    c.push(r(self.src, "switchExpression", self.switch_expression(s)));
                 } else {
                     self.switch_statement(s, &mut c);
                 }
@@ -168,9 +169,12 @@ impl B<'_, '_> {
             }
             _ => c.push(self.raw(s)),
         }
-        r("statement", c)
+        r(self.src, "statement", c)
     }
+}
 
+// Control flow.
+impl B<'_, '_> {
     fn conditional_statement(&self, s: Node, k: Vec<Node>, c: &mut Vec<J>) {
         let last = k.len().saturating_sub(1);
         for (index, x) in k.into_iter().enumerate() {
@@ -203,7 +207,7 @@ impl B<'_, '_> {
                 "catch_clause" => c.push(self.catch_clause(x)),
                 "finally_clause" => {
                     let f = ch(x);
-                    c.push(r("finallyBlock", vec![self.t(f[0]), self.block(f[1])]));
+                    c.push(r(self.src, "finallyBlock", vec![self.t(f[0]), self.block(f[1])]));
                 }
                 _ => c.push(self.resource_spec(x)),
             }
@@ -218,7 +222,7 @@ impl B<'_, '_> {
         let mut i = 2;
         if k[i].kind() == "local_variable_declaration" {
             let (d, semi) = self.local_var(k[i]);
-            fc.push(r("forInit", vec![d]));
+            fc.push(r(self.src, "forInit", vec![d]));
             fc.push(semi);
             i += 1;
         } else {
@@ -232,7 +236,7 @@ impl B<'_, '_> {
                 i += 1;
             }
             if !list.is_empty() {
-                fc.push(r("forInit", vec![r("expressionList", list)]));
+                fc.push(r(self.src, "forInit", vec![r(self.src, "expressionList", list)]));
             }
             fc.push(self.t(k[i]));
             i += 1;
@@ -253,9 +257,9 @@ impl B<'_, '_> {
             i += 1;
         }
         if !list.is_empty() {
-            fc.push(r("expressionList", list));
+            fc.push(r(self.src, "expressionList", list));
         }
-        c.push(r("forControl", fc));
+        c.push(r(self.src, "forControl", fc));
         c.push(self.t(k[i]));
         c.push(self.statement(k[i + 1]));
     }
@@ -289,52 +293,54 @@ impl B<'_, '_> {
                 }
             }
         }
-        e.push(r("variableDeclaratorId", id));
+        e.push(r(self.src, "variableDeclaratorId", id));
         let Some(colon) = k.iter().find(|x| x.kind() == ":").copied() else {
             return;
         };
         e.push(self.t(colon));
         e.push(self.ex(value));
-        c.push(r("forControl", vec![r("enhancedForControl", e)]));
+        c.push(r(self.src, "forControl", vec![r(self.src, "enhancedForControl", e)]));
         let Some(close) = k.iter().rev().find(|x| x.kind() == ")").copied() else {
             return;
         };
         c.push(self.t(close));
         c.push(self.statement(body));
     }
+}
+
+// Catch clauses and resources.
+impl B<'_, '_> {
+    /// The parts of a catch parameter, pushed onto `c`.
+    fn catch_parameter(&self, y: Node, c: &mut Vec<J>) {
+        c.extend(self.mods(y).into_iter().map(|m| self.varmod(m)));
+        for z in ch(y) {
+            match z.kind() {
+                "modifiers" => {}
+                "catch_type" => c.push(self.catch_type(z)),
+                "dimensions" => self.dims(z, c),
+                _ => c.push(self.ident(z)),
+            }
+        }
+    }
+
+    fn catch_type(&self, z: Node) -> J {
+        let types = ch(z)
+            .into_iter()
+            .map(|t| if t.kind() == "|" { self.t(t) } else { self.qualified_name(t) })
+            .collect();
+        r(self.src, "catchType", types)
+    }
 
     pub(super) fn catch_clause(&self, x: Node) -> J {
         let mut c = Vec::new();
         for y in ch(x) {
             match y.kind() {
-                "catch_formal_parameter" => {
-                    c.extend(self.mods(y).into_iter().map(|m| self.varmod(m)));
-                    for z in ch(y) {
-                        match z.kind() {
-                            "modifiers" => {}
-                            "catch_type" => {
-                                let types = ch(z)
-                                    .into_iter()
-                                    .map(|t| {
-                                        if t.kind() == "|" {
-                                            self.t(t)
-                                        } else {
-                                            self.qualified_name(t)
-                                        }
-                                    })
-                                    .collect();
-                                c.push(r("catchType", types));
-                            }
-                            "dimensions" => self.dims(z, &mut c),
-                            _ => c.push(self.ident(z)),
-                        }
-                    }
-                }
+                "catch_formal_parameter" => self.catch_parameter(y, &mut c),
                 "block" => c.push(self.block(y)),
                 _ => c.push(self.t(y)),
             }
         }
-        r("catchClause", c)
+        r(self.src, "catchClause", c)
     }
 
     pub(super) fn resource_spec(&self, x: Node) -> J {
@@ -347,26 +353,26 @@ impl B<'_, '_> {
                 "resource" => res.push(self.resource(y)),
                 ";" if i < last_res => res.push(self.t(y)),
                 _ => {
-                    c.push(r("resources", std::mem::take(&mut res)));
+                    c.push(r(self.src, "resources", std::mem::take(&mut res)));
                     c.push(self.t(y));
                 }
             }
         }
         if !res.is_empty() {
-            c.push(r("resources", res));
+            c.push(r(self.src, "resources", res));
         }
         c.push(self.t(k[k.len() - 1]));
-        r("resourceSpecification", c)
+        r(self.src, "resourceSpecification", c)
     }
 
     pub(super) fn resource(&self, y: Node) -> J {
         let Some(ty) = y.child_by_field_name("type") else {
-            return r("resource", vec![self.qualified_name(ch(y)[0])]);
+            return r(self.src, "resource", vec![self.qualified_name(ch(y)[0])]);
         };
         let mut c: Vec<J> = self.mods(y).into_iter().map(|m| self.varmod(m)).collect();
         let var = self.src.text(ty) == "var";
         let Some(value) = y.child_by_field_name("value") else {
-            return absent();
+            return absent(self.src);
         };
         let mut id = Vec::new();
         for z in ch(y) {
@@ -375,14 +381,14 @@ impl B<'_, '_> {
                 _ if z.id() == ty.id() => c.push(if var {
                     self.t(z)
                 } else {
-                    r("classOrInterfaceType", vec![self.class_type(z)])
+                    r(self.src, "classOrInterfaceType", vec![self.class_type(z)])
                 }),
                 "dimensions" => self.dims(z, &mut id),
                 "=" => {
                     if var {
                         c.append(&mut id);
                     } else {
-                        c.push(r("variableDeclaratorId", std::mem::take(&mut id)));
+                        c.push(r(self.src, "variableDeclaratorId", std::mem::take(&mut id)));
                     }
                     c.push(self.t(z));
                 }
@@ -390,6 +396,6 @@ impl B<'_, '_> {
                 _ => id.push(self.ident(z)),
             }
         }
-        r("resource", c)
+        r(self.src, "resource", c)
     }
 }

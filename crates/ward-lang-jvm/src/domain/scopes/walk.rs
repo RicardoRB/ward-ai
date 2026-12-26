@@ -50,6 +50,7 @@ pub(super) struct Walk {
     pub(super) in_pattern: bool,
 }
 
+/// Walking the tree and opening scopes.
 impl Walk {
     pub(super) fn new(builder: ScopeBuilder) -> Self {
         Self {
@@ -119,7 +120,10 @@ impl Walk {
         self.generic(node);
         self.builder.close();
     }
+}
 
+/// Declarations of types, members and variables.
+impl Walk {
     fn import_declaration(&mut self, node: &SyntaxNode) {
         let Some(name) = child(node, "qualifiedName") else {
             return;
@@ -271,20 +275,10 @@ impl Walk {
             }
         }
     }
+}
 
-    fn parameter(&mut self, node: &SyntaxNode) {
-        let id = child(node, DECLARATOR_ID);
-        if let Some(id) = id {
-            self.declare_opt(
-                identifier_of(id),
-                BindingKind::Parameter,
-                false,
-                false,
-                false,
-            );
-        }
-    }
-
+/// Statements that declare names.
+impl Walk {
     fn statement(&mut self, node: &SyntaxNode) {
         let parts = &node.children;
         let scoped = parts
@@ -330,6 +324,22 @@ impl Walk {
             .filter(|p| p.kind == EXPRESSION)
             .for_each(|p| self.visit(p));
         self.declare_opt(name, BindingKind::Variable, false, true, true);
+    }
+}
+
+/// Parameters and lambdas.
+impl Walk {
+    fn parameter(&mut self, node: &SyntaxNode) {
+        let id = child(node, DECLARATOR_ID);
+        if let Some(id) = id {
+            self.declare_opt(
+                identifier_of(id),
+                BindingKind::Parameter,
+                false,
+                false,
+                false,
+            );
+        }
     }
 
     fn lambda(&mut self, node: &SyntaxNode) {

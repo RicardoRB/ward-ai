@@ -11,3 +11,5 @@ class C {
     this.x = v;
   }
 }
+
+const forever = { get next() { while (true) { if (read()) { return 1; } } } };

@@ -1,6 +1,7 @@
 //! What the type-compatibility checks share: the facts about an expression that tell whether a
 //! value of one type can ever equal, or be cast to, another, and the checks of a call whose
 //! argument can never match an element of the collection it is looked up in.
+use super::asserted_false::asserted_false;
 use super::call_match::call_arguments;
 use super::support::{Hit, TypedFind, TypedHitFind};
 use std::collections::BTreeSet;
@@ -124,11 +125,13 @@ pub fn equals_need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Shape])
 }
 
-/// `a.equals(b)` where both are different final classes.
+/// `a.equals(b)` where both are different final classes, unless a test asserts it to be false.
 pub fn equals_on_unrelated_types() -> TypedHitFind {
     Box::new(|root, types| {
-        expressions(root)
+        visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
+            .filter(|visit| !asserted_false(visit))
+            .map(|visit| visit.node)
             .filter_map(|call| {
                 let receiver = receiver_of(call)?;
                 let argument = only_argument(call)?;
@@ -154,7 +157,8 @@ fn unrelated_finals(
     types: &UnitTypeFacts,
 ) -> Option<Hit> {
     let (left, right) = (final_type(receiver, types)?, final_type(argument, types)?);
-    (left != right).then(|| Hit::with(call.span, format!("{} and {}", left.display(), right.display())))
+    // Type arguments are erased: `Class<Void>` can equal a `Class<?>`.
+    (left.name != right.name || left.array_depth != right.array_depth).then(|| Hit::with(call.span, format!("{} and {}", left.display(), right.display())))
 }
 
 /// What `unrelated-argument`, `incompatible-argument-type` and the lookups read.
@@ -360,4 +364,25 @@ fn looked_up_element(receiver: &SyntaxNode, method: &str, types: &UnitTypeFacts)
                     | "lastIndexOf"
             ));
     held.filter(|_| applies)?.arguments.first().cloned()
+}
+
+/// The box of a primitive, as a final class with the ancestors every box has; none for a type that
+/// is no primitive.
+pub(super) fn boxed_component(primitive: &TypeRef) -> Option<TypeComponent> {
+    let (_, boxed) = BOXES.iter().find(|(name, _)| *name == primitive.name)?;
+    let named = |name: &str| TypeRef { name: name.to_owned(), arguments: Vec::new(), array_depth: 0, primitive: false };
+    Some(TypeComponent {
+        ty: Some(named(boxed)),
+        shape: Some(TypeShape {
+            kind: TypeKind::Class,
+            is_abstract: false,
+            is_final: true,
+            is_sealed: false,
+            supertypes: Vec::new(),
+        }),
+        members: Some(ward_analysis_api::domain::types::TypeMembers {
+            ancestors: BOX_ANCESTORS.iter().map(|name| named(name)).collect(),
+            ..ward_analysis_api::domain::types::TypeMembers::default()
+        }),
+    })
 }

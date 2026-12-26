@@ -1,12 +1,19 @@
 //! Reports array method callbacks that do not return a value, like ESLint
-//! `array-callback-return`.
+//! `array-callback-return`. A method name alone says nothing: only a receiver known to be an
+//! array counts.
 
+use super::array_receiver::Arrays;
+use super::completion::{completes, has_try};
 use super::support::{falls_off_end, first_leaf, graph_of, graphs_of, leaf_text, returns_in};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, visits};
 use ward_analysis_engine::domain::regex::Builtin;
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+/// The children of a member access: the object, `.` and the name.
+const MEMBER_ACCESS_PARTS: usize = 3;
 
 /// The array methods whose callback must return a value (`forEach` must not).
 static TARGET_METHODS: LazyLock<Builtin> = LazyLock::new(|| {
@@ -41,21 +48,24 @@ impl NodeArrayCallbackReturnCheck {
         Self { options, message }
     }
 
-    fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
+    fn found(
+        &self,
+        root: &SyntaxNode,
+        graphs: &[ControlFlowGraph],
+        view: Option<&ScopeView>,
+        types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
+        let arrays = Arrays::new(root, view, types);
         let mut found = Vec::new();
-        self.collect(root, graphs, &mut found);
+        for visit in visits(root, &|kind| kind == "singleExpression") {
+            let Some(method) = target_method(visit.node) else { continue };
+            if let Some(function) = first_argument_function(visit.node)
+                && arrays.holds(&visit.node.children[0].children[0], &visit.ancestors)
+            {
+                self.check_callback(function, &method, graphs, &mut found);
+            }
+        }
         found
-    }
-
-    fn collect(&self, node: &SyntaxNode, graphs: &[ControlFlowGraph], found: &mut Vec<RuleMatch>) {
-        if let Some(method) = target_method(node)
-            && let Some(function) = first_argument_function(node)
-        {
-            self.check_callback(function, &method, graphs, found);
-        }
-        for child in &node.children {
-            self.collect(child, graphs, found);
-        }
     }
 
     fn check_callback(
@@ -87,7 +97,7 @@ impl NodeArrayCallbackReturnCheck {
     ) {
         let mut returns = Vec::new();
         returns_in(&function.children, &mut returns);
-        let end_reachable = graph_of(graphs, function).map_or(returns.is_empty(), falls_off_end);
+        let end_reachable = reaches_end(function, graphs, returns.is_empty());
         if !for_each && end_reachable {
             found.push(RuleMatch::at(report_span(function), self.message.clone()));
         }
@@ -120,7 +130,7 @@ fn target_method(call: &SyntaxNode) -> Option<String> {
         return None;
     }
     let member = &children[0].children;
-    if member.len() != 3 || leaf_text(&member[1]) != "." {
+    if member.len() != MEMBER_ACCESS_PARTS || leaf_text(&member[1]) != "." {
         return None;
     }
     let name = leaf_text(&member[2]);
@@ -162,6 +172,27 @@ fn function_of(expression: &SyntaxNode) -> Option<&SyntaxNode> {
         }
     }
     None
+}
+
+/// Whether the end of a block-bodied callback can be reached. A body with a `try` is read from
+/// its statements, since its graph joins the paths of the `try`, `catch` and `finally`.
+fn reaches_end(function: &SyntaxNode, graphs: &[ControlFlowGraph], no_returns: bool) -> bool {
+    match function_body(function) {
+        Some(body) if has_try(body) => completes(body),
+        _ => graph_of(graphs, function).map_or(no_returns, falls_off_end),
+    }
+}
+
+fn function_body(function: &SyntaxNode) -> Option<&SyntaxNode> {
+    function.children.iter().find_map(|child| {
+        if child.kind == "functionBody" {
+            return Some(child);
+        }
+        child
+            .children
+            .iter()
+            .find(|inner| inner.kind == "functionBody")
+    })
 }
 
 fn is_expression_body(function: &SyntaxNode) -> bool {
@@ -217,8 +248,13 @@ fn starts_with_void(node: &SyntaxNode) -> bool {
 }
 
 impl RuleCheck for NodeArrayCallbackReturnCheck {
+    /// Without scopes and types, only a receiver that is itself an array counts.
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        self.found(root, &[])
+        self.found(root, &[], None, &UnitTypeFacts::default())
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&["singleExpression"], &[FactKind::Type])
     }
 
     fn matches_viewed(
@@ -227,6 +263,16 @@ impl RuleCheck for NodeArrayCallbackReturnCheck {
         _unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
-        self.found(root, graphs_of(views))
+        self.found(root, graphs_of(views), views.scopes.as_ref(), &UnitTypeFacts::default())
+    }
+
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.found(root, graphs_of(views), views.scopes.as_ref(), types)
     }
 }

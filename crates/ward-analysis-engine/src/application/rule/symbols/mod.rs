@@ -6,6 +6,7 @@ mod accessibility;
 pub mod architecture;
 mod cyclic;
 mod general;
+pub(in crate::application::rule) mod summary_cache;
 mod unique_annotation;
 mod unused;
 
@@ -39,27 +40,44 @@ pub(super) fn run(
     rules: &[RuleDefinition],
     files: &BTreeMap<String, String>,
 ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
-    let chosen: Vec<&RuleDefinition> = rules
-        .iter()
-        .filter(|rule| is_chosen(rule))
-        .collect();
+    run_over(units, dependencies, rules, files, &summaries(units, frontends, dependencies))
+}
+
+/// The cross-file part of `run`: the rules over summaries already made.
+pub(super) fn run_over(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    rules: &[RuleDefinition],
+    files: &BTreeMap<String, String>,
+    summaries: &BTreeMap<String, FileSummary>,
+) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
+    let chosen: Vec<&RuleDefinition> = rules.iter().filter(|rule| is_chosen(rule)).collect();
     if chosen.is_empty() {
         return (Vec::new(), Vec::new());
     }
-    let summaries = summaries(units, frontends, dependencies);
-    let edges = edges(units, dependencies, &summaries);
+    join(units, dependencies, &chosen, files, summaries)
+}
+
+fn join(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    chosen: &[&RuleDefinition],
+    files: &BTreeMap<String, String>,
+    summaries: &BTreeMap<String, FileSummary>,
+) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
+    let edges = edges(units, dependencies, summaries);
     let unused: Vec<&RuleDefinition> = chosen
         .iter()
         .copied()
         .filter(|r| unused::is_rule(r))
         .collect();
-    let mut findings = unused::findings(&unused, &summaries, files);
+    let mut findings = unused::findings(&unused, summaries, files);
     let module_of = |path: &str| {
         let language = units.iter().find(|unit| unit.path() == path)?.language();
         dependencies.iter().find(|support| support.language == language)?.resolver.module_of(path)
     };
     for rule in chosen.iter().filter(|rule| accessibility::is_rule(rule)) {
-        findings.extend(accessibility::findings(rule, &summaries, &module_of));
+        findings.extend(accessibility::findings(rule, summaries, &module_of));
     }
     for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
         findings.extend(cyclic::findings(rule, &edges));
@@ -67,7 +85,7 @@ pub(super) fn run(
     for rule in chosen.iter().filter(|rule| architecture::is_rule(rule)) {
         findings.extend(architecture::findings(rule, &edges));
     }
-    let project = general::ProjectView::new(units, &summaries, &edges);
+    let project = general::ProjectView::new(units, summaries, &edges);
     let mut errors = Vec::new();
     for rule in chosen.iter().filter(|rule| general::is_rule(rule)) {
         findings.extend(general::findings(rule, &project));
@@ -92,22 +110,24 @@ pub(in crate::application::rule) fn summaries(
 ) -> BTreeMap<String, FileSummary> {
     let mut summaries = BTreeMap::new();
     for unit in units {
-        let support = dependencies.iter().find(|d| d.language == unit.language());
-        let frontend = frontends.iter().find(|f| f.language() == unit.language());
-        let (Some(support), Some(frontend)) = (support, frontend) else {
-            continue;
-        };
-        let Some(parsed) = frontend.parse(unit) else {
-            continue;
-        };
-        if parsed.diagnostics.is_empty() {
-            summaries.insert(
-                unit.path().to_owned(),
-                support.summarizer.summarize(unit, &parsed.tree),
-            );
+        if let Some(summary) = summary_of(unit, frontends, dependencies) {
+            summaries.insert(unit.path().to_owned(), summary);
         }
     }
     summaries
+}
+
+/// The summary of one unit: none when its language has no dependency support or it does not parse.
+/// This is the per-file work of the stage.
+pub(in crate::application::rule) fn summary_of(
+    unit: &SourceUnit,
+    frontends: &[FrontendSupport],
+    dependencies: &[DependencySupport],
+) -> Option<FileSummary> {
+    let support = dependencies.iter().find(|d| d.language == unit.language())?;
+    let frontend = frontends.iter().find(|f| f.language() == unit.language())?;
+    let parsed = frontend.parse(unit)?;
+    parsed.diagnostics.is_empty().then(|| support.summarizer.summarize(unit, &parsed.tree))
 }
 
 /// The dependency edges between the files of `units`, as the languages resolve their summaries. A
@@ -117,6 +137,24 @@ pub(in crate::application::rule) fn edges(
     dependencies: &[DependencySupport],
     summaries: &BTreeMap<String, FileSummary>,
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
+    edges_of(units, dependencies, summaries, |resolver, found| resolver.resolve(found))
+}
+
+/// The edges along which the taint rules read other files.
+pub(in crate::application::rule) fn flow_edges(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
+    edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
+}
+
+fn edges_of(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+    link: impl Fn(&dyn DependencyResolver, &[FileSummary]) -> Vec<ward_analysis_api::domain::ir::DependencyEdge>,
+) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
     resolver_groups(dependencies)
         .into_iter()
         .flat_map(|(resolver, languages)| {
@@ -125,7 +163,7 @@ pub(in crate::application::rule) fn edges(
                 .filter(|unit| languages.contains(&unit.language()))
                 .filter_map(|unit| summaries.get(unit.path()).cloned())
                 .collect();
-            resolver.resolve(&of_languages)
+            link(resolver.as_ref(), &of_languages)
         })
         .collect()
 }

@@ -24,7 +24,9 @@ impl Project {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir()
             .join(format!("ward-compat-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).map_err(|e| at(&dir, &e))?;
+        }
         fs::create_dir_all(&dir).map_err(|e| at(&dir, &e))?;
         Ok(Project { dir, ward: ward.to_path_buf(), env })
     }
@@ -112,6 +114,8 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
+        if let Err(error) = fs::remove_dir_all(&self.dir) {
+            log::debug!("event=scratch-clean result=failed error={error}");
+        }
     }
 }

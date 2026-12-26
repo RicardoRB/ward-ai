@@ -6,5 +6,5 @@ mod ports;
 mod settings;
 
 pub use layouts::{apply, byte_order_mark, first_different_line, line_ending_of};
-pub use ports::{FormatTarget, FormatTargets, SourceReader, SourceSink, SourceText};
+pub use ports::{FormatExclusions, FormatTarget, FormatTargets, SourceReader, SourceSink, SourceText};
 pub use settings::{ByteOrderMark, FormatLayout, FormatSettings, LineEnding};

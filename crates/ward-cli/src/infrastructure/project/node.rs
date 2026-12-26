@@ -7,13 +7,13 @@ use super::globs;
 use super::walk::MAX_SEARCH_DEPTH;
 use crate::domain::project::{BuildTool, Framework, Language, Project, TaskRunner};
 use serde_json::Value;
+use ward_native_gates::infrastructure::dependency::node::workspace_patterns;
 use std::fs;
 use std::path::Path;
 
 pub const PACKAGE_JSON: &str = "package.json";
 pub const TSCONFIG: &str = "tsconfig.json";
 const TURBO_JSON: &str = "turbo.json";
-const PNPM_WORKSPACE: &str = "pnpm-workspace.yaml";
 const DEFAULT_NODE_VERSION: &str = "24";
 /// Lock files in precedence order; Bun first because migrated projects keep stale npm locks.
 const LOCK_FILES: [(&str, BuildTool); 5] = [
@@ -52,7 +52,7 @@ const OTHER_BUILD_FILES: [&str; 11] = [
 /// The Node project at `dir`, which holds `tsconfig.json` or `package.json`.
 pub fn project_at(dir: &Path) -> Project {
     let manifest = manifest(dir);
-    let language = if dir.join(TSCONFIG).is_file() || has_typescript_member(dir, &manifest) { Language::TypeScript } else { Language::JavaScript };
+    let language = if dir.join(TSCONFIG).is_file() || has_typescript_member(dir) { Language::TypeScript } else { Language::JavaScript };
     Project {
         framework: framework(&manifest),
         language_version: version(dir, &manifest),
@@ -108,43 +108,15 @@ fn engines_version(manifest: &Value) -> Option<String> {
     Some(range[start..].chars().take_while(char::is_ascii_digit).collect())
 }
 
-/// The workspace patterns of `root`: the `workspaces` field and `pnpm-workspace.yaml`, without the
-/// negations.
-fn patterns(root: &Path, manifest: &Value) -> Vec<String> {
-    let workspaces = manifest.get("workspaces");
-    let listed = workspaces.and_then(|value| value.get("packages")).or(workspaces);
-    let mut patterns: Vec<String> = listed.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
-    patterns.extend(pnpm_patterns(root));
-    patterns.retain(|pattern| !pattern.starts_with('!'));
-    patterns
-}
-
-fn pnpm_patterns(root: &Path) -> Vec<String> {
-    let Ok(text) = fs::read_to_string(root.join(PNPM_WORKSPACE)) else {
-        return Vec::new();
-    };
-    let mut in_packages = false;
-    let mut patterns = Vec::new();
-    for line in text.lines() {
-        let top_level = !line.starts_with(char::is_whitespace) && !line.is_empty() && line.contains(':');
-        if top_level {
-            in_packages = line.starts_with("packages:");
-        } else if let Some(item) = in_packages.then(|| line.trim_start().strip_prefix('-')).flatten() {
-            patterns.push(item.trim().trim_matches(|c| c == '\'' || c == '"').to_owned());
-        }
-    }
-    patterns
-}
-
 /// Whether the workspace patterns of `root` match `candidate`.
 pub fn lists_by_pattern(root: &Path, candidate: &Path) -> bool {
-    globs::matches_any(&patterns(root, &manifest(root)), root, candidate)
+    globs::matches_any(&workspace_patterns(root), root, candidate)
 }
 
 /// The members of `root`'s workspace that hold another language's build file, sorted: each is that
 /// language's project, which init configures on its own.
 pub fn own_language_member_directories(root: &Path) -> Vec<std::path::PathBuf> {
-    let patterns = patterns(root, &manifest(root));
+    let patterns = workspace_patterns(root);
     if patterns.is_empty() {
         return Vec::new();
     }
@@ -169,8 +141,8 @@ fn has_other_build_file(dir: &Path) -> bool {
 }
 
 /// Whether a directory matched by the workspace patterns has `tsconfig.json`.
-fn has_typescript_member(root: &Path, manifest: &Value) -> bool {
-    let patterns = patterns(root, manifest);
+fn has_typescript_member(root: &Path) -> bool {
+    let patterns = workspace_patterns(root);
     if patterns.is_empty() {
         return false;
     }
@@ -226,7 +198,7 @@ fn skipped_source_dir(root: &Path, dir: &Path, name: &str) -> bool {
 /// Every workspace member directory of `root`, sorted: a package the patterns list that no other
 /// language builds, outside `node_modules`.
 pub fn workspace_members(root: &Path) -> Vec<std::path::PathBuf> {
-    let patterns = patterns(root, &manifest(root));
+    let patterns = workspace_patterns(root);
     if patterns.is_empty() {
         return Vec::new();
     }
@@ -253,4 +225,66 @@ fn has_source_tree(member: &Path) -> bool {
         let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
         entry.file_type().is_ok_and(|kind| kind.is_dir()) && !skipped_source_dir(member, &path, &name) && sources_below(member, &path, 2)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    /// A workspace whose root lists `packages/*`, with the given files below a fresh temp folder.
+    fn workspace(name: &str, files: &[&str]) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("ward-node-{name}-{}", std::process::id()));
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join(PACKAGE_JSON), "{\"workspaces\":[\"packages/*\"]}").unwrap();
+        for file in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "{}").unwrap();
+        }
+        root
+    }
+
+    #[test]
+    fn a_project_is_typescript_when_its_root_or_one_of_its_workspace_members_has_a_tsconfig() {
+        let member = workspace("ts-member", &["packages/a/tsconfig.json", "packages/b/package.json"]);
+        assert_eq!(project_at(&member).language, Language::TypeScript);
+        let root = workspace("ts-root", &["tsconfig.json"]);
+        assert_eq!(project_at(&root).language, Language::TypeScript);
+        let plain = workspace("js", &["packages/a/package.json", "node_modules/x/tsconfig.json", "other/a/tsconfig.json"]);
+        assert_eq!(project_at(&plain).language, Language::JavaScript);
+        let single = std::env::temp_dir().join(format!("ward-node-single-{}", std::process::id()));
+        fs::create_dir_all(&single).unwrap();
+        assert_eq!(project_at(&single).language, Language::JavaScript);
+        for dir in [member, root, plain, single] {
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn workspace_patterns_decide_which_directories_are_listed_and_which_are_members() {
+        let root = workspace("members", &["packages/web/package.json", "packages/native/package.json", "packages/native/Cargo.toml", "other/loose/package.json"]);
+        assert!(lists_by_pattern(&root, &root.join("packages/web")));
+        assert!(!lists_by_pattern(&root, &root.join("other/loose")));
+        assert!(is_member(&root, &root.join("packages/web")));
+        assert!(!is_member(&root, &root.join("packages/native")));
+        assert!(!is_member(&root, &root.join("other/loose")));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn members_are_listed_sorted_apart_from_the_packages_another_language_builds() {
+        let root = workspace("sorted", &["packages/b/package.json", "packages/a/tsconfig.json", "packages/native/package.json", "packages/native/pom.xml", "packages/empty/readme.md", "packages/node_modules/x/package.json"]);
+        assert_eq!(workspace_members(&root), [root.join("packages/a"), root.join("packages/b")]);
+        assert_eq!(own_language_member_directories(&root), [root.join("packages/native")]);
+        fs::remove_dir_all(&root).unwrap();
+        let single = std::env::temp_dir().join(format!("ward-node-no-workspace-{}", std::process::id()));
+        fs::create_dir_all(single.join("packages/a")).unwrap();
+        fs::write(single.join("packages/a").join(PACKAGE_JSON), "{}").unwrap();
+        assert!(workspace_members(&single).is_empty() && own_language_member_directories(&single).is_empty());
+        fs::remove_dir_all(single).unwrap();
+    }
 }

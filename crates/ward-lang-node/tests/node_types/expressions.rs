@@ -2,7 +2,9 @@
 //! as the Java `NativeNodeExpressionFactsTest` and `NativeNodeOperatorFactsTest` check them.
 
 use super::scenarios::{ES5, LIB, TypeProject, UNIT, project, span, type_of};
-use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeKind};
 
 const NUMBER: &str = "number";
 
@@ -48,6 +50,80 @@ const i = id(5);
     ] {
         assert_eq!(type_of(&p, token), expected, "{token}");
     }
+}
+
+#[test]
+fn a_call_gets_the_type_of_the_overload_that_its_arguments_leave_no_doubt_of() {
+    let unit = "interface Track { frames: number }
+interface List<T> {
+  reduce(callback: (sum: T, each: T) => T): T;
+  reduce(callback: (sum: T, each: T) => T, initial: T): T;
+  reduce<U>(callback: (sum: U, each: T) => U, initial: U): U;
+}
+declare const tracks: List<Track>;
+declare const counts: List<number>;
+declare const start: unknown;
+declare const given: Track;
+declare function missing(): any;
+const total = tracks.reduce((sum, each) => sum + each.frames, 0);
+const longest = tracks.reduce((sum, each) => each, given);
+const both = tracks.reduce((sum, each) => ({ frames: 1, more: 2 }), { frames: 1, more: 2 });
+const added = counts.reduce((sum, each) => sum + each, 0);
+const doubtful = tracks.reduce((other, each) => other, start);
+";
+    let p = project(unit);
+    for (token, expected) in [
+        ("tracks.reduce((sum, each) => sum + each.frames, 0)", NUMBER),
+        ("tracks.reduce((sum, each) => each, given)", "Track"),
+        ("counts.reduce((sum, each) => sum + each, 0)", NUMBER),
+        ("tracks.reduce((sum, each) => ({ frames: 1, more: 2 }), { frames: 1, more: 2 })", "-"),
+        ("tracks.reduce((other, each) => other, start)", "-"),
+    ] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+    let (call, body) = ("tracks.reduce((sum, each) => sum + each.frames, 0)", "sum + each.frames");
+    let facts = p.answer(UNIT, &[call, body]);
+    assert_eq!(facts.type_of(&span(unit, body)).map(|ty| ty.display()), Some(NUMBER.to_owned()));
+}
+
+#[test]
+fn a_string_is_iterable_and_is_no_class_or_array() {
+    let unit = "interface Iterable<T> { next(): T }
+interface Sized { length: number }
+class Box { value: number = 1 }
+declare function first(list: Iterable<string>): 1;
+declare function first(list: string): 2;
+declare function sized(list: Sized): 1;
+declare function sized(list: string): 2;
+declare function boxed(list: Box): 1;
+declare function boxed(list: string): 2;
+declare function many(list: string[]): 1;
+declare function many(list: string): 2;
+";
+    let calls = "first('a'); sized('a'); boxed('a'); many('a');";
+    let p = project(&format!("{unit}{calls}"));
+    for (token, expected) in [("first('a')", "-"), ("sized('a')", "-"), ("boxed('a')", "2"), ("many('a')", "2")] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+}
+
+#[test]
+fn a_name_the_unit_binds_hides_the_global_of_the_same_name() {
+    let unit = "declare const entries: { name: string }[];
+for (const { name } of entries) { use(name); }
+function outer() { function status(): string { return 'a'; } return [status]; }
+";
+    let es5 = format!("{ES5}declare const name: void; declare function status(): void;");
+    let hidden = TypeProject::default().file(UNIT, unit).file(&format!("{LIB}lib.d.ts"), &es5);
+    let read = TypeProject::default().file(UNIT, "use(name);").file(&format!("{LIB}lib.d.ts"), &es5);
+    assert_eq!((type_of(&hidden, "name"), type_of(&hidden, "status")), ("-".to_owned(), "-".to_owned()));
+    assert_eq!(type_of(&read, "name"), "void");
+}
+
+#[test]
+fn an_optional_call_may_give_undefined() {
+    let p = project("interface Args { text(): string } declare const args: Args | undefined; const t = args?.text();");
+    assert_eq!(type_of(&p, "args?.text()"), "string | undefined");
 }
 
 #[test]
@@ -285,4 +361,155 @@ function describe({ id, size }: Options, [first]: string[], plain: Options) {
         assert_ne!(shown.as_deref(), Some("Options"), "{name}");
         assert_ne!(shown.as_deref(), Some("string[]"), "{name}");
     }
+}
+
+#[test]
+fn leaves_a_union_or_unknown_unjudged_after_a_test_of_the_name_may_have_narrowed_it() {
+    for (unit, token, expected) in [
+        ("function f(pid: number | undefined) { return pid; }", "pid", "number | undefined"),
+        ("function f(pid: number | undefined) { if (!pid) return 0; return pid; }", "pid", "number"),
+        ("function f(a: number | undefined) { return a !== undefined ? a : 0; }", "a", "number"),
+        ("function f(a: number | undefined) { return a && a; }", "a", "number"),
+        ("function f(v: unknown) { return typeof v === \"number\" ? v : 0; }", "v", "number"),
+        ("function f(v: unknown) { return v; }", "v", "unknown"),
+        ("function f(n: number) { if (n > 1) return 1; return n; }", "n", NUMBER),
+        ("function f(a: any) { if (a) return a; return a; }", "a", "any"),
+        ("function f(pid: number | undefined) { if (pid) { return 1; } return () => pid; }", "pid", "number | undefined"),
+    ] {
+        assert_eq!(type_of(&project(unit), token), expected, "{unit}");
+    }
+}
+
+#[test]
+fn a_name_counts_as_tested_only_under_a_condition_a_ternary_a_logical_or_comparing_operator_not_or_typeof() {
+    for (unit, expected) in [
+        ("function f(pid: number | undefined) { const b = pid ? 1 : 0; return pid; }", "number | undefined"),
+        ("function f(pid: number | undefined) { const b = !pid; return pid; }", "-"),
+        ("function f(pid: number | undefined) { const b = -pid; return pid; }", "number | undefined"),
+        ("function f(pid: number | undefined) { return pid === 1; }", "number | undefined"),
+        ("function f(pid: number[] | undefined) { const b = pid?.[0]; return pid; }", "number[] | undefined"),
+    ] {
+        assert_eq!(type_of(&project(unit), "pid"), expected, "{unit}");
+    }
+}
+
+#[test]
+fn a_number_written_without_a_leading_zero_is_a_number_type() {
+    let unit = "const half = .25;\nlet widened = .75;\nconst held = [widened];\nconst neg = -.5;\nconst sum = half + 1;\nconst exp = .5e3;\nconst limit = 3 <= 2 + .125;\nconst boxed = .5.toFixed(1);\n";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "half"), ".25");
+    assert_eq!(type_of(&p, "[widened]"), "number[]");
+    assert_eq!(type_of(&p, "-.5"), "-.5");
+    assert_eq!(type_of(&p, "half + 1"), NUMBER);
+    assert_eq!(type_of(&p, ".5e3"), ".5e3");
+    assert_eq!(type_of(&p, "2 + .125"), NUMBER);
+    assert_eq!(type_of(&p, ".5.toFixed(1)"), "string");
+}
+
+#[test]
+fn a_test_of_a_name_holds_only_where_it_guards() {
+    let union = "number | undefined";
+    for (body, expected) in [
+        ("if (total === done) { send(done); } use(total);", union),
+        ("if (total === done) { send(done); } else { use(total); }", union),
+        ("if (total === done) { return; } use(total);", union),
+        ("if (total !== undefined) { send(total); } use(total);", union),
+        ("if (total) { send(total); } else { send(0); } use(total);", union),
+        ("const b = total ? 1 : 0; use(total);", union),
+        ("if (total === done) { use(total); }", "-"),
+        ("if (total !== done) { send(0); } else { use(total); }", "-"),
+        ("if (total === undefined) { send(0); } else { use(total); }", "number"),
+        ("if (total === undefined) { return; } use(total);", "number"),
+        ("if (!total) { throw new Error(); } use(total);", "number"),
+        ("if (total === undefined) { fail(); } use(total);", "number"),
+        ("if (total === undefined) { switch (done) { default: return; } } use(total);", "-"),
+        ("if (total === undefined) { try { return; } catch { throw new Error(); } } use(total);", "-"),
+        ("if (total === undefined) { for (const n of [done]) { return n; } } use(total);", "-"),
+        ("if (total === undefined) { while (true) { send(done); } } use(total);", "-"),
+        ("if (total === undefined) { for (;;) { send(done); } } use(total);", "-"),
+        ("if (total === undefined) { out: for (;;) { break out; } } use(total);", "-"),
+        ("if (total === undefined) { switch (done) { case 1: send(done); } } use(total);", union),
+        ("if (total === undefined) { for (const n of [done]) { [n].forEach((m) => { return m; }); } } use(total);", union),
+        ("if (total === undefined) { total = 0; } use(total);", "-"),
+        ("if (total !== undefined) { return; } else { send(0); } use(total);", "undefined"),
+        ("while (total === undefined) { total = next(); } use(total);", "-"),
+        ("assert(total !== undefined); use(total);", "-"),
+        ("const known = total !== undefined; if (known) { use(total); }", "-"),
+    ] {
+        let unit = format!("declare function send(n: number | undefined): void; declare function fail(): never; function f(total: number | undefined, done: number) {{ {body} }}");
+        assert_eq!(type_of(&project(&unit), "total"), expected, "{body}");
+    }
+}
+
+#[test]
+fn a_union_of_literals_is_never_once_every_member_is_ruled_out() {
+    let shape = "type Shape = 'a' | 'b';";
+    for (body, expected) in [
+        ("switch (s) { case 'a': return 1; case 'b': return 2; default: use(s); }", "never"),
+        ("switch (s) { case 'a': case \"b\": break; default: use(s); }", "never"),
+        ("if (s === 'a') return 1; if (s === 'b') { return 2; } use(s);", "never"),
+        ("if (s === 'a' || s === 'b') return 1; use(s);", "never"),
+        ("switch (s) { case 'a': return 1; default: use(s); }", "\"b\""),
+        ("switch (s) { case 'a': return 1; case 'b': default: use(s); }", "\"b\""),
+        ("switch (s) { case 'a': return 1; case 'b': log(); default: use(s); }", "\"b\""),
+        ("if (s === 'a') return 1; if (s === 'b') { log(); } use(s);", "-"),
+        ("if (s === 'a') return 1; use(s);", "\"b\""),
+    ] {
+        let unit = format!("{shape} function f(s: Shape) {{ {body} }}");
+        assert_eq!(type_of(&project(&unit), "s"), expected, "{body}");
+    }
+}
+
+#[test]
+fn a_name_has_the_members_that_the_tests_over_it_keep() {
+    const SHAPES: &str = "interface Circle { kind: 'circle'; r: number } interface Square { kind: 'square'; side: number } type Shape = Circle | Square; ";
+    const COLORS: &str = "enum Color { Red, Green } ";
+    for (unit, token, expected) in [
+        (format!("{SHAPES}function f(s: Shape) {{ if (s.kind === 'circle') {{ return 0; }} return s; }}"), "s", "Square"),
+        (format!("{SHAPES}function f(s: Shape) {{ return s.kind !== 'circle' ? 0 : s; }}"), "s", "Circle"),
+        (format!("{SHAPES}function f(s: Shape) {{ switch (s.kind) {{ case 'circle': return s.r; default: return s; }} }}"), "s", "Square"),
+        (format!("{SHAPES}function f(s: Shape) {{ switch (s.kind) {{ case 'circle': case 'square': return 1; default: return s; }} }}"), "s", "never"),
+        (format!("{SHAPES}function f(s: Shape) {{ const round = s.kind === 'circle'; return round ? s : 0; }}"), "s", "-"),
+        (format!("{COLORS}function f(c: Color) {{ if (c === Color.Red || c === Color.Green) {{ return 1; }} return c; }}"), "c", "never"),
+        (format!("{COLORS}function f(c: Color) {{ if (c !== Color.Red) {{ return 1; }} return c; }}"), "c", "-"),
+        ("function f(v: string | null) { if (v !== null) { return 1; } return v; }".to_owned(), "v", "null"),
+        ("function f(v: string | number | undefined) { if (v !== undefined && typeof v !== 'string') { return v; } return 1; }".to_owned(), "v", "number"),
+        ("function f(v: 'a' | 'b' | 'c') { if (v !== 'c') { return v; } return 1; }".to_owned(), "v", "\"a\" | \"b\""),
+        ("function f(v: string | number) { if (v === 'a') { return v; } return 1; }".to_owned(), "v", "\"a\""),
+        ("class Cat { purr() {} } function f(v: unknown) { if (v instanceof Cat) { return v; } return 1; }".to_owned(), "v", "Cat"),
+        ("interface Cat { purr(): void } function isCat(v: unknown): v is Cat { return true; } function f(v: unknown) { if (!isCat(v)) { return 1; } return v; }".to_owned(), "v", "Cat"),
+        ("function f(v: unknown) { if (check(v)) { return v; } return 1; }".to_owned(), "v", "-"),
+        ("function f(v: number | undefined) { if (v === undefined) { v = 1; } return v; }".to_owned(), "v", "-"),
+        ("function f(v: any) { if (v instanceof Promise) { return v; } return 1; }".to_owned(), "v", "Promise"),
+        ("function f(v: any) { if (v) { return v; } return 1; }".to_owned(), "v", "any"),
+        ("function f(v: any) { if (v instanceof Object) { return v; } return 1; }".to_owned(), "v", "any"),
+        ("function f(v: any) { if (v === 'a') { return v; } return 1; }".to_owned(), "v", "any"),
+    ] {
+        assert_eq!(type_of(&project(&unit), token), expected, "{unit}");
+    }
+}
+
+#[test]
+fn an_element_read_by_index_may_be_undefined_when_the_config_says_so() {
+    let unit = "declare const names: string[];
+declare const ages: { [name: string]: number };
+declare const pair: [string, number];
+const a = names[0];
+const b = ages[a];
+const c = pair[0];
+const d = \"abc\"[1];
+declare const loose: any[];
+const e = loose[0];
+";
+    let tokens = ["names[0]", "ages[a]", "pair[0]", "\"abc\"[1]", "loose[0]"];
+    let types = |option: bool| {
+        let p = project(unit);
+        let text = p.text(UNIT);
+        let spans: Vec<_> = tokens.iter().map(|token| span(&text, token)).collect();
+        let source = SourceUnit::new(UNIT, AnalysisLanguage::TypeScript, &text).unwrap();
+        let facts = p.facts().with_index_option(Box::new(move |path| option && path == UNIT)).facts_of(&source, &spans, &[FactKind::Type].into());
+        spans.iter().map(|at| facts.type_of(at).map_or_else(|| "-".to_owned(), |ty| ty.display())).collect::<Vec<_>>()
+    };
+    assert_eq!(types(false), ["string", "number", "string", "string", "any"]);
+    assert_eq!(types(true), ["string | undefined", "number | undefined", "string", "string | undefined", "any"]);
 }

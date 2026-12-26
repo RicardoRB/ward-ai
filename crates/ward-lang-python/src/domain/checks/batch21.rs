@@ -1,7 +1,8 @@
 //! Rules read from the text of a file, its comments and its path: line endings, form feeds, the
 //! lookalike characters of strings, docstrings and comments, over-long documentation lines, and
 //! the names a module file may carry.
-use super::batch15::body;
+use crate::domain::syntax::DUNDER_MARKERS_LEN;
+use super::statements::body;
 use super::docstring::docstrings;
 use super::file_comments::comments;
 use super::helpers::unwrap_any;
@@ -253,7 +254,7 @@ fn is_init_file(unit: &SourceUnit) -> bool {
 fn dunder_or_docstring(statement: &SyntaxNode) -> bool {
     let first = leaves(statement).first().map(|leaf| text(leaf)).unwrap_or_default();
     let lone = unwrap_any(statement);
-    (first.len() > 4 && first.starts_with("__") && first.ends_with("__"))
+    (first.len() > DUNDER_MARKERS_LEN && first.starts_with("__") && first.ends_with("__"))
         || lone.kind == "STRING"
         || text(lone) == "..."
 }

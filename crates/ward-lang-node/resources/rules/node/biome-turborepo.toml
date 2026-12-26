@@ -1,0 +1,26 @@
+# Turborepo rules: an environment variable a file reads must be declared by a turbo.json at or
+# above it. Nothing is reported in a project without turbo.json.
+
+[[rules]]
+id = "ward:typescript/no-undeclared-env-vars"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-undeclared-env-var"
+message = "environment variable '{value}' is read but not declared in turbo.json"
+'''
+
+[[rules]]
+id = "ward:javascript/no-undeclared-env-vars"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-undeclared-env-var"
+message = "environment variable '{value}' is read but not declared in turbo.json"
+'''

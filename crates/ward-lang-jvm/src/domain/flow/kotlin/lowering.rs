@@ -4,13 +4,13 @@
 
 use super::accesses::{Accesses, SharedAccesses, declarations};
 use super::calls::{Split, is_construct, splits};
+use super::file_types::FileTypes;
 use super::guards::AllowListGuards;
 use super::sites::{SharedSites, Sites};
 use super::syntax::{child, children, contains, label_of, may_throw, node, parts, start_of, token_text, unwrap};
 use super::this_reads::{RECEIVER_FUNCTIONS, THIS};
 use super::view::{Carried, View, widened};
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode,
@@ -40,12 +40,13 @@ pub(super) struct Lowering {
     frames: Vec<Frame>,
 }
 
+/// Entry points, lambdas and fresh blocks.
 impl Lowering {
     pub(super) fn new(
         accesses: Rc<Accesses>,
         sites: Rc<Sites>,
         view: Rc<RefCell<View>>,
-        allow_lists: HashSet<String>,
+        file: Rc<FileTypes>,
     ) -> Self {
         let flow = ControlFlowBuilder::with(
             Box::new(SharedAccesses(Rc::clone(&accesses))),
@@ -56,7 +57,7 @@ impl Lowering {
             accesses,
             sites,
             view,
-            guards: AllowListGuards::new(allow_lists),
+            guards: AllowListGuards::new(file),
             frames: Vec::new(),
         }
     }
@@ -91,6 +92,118 @@ impl Lowering {
         self.flow.tries().return_from();
     }
 
+    fn lower_split(&mut self, statement: &SyntaxNode, split: &Split<'_>, all: &[Split<'_>]) -> Vec<VariableAccess> {
+        let value = Carried::of("value", split.span());
+        let mut reads = Vec::new();
+        if split.is_lambda() {
+            if split.receiver.is_some() {
+                self.receiver(statement, split, all);
+            }
+            self.lambda(split, &value);
+        } else {
+            self.statement(split.node, Some(&value));
+        }
+        if !RECEIVER_VALUE.contains(&split.callee.as_str()) {
+            reads.push(value.read(split.span()));
+        }
+        if let Some(receiver) = split.receiver
+            && !LAMBDA_VALUE.contains(&split.callee.as_str())
+        {
+            reads.push(Carried::of("receiver", receiver).read(receiver));
+        }
+        reads
+    }
+
+    fn lambda(&mut self, split: &Split<'_>, value: &Carried) {
+        let inside = self.flow.new_block();
+        let after = self.flow.new_block();
+        self.flow.edge(self.flow.current(), inside, FlowEdgeKind::Normal);
+        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        self.flow.move_to(inside);
+        self.frames.push(Frame {
+            callee: split.callee.clone(),
+            label: split.label.clone(),
+            value: value.clone(),
+            after,
+        });
+        if let Some(body) = child(split.node, "statements") {
+            self.tail(body, Some(value));
+        }
+        self.frames.pop();
+        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
+        self.flow.move_to(after);
+    }
+
+    /// Leaves the innermost lambda named `label` with `value`; false when no lambda has the name.
+    fn leave_lambda(&mut self, label: &str, value: Option<&SyntaxNode>) -> bool {
+        let Some(frame) = self
+            .frames
+            .iter()
+            .rev()
+            .find(|frame| frame.label == label || frame.callee == label)
+            .cloned()
+        else {
+            return false;
+        };
+        if let Some(value) = value {
+            self.value(value, may_throw(value), Some(&frame.value));
+        }
+        self.flow.edge(self.flow.current(), frame.after, FlowEdgeKind::Normal);
+        let next = self.flow.new_block();
+        self.flow.move_to(next);
+        true
+    }
+
+    /// Lowers the receiver of the call a lambda is passed to, then the lambda's parameters.
+    fn receiver(&mut self, statement: &SyntaxNode, split: &Split<'_>, all: &[Split<'_>]) {
+        let Some(region) = split.receiver else {
+            return;
+        };
+        self.fresh();
+        let mut hide = Vec::new();
+        for other in all {
+            hide.push(other.span());
+            if let Some(inner) = other.receiver.filter(|inner| *inner != region && contains(region, *inner)) {
+                hide.push(inner);
+            }
+        }
+        let part = node("receiver", widened(region), vec![statement.clone()]);
+        let part_span = part.span;
+        self.view.borrow_mut().narrow(hide, Some(region), true, false);
+        self.flow.add(part, false);
+        self.view.borrow_mut().reset();
+        let receiver = Carried::of("receiver", region);
+        let mut found: Vec<VariableAccess> = all
+            .iter()
+            .filter(|earlier| *earlier != split && contains(region, earlier.span()))
+            .map(|earlier| Carried::of("value", earlier.span()).read(earlier.span()))
+            .collect();
+        found.push(receiver.write(part_span));
+        self.flow.record(found, Vec::new());
+        self.fresh();
+        self.view.borrow_mut().show_nothing();
+        self.flow.add(node("parameters", part_span, Vec::new()), false);
+        self.view.borrow_mut().reset();
+        let mut found = vec![receiver.read(part_span)];
+        found.extend(lambda_parameters(split, part_span));
+        self.flow.record(found, Vec::new());
+    }
+
+    fn fresh_block(&mut self, needed: bool) {
+        if needed {
+            self.fresh();
+        }
+    }
+
+    fn fresh(&mut self) {
+        let next = self.flow.new_block();
+        self.flow.edge(self.flow.current(), next, FlowEdgeKind::Normal);
+        self.flow.move_to(next);
+    }
+}
+
+/// Lowering statements and expressions.
+impl Lowering {
     pub(super) fn block(&mut self, block: &SyntaxNode, result: Option<&Carried>) {
         if let Some(list) = child(block, "statements") {
             self.tail(list, result);
@@ -205,115 +318,6 @@ impl Lowering {
             reads.push(result.write(shown_span));
         }
         self.flow.record(reads, Vec::new());
-    }
-
-    fn fresh_block(&mut self, needed: bool) {
-        if needed {
-            self.fresh();
-        }
-    }
-
-    fn fresh(&mut self) {
-        let next = self.flow.new_block();
-        self.flow.edge(self.flow.current(), next, FlowEdgeKind::Normal);
-        self.flow.move_to(next);
-    }
-
-    /// Leaves the innermost lambda named `label` with `value`; false when no lambda has the name.
-    fn leave_lambda(&mut self, label: &str, value: Option<&SyntaxNode>) -> bool {
-        let Some(frame) = self
-            .frames
-            .iter()
-            .rev()
-            .find(|frame| frame.label == label || frame.callee == label)
-            .cloned()
-        else {
-            return false;
-        };
-        if let Some(value) = value {
-            self.value(value, may_throw(value), Some(&frame.value));
-        }
-        self.flow.edge(self.flow.current(), frame.after, FlowEdgeKind::Normal);
-        let next = self.flow.new_block();
-        self.flow.move_to(next);
-        true
-    }
-
-    fn lower_split(&mut self, statement: &SyntaxNode, split: &Split<'_>, all: &[Split<'_>]) -> Vec<VariableAccess> {
-        let value = Carried::of("value", split.span());
-        let mut reads = Vec::new();
-        if split.is_lambda() {
-            if split.receiver.is_some() {
-                self.receiver(statement, split, all);
-            }
-            self.lambda(split, &value);
-        } else {
-            self.statement(split.node, Some(&value));
-        }
-        if !RECEIVER_VALUE.contains(&split.callee.as_str()) {
-            reads.push(value.read(split.span()));
-        }
-        if let Some(receiver) = split.receiver
-            && !LAMBDA_VALUE.contains(&split.callee.as_str())
-        {
-            reads.push(Carried::of("receiver", receiver).read(receiver));
-        }
-        reads
-    }
-
-    fn lambda(&mut self, split: &Split<'_>, value: &Carried) {
-        let inside = self.flow.new_block();
-        let after = self.flow.new_block();
-        self.flow.edge(self.flow.current(), inside, FlowEdgeKind::Normal);
-        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        self.flow.move_to(inside);
-        self.frames.push(Frame {
-            callee: split.callee.clone(),
-            label: split.label.clone(),
-            value: value.clone(),
-            after,
-        });
-        if let Some(body) = child(split.node, "statements") {
-            self.tail(body, Some(value));
-        }
-        self.frames.pop();
-        self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
-        self.flow.move_to(after);
-    }
-
-    /// Lowers the receiver of the call a lambda is passed to, then the lambda's parameters.
-    fn receiver(&mut self, statement: &SyntaxNode, split: &Split<'_>, all: &[Split<'_>]) {
-        let Some(region) = split.receiver else {
-            return;
-        };
-        self.fresh();
-        let mut hide = Vec::new();
-        for other in all {
-            hide.push(other.span());
-            if let Some(inner) = other.receiver.filter(|inner| *inner != region && contains(region, *inner)) {
-                hide.push(inner);
-            }
-        }
-        let part = node("receiver", widened(region), vec![statement.clone()]);
-        let part_span = part.span;
-        self.view.borrow_mut().narrow(hide, Some(region), true, false);
-        self.flow.add(part, false);
-        self.view.borrow_mut().reset();
-        let receiver = Carried::of("receiver", region);
-        let mut found: Vec<VariableAccess> = all
-            .iter()
-            .filter(|earlier| *earlier != split && contains(region, earlier.span()))
-            .map(|earlier| Carried::of("value", earlier.span()).read(earlier.span()))
-            .collect();
-        found.push(receiver.write(part_span));
-        self.flow.record(found, Vec::new());
-        self.fresh();
-        self.view.borrow_mut().show_nothing();
-        self.flow.add(node("parameters", part_span, Vec::new()), false);
-        self.view.borrow_mut().reset();
-        let mut found = vec![receiver.read(part_span)];
-        found.extend(lambda_parameters(split, part_span));
-        self.flow.record(found, Vec::new());
     }
 }
 

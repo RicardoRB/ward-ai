@@ -11,7 +11,7 @@
 use super::body_locals::{Owner, Role, Variable, methods, scopes_of, variables};
 use super::collection_expression::{collection_type, declared_initializers, is_one_dimensional};
 use super::library::{as_call, call_of, core, type_of};
-use super::project::{lang_major, runtime_at_least};
+use super::project::{CSHARP_12, NET_8, lang_major, runtime_at_least};
 use crate::domain::syntax::{child, contains, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -22,9 +22,9 @@ const BUILDERS: [&str; 4] = ["ImmutableArray", "ImmutableList", "ImmutableHashSe
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) >= Some(12) {
+    if lang_major(types) >= Some(CSHARP_12) {
         fluent(root, types, &mut found);
-        if runtime_at_least(types, 8) {
+        if runtime_at_least(types, NET_8) {
             let scopes = scopes_of(root);
             for method in methods(root) {
                 found.extend(variables(method, &scopes).iter().filter(|v| builder_only(v, root)).filter_map(|v| v.init).map(|init| init.span));

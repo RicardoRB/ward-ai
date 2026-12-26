@@ -328,6 +328,10 @@ ward init --preset strict --architecture hexagonal --integration claude-code --q
 - Exit `2`: show the error. Init rolls back its own changes on failure. Do not retry with different
   options without asking.
 
+Some builds ask, once per user and only on a terminal, whether to send usage metrics,
+after writing the files. That answer is the user's: never give it for them, and do not run
+`ward telemetry on`. `ward telemetry off` turns it off.
+
 ## Step 8: Summarize and hand off
 
 Tell the user:
@@ -335,7 +339,7 @@ Tell the user:
 1. What is configured now: preset, gates and the profiles they run in, integration, hooks.
    Mention any CI workflow or `AGENTS.md` section init wrote (`Wrote Ward section:` lines).
    Mention that Java and Kotlin projects get no separate style or bug-finding tool gate, and Python projects get no Ruff
-   gate: init writes `ward-rules.toml`, which selects the Ward rules of the preset for the project's JVM languages and Python. Mention that `ward.toml` has `paths` tables for ward-format and
+   gate: init writes `ward-rules.toml`, which selects the Ward rules of the preset for the project's JVM languages and Python, and pins them with `preset-version` to the Ward release that wrote it, so a later release's new rules stay off until the version is raised. Mention that `ward.toml` has `paths` tables for ward-format and
    `secrets` (when selected), and for the `ward` analysis
    check: the check after each agent edit, and the pre-commit hook, skip gates the change does not affect
    and narrow supported tools, and the `ward` analysis, to the edited or staged files. Claude Code and the

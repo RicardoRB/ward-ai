@@ -4,6 +4,9 @@ use crate::domain::coverage::{Entry, FileLines, Kind, LineHits};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+/// The position of the `taken` count in the data of a `BRDA:` record: line, block, branch, taken.
+const BRANCH_TAKEN_FIELD: usize = 3;
+
 /// Whether the head of a file looks like lcov.
 pub fn accepts(head: &str) -> bool {
     let start = head.trim_start();
@@ -80,7 +83,7 @@ fn mark_line(record: &mut Record, data: &str) -> Option<()> {
 fn mark_branch(record: &mut Record, data: &str) -> Option<()> {
     let parts: Vec<&str> = data.split(',').collect();
     let number: u32 = parts.first()?.trim().parse().ok()?;
-    let taken = parts.get(3)?.trim();
+    let taken = parts.get(BRANCH_TAKEN_FIELD)?.trim();
     *record.branches.entry(number).or_insert(0) += 1;
     if taken != "-" && rounded(taken)? > 0 {
         *record.covered_branches.entry(number).or_insert(0) += 1;

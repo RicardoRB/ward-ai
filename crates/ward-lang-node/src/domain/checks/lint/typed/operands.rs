@@ -5,6 +5,7 @@ use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, children, is_any,
     is_primitive, is_untyped, type_of, value_kind,
 };
+use crate::domain::checks::type_text::split_outer;
 use crate::domain::flags::Flags;
 use crate::domain::checks::lint::text::{
     TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
@@ -115,46 +116,12 @@ impl RestrictOperandsCheck {
     }
 }
 
-/// The members of a printed type, split at their top-level `separator`; a string literal type
-/// keeps the separators inside its quotes.
-fn split_top(name: &str, separator: char) -> Vec<&str> {
-    let mut parts = Vec::new();
-    let mut depth: i32 = 0;
-    let mut start = 0;
-    let mut quote: Option<char> = None;
-    let mut escaped = false;
-    for (at, c) in name.char_indices() {
-        if let Some(open) = quote {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == open {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' | '`' => quote = Some(c),
-            '<' | '(' | '{' | '[' => depth += 1,
-            '>' | ')' | '}' | ']' => depth -= 1,
-            c if c == separator && depth == 0 => {
-                parts.push(name[start..at].trim());
-                start = at + 1;
-            }
-            _ => {}
-        }
-    }
-    parts.push(name[start..].trim());
-    parts
-}
-
 /// The name and kind of each member of a type that is a union, or of the type alone.
 fn member_kinds(ty: &TypeRef) -> Vec<(String, ValueKind)> {
     if ty.array_depth > 0 {
         return vec![(ty.name.clone(), ValueKind::Array)];
     }
-    let parts = split_top(&ty.name, '|');
+    let parts = split_outer(&ty.name, '|');
     if parts.len() == 1 && !is_composite(parts[0]) {
         return vec![(ty.name.clone(), value_kind(ty))];
     }
@@ -165,7 +132,7 @@ fn member_kinds(ty: &TypeRef) -> Vec<(String, ValueKind)> {
 /// array suffix or a qualified name such as an enum member.
 fn is_composite(part: &str) -> bool {
     part.starts_with("Readonly<")
-        || split_top(part, '&').len() > 1
+        || split_outer(part, '&').len() > 1
         || part.ends_with("[]")
         || is_qualified(part)
 }
@@ -183,7 +150,7 @@ fn part_kind(part: &str) -> ValueKind {
     if let Some(inner) = part.strip_prefix("Readonly<").and_then(|rest| rest.strip_suffix('>')) {
         return part_kind(inner.trim());
     }
-    let intersected = split_top(part, '&');
+    let intersected = split_outer(part, '&');
     if intersected.len() > 1 {
         return intersected
             .into_iter()

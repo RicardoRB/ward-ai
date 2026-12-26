@@ -2,9 +2,25 @@
 graph show(1)
 B0 [condition@2] -> B4:true B3:false
   p:name r:name w:title
+  s:param name @#parameter(0)
 B1 [exit]
 B2 [empty] -> B1
 B3 [empty] -> B2
 B4 [expression@2] -> B2
   r:title
+  s:call print(1)
+== Page#show(0)
+graph Page#show(0)
+B0 [condition@10] -> B3:true B2:false
+  r:title w:title
+B1 [exit]
+B2 [return_statement@10] -> B1
+B3 [condition@11] -> B6:true B5:false
+  r:owner w:owner
+B4 [expression@12] -> B1
+  r:title
+  s:call print(1)
+B5 [empty] -> B4
+B6 [expression@11] -> B4
+  r:owner
   s:call print(1)

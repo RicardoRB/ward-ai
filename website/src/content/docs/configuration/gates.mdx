@@ -17,7 +17,7 @@ defines the actual tool invocation. Ward does not install gate tools during `che
 | | `tests` | JUnit 5 | Run the project's automated tests. |
 | | `coverage` | JaCoCo / lcov reports | Fail below a `minimum` line coverage and an optional `minimum-branches`, read by Ward from the tool's report. |
 | | `mutation` | PIT | Run mutation testing, optionally with a `minimum` score. |
-| Code Quality | `ward` | Ward rules | Check the style and bug rules that `ward-rules.toml` selects, for Java, Kotlin, TypeScript, JavaScript, Python and Swift. |
+| Code Quality | `ward` | Ward rules | Check the style and bug rules that `ward-rules.toml` selects, for Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust and C#. |
 | | `ward-format` | Ward's native formatter | Check source formatting against `.editorconfig`. Always selected by `ward init`. |
 | | `crap` | Ward analysis and a coverage report | Fail functions that are both complex and untested, by their CRAP score. |
 | Security | `secrets` | Ward's native secret rules | Detect committed secrets with no tool to install. See [secret detection](/configuration/secrets/). |
@@ -37,8 +37,7 @@ defines the actual tool invocation. Ward does not install gate tools during `che
 | | `pytest` | pytest | Run the project's automated tests. |
 | | `django-check` | Django system checks | Run `manage.py check` on a Django project. |
 | | `mutmut` | mutmut 3 | Run mutation testing, optionally with a `minimum` score. |
-| Rust | `cargo-clippy` | Clippy | Run `cargo clippy` over the workspace; any warning fails. |
-| | `cargo-test` | Cargo tests | Run `cargo test` over the workspace. |
+| Rust | `cargo-test` | Cargo tests | Run `cargo test` over the workspace. |
 | | `coverage` | cargo-llvm-cov | Run the tests under cargo-llvm-cov and check its lcov report against the `minimum`. |
 | | `cargo-mutants` | cargo-mutants | Run mutation testing, optionally with a `minimum` score. |
 | Swift | `swift-build` | Swift build | Compile the SwiftPM package. |
@@ -84,6 +83,22 @@ Flow syntax Ward does not read yet stays in the file and is reported as a `synta
 other syntax error. That includes `hook` declarations, Flow `enum`s, conditional and mapped types,
 a `this` parameter, and a file that uses Flow syntax without the `@flow` pragma. `ward format` does
 not read Flow either: it refuses such a file (`input has a syntax error`) and leaves it unchanged.
+
+### Vue single-file components
+
+The `ward` gate also reads a `.vue` file. It takes the code of its `<script>` blocks, as TypeScript
+when a block says `lang="ts"` or `lang="tsx"` and as JavaScript otherwise, and blanks everything
+else: the template and the styles are not analysed. Ward keeps every line and column, so a finding
+points at the same place in the original file. A component without a `<script>` block is left out.
+The TypeScript and JavaScript rules run on that code, and the Vue rules that read the options of a
+component (`no-vue-duplicate-keys`, `no-vue-reserved-keys`) or its compiler macros
+(`use-vue-define-macros-order`, `no-vue-setup-props-reactivity-loss`,
+`use-vue-consistent-define-props-declaration`) run on `.vue` files only. In a component that has a
+plain `<script>` block with a default export beside its `<script setup>`, the macro order is not
+checked, since the two blocks are read as one text. The template can read every name the script
+declares at the top level, so Ward treats those names as used: an unused import or variable of a
+component is not reported. `use-filenaming-convention` skips `.vue` files, as the Vue style guide
+allows PascalCase or kebab-case component file names.
 
 ## Choosing gates
 
@@ -176,8 +191,18 @@ scan.
 `tsc`, `vitest`, `jest`, `bun-test`, and `stryker`
 run their `command` from the project root, exactly as written, and pass when it exits with code 0.
 
-- Ward does not add flags and does not choose a package manager. Put the runner in the command,
-  such as `pnpm exec`, `npx`, `yarn` or `bunx`, so the project's locally installed tool runs.
+- A command you write runs exactly as written: Ward does not add flags to it. Put the runner in the
+  command, such as `pnpm exec`, `npx`, `yarn` or `bunx`, so the project's locally installed tool runs.
+- `uses = "tsc"`, `uses = "vitest"` and `uses = "stryker"` need no `command`. Ward then runs the
+  tool through the package manager of the project (`pnpm exec`, `yarn`, `bunx`, otherwise `npx`):
+  `tsc --noEmit --pretty false`, `vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov`
+  and `stryker run`. A `command` always wins over the default. With `minimum`, `stryker` still reads
+  `reports/mutation/mutation.json`, so enable Stryker's json reporter in its configuration.
+- `directory` (for `tsc`, `vitest`, `stryker` and `coverage`) runs the check in a package below the
+  project root, for example `directory = "apps/web"` in a monorepo, so the default command runs there
+  and a `coverage` check with the same `directory` reads that package's `coverage/lcov.info`
+  (`report` still overrides the path, relative to the directory). The directory is a `/` path below
+  the root; `..` and absolute paths are rejected.
 - For a TypeScript project, `ward init` offers `tsc`, the project's test runner, and `stryker` with
   `strict`, and writes their commands with the package manager's runner. Ward's TypeScript rules run
   in the `ward` check, selected in `ward-rules.toml`; see [Node projects](/commands/init/#node-projects).
@@ -201,6 +226,19 @@ profiles = ["pre-push"]
 [checks.tsc]
 command = ["npx", "tsc", "--noEmit", "--pretty", "false"]
 profiles = ["pre-push"]
+```
+
+Without a command, in a package of a monorepo:
+
+```toml
+[checks.web-tests]
+uses = "vitest"
+directory = "apps/web"
+
+[checks.web-coverage]
+uses = "coverage"
+directory = "apps/web"
+minimum = 80
 ```
 
 ## Turborepo workspaces
@@ -243,15 +281,12 @@ profiles = ["pre-push"]
 
 ## Rust gates
 
-`cargo-clippy` and `cargo-test` run their `command` from the project root, exactly as written, and
-pass when it exits with code 0. When `uses` is omitted, Ward infers the type from the command:
-`cargo clippy` is `cargo-clippy` and `cargo test` is `cargo-test`.
+`cargo-test` runs its `command` from the project root, exactly as written, and passes when it exits
+with code 0. When `uses` is omitted, Ward infers the type from the command: `cargo test` is
+`cargo-test`. Linting Rust is the `ward` gate (below), not a Clippy gate. A check whose command runs
+`cargo clippy` from an older configuration still runs, as a plain command check.
 
 ```toml
-[checks.cargo-clippy]
-command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
-profiles = ["pre-push", "ci"]
-
 [checks.cargo-test]
 command = ["cargo", "test", "--workspace"]
 profiles = ["pre-push", "ci"]
@@ -274,9 +309,9 @@ profiles = ["pre-push", "ci"]
 
 `cargo-mutants` runs [cargo-mutants](https://mutants.rs) and accepts the same `minimum` as the other
 mutation gates. `cargo mutants` itself exits with 2 when some mutants survive and 3 when some time
-out; with a `minimum` Ward counts both as a finished run, reads `caught.txt`, `timeout.txt` and
-`missed.txt` under `mutants.out/`, and fails below the minimum with every surviving mutant named as
-`file:line: replace ... with ...`. Mutants that do not compile (`unviable.txt`) are not counted.
+out; with a `minimum` Ward counts both as a finished run, reads `mutants.out/outcomes.json`, and fails
+below the minimum with the surviving mutants named as `file:line:column: replace ... with ...`.
+Mutants that do not compile are not counted.
 Without a `minimum` the gate passes or fails on the exit code of cargo-mutants alone. Install it with
 `cargo install --locked cargo-mutants`.
 
@@ -285,7 +320,23 @@ Without a `minimum` the gate passes or fails on the exit code of cargo-mutants a
 command = ["cargo", "mutants", "--workspace"]
 minimum = 60
 profiles = ["ci"]
+
+# A package that must score more than the rest. A value below `minimum` is a configuration error.
+[checks.cargo-mutants.minimums]
+my-engine = 75
 ```
+
+The `minimums` table gives a package its own minimum, read from the package of each mutant in
+`outcomes.json`. A package that is not listed counts only in the total against `minimum`. The summary
+names every listed package below its minimum with its score; a package the run did not mutate (a run of
+a diff) has no score and is skipped.
+
+A mutant that no test can tell from the original code (an equivalent mutant) is recorded in
+`mutants-equivalent.txt` at the project root, one per line as cargo-mutants names it (the line of
+`missed.txt`), then ` -- ` and the reason. Blank lines and lines that start with `#` are ignored. A
+listed mutant that survives counts as caught. The gate fails on a line without a reason, and on a line
+that names a mutant the run does not have, so the list cannot go stale unnoticed; the position in the
+name (`line:column`) changes when the file above it does, and the line then has to follow it.
 
 The layer and cycle rules of the `ward` check run on Rust: Ward resolves `use` paths and `mod x;`
 declarations to files, with `crate`, `self` and `super` paths, the module a `use` names in the file
@@ -293,10 +344,16 @@ and the workspace crates by name. Not resolved: `#[path]` attributes, `[lib]` an
 overrides, renamed dependencies, and a `crate::a::b()` path written in code without a `use`.
 
 The `ward` gate also runs Ward's own Rust rules, `ward:rust/<name>`. Each one maps to a Clippy lint or a
-rustc lint (the rules reference lists the counterpart of every rule), so a project can keep the
-check without the tool. The `standard` preset selects the rules of Clippy's default groups and the
+rustc lint (the rules reference lists the counterpart of every rule), so a project needs
+no separate lint tool. The `standard` preset selects the rules of Clippy's default groups and the
 rustc lints on naming, unused code and unreachable code; `strict` adds the restriction and pedantic
-lints. Lints that need type information are not covered yet; `cargo clippy` still reports them.
+lints. Every lint of Clippy's default groups has a rule, so the `ward` gate replaces Clippy, and
+`cargo check --all-targets` with warnings as errors keeps the compiler's own warnings.
+
+The rules that need names resolved across the crate, types, `Copy`, borrows or macro expansions read
+them from the compiler's analysis of the project, which needs the toolchain's `rust-src` component
+(`rustup component add rust-src`). When the analysis cannot load, those rules report nothing and
+`ward check --verbose` says why.
 
 ## C# gates
 
@@ -732,7 +789,8 @@ To make each tool write the report:
 - **Maven:** the `jacoco-maven-plugin` goal `prepare-agent` before the tests and `report` after them;
   the XML report is written by default.
 - **Gradle:** the `jacoco` plugin with `jacocoTestReport { reports { xml.required = true } }`, run
-  after `test`.
+  after `test`. Add `outputs.upToDateWhen { false }` to `jacocoTestReport`: Ward reads only the
+  reports of its own run, and Gradle does not write one again that is up to date. `ward init` adds it.
 - **Vitest:** `coverage: { reporter: ['lcov'], include: ['src/**'] }` and `vitest run --coverage`.
   **Jest:** `collectCoverageFrom` and `jest --coverage`, whose default reporters include `lcov`.
   List the source files in `include` or `collectCoverageFrom`, or the files no test loads are absent
@@ -798,7 +856,8 @@ The gate skips hidden folders, build output (`target`, `build`, `dist`, `node_mo
 and Java or Kotlin files under a `src/<set>/resources` folder, which Maven and Gradle never compile.
 It also leaves out [minified JavaScript and TypeScript files](/commands/check/#minified-scripts) and
 [vendored code](/commands/check/#vendored-code) (`vendor/`, `third_party/`) and
-[files over the size limit](/commands/check/#files-over-the-size-limit), lists each one in the
+[files over the size limit](/commands/check/#files-over-the-size-limit) or
+[the work limit](/commands/check/#files-over-the-work-limit), lists each one in the
 report, and counts them in its summary.
 
 Select rules with `rules`. Unknown rule ids and unknown keys are configuration errors:
@@ -827,7 +886,7 @@ see `event=source-skipped reason=generated`.
 ### Suppressions the project already has
 
 The `ward` gate honors the reviewed suppressions that a JavaScript or TypeScript project carries
-from ESLint, so a project that moves to Ward does not review them again. A finding is suppressed
+from ESLint, and the unused-import ones of a Python project, so a project that moves to Ward does not review them again. A finding is suppressed
 when a comment on its own line or the line before names the ESLint rule that the Ward rule
 mirrors:
 
@@ -847,8 +906,12 @@ project, with the comment that did it and the reason after `--` when the comment
 Only a suppression that names its rule and covers one line is reviewed. These are not honored, and
 the finding stays: a bare `eslint-disable-next-line` or `eslint-disable-line` with no rule name, an
 `eslint-disable` block comment, with or without rule names (a whole file or a region), and a comment
-that names another rule. A suppression of another tool, or Ward's own `#[allow]` of Rust, is not
-read here.
+that names another rule.
+
+In Python files the gate honors `# noqa` for one rule only: a bare `# noqa` or one that lists `F401`
+suppresses `ward:python/unused-import` on every line of its statement. Any other code has no effect.
+A suppression of another tool is not read here; Rust attributes and C# pragmas are read by the rules
+themselves (see [no suppressions](/configuration/ward-rules/#no-suppressions)).
 
 `honor-suppressions = false` turns this off, and every finding counts again. It is on when the key
 is absent. Ward's own repository sets it to `false`, because its code takes no suppressions:
@@ -1132,7 +1195,7 @@ forbidden = ["adapter", "infrastructure"]
 ```
 
 Both lists are non-empty and name plain directory names. The rule covers Java, Kotlin, Python,
-TypeScript, JavaScript and Swift (Swift folder names compare ignoring case; Swift edges exist when
+TypeScript, JavaScript, Rust, C# and Swift (Swift folder names compare ignoring case; Swift edges exist when
 the folder is a SwiftPM or Xcode project). A Kotlin file importing a Java file of a forbidden layer,
 and the reverse, are both reported. Java, Kotlin and Swift test sources are not checked. `ward init` writes this table for the
 chosen style.

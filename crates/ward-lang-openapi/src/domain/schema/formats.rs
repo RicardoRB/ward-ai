@@ -5,6 +5,14 @@
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The Gregorian leap rule: every fourth year, except centuries that are not a multiple of 400.
+const LEAP_CYCLE: u32 = 4;
+const CENTURY: u32 = 100;
+const LEAP_CENTURY_CYCLE: u32 = 400;
+
+/// The capture group of the day in a date.
+const DAY_GROUP: usize = 3;
+
 const DAYS: [u32; 13] = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const FEBRUARY: usize = 2;
 const MAX_HOUR: u32 = 23;
@@ -68,7 +76,7 @@ fn date(text: &str) -> bool {
     };
     let year = number(&found, 1);
     let month = number(&found, 2) as usize;
-    let day = number(&found, 3);
+    let day = number(&found, DAY_GROUP);
     if !(1..=MAX_MONTH).contains(&month) || day < 1 {
         return false;
     }
@@ -81,7 +89,7 @@ fn date(text: &str) -> bool {
 }
 
 fn leap(year: u32) -> bool {
-    year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
+    year.is_multiple_of(LEAP_CYCLE) && (!year.is_multiple_of(CENTURY) || year.is_multiple_of(LEAP_CENTURY_CYCLE))
 }
 
 fn time(text: &str) -> bool {

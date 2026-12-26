@@ -1,0 +1,41 @@
+module
+  class Card @1:20
+  class Kind @5:25
+  class Tree @9:27
+  class List @13:27
+  class Loading @17:22
+  class Cache @19:37
+  class Base @21:24
+  class Sealed @23:32
+  class Store @25:26
+  type Id @29:23 [type_only]
+  class Outer @31:8
+  class Alone @44:13
+  function load @46:18
+  class @1:1
+    constant id @2:9
+  class @5:20
+    constant one @6:10
+  class @9:13
+    constant leaf @10:10
+  class @13:1
+    constant cell @14:10
+  class @17:1 open
+  class @19:1
+  class @21:1
+  class @23:1
+  class @25:1
+  class @27:1 open
+  class @31:1
+    class Inner @32:24
+    class Frozen @35:31
+    class OwnLine @38:12
+    variable shared @40:36
+    class @32:5
+    class @34:5
+    class @37:5
+  class @43:1
+  function @46:1
+    block @46:25
+references
+  40:36 shared write -> class variable shared @40:36

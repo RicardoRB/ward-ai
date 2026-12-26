@@ -27,7 +27,11 @@ declare function wrap<T>(v: T): T[];
 declare function pair<A, B>(a: A, b: B): [A, B];
 const later = async () => 1;
 function noop() {}
+function* numbers() { yield 1; }
+const letters = function* () { yield 1; };
 function pick(flag: boolean) { if (flag) { return 1; } return \"x\"; }
+const g1 = numbers();
+const g2 = letters();
 const a1 = box.value;
 const a2 = box.list[0];
 const a3 = box.get();
@@ -94,7 +98,7 @@ fn calls_pick_overloads_and_infer_type_arguments() {
 
 #[test]
 fn return_types_are_inferred_from_bodies() {
-    check(&[("later()", "Promise<number>"), ("noop()", "void"), ("pick(true)", "number | string")]);
+    check(&[("later()", "Promise<number>"), ("noop()", "void"), ("pick(true)", "number | string"), ("numbers()", UNKNOWN), ("letters()", UNKNOWN)]);
 }
 
 fn names(methods: &[CallTarget]) -> Vec<&str> {
@@ -218,4 +222,18 @@ const copy = failure;
     let members = facts.members_of(&span(unit, "failure")).unwrap();
     assert_eq!(field_names(&members.fields), ["code"]);
     assert_eq!(members.ancestors.iter().map(|ancestor| ancestor.name.as_str()).collect::<Vec<_>>(), ["Failure", "Error"]);
+}
+
+#[test]
+fn a_constructor_parameter_with_an_access_modifier_is_a_field_of_the_class() {
+    let unit = "class Account { constructor(public owner: string, private balance: number, plain: boolean) {} }
+declare const account: Account;
+const copy = account;
+const who = account.owner;
+";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "account.owner"), STRING);
+    let facts = p.answer(UNIT, &["account"]);
+    let members = facts.members_of(&span(unit, "account")).unwrap();
+    assert_eq!(field_names(&members.fields), ["owner", "balance"]);
 }

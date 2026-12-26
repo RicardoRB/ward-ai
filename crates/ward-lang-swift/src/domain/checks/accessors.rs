@@ -25,11 +25,15 @@ pub fn unused_setter_value(root: &SyntaxNode) -> Vec<Span> {
     found
 }
 
+/// Offsets from `set` of the `)` and the `{` in `set(name) {`.
+const SETTER_CLOSE: usize = 3;
+const SETTER_BRACE: usize = 4;
+
 fn is_unused<'a>(text: &impl Fn(usize) -> &'a str, len: usize, set: usize) -> bool {
     let open = if text(set + 1) == "{" {
         set + 1
-    } else if text(set + 3) == ")" && text(set + 4) == "{" {
-        set + 4
+    } else if text(set + SETTER_CLOSE) == ")" && text(set + SETTER_BRACE) == "{" {
+        set + SETTER_BRACE
     } else {
         return false;
     };

@@ -16,6 +16,12 @@ pub fn parts(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
+/// Whether `test`, as a loop condition, always holds: `true` or `1`.
+#[must_use]
+pub fn always_holds(test: &SyntaxNode) -> bool {
+    matches!(text(test).as_str(), "true" | "1")
+}
+
 /// The first of `parts` of `kind`.
 #[must_use]
 pub fn first_of<'t>(parts: &[&'t SyntaxNode], kind: &str) -> Option<&'t SyntaxNode> {
@@ -50,6 +56,26 @@ fn append_text(node: &SyntaxNode, out: &mut String) {
     for child in &node.children {
         append_text(child, out);
     }
+}
+
+/// Whether the text of `node` is one of `words`. It reads no further than the longest word, so asking
+/// it at every level of a deep tree stays cheap.
+#[must_use]
+pub fn reads(node: &SyntaxNode, words: &[&str]) -> bool {
+    let longest = words.iter().map(|word| word.len()).max().unwrap_or(0);
+    let mut out = String::new();
+    append_within(node, longest, &mut out) && words.contains(&out.as_str())
+}
+
+/// Appends the text of `node`, or stops and answers false once `out` is longer than `longest`.
+fn append_within(node: &SyntaxNode, longest: usize, out: &mut String) -> bool {
+    if node.kind == COMMENT {
+        return true;
+    }
+    if node.children.is_empty() {
+        out.push_str(leaf_text(node));
+    }
+    out.len() <= longest && node.children.iter().all(|child| append_within(child, longest, out))
 }
 
 /// The text of a token, empty for an inner node.
@@ -90,7 +116,7 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
 
     fn token(kind: &str, value: &str) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, Span::NOWHERE);
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::NOWHERE);
         node.fields.insert(TEXT.to_owned(), value.to_owned());
         node
     }
@@ -102,12 +128,13 @@ mod tests {
             token("Identifier", "a"),
             token(COMMENT, "/* x */"),
             token("'+'", "+"),
-        ];
+        ].into();
         assert_eq!(text(&node), "a+");
         assert_eq!(parts(&node).len(), 2);
         assert_eq!(leaves(&node).len(), 2);
         assert!(first_of(&parts(&node), "'+'").is_some());
         assert_eq!(all_of(&parts(&node), "Identifier").len(), 1);
         assert!(child(&node, COMMENT).is_some());
+        assert!(reads(&node, &["a", "a+"]) && !reads(&node, &["a"]) && !reads(&node, &["a+b"]));
     }
 }

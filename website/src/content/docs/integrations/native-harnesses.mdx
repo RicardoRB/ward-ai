@@ -76,15 +76,19 @@ harness does not read.
 
 | ID | Pinned release | Generated-artifact tests | Live run |
 |---|---|---|---|
-| `amp` | Amp `0.0.1792123242-g03edc7` | Passing (`compatibility/amp`) | Not run: needs `AMP_API_KEY` |
-| `codex` | Codex CLI `0.163.0` | Passing (`compatibility/codex`) | Not run: needs `OPENAI_API_KEY` and a hook-trust bootstrap |
-| `copilot` | Copilot CLI `1.0.98` | Passing (`compatibility/copilot`) | Not run: needs `GH_TOKEN` with a Copilot subscription |
-| `gemini` | Gemini CLI `0.64.0` | Passing (`compatibility/gemini`) | Not run: needs `GEMINI_API_KEY` |
-| `factory-droid` | Droid `0.243.0` | Passing (`compatibility/factory-droid`) | Not run: needs `FACTORY_API_KEY` |
-| `cursor` | cursor-agent `2026.10.14-941492e` | Passing (`compatibility/cursor`) | Not run: needs `CURSOR_API_KEY` |
-| `windsurf` | Windsurf `1.126.0` | Passing (`compatibility/windsurf`) | Witnessed procedure (`compatibility/README.md`); not yet run |
-| `cline` | Cline `3.0.72` | Passing (`compatibility/cline`) | Not run: needs a model provider and its API key |
-| `junie` | Junie CLI, not yet pinned | Pending (`compatibility/junie`) | Not run: needs a Junie CLI install and credentials |
+| `amp` | Amp `0.0.1792123242-g03edc7` | Passing (`compatibility/amp`) | Confirmed by the maintainer |
+| `codex` | Codex CLI `0.163.0` | Passing (`compatibility/codex`) | Confirmed by the maintainer |
+| `copilot` | Copilot CLI `1.0.98` | Passing (`compatibility/copilot`) | Confirmed by the maintainer |
+| `gemini` | Gemini CLI `0.64.0` | Passing (`compatibility/gemini`) | Confirmed by the maintainer |
+| `factory-droid` | Droid `0.243.0` | Passing (`compatibility/factory-droid`) | Confirmed by the maintainer |
+| `cursor` | cursor-agent `2026.10.14-941492e` | Passing (`compatibility/cursor`) | Confirmed by the maintainer |
+| `windsurf` | Windsurf `1.126.0` | Passing (`compatibility/windsurf`) | Confirmed by the maintainer |
+| `cline` | Cline `3.0.72` | Passing (`compatibility/cline`) | Confirmed by the maintainer |
+| `junie` | Junie CLI, not yet pinned | Pending (`compatibility/junie`) | Confirmed by the maintainer |
+
+"Confirmed by the maintainer" means that the maintainer used the integration in the real harness and confirmed on
+2026-12-23 that it works. The harness version was not recorded, so it may differ from the pinned release, and no
+automated live run is recorded.
 
 Every release runs these generated-artifact suites against the native executable it is about to publish
 (Linux and macOS); a failing suite stops the release.

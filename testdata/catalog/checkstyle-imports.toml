@@ -41,6 +41,7 @@ ids = { java = "ward:java/illegal-import" }
 pmd = ["DontImportSun"]
 checkstyle = ["IllegalImport"]
 eslint = ["no-restricted-imports"]
+biome = ["noRestrictedImports"]
 detekt = ["ForbiddenImport"]
 
 [[rule]]

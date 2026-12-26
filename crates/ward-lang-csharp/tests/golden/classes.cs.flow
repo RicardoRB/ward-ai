@@ -69,6 +69,18 @@ references
   36:13 GC read -> unresolved open
   44:9 Low write -> class constant Low @44:9
   45:9 High write -> class constant High @45:9
+== Base#ward:super:IDisposable
+graph Base#ward:super:IDisposable
+B0 [entry]
+B1 [exit]
+== Base#ward:super:IComparable
+graph Base#ward:super:IComparable
+B0 [entry]
+B1 [exit]
+== Base#ward:returns:Create/1:T
+graph Base#ward:returns:Create/1:T
+B0 [entry]
+B1 [exit]
 == Base#.get(0)
 graph Base#.get(0)
 B0 [entry] -> B1
@@ -102,11 +114,6 @@ B1 [exit]
 graph Base#.finalizer(0)
 B0 [entry] -> B1
 B1 [exit]
-== Base#Create<V>(1)
-graph Base#Create<V>(1)
-B0 [entry] -> B1
-  p:seed
-B1 [exit]
 == Base#.operator(2)
 graph Base#.operator(2)
 B0 [expression@29] -> B1
@@ -126,7 +133,7 @@ B1 [exit]
 graph Base#Dispose(0)
 B0 [expression_statement@35, expression_statement@36] -> B1
   s:member Invoke@Changed:Changed(1)
-  s:call SuppressFinalize@GC:GC(1)
+  s:call SuppressFinalize@GC:GC @ward:lookup @ward:field:GC @ward:written:GC @ward:receiver:36,13,36,14,1190,1192(1)
 B1 [exit]
 == Base#CompareTo(1)
 graph Base#CompareTo(1)

@@ -7,7 +7,7 @@ pub(super) const STRING: &str = "java.lang.String";
 /// The name of the type of `null`.
 pub(super) const NULL: &str = "<null>";
 const NUMERIC: [&str; 6] = ["byte", "short", "int", "long", "float", "double"];
-const BOXES: [(&str, &str); 8] = [
+pub(crate) const BOXES: [(&str, &str); 8] = [
     ("boolean", "java.lang.Boolean"),
     ("byte", "java.lang.Byte"),
     ("short", "java.lang.Short"),
@@ -31,6 +31,7 @@ pub(super) enum JType {
     Wildcard { bound: Option<Box<JType>>, upper: bool },
 }
 
+/// Building and testing types.
 impl JType {
     pub(super) fn class(name: &str) -> Self {
         Self::Class { name: name.to_owned(), args: Vec::new() }
@@ -63,7 +64,10 @@ impl JType {
     pub(super) fn is_primitive_named(&self, wanted: &str) -> bool {
         matches!(self, Self::Primitive(name) if name == wanted)
     }
+}
 
+/// Converting types.
+impl JType {
     /// The wrapper class of a primitive, or the type itself.
     pub(super) fn boxed(&self) -> Self {
         match self {

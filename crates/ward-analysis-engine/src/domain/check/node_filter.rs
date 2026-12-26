@@ -12,6 +12,9 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 #[derive(Debug, Clone)]
 pub struct NodeFilter {
     kinds: BTreeSet<String>,
+    /// `kinds` without the children that narrow a selector, kept as a list: with a few kinds, comparing
+    /// lengths first beats a tree search over every node of every file.
+    plain: Vec<String>,
     table: ModifierTable,
     modifiers: BTreeSet<String>,
     not_modifiers: BTreeSet<String>,
@@ -42,8 +45,10 @@ impl NodeFilter {
         narrowing: Narrowing,
         sources: Sources,
     ) -> Self {
+        let plain = kinds.iter().map(|kind| parent_of(kind).to_owned()).collect::<BTreeSet<_>>().into_iter().collect();
         Self {
             kinds,
+            plain,
             table,
             modifiers: narrowing.modifiers,
             not_modifiers: narrowing.not_modifiers,
@@ -86,8 +91,7 @@ impl NodeFilter {
         if !self.sources.admits(path) {
             return Vec::new();
         }
-        let plain = self.plain_kinds();
-        visits(root, &|kind| plain.contains(kind))
+        visits(root, &|kind| self.plain.iter().any(|plain| plain == kind))
             .into_iter()
             .filter(|visit| self.is_kind(visit.node))
             .filter(|visit| self.context_admits(visit))

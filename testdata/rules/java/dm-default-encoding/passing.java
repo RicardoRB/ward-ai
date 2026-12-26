@@ -52,3 +52,39 @@ final class Part {
 final class Ledger {
   Ledger(String path) {}
 }
+
+final class Defaults {
+  boolean before(String text) {
+    byte[] expected = text.getBytes(java.nio.charset.Charset.defaultCharset());
+    boolean same = java.util.Arrays.equals(expected, text.getBytes());
+    expected = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    return same;
+  }
+
+  boolean stored(String text) {
+    byte[] expected = text.getBytes(java.nio.charset.Charset.defaultCharset());
+    return java.util.Arrays.equals(expected, text.getBytes());
+  }
+
+  boolean inline(String text) {
+    return java.util.Arrays.equals(text.getBytes(java.nio.charset.Charset.defaultCharset()), text.getBytes());
+  }
+
+  boolean decoded(byte[] bytes) {
+    return new String(bytes, java.nio.charset.Charset.defaultCharset()).equals(new String(bytes));
+  }
+
+  boolean receiving(byte[] bytes) {
+    return new String(bytes).equals(new String(bytes, java.nio.charset.Charset.defaultCharset()));
+  }
+
+  static final String NOTHING = "";
+
+  byte[] none() {
+    return NOTHING.getBytes();
+  }
+
+  byte[] literal() {
+    return "".getBytes();
+  }
+}

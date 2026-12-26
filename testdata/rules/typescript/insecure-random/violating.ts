@@ -36,3 +36,8 @@ export function qualifiedIds(request: any) {
   const otp_id = Math.random();
   return [csrfTokenId, resetId, otp_id];
 }
+
+export function createSessionToken() {
+  const prefix = 'sess-';
+  return prefix + Math.random();
+}

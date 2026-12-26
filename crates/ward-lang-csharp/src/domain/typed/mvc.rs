@@ -5,7 +5,8 @@
 //! written, in or out of their namespace. An action is a public, non-static method that is not an
 //! override and not marked `[NonAction]`.
 
-use super::serialized::{attribute_names, has_attribute};
+use super::serialized::has_attribute;
+use crate::domain::syntax::attribute_names;
 use super::tree::{TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;

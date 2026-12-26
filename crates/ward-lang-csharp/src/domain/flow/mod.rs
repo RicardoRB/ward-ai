@@ -5,17 +5,20 @@
 
 mod accesses;
 mod lowering;
+mod members;
 mod sites;
 mod types;
 
 pub use sites::CSharpFlowSites;
-pub use types::{local_types, simple};
+pub use types::{base_names, local_types, member_types, method_names, simple};
 
 use crate::domain::scopes::CSharpScopes;
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
-use accesses::{CSharpAccesses, write_ends};
+use accesses::write_ends;
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
-use std::collections::HashMap;
+use members::{TypeUsings, mark, member_marks};
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -23,6 +26,7 @@ use ward_analysis_api::domain::scope::UnitScopes;
 const TYPES: &[&str] = &[
     "class_declaration",
     "struct_declaration",
+    "union_declaration",
     "record_declaration",
     "interface_declaration",
     "enum_declaration",
@@ -44,18 +48,20 @@ pub struct CSharpControlFlow;
 struct Flow {
     scopes: UnitScopes,
     write_ends: HashMap<usize, usize>,
+    usings: TypeUsings,
 }
 
 impl ControlFlowLowering for CSharpControlFlow {
     fn lower(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
         let mut ends = HashMap::new();
         write_ends(tree, &mut ends);
+        let mut graphs = Vec::new();
         let flow = Flow {
             scopes: CSharpScopes::of(tree),
             write_ends: ends,
+            usings: TypeUsings::read(tree, &mut graphs),
         };
-        let mut graphs = Vec::new();
-        visit(tree, "", &flow, &mut graphs);
+        visit(tree, &Enclosing::default(), false, &flow, &mut graphs);
         ControlFlowResult {
             graphs,
             failures: Vec::new(),
@@ -63,26 +69,47 @@ impl ControlFlowLowering for CSharpControlFlow {
     }
 }
 
-fn visit(node: &SyntaxNode, owner: &str, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
-    let scope = if TYPES.contains(&node.kind.as_str()) {
-        let name = name_text(node);
-        if owner.is_empty() { name } else { format!("{owner}.{name}") }
-    } else {
-        owner.to_owned()
-    };
+/// The type around a node: its name chain and the types its members write.
+#[derive(Default)]
+struct Enclosing {
+    scope: String,
+    members: HashMap<String, String>,
+    methods: HashSet<String>,
+}
+
+impl Enclosing {
+    fn inside(&self, declaration: &SyntaxNode) -> Self {
+        let name = name_text(declaration);
+        let scope = if self.scope.is_empty() { name } else { format!("{}.{name}", self.scope) };
+        Self { scope, members: member_types(declaration), methods: method_names(declaration) }
+    }
+}
+
+fn visit(node: &SyntaxNode, owner: &Enclosing, partial: bool, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
+    let inner = TYPES.contains(&node.kind.as_str()).then(|| owner.inside(node));
+    let owner = inner.as_ref().unwrap_or(owner);
     if BODIES.contains(&node.kind.as_str())
         && let Some(block) = body(node)
-        && let Some(graph) = lower_body(&graph_name(&scope, node), node, block, flow)
+        && let Some(graph) = lower_body(&graph_name(&owner.scope, node), owner, node, block, flow)
     {
         graphs.push(graph);
     }
+    if inner.is_some() {
+        // `super` records that the type derives from a base, which is how a taint run knows the
+        // implementors and the inherited members of a receiver's type.
+        graphs.extend(base_names(node).iter().filter_map(|base| mark(&owner.scope, "super", base, node.span)));
+        member_marks(&owner.scope, node, partial, graphs);
+    }
+    // The modifiers of a type are siblings of what holds its declaration.
+    let partial = node.children.iter().any(|c| c.kind == "modifier" && text(c) == "partial") || partial && inner.is_none();
     for c in &node.children {
-        visit(c, &scope, flow, graphs);
+        visit(c, owner, partial, flow, graphs);
     }
 }
 
 fn lower_body(
     name: &str,
+    enclosing: &Enclosing,
     owner: &SyntaxNode,
     block: &SyntaxNode,
     flow: &Flow,
@@ -90,10 +117,12 @@ fn lower_body(
     let parameters = child(owner, "parameter_list");
     let mut found = Vec::new();
     nested(block, &mut found);
-    let accesses = CSharpAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = CSharpFlowSites::new(local_types(parameters, block));
+    let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
+    let sites = CSharpFlowSites::new(local_types(parameters, block, &enclosing.members))
+        .within(&enclosing.scope, &enclosing.methods)
+        .calling_out(&flow.usings, &enclosing.members, parameters, block);
     let entry = parameters
-        .map(|list| CSharpAccesses::parameters(&flow.scopes, &list.span))
+        .map(|list| ScopedAccesses::parameters(&flow.scopes, &list.span))
         .unwrap_or_default();
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(name, entry, block, owner.span)
 }
@@ -111,7 +140,10 @@ fn nested(node: &SyntaxNode, found: &mut Vec<Span>) {
 
 fn body(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let kind = if node.kind == "accessor_declaration" { "accessor_body" } else { "method_body" };
-    child(node, kind).filter(|b| !b.children.is_empty())
+    // A method whose body is `;` (of an interface, abstract or extern) has no code to read, and a
+    // graph of it would take a call away from its implementor.
+    let empty = |b: &SyntaxNode| b.children.is_empty() || node.kind == "method_declaration" && text(b) == ";";
+    child(node, kind).filter(|b| !empty(b))
 }
 
 fn graph_name(owner: &str, node: &SyntaxNode) -> String {

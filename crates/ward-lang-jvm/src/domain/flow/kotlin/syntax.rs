@@ -140,8 +140,8 @@ pub(super) const fn contains(outer: Span, inner: Span) -> bool {
 
 /// A synthetic node of `kind` over `span`.
 pub(super) fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
-    let mut made = SyntaxNode::leaf(kind, span);
-    made.children = children;
+    let mut made = SyntaxNode::leaf(kind.to_owned(), span);
+    made.children = children.into();
     made
 }
 
@@ -183,7 +183,7 @@ fn label_name(mark: &SyntaxNode) -> Option<String> {
         Some(mark)
     } else {
         first_label(mark)
-    } ?;
+    }?;
     Some(without_at(&text(definition)))
 }
 

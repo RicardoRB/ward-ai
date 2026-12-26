@@ -5,6 +5,14 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The default limits of the metrics.
+const DEFAULT_FUNCTION_LENGTH: usize = 50;
+const DEFAULT_PARAMETER_COUNT: usize = 3;
+const DEFAULT_COMPLEXITY: usize = 20;
+const DEFAULT_FILE_LENGTH: usize = 300;
+const DEFAULT_NESTING_DEPTH: usize = 4;
+const DEFAULT_STATEMENT_COUNT: usize = 30;
+
 const TEXT: &str = "text";
 const END_OF_FILE: &str = "<EOF>";
 const IDENTIFIER: &str = "Identifier";
@@ -88,12 +96,12 @@ impl Metric {
     #[must_use]
     pub fn named(name: &str) -> Option<(Self, usize)> {
         match name {
-            "function-length" => Some((Self::FunctionLength, 50)),
-            "parameter-count" => Some((Self::ParameterCount, 3)),
-            "complexity" => Some((Self::Complexity, 20)),
-            "file-length" => Some((Self::FileLength, 300)),
-            "nesting-depth" => Some((Self::NestingDepth, 4)),
-            "executable-statement-count" => Some((Self::StatementCount, 30)),
+            "function-length" => Some((Self::FunctionLength, DEFAULT_FUNCTION_LENGTH)),
+            "parameter-count" => Some((Self::ParameterCount, DEFAULT_PARAMETER_COUNT)),
+            "complexity" => Some((Self::Complexity, DEFAULT_COMPLEXITY)),
+            "file-length" => Some((Self::FileLength, DEFAULT_FILE_LENGTH)),
+            "nesting-depth" => Some((Self::NestingDepth, DEFAULT_NESTING_DEPTH)),
+            "executable-statement-count" => Some((Self::StatementCount, DEFAULT_STATEMENT_COUNT)),
             "nested-if-depth" => Some((Self::NestedIf, 1)),
             "nested-for-depth" => Some((Self::NestedFor, 1)),
             "nested-try-depth" => Some((Self::NestedTry, 1)),
@@ -143,8 +151,9 @@ fn per_function(root: &SyntaxNode, limit: usize, measure: impl Fn(&SyntaxNode) -
         .collect()
 }
 
+/// The lines from the first token to the last: a licence or note above the code is not counted.
 fn file_length(root: &SyntaxNode, limit: usize) -> Vec<Structural> {
-    let lines = last_line(root);
+    let lines = (last_line(root) + 1).saturating_sub(root.span.start_line());
     if lines <= limit {
         return Vec::new();
     }
@@ -311,13 +320,21 @@ fn parameter_count(function: &SyntaxNode) -> usize {
 
 fn count_parameters(node: &SyntaxNode) -> usize {
     if PARAMETER.contains(&node.kind.as_str()) {
-        return 1;
+        // `this: T` types the receiver; a caller passes no argument for it.
+        return usize::from(first_leaf(node) != Some("this"));
     }
     // A function type in the return type or a constraint has parameters of its own.
     if BODY.contains(&node.kind.as_str()) || TYPE.contains(&node.kind.as_str()) || is_function(node) {
         return 0;
     }
     node.children.iter().map(count_parameters).sum()
+}
+
+fn first_leaf(node: &SyntaxNode) -> Option<&str> {
+    match node.children.first() {
+        Some(child) => first_leaf(child),
+        None => node.fields.get(TEXT).map(String::as_str),
+    }
 }
 
 fn last_line(node: &SyntaxNode) -> usize {

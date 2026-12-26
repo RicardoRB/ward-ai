@@ -1,4 +1,5 @@
 //! Loop targets, closures over them, module constants and redefined definitions.
+use super::eager_key_lambdas::eager_key_lambdas;
 use super::helpers::decorator_names;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -49,7 +50,61 @@ fn reads_name(node: &SyntaxNode, name: &str) -> bool {
         let token = text(node);
         return token == name || formats(&token, name);
     }
-    node.children.iter().any(|child| reads_name(child, name))
+    if node.children.iter().any(|child| child.kind == "comp_for") {
+        return comprehension_reads(node, name);
+    }
+    let skipped = attribute_or_keyword_len(node);
+    node.children
+        .iter()
+        .skip(skipped)
+        .any(|child| reads_name(child, name))
+}
+
+/// Whether a comprehension reads `name` from the scope around it. Its first iterable is evaluated
+/// there; the rest runs in a scope of its own, where the target of any `for` clause hides `name`.
+fn comprehension_reads(node: &SyntaxNode, name: &str) -> bool {
+    let Some(first) = node.children.iter().find(|child| child.kind == "comp_for") else {
+        return false;
+    };
+    let outermost = first
+        .children
+        .iter()
+        .skip_while(|child| text(child) != "in")
+        .nth(1);
+    if outermost.is_some_and(|iterable| reads_name(iterable, name)) {
+        return true;
+    }
+    !clause_targets(first).contains(&name.to_owned())
+        && node.children.iter().any(|child| reads_name(child, name))
+}
+
+/// The names the `for` clauses of a comprehension bind, through its chain of `comp_for`.
+fn clause_targets(clause: &SyntaxNode) -> Vec<String> {
+    let mut names: Vec<String> = clause
+        .children
+        .iter()
+        .skip(1)
+        .take_while(|child| text(child) != "in")
+        .flat_map(|target| leaves(target))
+        .map(text)
+        .collect();
+    for next in clause.children.iter().filter(|child| child.kind == "comp_iter") {
+        for inner in next.children.iter().filter(|child| child.kind == "comp_for") {
+            names.extend(clause_targets(inner));
+        }
+    }
+    names
+}
+
+/// How many leading children of `node` name no variable: the attribute of a `.name` trailer
+/// (`root.path`) or the keyword of an argument (`key=value`).
+fn attribute_or_keyword_len(node: &SyntaxNode) -> usize {
+    let second_is = |word: &str| node.children.get(1).is_some_and(|c| text(c) == word);
+    match node.kind.as_str() {
+        "trailer" if node.children.first().is_some_and(|c| text(c) == ".") => 2,
+        "argument" if second_is("=") => 2,
+        _ => 0,
+    }
 }
 
 fn loop_body(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -131,12 +186,14 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
         .iter()
         .map(|visit| (visit.node.children[1].span, visit.node.span))
         .collect();
+    let eager = eager_key_lambdas(root);
     let closure_in = |id: usize, target: &Span, whole: &Span| {
         scopes.scopes().iter().any(|scope| {
             scope.id == id
                 && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
                 && within(whole, &scope.span)
                 && target.end_offset() <= scope.span.start_offset()
+                && !eager.iter().any(|lambda| lambda.start_offset() == scope.span.start_offset())
         })
     };
     scopes
@@ -301,8 +358,19 @@ fn submodule(previous: &Binding, current: &Binding) -> bool {
             .is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
 }
 
-/// A `typing.overload` stub is completed by the next definition of its name.
-fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
+/// `import pkg` after `import pkg.sub`: the second import adds nothing, and `reimported` reports it
+/// as the duplicate, so it is not also a redefinition.
+fn plain_import_after_submodule(previous: &Binding, current: &Binding) -> bool {
+    previous.kind == BindingKind::Import
+        && current.kind == BindingKind::Import
+        && previous.name == current.name
+        && previous.origin.as_ref().is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
+        && current.origin.as_ref().is_some_and(|origin| origin.specifier == current.name)
+}
+
+/// A decorated function may be kept by its decorator (`@overload` stubs, `@bindings.add(..)`
+/// registrations), so the next definition of its name does not replace an unused one.
+fn decorated_function(previous: &Binding, root: &SyntaxNode) -> bool {
     if previous.kind != BindingKind::Function {
         return false;
     }
@@ -320,11 +388,7 @@ fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
                     tokens.len() > 1 && tokens[1].span.start_offset() == start
                 })
         })
-        .any(|visit| {
-            decorator_names(visit.node)
-                .iter()
-                .any(|name| name.rsplit('.').next() == Some("overload"))
-        })
+        .any(|visit| !decorator_names(visit.node).is_empty())
 }
 
 fn used_between(view: &ScopeView, previous: &Binding, current: &Binding) -> bool {
@@ -351,9 +415,11 @@ pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
             else {
                 continue;
             };
-            if !submodule(previous, current)
+            if current.name != "_"
+                && !submodule(previous, current)
+                && !plain_import_after_submodule(previous, current)
                 && !exclusive(root, &previous.declaration, &current.declaration)
-                && !overload_stub(previous, root)
+                && !decorated_function(previous, root)
                 && !used_between(view, previous, current)
             {
                 found.push(Hit::with(current.declaration, current.name.clone()));

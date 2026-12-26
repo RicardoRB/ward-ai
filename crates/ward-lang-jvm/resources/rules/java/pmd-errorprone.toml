@@ -929,7 +929,7 @@ language = "java"
 capability = "SYNTAX"
 severity = "error"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
@@ -965,7 +965,7 @@ presets = ["standard", "strict"]
 options.ignore-magic-numbers = { type = "string-list" }
 body = '''
 check = "if-literal"
-ignore-magic-numbers = ["-1", "0"]
+ignore-magic-numbers = ["-1", "0", "1"]
 message = "literal '{value}' in an if condition; name it as a constant"
 '''
 
@@ -1172,10 +1172,11 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "close-resource"
 ignored = ["java.io.ByteArrayInputStream", "java.io.ByteArrayOutputStream", "java.io.CharArrayReader", "java.io.CharArrayWriter", "java.io.StringReader", "java.io.StringWriter", "java.util.stream.DoubleStream", "java.util.stream.IntStream", "java.util.stream.LongStream", "java.util.stream.Stream"]
+test-code = "skip"
 message = "the resource {value} is never closed; use try-with-resources or close it in a finally block"
 '''
 

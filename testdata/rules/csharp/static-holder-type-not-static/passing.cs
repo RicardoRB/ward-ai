@@ -7,7 +7,7 @@ public class Mixed
 {
     public static int Count;
 
-    public int Value;
+    public int Value { get; set; }
 }
 
 public class Derived : Base

@@ -26,3 +26,22 @@ export function doubled(items: number[]): number[] {
 export function pair<T>(first: T): Array<{ key: string; count: number }> {
   return [first].map(({ key, count }) => ({ key, count }));
 }
+
+/**
+ * Scales the value.
+ */
+export function scale(value: number, factor?: number, ...rest: number[]): number {
+  return value * (factor ?? 1) + rest.length;
+}
+
+/**
+ * Builds the label.
+ */
+export class Label {
+  /**
+   * Joins the parts.
+   */
+  join(parts: string[]): string {
+    return parts.join(",");
+  }
+}

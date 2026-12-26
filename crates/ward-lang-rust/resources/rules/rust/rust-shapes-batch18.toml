@@ -135,20 +135,26 @@ message = "the borrow of the RefCell is still alive at the await below, so anoth
 [[rules]]
 id = "ward:rust/zombie-processes"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-zombie-processes"
 kinds = ["letStatement"]
 shape = [
-  "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
-  "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ (expression _ '.' #spawn '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ (expression _ '.' #spawn '(' ')')))",
 ]
+not-shape = [
+  "(^ (expression _ '.' #kill_on_drop '(' (callParams (expression 'true')) ')'))",
+]
+scope-kinds = ["function_"]
 not-scope-shape = [
   "(^ (expression $c '.' #wait|try_wait|wait_with_output ..))",
   "(^ (callParams .. $c ..))",
+  "(^ (structExprField .. $c))",
+  "(^ (expression _ '=' $c))",
   "(^ (expression 'return' $c))",
   "(^ (statements .. $c))",
 ]
@@ -200,12 +206,13 @@ shape = [
 not-shape = [
   "(item .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
   "(associatedItem .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
-  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
   "(^ (referenceType '&' 'mut' ..))",
   "(^ (shorthandSelf .. 'mut' ..))",
   "(^ (functionReturnType '->' (type_ (^ #Result|Future|Self))))",
   "(^ (functionReturnType '->' (type_ (^ 'impl'))))",
 ]
+test-code = "skip"
 every-ancestor-kinds = ["traitImpl"]
 every-ancestor-not-shape = [
   "(traitImpl ..)",
@@ -349,12 +356,12 @@ message = "the text names a format argument in braces, but it is not the format 
 [[rules]]
 id = "ward:rust/unused-peekable"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unused-peekable"
 kinds = ["letStatement"]
 shape = [
   "(& (letStatement 'let' (identifierPattern $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
@@ -367,6 +374,5 @@ not-scope-shape = [
   "(^ (expression 'return' $p))",
   "(^ (statements .. $p))",
 ]
-certainty = "low"
 message = "the iterator is made peekable, but the code never peeks at it; drop the call to peekable"
 '''

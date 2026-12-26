@@ -67,7 +67,7 @@ fn unique<'a>(
 /// A null, or a nullable name, passed for a parameter that must not be null.
 pub(super) fn pass_nullable(unit: &Unit<'_>) -> Vec<Hit> {
     methods(unit, &|ty, method, hits| {
-        let known = Known::of(ty, method);
+        let known = Known::of(ty, method, unit.facts);
         for expression in syntax::expressions(method.body) {
             let args = arguments(expression);
             if let Some(callee) = resolve(unit, ty, expression) {
@@ -125,7 +125,7 @@ fn non_null_reference(target: &CallTarget, index: usize) -> bool {
 /// A member access on a name or a call that may be null, which the method never checks.
 pub(super) fn dereference_nullable(unit: &Unit<'_>) -> Vec<Hit> {
     methods(unit, &|ty, method, hits| {
-        let known = Known::of(ty, method);
+        let known = Known::of(ty, method, unit.facts);
         let before = hits.len();
         for expression in syntax::expressions(method.body) {
             let parts = &expression.children;

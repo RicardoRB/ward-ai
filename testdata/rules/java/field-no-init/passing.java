@@ -52,3 +52,73 @@ class ClientTest {
     this.legacy = "l";
   }
 }
+
+@NullMarked
+class Holder {
+  private int count;
+
+  enum Mode {
+    ON("on");
+
+    private final String label;
+
+    Mode(String label) {
+      this.label = label;
+    }
+  }
+}
+
+@NullMarked
+class Prepared {
+  private String name;
+  private String alias;
+
+  {
+    prepare();
+  }
+
+  private void prepare() {
+    name = alias = "x";
+  }
+}
+
+@NullMarked
+class Session {
+  private String user;
+  private String host;
+  private String path;
+  private String first;
+  private String second;
+  private @Nullable String note;
+
+  void initialiseSession(String user, @Nullable String given) {
+    if (user.isEmpty()) {
+      throw new IllegalArgumentException("initSession sets other = null");
+    }
+    this.user = user;
+    host = (user.length() > 1) ? "a" : "b";
+    first = second = "x";
+    initPath();
+    note = null;
+  }
+
+  private void initPath() {
+    path = "/";
+  }
+}
+
+@NullMarked
+class Bean {
+  private String label;
+  private String loaded;
+
+  @PostConstruct
+  void ready() {
+    label = "x";
+    load();
+  }
+
+  private void load() {
+    loaded = "y";
+  }
+}

@@ -152,6 +152,15 @@ impl AriaRoleTable {
             .unwrap_or_default()
     }
 
+    /// The attribute row by name, if the table has the attribute.
+    #[must_use]
+    pub fn attribute(&self, name: &str) -> Option<&AttributeRow> {
+        self.attributes.get(name)
+    }
+}
+
+/// Looking roles up.
+impl AriaRoleTable {
     /// The first token that names a concrete role, as Biome's `from_roles` reads it.
     #[must_use]
     pub fn first_concrete<'t>(&self, tokens: &'t [String]) -> Option<&'t str> {
@@ -175,12 +184,6 @@ impl AriaRoleTable {
         self.first_concrete(tokens)
             .and_then(|name| self.role(name))
             .is_some_and(|row| row.interactive)
-    }
-
-    /// The attribute row by name, if the table has the attribute.
-    #[must_use]
-    pub fn attribute(&self, name: &str) -> Option<&AttributeRow> {
-        self.attributes.get(name)
     }
 
     /// Whether the name is a concrete (non-abstract) role of the table.

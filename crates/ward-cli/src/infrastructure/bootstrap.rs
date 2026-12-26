@@ -1,18 +1,24 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileAnalysisCaches, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, RuleFileFormatExclusions, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
 use crate::application::openapi::OpenApiPreflight;
+use super::hotspots::{GitChangeHistory, SourceComplexity};
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
 use super::report::FileReportSink;
+use super::telemetry::{random_id, DetachedEventSink, FileConsentStore, ServiceEventSink};
+use crate::application::telemetry::{Host, Senders, Telemetry};
+use crate::domain::telemetry::{ConsentStore, EventSink};
+use std::panic::AssertUnwindSafe;
 use crate::application::analysis::{ProjectManifests, ProjectReads, RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
+use crate::application::hotspots::HotspotsService;
 use crate::application::run_mode::RunMode;
 use crate::application::gates::GateFactory;
 use crate::application::quality_loop::QualityLoop;
@@ -21,10 +27,10 @@ use crate::application::rules::RulesService;
 use crate::application::agent::{AgentIntegration, HookScope, IntegrationService};
 use crate::application::init::prompt_hook::PromptHookConfiguration;
 use crate::application::learning::LearningService;
-use crate::domain::init::ToolchainSetup;
-use crate::domain::project::{ProjectInspection, Toolchain};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::ProjectInspection;
 use super::agent::integrations;
-use super::init::{BuildFilePins, FileConfigurationStorage, DotnetSetup, GitInitEnvironment, GitQualityHooks, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
+use super::init::{toolchain_setups, BuildFilePins, FileConfigurationStorage, GitInitEnvironment, GitQualityHooks, OwnedSectionWriter};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
@@ -66,6 +72,7 @@ pub fn run_process() -> i32 {
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
+        Box::new(RuleFileFormatExclusions::new(Box::new(TomlConfigurationReader))),
         Box::new(FileSystemSourceFiles),
         Box::new(FileSystemSourceFiles),
     ));
@@ -76,7 +83,10 @@ pub fn run_process() -> i32 {
     let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
-    let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
+    let hotspots = HotspotsService::new(Box::new(GitChangeHistory::new(executor.clone())), Box::new(SourceComplexity::new(Rc::clone(&sources))));
+    let catalog = bundled_catalog().0;
+    let telemetry = telemetry(catalog.iter().map(|rule| rule.id().to_owned()).collect());
+    let rules = RulesService::new(catalog, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let watched: Arc<dyn FileWork> = Arc::new(WatchedFiles::new(std::io::stderr().is_terminal()));
     let timings = run_timings(&args, &environment, &watched);
     let timing: Arc<dyn FileWork> = timings.as_ref().map_or_else(|| Arc::clone(&watched), |(work, _)| Arc::clone(work) as Arc<dyn FileWork>);
@@ -85,6 +95,7 @@ pub fn run_process() -> i32 {
         .engine
         .with_work_limit(Arc::new(work_limit(&args, &environment)))
         .with_file_work(Arc::clone(&timing));
+    toolkit.caches = Box::new(FileAnalysisCaches::new(std::env::var("WARD_CACHE_DIR").ok()));
     let toolkit = Rc::new(toolkit);
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
@@ -106,11 +117,48 @@ pub fn run_process() -> i32 {
     let agents = agent_services(&executor);
     let doctor = doctor_services(&executor);
     let init = init_service(&executor);
-    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned(), timing };
+    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, hotspots, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned(), timing, telemetry };
     cli::logging::install();
     // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
-    let code = cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr());
+    let code = reporting_crashes(&args, &services.telemetry, || cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr()));
     timings.map_or(code, |(_, timings)| timings.finish(code, &mut std::io::stderr()))
+}
+
+/// Runs `run`; a panic is reported by its command name alone and then goes on as before.
+fn reporting_crashes(args: &[String], telemetry: &Telemetry, run: impl FnOnce() -> i32) -> i32 {
+    std::panic::catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|panic| {
+        command_of(args).into_iter().for_each(|command| telemetry.crashed(command));
+        std::panic::resume_unwind(panic)
+    })
+}
+
+/// The command of the arguments as Ward names it, never one of their values; none for telemetry
+/// itself, which reports nothing about itself.
+fn command_of(args: &[String]) -> Option<&'static str> {
+    let word = args.iter().find(|arg| !arg.starts_with('-'))?;
+    cli::COMMANDS.into_iter().find(|command| word == command).filter(|command| *command != "telemetry")
+}
+
+/// The use case of the usage metrics. A release is built with the address its events go to;
+/// nothing at run time can change it, so no setting can send the events elsewhere.
+fn telemetry(known_rules: std::collections::BTreeSet<String>) -> Telemetry {
+    let variable = |name: &str| std::env::var(name).ok();
+    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let store = FileConsentStore::for_user(variable("XDG_CONFIG_HOME"), variable("HOME"), variable("USERPROFILE"));
+    let service = ServiceEventSink::new(option_env!("WARD_TELEMETRY_URL"));
+    let senders = service.map(|direct| Senders {
+        detached: Box::new(DetachedEventSink::new(std::env::current_exe().ok(), &["telemetry", "send"])),
+        direct: Box::new(direct) as Box<dyn EventSink>,
+    });
+    let host = Host {
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        os: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+        ci: set("CI"),
+        do_not_track: set("DO_NOT_TRACK") && variable("DO_NOT_TRACK").as_deref() != Some("0"),
+        interactive: std::io::stdin().is_terminal() && std::io::stdout().is_terminal(),
+    };
+    Telemetry { store: store.map(|store| Box::new(store) as Box<dyn ConsentStore>), senders, host, known_rules, new_id: Box::new(random_id) }
 }
 
 /// The recorder of `ward check --timings` and `--trace-file`, in front of `watched`; none without
@@ -137,7 +185,8 @@ fn work_limit(args: &[String], environment: &Environment) -> WorkLimit {
 
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
-    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))), (Toolchain::Node, Box::new(NodeSetup::new(executor.clone())))];
+    let shared: Rc<dyn CommandExecutor> = executor.clone();
+    let setups = toolchain_setups(&shared);
     InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor.clone())), Rc::new(FileSystemProjectDiscovery)).with_version(env!("CARGO_PKG_VERSION")).with_configurations(Box::new(TomlConfigurationReader))
 }
 
@@ -165,4 +214,18 @@ fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
     let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs());
     let notice = UpdateNotice::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), Box::new(cache), Box::new(now), host);
     DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), opted_out, cfg!(windows)), notice }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_crash_names_only_a_command_of_ward() {
+        let command = |args: &[&str]| command_of(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>());
+        assert_eq!(command(&["--verbose", "check", "--path", "secret.rs"]), Some("check"));
+        assert_eq!(command(&["/home/jane", "check"]), None);
+        assert_eq!(command(&["telemetry", "send"]), None);
+        assert_eq!(command(&[]), None);
+    }
 }

@@ -10,6 +10,9 @@ use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// How many leading arguments of a log call are searched for the template: a level, an event id, an exception or the template.
+const TEMPLATE_SEARCH_LIMIT: usize = 3;
+
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const LEVELS: [&str; 6] = ["LogTrace", "LogDebug", "LogInformation", "LogWarning", "LogError", "LogCritical"];
 const LOGGER: &str = "Microsoft.Extensions.Logging.ILogger";
@@ -30,7 +33,7 @@ pub(super) fn log_calls<'a>(root: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<
 
 /// The first argument that is the template: an event id or an exception may come before it.
 fn template_index(call: &MemberCall<'_>, types: &UnitTypeFacts) -> Option<usize> {
-    for (at, arg) in call.args.iter().enumerate().take(3) {
+    for (at, arg) in call.args.iter().enumerate().take(TEMPLATE_SEARCH_LIMIT) {
         match type_of(types, arg) {
             Some(ty) if ty.array_depth == 0 && (ty.name == "System.String") => return Some(at),
             Some(ty) if ty.name == "Microsoft.Extensions.Logging.EventId" || ty.name.ends_with("Exception") => {}

@@ -26,6 +26,17 @@ pub fn project_at(dir: &Path) -> Project {
     }
 }
 
+/// The source folders of the module in `dir` as its POM, or else the one in `root`, declares them:
+/// Maven's default for a folder that neither names or that a property gives.
+pub fn source_folders(root: &Path, dir: &Path) -> [PathBuf; 2] {
+    let declared = |at: &Path, name: &str| {
+        let folder = pom(at)?.child("build")?.child(name)?.text.trim().to_owned();
+        (!folder.is_empty() && !folder.contains('$')).then_some(folder)
+    };
+    [("sourceDirectory", "src/main/java"), ("testSourceDirectory", "src/test/java")]
+        .map(|(name, default)| dir.join(declared(dir, name).or_else(|| declared(root, name)).unwrap_or_else(|| default.to_owned())))
+}
+
 /// The module directories the POM in `dir` lists in a `<modules>` element, profiles included.
 pub fn modules(dir: &Path) -> Vec<PathBuf> {
     let Some(root) = pom(dir) else {

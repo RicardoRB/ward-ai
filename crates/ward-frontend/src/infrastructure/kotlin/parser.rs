@@ -14,7 +14,7 @@ use std::collections::HashMap;
 pub(super) type C = Vec<J>;
 
 /// A memoized rule, its position and the flags that change what it reads.
-type MemoKey = (&'static str, usize, Option<usize>, bool, bool);
+type MemoKey = (&'static str, usize, Option<usize>, bool, Option<usize>);
 
 /// A memoized result: the node and the position after it, and the furthest failure inside.
 type Memo = (Option<(J, usize)>, usize);
@@ -30,26 +30,51 @@ pub(super) struct P {
     pub(super) limit: Option<usize>,
     /// When set, a `typeArguments` leaves a `?` after it to the `nullableType` around it.
     pub(super) bare_args: bool,
-    /// Set while an object literal reads its supertypes.
-    pub(super) in_expression: bool,
+    /// The first token of the delegate expression after `by` in a supertype list, while it is read.
+    pub(super) delegation_start: Option<usize>,
     /// The results of rules already tried at a position with the same flags.
     memo: HashMap<MemoKey, Memo>,
     /// The furthest token a term failed on: where a syntax error is reported.
     pub(super) furthest: usize,
+    /// The most nodes the file may have, and the nodes of the top-level declarations read so far
+    /// (#1250). They are in the tree if the file parses, so once they pass the limit the file is
+    /// over it and the parse stops.
+    max_nodes: u64,
+    read_nodes: u64,
+    /// A parse that only counts reads each top-level declaration, counts it and drops it, so its
+    /// memory does not grow with the file (#1294).
+    counting: bool,
 }
 
+// Reading tokens.
 impl P {
-    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>) -> Self {
+    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>, max_nodes: u64, counting: bool) -> Self {
         P {
+            max_nodes,
+            counting,
+            read_nodes: 0,
             ts,
             toks,
             pos: 0,
             limit: None,
             bare_args: false,
             furthest: 0,
-            in_expression: false,
+            delegation_start: None,
             memo: HashMap::new(),
         }
+    }
+
+    /// Whether a `{` here is outside every bracket of the delegate expression being read, where it
+    /// opens the class body and never a trailing lambda.
+    pub(super) fn opens_class_body(&self) -> bool {
+        self.delegation_start.is_some_and(|start| {
+            let depth = self.ts[start..self.pos].iter().fold(0_usize, |depth, token| match token {
+                T::Lparen | T::Lsquare | T::Lcurl | T::LineStrExprStart | T::MultiLineStrExprStart => depth + 1,
+                T::Rparen | T::Rsquare | T::Rcurl => depth.saturating_sub(1),
+                _ => depth,
+            });
+            depth == 0
+        })
     }
 
     /// The type of the token `k` places ahead.
@@ -100,7 +125,10 @@ impl P {
     pub(super) fn nls(&mut self, c: &mut C) {
         while self.eat(c, T::Nl) {}
     }
+}
 
+// Combinators and memoization.
+impl P {
     /// A rule node: its children, or an empty rule on the next token when it matched nothing.
     pub(super) fn rule(
         &mut self,
@@ -142,7 +170,7 @@ impl P {
             self.pos,
             self.limit,
             self.bare_args,
-            self.in_expression,
+            self.delegation_start,
         );
         // A memoized rule reads the segment limit, so the limit is spent either way.
         self.limit = None;
@@ -210,13 +238,56 @@ impl P {
             .iter()
             .find_map(|alternative| alternative(self))
     }
+}
 
+// Reading nodes and reporting errors.
+impl P {
     /// The 1-based line and column of the furthest token a term failed on.
     pub(super) fn error_position(&self) -> (usize, usize) {
         let token = &self.toks[self.furthest.min(self.toks.len() - 1)];
         (token.line, token.col + 1)
     }
 
+    /// The nodes of the top-level declarations read so far.
+    pub(super) const fn read_nodes(&self) -> u64 {
+        self.read_nodes
+    }
+
+    /// Whether the top-level declarations read so far have more nodes than the limit.
+    pub(super) fn over(&self) -> bool {
+        self.read_nodes > self.max_nodes
+    }
+
+    /// Counts the nodes of a top-level declaration just read.
+    fn read(&mut self, node: Option<&J>) {
+        let (mut count, mut pending) = (0_u64, node.into_iter().collect::<Vec<_>>());
+        while let Some(next) = pending.pop() {
+            count += 1;
+            if let J::R(_, children) = next {
+                pending.extend(children);
+            }
+        }
+        self.read_nodes = self.read_nodes.saturating_add(count);
+    }
+
+    /// `topLevelObject`, stopping the parse once the declarations read are over the limit.
+    fn top_level_read(&mut self, c: &mut C) -> M {
+        if self.over() {
+            return None;
+        }
+        let next = self.top_level_object();
+        self.read(next.as_ref());
+        if self.counting {
+            // The memo holds the nodes of the declaration; the parse never goes back before it.
+            self.memo.clear();
+            return next.map(|_| ());
+        }
+        self.sub(c, next)
+    }
+}
+
+// Files and their headers.
+impl P {
     /// `kotlinFile`.
     pub(super) fn kotlin_file(&mut self) -> Option<J> {
         self.rule("kotlinFile", |p, c| {
@@ -225,14 +296,10 @@ impl P {
             p.sub(c, preamble)?;
             p.star(c, |p, c| p.anysemi(c));
             p.opt(c, |p, c| {
-                let first = p.top_level_object();
-                p.sub(c, first)?;
+                p.top_level_read(c)?;
                 p.star(c, |p, c| {
                     p.plus(c, |p, c| p.anysemi(c))?;
-                    p.opt(c, |p, c| {
-                        let next = p.top_level_object();
-                        p.sub(c, next)
-                    });
+                    p.opt(c, |p, c| p.top_level_read(c));
                     Some(())
                 });
                 Some(())

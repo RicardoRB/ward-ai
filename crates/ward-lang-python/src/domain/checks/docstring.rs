@@ -1,4 +1,5 @@
 //! Docstrings that are missing, empty, unfinished or silent about a parameter.
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::class_index::{Info, classes, enclosing_class};
 use super::helpers::of_kinds;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
@@ -37,7 +38,7 @@ pub(super) fn body(leaf: &SyntaxNode) -> String {
     let stripped = token.trim_start_matches(|c| "rRuUbB".contains(c));
     let chars: Vec<char> = stripped.chars().collect();
     let triple = stripped.starts_with("\"\"\"") || stripped.starts_with("'''");
-    let quote = if triple { 3 } else { 1 };
+    let quote = if triple { TRIPLE_QUOTE_LEN } else { 1 };
     if chars.len() < 2 * quote {
         return String::new();
     }

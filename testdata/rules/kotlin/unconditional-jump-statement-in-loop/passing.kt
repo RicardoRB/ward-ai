@@ -33,7 +33,7 @@ fun skipBlanks(text: String): Int {
     }
     while (true) {
         val next = at + 1
-        if (next > 3) break
+        if (next > 3) return next
         at = next
         when (next) {
             2 -> continue

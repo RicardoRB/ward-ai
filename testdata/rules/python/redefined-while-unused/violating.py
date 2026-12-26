@@ -6,14 +6,17 @@ def f():
     pass
 
 
-def trace(fn):
-    return fn
-
-
-@trace
-def g():
+def helper():
     pass
 
 
-def g():
+def helper():
+    pass
+
+
+def _private():
+    pass
+
+
+def _private():
     pass

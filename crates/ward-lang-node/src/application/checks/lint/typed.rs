@@ -2,10 +2,13 @@
 
 use crate::domain::flags::Flags;
 use crate::domain::checks::lint::{
-    AwaitThenableCheck, BaseToStringCheck, EnumComparisonCheck, FloatingPromiseCheck,
+    AwaitThenableCheck, BaseToStringCheck, BooleanLiteralCompareCheck, EnumComparisonCheck, FloatingPromiseCheck,
     MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
     RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, Typed, TypedFind,
     UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck, UnsafeAnyCheck, UnsafeSite,
+    ConfusingVoidCheck, EnumAssignmentCheck, NonNullableAssertionStyleCheck, ReturnAwaitCheck,
+    StrictBooleanCheck, StrictVoidReturnCheck, SwitchExhaustivenessCheck, UnnecessaryConditionCheck,
+    UnsafeTypeAssertionCheck, UseDisposablesCheck,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -102,9 +105,16 @@ fn floating_promises(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     )))
 }
 
+fn return_await(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(typed(ReturnAwaitCheck::new(
+        body.required("in-try-message")?,
+        body.required("outside-message")?,
+    )))
+}
+
 /// The typed checks by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([
+    let mut all = BTreeMap::from([
         (
             "node-await-thenable".to_owned(),
             CheckFactory::new(await_thenable),
@@ -174,8 +184,57 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             CheckFactory::new(restrict_template),
         ),
         (
+            "node-no-unnecessary-boolean-literal-compare".to_owned(),
+            message_only(BooleanLiteralCompareCheck::new),
+        ),
+        (
             "node-no-unnecessary-type-assertion".to_owned(),
             message_only(UnnecessaryAssertionCheck::new),
+        ),
+    ]);
+    all.extend(type_driven_checks());
+    all
+}
+
+/// The checks that read the declared and inferred types of expressions.
+fn type_driven_checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        (
+            "node-no-confusing-void-expression".to_owned(),
+            message_only(ConfusingVoidCheck::new),
+        ),
+        (
+            "node-strict-void-return".to_owned(),
+            message_only(StrictVoidReturnCheck::new),
+        ),
+        (
+            "node-no-unsafe-type-assertion".to_owned(),
+            message_only(UnsafeTypeAssertionCheck::new),
+        ),
+        (
+            "node-non-nullable-type-assertion-style".to_owned(),
+            message_only(NonNullableAssertionStyleCheck::new),
+        ),
+        (
+            "node-switch-exhaustiveness-check".to_owned(),
+            message_only(SwitchExhaustivenessCheck::new),
+        ),
+        (
+            "node-no-unnecessary-condition".to_owned(),
+            message_only(UnnecessaryConditionCheck::new),
+        ),
+        (
+            "node-strict-boolean-expressions".to_owned(),
+            message_only(StrictBooleanCheck::new),
+        ),
+        ("node-return-await".to_owned(), CheckFactory::new(return_await)),
+        (
+            "node-use-disposables".to_owned(),
+            message_only(UseDisposablesCheck::new),
+        ),
+        (
+            "node-no-unsafe-enum-assignment".to_owned(),
+            message_only(EnumAssignmentCheck::new),
         ),
     ])
 }

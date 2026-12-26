@@ -2,6 +2,8 @@
 graph run(2)
 B0 [condition@4] -> B4:true B3:false
   p:y p:zs r:y w:x
+  s:param y @#parameter(0)
+  s:param zs @#parameter(0)
 B1 [exit]
 B2 [expression@5] -> B1
   r:zs r:i
@@ -13,9 +15,11 @@ B4 [expression@4] -> B2
 graph Box#init(1)
 B0 [entry] -> B1
   p:_dataDict
+  s:param _dataDict @#parameter(0)
 B1 [exit]
 == Box#grab(1)
 graph Box#grab(1)
 B0 [entry] -> B1
   p:a
+  s:param a @#parameter(0)
 B1 [exit]

@@ -3,7 +3,7 @@
 
 use super::tokens::{STRING, unquote};
 use crate::domain::syntax::{child, leaf_text, leaves};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const DEFAULT: &str = "default";
 const STAR: &str = "*";
@@ -17,6 +17,9 @@ pub struct ImportedName {
     pub local: String,
     /// The module specifier, without quotes.
     pub specifier: String,
+    /// Where the imported member is written: the exported name of a named import, the local name
+    /// otherwise.
+    pub span: Span,
 }
 
 /// The bindings `tree` imports, in source order.
@@ -46,10 +49,15 @@ fn collect(node: &SyntaxNode, found: &mut Vec<ImportedName>) {
 }
 
 fn push(found: &mut Vec<ImportedName>, member: &str, local: &SyntaxNode, specifier: &str) {
+    push_at(found, member, local, specifier, local.span);
+}
+
+fn push_at(found: &mut Vec<ImportedName>, member: &str, local: &SyntaxNode, specifier: &str, span: Span) {
     found.push(ImportedName {
         member: member.to_owned(),
         local: leaf_text(local).to_owned(),
         specifier: specifier.to_owned(),
+        span,
     });
 }
 
@@ -119,7 +127,7 @@ fn named(item: &SyntaxNode, specifier: &str, found: &mut Vec<ImportedName>) {
     } else {
         leaf_text(member).to_owned()
     };
-    push(found, &name, local, specifier);
+    push_at(found, &name, local, specifier, member.span);
 }
 
 /// The module string: a direct child of the block, or of its `from` clause.

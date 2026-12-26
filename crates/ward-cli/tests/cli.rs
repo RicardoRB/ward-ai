@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+use copy_tree::copy_tree;
+
 struct Project(PathBuf);
 
 impl Project {
@@ -16,7 +20,7 @@ impl Project {
         let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
         let dir = std::env::temp_dir()
             .join(format!("ward-cli-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        copy(&tests.join("fixtures").join(fixture), &dir);
+        copy_tree(&tests.join("fixtures").join(fixture), &dir);
         Project(fs::canonicalize(dir).expect("temp dir"))
     }
 
@@ -39,19 +43,6 @@ impl Project {
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 
@@ -273,18 +264,15 @@ fn a_command_that_cannot_start_is_unavailable_with_a_prerequisite() {
 }
 
 #[test]
-fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
+fn every_native_gate_runs_and_dependency_trust_never_passes_offline() {
     let project = Project::from("native");
-    let out = project.ward(&["check", "--format", "json"]);
+    let out = project.ward(&["check", "--offline", "--format", "json"]);
     let json = stdout(&out);
     for gate in ["ward", "format", "secrets", "trust"] {
         assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
     }
-    assert!(json.contains("\"status\":\"UNAVAILABLE\""));
-    assert!(json.contains("not available in the Rust build yet"), "{json}");
-    // The ward gate runs natively once a JDK gives the Java and Kotlin type facts, so only trust is checked.
-    assert!(!json.contains("\"name\":\"trust\",\"type\":\"dependency-trust\",\"status\":\"PASSED\""), "{json}");
-    assert_eq!(out.status.code(), Some(1));
+    assert!(!json.contains("not available in the Rust build yet"), "{json}");
+    assert!(json.contains("\"name\":\"trust\",\"type\":\"dependency-trust\",\"status\":\"SKIPPED\""), "{json}");
 }
 
 #[test]
@@ -641,15 +629,19 @@ fn csharp_fixture(rule: &str, file: &str) -> String {
     fs::read_to_string(path).expect("C# rule fixture")
 }
 
-#[test]
-fn the_ward_gate_runs_the_csharp_rules_with_taint_pragma_suppressions_and_syntax_errors() {
+/// The C# solution fixture with a `ward` check that runs the `sql-injection` and `field-not-private` rules only.
+fn csharp_rules_project() -> Project {
     let project = Project::from("detect/dotnet-sln");
     let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
     write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
-    write(
-        "ward-rules.toml",
-        "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n",
-    );
+    write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n");
+    project
+}
+
+#[test]
+fn the_ward_gate_runs_the_csharp_rules_with_taint_pragma_suppressions_and_syntax_errors() {
+    let project = csharp_rules_project();
+    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
     write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
     write("src/A/Safe.cs", &csharp_fixture("sql-injection", "passing.cs"));
     write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
@@ -773,6 +765,35 @@ fn verbose_logs_the_stage_lines_on_stderr_and_a_normal_run_logs_nothing() {
     assert!(stdout(&out).trim_start().starts_with('{') && !stdout(&out).contains("[FINE]"));
 }
 
+/// The stages of the `ward` gate that a verbose run times, in the order the run goes through them.
+const TIMED_STAGES: [&str; 12] = ["config", "type facts", "discovery", "file filters", "project index", "prepare rules", "run key", "rules", "rule run", "project rules", "cache write", "report"];
+
+/// The `(stage, elapsed_ms)` of each `event=stage_timing` line of a log.
+fn stage_timings(log: &str) -> Vec<(String, u64)> {
+    log.lines()
+        .filter_map(|line| line.split_once("event=stage_timing stage=\"").map(|(_, rest)| rest))
+        .filter_map(|rest| rest.split_once("\" elapsed_ms="))
+        .map(|(stage, ms)| (stage.to_owned(), ms.trim().parse().expect("elapsed_ms is a number")))
+        .collect()
+}
+
+#[test]
+fn a_verbose_run_logs_a_timing_event_for_each_stage_and_a_warm_run_analyses_no_file() {
+    let project = distribution_project();
+    let args = ["--verbose", "check", "--format", "json", "--max-findings", "0"];
+    let cold = project.ward(&args);
+    assert!(stage_timings(&stderr(&cold)).len() >= TIMED_STAGES.len(), "{}", stderr(&cold));
+    let warm = project.ward(&args);
+    let log = stderr(&warm);
+    let stages: Vec<String> = stage_timings(&log).into_iter().map(|(stage, _)| stage).collect();
+    for wanted in TIMED_STAGES {
+        assert!(stages.iter().any(|stage| stage == wanted), "no timing event for `{wanted}`: {stages:?}\n{log}");
+    }
+    assert!(log.contains("event=ward-gate-cache analyzed=0 cached=2"), "a warm run analyses no file: {log}");
+    assert!(serde_json::from_str::<serde_json::Value>(&stdout(&warm)).is_ok(), "stdout stays pure JSON");
+    assert!(!stdout(&warm).contains("stage_timing"));
+}
+
 #[test]
 fn the_architecture_file_reports_its_rule_name_and_reason_as_0_12_x_does() {
     let project = Project::from("python");
@@ -875,11 +896,101 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
     let run = || Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json"]).current_dir(&dir).output().expect("run");
     let missing = run();
     assert!(stdout(&missing).contains("\"status\":\"ERROR\""), "{}", stdout(&missing));
-    // The message names the member's file with the platform separator, doubled in JSON on Windows.
-    assert!(["apps/api/ward.toml", r"apps\\api\\ward.toml"].iter().any(|path| stdout(&missing).contains(path)), "{}", stdout(&missing));
+    assert!(stdout(&missing).contains("Turborepo member apps/api has no ward.toml"), "{}", stdout(&missing));
     fs::write(dir.join("apps/api/ward.toml"), format!("version = 2\n{gate}")).expect("member config");
     let both = stdout(&run());
     assert!(both.contains("\"apps/api: secrets\""), "{both}");
     assert!(both.contains("rule(s), 0 finding(s)"), "{both}");
     let _ = fs::remove_dir_all(dir);
+}
+
+/// A Turborepo root in Node with a command gate that writes `marker`, and a Python member with no `ward.toml`.
+#[cfg(unix)]
+fn turborepo_with_a_python_member() -> Project {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("ward-cli-turbo-python-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    fs::create_dir_all(dir.join("apps/api/app")).expect("dirs");
+    let write = |path: &str, text: &str| fs::write(dir.join(path), text).expect("write");
+    write("package.json", r#"{"name":"r","private":true,"workspaces":["apps/*"]}"#);
+    write("turbo.json", r#"{"tasks":{"build":{}}}"#);
+    write("apps/api/package.json", r#"{"name":"api","scripts":{"quality:test":"true"}}"#);
+    write("apps/api/pyproject.toml", "[project]\nname = \"api\"\nversion = \"1.0.0\"\n");
+    write("apps/api/app/main.py", "VALUE = 1\n");
+    write("ward.toml", "version = 2\n[checks.mark]\nenabled = true\nuses = \"command\"\ncommand = [\"touch\", \"marker\"]\nprofiles = [\"default\"]\n");
+    Project(fs::canonicalize(dir).expect("temp dir"))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_turborepo_member_without_a_ward_toml_stops_the_check_before_the_gates_of_the_root() {
+    let project = turborepo_with_a_python_member();
+    let missing = project.ward(&["check"]);
+    assert_eq!(missing.status.code(), Some(2), "{}", stdout(&missing));
+    assert!(stderr(&missing).contains("Turborepo member apps/api has no ward.toml. Run 'ward init' in apps/api"), "{}", stderr(&missing));
+    assert!(!project.0.join("marker").exists(), "the root's gate ran");
+    let gate = "version = 2\n[checks.secrets]\nenabled = true\nuses = \"secrets\"\nprofiles = [\"default\"]\n";
+    fs::write(project.0.join("apps/api/ward.toml"), gate).expect("member config");
+    let both = project.ward(&["check"]);
+    assert_eq!(both.status.code(), Some(0), "{}{}", stdout(&both), stderr(&both));
+    assert!(project.0.join("marker").exists(), "the root's gate did not run");
+}
+
+/// A project whose C# rules find 3 `sql-injection` and 7 `field-not-private` findings (#1254).
+fn distribution_project() -> Project {
+    let project = csharp_rules_project();
+    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
+    write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
+    write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
+    project
+}
+
+fn ward_check(project: &Project, args: &[&str]) -> serde_json::Value {
+    let mut all = vec!["check", "--format", "json"];
+    all.extend(args);
+    let out = project.ward(&all);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    let report: serde_json::Value = serde_json::from_str(&stdout(&out)).expect("JSON report");
+    report["checks"][0].clone()
+}
+
+#[test]
+fn the_json_report_counts_the_findings_per_rule_even_when_it_lists_few() {
+    let ward = ward_check(&distribution_project(), &["--max-findings", "2"]);
+    assert_eq!(ward["findings"].as_array().expect("findings").len(), 2, "{ward}");
+    assert_eq!(ward["findingsTotal"], 10, "{ward}");
+    let rules: Vec<(String, String, u64)> = ward["ruleSummary"]
+        .as_array()
+        .expect("ruleSummary")
+        .iter()
+        .map(|rule| (rule["rule"].as_str().unwrap().to_owned(), rule["category"].as_str().unwrap().to_owned(), rule["count"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(rules.iter().map(|(rule, _, count)| (rule.as_str(), *count)).collect::<Vec<_>>(), [("ward:csharp/field-not-private", 7), ("ward:csharp/sql-injection", 3)], "{rules:?}");
+    assert!(rules.iter().all(|(_, category, _)| !category.is_empty()), "{rules:?}");
+}
+
+#[test]
+fn the_text_report_lists_the_rules_by_count() {
+    let out = distribution_project().ward(&["check", "--max-findings", "2"]);
+    let text = stdout(&out);
+    let field = text.find("7  ward:csharp/field-not-private").expect(&text);
+    assert!(field < text.find("3  ward:csharp/sql-injection").expect(&text), "{text}");
+}
+
+#[test]
+fn max_findings_all_lists_every_finding() {
+    let project = distribution_project();
+    let all = ward_check(&project, &["--max-findings", "all"]);
+    assert_eq!((all["findings"].as_array().expect("findings").len(), all["findingsTruncated"].as_bool()), (10, Some(false)), "{all}");
+}
+
+#[test]
+fn rule_lists_only_the_findings_of_the_named_rules_and_may_repeat() {
+    let project = distribution_project();
+    let one = ward_check(&project, &["--max-findings", "all", "--rule", "ward:csharp/sql-injection"]);
+    let rules: Vec<&str> = one["findings"].as_array().expect("findings").iter().map(|f| f["rule"].as_str().unwrap()).collect();
+    assert_eq!(rules, ["ward:csharp/sql-injection"; 3], "{one}");
+    assert_eq!(one["findingsTotal"], 3, "{one}");
+    assert_eq!(one["ruleSummary"].as_array().expect("ruleSummary").len(), 1, "{one}");
+    let both = ward_check(&project, &["--max-findings", "all", "--rule", "ward:csharp/sql-injection", "--rule", "ward:csharp/field-not-private"]);
+    assert_eq!(both["findingsTotal"], 10, "{both}");
 }

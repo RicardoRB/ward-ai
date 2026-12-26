@@ -3,10 +3,13 @@
 //! Every removed character becomes a space and line breaks stay, so no offset, line or column of
 //! the remaining code moves. Pure string to string; no I/O.
 
+mod additions;
 mod blanker;
 mod brackets;
+mod code;
 mod declares;
 mod enums;
+mod functions;
 mod import_specifiers;
 mod keyword_types;
 mod kind;
@@ -14,9 +17,11 @@ mod lexer;
 mod lexer_default;
 mod lexer_jsx;
 mod lexer_literals;
+mod loose_names;
 mod marks;
 mod matches;
 mod pragma;
+mod separators;
 mod state;
 mod statements;
 mod stripper;
@@ -29,6 +34,7 @@ mod words;
 #[cfg(test)]
 mod tests;
 
+pub(super) use additions::parse_with_additions;
 use std::collections::HashSet;
 
 /// Tells whether the header comments of a file hold an `@flow` pragma, which is how Flow itself
@@ -90,6 +96,18 @@ pub(super) fn repair_for_tree_sitter(text: &str) -> String {
     hide_raw_closers(&chars, &mut out);
     hooks_as_functions(&chars, &mut out);
     break_after_modifiers(&chars, &mut out);
+    out.into_iter().collect()
+}
+
+/// Returns the text with the repairs of rare JavaScript: names that are keywords elsewhere, line
+/// breaks in comments, HTML comments and wrapped assignment targets. Every byte offset stays.
+pub(super) fn repair_rare_forms(text: &str) -> String {
+    let chars = separators::normalize_line_breaks(&text.chars().collect::<Vec<char>>());
+    let code = code::Code::of(&chars);
+    let mut out = chars;
+    separators::separate(&code, &mut out);
+    loose_names::mask_loose_names(&code, &mut out);
+    loose_names::mask_targets(&code, &mut out);
     out.into_iter().collect()
 }
 
@@ -181,6 +199,11 @@ fn hide_raw_closers(chars: &[char], out: &mut [char]) {
     }
 }
 
+/// The most digits and letters an HTML character reference holds, by form: `&#x…;`, `&#…;` and `&name;`.
+const MAX_HEX_REFERENCE_DIGITS: usize = 6;
+const MAX_DECIMAL_REFERENCE_DIGITS: usize = 5;
+const MAX_NAMED_REFERENCE_LETTERS: usize = 30;
+
 /// Tells whether `after`, the characters after a `&`, starts with the rest of a character
 /// reference as tree-sitter-javascript's `html_character_reference` reads it.
 fn character_reference(after: &[char]) -> bool {
@@ -191,15 +214,15 @@ fn character_reference(after: &[char]) -> bool {
     match after.first() {
         Some('#') if matches!(after.get(1), Some('x' | 'X')) => {
             let digits = run(2, char::is_ascii_hexdigit);
-            (1..=6).contains(&digits) && ends_at(2 + digits)
+            (1..=MAX_HEX_REFERENCE_DIGITS).contains(&digits) && ends_at(2 + digits)
         }
         Some('#') => {
             let digits = run(1, char::is_ascii_digit);
-            (1..=5).contains(&digits) && ends_at(1 + digits)
+            (1..=MAX_DECIMAL_REFERENCE_DIGITS).contains(&digits) && ends_at(1 + digits)
         }
         _ => {
             let letters = run(0, char::is_ascii_alphabetic);
-            (1..=30).contains(&letters) && ends_at(letters)
+            (1..=MAX_NAMED_REFERENCE_LETTERS).contains(&letters) && ends_at(letters)
         }
     }
 }

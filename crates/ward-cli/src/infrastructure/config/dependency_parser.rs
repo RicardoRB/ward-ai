@@ -1,7 +1,8 @@
-//! The keys of a `license` check (`deny`, `allow`, `exceptions`, `scopes`, `unknown`) and of a
-//! `vulnerabilities` check (`minimum-severity`, `max-age-days`, `honor-suppressions`).
+//! The keys of a `license` check (`deny`, `allow`, `exceptions`, `scopes`, `unknown`), of a
+//! `vulnerabilities` check (`minimum-severity`, `max-age-days`, `honor-suppressions`) and of a
+//! `dependency-trust` check (`minimum-age-days`, `internal`).
 
-use crate::domain::config::{DependencySettings, LicenseOptions, Resolve, VulnerabilityOptions, WardError};
+use crate::domain::config::{DependencySettings, LicenseOptions, Resolve, TrustSettings, VulnerabilityOptions, WardError};
 use toml::{Table, Value};
 use ward_native_gates::domain::license::LicenseSettings;
 use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
@@ -11,17 +12,22 @@ const SEVERITY: &str = "minimum-severity";
 const AGE: &str = "max-age-days";
 const RESOLVE: &str = "resolve";
 const HONOR: &str = "honor-suppressions";
+const MINIMUM_AGE: &str = "minimum-age-days";
+const INTERNAL: &str = "internal";
 
 pub fn parse(at: &str, gate_type: &str, gate: &Table, command: &[String]) -> Result<DependencySettings, WardError> {
     let mut settings = DependencySettings::default();
+    if let Some(key) = [MINIMUM_AGE, INTERNAL].into_iter().find(|key| gate_type != "dependency-trust" && gate.contains_key(*key)) {
+        return Err(WardError::new(format!("'{at}.{key}' is only supported for the dependency-trust check")));
+    }
+    if let Some(key) = [SEVERITY, AGE, RESOLVE].into_iter().find(|key| !["license", "vulnerabilities"].contains(&gate_type) && gate.contains_key(*key)) {
+        return Err(WardError::new(format!("'{at}.{key}' is only supported for the vulnerabilities check")));
+    }
     match gate_type {
         "license" => settings.license = license(at, gate, command)?,
         "vulnerabilities" => settings.vulnerabilities = vulnerabilities(at, gate)?,
-        _ => {
-            if let Some(key) = [SEVERITY, AGE, RESOLVE].into_iter().find(|key| gate.contains_key(*key)) {
-                return Err(WardError::new(format!("'{at}.{key}' is only supported for the vulnerabilities check")));
-            }
-        }
+        "dependency-trust" => settings.trust = trust(at, gate)?,
+        _ => {}
     }
     Ok(settings)
 }
@@ -119,6 +125,27 @@ fn vulnerabilities(at: &str, gate: &Table) -> Result<VulnerabilityOptions, WardE
     Ok(VulnerabilityOptions { minimum_severity, max_age_days, resolve, honor_suppressions })
 }
 
+fn trust(at: &str, gate: &Table) -> Result<TrustSettings, WardError> {
+    let defaults = TrustSettings::default();
+    let minimum_age_days = match gate.get(MINIMUM_AGE) {
+        None => defaults.minimum_age_days,
+        Some(value) => value
+            .as_integer()
+            .and_then(|days| u32::try_from(days).ok())
+            .ok_or_else(|| WardError::new(format!("'{at}.{MINIMUM_AGE}' must be a whole number of days, 0 or more")))?,
+    };
+    let internal = match gate.get(INTERNAL) {
+        None => defaults.internal,
+        Some(Value::Array(names)) => names
+            .iter()
+            .map(|name| name.as_str().map(str::trim).filter(|name| !name.is_empty()).map(str::to_owned))
+            .collect::<Option<Vec<String>>>()
+            .ok_or_else(|| WardError::new(format!("'{at}.{INTERNAL}' must contain only non-blank strings")))?,
+        Some(_) => return Err(WardError::new(format!("'{at}.{INTERNAL}' must be an array of package names"))),
+    };
+    Ok(TrustSettings { minimum_age_days, internal })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,5 +215,21 @@ mod tests {
         assert_eq!(message(parse("checks.w", "ward", &table("resolve = \"lockfile-only\""), &[])), "'checks.w.resolve' is only supported for the vulnerabilities check");
         assert_eq!(message(parse("checks.w", "ward", &table("minimum-severity = \"low\""), &[])), "'checks.w.minimum-severity' is only supported for the vulnerabilities check");
         assert_eq!(parse("checks.w", "ward", &table(""), &[]).unwrap(), DependencySettings::default());
+    }
+
+    #[test]
+    fn dependency_trust_options_have_defaults_and_validate() {
+        let trust = |text: &str| parse("checks.t", "dependency-trust", &table(text), &[]).unwrap().trust;
+        assert_eq!(trust(""), TrustSettings { minimum_age_days: 2, internal: Vec::new() });
+        assert_eq!(trust("minimum-age-days = 0\ninternal = [\"@company/*\", \" corp-tools \"]"), TrustSettings { minimum_age_days: 0, internal: vec!["@company/*".to_owned(), "corp-tools".to_owned()] });
+        let check = |text: &str| message(parse("checks.t", "dependency-trust", &table(text), &[]));
+        for wrong in ["-1", "\"2\"", "1.5", "4294967296"] {
+            assert_eq!(check(&format!("minimum-age-days = {wrong}")), "'checks.t.minimum-age-days' must be a whole number of days, 0 or more");
+        }
+        assert_eq!(check("internal = \"a\""), "'checks.t.internal' must be an array of package names");
+        assert_eq!(check("internal = [\" \"]"), "'checks.t.internal' must contain only non-blank strings");
+        assert_eq!(check("max-age-days = 3"), "'checks.t.max-age-days' is only supported for the vulnerabilities check");
+        assert_eq!(message(parse("checks.v", "vulnerabilities", &table("minimum-age-days = 3"), &[])), "'checks.v.minimum-age-days' is only supported for the dependency-trust check");
+        assert_eq!(message(parse("checks.w", "ward", &table("internal = []"), &[])), "'checks.w.internal' is only supported for the dependency-trust check");
     }
 }

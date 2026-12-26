@@ -40,6 +40,7 @@ use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftForma
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::infrastructure::fragment::parse_fragment;
 
 const SECURITY: &str = "security";
 const BENCHMARK: &str = "testdata/benchmark";
@@ -125,7 +126,7 @@ fn the_corpora_give_the_committed_report() {
     }
     let units = sources(&repository().join("target/corpus/out/swift"));
     let rules = limit(selected());
-    let (runner, frontends) = engine(CheckRegistry::new(swift_providers()).expect("registry"));
+    let (runner, frontends) = engine(CheckRegistry::new(swift_providers(parse_fragment)).expect("registry"));
     let result = runner.run(&units, &frontends, &rules);
     let project = runner.run_project(&units, &frontends, &rules);
     let (found, low) = found_places(result.findings().iter().chain(&project));

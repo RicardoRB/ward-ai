@@ -22,5 +22,104 @@
         "name": "java.lang.String"
       }
     }
+  },
+  "16:5-16:21": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "hashCode",
+      "params": [],
+      "returns": {
+        "name": "int"
+      }
+    }
+  },
+  "17:5-17:30": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.Double"
+      },
+      "name": "parseDouble",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "double"
+      },
+      "static": true
+    }
+  },
+  "18:5-18:27": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.Integer"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Integer"
+      },
+      "static": true
+    }
+  },
+  "16:5-16:22": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.Integer"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "int",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Integer"
+      },
+      "static": true
+    }
+  },
+  "17:5-17:29": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.Boolean"
+      },
+      "name": "parseBoolean",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "boolean"
+      },
+      "static": true
+    }
+  },
+  "18:5-18:23": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.Double"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "double",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "java.lang.Double"
+      },
+      "static": true
+    }
   }
 }

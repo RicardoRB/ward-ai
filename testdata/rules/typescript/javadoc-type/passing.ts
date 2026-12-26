@@ -22,7 +22,5 @@ export type Id<T> = T;
  */
 export class Plain {}
 
-export class Undocumented<T> {}
-
 // @template Z in a comment
 export const text = '/** @template Z */';

@@ -16,3 +16,10 @@ object Holder {
 
 // val myURLValue = 1
 val text = "val myURLValue = 1"
+
+fun locals(): Int {
+    val e = 1
+    val (a, b) = Pair(2, 3)
+    var xY = 4
+    return e + a + b + xY
+}

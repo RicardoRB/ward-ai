@@ -1,5 +1,5 @@
 class Passing {
-  long b = (long) 2;
+  long b = 2L;
   int d = (int) 1L;
   Object o = (Object) "x";
 }

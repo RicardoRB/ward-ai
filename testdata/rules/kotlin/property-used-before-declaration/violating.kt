@@ -11,3 +11,8 @@ class Totals {
 
 val first = second + 1
 val second = 2
+
+class Named(other: String) {
+    val copy = label
+    val label = other
+}

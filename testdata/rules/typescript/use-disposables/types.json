@@ -1,0 +1,13 @@
+{
+  "4:7-4:20": {"type":{"name":"Disposable","args":[],"array":0,"primitive":false}},
+  "4:15-4:20": {"type":{"name":"Disposable","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"open","params":[],"returns":{"name":"Disposable","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "4:15-4:18": {"type":{"name":"typeof open","args":[],"array":0,"primitive":false}},
+  "5:7-5:27": {"type":{"name":"Handle","args":[],"array":0,"primitive":false}},
+  "5:16-5:27": {"type":{"name":"Handle","args":[],"array":0,"primitive":false},"shape":{"kind":"Class"},"call":{"declaring":{"name":"x"},"name":"<init>","params":[],"returns":{"name":"Handle","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[{"name":"Disposable"}]}},
+  "9:7-9:20": {"type":{"name":"number","args":[],"array":0,"primitive":true}},
+  "9:15-9:20": {"type":{"name":"number","args":[],"array":0,"primitive":true},"call":{"declaring":{"name":"x"},"name":"size","params":[],"returns":{"name":"number","args":[],"array":0,"primitive":true}}},
+  "9:15-9:18": {"type":{"name":"typeof size","args":[],"array":0,"primitive":false}},
+  "10:15-10:31": {"type":{"name":"Disposable","args":[],"array":0,"primitive":false}},
+  "11:7-11:18": {"type":{"name":"Disposable","args":[],"array":0,"primitive":false}},
+  "11:14-11:18": {"type":{"name":"Disposable","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"members":{"fields":[],"ancestors":[]}}
+}

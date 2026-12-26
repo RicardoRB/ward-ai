@@ -149,6 +149,19 @@ pub fn literal_arguments(source: &str, constructor: &str) -> Vec<String> {
         .collect()
 }
 
+/// How many string literals follow one of `constructors` in `texts`, and those among them that the
+/// `regex` crate rejects: a language crate's test reads its own sources and fails on a broken
+/// pattern, or on finding none.
+#[must_use]
+pub fn built_in_pattern_report(texts: &[String], constructors: &[&str]) -> (usize, Vec<String>) {
+    let patterns: Vec<String> = texts
+        .iter()
+        .flat_map(|text| constructors.iter().flat_map(move |constructor| literal_arguments(text, constructor)))
+        .collect();
+    let broken = patterns.iter().filter(|pattern| Regex::new(pattern).is_err()).cloned().collect();
+    (patterns.len(), broken)
+}
+
 fn literal_at(text: &str) -> Option<String> {
     match text.strip_prefix('r') {
         Some(raw) => raw_literal(raw),
@@ -193,7 +206,7 @@ fn escape(chars: &mut std::str::Chars<'_>) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Builtin, StdBuiltin, literal_arguments};
+    use super::{Builtin, StdBuiltin, built_in_pattern_report, literal_arguments};
 
     #[test]
     fn a_pattern_that_does_not_compile_matches_nothing() {
@@ -227,5 +240,17 @@ mod tests {
             literal_arguments(source, "Builtin::new"),
             [r"a\d", "b\"#", "c\\w\"", "de"]
         );
+    }
+
+    #[test]
+    fn the_report_counts_every_literal_after_any_constructor_and_lists_the_broken_ones() {
+        let texts = vec![
+            r#"Builtin::new(r"a+"); ascii("b("); other("c")"#.to_owned(),
+            r#"ascii("d")"#.to_owned(),
+        ];
+        let (found, broken) = built_in_pattern_report(&texts, &["Builtin::new", "ascii"]);
+        assert_eq!(found, 3);
+        assert_eq!(broken, ["b("]);
+        assert_eq!(built_in_pattern_report(&[], &["ascii"]), (0, vec![]));
     }
 }

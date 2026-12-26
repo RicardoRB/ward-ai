@@ -22,6 +22,7 @@ pub(super) enum T {
     Incr,
     Decr,
     Conj,
+    Amp,
     Disj,
     Excl,
     Colon,
@@ -164,7 +165,7 @@ pub(super) enum T {
 }
 
 /// The names in the order of the variants of `T`.
-const NAMES: [&str; 157] = [
+const NAMES: [&str; 158] = [
     "NL",
     "'...'",
     "'.'",
@@ -183,6 +184,7 @@ const NAMES: [&str; 157] = [
     "'++'",
     "'--'",
     "'&&'",
+    "'&'",
     "'||'",
     "'!'",
     "':'",

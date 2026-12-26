@@ -27,6 +27,10 @@ pub(super) struct Builder<'a> {
     previous: Option<usize>,
 }
 
+/// The kind of a text block token; a list that holds one breaks so its quotes start a line.
+const TEXT_BLOCK_KIND: &str = "TEXT_BLOCK";
+
+// Building the output.
 impl<'a> Builder<'a> {
     pub(super) fn new(
         atoms: &'a [Atom],
@@ -116,6 +120,9 @@ impl<'a> Builder<'a> {
             return;
         }
         self.stack.current().add(Document::text(atom.text.clone()));
+        if atom.kind == TEXT_BLOCK_KIND {
+            self.stack.current().note_text_block();
+        }
         let group_top = self.stack.current_ref().kind() == Kind::Group;
         let after =
             breaks::after_token(position, atom, self.facts, self.stack.block_top(), group_top);
@@ -125,7 +132,10 @@ impl<'a> Builder<'a> {
             self.stack.push(Kind::Case, "");
         }
     }
+}
 
+// Frames and line breaks.
+impl<'a> Builder<'a> {
     /// Whether a block opens right after a case colon, which keeps the brace on that line.
     fn starts_case_body(&self, atom: &Atom) -> bool {
         atom.text == breaks::OPEN_BLOCK

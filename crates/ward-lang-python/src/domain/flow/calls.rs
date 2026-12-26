@@ -1,5 +1,6 @@
 //! Call arguments and the extra sites a call can carry.
 
+use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::super::syntax::{
     THREE_PARTS, children, first_of_kind, first_text, index_of_token, is_token, text, tokens,
 };
@@ -123,4 +124,78 @@ pub fn call_site(
         arguments: spans,
         span: chain,
     }
+}
+
+/// The spans of the arguments that a `%r` or `%a` placeholder of the format string (the first
+/// of `values`, a plain literal) prints as their representation, which escapes line breaks.
+pub fn represented(values: &[&SyntaxNode]) -> Vec<Span> {
+    let Some((format, rest)) = values.split_first() else {
+        return Vec::new();
+    };
+    placeholders(format, rest.iter().map(|value| value.span))
+}
+
+/// The spans of `"...%r..." % value` or `% (a, b)` that a `%r` or `%a` placeholder prints.
+pub fn represented_operands(node: &SyntaxNode) -> Vec<Span> {
+    let [format, operator, operand] = node.children.as_slice() else {
+        return Vec::new();
+    };
+    if !matches!(node.kind.as_str(), "expr" | "term") || text(operator) != "%" {
+        return Vec::new();
+    }
+    let listed = match operand.children.as_slice() {
+        [open, list, _] if operand.kind == "atom" && text(open) == "(" && list.kind == "testlist_comp" => {
+            list.children.iter().filter(|item| text(item) != ",").map(|item| item.span).collect()
+        }
+        _ => vec![operand.span],
+    };
+    placeholders(format, listed.into_iter())
+}
+
+fn placeholders(format: &SyntaxNode, values: impl Iterator<Item = Span>) -> Vec<Span> {
+    let all = tokens(format);
+    let [token] = all.as_slice() else {
+        return Vec::new();
+    };
+    let Some(body) = literal_body(text(token)) else {
+        return Vec::new();
+    };
+    conversions(body)
+        .into_iter()
+        .zip(values)
+        .filter(|(conversion, _)| matches!(conversion, 'r' | 'a'))
+        .map(|(_, value)| value)
+        .collect()
+}
+
+/// The text between the quotes of a string token that has no `f` or `b` prefix.
+fn literal_body(token: &str) -> Option<&str> {
+    let quote = token.find(['"', '\''])?;
+    if !token[..quote].chars().all(|c| matches!(c, 'r' | 'R' | 'u' | 'U')) {
+        return None;
+    }
+    let literal = &token[quote..];
+    let width = if literal.starts_with("\"\"\"") || literal.starts_with("'''") { TRIPLE_QUOTE_LEN } else { 1 };
+    literal.get(width..literal.len().checked_sub(width)?)
+}
+
+/// The conversion letter of each `%` placeholder in order, or none when the string names its
+/// fields (`%(name)s`) or takes a width from an argument (`%*d`).
+fn conversions(body: &str) -> Vec<char> {
+    let mut found = Vec::new();
+    let mut chars = body.chars().peekable();
+    while let Some(current) = chars.next() {
+        if current != '%' {
+            continue;
+        }
+        while chars.peek().is_some_and(|c| matches!(c, '-' | '#' | '0'..='9' | ' ' | '+' | '.')) {
+            chars.next();
+        }
+        match chars.next() {
+            Some('%') | None => {}
+            Some('(' | '*') => return Vec::new(),
+            Some(conversion) => found.push(conversion),
+        }
+    }
+    found
 }

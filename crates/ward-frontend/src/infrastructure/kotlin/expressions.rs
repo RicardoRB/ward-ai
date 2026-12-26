@@ -18,6 +18,7 @@ const ASSIGNMENTS: &[T] = &[
     T::ModAssignment,
 ];
 
+// Expression levels and comparisons.
 impl P {
     /// `operand (operator operand)*`, or `?` instead of `*` when `once`.
     fn level(
@@ -134,7 +135,10 @@ impl P {
             Some(())
         })
     }
+}
 
+// Binary operators.
+impl P {
     fn elvis_expression(&mut self) -> Option<J> {
         self.level(
             "elvisExpression",
@@ -202,7 +206,10 @@ impl P {
             Some(())
         })
     }
+}
 
+// Unary operators, calls and arguments.
+impl P {
     fn prefix_unary_expression(&mut self) -> Option<J> {
         self.rule("prefixUnaryExpression", |p, c| {
             p.star(c, |p, c| {
@@ -297,19 +304,14 @@ impl P {
         })
     }
 
-    /// Whether an `annotatedLambda` starts here.
-    pub(super) fn lambda_follows(&mut self) -> bool {
-        let save = self.pos;
-        let found = self.annotated_lambda().is_some();
-        self.pos = save;
-        found
-    }
-
     fn annotated_lambda(&mut self) -> Option<J> {
         self.rule("annotatedLambda", |p, c| {
             p.star(c, |p, c| p.then(c, Self::unescaped_annotation));
             p.eat(c, T::LabelDefinition);
             p.nls(c);
+            if p.opens_class_body() {
+                return None;
+            }
             p.then(c, Self::function_literal)
         })
     }

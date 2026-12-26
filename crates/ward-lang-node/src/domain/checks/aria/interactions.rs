@@ -332,7 +332,8 @@ impl SemanticElementCheck {
         }
         let role = jsx::attribute_named(element, ROLE)?;
         let value = jsx::raw_literal(role, source)?;
-        if Self::EXCLUDED_ROLES.contains(&value.as_str()) {
+        // no element means "presentation": the role takes the meaning of its element away
+        if Self::EXCLUDED_ROLES.contains(&value.as_str()) || PRESENTATION.contains(&value.as_str()) {
             return None;
         }
         let tokens = jsx::tokens(role, source);

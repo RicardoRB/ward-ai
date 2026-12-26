@@ -2,6 +2,7 @@
 
 use super::accesses::{Accesses, SharedAccesses};
 use super::guards::{Guards, mark};
+use ward_analysis_engine::domain::flow::branches::BranchLowering;
 use super::syntax::{all_of, may_throw, parts, text, unwrap};
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
@@ -22,7 +23,7 @@ pub(super) struct BodyLowering {
     pub(super) flow: ControlFlowBuilder,
     pub(super) accesses: Rc<Accesses>,
     sites: Rc<dyn FlowSites>,
-    pub(super) guards: Guards,
+    pub(super) guards: Rc<Guards>,
 }
 
 struct SharedSites(Rc<dyn FlowSites>);
@@ -37,8 +38,9 @@ fn unsupported(node: &SyntaxNode) -> String {
     format!("unsupported statement {}", node.kind)
 }
 
+/// Entry points and blocks.
 impl BodyLowering {
-    pub(super) fn new(accesses: Rc<Accesses>, sites: Rc<dyn FlowSites>, guards: Guards) -> Self {
+    pub(super) fn new(accesses: Rc<Accesses>, sites: Rc<dyn FlowSites>, guards: Rc<Guards>) -> Self {
         let flow = ControlFlowBuilder::with(
             Box::new(SharedAccesses(Rc::clone(&accesses))),
             Box::new(SharedSites(Rc::clone(&sites))),
@@ -144,7 +146,10 @@ impl BodyLowering {
             _ => Ok(false),
         }
     }
+}
 
+/// Specific statements and the facts they record.
+impl BodyLowering {
     fn jump(&mut self, node: &SyntaxNode, keyword: &str, inner: &[&SyntaxNode]) -> bool {
         match keyword {
             "return" => self.return_statement(node, inner),

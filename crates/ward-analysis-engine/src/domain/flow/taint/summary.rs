@@ -4,16 +4,18 @@
 //!
 //! A method that proves a parameter for a validated kind (see `validating`) also has a summary.
 
+use super::halves;
 use super::analysis;
 use super::callers::{Caller, key_of};
-use super::entry::TaintEntry;
+use super::entry::{Halves, TaintEntry};
 use super::fields::{self, Fields};
 use super::local::{LocalMethod, MARK};
 use super::overlay::{DerivedBase, Given, Members, Overlay};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
-use super::shared::{Reused, SiteIndex, site_count};
-use super::spec::TaintSpec;
+use super::shared::{Reused, SiteIndex, SiteNames, site_count};
+use super::bound_getters;
+use super::spec::{Entries, TaintSpec};
 use super::validating::{self, Validated};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -29,6 +31,9 @@ const MAX_ROUNDS: usize = 4;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MethodSummary {
     pub returns_taint: bool,
+    /// Which halves of a returned result are tainted: every tainted value may be an `Err(..)`, or a
+    /// success value.
+    pub halves: Halves,
     pub sink_parameters: BTreeSet<usize>,
     pub clean_result: bool,
     pub validated: Validated,
@@ -55,8 +60,15 @@ pub struct ProjectSummaries {
     /// the flow that taints them (see `callers`); empty unless the summaries follow flows.
     callers: HashMap<String, (MethodBody, BTreeMap<usize, Caller>)>,
     flows: bool,
+    /// The names of the methods whose key two graphs of the project declare: a file that reaches
+    /// one of the two reads its body, since the project has no summary of it.
+    ambiguous: HashSet<String>,
+    /// The names of the methods whose summary makes a call of them a source, and a sink.
+    source_calls: HashSet<String>,
+    sink_calls: HashSet<String>,
 }
 
+// The flows of a summary.
 impl ProjectSummaries {
     /// The summaries of the methods of `graphs` for `spec`.
     #[must_use]
@@ -90,16 +102,33 @@ impl ProjectSummaries {
             .into_iter()
             .map(|(key, (method, summary))| (key, (MethodBody::of(&method), summary)))
             .collect();
-        Self { found, derived: Arc::new(derived), fields: analysed.fields, readers: analysed.readers, callers, flows }
+        let (source_calls, sink_calls) = (derived.names(Entries::Sources), derived.names(Entries::Sinks));
+        Self { source_calls, sink_calls, found, derived: Arc::new(derived), fields: analysed.fields, readers: analysed.readers, callers, flows, ambiguous: analysed.ambiguous }
     }
 
     /// Whether a file whose sites are `index` may read a source that only the project gives it: a
     /// read of a tainted field of a class, a call of a method that reads one, or a method that
     /// callers pass a tainted value to.
-    pub(super) fn feeds(&self, graphs: &[ControlFlowGraph], index: &SiteIndex) -> bool {
+    pub(super) fn feeds(&self, graphs: &[ControlFlowGraph], index: &dyn SiteNames) -> bool {
         self.fields.values().flatten().any(|name| index.has_name(FlowSiteKind::MemberRead, name, None))
             || self.readers.iter().any(|name| index.has_name(FlowSiteKind::Call, name, None))
             || (!self.callers.is_empty() && graphs.iter().any(|graph| key_of(graph).is_some_and(|key| self.callers_of(&key, graph).is_some())))
+    }
+
+    /// Whether a file whose own sites are `own` may have a finding of `spec`. A finding joins a
+    /// source and a sink that sites of one of the file's graphs match, and each is an entry of the
+    /// specification or a call of a method: one the project gives such an entry, one whose body the
+    /// file reads itself (`ambiguous`), or one of the file's own, which again needs such a site in
+    /// the file. The sites are judged by name alone, so a false answer proves there is no finding.
+    pub(super) fn may_find_in(&self, graphs: &[ControlFlowGraph], own: &SiteIndex, spec: &TaintSpec) -> bool {
+        let calls = |names: &HashSet<String>| own.calls().any(|name| names.contains(name));
+        let unread = calls(&self.ambiguous);
+        let sink = unread || spec.sinks.iter().any(|entry| entry.may_occur_in(own)) || calls(&self.sink_calls);
+        sink && (unread
+            || spec.sources.iter().any(|entry| entry.may_occur_in(own))
+            || bound_getters::may_read(spec, own)
+            || calls(&self.source_calls)
+            || (self.flows && self.feeds(graphs, own)))
     }
 
     /// The names of the methods that read a field that is tainted in their class.
@@ -111,7 +140,10 @@ impl ProjectSummaries {
     pub(super) fn follows_flows(&self) -> bool {
         self.flows
     }
+}
 
+// Callers and lookups.
+impl ProjectSummaries {
     /// Whether callers in the project pass a tainted value to some method.
     pub(super) fn has_callers(&self) -> bool {
         !self.callers.is_empty()
@@ -193,10 +225,10 @@ pub(super) fn summarized_shared(
     project: &ProjectSummaries,
     reused: Option<&Reused<'_>>,
 ) -> TaintSpec {
-    if !relevant(spec, methods, own, &Fields::new()) {
+    let held = Held::of(methods, project);
+    if !held.any && !relevant(spec, methods, own, &Fields::new()) {
         return spec.clone();
     }
-    let held = Held::of(methods, project);
     let rounds = Rounds::picking(methods, reused, |index| !held.knows[index]);
     let mut known = BTreeMap::new();
     let mut changed: Option<Changed<'_>> = None;
@@ -224,20 +256,21 @@ pub(super) fn summaries(
     reused: Option<&Reused<'_>>,
     fields: &Fields,
 ) -> BTreeMap<String, MethodSummary> {
-    if !relevant(spec, methods, own, fields) {
+    let given = project.is_some_and(|project| methods.iter().any(|(key, method)| method.external && matches!(project.get(key, method), Some(Some(_)))));
+    if !given && !relevant(spec, methods, own, fields) {
         return BTreeMap::new();
     }
     computed(spec, methods, project, reused, fields)
 }
 
-/// Whether some method has a source or can reach a sink, or the file has both.
+/// Whether some method has a source or can reach a sink, or the file has one of its own.
 fn relevant(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, own: &[ControlFlowGraph], fields: &Fields) -> bool {
     methods
         .values()
         .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec) || fields::method_reads_tainted(method, fields))
         || own
         .iter()
-        .any(|graph| has_source(graph, spec) && has_sink(graph, spec))
+        .any(|graph| has_source(graph, spec) || has_sink(graph, spec))
 }
 
 /// The summaries of `methods`, without the shortcut of `summaries` for a file whose methods touch
@@ -429,6 +462,8 @@ struct Rounds<'m> {
     methods: &'m BTreeMap<String, LocalMethod>,
     /// The methods that the rounds analyse.
     picked: Vec<Pick<'m>>,
+    /// See `shared::Reached::cleaning`.
+    cleaning: bool,
 }
 
 struct Pick<'m> {
@@ -456,7 +491,7 @@ impl<'m> Rounds<'m> {
                 Pick { key, method, reaching: OnceCell::new(), named }
             })
             .collect();
-        Self { methods, picked }
+        Self { methods, picked, cleaning: reused.is_none_or(|reused| reused.cleaning) }
     }
 }
 
@@ -512,6 +547,8 @@ fn summarize(
     earlier: Option<&Earlier<'_>>,
 ) -> BTreeMap<String, MethodSummary> {
     let seeded = with_parameter_source(spec);
+    let own = spec.without_parameter_sources();
+    let own = own.as_ref().unwrap_or(spec);
     let kinds = validating::kinds(spec);
     let validating: BTreeMap<String, Validated> = if kinds.is_empty() {
         BTreeMap::new()
@@ -536,30 +573,29 @@ fn summarize(
             let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
             let summary = if fields::method_reads_tainted(pick.method, fields) {
                 let widened = fields::spec_for(&pick.method.graph, spec, fields);
-                of(pick.method, &widened, &with_parameter_source(&widened), validated, &pick.reaching)
+                let own = fields::spec_for(&pick.method.graph, own, fields);
+                of(&own, &with_parameter_source(&widened), validated, pick, rounds.cleaning)
             } else {
-                of(pick.method, spec, &seeded, validated, &pick.reaching)
+                of(own, &seeded, validated, pick, rounds.cleaning)
             };
             summary.map(|summary| (pick.key.clone(), summary))
         })
         .collect()
 }
 
-fn of(
-    method: &LocalMethod,
-    spec: &TaintSpec,
-    seeded: &TaintSpec,
-    validated: Validated,
-    reaching: &OnceCell<ReachingDefinitions>,
-) -> Option<MethodSummary> {
-    let returned = analysis::returned_reusing(&method.graph, spec, reaching);
+/// The summary of one method. `own` has no source that marks every parameter, `seeded` marks each.
+fn of(own: &TaintSpec, seeded: &TaintSpec, validated: Validated, pick: &Pick<'_>, cleaning: bool) -> Option<MethodSummary> {
+    let Pick { method, reaching, .. } = pick;
+    let returned = analysis::returned_reusing(&method.graph, own, reaching);
     let flows = sink_flows(method, seeded, reaching);
-    let clean = returned.is_none() && flows.is_empty() && clean_result(method, seeded, reaching);
+    let clean = cleaning && returned.is_none() && flows.is_empty() && clean_result(method, seeded, reaching);
     if returned.is_none() && !clean && flows.is_empty() && validated.is_empty() {
         return None;
     }
+    let halves = returned.as_ref().map_or(Halves::Both, |_| halves::of(&method.graph, own, reaching));
     Some(MethodSummary {
         returns_taint: returned.is_some(),
+        halves,
         sink_parameters: flows.keys().copied().collect(),
         clean_result: clean,
         validated,
@@ -624,23 +660,19 @@ pub(super) fn with_parameter_source(spec: &TaintSpec) -> TaintSpec {
     )])
 }
 
-/// The specification plus a source, sink or sanitizer entry per summarized method and qualifier.
+/// The specification plus a source, sink or sanitizer entry per summarized method and qualifier. The
+/// entries are shared, so that a method that reads a tainted field widens the result without copying
+/// those of every method of the project.
 pub(super) fn derived(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
 ) -> TaintSpec {
-    let mut all = spec.clone();
-    for (key, method) in methods {
-        let Some(summary) = summaries.get(key) else {
-            continue;
-        };
-        let [sources, sinks, sanitizers] = entries_of(method, summary);
-        all.sources.extend(sources);
-        all.sinks.extend(sinks);
-        all.sanitizers.extend(sanitizers);
+    if summaries.is_empty() {
+        return spec.clone();
     }
-    all
+    let given = methods.iter().filter_map(|(key, method)| Some((key.clone(), entries_of(method, summaries.get(key)?))));
+    spec.with_overlay(Overlay::whole(DerivedBase::of(given)))
 }
 
 /// The sink entries that the calls of `method` match, one for each qualifier, when parameters of
@@ -667,7 +699,7 @@ fn entries_of(method: &LocalMethod, summary: &MethodSummary) -> Given {
             )
         };
         if summary.returns_taint {
-            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()));
+            sources.push(call(Vec::new()).assuming(summary.return_assumptions.clone()).of_halves(summary.halves));
         }
         if summary.clean_result {
             sanitizers.push(call(Vec::new()));
@@ -709,7 +741,7 @@ mod tests {
         let shared = FileShared::default();
         let reach = shared.reach(&own, &related);
         let mut methods = reach.clone();
-        let reused = Reused::new(reach, shared.facts(&own, &related), &methods);
+        let reused = Reused::new(shared.reached(&own, &related), &methods);
         let typing = typed_calls::typing(reach, Some(&reused));
         let typed = typed_calls::apply(&methods["Shop#relay/1"].graph, &typing).into_owned();
         assert_ne!(site_count(&typed), site_count(&methods["Shop#relay/1"].graph), "the mark adds a content type site");

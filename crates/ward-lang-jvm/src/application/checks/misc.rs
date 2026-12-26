@@ -41,6 +41,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
                 functional_interface::functional_interface_method_changed,
             ),
         ),
+        ("java-method-name".to_owned(), CheckFactory::new(method_name)),
         ("unlock-without-lock".to_owned(), CheckFactory::new(unlock_without_lock)),
         (
             "unsafe-wildcard".to_owned(),
@@ -78,10 +79,17 @@ fn ignored_pure_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn regex(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
+    JavaRegex::new(&body.required(key)?).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
+}
+
+fn method_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = junit_checks::method_name(regex(body, "pattern")?);
+    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(body.required("message")?, find))))
+}
+
 fn missing_annotation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let source = body.required("class-pattern")?;
-    let pattern = JavaRegex::new(&source)
-        .map_err(|error| BodyError::Invalid(format!("class-pattern: {}", error.reason())))?;
+    let pattern = regex(body, "class-pattern")?;
     let find = junit_checks::unit_test_missing_annotation(
         pattern,
         body.boolean_or("junit4-only", false)?,

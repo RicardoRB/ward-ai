@@ -1,0 +1,2 @@
+header = "// Licensed under the project terms.\n// Copyright 2026 Example\n// third line"
+ignore-lines = "2"

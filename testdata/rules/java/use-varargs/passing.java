@@ -5,10 +5,6 @@ final class Joiner {
     return String.join(",", parts);
   }
 
-  public static void main(final String[] args) {
-    System.out.println(args.length);
-  }
-
   int part(final String[] parts, final int index) {
     return parts[index].length();
   }

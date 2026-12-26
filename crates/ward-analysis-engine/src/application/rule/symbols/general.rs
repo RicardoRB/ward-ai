@@ -195,7 +195,7 @@ mod tests {
     use ward_analysis_api::domain::ir::{AnalysisSeverity, Span};
 
     fn reference(specifier: &str, line: usize) -> Reference {
-        Reference { specifier: specifier.to_owned(), span: Span::new(line, 1, line, 2, 0, 1).expect("span"), type_checking: false }
+        Reference { specifier: specifier.to_owned(), span: Span::new(line, 1, line, 2, 0, 1).expect("span"), deferred: false }
     }
 
     fn select(directories: &[&str]) -> ArchitectureSelector {

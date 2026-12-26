@@ -140,6 +140,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+position = "match"
 pattern = '(?i)(?<!/)(whitelist|blacklist|master(?!card)|slave)'
 message = "use inclusive language: allow list, deny list, primary or replica"
 '''

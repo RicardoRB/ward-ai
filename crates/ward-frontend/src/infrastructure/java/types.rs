@@ -4,6 +4,7 @@ use super::builder::{B, Seg, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+// Names and types.
 impl B<'_, '_> {
     pub(super) fn segs<'t>(&self, n: Node<'t>, out: &mut Vec<Seg<'t>>) {
         match n.kind() {
@@ -61,7 +62,7 @@ impl B<'_, '_> {
             }
             c.push(self.ident(s.id));
         }
-        r("qualifiedName", c)
+        r(self.src, "qualifiedName", c)
     }
 
     // --- types -----------------------------------------------------------------------------
@@ -86,7 +87,7 @@ impl B<'_, '_> {
                 }
                 pkg.push(self.ident(s.id));
             }
-            c.push(r("packageName", pkg));
+            c.push(r(self.src, "packageName", pkg));
         }
         for (i, s) in segs.iter().enumerate().skip(m) {
             if i > 0
@@ -97,18 +98,18 @@ impl B<'_, '_> {
             for &an in &s.annos {
                 c.push(self.annotation(an));
             }
-            c.push(r("typeIdentifier", vec![self.t(s.id)]));
+            c.push(r(self.src, "typeIdentifier", vec![self.t(s.id)]));
             if let Some(ta) = s.targs {
                 c.push(self.type_arguments(ta));
             }
         }
-        r("classType", c)
+        r(self.src, "classType", c)
     }
 
     pub(super) fn type_type(&self, n: Node) -> J {
         let mut c = Vec::new();
         self.type_into(n, &mut c);
-        r("typeType", c)
+        r(self.src, "typeType", c)
     }
 
     pub(super) fn type_into(&self, n: Node, c: &mut Vec<J>) {
@@ -131,10 +132,10 @@ impl B<'_, '_> {
                 }
             }
             "integral_type" | "floating_point_type" | "boolean_type" => {
-                c.push(r("primitiveType", vec![self.t(n)]))
+                c.push(r(self.src, "primitiveType", vec![self.t(n)]))
             }
             "void_type" => c.push(self.t(n)),
-            _ => c.push(r("classOrInterfaceType", vec![self.class_type(n)])),
+            _ => c.push(r(self.src, "classOrInterfaceType", vec![self.class_type(n)])),
         }
     }
 
@@ -150,22 +151,25 @@ impl B<'_, '_> {
 
     pub(super) fn type_or_void(&self, n: Node) -> J {
         if n.kind() == "void_type" {
-            r("typeTypeOrVoid", vec![self.t(n)])
+            r(self.src, "typeTypeOrVoid", vec![self.t(n)])
         } else {
-            r("typeTypeOrVoid", vec![self.type_type(n)])
+            r(self.src, "typeTypeOrVoid", vec![self.type_type(n)])
         }
     }
+}
 
+// Type arguments and type parameters.
+impl B<'_, '_> {
     pub(super) fn type_arguments(&self, n: Node) -> J {
         let c = ch(n)
             .into_iter()
             .map(|k| match k.kind() {
                 "<" | ">" | "," => self.t(k),
-                "wildcard" => r("typeArgument", self.wildcard(k)),
-                _ => r("typeArgument", vec![self.type_type(k)]),
+                "wildcard" => r(self.src, "typeArgument", self.wildcard(k)),
+                _ => r(self.src, "typeArgument", vec![self.type_type(k)]),
             })
             .collect();
-        r("typeArguments", c)
+        r(self.src, "typeArguments", c)
     }
 
     pub(super) fn wildcard(&self, n: Node) -> Vec<J> {
@@ -180,18 +184,18 @@ impl B<'_, '_> {
     }
 
     pub(super) fn type_list(&self, n: Node) -> J {
-        r(
+        r(self.src,
             "typeList",
             ch(n)
-                .into_iter()
-                .map(|k| {
-                    if k.kind() == "," {
-                        self.t(k)
-                    } else {
-                        self.type_type(k)
-                    }
-                })
-                .collect(),
+            .into_iter()
+            .map(|k| {
+                if k.kind() == "," {
+                    self.t(k)
+                } else {
+                    self.type_type(k)
+                }
+            })
+            .collect(),
         )
     }
 
@@ -207,9 +211,9 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r(
+        r(self.src,
             "nonWildcardTypeArguments",
-            vec![self.t(k[0]), r("typeList", inner), self.t(k[k.len() - 1])],
+            vec![self.t(k[0]), r(self.src, "typeList", inner), self.t(k[k.len() - 1])],
         )
     }
 
@@ -224,7 +228,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("typeParameters", c)
+        r(self.src, "typeParameters", c)
     }
 
     pub(super) fn type_parameter(&self, n: Node) -> J {
@@ -248,11 +252,11 @@ impl B<'_, '_> {
                         _ => bound.push(self.type_type(b)),
                     }
                 }
-                c.push(r("typeBound", bound));
+                c.push(r(self.src, "typeBound", bound));
             } else {
                 c.push(self.ident(k));
             }
         }
-        r("typeParameter", c)
+        r(self.src, "typeParameter", c)
     }
 }

@@ -4,8 +4,8 @@
 //! to the longest run that all copies share. A run whose copies would overlap in one file is
 //! shortened to the distance between them.
 
-use super::tokens::Token;
-use std::collections::{BTreeMap, HashMap};
+use super::tokens::{FileTokens, Token, compact};
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::Span;
 
 const BASE: u64 = 1_000_003;
@@ -35,6 +35,15 @@ pub struct Clone {
 /// Panics when `min_tokens` is zero, which the rule options forbid.
 #[must_use]
 pub fn detect(files: &BTreeMap<String, Vec<Token>>, min_tokens: usize) -> Vec<Clone> {
+    detect_files(&compact(files), min_tokens)
+}
+
+/// Like [`detect`], over the tokens of each file as ids.
+///
+/// # Panics
+/// Panics when `min_tokens` is zero, which the rule options forbid.
+#[must_use]
+pub fn detect_files(files: &BTreeMap<String, FileTokens>, min_tokens: usize) -> Vec<Clone> {
     assert!(min_tokens >= 1, "min_tokens must be at least 1");
     let corpus = Corpus::new(files);
     let mut clones = Vec::new();
@@ -56,63 +65,62 @@ fn power(length: usize) -> u64 {
     (0..length).fold(1_u64, |power, _| power.wrapping_mul(BASE))
 }
 
-/// The tokens of every file in one array, with the file and end of each position.
-struct Corpus {
-    paths: Vec<String>,
-    ids: Vec<usize>,
+/// The token ids of every file in one array, with the file of each position. The spans stay in the
+/// files, which the corpus borrows.
+struct Corpus<'a> {
+    files: Vec<(&'a str, &'a FileTokens)>,
+    ids: Vec<u32>,
     file_of: Vec<usize>,
-    file_end: Vec<usize>,
-    spans: Vec<Span>,
-    prefix: Vec<u64>,
+    /// Where the tokens of each file begin in `ids`.
+    starts: Vec<usize>,
 }
 
-impl Corpus {
-    fn new(files: &BTreeMap<String, Vec<Token>>) -> Self {
+impl<'a> Corpus<'a> {
+    fn new(files: &'a BTreeMap<String, FileTokens>) -> Self {
         let mut corpus = Self {
-            paths: Vec::new(),
+            files: Vec::with_capacity(files.len()),
             ids: Vec::new(),
             file_of: Vec::new(),
-            file_end: Vec::new(),
-            spans: Vec::new(),
-            prefix: vec![0],
+            starts: Vec::with_capacity(files.len()),
         };
-        let mut interned: HashMap<&str, usize> = HashMap::new();
-        for (path, tokens) in files {
-            corpus.paths.push(path.clone());
-            for token in tokens {
-                let next = interned.len();
-                let id = *interned.entry(token.value.as_str()).or_insert(next);
-                corpus.ids.push(id);
-                corpus.spans.push(token.span);
-                corpus.file_of.push(corpus.paths.len() - 1);
-            }
-            let end = corpus.ids.len();
-            corpus.file_end.resize(end, end);
-        }
-        for position in 0..corpus.ids.len() {
-            let hash = corpus.prefix[position]
-                .wrapping_mul(BASE)
-                .wrapping_add(corpus.ids[position] as u64 + 1);
-            corpus.prefix.push(hash);
+        for (index, (path, tokens)) in files.iter().enumerate() {
+            corpus.files.push((path.as_str(), tokens));
+            corpus.starts.push(corpus.ids.len());
+            corpus.ids.extend_from_slice(&tokens.ids);
+            corpus.file_of.resize(corpus.ids.len(), index);
         }
         corpus
     }
 
-    /// The starts of every window of `length` tokens inside one file, grouped by hash, in the
-    /// order the groups first appear.
+    /// The span of the token at `position`.
+    fn span(&self, position: usize) -> Span {
+        let file = self.file_of[position];
+        self.files[file].1.spans[position - self.starts[file]]
+    }
+
+    /// The groups of two or more starts of windows of `length` tokens inside one file that share a
+    /// hash, each in start order and the groups in the order of their first start.
     fn windows_by_hash(&self, length: usize) -> Vec<Vec<usize>> {
         let power = power(length);
-        let mut groups: Vec<Vec<usize>> = Vec::new();
-        let mut index: HashMap<u64, usize> = HashMap::new();
-        for start in (0..self.ids.len()).filter(|start| self.fits(*start, length)) {
-            let hash = self.prefix[start + length]
-                .wrapping_sub(self.prefix[start].wrapping_mul(power));
-            let slot = *index.entry(hash).or_insert_with(|| {
-                groups.push(Vec::new());
-                groups.len() - 1
-            });
-            groups[slot].push(start);
+        let mut prefix = Vec::with_capacity(self.ids.len() + 1);
+        prefix.push(0_u64);
+        let mut hash = 0_u64;
+        for id in &self.ids {
+            hash = hash.wrapping_mul(BASE).wrapping_add(u64::from(*id) + 1);
+            prefix.push(hash);
         }
+        let mut windows: Vec<(u64, usize)> = (0..self.ids.len())
+            .filter(|start| self.fits(*start, length))
+            .map(|start| (prefix[start + length].wrapping_sub(prefix[start].wrapping_mul(power)), start))
+            .collect();
+        drop(prefix);
+        windows.sort_unstable();
+        let mut groups: Vec<Vec<usize>> = windows
+            .chunk_by(|left, right| left.0 == right.0)
+            .filter(|group| group.len() >= MIN_COPIES)
+            .map(|group| group.iter().map(|window| window.1).collect())
+            .collect();
+        groups.sort_unstable_by_key(|group| group[0]);
         groups
     }
 
@@ -130,7 +138,10 @@ impl Corpus {
         }
         classes
     }
+}
 
+/// Growing a class of equal windows into the clone it reports.
+impl Corpus<'_> {
     /// The clone of the sequence at `members`, or nothing when the copies share their token before
     /// them, since that longer clone is reported where the copies first differ.
     fn clone_of(&self, members: &[usize], length: usize) -> Option<Clone> {
@@ -144,8 +155,8 @@ impl Corpus {
         let copies = members
             .iter()
             .map(|&member| Copy {
-                path: self.paths[self.file_of[member]].clone(),
-                span: span_between(self.spans[member], self.spans[member + extended - 1]),
+                path: self.files[self.file_of[member]].0.to_owned(),
+                span: span_between(self.span(member), self.span(member + extended - 1)),
             })
             .collect();
         Some(Clone {
@@ -205,7 +216,8 @@ impl Corpus {
 
     /// Whether a window of `length` tokens starting at `start` stays in its file.
     fn fits(&self, start: usize, length: usize) -> bool {
-        start + length <= self.file_end[start]
+        let file = self.file_of[start];
+        start + length <= self.starts[file] + self.files[file].1.len()
     }
 }
 

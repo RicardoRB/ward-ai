@@ -29,11 +29,11 @@ impl<'t> Typer<'t> {
                 return self.module_value(&name);
             }
             return match self.model.site(&binding.declaration) {
-                None => self.module_value(&name),
+                None => self.own_value(&name),
                 Some(site) => match site.kind {
-                    SiteKind::Variable => self.variable(site),
-                    SiteKind::Parameter => self.parameter(site.node),
-                    SiteKind::Function | SiteKind::Class => self.module_value(&name),
+                    SiteKind::Variable => self.narrowed(node, binding, self.variable(site)),
+                    SiteKind::Parameter => self.narrowed(node, binding, self.parameter(site.node)),
+                    SiteKind::Function | SiteKind::Class => self.own_value(&name),
                 },
             };
         }
@@ -43,6 +43,11 @@ impl<'t> Typer<'t> {
             "this" => self.this_type(node),
             _ => self.module_value(&name),
         }
+    }
+
+    /// The value of a name the unit binds: never the global of the same name, which it hides.
+    fn own_value(&self, name: &str) -> TsType {
+        if self.model.module.own(name).is_some() { self.module_value(name) } else { TsType::Unknown }
     }
 
     fn module_value(&self, name: &str) -> TsType {

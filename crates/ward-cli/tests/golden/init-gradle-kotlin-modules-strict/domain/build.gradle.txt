@@ -11,8 +11,8 @@ jacoco {
 }
 tasks.register('wardCoverageData') {
     dependsOn 'test'
+    def exec = tasks.named('test').get().extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension).destinationFile
     doLast {
-        def exec = tasks.named('test').get().extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension).destinationFile
         if (!exec.exists()) {
             throw new org.gradle.api.GradleException('No JaCoCo execution data in this module: add tests so coverage can be checked.')
         }
@@ -23,6 +23,7 @@ tasks.named('jacocoTestReport') { dependsOn 'wardCoverageData' }
 // Ward-managed quality gate configuration
 tasks.named('jacocoTestReport') {
     reports { xml.required = true }
+    outputs.upToDateWhen { false }
 }
 
 // Ward-managed quality gate configuration

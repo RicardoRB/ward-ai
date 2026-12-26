@@ -16,3 +16,17 @@ class Reader {
 
   void log(String value) {}
 }
+
+@NullMarked
+class Early {
+  private String name;
+
+  Early() {
+    setUp();
+    System.out.println(name);
+  }
+
+  private void setUp() {
+    name = "";
+  }
+}

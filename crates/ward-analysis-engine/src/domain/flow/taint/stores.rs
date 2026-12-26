@@ -55,7 +55,9 @@ fn is_container(qualifier: &str) -> bool {
 
 fn stored(site: &FlowSite, spec: &TaintSpec) -> Vec<Span> {
     match site.kind {
-        FlowSiteKind::MemberWrite => site.arguments.clone(),
+        // A write under a key (`a[key] = value`, arguments value and key) is only a sink.
+        FlowSiteKind::MemberWrite if site.arguments.len() == 1 => site.arguments.clone(),
+        FlowSiteKind::MemberWrite => Vec::new(),
         FlowSiteKind::Call => spec
             .matching(Entries::Propagators, site)
             .flat_map(|entry| entry.arguments.iter().copied())

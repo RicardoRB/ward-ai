@@ -332,13 +332,14 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
-presets = []
+presets = ["standard", "strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "depth"
 kinds = ["blockExpression"]
 reset = ["function_"]
-max = 6
+max = 5
+unlimited-at-zero = true
 message = "the block is nested {value} deep; the limit is {max}"
 '''
 

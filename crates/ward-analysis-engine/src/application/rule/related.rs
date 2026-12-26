@@ -7,7 +7,7 @@
 
 use super::frontend::FrontendSupport;
 use super::subtypes;
-use super::symbols::edges;
+use super::symbols::flow_edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -15,10 +15,10 @@ use super::prepared::PreparedRule;
 use std::hash::Hash;
 use ward_analysis_api::application::{DigestHasher, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ComponentShared, FileShared, GraphCatalog, FileSurface, ProjectCalls, may_vouch};
+use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
@@ -69,6 +69,10 @@ pub(super) struct Related {
     components: Vec<Members>,
     /// What each graph holds that no file changes, read by every file around it.
     catalog: Arc<GraphCatalog>,
+    /// The sites that each file names, read by every file that reaches it.
+    sites: Arc<SitePostings>,
+    /// The methods, subtypes and owners that each file declares, read by every file that reaches it.
+    declarations: Arc<DeclarationPostings>,
 }
 
 /// The files of a dependency component and its shared parts, built once.
@@ -84,18 +88,20 @@ struct Component {
     vouches: bool,
 }
 
+// Building the related graphs and their digests.
 impl Related {
     /// Reads the dependencies of `units`; empty when `dependencies` is.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         dependencies: &[DependencySupport],
+        limit: &WorkLimit,
     ) -> Self {
         if dependencies.is_empty() {
             return Self::default();
         }
-        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies);
-        let found = edges(units, dependencies, &summaries);
+        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies, limit);
+        let found = flow_edges(units, dependencies, &summaries);
         let names: Vec<String> = units
             .iter()
             .map(|unit| unit.path().to_owned())
@@ -133,8 +139,12 @@ impl Related {
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
+        let sites = Arc::new(SitePostings::of(&graphs));
+        let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {
             catalog,
+            sites,
+            declarations,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs,
@@ -153,14 +163,17 @@ impl Related {
         self.graphs.iter().all(Vec::is_empty)
     }
 
-    /// The graphs of every file of `languages`, in path order.
+    /// The graphs of every file of `languages` and of the files of other languages that they reach,
+    /// such as the Java files a Kotlin file calls, in path order.
     pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
-        self.graphs
-            .iter()
-            .zip(&self.languages)
-            .filter(|(_, language)| language.is_some_and(|language| languages.contains(&language)))
-            .flat_map(|(graphs, _)| graphs.iter().cloned())
-            .collect()
+        let mut read = Bits::new(self.names.len());
+        for (file, language) in (0..).zip(&self.languages) {
+            if language.is_some_and(|language| languages.contains(&language)) {
+                read.insert(file);
+                read.union(&self.closure[file as usize]);
+            }
+        }
+        self.graphs_of(&read.ids())
     }
 
     /// What the unit at `path` reads from other files, as a digest of their text: empty when it
@@ -191,7 +204,10 @@ impl Related {
     pub(super) fn len(&self) -> usize {
         self.names.len()
     }
+}
 
+// The surface of the graphs a rule reads, and its cache keys.
+impl Related {
     /// What the file numbered `file` gives the units that read it, for each language of those
     /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
     /// language may read more of it, such as whole bodies its project summaries do not cover.
@@ -309,7 +325,10 @@ impl Related {
         }
         hasher.hex()
     }
+}
 
+// Closures, components and dependents.
+impl Related {
     /// The files that the unit at `path` depends on, in path order.
     fn closure_at(&self, path: &str) -> Vec<u32> {
         self.ids.get(path).map_or_else(Vec::new, |id| self.closure[*id as usize].ids())
@@ -342,12 +361,14 @@ impl Related {
         }
         let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
-        if may_vouch(own) || may_vouch(&related) {
+        let around = may_vouch(own) || may_vouch(&related);
+        if around {
             let around = self.dependents_around(path, &closure);
             related.extend(self.graphs_of(&around));
         }
         let related = RelatedGraphs::new(related);
         let shared = FileShared::default().with_catalog(Arc::clone(&self.catalog));
+        let shared = if own == self.graphs[id as usize].as_slice() { self.reading_postings(shared, id, &closure, around) } else { shared };
         #[cfg(any(test, feature = "verify-shared"))]
         shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(related.iter().cloned().collect()));
         (related, shared)
@@ -372,6 +393,22 @@ impl Related {
         let start: usize = files.ids().iter().take_while(|file| **file < id).map(|file| self.graphs[*file as usize].len()).sum();
         let skipped = start..start + own.len();
         Some((RelatedGraphs::around(component.shared.graphs().clone(), skipped), FileShared::within(component.shared.clone())))
+    }
+
+    /// `shared` reading the sites and the declarations of the file `id`, the files of its
+    /// `closure` and, with `around`, the files that depend on them, from the postings of the
+    /// project instead of from their graphs.
+    fn reading_postings(&self, shared: FileShared, id: u32, closure: &[u32], around: bool) -> FileShared {
+        let mut related = FileSet::default();
+        closure.iter().for_each(|file| related.insert(*file));
+        if around {
+            self.dependents_around(&self.names[id as usize], closure).iter().for_each(|file| related.insert(*file));
+        }
+        let mut with_own = related.clone();
+        with_own.insert(id);
+        shared
+            .with_sites(ClosureSites::new(Arc::clone(&self.sites), with_own.clone()))
+            .with_declarations(&self.declarations, with_own, related)
     }
 
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
@@ -538,47 +575,51 @@ fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
 }
 
-fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Parsed {
-    let mut summaries = BTreeMap::new();
-    let mut graphs = BTreeMap::new();
-    let mut trees = BTreeMap::new();
-    for unit in units {
-        let Some(support) = frontends.iter().find(|f| f.language() == unit.language()) else {
-            continue;
-        };
-        let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
-        let lowering = support.flow();
-        if summarizer.is_none() && lowering.is_none() {
-            continue;
-        }
-        let Some(parsed) = support.parse(unit) else {
-            continue;
-        };
-        if !parsed.diagnostics.is_empty() {
-            continue;
-        }
-        if let Some(summarizer) = summarizer {
-            summaries.insert(unit.path().to_owned(), summarizer.summarize(unit, &parsed.tree));
-        }
-        if let Some(lowering) = lowering {
-            graphs.insert(unit.path().to_owned(), lowering.lower(unit, &parsed.tree).graphs);
-            if reads_related_trees(unit.language()) {
-                let file = RelatedFile { unit: unit.clone(), tree: parsed.tree };
-                trees.insert(unit.path().to_owned(), Arc::new(file));
-            }
-        }
+/// What a file gives the units around it.
+struct ParsedFile {
+    summary: Option<FileSummary>,
+    graphs: Option<Vec<ControlFlowGraph>>,
+    tree: Option<Arc<RelatedFile>>,
+}
+
+/// The files are read on the workers of `limit`, one parse a file.
+fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport], limit: &WorkLimit) -> Parsed {
+    let files = limit.map(units, |unit| parsed_file(unit, frontends, dependencies));
+    let (mut summaries, mut graphs, mut trees) = Parsed::default();
+    for (unit, file) in units.iter().zip(files) {
+        let Some(file) = file else { continue };
+        let path = || unit.path().to_owned();
+        summaries.extend(file.summary.map(|summary| (path(), summary)));
+        graphs.extend(file.graphs.map(|found| (path(), found)));
+        trees.extend(file.tree.map(|tree| (path(), tree)));
     }
     (summaries, graphs, trees)
 }
 
+/// What `unit` gives, or none when no unit reads it or it does not parse.
+fn parsed_file(unit: &SourceUnit, frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Option<ParsedFile> {
+    let support = frontends.iter().find(|f| f.language() == unit.language())?;
+    let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
+    let lowering = support.flow();
+    if summarizer.is_none() && lowering.is_none() {
+        return None;
+    }
+    let parsed = support.parse(unit).filter(|parsed| parsed.diagnostics.is_empty())?;
+    let summary = summarizer.map(|summarizer| summarizer.summarize(unit, &parsed.tree));
+    let graphs = lowering.map(|lowering| lowering.lower(unit, &parsed.tree).graphs);
+    let read = graphs.is_some() && reads_related_trees(unit.language());
+    let tree = read.then(|| Arc::new(RelatedFile { unit: unit.clone(), tree: parsed.tree }));
+    Some(ParsedFile { summary, graphs, tree })
+}
+
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, Reference, Span, SyntaxNode, Symbol};
     use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
 
     /// Parses every file into one leaf, which is all the lowering of a test needs.
-    struct OneLeaf;
+    pub(in crate::application::rule) struct OneLeaf;
 
     impl LanguageFrontend for OneLeaf {
         fn parse(&self, _: &SourceUnit) -> ParseResult {
@@ -587,7 +628,7 @@ mod tests {
     }
 
     /// Declares one type per file, named like the file.
-    struct DeclaresItsFile;
+    pub(in crate::application::rule) struct DeclaresItsFile;
 
     impl FileSummarizer for DeclaresItsFile {
         fn summarize(&self, unit: &SourceUnit, _: &SyntaxNode) -> FileSummary {
@@ -598,11 +639,11 @@ mod tests {
     }
 
     /// Reports the edges it was built with.
-    struct Edges(Vec<(&'static str, &'static str)>);
+    pub(in crate::application::rule) struct Edges(pub(in crate::application::rule) Vec<(&'static str, &'static str)>);
 
     impl DependencyResolver for Edges {
         fn resolve(&self, _: &[FileSummary]) -> Vec<DependencyEdge> {
-            let reference = Reference { specifier: "x".to_owned(), span: span(), type_checking: false };
+            let reference = Reference { specifier: "x".to_owned(), span: span(), deferred: false };
             self.0
                 .iter()
                 .map(|(from, to)| DependencyEdge { from: (*from).to_owned(), to: (*to).to_owned(), reference: reference.clone() })
@@ -614,17 +655,28 @@ mod tests {
         Span::new(1, 1, 1, 2, 0, 1).expect("span")
     }
 
-    fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
+    fn build_related(
+        files: &[(&str, &str)],
+        edges: Vec<(&'static str, &'static str)>,
+        flow: Option<Arc<dyn ward_analysis_api::domain::port::ControlFlowLowering>>,
+    ) -> Related {
         let units: Vec<SourceUnit> =
             files.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit")).collect();
         let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
-        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, frontend)];
+        let mut leaf = FrontendSupport::new(AnalysisLanguage::Java, frontend);
+        if let Some(flow) = flow {
+            leaf = leaf.with_flow(flow);
+        }
         let dependencies = vec![DependencySupport {
             language: AnalysisLanguage::Java,
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &support, &dependencies)
+        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"))
+    }
+
+    fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
+        build_related(files, edges, None)
     }
 
     #[test]
@@ -690,16 +742,7 @@ mod tests {
     }
 
     fn lowered(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
-        let units: Vec<SourceUnit> =
-            files.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit")).collect();
-        let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
-        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, frontend).with_flow(Arc::new(OneGraph))];
-        let dependencies = vec![DependencySupport {
-            language: AnalysisLanguage::Java,
-            summarizer: Arc::new(DeclaresItsFile),
-            resolver: Arc::new(Edges(edges)),
-        }];
-        Related::build(&units, &support, &dependencies)
+        build_related(files, edges, Some(Arc::new(OneGraph)))
     }
 
     fn own(related: &Related, path: &str) -> Vec<ControlFlowGraph> {
@@ -717,6 +760,37 @@ mod tests {
         }
         let (_, alone) = related.of("C.java", &own(&related, "C.java"));
         assert!(!alone.in_component(), "C reads A and B, but neither reads C");
+    }
+
+    #[test]
+    fn the_rules_of_a_language_read_the_files_of_other_languages_that_its_files_reach() {
+        let mut related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}"), ("C.java", "class C {}")], vec![("A.java", "B.java")]);
+        related.languages[0] = Some(AnalysisLanguage::Kotlin);
+        let names = |language| related.graphs_in(&[language]).iter().map(|graph| graph.body().to_owned()).collect::<Vec<_>>();
+        assert_eq!(names(AnalysisLanguage::Kotlin), ["A#run(0)", "B#run(0)"]);
+        assert_eq!(names(AnalysisLanguage::Java), ["B#run(0)", "C#run(0)"]);
+        assert!(names(AnalysisLanguage::Swift).is_empty());
+    }
+
+    #[test]
+    fn files_that_reach_many_files_read_their_sites_and_declarations_from_the_project_postings() {
+        use crate::domain::flow::taint::{TaintEntry, TaintSpec, run_viewed};
+        use ward_analysis_api::domain::ir::FlowSiteKind;
+        let names: Vec<&'static str> = (0..30).map(|number| &*Box::leak(format!("F{number:02}.java").into_boxed_str())).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|name| (*name, "class X {}")).collect();
+        let edges: Vec<(&'static str, &'static str)> = names.windows(2).map(|pair| (pair[0], pair[1])).collect();
+        let related = lowered(&files, edges);
+        let entry = |name: &str, guarded: Vec<usize>| TaintEntry::new(FlowSiteKind::Call, name, None, None, guarded);
+        let spec = TaintSpec::new(vec![entry("callF29", Vec::new())], vec![entry("callF00", vec![0])], Vec::new(), Vec::new());
+        for name in &names {
+            let own = own(&related, name);
+            let (around, shared) = related.of(name, &own);
+            assert!(!shared.in_component(), "{name} is in a chain, not in a component");
+            let _ = run_viewed(&own, &around, &shared, None, &spec);
+            // The check of the shared parts builds the bound types, the reached methods and their facts; the sites,
+            // the known and the declared methods of the closure come from the postings, not from its graphs.
+            assert_eq!(shared.builds(), 3, "{name}");
+        }
     }
 
     #[test]
@@ -830,7 +904,7 @@ mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies)
+        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"))
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.

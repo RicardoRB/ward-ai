@@ -10,3 +10,9 @@ final class Trim {
     }
   }
 }
+
+final class Wasted {
+  void waste(String text) {
+    String.valueOf(text);
+  }
+}

@@ -11,6 +11,18 @@ name = "naming"
 eslint = ["camelcase"]
 
 [[rule]]
+name = "blocking-queue-call-in-async-function"
+
+[[rule]]
+name = "get-event-loop-in-coroutine"
+
+[[rule]]
+name = "isinstance-number-accepts-bool"
+
+[[rule]]
+name = "repeated-block"
+
+[[rule]]
 name = "nesting-depth"
 detekt = ["NestedBlockDepth"]
 eslint = ["max-depth"]
@@ -18,6 +30,9 @@ eslint = ["max-depth"]
 [[rule]]
 name = "type-body-length"
 swiftlint = ["type_body_length"]
+
+[[rule]]
+name = "repeated-statement-block"
 
 [[rule]]
 name = "unused-assignment"
@@ -58,3 +73,44 @@ name = "no-standard-streams"
 
 [[rule]]
 name = "inverted-length-guard"
+
+[[rule]]
+name = "boolean-flag-parameters"
+not-applicable = { javascript = "JavaScript parameters carry no type, so there is no boolean annotation to count" }
+
+[[rule]]
+name = "boolean-flag-parameter"
+not-applicable = { javascript = "JavaScript parameters carry no type, so a boolean parameter cannot be told from any other" }
+
+[[rule]]
+name = "swallowed-rejection"
+
+[[rule]]
+name = "double-type-assertion"
+not-applicable = { javascript = "JavaScript has no type assertions" }
+
+[[rule]]
+name = "lint-disable-comment"
+
+[[rule]]
+name = "mutable-module-state"
+
+# Strict React rules (#1354): no tool has a counterpart.
+
+[[rule]]
+name = "no-async-effect-callback"
+
+[[rule]]
+name = "no-set-state-in-render"
+
+[[rule]]
+name = "no-mutated-state"
+
+[[rule]]
+name = "no-random-key"
+
+[[rule]]
+name = "use-effect-cleanup"
+
+[[rule]]
+name = "max-component-props"

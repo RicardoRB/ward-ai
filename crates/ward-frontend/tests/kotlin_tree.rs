@@ -63,7 +63,7 @@ fn every_syntax_fixture_gives_the_antlr_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 20);
     let mut failures = Vec::new();
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
@@ -226,4 +226,11 @@ fn a_semicolon_ends_the_else_branch_of_a_when() {
 fn a_companion_object_is_its_own_node() {
     let tree = tree_of("class A {\n    companion object Named : B {\n        val x = 1\n    }\n}\n").expect("parses");
     assert!(tree.contains("companionObject"), "{tree}");
+}
+
+#[test]
+fn a_file_without_a_preamble_has_an_empty_preamble_on_its_first_token() {
+    let dump = tree_of("\n\nfun f() {}\n").unwrap();
+    let preamble: Vec<_> = dump.lines().filter(|line| line.contains("preamble")).collect();
+    assert_eq!(preamble, ["  preamble 3:1-3:1"]);
 }

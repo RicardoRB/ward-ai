@@ -84,26 +84,8 @@ ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/to-
 ward:typescript/boolean-expression-complexity | zod/packages/zod/src/v4/core/util.ts:983 | tp | 4 logical operators in one condition in a library source, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:23 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
 ward:typescript/boolean-expression-complexity | zod/scripts/check-comments.ts:35 | tp | 5 logical operators in one condition in a benchmark or script file, past the limit of 3
-ward:typescript/capitalized-comments | hono/src/jsx/hooks/index.ts:280 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/docs/components/inkeep-bubble.tsx:17 | tp | the comment starts with a lower-case word in a docs site code, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/treeshake/default-locale.test.ts:14 | tp | the first word of this comment line is lower case; each // line is its own comment for the rule, so a wrapped sentence line is reported
-ward:typescript/capitalized-comments | zod/packages/treeshake/default-locale.test.ts:19 | tp | the first word of this comment line is lower case; each // line is its own comment for the rule, so a wrapped sentence line is reported
-ward:typescript/capitalized-comments | zod/packages/tsc/generate.ts:110 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v3/tests/deepmasking.test.ts:110 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v3/tests/deepmasking.test.ts:68 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v3/tests/primitive.test.ts:418 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v3/tests/string.test.ts:773 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/array.test.ts:254 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/async-parsing.test.ts:137 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/enum.test.ts:96 | tp | the comment starts with a lower-case word in a test file, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/instance-footprint.test.ts:155 | tp | the comment starts with a lower-case word in a test file, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/json.test.ts:6 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/object.test.ts:128 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:609 | tp | commented-out code whose first token is lower case; the rule only tests the first letter of the comment, so the claim holds even though it is code
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/memoizer.ts:165 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/schemas.ts:390 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/to-json-schema.ts:596 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
-ward:typescript/capitalized-comments | zod/packages/zod/src/v4/mini/tests/string.test.ts:285 | tp | the comment starts with a lower-case word in a test file, which the rule asks to capitalize
+ward:typescript/boolean-flag-parameter | hono/src/utils/html.ts:153 | tp | the parameter only chooses which of two results the exported function returns
+ward:typescript/boolean-flag-parameters | hono/src/jsx/dom/intrinsic-element/components.ts:59 | tp | documentMetadataTag takes two boolean parameters (supportSort, supportBlocking), so a call passes a row of true and false
 ward:typescript/class-methods-use-this | hono/src/router/trie-router/node.ts:62 | tp | #pushHandlerSets in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | hono/src/utils/stream.ts:65 | tp | sleep in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:12 | tp | string in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
@@ -280,6 +262,26 @@ ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:276 | tp | bracket 
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:299 | tp | bracket access with the identifier-like key 'a' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:40 | tp | bracket access with the identifier-like key 'yummy_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:69 | tp | bracket access with the identifier-like key 'last_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
+ward:typescript/double-type-assertion | hono/adapters/cloudflare-workers/src/utils.ts:49 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/adapters/lambda-edge/src/handler.test.ts:437 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/fetch-result-please.ts:15 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/utils.test.ts:169 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/client/utils.test.ts:181 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/helper/handler/define-handler.test.ts:251 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/context.ts:40 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:274 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:286 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/intrinsic-element/components.ts:304 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/render.ts:275 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/dom/render.ts:707 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/index.test.tsx:596 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/jsx/intrinsic-element/components.ts:126 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/middleware/basic-auth/index.test.ts:466 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | hono/src/utils/buffer.test.ts:71 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/bench/memory/indent-leak.ts:79 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:960 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/core/compile.ts:1452 | tp | the value is asserted to unknown and then to another type, which switches the type check off
+ward:typescript/double-type-assertion | zod/packages/zod/src/v4/core/compile.ts:1833 | tp | the value is asserted to unknown and then to another type, which switches the type check off
 ward:typescript/empty-block | zod/packages/zod/src/v3/types.ts:2527 | tp | block has no statement and no comment
 ward:typescript/empty-block | zod/packages/zod/src/v4/core/to-json-schema.ts:728 | tp | block has no statement and no comment
 ward:typescript/empty-catch-block | hono/adapters/ant/src/serve-static.ts:23 | tp | empty catch swallows the error with no comment inside (library source)
@@ -544,26 +546,6 @@ ward:typescript/hidden-field | zod/packages/zod/src/v4/core/compile.ts:62 | tp |
 ward:typescript/hidden-field | zod/packages/zod/src/v4/core/doc.ts:10 | tp | `args` shadows a field of the enclosing class (a constructor parameter or local with the field's name); the rule does not exempt constructors
 ward:typescript/hidden-field | zod/packages/zod/src/v4/core/doc.ts:45 | tp | `content` shadows a field of the enclosing class (a constructor parameter or local with the field's name); the rule does not exempt constructors
 ward:typescript/hidden-field | zod/packages/zod/src/v4/core/registries.ts:35 | tp | `_meta` shadows a field of the enclosing class (a constructor parameter or local with the field's name); the rule does not exempt constructors
-ward:typescript/id-length | hono/adapters/aws-lambda/test/index.test.ts:923 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/client/client.test.ts:1301 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/jsx/dom/index.test.tsx:248 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/middleware/basic-auth/index.test.ts:32 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/middleware/combine/index.test.ts:36 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/middleware/language/language.ts:145 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | hono/src/utils/accept.test.ts:182 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/bench/compile-scaling.ts:23 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/bench/compile.ts:59 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/catch.test.ts:416 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:852 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:544 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/partial.test.ts:154 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:375 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:626 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:2995 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4119 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/core/schemas.ts:5106 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:973 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
-ward:typescript/id-length | zod/packages/zod/src/v4/core/tests/compile.test.ts:1516 | tp | single-character identifier (or property/type-parameter name); the rule counts every declared name and has no allowance for conventional short names
 ward:typescript/illegal-block-tag | zod/packages/zod/src/v4/classic/schemas.ts:2188 | tp | `@legacy` is not a tag any doc tool reads, so the rule's claim holds even though it is a house marker
 ward:typescript/inappropriate-javadoc-block-tags-on-type | hono/src/context.ts:244 | tp | `@returns` documents a plain type alias (an intersection of Response types), which is not a function, so the tag has nothing to describe
 ward:typescript/init-declarations | hono/adapters/deno/src/websocket.test.ts:85 | tp | `let passedOptions` is declared without a value and assigned later; the rule asks for an initial value
@@ -622,26 +604,13 @@ ward:typescript/javadoc-end-comment-delimiter | hono/benchmarks/jsx/src/react-js
 ward:typescript/javadoc-end-comment-delimiter | hono/src/jsx/jsx-runtime.test.tsx:1 | tp | doc comment closes with `**/` (a JSX pragma written that way); the extra asterisk is what the rule reports and `*/` works as well
 ward:typescript/javadoc-end-comment-delimiter | hono/src/jsx/jsx-runtime.test.tsx:2 | tp | doc comment closes with `**/` (a JSX pragma written that way); the extra asterisk is what the rule reports and `*/` works as well
 ward:typescript/javadoc-link-first-occurrence | hono/src/jsx/context.ts:282 | tp | `{@link createContext}` appears a second time in the same comment after the first link
-ward:typescript/javadoc-method | zod/packages/bench/memory/realworld.ts:10 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/packages/bench/memory/snapshot.ts:96 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/compat.ts:50 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/in-out.ts:38 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/schemas.ts:1810 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:115 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:140 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:1473 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:233 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/compile.ts:297 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/errors.ts:482 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/json-schema-processors.ts:585 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/schemas.ts:548 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/to-json-schema.ts:532 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/util.ts:1143 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/core/util.ts:1260 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/packages/zod/src/v4/mini/in-out.ts:38 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/scripts/check-comments.ts:21 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
-ward:typescript/javadoc-method | zod/scripts/check-comments.ts:33 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
 ward:typescript/javadoc-method | zod/scripts/triage-signal.ts:392 | tp | function takes parameters and/or returns a value but its doc comment has no @param or @returns tag
+ward:typescript/javadoc-method | zod/packages/bench/memory/harness.ts:51 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/packages/bench/memory/retainers.ts:93 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/packages/bench/memory/throughput.ts:25 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
+ward:typescript/javadoc-method | zod/scripts/write-stub-package-jsons.ts:15 | un | the doc comment has no @param tag for a parameter whose type comes from its default value; whether the tag repeats what the default says is a project choice
 ward:typescript/javadoc-missing-leading-asterisk | zod/packages/zod/src/v4/classic/tests/continuability.test.ts:5 | tp | doc comment inside a test body lists lines starting with `|` and no asterisk
 ward:typescript/javadoc-tag-continuation-indentation | hono/adapters/bun/src/ssg.ts:10 | tp | line after a block tag (@module/@experimental/@see/@deprecated/@param) continues it with less than four spaces of indentation
 ward:typescript/javadoc-tag-continuation-indentation | hono/src/context.ts:426 | tp | line after a block tag (@module/@experimental/@see/@deprecated/@param) continues it with less than four spaces of indentation
@@ -767,6 +736,26 @@ ward:typescript/line-length | zod/packages/zod/src/v4/locales/it.ts:104 | tp | I
 ward:typescript/line-length | zod/packages/zod/src/v4/locales/uk.ts:82 | tp | Ukrainian message line is 159 characters
 ward:typescript/line-length | zod/packages/zod/src/v4/mini/schemas.ts:2000 | tp | generic method signature header is 109 characters
 ward:typescript/line-length | zod/scripts/triage-signal.ts:68 | tp | one-line doc comment is 104 characters
+ward:typescript/lint-disable-comment | hono/adapters/service-worker/src/types.ts:2 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/accepts/accepts.test.ts:127 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/css/index.ts:188 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/compose-handlers.ts:36 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/define-handler.ts:326 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/helper/handler/define-middleware.ts:17 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/components.ts:6 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/context.ts:37 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:201 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:203 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/css.ts:84 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/intrinsic-element/components.test.tsx:16 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/intrinsic-element/components.ts:265 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/dom/render.ts:615 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/jsx/utils.ts:83 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/utils/html.ts:179 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | hono/src/validator/validator.ts:187 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/docs/components/scroller.tsx:13 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/zod/src/v3/types.ts:3077 | tp | the comment is a lint-tool directive that turns a rule off
+ward:typescript/lint-disable-comment | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:604 | tp | the comment is a lint-tool directive that turns a rule off
 ward:typescript/local-final-variable-name | hono/src/helper/accepts/accepts.test.ts:368 | tp | local const SUPPORTED_LANGS in a test is upper snake case, not lowerCamelCase as the rule asks
 ward:typescript/local-final-variable-name | hono/src/jsx/dom/components.test.tsx:235 | tp | const App holds a JSX element value that is only passed to render(); it is not used as a tag, so a camelCase name is possible
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v3/tests/instanceof.test.ts:16 | tp | local const SubtestSchema holds a schema and is PascalCase; the rule wants lowerCamelCase for const locals
@@ -956,14 +945,34 @@ ward:typescript/multiple-string-literals | hono/src/router/trie-router/node.test
 ward:typescript/multiple-string-literals | hono/src/types.test.ts:2606 | tp | this test title is repeated 4 times in the file
 ward:typescript/multiple-string-literals | hono/src/utils/jwt/jwt.test.ts:39 | tp | 'invalid' appears 4 times in the file
 ward:typescript/multiple-string-literals | hono/src/validator/validator.test.ts:141 | tp | 'Content-Type' appears 19 and 'application/json' 11 times in the file
-ward:typescript/multiple-string-literals | zod/packages/bench/compile-passthrough.ts:15 | tp | 'object' appears 9 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:306 | tp | 'failed' appears 5 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/string.test.ts:350 | tp | 'base64url' appears 6 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:178 | tp | 'alpha' appears 51 times in the file
 ward:typescript/multiple-string-literals | zod/packages/zod/src/v4/mini/tests/object.test.ts:9 | tp | 'test?' appears 6 times in the file
+ward:typescript/multiple-string-literals | hono/src/middleware/request-id/index.test.ts:23 | tp | 'hono-is-hot' appears 6 times in the file, above the limit of 3
 ward:typescript/multiple-variable-declarations | hono/adapters/aws-lambda/src/handler.ts:259 | tp | let req, requestContext declares two variables in one statement
 ward:typescript/multiple-variable-declarations | hono/src/helper/css/common.ts:44 | tp | let i = 0, out = 11 declares two variables in one statement
 ward:typescript/multiple-variable-declarations | hono/src/hono.test.ts:585 | tp | let one, two, three declares three variables in one statement
+ward:typescript/mutable-module-state | hono/src/helper/css/common.ts:302 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/base.ts:76 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/components.ts:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:26 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:27 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/context.ts:32 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/dom/intrinsic-element/components.ts:56 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:68 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:69 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | hono/src/jsx/signal/index.ts:70 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/compile-matrix.ts:354 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/compile-wrapper-cost.ts:16 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/key-iteration.ts:26 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/validate-vs-safeparse.ts:104 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/bench/validate-vs-safeparse.ts:105 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/benchmarks/realworld.ts:23 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/errors.ts:4 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/packages/zod/src/v3/types.ts:623 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/scripts/compile-fuzz.ts:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:typescript/mutable-module-state | zod/scripts/triage-signal.ts:245 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:typescript/n-path-complexity | hono/src/jsx/dom/render.ts:218 | tp | applyProps has many sequential branches; engine NPath 4508 over 200
 ward:typescript/n-path-complexity | hono/src/types.test.ts:2761 | tp | test body with 8 sequential ifs, NPath 2^8 = 256 over 200 (I counted the ifs)
 ward:typescript/n-path-complexity | hono/src/types.test.ts:2864 | tp | test body with 10 sequential ifs, NPath 1024 over 200
@@ -1085,26 +1094,6 @@ ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:764 | tp | Node is a test-local factory called without new
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:950 | tp | Node is a test-local factory called inside z.lazy
 ward:typescript/no-array-index-key | zod/packages/docs/components/inline-code-title.tsx:8 | tp | the map index i is used as key of <code> and <Fragment>; the parts alternate by position, but the rule claim holds
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:155 | tp | nested header array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:359 | tp | nested via array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/compose.test.ts:277 | tp | middleware array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/dom/render.ts:914 | tp | updateMap tuple ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/streaming.test.tsx:405 | tp | expected chunks array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/router/common.case.test.ts:1315 | tp | routes tuple array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/cookie.test.ts:186 | tp | secret byte array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/url.test.ts:129 | tp | it.each case array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/helpers/parseUtil.ts:78 | tp | errorMaps array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:18 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:9 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/string.test.ts:42 | tp | validEmails array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:83 | tp | tuple case entry array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:478 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:918 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:624 | tp | nested errors array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:1414 | tp | nested array in safeParse ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/lazy.test.ts:114 | tp | union options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:256 | tp | the toEqual([...]) array on this line ends with a trailing comma; the other two arrays on the line have none
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/core/tests/locales/tg.test.ts:67 | tp | locale test array ends with a trailing comma (confirmed on the syntax tree)
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:224 | tp | Promise executor is async; a throw before the first await would not reject the promise, and the eslint-disable comment shows it is known
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:254 | tp | Promise executor is async, same shape with an eslint-disable comment above it
 ward:typescript/no-banned-types | hono/src/compose.test.ts:574 | tp | the cast annotates the then property as Function just to test it is present; the bare Function type accepts any callable, so a call signature states more.
@@ -1193,6 +1182,26 @@ ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/classic/tests/re
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/he.test.ts:144 | tp | the expect sits inside an if (!result.success) inside a loop; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/hr.test.ts:65 | tp | the expect sits inside the if (!arrayResult.success) block; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v4/core/tests/locales/hr.test.ts:85 | tp | the expect sits inside the if (!numberResult.success) block; if the guard is false the assertion silently never runs.
+ward:typescript/no-confusing-void-expression | hono/adapters/bun/src/websocket.test.ts:219 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/context-isolation.test.ts:568 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/dom/render.ts:354 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/dom/render.ts:869 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/hooks/index.ts:289 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/hooks/index.ts:297 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/signal/index.ts:101 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/jsx/signal/index.ts:79 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | hono/src/utils/stream.test.ts:183 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/checks.ts:1039 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/errors.ts:429 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:101 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:73 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:84 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:85 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/json-schema-processors.ts:86 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:1916 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:3611 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
+ward:typescript/no-confusing-void-expression | zod/packages/zod/src/v4/core/schemas.ts:5133 | tp | the body of an arrow function is a call whose type is void, which the rule reports by default for an arrow shorthand
 ward:typescript/no-confusing-void-type | hono/adapters/aws-lambda/src/types.ts:56 | tp | void is unioned with Promise<TResult> in a handler return type; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
 ward:typescript/no-confusing-void-type | hono/src/helper/factory/index.ts:356 | tp | void appears in the union of a type parameter constraint; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
 ward:typescript/no-confusing-void-type | hono/src/helper/handler/define-handler.ts:104 | tp | void is part of a null | undefined | void union in a conditional's extends operand; the rule reports a void inside a union (doubt: a callback that may return nothing cannot always swap void for undefined).
@@ -1288,6 +1297,31 @@ ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sk.ts:119 | 
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/sv.ts:120 | tp | the locale module sv.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/ta.ts:119 | tp | the locale module ta.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/uk.ts:118 | tp | the locale module uk.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
+ward:typescript/no-deprecated-imports | hono/adapters/bun/src/websocket.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static-module.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/adapters/cloudflare-workers/src/serve-static.test.ts:4 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/helper/factory/index.test.ts:10 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated-imports | hono/src/types.test.ts:5 | tp | imports a name whose declaration is tagged @deprecated
+ward:typescript/no-deprecated | hono/adapters/cloudflare-workers/src/serve-static.test.ts:41 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1333 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:1363 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2629 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2630 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2653 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2655 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2718 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2865 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:2965 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3073 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3075 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3078 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3120 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3121 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3165 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3222 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3276 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3719 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
+ward:typescript/no-deprecated | hono/src/types.test.ts:3724 | tp | a call of createMiddleware or serveStatic, which the declaration marks @deprecated
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:303 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:303), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwk/index.test.ts:328 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:328), the literal the rule reads as possibly /=.
 ward:typescript/no-div-regex | hono/src/middleware/jwt/index.test.ts:823 | tp | the regex /=/g used to strip base64 padding begins with an equals sign (index.test.ts:823), the literal the rule reads as possibly /=.
@@ -2113,26 +2147,6 @@ ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/platinum.t
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:83 | tp | border-gray-200 / bg-white palette colors in a class list
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:88 | tp | border-gray-200 / dark:border-gray-700 palette colors
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:96 | tp | text-gray-500 and hover:text-gray-700 palette colors
-ward:typescript/no-ternary | hono/src/jsx/base.ts:211 | tp | ternary inside a template literal
-ward:typescript/no-ternary | hono/src/jsx/dom/index.ts:70 | tp | ternary choosing children
-ward:typescript/no-ternary | hono/src/jsx/dom/server.ts:30 | tp | ternary choosing promise or string
-ward:typescript/no-ternary | hono/src/middleware/secure-headers/secure-headers.ts:316 | tp | ternary in an arrow body
-ward:typescript/no-ternary | hono/src/router/trie-router/node.ts:40 | tp | ternary choosing the key
-ward:typescript/no-ternary | hono/src/router/trie-router/node.ts:78 | tp | ternary choosing the param value
-ward:typescript/no-ternary | hono/src/utils/stream.ts:38 | tp | ternary used as a statement
-ward:typescript/no-ternary | hono/src/validator/validator.ts:27 | tp | ternary returning trimmed media type or empty string
-ward:typescript/no-ternary | zod/packages/bench/compile-matrix.ts:376 | tp | ternary choosing a status string
-ward:typescript/no-ternary | zod/packages/bench/compile-wrapper-cost.ts:91 | tp | ternary in a data generator
-ward:typescript/no-ternary | zod/packages/zod/src/v3/helpers/parseUtil.ts:82 | tp | ternary in an array literal
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/memoizer.ts:73 | tp | nested ternary walking the memoizer
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/schemas.ts:3728 | tp | ternary building a regex source
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:415 | tp | ternary in a transform callback
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:239 | tp | ternary picking child or null
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/tests/url-no-canparse.test.ts:50 | tp | ternary picking the target object
-ward:typescript/no-ternary | zod/packages/zod/src/v4/core/util.ts:1028 | tp | ternary returning nan or number
-ward:typescript/no-ternary | zod/packages/zod/src/v4/locales/ka.ts:111 | tp | ternary inside a template literal
-ward:typescript/no-ternary | zod/packages/zod/src/v4/mini/schemas.ts:1588 | tp | ternary on the default value
-ward:typescript/no-ternary | zod/scripts/compile-fuzz.ts:133 | tp | ternary in a generator callback
 ward:typescript/no-then-property | hono/src/utils/stream.test.ts:182 | tp | object literal with a then function makes a thenable on purpose in the test; the rule's claim still holds
 ward:typescript/no-then-property | zod/packages/zod/src/v3/tests/promise.test.ts:54 | tp | object literal with a then function property passed to a promise schema in a test
 ward:typescript/no-then-property | zod/packages/zod/src/v4/classic/tests/promise.test.ts:42 | tp | object literal with a then function property passed to a promise schema in a test
@@ -2162,46 +2176,40 @@ ward:typescript/no-undef-init | zod/packages/zod/src/v3/types.ts:1649 | tp | let
 ward:typescript/no-undef-init | zod/packages/zod/src/v3/types.ts:1903 | tp | let initialised to undefined explicitly
 ward:typescript/no-undef-init | zod/packages/zod/src/v3/types.ts:3000 | tp | let initialised to undefined explicitly
 ward:typescript/no-undef-init | zod/packages/zod/src/v4/core/util.ts:339 | tp | let value initialised to undefined explicitly
-ward:typescript/no-undefined | hono/src/helper/handler/define-handler.test.ts:430 | tp | returns undefined from an arrow
-ward:typescript/no-undefined | hono/src/jsx/components.test.tsx:291 | tp | passes undefined as an argument
-ward:typescript/no-undefined | hono/src/jsx/intrinsic-element/components.ts:38 | tp | compares against the undefined global
-ward:typescript/no-undefined | hono/src/middleware/cache/index.ts:272 | tp | compares against the undefined global
-ward:typescript/no-undefined | hono/src/utils/color.test.ts:27 | tp | passes undefined to stubEnv
-ward:typescript/no-undefined | zod/packages/bench/compile-object-build.ts:146 | tp | returns undefined
-ward:typescript/no-undefined | zod/packages/bench/compile-passthrough.ts:16 | tp | returns undefined
-ward:typescript/no-undefined | zod/packages/bench/compile-passthrough.ts:226 | tp | returns undefined
-ward:typescript/no-undefined | zod/packages/bench/compile-passthrough.ts:271 | tp | returns undefined
-ward:typescript/no-undefined | zod/packages/zod/src/v3/tests/catch.test.ts:108 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v3/tests/optional.test.ts:28 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v3/tests/optional.test.ts:36 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/error.test.ts:952 | tp | returns undefined from a getter
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/optin-ladder.test.ts:145 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/optional.test.ts:173 | tp | returns undefined from a ternary branch
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/optional.test.ts:23 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/prototypes.test.ts:22 | tp | assigns undefined to a property
-ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/registries.test.ts:36 | tp | passes undefined as an argument
-ward:typescript/no-undefined | zod/packages/zod/src/v4/core/json-schema-processors.ts:455 | tp | compares against the undefined global
-ward:typescript/no-undefined | zod/packages/zod/src/v4/core/tests/compile.test.ts:929 | tp | passes undefined as an argument
-ward:typescript/no-underscore-dangle | hono/src/jsx/dom/hooks/index.test.tsx:114 | tp | destructured local _setCount with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/compile.ts:20 | tp | member access on the project's own _zod field
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/tests/all-errors.test.ts:107 | tp | catch parameter _error with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:101 | tp | this._error private-style field with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:1016 | tp | this._getOrReturnCtx, an underscore-prefixed method of the project
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:4082 | tp | method named _parse starts with an underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/coerce.ts:26 | tp | core._coercedDate, an underscore-prefixed export of the project
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1223 | tp | core._number, an underscore-prefixed export of the project
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1241 | tp | core._int, an underscore-prefixed export of the project
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1270 | tp | interface named _ZodBoolean starts with an underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1699 | tp | this._zod member access
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1773 | tp | reference to the _ZodType interface
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:552 | tp | bigone._zod member access in a test
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/errors.ts:352 | tp | object literal key _errors with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:1853 | tp | inst._zod member access
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:2609 | tp | member _zod starts with an underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:4026 | tp | interface property _zod with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/to-json-schema.ts:288 | tp | local const _result with a leading underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/locales/ro.ts:109 | tp | location: reported at a use of the local const _issue rather than its declaration; the name does start with an underscore
-ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/locales/uk.ts:100 | tp | location: reported at a use of the local const _issue rather than its declaration; the name does start with an underscore
+ward:typescript/no-unnecessary-condition | hono/src/jsx/base.ts:248 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/jsx/base.ts:291 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1052 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1057 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1102 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1110 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1162 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1167 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1212 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/types.test.ts:1220 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-condition | hono/src/utils/html.ts:86 | tp | the type of the condition is the literal true or false (a const, or a value asserted to a type whose member is the literal), so it always goes one way
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:111 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:113 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-qualifier | zod/packages/zod/src/v4/core/standard-schema.ts:45 | tp | the name is qualified with the namespace that already encloses the reference
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:101 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:115 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:131 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:132 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:89 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/helpers/parseUtil.ts:90 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:2418 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:3103 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v3/types.ts:3468 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:1600 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:1734 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:2753 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/classic/schemas.ts:2763 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/checks.ts:162 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:1680 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:3196 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/core/schemas.ts:3857 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:2021 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:2031 | tp | the argument is written as the default the generic type declares in the same file for that parameter
+ward:typescript/no-unnecessary-type-arguments | zod/packages/zod/src/v4/mini/schemas.ts:925 | tp | the argument is written as the default the generic type declares in the same file for that parameter
 ward:typescript/no-unnecessary-type-assertion | hono/src/helper/css/index.ts:212 | tp | viewTransition is declared as ViewTransitionType two lines above, the assertion changes nothing
 ward:typescript/no-unnecessary-type-assertion | hono/src/hono-base.ts:237 | tp | app.errorHandler is already declared ErrorHandler, so the assertion adds nothing
 ward:typescript/no-unnecessary-type-assertion | hono/src/jsx/base.ts:377 | tp | tag was already narrowed to string by `this.tag as string` in the same method
@@ -2212,8 +2220,29 @@ ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/classic/
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/classic/tests/object.test.ts:765 | tp | parsed is a parameter typed any, so `parsed as any` is redundant
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/mini/schemas.ts:901 | fp | _enum(...) returns a ZodMiniEnum; casting it to any widens the type, so the assertion is not redundant
 ward:typescript/no-unnecessary-type-assertion | zod/packages/zod/src/v4/mini/schemas.ts:997 | tp | util.merge is declared to return any, so `as any` is redundant
+ward:typescript/no-unnecessary-type-parameters | hono/src/hono-base.ts:221 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/request.ts:101 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/request.ts:266 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/router/reg-exp-router/matcher.ts:10 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1127 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1184 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1222 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1264 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:1310 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:173 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:284 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:361 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:454 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/types.ts:926 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | hono/src/utils/body.ts:160 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/bench/metabench.ts:14 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/classic/coerce.ts:25 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/core/api.ts:1669 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/core/util.ts:269 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
+ward:typescript/no-unnecessary-type-parameters | zod/packages/zod/src/v4/mini/schemas.ts:889 | tp | the type parameter is used once in a signature with a declared return type and no default values, so it relates nothing
 ward:typescript/no-unneeded-ternary | hono/adapters/aws-lambda/src/handler.ts:356 | tp | `cond ? true : false` where the condition is `contentType && fn(contentType)`; the rule's claim holds (a Boolean() or !! would do)
 ward:typescript/no-unreachable-loop | hono/src/router/trie-router/node.ts:180 | tp | for-in over the children whose body ends with an unconditional break; deliberate existence check, but the loop can only run once
+ward:typescript/no-unresolved-imports | hono/benchmarks/query-param/src/bench.mts:2 | tp | the relative path leaves the benchmark folder and names a file that does not exist there
 ward:typescript/no-unsafe-argument | hono/src/helper/accepts/accepts.test.ts:102 | tp | c is an object literal cast to any and passed to accepts(c: Context, ...)
 ward:typescript/no-unsafe-argument | hono/src/helper/css/index.ts:175 | tp | args as any passed to cxCommon, whose parameter is a typed array
 ward:typescript/no-unsafe-argument | zod/packages/zod/src/v3/types.ts:3243 | fp | getParsedType takes `data: any`, so passing an any value into it is not unsafe
@@ -2562,6 +2591,7 @@ ward:typescript/only-throw-error | hono/src/hono.test.ts:1494 | tp | throws a pl
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1510 | tp | throws a plain object literal
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1533 | tp | throws a plain object that is not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1554 | tp | throws a string literal
+ward:typescript/only-throw-error | hono/src/jsx/dom/components.ts:17 | tp | inside instanceof Promise the value thrown is a promise, not an Error
 ward:typescript/only-throw-error | hono/src/jsx/dom/render.ts:813 | tp | throws a symbol sentinel for control flow
 ward:typescript/operator-assignment | zod/packages/tsc/bisect.ts:63 | tp | CURR = CURR * 2 can be CURR *= 2
 ward:typescript/parameter-assignment | hono/src/client/client.ts:235 | tp | the parameter binding is reassigned in the function body
@@ -2584,6 +2614,26 @@ ward:typescript/parameter-assignment | hono/src/utils/html.ts:159 | tp | the par
 ward:typescript/parameter-assignment | hono/src/utils/jwt/jws.ts:93 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:175 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:26 | tp | the parameter binding is reassigned in the function body
+ward:typescript/parameter-count | hono/src/jsx/intrinsic-element/components.ts:96 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/middleware/timing/timing.ts:152 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/utils/cookie.ts:281 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | hono/src/utils/cookie.ts:61 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/docs/content/api.test.ts:201 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1270 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1855 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1633 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1932 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:274 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:278 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:294 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:366 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:496 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:731 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:769 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:811 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:2002 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:4345 | tp | the function declares four or more parameters, over the limit of three
+ward:typescript/parameter-count | zod/packages/zod/src/v4/core/to-json-schema.ts:195 | tp | the function declares four or more parameters, over the limit of three
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:14 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:15 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | zod/packages/zod/src/v4/core/api.ts:1291 | tp | parameter Class is capitalised, against the lowerCamel pattern
@@ -2886,7 +2936,9 @@ ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/ka.ts:7
 ward:typescript/require-unicode-regexp | zod/scripts/triage-signal.ts:84 | tp | keyword regex has only the i flag
 ward:typescript/require-unicode-regexp | zod/scripts/update-iso-4217.ts:11 | tp | source-matching regex has only the m flag
 ward:typescript/restrict-template-expressions | hono/src/utils/jwt/types.ts:111 | tp | aud is string | string[] and is interpolated straight into the template, so an array is stringified implicitly
-ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/classic/from-json-schema.ts:802 | tp | type is never in the exhaustive default branch and is interpolated into the message
+ward:typescript/restrict-template-expressions | zod/packages/bench/metabench.ts:23 | tp | every value of BENCH is handled by an earlier branch, so the value in the template has type never
+ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:1099 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
+ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/core/compile.ts:904 | tp | every member of the union is handled by an earlier case, so the value in the template has type never
 ward:typescript/return-count | hono/src/helper/handler/define-handler.ts:258 | tp | toResponse has three return statements (reported at the body start), over the limit of 2
 ward:typescript/return-count | hono/src/jsx/components.ts:132 | tp | catchCallback has three returns, over the limit of 2
 ward:typescript/return-count | hono/src/jsx/jsx-runtime.ts:26 | tp | the attribute helper has four returns, over the limit of 2
@@ -2931,26 +2983,6 @@ ward:typescript/single-line-javadoc | zod/packages/zod/src/v4/core/schemas.ts:13
 ward:typescript/single-line-javadoc | zod/packages/zod/src/v4/core/schemas.ts:152 | tp | one-line doc comment starting with @internal
 ward:typescript/single-line-javadoc | zod/packages/zod/src/v4/locales/ua.ts:4 | tp | one-line doc comment with @deprecated
 ward:typescript/single-line-javadoc | zod/packages/zod/src/v4/mini/tests/prototypes.test.ts:6 | tp | one-line doc comment that is only the @deprecated tag (mini test)
-ward:typescript/sort-keys | hono/benchmarks/routers/src/medley-router.mts:15 | tp | keys are name, match: match sorts before name
-ward:typescript/sort-keys | hono/src/helper/cookie/index.test.ts:316 | tp | keys are prefix then domain, out of order
-ward:typescript/sort-keys | hono/src/helper/ssg/ssg.test.tsx:243 | tp | keys writeFile then mkdir, out of order
-ward:typescript/sort-keys | hono/src/middleware/method-override/index.test.ts:187 | tp | keys method then headers, out of order
-ward:typescript/sort-keys | zod/packages/bench/compile-passthrough.ts:10 | tp | keys name then age, out of order
-ward:typescript/sort-keys | zod/packages/tsc/bench/strongly-connected.ts:13 | tp | numSchemas then numKeys, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v3/tests/complex.test.ts:28 | tp | numProm then lenfun in the same object literal, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v3/types.ts:1926 | tp | inclusive then exact, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:392 | tp | v then kids, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:51 | tp | type then a, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:689 | tp | input after message in the same issue object, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:799 | tp | type then format, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/object.test.ts:372 | tp | prop, opt, arr: not ascending
-ward:typescript/sort-keys | zod/packages/zod/src/v4/classic/tests/record.test.ts:262 | tp | Tuna then Salmon, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/core/api.ts:226 | tp | check then abort, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/fr-CA.ts:24 | tp | url then emoji, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/fr.ts:74 | tp | set then file, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/ka.ts:9 | tp | file then array, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/ne.ts:44 | tp | cidrv6 then base64, out of order
-ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/sv.ts:60 | tp | number then array, out of order
 ward:typescript/sort-vars | hono/src/hono.test.ts:585 | tp | declarators one, two, three are not in alphabetical order
 ward:typescript/sort-vars | hono/src/router/linear-router/router.ts:104 | tp | j, pos, len not sorted; len and pos do not depend on each other so it could be reordered
 ward:typescript/sort-vars | hono/src/router/linear-router/router.ts:70 | tp | j, pos, len not sorted; no initializer depends on a later one
@@ -2974,6 +3006,26 @@ ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/regexes.ts:47 | t
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/schemas.ts:149 | tp | unfinished one-line doc without a period
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/schemas.ts:5059 | tp | one-line doc without a closing period
 ward:typescript/summary-javadoc | zod/packages/zod/src/v4/core/to-json-schema.ts:106 | tp | one-line doc without a closing period
+ward:typescript/swallowed-exception | hono/adapters/ant/src/serve-static.ts:14 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2238 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2261 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/client/client.test.ts:2288 | tp | the catch drops the error and returns an error response a normal call can also produce
+ward:typescript/swallowed-exception | hono/src/middleware/ip-restriction/index.test.ts:135 | un | a test helper that answers whether the middleware throws, so the false is the failure; whether that counts as dropping it is a project choice
+ward:typescript/swallowed-exception | hono/src/middleware/language/language.ts:129 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/middleware/language/language.ts:173 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/middleware/serve-static/index.ts:79 | un | the try block throws its own error to leave early, so the catch handles control flow, not a failure
+ward:typescript/swallowed-exception | hono/src/utils/url.ts:84 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | hono/src/utils/url.ts:88 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | zod/packages/bench/compile-vs-arktype.ts:208 | un | a comment says the compile is known to throw here and the fallback is the intended path
+ward:typescript/swallowed-exception | zod/packages/bench/compile-vs-arktype.ts:222 | un | a comment says the compile is known to throw here and the fallback is the intended path
+ward:typescript/swallowed-exception | zod/packages/zod/src/v3/types.ts:1640 | un | the failed BigInt coercion becomes an invalid-input result that the caller reports, so the failure is carried in the returned value
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/compile.ts:105 | tp | the catch drops the error and returns a value that a normal result can also be
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/core.ts:37 | un | a probe for whether the stack limit can be set; the catch answers no and takes the fallback path
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:1032 | un | a validity predicate whose false is the failure
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:533 | un | a validity predicate whose false is the failure
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/schemas.ts:565 | un | returns a named unparseable sentinel, so the failure is carried in the returned value
+ward:typescript/swallowed-exception | zod/packages/zod/src/v4/core/util.ts:532 | un | a capability probe for the Function constructor whose false is the failure
+ward:typescript/swallowed-exception | zod/scripts/triage-signal.ts:651 | un | a comment says the missing access is not fatal and the empty list is intended
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:10 | tp | Symbol() with no description
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:11 | tp | Symbol() with no description
 ward:typescript/symbol-description | hono/src/helper/css/common.ts:6 | tp | Symbol() with no description
@@ -3211,6 +3263,8 @@ ward:typescript/use-error-message | zod/packages/zod/src/v4/classic/tests/error.
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/en.test.ts:15 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tk.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tr.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:16 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
+ward:typescript/use-exhaustive-dependencies | zod/packages/docs/components/scroller.tsx:18 | tp | the effect reads handleScroll and omits it from the dependency array, and lists values the callback never reads
 ward:typescript/use-explicit-length-check | hono/src/jsx/dom/render.ts:570 | tp | if (useEffectCbs.length) uses an array length as the condition (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/compile-matrix.ts:299 | tp | if (speedups.length) uses an array length as the condition in a bench script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/moltar-libs.ts:335 | tp | !group.length used as a condition with continue in a bench script (an array, so a comparison with 0 is possible)
@@ -3231,26 +3285,6 @@ ward:typescript/use-explicit-length-check | zod/scripts/triage-signal.ts:151 | t
 ward:typescript/use-explicit-length-check | zod/scripts/triage-signal.ts:157 | tp | weak.length used directly as the if condition in a script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/scripts/triage-signal.ts:497 | tp | advisories.length used directly as the if condition in a script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/scripts/triage-signal.ts:558 | tp | clusters.length used directly as the if condition in a script (an array, so a comparison with 0 is possible)
-ward:typescript/use-exports-last | hono/src/helper/route/index.ts:32 | tp | matchedRoutes is exported before the non-exported basePathCacheMap declaration further down; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | hono/src/jsx/dom/render.ts:112 | tp | buildDataStack is exported before the non-exported refCleanupMap declaration; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | hono/src/utils/mime.ts:6 | tp | getMimeType is exported before the non-exported _baseMimes const further down; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v3/ZodError.ts:47 | tp | ZodInvalidLiteralIssue is exported before a non-exported type declared later in the file; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/classic/schemas.ts:1252 | tp | float64 is exported before later non-exported declarations such as _undefined; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/classic/schemas.ts:2471 | tp | ZodSuccess is exported before later non-exported declarations such as _catch; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/classic/schemas.ts:2683 | tp | ZodLazy is exported before later non-exported declarations such as ZodInstanceOfParams; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/api.ts:1404 | tp | _enum is exported before the non-exported RawIssue type declared later; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/api.ts:520 | tp | $ZodCheckJWTParams is exported before the non-exported RawIssue type declared later; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/api.ts:939 | tp | the export { _gte as _min } is followed by the non-exported RawIssue type; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/schemas.ts:3661 | tp | $ZodEnum is exported before the non-exported _File type declared later; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/schemas.ts:4010 | tp | $ZodNullableDef is exported before the non-exported handleDefaultResult function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/schemas.ts:4842 | tp | $InferInnerFunctionType is exported before the non-exported handleRefineResult function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/schemas.ts:815 | tp | $ZodISODateTime is exported before the non-exported ipv6Alphabet const; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/to-json-schema.ts:110 | tp | ToJSONSchemaContext is exported before the non-exported encodeJSONPointerSegment function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/to-json-schema.ts:88 | tp | ProcessParams is exported before the non-exported encodeJSONPointerSegment function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/util.ts:1050 | tp | the issue implementation signature is exported before the non-exported defineBound function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/core/util.ts:513 | tp | isObject is exported before the non-exported maskedKeys function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/mini/schemas.ts:1624 | tp | ZodMiniNonOptional is exported before the non-exported _catch function; checked that a non-export top-level declaration follows
-ward:typescript/use-exports-last | zod/packages/zod/src/v4/mini/schemas.ts:1822 | tp | ZodMiniLazy is exported before the non-exported _lazy function; checked that a non-export top-level declaration follows
 ward:typescript/use-filenaming-convention | zod/packages/zod/src/v4/locales/fr-CA.ts:1 | tp | file name fr-CA.ts has a capital letter after the hyphen, so it is not kebab-case, camelCase or snake_case and names no export; it follows the BCP 47 locale code on purpose but the rule's claim holds
 ward:typescript/use-filenaming-convention | zod/packages/zod/src/v4/locales/pt-BR.ts:1 | tp | file name pt-BR.ts has a capital letter after the hyphen, so it is not kebab-case, camelCase or snake_case and names no export; it follows the BCP 47 locale code on purpose but the rule's claim holds
 ward:typescript/use-filenaming-convention | zod/packages/zod/src/v4/locales/zh-CN.ts:1 | tp | file name zh-CN.ts has a capital letter after the hyphen, so it is not kebab-case, camelCase or snake_case and names no export; it follows the BCP 47 locale code on purpose but the rule's claim holds
@@ -3572,3 +3606,51 @@ ward:typescript/no-shadow | hono/src/middleware/compress/index.test.ts:461 | tp 
 ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:375 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | hono/src/jsx/components.ts:233 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | zod/packages/docs/loaders/stars.ts:54 | tp | a template literal that spans several lines
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/api.ts:1838 | tp | a parameter typed boolean compared with true
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:538 | tp | the result of a type guard compared with false
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:548 | tp | the result of a type guard compared with false
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:90 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:101 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/src/router/common.case.test.ts:149 | tp | a test callback in a loop reads a router the suite reassigns
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:364 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:400 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:411 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/moltar-libs.ts:291 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:258 | tp | a callback in a loop assigns the outer isAborted and asyncResult
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | a callback in a loop reads the counter i, which the loop increments
+ward:typescript/commented-out-code | zod/packages/docs/components/scroller.tsx:17 | tp | a commented-out assignment to firstRender.current is switched-off code
+ward:typescript/commented-out-code | zod/packages/docs/pages/api/_og.tsx:27 | tp | a whole commented-out loadImage helper (declaration, body and closing)
+ward:typescript/commented-out-code | zod/packages/tsc/generate.ts:148 | tp | commented-out for loop that pushes generated lines into the file
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/async-parsing.test.ts:384 | tp | commented-out await/then block with assertions
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/deepmasking.test.ts:178 | tp | commented-out test case with its body
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/language-server.test.ts:202 | tp | commented-out helper body (if, fail call, return)
+ward:typescript/commented-out-code | zod/packages/zod/src/v3/tests/recursive.test.ts:92 | tp | commented-out schema declaration using z.late.object
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/async-refinements.test.ts:34 | tp | commented-out expect.assertions call
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/enum.test.ts:231 | tp | commented-out assertion on an issue message
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:22 | tp | commented-out schema constants for number variants
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:316 | tp | commented-out parse calls for Infinity cases
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:341 | tp | commented-out parse call for a negative bigint
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:355 | tp | commented-out parse calls for Infinity cases
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:3918 | tp | the body of a switched-off test: a const declaration and its assertions
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:3226 | tp | commented-out type alias declaration for record input
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4086 | tp | commented-out property assignment on inst._zod
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/schemas.ts:4247 | tp | commented-out coalesce schema implementation (functions and constant)
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/core/util.ts:357 | tp | commented-out assignment inside a property descriptor
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/index.test.ts:569 | tp | commented-out expect calls on enum members
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/number.test.ts:93 | tp | commented-out duplicate of the two expect calls above; the trailing words are only notes on code
+ward:typescript/commented-out-code | zod/packages/zod/src/v4/mini/tests/prototypes.test.ts:19 | tp | commented-out expectTypeOf assertion
+ward:typescript/swallowed-rejection | hono/runtime-tests/bun/index.test.tsx:254 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/bun/index.test.tsx:278 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/deno/stream.test.ts:26 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/deno/stream.test.ts:82 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/node/index.test.ts:140 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/runtime-tests/node/index.test.ts:193 | un | the test aborts this request on purpose and discards the expected abort rejection; true by the letter, but no unexpected failure is meant to surface here
+ward:typescript/swallowed-rejection | hono/src/jsx/dom/intrinsic-element/components.ts:220 | un | trailing no-op catch after an optional user onError; whether a resource load failure without onError should surface is the library's choice
+ward:typescript/swallowed-rejection | hono/src/middleware/cache/index.ts:127 | un | best-effort reader.cancel() cleanup whose failure is not actionable, documented by the comment above it; matches the shape but loses nothing the caller needs
+ward:typescript/swallowed-rejection | hono/src/utils/stream.ts:100 | un | abort-subscriber rejection is deliberately ignored, matching the adjacent comment on synchronous listener errors; a project convention, not a hidden failure
+ward:typescript/too-many-methods | hono/src/request.ts:37 | tp | HonoRequest declares about 24 distinct non-accessor methods (param, query, queries, header, parseBody, json, text, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:1369 | tp | ZodNumber declares about 14 non-accessor methods (gte, gt, lte, lt, int, positive, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:158 | tp | ZodType declares about 40 non-accessor methods (parse, refine, optional, transform, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:1635 | tp | ZodBigInt declares about 13 non-accessor methods (gte, gt, lte, lt, positive, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:2452 | tp | ZodObject declares about 15 non-accessor methods (strict, strip, extend, merge, partial, required, keyof, ...), above the limit of 10
+ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:731 | tp | ZodString declares about 30 non-accessor methods (email, url, uuid, regex, min, max, ...), above the limit of 10

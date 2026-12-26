@@ -26,26 +26,6 @@ ward:javascript/arrow-body-style | fastify/test/validation-error-handling.test.j
 ward:javascript/arrow-body-style | fastify/test/validation-error-handling.test.js:750 | tp | same shape as L25, block only returns a new Error
 ward:javascript/boolean-expression-complexity | fastify/lib/reply.js:658 | tp | content-length condition chains five operands with four &&
 ward:javascript/boolean-expression-complexity | fastify/lib/validation.js:390 | tp | schema-presence guard chains five operands with four &&
-ward:javascript/capitalized-comments | express/examples/auth/index.js:67 | tp | continuation line of a multi-line // comment starts with lower-case letter
-ward:javascript/capitalized-comments | express/examples/error-pages/index.js:80 | tp | continuation line of a multi-line // comment starts with lower-case letter
-ward:javascript/capitalized-comments | express/examples/error/index.js:44 | tp | comment line starts with lower-case 'the'
-ward:javascript/capitalized-comments | express/examples/static-files/index.js:18 | tp | continuation line of a // comment starts with lower-case 'the'
-ward:javascript/capitalized-comments | express/examples/view-locals/index.js:46 | tp | continuation line of a // comment starts with lower-case 'on'
-ward:javascript/capitalized-comments | express/lib/application.js:239 | tp | short // comment starts lower-case
-ward:javascript/capitalized-comments | express/lib/response.js:187 | tp | short // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/fastify.js:258 | tp | // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/fastify.js:501 | tp | continuation line of a // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/lib/content-type-parser.js:137 | tp | continuation line of a // comment starts lower-case 'to'
-ward:javascript/capitalized-comments | fastify/lib/reply.js:920 | tp | // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/lib/server.js:152 | tp | // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/lib/validation.js:282 | tp | continuation line of a // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/lib/validation.js:283 | tp | continuation line of a // comment starts lower-case
-ward:javascript/capitalized-comments | fastify/test/async-dispose.test.js:6 | tp | // comment starts lower-case 'asyncDispose' (identifier, not exempt)
-ward:javascript/capitalized-comments | fastify/test/handler-timeout.test.js:265 | tp | continuation line of a // comment starts lower-case 'response'
-ward:javascript/capitalized-comments | fastify/test/http-methods/report.test.js:104 | tp | // comment starts lower-case 'the'
-ward:javascript/capitalized-comments | fastify/test/internals/request-validate.test.js:922 | tp | // comment starts lower-case 'only'
-ward:javascript/capitalized-comments | fastify/test/plugin.2.test.js:149 | tp | // comment starts lower-case 'normally'
-ward:javascript/capitalized-comments | fastify/test/router-compile.test.js:62 | tp | // comment starts lower-case 'in v5'
 ward:javascript/class-methods-use-this | fastify/lib/content-type.js:180 | tp | getter returns constant string 'ContentType', never reads this
 ward:javascript/class-methods-use-this | fastify/lib/log-controller.js:164 | tp | serviceUnavailable only logs through its arguments, never touches this
 ward:javascript/complexity | express/lib/response.js:126 | tp | res.send has high cyclomatic complexity (many branches on body type)
@@ -323,26 +303,6 @@ ward:javascript/hex-literal-case | fastify/test/internals/reply.test.js:470 | tp
 ward:javascript/hex-literal-case | fastify/test/internals/reply.test.js:489 | tp | 0xffffffff lower-case digits
 ward:javascript/hex-literal-case | fastify/test/internals/reply.test.js:502 | tp | 0xffffffff lower-case digits
 ward:javascript/hex-literal-case | fastify/test/internals/reply.test.js:521 | tp | 0xffffffff lower-case digits
-ward:javascript/id-length | fastify/test/404s.test.js:1759 | tp | catch parameter e is a single character
-ward:javascript/id-length | fastify/test/body-limit.test.js:199 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/bundler/esbuild/bundler-test.js:26 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/constrained-routes.test.js:1082 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/hooks.test.js:3432 | tp | parameter named _ is a single character
-ward:javascript/id-length | fastify/test/http-methods/get.test.js:111 | tp | same line as L377, catch parameter e is a single character
-ward:javascript/id-length | fastify/test/http-methods/head.test.js:123 | tp | same line as L377, catch parameter e is a single character
-ward:javascript/id-length | fastify/test/internals/request-validate.test.js:1378 | tp | loop variable i is a single character
-ward:javascript/id-length | fastify/test/pretty-print.test.js:6 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/reply-error.test.js:17 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/reply-error.test.js:504 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/reply-trailers.test.js:217 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/request-media-type.test.js:50 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/schema-feature.test.js:426 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/schema-validation.test.js:711 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/stream.4.test.js:128 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/throw.test.js:259 | tp | same line as L377, catch parameter e is a single character
-ward:javascript/id-length | fastify/test/validation-error-handling.test.js:374 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/validation-error-handling.test.js:432 | tp | callback parameter t is a single character
-ward:javascript/id-length | fastify/test/versioned-routes.test.js:360 | tp | callback parameter t is a single character
 ward:javascript/illegal-block-tag | express/lib/express.js:33 | tp | the doc comment carries the legacy "@api public" tag, which no JSDoc reader defines
 ward:javascript/illegal-block-tag | express/lib/request.js:227 | tp | the doc comment carries the legacy "@api public" tag, which no JSDoc reader defines
 ward:javascript/illegal-block-tag | express/lib/request.js:441 | tp | the doc comment carries the legacy "@api public" tag, which no JSDoc reader defines
@@ -445,7 +405,6 @@ ward:javascript/lambda-body-length | fastify/test/router-options.test.js:919 | t
 ward:javascript/lambda-body-length | fastify/test/schema-feature.test.js:1299 | tp | test callback arrow function whose body spans 32 lines, over the limit of 10
 ward:javascript/lambda-body-length | fastify/test/server.test.js:39 | tp | test callback arrow function whose body spans 15 lines, over the limit of 10
 ward:javascript/lambda-body-length | fastify/test/throw.test.js:181 | tp | test callback arrow function whose body spans 14 lines, over the limit of 10
-ward:javascript/line-length | fastify/examples/benchmark/parser.js:37 | tp | line is longer than 100 characters (comment with a curl example, 107 chars)
 ward:javascript/line-length | fastify/lib/handle-request.js:81 | tp | line is longer than 100 characters (contentTypeParser.run call, 114 chars)
 ward:javascript/line-length | fastify/lib/route.js:313 | tp | line is longer than 100 characters (hook name comparison chain, 116 chars)
 ward:javascript/line-length | fastify/lib/route.js:371 | tp | line is longer than 100 characters (isDuplicatedRoute line with a template string, 131 chars)
@@ -464,6 +423,18 @@ ward:javascript/line-length | fastify/test/router-options.test.js:175 | tp | lin
 ward:javascript/line-length | fastify/test/schema-feature.test.js:342 | tp | line is longer than 100 characters (assertion, 103 chars)
 ward:javascript/line-length | fastify/test/schema-validation.test.js:1292 | tp | line is longer than 100 characters (ajv2 construction, 114 chars)
 ward:javascript/line-length | fastify/test/skip-reply-send.test.js:257 | tp | line is longer than 100 characters (nextHooks.forEach line, 110 chars)
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:107 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:329 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:360 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:41 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/500s.test.js:85 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/content-parser.test.js:400 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/hooks-async.test.js:557 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/hooks-async.test.js:584 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:679 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:697 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/reply-error.test.js:736 | tp | the comment is a lint-tool directive that turns a rule off
+ward:javascript/lint-disable-comment | fastify/test/route-hooks.test.js:287 | tp | the comment is a lint-tool directive that turns a rule off
 ward:javascript/local-final-variable-name | fastify/lib/schema-controller.js:26 | tp | local const SerializerSelector is PascalCase and its value is a require() result, not an anonymous function
 ward:javascript/local-final-variable-name | fastify/test/decorator.test.js:616 | tp | local const in UPPER_SNAKE_CASE inside a test body, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/decorator.test.js:618 | tp | local const in UPPER_SNAKE_CASE inside a test body, not lowerCamelCase
@@ -556,7 +527,6 @@ ward:javascript/multiple-string-literals | express/test/app.request.js:31 | tp |
 ward:javascript/multiple-string-literals | express/test/app.router.js:862 | tp | string literal 'success' occurs about 4 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | express/test/express.json.js:615 | tp | string literal 'hex' occurs about 23 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | express/test/req.range.js:17 | tp | string literal 'Range' occurs about 6 times in the file, over the limit of 3
-ward:javascript/multiple-string-literals | fastify/lib/route.js:150 | tp | string literal 'function' occurs about 7 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/404s.test.js:26 | tp | string literal 'PUT' occurs about 9 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/async-await.test.js:259 | tp | string literal 'kaboom' occurs about 8 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/content-parser.test.js:60 | tp | string literal 'text/html' occurs about 15 times in the file, over the limit of 3
@@ -572,6 +542,7 @@ ward:javascript/multiple-string-literals | fastify/test/route.8.test.js:20 | tp 
 ward:javascript/multiple-string-literals | fastify/test/schema-validation.test.js:1519 | tp | string literal 'FST_ERR_CTP_INVALID_MEDIA_TYPE' occurs about 6 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/schema-validation.test.js:41 | tp | string literal 'object' occurs about 62 times in the file, over the limit of 3
 ward:javascript/multiple-string-literals | fastify/test/trust-proxy.test.js:261 | tp | string literal 'real.test' occurs about 6 times in the file, over the limit of 3
+ward:javascript/multiple-string-literals | fastify/test/hooks.test.js:125 | tp | 'GET' appears more than 3 times in the file, above the limit of 3
 ward:javascript/multiple-variable-declarations | express/test/acceptance/content-negotiation.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/acceptance/downloads.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/acceptance/error.js:2 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
@@ -592,6 +563,18 @@ ward:javascript/multiple-variable-declarations | express/test/req.signedCookies.
 ward:javascript/multiple-variable-declarations | express/test/req.subdomains.js:3 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/res.locals.js:3 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
 ward:javascript/multiple-variable-declarations | express/test/res.sendFile.js:8 | tp | one var statement declares 2 variables with comma continuation lines, over the limit of 1
+ward:javascript/mutable-module-state | fastify/fastify.js:8 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/hooks.on-listen.test.js:13 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/internals/initial-config.test.js:16 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/internals/initial-config.test.js:17 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.1.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.1.test.js:9 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.2.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.3.test.js:10 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/listen.4.test.js:9 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/logger/logger-test-utils.js:17 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/trust-proxy.test.js:48 | tp | a module-level let that a function of the same file assigns, so every caller shares it
+ward:javascript/mutable-module-state | fastify/test/versioned-routes.test.js:12 | tp | a module-level let that a function of the same file assigns, so every caller shares it
 ward:javascript/n-path-complexity | express/lib/response.js:126 | tp | res.send is a hand-written function with many sequential branches, over the NPath limit of 200
 ward:javascript/n-path-complexity | fastify/fastify.js:601 | tp | addHook is a hand-written function with many sequential branches, over the NPath limit of 200
 ward:javascript/n-path-complexity | fastify/fastify.js:891 | tp | processOptions is a hand-written function with many sequential branches, over the NPath limit of 200
@@ -1044,25 +1027,6 @@ ward:javascript/no-shadow | fastify/test/router-options.test.js:522 | tp | deriv
 ward:javascript/no-shadow | fastify/test/schema-serialization.test.js:930 | tp | plugin parameter fastify hides the outer const fastify
 ward:javascript/no-shadow | fastify/test/server.test.js:106 | tp | inner test callback t hides the t of the enclosing async test callback
 ward:javascript/no-substr | fastify/test/logger/instantiation.test.js:93 | tp | name.substr(0, 2) calls the deprecated substr
-ward:javascript/no-ternary | express/lib/request.js:450 | tp | conditional expression picks the host offset
-ward:javascript/no-ternary | express/lib/utils.js:62 | tp | return of a conditional expression
-ward:javascript/no-ternary | express/lib/utils.js:92 | tp | conditional expression choosing the index
-ward:javascript/no-ternary | express/test/express.urlencoded.js:812 | tp | conditional expression argument of String() in a test
-ward:javascript/no-ternary | express/test/res.download.js:137 | tp | conditional expression argument of res.send in a test
-ward:javascript/no-ternary | fastify/.github/scripts/lint-ecosystem.js:89 | tp | conditional expressions in a CI script heading
-ward:javascript/no-ternary | fastify/lib/content-type-parser.js:253 | tp | conditional expression selecting the body limit
-ward:javascript/no-ternary | fastify/lib/decorate.js:91 | tp | return of a conditional expression
-ward:javascript/no-ternary | fastify/lib/hooks.js:108 | tp | conditional expression assigned to err
-ward:javascript/no-ternary | fastify/lib/initial-config-validation.js:29 | tp | conditional expression deciding whether to deep freeze
-ward:javascript/no-ternary | fastify/lib/log-controller.js:35 | tp | return of a conditional expression
-ward:javascript/no-ternary | fastify/lib/logger-factory.js:69 | tp | conditional expression choosing the missing-methods list
-ward:javascript/no-ternary | fastify/lib/request.js:191 | tp | conditional expression choosing the version header or undefined
-ward:javascript/no-ternary | fastify/lib/route.js:382 | tp | conditional expression choosing the error handler
-ward:javascript/no-ternary | fastify/lib/route.js:697 | tp | conditional expression building the router options object
-ward:javascript/no-ternary | fastify/lib/server.js:370 | tp | return of a conditional expression in a sort callback
-ward:javascript/no-ternary | fastify/test/close.test.js:489 | tp | conditional expression bracketing an IPv6 host in a test
-ward:javascript/no-ternary | fastify/test/helper.js:282 | tp | conditional expression argument of t.plan
-ward:javascript/no-ternary | fastify/test/helper.js:524 | tp | return of a conditional expression choosing the URL form
 ward:javascript/no-throw-literal | fastify/test/500s.test.js:107 | tp | throw null in a route handler; the eslint-disable comment does not change that a non-Error is thrown
 ward:javascript/no-throw-literal | fastify/test/500s.test.js:329 | tp | throws the string kaboom, not an Error
 ward:javascript/no-throw-literal | fastify/test/500s.test.js:360 | tp | throws the string kaboom, not an Error
@@ -1071,23 +1035,6 @@ ward:javascript/no-throw-literal | fastify/test/500s.test.js:85 | tp | throws th
 ward:javascript/no-throw-literal | fastify/test/hooks-async.test.js:558 | tp | throws null from an async hook
 ward:javascript/no-throw-literal | fastify/test/hooks-async.test.js:585 | tp | throws a string from an async hook
 ward:javascript/no-throw-literal | fastify/test/reply-error.test.js:737 | tp | throws undefined from a handler
-ward:javascript/no-undefined | express/lib/response.js:292 | tp | compares body with the undefined identifier
-ward:javascript/no-undefined | express/lib/response.js:454 | tp | compares options with the undefined identifier
-ward:javascript/no-undefined | express/lib/view.js:203 | tp | returns the undefined identifier from a catch block
-ward:javascript/no-undefined | express/test/res.sendStatus.js:36 | tp | passes the undefined identifier to sendStatus in a test
-ward:javascript/no-undefined | fastify/lib/decorate.js:116 | tp | compares deps with the undefined identifier
-ward:javascript/no-undefined | fastify/lib/handle-request.js:55 | tp | compares the content-type header with the undefined identifier
-ward:javascript/no-undefined | fastify/test/conditional-pino.test.js:24 | tp | passes the undefined identifier as the expected value in a test assertion
-ward:javascript/no-undefined | fastify/test/content-type.test.js:57 | tp | passes the undefined identifier as expected value
-ward:javascript/no-undefined | fastify/test/find-route.test.js:186 | tp | passes the undefined identifier as expected value
-ward:javascript/no-undefined | fastify/test/http-methods/proppatch.test.js:87 | tp | sets a header value to the undefined identifier
-ward:javascript/no-undefined | fastify/test/internals/handle-request.test.js:118 | tp | sends the undefined identifier as the payload
-ward:javascript/no-undefined | fastify/test/internals/hook-runner.test.js:190 | tp | returns the undefined identifier explicitly
-ward:javascript/no-undefined | fastify/test/internals/reply.test.js:895 | tp | passes the undefined identifier as expected payload
-ward:javascript/no-undefined | fastify/test/internals/request.test.js:118 | tp | passes the undefined identifier as expected value
-ward:javascript/no-undefined | fastify/test/internals/request.test.js:64 | tp | passes the undefined identifier as expected value
-ward:javascript/no-undefined | fastify/test/logger/logging.test.js:407 | tp | compares id with the undefined identifier
-ward:javascript/no-undefined | fastify/test/route.6.test.js:194 | tp | passes the undefined identifier as expected value
 ward:javascript/no-unexpected-multiline | express/test/app.router.js:54 | tp | [method](...) on its own line is parsed as a subscript of request(app), the shape the rule reports
 ward:javascript/no-unexpected-multiline | express/test/res.send.js:418 | tp | [method](...) on its own line is parsed as a subscript of request(app)
 ward:javascript/no-unnecessary-template-expression | fastify/test/listen.2.test.js:70 | tp | template placeholder only wraps the literal '[::1]', which could be written inline
@@ -1501,23 +1448,6 @@ ward:javascript/return-count | fastify/lib/validation.js:379 | tp | answer has t
 ward:javascript/return-count | fastify/lib/validation.js:387 | tp | validate has ten returns
 ward:javascript/return-count | fastify/lib/validation.js:78 | tp | lowerCaseHeadersSchema has three returns
 ward:javascript/return-count | fastify/scripts/validate-ecosystem-links.js:48 | tp | checkGitHubRepo has four returns
-ward:javascript/sort-keys | express/test/res.clearCookie.js:53 | tp | `{ path, expires }` lists path before expires
-ward:javascript/sort-keys | express/test/utils.js:34 | tp | `quality` follows `value` and sits before `params` in the same expected object, out of order
-ward:javascript/sort-keys | fastify/lib/content-type-parser.js:340 | tp | `{ protoAction, constructorAction }` has constructorAction after protoAction
-ward:javascript/sort-keys | fastify/test/constrained-routes.test.js:903 | tp | `headers` comes after `url` in the inject options
-ward:javascript/sort-keys | fastify/test/hooks-async.test.js:627 | tp | `method` comes after `url` in the inject options
-ward:javascript/sort-keys | fastify/test/http2/closing.test.js:205 | tp | `forceCloseConnections` comes after `http2SessionTimeout` in the options
-ward:javascript/sort-keys | fastify/test/internals/initial-config.test.js:38 | tp | `bodyLimit` comes after `handlerTimeout` in the expected config
-ward:javascript/sort-keys | fastify/test/listen.5.test.js:21 | tp | `host` comes after `port` in the listen options
-ward:javascript/sort-keys | fastify/test/logger/request.test.js:58 | tp | `level` comes after `stream` in the logger options
-ward:javascript/sort-keys | fastify/test/route.3.test.js:156 | tp | `handler` comes after `path` in the route options
-ward:javascript/sort-keys | fastify/test/schema-examples.test.js:13 | tp | `properties` comes after `type` in the schema object
-ward:javascript/sort-keys | fastify/test/schema-feature.test.js:846 | tp | `handler` comes after `schema` in the route options
-ward:javascript/sort-keys | fastify/test/schema-serialization.test.js:123 | tp | `address` comes after `image` in the properties object
-ward:javascript/sort-keys | fastify/test/schema-special-usage.test.js:1420 | tp | `headers` comes after `url` in the inject options
-ward:javascript/sort-keys | fastify/test/schema-special-usage.test.js:218 | tp | `payload` comes after `url` in the inject options
-ward:javascript/sort-keys | fastify/test/schema-validation.test.js:1706 | tp | `headers` comes after `url` in the inject options
-ward:javascript/sort-keys | fastify/test/trust-proxy.test.js:166 | tp | `protocol` comes before `host` in the expected values
 ward:javascript/sort-vars | express/test/acceptance/content-negotiation.js:3 | tp | `app` follows `request` in the var list
 ward:javascript/sort-vars | express/test/acceptance/ejs.js:3 | tp | `app` follows `request` in the var list
 ward:javascript/sort-vars | express/test/acceptance/mvc.js:3 | tp | `app` follows `request` in the var list
@@ -1536,6 +1466,8 @@ ward:javascript/sort-vars | express/test/res.location.js:5 | tp | `assert` follo
 ward:javascript/sort-vars | fastify/fastify.js:1004 | tp | `errorLabel` follows `errorStatus` in the let list
 ward:javascript/sort-vars | fastify/lib/promise.js:6 | tp | `rej` is declared after `res` and sorts before it
 ward:javascript/sort-vars | fastify/test/issue-4959.test.js:15 | tp | `innerReject` follows `innerResolve` and sorts before it
+ward:javascript/swallowed-exception | express/lib/view.js:202 | tp | the catch drops the error and returns undefined, so a failed stat looks like a missing file
+ward:javascript/swallowed-exception | express/test/app.router.js:1214 | un | a validity predicate whose false is the failure
 ward:javascript/tls-verification-disabled | fastify/test/http2/secure-with-fallback.test.js:105 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/http2/secure-with-fallback.test.js); the rule reports what is written
 ward:javascript/tls-verification-disabled | fastify/test/http2/secure-with-fallback.test.js:87 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/http2/secure-with-fallback.test.js); the rule reports what is written
 ward:javascript/tls-verification-disabled | fastify/test/https/custom-https-server.test.js:48 | tp | rejectUnauthorized: false really disables certificate checks on a test client (fastify/test/https/custom-https-server.test.js); the rule reports what is written
@@ -1807,6 +1739,7 @@ ward:javascript/executable-statement-count | fastify/fastify.js:891 | tp | the f
 ward:javascript/executable-statement-count | fastify/test/async-await.test.js:45 | tp | the function holds more statements than the limit
 ward:javascript/file-length | express/test/res.download.js:1 | tp | the file is longer than the limit
 ward:javascript/line-length | express/test/res.location.js:194 | tp | the line is longer than the limit
+ward:javascript/line-length | fastify/test/helper.js:264 | tp | the line is longer than 100 characters (test title, 110 chars)
 ward:javascript/local-final-variable-name | fastify/lib/four-oh-four.js:84 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/404s.test.js:2089 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase
 ward:javascript/local-final-variable-name | fastify/test/404s.test.js:955 | tp | a local const named in PascalCase or UPPER_SNAKE_CASE or with a leading underscore, not lowerCamelCase
@@ -1860,15 +1793,8 @@ ward:javascript/no-negated-condition | fastify/lib/server.js:236 | tp | a negate
 ward:javascript/no-negated-condition | fastify/lib/validation.js:443 | tp | a negated condition with an else branch; the positive form reads first
 ward:javascript/no-plusplus | fastify/lib/hooks.js:348 | tp | the ++ operator is used where += 1 is allowed
 ward:javascript/no-plusplus | fastify/test/hooks.on-listen.test.js:423 | tp | the ++ operator is used where += 1 is allowed
-ward:javascript/no-ternary | fastify/test/router-compile.test.js:124 | tp | a conditional expression where the rule forbids ternaries
-ward:javascript/no-undefined | express/test/res.send.js:581 | tp | the undefined identifier is used as a value
-ward:javascript/no-undefined | fastify/test/content-type.test.js:53 | tp | the undefined identifier is used as a value
-ward:javascript/no-undefined | fastify/test/server.test.js:240 | tp | the undefined identifier is used as a value
 ward:javascript/require-unicode-regexp | express/test/express.static.js:392 | tp | the regular expression has no u flag
 ward:javascript/require-unicode-regexp | fastify/test/internals/errors.test.js:960 | tp | the regular expression has no u flag
-ward:javascript/sort-keys | fastify/test/router-compile.test.js:164 | tp | the keys of the object literal are not in alphabetical order
-ward:javascript/sort-keys | fastify/test/trust-proxy.test.js:243 | tp | the keys of the object literal are not in alphabetical order
-ward:javascript/sort-keys | fastify/test/trust-proxy.test.js:62 | tp | the keys of the object literal are not in alphabetical order
 ward:javascript/sort-vars | express/test/Router.js:7 | tp | the declarators of the var list are not in alphabetical order
 ward:javascript/sort-vars | express/test/res.json.js:5 | tp | the declarators of the var list are not in alphabetical order
 ward:javascript/strict | express/test/acceptance/auth.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
@@ -1898,3 +1824,10 @@ ward:javascript/vars-on-top | express/examples/web-service/index.js:59 | tp | a 
 ward:javascript/vars-on-top | express/lib/response.js:757 | tp | a var declared after an executable statement of its scope
 ward:javascript/vars-on-top | express/lib/utils.js:231 | tp | a var declared after an executable statement of its scope
 ward:javascript/vars-on-top | express/test/res.sendFile.js:295 | tp | a var declared after an executable statement of its scope
+ward:javascript/no-loop-func | fastify/lib/reply.js:932 | tp | a function declared in a loop reads handled, which the loop decrements
+ward:javascript/no-loop-func | fastify/lib/server.js:176 | tp | a callback in a loop increments bound, a counter shared with the loop
+ward:javascript/commented-out-code | fastify/lib/server.js:159 | tp | a switched-off log call under a line of prose
+ward:javascript/commented-out-code | fastify/test/hooks-async.test.js:674 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', resolve)) left inside the hook
+ward:javascript/commented-out-code | fastify/test/hooks.test.js:1753 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', done)) left inside the hook
+ward:javascript/commented-out-code | fastify/test/schema-serialization.test.js:1137 | tp | a commented-out t.assert.deepStrictEqual(...) call, a disabled assertion
+ward:javascript/swallowed-rejection | fastify/test/internals/reply.test.js:32 | un | the catch returns undefined on purpose so a non-JSON body gives body undefined in a test helper; true by the letter, of no consequence

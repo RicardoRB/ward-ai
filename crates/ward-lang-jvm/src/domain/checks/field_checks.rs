@@ -1,4 +1,5 @@
 //! Checks over how the members of a class use its fields.
+use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use super::field_accesses::{
     Access, Field, FieldAccesses, Initializer, MemberKind, Use, lombok_annotations, writes_fields,
 };
@@ -295,7 +296,7 @@ fn extended(class: &SyntaxNode) -> Option<String> {
 fn call_on_this(node: &SyntaxNode) -> Option<String> {
     let parts = &node.children;
     let bare = parts.len() == 1 && parts[0].kind == "methodCall";
-    let on_this = parts.len() == 3 && text(&parts[0]) == "this" && parts[2].kind == "methodCall";
+    let on_this = parts.len() == MEMBER_ACCESS_PARTS && text(&parts[0]) == "this" && parts[2].kind == "methodCall";
     (bare || on_this)
         .then(|| name_of(&parts[parts.len() - 1]))
         .flatten()

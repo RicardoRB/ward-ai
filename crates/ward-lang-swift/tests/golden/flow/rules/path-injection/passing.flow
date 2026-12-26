@@ -2,6 +2,8 @@
 graph readSafely(2)
 B0 [declaration@4, declaration@5, return_statement@6] -> B1
   p:url p:base r:url w:name r:base r:name w:file r:file
+  s:param url @#parameter(0)
+  s:param base @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member queryItems@URLComponents():URLComponents(1)
   s:member first@URLComponents().queryItems(1)
@@ -17,6 +19,7 @@ B1 [exit]
 graph readFixed(1)
 B0 [declaration@10, return_statement@11] -> B1
   p:base r:base w:file r:file
+  s:param base @#parameter(0)
   s:call appendingPathComponent@base:URL(1)
   s:member default@FileManager:FileManager(1)
   s:member path@file(1)
@@ -26,6 +29,7 @@ B1 [exit]
 graph printOnly(1)
 B0 [declaration@15, expression@16] -> B1
   p:url r:url w:name r:name
+  s:param url @#parameter(0)
   s:member query@url:URL(1)
   s:call print(1)
 B1 [exit]
@@ -33,6 +37,7 @@ B1 [exit]
 graph removeCache(1)
 B0 [declaration@20, declaration@21, expression@22] -> B1
   p:url r:url w:raw r:raw w:age r:age
+  s:param url @#parameter(0)
   s:member query@url:URL(1)
   s:call Int(1)
   s:member default@FileManager:FileManager(1)

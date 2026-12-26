@@ -5,8 +5,13 @@ use super::jsyntax::{assignment_target, assignments};
 use super::members::{self, FIELD};
 use super::support::{FindBoxed, Hit};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
+
+/// How many ancestors from the end the class and its body stand for an instance member.
+const CLASS_BODY_FROM_END: usize = 3;
+const CLASS_FROM_END: usize = 4;
 
 const CLASS: &str = "classDeclaration";
 const SERIALIZABLE: [&str; 2] = ["Serializable", "Externalizable"];
@@ -239,13 +244,13 @@ pub fn bad_serializable_field() -> FindBoxed {
     })
 }
 
+static STRUTS_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^importorg.apache.struts.*"));
+static SERVLET_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^import(?:javax|jakarta).servlet.*"));
+
 fn framework_import(root: &SyntaxNode, struts: bool) -> bool {
-    let prefix = if struts {
-        "importorg.apache.struts"
-    } else {
-        "import(?:javax|jakarta).servlet"
-    };
-    let pattern = Builtin::new(&format!("^{prefix}.*"));
+    let pattern = if struts { &STRUTS_IMPORT } else { &SERVLET_IMPORT };
     visits(root, &|k| k == "importDeclaration")
         .into_iter()
         .any(|v| pattern.is_whole_match(&text(v.node)))
@@ -301,13 +306,13 @@ pub fn servlet_field(struts: bool, mutable: bool) -> FindBoxed {
 
 fn outer_of<'a>(up: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
     let size = up.len();
-    let instance_member = size >= 4
+    let instance_member = size >= CLASS_FROM_END
         && up[size - 1].kind == "memberDeclaration"
         && up[size - 2].kind == "classBodyDeclaration"
-        && up[size - 3].kind == "classBody"
-        && up[size - 4].kind == CLASS
+        && up[size - CLASS_BODY_FROM_END].kind == "classBody"
+        && up[size - CLASS_FROM_END].kind == CLASS
         && !holder_modifiers(up[size - 2]).iter().any(|m| m == "static");
-    instance_member.then(|| up[size - 4])
+    instance_member.then(|| up[size - CLASS_FROM_END])
 }
 
 /// A serializable inner (non-static member) class.

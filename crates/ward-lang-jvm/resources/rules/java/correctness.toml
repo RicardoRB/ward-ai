@@ -154,12 +154,13 @@ language = "java"
 capability = "TYPES"
 severity = "error"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "call-match"
 names = ["add", "offer", "push", "addFirst", "addLast"]
 receiver-types = ["java.util.Collection", "java.util.List", "java.util.Set", "java.util.Queue", "java.util.Deque", "java.util.ArrayList", "java.util.LinkedList", "java.util.ArrayDeque", "java.util.HashSet", "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.SortedSet", "java.util.NavigableSet"]
 text = '^(\w+)\.(add|offer|push|addFirst|addLast)\(\s*\1\s*\)$'
+test-code = "skip"
 message = "a collection is added to itself"
 '''
 

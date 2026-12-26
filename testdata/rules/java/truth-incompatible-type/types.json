@@ -1,0 +1,756 @@
+{
+  "7:5-7:37": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isEqualTo",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "7:5-7:20": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "static": true
+    }
+  },
+  "7:16-7:19": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    }
+  },
+  "7:32-7:36": {
+    "type": {
+      "name": "java.lang.Integer"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    }
+  },
+  "8:5-8:40": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isNotEqualTo",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "8:5-8:20": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "static": true
+    }
+  },
+  "8:16-8:19": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    }
+  },
+  "8:35-8:39": {
+    "type": {
+      "name": "java.lang.Integer"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    }
+  },
+  "9:5-9:40": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.IterableSubject"
+      },
+      "name": "doesNotContain",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "9:5-9:22": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.IterableSubject"
+      },
+      "static": true
+    }
+  },
+  "9:16-9:21": {
+    "type": {
+      "name": "java.util.List",
+      "arguments": [
+        {
+          "name": "java.lang.Long"
+        }
+      ]
+    },
+    "shape": {
+      "kind": "INTERFACE",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.util.Collection"
+        },
+        {
+          "name": "java.lang.Iterable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.Collection"
+        },
+        {
+          "name": "java.lang.Iterable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "components": [
+        {
+          "type": {
+            "name": "java.lang.Long"
+          },
+          "shape": {
+            "kind": "CLASS",
+            "final": true,
+            "supertypes": [
+              {
+                "name": "java.lang.Number"
+              },
+              {
+                "name": "java.lang.Comparable"
+              },
+              {
+                "name": "java.lang.Object"
+              },
+              {
+                "name": "java.io.Serializable"
+              }
+            ]
+          },
+          "members": {
+            "ancestors": [
+              {
+                "name": "java.lang.Number"
+              },
+              {
+                "name": "java.lang.Comparable"
+              },
+              {
+                "name": "java.lang.Object"
+              },
+              {
+                "name": "java.io.Serializable"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "9:39-9:39": {
+    "type": {
+      "name": "int",
+      "primitive": true
+    }
+  },
+  "7:5-7:36": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isEqualTo",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "7:32-7:35": {
+    "type": {
+      "name": "java.lang.CharSequence"
+    },
+    "shape": {
+      "kind": "INTERFACE",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "8:5-8:36": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isEqualTo",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "8:32-8:35": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    }
+  },
+  "9:5-9:38": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.IterableSubject"
+      },
+      "name": "contains",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "9:33-9:37": {
+    "type": {
+      "name": "java.lang.Long"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Number"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        }
+      ]
+    }
+  },
+  "10:5-10:35": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.IterableSubject"
+      },
+      "name": "contains",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "10:5-10:22": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.IterableSubject"
+      },
+      "static": true
+    }
+  },
+  "10:16-10:21": {
+    "type": {
+      "name": "java.util.List",
+      "arguments": [
+        {
+          "name": "java.lang.Long"
+        }
+      ]
+    },
+    "shape": {
+      "kind": "INTERFACE",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.util.Collection"
+        },
+        {
+          "name": "java.lang.Iterable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.Collection"
+        },
+        {
+          "name": "java.lang.Iterable"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "components": [
+        {
+          "type": {
+            "name": "java.lang.Long"
+          },
+          "shape": {
+            "kind": "CLASS",
+            "final": true,
+            "supertypes": [
+              {
+                "name": "java.lang.Number"
+              },
+              {
+                "name": "java.lang.Comparable"
+              },
+              {
+                "name": "java.lang.Object"
+              },
+              {
+                "name": "java.io.Serializable"
+              }
+            ]
+          },
+          "members": {
+            "ancestors": [
+              {
+                "name": "java.lang.Number"
+              },
+              {
+                "name": "java.lang.Comparable"
+              },
+              {
+                "name": "java.lang.Object"
+              },
+              {
+                "name": "java.io.Serializable"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "10:33-10:34": {
+    "type": {
+      "name": "long",
+      "primitive": true
+    }
+  },
+  "11:5-11:36": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isEqualTo",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "11:5-11:20": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "static": true
+    }
+  },
+  "11:16-11:19": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    }
+  },
+  "12:5-12:33": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "name": "isNotEmpty",
+      "params": [],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
+  },
+  "12:5-12:20": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.truth.Truth"
+      },
+      "name": "assertThat",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "com.google.common.truth.Subject"
+      },
+      "static": true
+    }
+  },
+  "12:16-12:19": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        },
+        {
+          "name": "java.io.Serializable"
+        },
+        {
+          "name": "java.lang.Comparable"
+        },
+        {
+          "name": "java.lang.CharSequence"
+        }
+      ]
+    }
+  }
+}

@@ -373,8 +373,6 @@ biome = ["noInvalidFileInputAccept"]
 
 [[rule]]
 name = "no-js-restricted-properties"
-presets = ["strict"]
-category = "experimental"
 biome = ["noJsRestrictedProperties"]
 
 [[rule]]
@@ -422,8 +420,7 @@ biome = ["noMisleadingInstantiator"]
 
 [[rule]]
 name = "no-misleading-return-type"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "JavaScript has no return type annotations to compare with the returned values" }
 biome = ["noMisleadingReturnType"]
 
 [[rule]]
@@ -593,7 +590,7 @@ biome = ["noProcessEnv"]
 [[rule]]
 name = "no-process-global"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 biome = ["noProcessGlobal"]
 
 [[rule]]
@@ -678,15 +675,7 @@ biome = ["noRenderReturnValue"]
 
 [[rule]]
 name = "no-restricted-elements"
-presets = ["strict"]
-category = "correctness"
 biome = ["noRestrictedElements"]
-
-[[rule]]
-name = "no-restricted-imports"
-presets = ["strict"]
-category = "style"
-biome = ["noRestrictedImports"]
 
 [[rule]]
 name = "no-return-in-finally"
@@ -795,12 +784,6 @@ category = "experimental"
 biome = ["noUndeclaredCustomProperties"]
 
 [[rule]]
-name = "no-undeclared-dependencies"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUndeclaredDependencies"]
-
-[[rule]]
 name = "no-undeclared-env-vars"
 presets = ["strict"]
 category = "correctness"
@@ -811,12 +794,6 @@ name = "no-unknown-attribute"
 presets = ["strict"]
 category = "correctness"
 biome = ["noUnknownAttribute"]
-
-[[rule]]
-name = "no-unnecessary-conditions"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUnnecessaryConditions"]
 
 [[rule]]
 name = "no-unreachable-super"
@@ -1010,8 +987,6 @@ biome = ["useAtIndex"]
 
 [[rule]]
 name = "use-better-dom-traversing"
-presets = ["strict"]
-category = "experimental"
 biome = ["useBetterDomTraversing"]
 
 [[rule]]
@@ -1022,8 +997,6 @@ biome = ["useButtonType"]
 
 [[rule]]
 name = "use-component-export-only-modules"
-presets = ["strict"]
-category = "style"
 biome = ["useComponentExportOnlyModules"]
 
 [[rule]]
@@ -1048,8 +1021,6 @@ biome = ["useConsistentCurlyBraces"]
 [[rule]]
 name = "use-consistent-member-accessibility"
 not-applicable = { javascript = "the public, protected and private modifiers of class members are TypeScript syntax; JavaScript has only # private names" }
-presets = ["strict"]
-category = "style"
 biome = ["useConsistentMemberAccessibility"]
 
 [[rule]]
@@ -1060,8 +1031,6 @@ biome = ["useConsistentTestIt"]
 
 [[rule]]
 name = "use-control-label"
-presets = ["strict"]
-category = "experimental"
 biome = ["useControlLabel"]
 
 [[rule]]
@@ -1070,8 +1039,7 @@ biome = ["useDateNow"]
 
 [[rule]]
 name = "use-disposables"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "the rule reads the declared Disposable type of a value, and JavaScript declares no types" }
 biome = ["useDisposables"]
 
 [[rule]]
@@ -1097,12 +1065,6 @@ category = "correctness"
 biome = ["useExhaustiveDependencies"]
 
 [[rule]]
-name = "use-exhaustive-switch-cases"
-presets = ["strict"]
-category = "experimental"
-biome = ["useExhaustiveSwitchCases"]
-
-[[rule]]
 name = "use-expect"
 presets = ["strict"]
 category = "experimental"
@@ -1113,13 +1075,6 @@ name = "use-explicit-length-check"
 presets = ["strict"]
 category = "style"
 biome = ["useExplicitLengthCheck"]
-
-[[rule]]
-name = "use-explicit-type"
-not-applicable = { javascript = "JavaScript has no type annotations to require" }
-presets = ["strict"]
-category = "experimental"
-biome = ["useExplicitType"]
 
 [[rule]]
 name = "use-exports-last"
@@ -1208,7 +1163,7 @@ biome = ["useImageSize"]
 [[rule]]
 name = "use-import-extensions"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 biome = ["useImportExtensions"]
 
 [[rule]]
@@ -1307,19 +1262,16 @@ biome = ["useQwikClasslist"]
 
 [[rule]]
 name = "use-qwik-loader-location"
-presets = ["strict"]
 category = "experimental"
 biome = ["useQwikLoaderLocation"]
 
 [[rule]]
 name = "use-qwik-method-usage"
-presets = ["strict"]
 category = "correctness"
 biome = ["useQwikMethodUsage"]
 
 [[rule]]
 name = "use-qwik-valid-lexical-scope"
-presets = ["strict"]
 category = "correctness"
 biome = ["useQwikValidLexicalScope"]
 
@@ -1330,15 +1282,7 @@ category = "experimental"
 biome = ["useReactAsyncServerFunction"]
 
 [[rule]]
-name = "use-react-compiler"
-presets = ["strict"]
-category = "experimental"
-biome = ["useReactCompiler"]
-
-[[rule]]
 name = "use-react-function-component-definition"
-presets = ["strict"]
-category = "experimental"
 biome = ["useReactFunctionComponentDefinition"]
 
 [[rule]]
@@ -1349,14 +1293,10 @@ biome = ["useReactFunctionComponents"]
 
 [[rule]]
 name = "use-react-naming-convention"
-presets = ["strict"]
-category = "experimental"
 biome = ["useReactNamingConvention"]
 
 [[rule]]
 name = "use-react-native-platform-components"
-presets = ["strict"]
-category = "experimental"
 biome = ["useReactNativePlatformComponents"]
 
 [[rule]]
@@ -1405,12 +1345,6 @@ category = "performance"
 biome = ["useSolidForComponent"]
 
 [[rule]]
-name = "use-sorted-classes"
-presets = ["strict"]
-category = "experimental"
-biome = ["useSortedClasses"]
-
-[[rule]]
 name = "use-static-response-methods"
 presets = ["strict"]
 category = "correctness"
@@ -1418,8 +1352,6 @@ biome = ["useStaticResponseMethods"]
 
 [[rule]]
 name = "use-svelte-kit-rune-imports"
-presets = ["strict"]
-category = "experimental"
 biome = ["useSvelteKitRuneImports"]
 
 [[rule]]
@@ -1508,14 +1440,11 @@ biome = ["useValidTestTitle"]
 
 [[rule]]
 name = "use-vue-base-import"
-presets = ["strict"]
-category = "experimental"
 biome = ["useVueBaseImport"]
 
 [[rule]]
 name = "use-vue-consistent-define-props-declaration"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "a type-based props declaration needs TypeScript type arguments, which JavaScript does not have" }
 biome = ["useVueConsistentDefinePropsDeclaration"]
 
 [[rule]]

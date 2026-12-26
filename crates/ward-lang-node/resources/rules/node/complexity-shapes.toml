@@ -43,12 +43,12 @@ message = "cognitive complexity is {value}; the limit is {max}"
 [[rules]]
 id = "ward:typescript/use-jsx-key-in-iterable"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-jsx-key-in-iterable"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression _ '.' #map) (arguments .. (^ (arrowFunctionBody (singleExpression jsxElement))) ..))",
@@ -60,12 +60,12 @@ message = "an element created in a map() callback needs a key attribute"
 [[rules]]
 id = "ward:javascript/use-jsx-key-in-iterable"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-jsx-key-in-iterable"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression _ '.' #map) (arguments .. (^ (arrowFunctionBody (singleExpression jsxElement))) ..))",

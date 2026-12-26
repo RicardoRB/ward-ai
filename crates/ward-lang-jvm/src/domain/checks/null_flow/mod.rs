@@ -1,6 +1,6 @@
 //! Reports one SpotBugs `NP` or `RCN` null pattern from a data-flow over the control-flow graph of
 //! each body in the file. A variable whose value the analysis does not know is never reported. The
-//! check lowers the control flow itself, since a rule reads either types or flow.
+//! rules of all patterns share one analysis of the file.
 
 mod backward;
 mod doomed;
@@ -13,14 +13,14 @@ mod states;
 pub(crate) mod syntax;
 mod window;
 
-use crate::domain::flow::JavaControlFlow;
+use crate::domain::checks::unit_graphs;
+use crate::domain::checks::unit_pattern::{UnitPattern, UnitPatternCheck};
 use solved::NullSolved;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::ControlFlowLowering;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{RuleCheck, text};
-use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use ward_analysis_engine::domain::check::{UnitViews, text};
+use ward_analysis_engine::domain::rule::FactNeed;
 
 /// The patterns the check can report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,47 +124,22 @@ impl Finding {
 }
 
 /// The check: the findings of one pattern.
-pub struct NullDataflowCheck {
-    pattern: Pattern,
-    message: String,
-}
+pub type NullDataflowCheck = UnitPatternCheck<Pattern>;
 
-impl NullDataflowCheck {
-    /// A check of `pattern` with the message of the rule.
-    #[must_use]
-    pub const fn new(pattern: Pattern, message: String) -> Self {
-        Self { pattern, message }
-    }
-}
-
-impl RuleCheck for NullDataflowCheck {
-    /// Finds nothing: without the type facts the check has nothing to read.
-    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        Vec::new()
-    }
-
-    fn needs(&self) -> FactNeed {
+impl UnitPattern for Pattern {
+    fn needs() -> FactNeed {
         FactNeed::of(&["expression"], &[FactKind::Call])
     }
 
-    fn matches_typed(
-        &self,
-        root: &SyntaxNode,
-        unit: &SourceUnit,
-        types: &UnitTypeFacts,
-    ) -> Vec<RuleMatch> {
-        analyse(root, unit, types)
-            .into_iter()
-            .filter(|finding| finding.pattern == self.pattern)
-            .map(|finding| RuleMatch::at(finding.at, self.message.clone()))
-            .collect()
+    fn found_in(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts, views: &UnitViews) -> Vec<(Self, Span)> {
+        let found = analyse(root, &unit_graphs::of(root, unit, views), types);
+        found.into_iter().map(|finding| (finding.pattern, finding.at)).collect()
     }
 }
 
-/// The findings of `root`, the tree of `unit`.
-fn analyse(root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<Finding> {
+/// The findings of `root`, the tree whose bodies have `graphs`.
+fn analyse(root: &SyntaxNode, graphs: &[ControlFlowGraph], types: &UnitTypeFacts) -> Vec<Finding> {
     let scope = scope::NullScope::of(root);
-    let graphs = JavaControlFlow.lower(unit, root).graphs;
     let solved: Vec<NullSolved<'_>> = graphs
         .iter()
         .map(|graph| NullSolved::of(graph, &scope, types))

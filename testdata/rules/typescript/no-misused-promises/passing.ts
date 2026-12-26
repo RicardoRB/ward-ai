@@ -43,3 +43,9 @@ if (mixed) {
 declare const memo: Promise<number> | null;
 if (memo) {
 }
+let stoppable: Promise<{ stop: () => void }> | undefined;
+if (stoppable) {
+}
+let callbackish: Promise<() => void> | null;
+if (callbackish) {
+}

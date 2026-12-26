@@ -6,32 +6,22 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_cli::domain::command_type;
 use ward_cli::domain::config::ConfigurationReader;
 use ward_cli::domain::gate_definitions;
 use ward_cli::infrastructure::config::TomlConfigurationReader;
 
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
+
 /// Removed gate types and tools, lower case.
 const REMOVED_TOOLS: [&str; 5] = ["sonar", "zap", "enforcer", "detekt", "ktlint"];
 const REMOVED_CHECK_TYPES: [&str; 6] = ["sonar", "zap", "enforcer", "openspec", "openspec-archived", "openspec-junit-traceability"];
 
-/// A temporary directory, removed when dropped.
-struct Directory(PathBuf);
-
 impl Directory {
     fn new(label: &str) -> Directory {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-removed-{label}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("create");
-        Directory(fs::canonicalize(dir).expect("temp dir"))
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
+        Directory::create(&format!("ward-removed-{label}"))
     }
 
     /// A Git repository with a Cargo package, which init configures without a build tool on PATH.
@@ -71,12 +61,6 @@ impl Directory {
         self.write("ward.toml", &format!("version = 2\n[checks.x]\n{body}"));
         let configuration = TomlConfigurationReader.read(&self.0.join("ward.toml")).expect("configuration");
         configuration.checks.into_iter().find(|check| check.name == "x").expect("check x").gate_type
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 
@@ -154,11 +138,18 @@ fn violations(files: &[PathBuf], names: &dyn Fn(&str) -> bool, allowed: &dyn Fn(
     found
 }
 
-/// Whether `file` is a module that its parent declares under `#[cfg(test)]`.
+/// Whether `file` is a module that its parent declares under `#[cfg(test)]`, or one inside a folder
+/// module that is.
 fn test_only(file: &Path) -> bool {
-    let (Some(stem), Some(directory)) = (file.file_stem().and_then(|stem| stem.to_str()), file.parent()) else { return false };
+    let Some(directory) = file.parent() else { return false };
+    declared_for_tests(file) || (file.extension().is_some_and(|extension| extension == "rs") && declared_for_tests(directory))
+}
+
+/// Whether the parent of `module` (a file or a folder) declares it under `#[cfg(test)]`.
+fn declared_for_tests(module: &Path) -> bool {
+    let (Some(stem), Some(directory)) = (module.file_stem().and_then(|stem| stem.to_str()), module.parent()) else { return false };
     let declaration = format!("#[cfg(test)]\nmod {stem};");
-    file.extension().is_some_and(|extension| extension == "rs")
+    (module.is_dir() || module.extension().is_some_and(|extension| extension == "rs"))
         && ["mod.rs", "lib.rs", "main.rs"].iter().any(|parent| fs::read_to_string(directory.join(parent)).is_ok_and(|text| text.replace("\r\n", "\n").contains(&declaration)))
 }
 
@@ -250,6 +241,20 @@ fn a_command_that_runs_a_removed_tool_is_a_plain_command_check() {
         let tokens: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
         assert_eq!(command_type::infer(&tokens), command_type::COMMAND, "{command}");
     }
+}
+
+/// Clippy was an init gate before #1237; a configuration that still has `[checks.cargo-clippy]` keeps
+/// working: it is read as a plain command check, not a configuration error (#1257).
+#[test]
+fn an_existing_cargo_clippy_check_is_read_and_runs_as_a_plain_command() {
+    let dir = Directory::new("clippy");
+    dir.write("ward.toml", "version = 2\n[checks.cargo-clippy]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\ncommand = \"cargo clippy --workspace --all-targets --all-features -- -D warnings\"\n");
+    let configuration = TomlConfigurationReader.read(&dir.0.join("ward.toml")).expect("a configuration with a cargo-clippy check is still valid");
+    let check = configuration.checks.into_iter().find(|check| check.name == "cargo-clippy").expect("the check is kept");
+    assert_eq!(check.gate_type, command_type::COMMAND);
+    assert!(check.enabled);
+    assert_eq!(check.command.first().map(String::as_str), Some("cargo"));
+    assert!(!gate_definitions::is_supported("cargo-clippy"));
 }
 
 #[test]

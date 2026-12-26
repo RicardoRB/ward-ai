@@ -21,7 +21,7 @@ export function destructuredUnused({ params }: Request, res) {
 // A path that was resolved and then checked against a base is inside it.
 export function contained(req, res) {
   const target = path.resolve('public', req.path);
-  if (!target.startsWith(path.resolve('public')) || target.endsWith('.env')) {
+  if (!target.startsWith(path.resolve('public') + path.sep) || target.endsWith('.env')) {
     return res.status(403).end();
   }
   return fs.readFileSync(target);
@@ -29,7 +29,7 @@ export function contained(req, res) {
 
 export function containedThrow(req) {
   const target = path.join('public', req.query.name);
-  if (!target.startsWith('public')) {
+  if (!target.startsWith('public/')) {
     throw new Error('outside the folder');
   }
   return fs.readFileSync(target);
@@ -37,7 +37,7 @@ export function containedThrow(req) {
 
 export function containedInside(req) {
   const target = path.resolve('public', req.query.name);
-  if (target.startsWith(path.resolve('public'))) {
+  if (target.startsWith(`${path.resolve('public')}/`)) {
     return fs.readFileSync(target);
   }
   return undefined;
@@ -206,4 +206,35 @@ export function readListedElse(req, res) {
   } else {
     return fs.readFileSync('public/' + key + '.yml');
   }
+}
+
+// A value read out of a map that the program filled is one of its own values, whatever key asked.
+const SERVED = new Map<string, string>();
+for (const served of ['a', 'b']) {
+  SERVED.set('/' + served, path.join('public', served + '.html'));
+}
+
+export function servedLookup(req, res) {
+  const file = SERVED.get(req.url);
+  if (!file) {
+    return res.status(404).end();
+  }
+  return fs.readFileSync(file);
+}
+
+// A helper that resolves a name and throws unless the result is inside its folder vouches for its
+// callers, also when it calls the path functions by name.
+import { resolve, sep } from 'path';
+const PUBLIC_ROOT = path.resolve('public');
+
+function insidePublic(name: string) {
+  const full = resolve(PUBLIC_ROOT, name);
+  if (!full.startsWith(PUBLIC_ROOT + sep)) {
+    throw new Error('outside the folder');
+  }
+  return full;
+}
+
+export function readInsidePublic(req) {
+  return fs.readFileSync(insidePublic(req.query.name));
 }

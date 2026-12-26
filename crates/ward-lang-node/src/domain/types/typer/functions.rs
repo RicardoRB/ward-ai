@@ -4,7 +4,7 @@
 use super::Typer;
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::literals::widen;
-use crate::domain::types::model::{Param, Sig, TsType};
+use crate::domain::types::model::{Guard, Param, Sig, TsType};
 use crate::domain::types::read::sigs;
 use crate::domain::types::tree::{child, has_token, parts};
 use crate::domain::types::unit::id;
@@ -28,7 +28,8 @@ impl<'t> Typer<'t> {
         let declared = sigs::of(signature_holder(function));
         let returns = if declared.returns.is_known() { self.bind(&declared.returns) } else { self.return_of(Some(function)) };
         let params = declared.params.iter().map(|param| Param { name: param.name.clone(), ty: self.bind(&param.ty), optional: param.optional, rest: param.rest }).collect();
-        TsType::Fn(Box::new(Sig { type_params: declared.type_params, params, returns }))
+        let guard = declared.guard.map(|guard| Box::new(Guard { ty: self.bind(&guard.ty), ..*guard }));
+        TsType::Fn(Box::new(Sig { type_params: declared.type_params, params, returns, guard }))
     }
 
     /// What `function` returns: its declared type, or the type its body returns.
@@ -49,6 +50,10 @@ impl<'t> Typer<'t> {
     }
 
     fn infer(&self, function: &'t SyntaxNode) -> TsType {
+        // A generator returns a generator object, never the type its `return` statements give.
+        if has_token(function, "*") {
+            return TsType::Unknown;
+        }
         if let Some(body) = child(function, "arrowFunctionBody") {
             return match child(body, SINGLE) {
                 Some(expression) => widen(self.type_of(expression)),

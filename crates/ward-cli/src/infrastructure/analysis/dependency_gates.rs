@@ -1,4 +1,4 @@
-//! The `build-policy`, `license` and `vulnerabilities` gates over the dependency inventory of the
+//! The `build-policy`, `license`, `vulnerabilities` and `dependency-trust` gates over the dependency inventory of the
 //! project's build tool.
 
 use crate::application::analysis::RuleConfigurationFiles;
@@ -13,6 +13,7 @@ use std::rc::Rc;
 use ward_native_gates::application::build_policy::BuildPolicyGate;
 use ward_native_gates::application::build_policy_config;
 use ward_native_gates::application::license::LicenseGate;
+use ward_native_gates::application::trust::{TrustGate, TrustOptions, TrustScan};
 use ward_native_gates::application::vulnerability::{ScanOptions, ScanTarget, VulnerabilityGate, VulnerabilityScan};
 use ward_native_gates::domain::gate::{Finding, GateOutcome, Severity};
 use ward_native_gates::domain::license::{LicenseSettings, Mode};
@@ -24,11 +25,12 @@ use ward_native_gates::infrastructure::bootstrap::license_service;
 use ward_native_gates::infrastructure::build_policy::{CargoBuildReader, DotnetBuildReader, FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
 use ward_native_gates::infrastructure::dependency::ToolchainDependencies;
 use ward_native_gates::infrastructure::process::ProcessRunner;
+use ward_native_gates::infrastructure::trust::{FileManifestTexts, HttpPackageRegistries};
 use ward_native_gates::infrastructure::vulnerability::clock::SystemClock;
 use ward_native_gates::infrastructure::vulnerability::http::HttpAdvisorySource;
 use ward_native_gates::infrastructure::vulnerability::store::FileAdvisoryDatabase;
 
-const TYPES: [&str; 3] = ["build-policy", "license", "vulnerabilities"];
+const TYPES: [&str; 4] = ["build-policy", "license", "vulnerabilities", "dependency-trust"];
 
 /// Where the caches of the build tools are.
 #[derive(Debug, Clone)]
@@ -100,6 +102,7 @@ impl QualityGate for DependencyGate {
         match self.check.gate_type.as_str() {
             "build-policy" => self.build_policy(&native),
             "license" => into_result(self.license(&native)),
+            "dependency-trust" => into_result(self.trust(project, native)),
             _ => into_result(self.vulnerabilities(project, native)),
         }
     }
@@ -176,6 +179,14 @@ impl DependencyGate {
         let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days }, ignored };
         gate.execute(&self.targets(project, native))
     }
+
+    fn trust(&self, project: &Project, native: NativeProject) -> GateOutcome {
+        let settings = &self.check.dependencies.trust;
+        let options = TrustOptions { offline: self.offline, minimum_age_days: settings.minimum_age_days, internal: settings.internal.clone() };
+        let (inventory, registries) = (self.inventory(), HttpPackageRegistries::public(&self.version));
+        let scan = TrustScan { inventory: &inventory, registries: &registries, manifests: &FileManifestTexts, clock: &SystemClock };
+        TrustGate { name: self.check.name.clone(), scan, options }.execute(&self.targets(project, native))
+    }
 }
 
 /// The `[[IgnoredVulns]]` of the `osv-scanner.toml` at the project root; none when there is no file.
@@ -213,7 +224,7 @@ mod tests {
 
     fn scratch(name: &str, files: &[(&str, &str)]) -> (Project, PathBuf) {
         let dir = std::env::temp_dir().join(format!("ward-depgate-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(std::fs::create_dir_all(&dir).is_ok());
         for (file, content) in files {
             assert!(std::fs::write(dir.join(file), content).is_ok());
@@ -248,7 +259,7 @@ mod tests {
     fn the_build_policy_gate_runs_the_strict_rules_without_a_rules_file() {
         let (project, dir) = scratch("bp", &[("requirements.txt", "")]);
         let result = run(&gates(false), &check("build-policy"), &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("4 rule(s), 0 finding(s)")));
     }
 
@@ -260,7 +271,7 @@ mod tests {
         assert!(broken.stderr.contains("unknown rule \"build.nope\""));
         assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n").is_ok());
         let none = run(&gates(false), &check("build-policy"), &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((none.status, none.warnings), (GateStatus::Passed, Some(1)));
     }
 
@@ -271,7 +282,7 @@ mod tests {
         let mut lenient = check("license");
         lenient.dependencies.license.unknown_fails = false;
         let warned = run(&gates(true), &lenient, &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((strict.status, strict.errors), (GateStatus::Failed, Some(1)));
         assert_eq!((warned.status, warned.warnings), (GateStatus::Passed, Some(1)));
     }
@@ -286,7 +297,7 @@ mod tests {
         let mut severe = check("vulnerabilities");
         severe.dependencies.vulnerabilities.minimum_severity = "huge".to_owned();
         let invalid = run(&gates(true), &severe, &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!(missing.status, GateStatus::ExecutionError);
         assert_eq!(invalid.status, GateStatus::ExecutionError);
     }
@@ -298,7 +309,7 @@ mod tests {
         assert!(std::fs::create_dir_all(dir.join("sub")).is_ok());
         assert!(std::fs::write(dir.join("sub/pyproject.toml"), manifest).is_ok());
         let result = run(&gates(true), &check("vulnerabilities"), &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
         assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
         assert!(result.stderr.starts_with("warning: sub/uv.lock: the project declares dependencies and has no lockfile"));
@@ -318,13 +329,25 @@ mod tests {
     }
 
     #[test]
+    fn the_dependency_trust_gate_is_skipped_offline_and_asks_nothing_of_a_project_without_registry_packages() {
+        let (project, dir) = scratch("trust", &[("requirements.txt", "left-pad==1.0\n")]);
+        let offline = run(&gates(true), &check("dependency-trust"), &project);
+        let mut internal = check("dependency-trust");
+        internal.dependencies.trust.internal = vec!["left-*".to_owned()];
+        let nothing = run(&gates(false), &internal, &project);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
+        assert_eq!((offline.status, offline.summary.as_deref()), (GateStatus::Skipped, Some("could not verify dependencies, offline: no registry was asked")));
+        assert_eq!((nothing.status, nothing.summary.as_deref()), (GateStatus::Passed, Some("0 packages checked")));
+    }
+
+    #[test]
     fn other_types_and_checks_with_a_command_go_to_the_gates_behind() {
         let (project, dir) = scratch("other", &[]);
         let mut with_command = check("license");
         with_command.command = vec!["x".to_owned()];
         let behind = run(&gates(true), &with_command, &project);
         let other = run(&gates(true), &check("crap"), &project);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert_eq!((behind.status, other.status), (GateStatus::Unavailable, GateStatus::Unavailable));
     }
 

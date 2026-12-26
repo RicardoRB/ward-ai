@@ -4,6 +4,10 @@ use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// The parts of `object . super . field`.
+const QUALIFIED_SUPER_PARTS: usize = 5;
+
+// Calls, field access and creators.
 impl B<'_, '_> {
     pub(super) fn left(&self, obj: Node) -> J {
         if obj.kind() == "super" {
@@ -16,17 +20,17 @@ impl B<'_, '_> {
     pub(super) fn field_access(&self, n: Node) -> J {
         let k = ch(n);
         let Some(obj) = n.child_by_field_name("object") else {
-            return absent();
+            return absent(self.src);
         };
         let Some(field) = n.child_by_field_name("field") else {
-            return absent();
+            return absent(self.src);
         };
         let mut c = vec![self.left(obj)];
-        if k.len() == 5 {
+        if k.len() == QUALIFIED_SUPER_PARTS {
             // object . super . field
             c.push(self.t(k[1]));
             c.push(self.t(k[2]));
-            c.push(r("superSuffix", vec![self.t(k[3]), self.ident(field)]));
+            c.push(r(self.src, "superSuffix", vec![self.t(k[3]), self.ident(field)]));
         } else {
             c.push(self.t(k[1]));
             c.push(if matches!(field.kind(), "this" | "super") {
@@ -35,22 +39,22 @@ impl B<'_, '_> {
                 self.ident(field)
             });
         }
-        r("expression", c)
+        r(self.src, "expression", c)
     }
 
     pub(super) fn method_invocation(&self, n: Node) -> J {
         let k = ch(n);
         let Some(name) = n.child_by_field_name("name") else {
-            return absent();
+            return absent(self.src);
         };
         let Some(args) = n.child_by_field_name("arguments") else {
-            return absent();
+            return absent(self.src);
         };
         let args = self.arguments(args);
         let Some(obj) = n.child_by_field_name("object") else {
-            return r(
+            return r(self.src,
                 "expression",
-                vec![r("methodCall", vec![self.ident(name), args])],
+                vec![r(self.src, "methodCall", vec![self.ident(name), args])],
             );
         };
         let targs = n.child_by_field_name("type_arguments");
@@ -65,22 +69,22 @@ impl B<'_, '_> {
             }
             s.push(self.ident(name));
             s.push(args);
-            c.push(r("superSuffix", s));
+            c.push(r(self.src, "superSuffix", s));
         } else if let Some(ta) = targs {
-            c.push(r(
+            c.push(r(self.src,
                 "explicitGenericInvocation",
                 vec![
                     self.non_wildcard(ta),
-                    r(
+                    r(self.src,
                         "explicitGenericInvocationSuffix",
                         vec![self.ident(name), args],
                     ),
                 ],
             ));
         } else {
-            c.push(r("methodCall", vec![self.ident(name), args]));
+            c.push(r(self.src, "methodCall", vec![self.ident(name), args]));
         }
-        r("expression", c)
+        r(self.src, "expression", c)
     }
 
     pub(super) fn method_reference(&self, n: Node) -> J {
@@ -110,19 +114,19 @@ impl B<'_, '_> {
                 _ => self.t(x),
             });
         }
-        r("expression", c)
+        r(self.src, "expression", c)
     }
 
     pub(super) fn object_creation(&self, n: Node) -> J {
         let k = ch(n);
         let Some(new_at) = k.iter().position(|x| x.kind() == "new") else {
-            return absent();
+            return absent(self.src);
         };
         let Some(ty) = n.child_by_field_name("type") else {
-            return absent();
+            return absent(self.src);
         };
         let Some(args) = n.child_by_field_name("arguments") else {
-            return absent();
+            return absent(self.src);
         };
         let args = self.arguments(args);
         let body = k
@@ -131,7 +135,7 @@ impl B<'_, '_> {
             .map(|&b| self.class_body(b));
         let mut rest = vec![args];
         rest.extend(body);
-        let class_rest = r("classCreatorRest", rest);
+        let class_rest = r(self.src, "classCreatorRest", rest);
         let mut pre = Vec::new();
         for &x in &k[new_at + 1..] {
             if x.id() == ty.id() {
@@ -147,7 +151,7 @@ impl B<'_, '_> {
             let mut c = pre;
             c.push(self.created_name(ty));
             c.push(class_rest);
-            return r("expression", vec![self.t(k[0]), r("creator", c)]);
+            return r(self.src, "expression", vec![self.t(k[0]), r(self.src, "creator", c)]);
         }
         let mut c = vec![self.ex(k[0]), self.t(k[1]), self.t(k[new_at])];
         c.extend(pre);
@@ -157,12 +161,12 @@ impl B<'_, '_> {
             inner.push(self.ident(tk[0]));
             let ta = ch(tk[1]);
             inner.push(if ta.len() == 2 {
-                r(
+                r(self.src,
                     "nonWildcardTypeArgumentsOrDiamond",
                     vec![self.t(ta[0]), self.t(ta[1])],
                 )
             } else {
-                r(
+                r(self.src,
                     "nonWildcardTypeArgumentsOrDiamond",
                     vec![self.non_wildcard(tk[1])],
                 )
@@ -171,8 +175,8 @@ impl B<'_, '_> {
             inner.push(self.ident(ty));
         }
         inner.push(class_rest);
-        c.push(r("innerCreator", inner));
-        r("expression", c)
+        c.push(r(self.src, "innerCreator", inner));
+        r(self.src, "expression", c)
     }
 
     pub(super) fn created_name(&self, ty: Node) -> J {
@@ -180,7 +184,7 @@ impl B<'_, '_> {
             ty.kind(),
             "integral_type" | "floating_point_type" | "boolean_type"
         ) {
-            return r("createdName", vec![r("primitiveType", vec![self.t(ty)])]);
+            return r(self.src, "createdName", vec![r(self.src, "primitiveType", vec![self.t(ty)])]);
         }
         let mut segs = Vec::new();
         self.segs(ty, &mut segs);
@@ -193,19 +197,19 @@ impl B<'_, '_> {
             if let Some(ta) = s.targs {
                 let tk = ch(ta);
                 c.push(if tk.len() == 2 {
-                    r("typeArgumentsOrDiamond", vec![self.t(tk[0]), self.t(tk[1])])
+                    r(self.src, "typeArgumentsOrDiamond", vec![self.t(tk[0]), self.t(tk[1])])
                 } else {
-                    r("typeArgumentsOrDiamond", vec![self.type_arguments(ta)])
+                    r(self.src, "typeArgumentsOrDiamond", vec![self.type_arguments(ta)])
                 });
             }
         }
-        r("createdName", c)
+        r(self.src, "createdName", c)
     }
 
     pub(super) fn array_creation(&self, n: Node) -> J {
         let k = ch(n);
         let Some(ty) = n.child_by_field_name("type") else {
-            return absent();
+            return absent(self.src);
         };
         let mut creator = Vec::new();
         let mut rest = Vec::new();
@@ -231,8 +235,48 @@ impl B<'_, '_> {
                 _ => rest.push(self.array_initializer(x)),
             }
         }
-        creator.push(r("arrayCreatorRest", rest));
-        r("expression", vec![self.t(k[0]), r("creator", creator)])
+        creator.push(r(self.src, "arrayCreatorRest", rest));
+        r(self.src, "expression", vec![self.t(k[0]), r(self.src, "creator", creator)])
+    }
+}
+
+// Lambdas and nodes the pass does not know.
+impl B<'_, '_> {
+    /// The parenthesised parameters of a lambda: a `var` list when every parameter is `var`.
+    fn lambda_formal_parameters(&self, p: Node) -> Vec<J> {
+        let pk = ch(p);
+        let items = &pk[1..pk.len() - 1];
+        let mut c = vec![self.t(pk[0])];
+        if !items.is_empty() {
+            let all_var = items.iter().filter(|x| x.kind() != ",").all(|x| {
+                x.child_by_field_name("type")
+                    .is_some_and(|t| self.src.text(t) == "var")
+            });
+            if all_var {
+                let list = items.iter().map(|&x| self.lambda_var_parameter(x)).collect();
+                c.push(r(self.src, "lambdaLVTIList", list));
+            } else {
+                c.push(self.formal_parameter_list(items));
+            }
+        }
+        c.push(self.t(pk[pk.len() - 1]));
+        c
+    }
+
+    /// One `var` parameter of a lambda, or the comma after it.
+    fn lambda_var_parameter(&self, x: Node) -> J {
+        if x.kind() == "," {
+            return self.t(x);
+        }
+        let mut lc: Vec<J> = self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
+        for y in ch(x) {
+            match y.kind() {
+                "modifiers" => {}
+                "type_identifier" => lc.push(self.t(y)),
+                _ => lc.push(self.ident(y)),
+            }
+        }
+        r(self.src, "lambdaLVTIParameter", lc)
     }
 
     pub(super) fn lambda(&self, n: Node) -> J {
@@ -249,42 +293,7 @@ impl B<'_, '_> {
                     }
                 })
                 .collect(),
-            "formal_parameters" => {
-                let pk = ch(p);
-                let items = &pk[1..pk.len() - 1];
-                let mut c = vec![self.t(pk[0])];
-                if !items.is_empty() {
-                    let all_var = items.iter().filter(|x| x.kind() != ",").all(|x| {
-                        x.child_by_field_name("type")
-                            .is_some_and(|t| self.src.text(t) == "var")
-                    });
-                    if all_var {
-                        let list = items
-                            .iter()
-                            .map(|&x| {
-                                if x.kind() == "," {
-                                    return self.t(x);
-                                }
-                                let mut lc: Vec<J> =
-                                    self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
-                                for y in ch(x) {
-                                    match y.kind() {
-                                        "modifiers" => {}
-                                        "type_identifier" => lc.push(self.t(y)),
-                                        _ => lc.push(self.ident(y)),
-                                    }
-                                }
-                                r("lambdaLVTIParameter", lc)
-                            })
-                            .collect();
-                        c.push(r("lambdaLVTIList", list));
-                    } else {
-                        c.push(self.formal_parameter_list(items));
-                    }
-                }
-                c.push(self.t(pk[pk.len() - 1]));
-                c
-            }
+            "formal_parameters" => self.lambda_formal_parameters(p),
             _ => vec![self.ident(p)],
         };
         let body = k[2];
@@ -293,12 +302,12 @@ impl B<'_, '_> {
         } else {
             self.ex(body)
         };
-        r(
+        r(self.src,
             "lambdaExpression",
             vec![
-                r("lambdaParameters", params),
+                r(self.src, "lambdaParameters", params),
                 self.t(k[1]),
-                r("lambdaBody", vec![body]),
+                r(self.src, "lambdaBody", vec![body]),
             ],
         )
     }
@@ -308,6 +317,6 @@ impl B<'_, '_> {
         if n.child_count() == 0 || n.kind() == "string_literal" {
             return self.t(n);
         }
-        r("unknown", ch(n).into_iter().map(|c| self.raw(c)).collect())
+        r(self.src, "unknown", ch(n).into_iter().map(|c| self.raw(c)).collect())
     }
 }

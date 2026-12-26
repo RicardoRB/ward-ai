@@ -2,8 +2,10 @@
 //! gives one syntax finding.
 
 mod common;
+mod leaves;
 
 use common::dump;
+use leaves::collect;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
@@ -30,7 +32,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 13);
+    assert_eq!(names.len(), 14);
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let parsed = JavaFrontend.parse(&unit(&text));
@@ -54,15 +56,6 @@ fn a_token_carries_its_text() {
     );
 }
 
-fn collect(node: &SyntaxNode, out: &mut Vec<String>) {
-    if node.children.is_empty() {
-        out.push(node.fields["text"].clone());
-    }
-    for child in &node.children {
-        collect(child, out);
-    }
-}
-
 #[test]
 fn a_file_with_a_syntax_error_gives_one_finding_and_no_tree() {
     let parsed = JavaFrontend.parse(&unit("class A { int x = ; }\n"));
@@ -83,7 +76,7 @@ fn a_nul_byte_does_not_stop_the_parse() {
 /// The kinds of the children of each `switchLabeledRule`, in order.
 fn rules(node: &SyntaxNode, out: &mut Vec<Vec<String>>) {
     if node.kind == "switchLabeledRule" {
-        out.push(node.children.iter().map(|child| child.kind.clone()).collect());
+        out.push(node.children.iter().map(|child| child.kind.to_string()).collect());
     }
     for child in &node.children {
         rules(child, out);
@@ -137,4 +130,64 @@ fn a_receiver_parameter_and_a_varargs_with_annotations_have_their_own_nodes() {
     let mut tree = String::new();
     dump(&parsed.tree, 0, &mut tree);
     assert!(tree.contains("receiverParameter") && tree.contains("variableDeclaratorId"), "{tree}");
+}
+
+/// The tokens of the first node of `kind` under `node`, joined by a space.
+fn tokens_of(node: &SyntaxNode, kind: &str) -> Option<String> {
+    if node.kind == kind {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        return Some(leaves.join(" "));
+    }
+    node.children.iter().find_map(|child| tokens_of(child, kind))
+}
+
+#[test]
+fn a_final_type_pattern_in_a_case_label_parses_and_keeps_its_modifier() {
+    for (label, tokens) in [
+        ("case final Integer n when n > 0 -> 1;", "final Integer n"),
+        ("case final java.util.List<String> l -> 2;", "final java . util . List < String > l"),
+        ("case Integer n -> 3;", "Integer n"),
+    ] {
+        let source = format!("class A {{ int f(Object o) {{ return switch (o) {{ {label} default -> 0; }}; }} }}\n");
+        let parsed = JavaFrontend.parse(&unit(&source));
+        assert!(parsed.diagnostics.is_empty(), "{label}");
+        assert_eq!(tokens_of(&parsed.tree, "pattern").as_deref(), Some(tokens), "{label}");
+    }
+    let colon = "class A { void f(Object o) { switch (o) { case final String s: break; default: break; } } }\n";
+    let parsed = JavaFrontend.parse(&unit(colon));
+    assert!(parsed.diagnostics.is_empty());
+    assert_eq!(tokens_of(&parsed.tree, "switchLabel").as_deref(), Some("case final String s"));
+}
+
+#[test]
+fn a_final_record_pattern_component_parses_and_keeps_its_modifier() {
+    for (pattern, tokens) in [
+        ("case Point(final int x, final int y) -> 1;", "final int x"),
+        ("case Box(Point(int x, final var y)) -> 1;", "final var y"),
+        ("case Pair<String>(final String a, String b) -> 1;", "final String a"),
+        ("case Box(Point(final int x, var y)) -> 1; case Pair<String>(String a, final String b) -> 2;", "final String b"),
+    ] {
+        let source = format!("class A {{ int f(Object o) {{ return switch (o) {{ {pattern} default -> 0; }}; }} }}\n");
+        let parsed = JavaFrontend.parse(&unit(&source));
+        assert!(parsed.diagnostics.is_empty(), "{pattern}");
+        let mut found = Vec::new();
+        components(&parsed.tree, &mut found);
+        assert!(found.iter().any(|t| t == tokens), "{pattern}: {found:?}");
+    }
+    let instanceof = "class A { boolean f(Object o) { return o instanceof Point(final int x, int y); } }\n";
+    assert!(JavaFrontend.parse(&unit(instanceof)).diagnostics.is_empty());
+    let method = "class A { void f(final int x, Object o) { try (final var r = open()) { } } }\n";
+    assert!(JavaFrontend.parse(&unit(method)).diagnostics.is_empty());
+    let broken = "class A { void f(Object o) { int x = (final; } }\n";
+    assert!(!JavaFrontend.parse(&unit(broken)).diagnostics.is_empty());
+}
+
+fn components(node: &SyntaxNode, out: &mut Vec<String>) {
+    if node.kind == "componentPattern" {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        out.push(leaves.join(" "));
+    }
+    node.children.iter().for_each(|child| components(child, out));
 }

@@ -65,6 +65,10 @@ pub fn java_seeded_gates(configured: &[String], fixture: &str) -> BTreeSet<Strin
     configured.iter().filter(|gate| !JAVA_NOT_SEEDED.contains(&gate.as_str())).cloned().collect()
 }
 
+/// The first JDKs whose cells also copy the sources that need Java 17 and Java 21.
+const JAVA_17: u32 = 17;
+const JAVA_21: u32 = 21;
+
 /// The fixture folders a Java cell copies, in order, relative to `testdata/fixtures/java-matrix`:
 /// the Java 8 sources, each newer syntax layer the JDK supports and the build files; a named
 /// fixture brings its own sources and build files over the shared ones.
@@ -72,10 +76,10 @@ pub fn java_fixture_folders(jdk: u32, build: &str, fixture: &str) -> Vec<String>
     let mut folders = Vec::new();
     if fixture.is_empty() {
         folders.push("sources/base".to_owned());
-        if jdk >= 17 {
+        if jdk >= JAVA_17 {
             folders.push("sources/java17".to_owned());
         }
-        if jdk >= 21 {
+        if jdk >= JAVA_21 {
             folders.push("sources/java21".to_owned());
         }
     } else {

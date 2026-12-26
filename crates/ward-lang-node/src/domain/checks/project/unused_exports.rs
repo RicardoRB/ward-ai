@@ -1,6 +1,6 @@
 //! Reports an exported name that no file of the project imports, as knip reports unused exports
 //! (values) or unused exported types. Exports of entry files are not reported, as knip does by
-//! default. A namespace import (`import * as ns`) uses every export.
+//! default, nor the exports a framework reads by name (a Next page). A namespace import (`import * as ns`) uses every export.
 //!
 //! shortcut: a name counts as used when any file imports that name from anywhere, so an export
 //! imported under the same name from another module is not reported; upgrade by resolving each
@@ -12,8 +12,10 @@
 
 use super::reported;
 use crate::domain::project::entries::entry_paths;
+use crate::domain::project::frameworks::is_convention_file;
 use crate::domain::project::identifier_counts;
 use crate::domain::project::imports::imported_members;
+use crate::domain::project::manifests::{by_directory, nearest};
 use crate::domain::project::modules::{ModuleFacts, Symbol, scan};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -91,11 +93,13 @@ impl ProjectCheck for UnusedExportCheck {
             return Vec::new();
         }
         let entries = entry_paths(files, &trees.keys().cloned().collect());
+        let manifests = by_directory(files);
         let mentions: BTreeMap<&str, BTreeSet<String>> =
             trees.iter().map(|(path, tree)| (path.as_str(), identifier_counts(tree).into_keys().collect())).collect();
         trees
             .iter()
             .filter(|(path, _)| !entries.contains(*path))
+            .filter(|(path, _)| !nearest(path, &manifests).is_some_and(|owner| is_convention_file(owner, path)))
             .flat_map(|(path, tree)| self.unused_in(path, tree, &imported, &mentions))
             .collect()
     }

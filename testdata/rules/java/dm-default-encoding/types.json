@@ -1,9 +1,0 @@
-{
-  "5:12": {"call": {"declaring": {"name": "java.lang.String"}, "name": "getBytes", "params": [], "returns": {"name": "byte", "primitive": true, "array": 1}}},
-  "9:12": {"call": {"declaring": {"name": "java.lang.String"}, "name": "<init>", "params": [{"name": "byte", "primitive": true, "array": 1}], "returns": {"name": "void"}}},
-  "13:12": {"call": {"declaring": {"name": "java.lang.String"}, "name": "<init>", "params": [{"name": "byte", "primitive": true, "array": 1}, {"name": "int", "primitive": true}, {"name": "int", "primitive": true}], "returns": {"name": "void"}}},
-  "17:12": {"call": {"declaring": {"name": "java.lang.String"}, "name": "<init>", "params": [{"name": "byte", "primitive": true, "array": 1}], "returns": {"name": "void"}}},
-  "21:12": {"call": {"declaring": {"name": "java.io.FileReader"}, "name": "<init>", "params": [{"name": "java.lang.String"}], "returns": {"name": "void"}}},
-  "39:12": {"call": {"declaring": {"name": "Part"}, "name": "getBytes", "params": [], "returns": {"name": "byte", "primitive": true, "array": 1}}},
-  "42:12": {"call": {"declaring": {"name": "Ledger"}, "name": "<init>", "params": [{"name": "java.lang.String"}], "returns": {"name": "void"}}}
-}

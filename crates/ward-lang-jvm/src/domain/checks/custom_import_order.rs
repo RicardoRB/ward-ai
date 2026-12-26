@@ -8,6 +8,9 @@ use super::imports::{Import, declarations};
 use super::support::{FindBoxed, Hit};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The text that separates the groups of an import order.
+const GROUP_SEPARATOR: &[u8] = b"###";
+
 const TOKENS: [&str; 4] = [
     "STATIC",
     "SPECIAL_IMPORTS",
@@ -55,13 +58,13 @@ fn split_groups(order: &str) -> Vec<&str> {
     let bytes = order.as_bytes();
     let mut parts = Vec::new();
     let (mut start, mut at) = (0, 0);
-    while at + 3 <= bytes.len() {
-        let alone = &bytes[at..at + 3] == b"###"
+    while at + GROUP_SEPARATOR.len() <= bytes.len() {
+        let alone = &bytes[at..at + GROUP_SEPARATOR.len()] == GROUP_SEPARATOR
             && (at == 0 || bytes[at - 1] != b'#')
-            && bytes.get(at + 3) != Some(&b'#');
+            && bytes.get(at + GROUP_SEPARATOR.len()) != Some(&b'#');
         if alone {
             parts.push(&order[start..at]);
-            at += 3;
+            at += GROUP_SEPARATOR.len();
             start = at;
         } else {
             at += 1;

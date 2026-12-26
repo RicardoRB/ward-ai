@@ -1,0 +1,295 @@
+# Rules that follow a name to its declaration: the exports a file imports (their JSDoc tags, whether the
+# name exists), the uses of a tagged declaration, and the members read through a namespace import.
+# The project checks read every file of the language at once, as the dead-code rules do.
+# shortcut: declarations are followed through named imports of a project file, not through re-export
+# chains or packages; upgrade with the type facts of the dependencies (#1231).
+
+[[rules]]
+id = "ward:typescript/no-unresolved-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-unresolved-import-name"
+message = "'{value}' is imported from a project file that exports nothing of that name"
+'''
+
+[[rules]]
+id = "ward:typescript/no-deprecated-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-deprecated-import"
+message = "'{value}' is deprecated: its declaration has a @deprecated JSDoc tag"
+'''
+
+[[rules]]
+id = "ward:typescript/no-private-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-private-import"
+message = "'{value}' is {visibility} in its own file: its JSDoc limits who may import it"
+'''
+
+[[rules]]
+id = "ward:typescript/knip-ns-exports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "node-unused-namespace-export"
+message = "unused export '{value}': the file is imported as a namespace, but no one reads this member"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unresolved-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-unresolved-import-name"
+message = "'{value}' is imported from a project file that exports nothing of that name"
+'''
+
+[[rules]]
+id = "ward:javascript/no-deprecated-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-deprecated-import"
+message = "'{value}' is deprecated: its declaration has a @deprecated JSDoc tag"
+'''
+
+[[rules]]
+id = "ward:javascript/no-private-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-private-import"
+message = "'{value}' is {visibility} in its own file: its JSDoc limits who may import it"
+'''
+
+[[rules]]
+id = "ward:javascript/knip-ns-exports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "node-unused-namespace-export"
+message = "unused export '{value}': the file is imported as a namespace, but no one reads this member"
+'''
+
+[[rules]]
+id = "ward:typescript/knip-ns-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "node-unused-namespace-type"
+message = "unused exported type '{value}': the file is imported as a namespace, but no one reads this type"
+'''
+
+[[rules]]
+id = "ward:typescript/no-deprecated"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-tagged-use"
+tag = "deprecated"
+message = "'{value}' is deprecated: its declaration has a @deprecated JSDoc tag"
+'''
+
+[[rules]]
+id = "ward:typescript/no-experimental"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "angular"
+presets = []
+body = '''
+check = "node-tagged-use"
+tag = "experimental"
+message = "'{value}' is experimental: its declaration has an @experimental JSDoc tag"
+'''
+
+[[rules]]
+id = "ward:typescript/no-developer-preview"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "angular"
+presets = []
+body = '''
+check = "node-tagged-use"
+tag = "developerPreview"
+message = "'{value}' is a developer preview: its declaration has a @developerPreview JSDoc tag"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-qualifier"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-unnecessary-qualifier"
+message = "'{value}.' is unnecessary here: the member is already in scope inside '{value}'"
+'''
+
+[[rules]]
+id = "ward:typescript/use-exhaustive-dependencies"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-exhaustive-dependencies"
+message = "this hook reads '{value}' but does not list it in its dependency array"
+unnecessary-message = "'{value}' does not need to be a dependency of this hook: its callback never reads it, or it never changes"
+array-message = "the dependencies of this hook should be an array literal, so the list can be checked"
+'''
+
+[[rules]]
+id = "ward:javascript/use-exhaustive-dependencies"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-exhaustive-dependencies"
+message = "this hook reads '{value}' but does not list it in its dependency array"
+unnecessary-message = "'{value}' does not need to be a dependency of this hook: its callback never reads it, or it never changes"
+array-message = "the dependencies of this hook should be an array literal, so the list can be checked"
+'''
+
+[[rules]]
+id = "ward:typescript/use-qwik-method-usage"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-qwik-method-usage"
+message = "use* methods of Qwik can only be called in a component$ callback or inside another use* function"
+'''
+
+[[rules]]
+id = "ward:typescript/use-qwik-loader-location"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = []
+body = '''
+check = "node-qwik-loader-location"
+location-message = "a route loader or action must be declared in an index, layout or plugin file under routes"
+export-message = "a route loader or action must be the initializer of an exported constant, or Qwik never runs it"
+name-message = "the name of an exported route loader or action must start with 'use'"
+'''
+
+[[rules]]
+id = "ward:typescript/use-qwik-valid-lexical-scope"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-qwik-lexical-scope"
+message = "'{value}' is a plain function that a use*$ closure captures: wrap it in $( ... ) so Qwik can serialize it"
+handler-message = "'{value}' is a plain function used as an on*$ handler: wrap it in $( ... ) so Qwik can serialize it"
+'''
+
+[[rules]]
+id = "ward:javascript/use-qwik-method-usage"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-qwik-method-usage"
+message = "use* methods of Qwik can only be called in a component$ callback or inside another use* function"
+'''
+
+[[rules]]
+id = "ward:javascript/use-qwik-loader-location"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = []
+body = '''
+check = "node-qwik-loader-location"
+location-message = "a route loader or action must be declared in an index, layout or plugin file under routes"
+export-message = "a route loader or action must be the initializer of an exported constant, or Qwik never runs it"
+name-message = "the name of an exported route loader or action must start with 'use'"
+'''
+
+[[rules]]
+id = "ward:javascript/use-qwik-valid-lexical-scope"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-qwik-lexical-scope"
+message = "'{value}' is a plain function that a use*$ closure captures: wrap it in $( ... ) so Qwik can serialize it"
+handler-message = "'{value}' is a plain function used as an on*$ handler: wrap it in $( ... ) so Qwik can serialize it"
+'''
+
+[[rules]]
+id = "ward:typescript/require-atomic-updates"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-atomic-updates"
+message = "'{value}' may be overwritten with an outdated value: the function pauses at an await or yield between reading it and writing it"
+'''
+
+[[rules]]
+id = "ward:javascript/require-atomic-updates"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "node-atomic-updates"
+message = "'{value}' may be overwritten with an outdated value: the function pauses at an await or yield between reading it and writing it"
+'''
+

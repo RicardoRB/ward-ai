@@ -1,11 +1,13 @@
 //! The typed checks of single values: string conversions, enum comparisons, array deletes and
 //! loops, negations, assertions, unbound methods and thrown values.
 
+use super::conditions::conditions;
 use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, first_argument, is_any,
     is_array, is_primitive, type_of, value_kind,
 };
 use crate::domain::checks::lint::text::{children_of, is_token, nodes_of, text_of};
+use crate::domain::checks::type_text::split_outer;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
@@ -326,12 +328,30 @@ impl UnboundMethodCheck {
     /// `expect` to be asserted on.
     fn bound_uses(root: &SyntaxNode) -> BTreeSet<Span> {
         let mut uses = BTreeSet::new();
+        // a test of the method (`if (x.m)`, `!x.m`, `x.m && ...`) does not take it away from its object;
+        // the left of `||` is the value of the expression when it is truthy, so only a test around the
+        // `||` binds it
+        let kept_as_value = Self::or_operands(root);
+        for (condition, _) in conditions(root) {
+            if !kept_as_value.contains(&condition.span) {
+                Self::bind_truthy(condition, &mut uses);
+            }
+        }
         for node in nodes_of(root, EXPRESSION) {
             if let Some((callee, arguments)) = call_parts(node) {
                 Self::bind_through_wrappers(callee, &mut uses);
                 if text_of(callee) == "expect" {
                     uses.extend(first_argument(arguments).map(|value| value.span));
                 }
+                if text_of(callee) == "Boolean"
+                    && let Some(value) = first_argument(arguments)
+                {
+                    Self::bind_truthy(value, &mut uses);
+                }
+            }
+            Self::bind_nullish_comparison(node, &mut uses);
+            if let Some(operand) = prefixed(node, "typeof") {
+                Self::bind_through_wrappers(operand, &mut uses);
             }
             // the target of an assignment is written, not read
             if let [target, operator, _] = node.children.as_slice()
@@ -339,8 +359,9 @@ impl UnboundMethodCheck {
             {
                 uses.insert(target.span);
             }
-            if let [object, access, ..] = node.children.as_slice()
-                && (is_token(Some(access), ".") || is_token(Some(access), "?."))
+            // `obj.method.bind(obj)`, and `obj.method!.call(obj)`, whose `!` is a part of its own
+            if let [object, access @ .., _] = node.children.as_slice()
+                && access.last().is_some_and(|access| is_token(Some(access), ".") || is_token(Some(access), "?."))
             {
                 Self::bind_through_wrappers(object, &mut uses);
             }
@@ -348,10 +369,57 @@ impl UnboundMethodCheck {
         uses
     }
 
-    /// Adds `node` and what it wraps in parentheses, `as` or `!` to `uses`.
-    fn bind_through_wrappers(node: &SyntaxNode, uses: &mut BTreeSet<Span>) {
-        uses.insert(node.span);
-        let inner = match node.children.as_slice() {
+    /// The spans of the left operands of `||`, which give their value to the expression.
+    fn or_operands(root: &SyntaxNode) -> BTreeSet<Span> {
+        nodes_of(root, EXPRESSION)
+            .into_iter()
+            .filter_map(infix)
+            .filter(|(_, operator, _)| is_token(Some(operator), "||"))
+            .map(|(left, _, _)| left.span)
+            .collect()
+    }
+
+    /// Adds a value that is only tested for truthiness: the node, what it wraps, and the operands of
+    /// the `&&`, `||` and `!` that it combines, whose values are only tested as well.
+    fn bind_truthy(node: &SyntaxNode, uses: &mut BTreeSet<Span>) {
+        Self::bind_through_wrappers(node, uses);
+        let core = Self::unwrapped(node);
+        if let Some(operand) = prefixed(core, "!") {
+            Self::bind_truthy(operand, uses);
+        }
+        if let Some((left, operator, right)) = infix(core)
+            && (is_token(Some(operator), "&&") || is_token(Some(operator), "||"))
+        {
+            Self::bind_truthy(left, uses);
+            Self::bind_truthy(right, uses);
+        }
+    }
+
+    /// Adds the operand of a comparison with `undefined` or `null`, which only tests it.
+    fn bind_nullish_comparison(node: &SyntaxNode, uses: &mut BTreeSet<Span>) {
+        let Some((left, operator, right)) = infix(node) else {
+            return;
+        };
+        if !["===", "!==", "==", "!="].iter().any(|token| is_token(Some(operator), token)) {
+            return;
+        }
+        let is_nullish = |side: &SyntaxNode| matches!(text_of(Self::unwrapped(side)).as_str(), "undefined" | "null");
+        if is_nullish(right) {
+            Self::bind_through_wrappers(left, uses);
+        }
+        if is_nullish(left) {
+            Self::bind_through_wrappers(right, uses);
+        }
+    }
+
+    /// The expression inside the parentheses, `as`, `satisfies` and `!` that wrap `node`.
+    fn unwrapped(node: &SyntaxNode) -> &SyntaxNode {
+        Self::wrapped(node).map_or(node, Self::unwrapped)
+    }
+
+    /// The node that `node` wraps in parentheses, `as`, `satisfies` or `!`, if it wraps one.
+    fn wrapped(node: &SyntaxNode) -> Option<&SyntaxNode> {
+        match node.children.as_slice() {
             [open, sequence, close]
                 if is_token(Some(open), "(") && is_token(Some(close), ")") && sequence.children.len() == 1 =>
             {
@@ -360,8 +428,13 @@ impl UnboundMethodCheck {
             [value, operator, _] if is_token(Some(operator), "as") || is_token(Some(operator), "satisfies") => Some(value),
             [value, bang] if is_token(Some(bang), "!") => Some(value),
             _ => None,
-        };
-        if let Some(inner) = inner {
+        }
+    }
+
+    /// Adds `node` and what it wraps in parentheses, `as` or `!` to `uses`.
+    fn bind_through_wrappers(node: &SyntaxNode, uses: &mut BTreeSet<Span>) {
+        uses.insert(node.span);
+        if let Some(inner) = Self::wrapped(node) {
             Self::bind_through_wrappers(inner, uses);
         }
     }
@@ -447,7 +520,7 @@ impl OnlyThrowErrorCheck {
         if ty.name == "unknown" && ty.array_depth == 0 {
             return (!self.allow_throwing_unknown).then_some(Certainty::High);
         }
-        if is_error_name(&ty.name) {
+        if throws_error(&ty.name) {
             return None;
         }
         if !is_class_reference(ty) {
@@ -464,6 +537,13 @@ impl OnlyThrowErrorCheck {
 /// Whether a type name is `Error` or a name that ends in it, such as `RangeError`.
 fn is_error_name(name: &str) -> bool {
     name.ends_with("Error")
+}
+
+/// Whether every member of a type is an error, or an error with more members. `null` and
+/// `undefined` do not count: the test of a property that drops them is not followed.
+fn throws_error(name: &str) -> bool {
+    let mut members = split_outer(name, '|').into_iter().filter(|member| !matches!(*member, "null" | "undefined")).peekable();
+    members.peek().is_some() && members.all(|member| split_outer(member, '&').into_iter().any(is_error_name))
 }
 
 /// Whether the type is named by a class or interface identifier, and not a primitive, a literal or
@@ -484,6 +564,63 @@ fn catch_parameters(root: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
+/// The two branches of a conditional expression, which may be wrapped in parentheses or a sequence.
+fn conditional_branches(node: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> {
+    match node.children.as_slice() {
+        [only] if node.kind == SEQUENCE => conditional_branches(only),
+        [open, inner, close] if is_token(Some(open), "(") && is_token(Some(close), ")") => conditional_branches(inner),
+        [_, question, when_true, colon, when_false] if is_token(Some(question), "?") && is_token(Some(colon), ":") => {
+            Some((when_true, when_false))
+        }
+        _ => None,
+    }
+}
+
+/// The values a thrown expression can be: the branches of a conditional expression, through
+/// parentheses and nested conditionals, or the expression itself.
+fn thrown_values(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    match conditional_branches(node) {
+        Some((when_true, when_false)) => {
+            let mut values = thrown_values(when_true);
+            values.extend(thrown_values(when_false));
+            values
+        }
+        None => vec![node],
+    }
+}
+
+/// The node of `value` that the facts type: the value, or the expression inside its parentheses.
+fn typed_node<'a>(types: &UnitTypeFacts, value: &'a SyntaxNode) -> Option<&'a SyntaxNode> {
+    if type_of(types, value).is_some() {
+        return Some(value);
+    }
+    match value.children.as_slice() {
+        [open, inner, close] if is_token(Some(open), "(") && is_token(Some(close), ")") => typed_node(types, inner),
+        [only] if value.kind == SEQUENCE => typed_node(types, only),
+        _ => None,
+    }
+}
+
+impl OnlyThrowErrorCheck {
+    /// How sure it is that the thrown expression breaks the rule: the strongest verdict of its
+    /// values, which are the branches of a conditional. A branch whose type the facts do not give is
+    /// unknown and reports nothing; when no branch has a type, the type of the whole expression decides.
+    fn thrown_verdict(&self, types: &UnitTypeFacts, thrown: &SyntaxNode) -> Option<Certainty> {
+        let typed: Vec<&SyntaxNode> = thrown_values(thrown)
+            .into_iter()
+            .filter_map(|value| typed_node(types, value))
+            .collect();
+        let judged = if typed.is_empty() { typed_node(types, thrown).into_iter().collect() } else { typed };
+        judged
+            .into_iter()
+            .filter_map(|node| self.verdict(type_of(types, node)?, types.members_of(&node.span)))
+            .fold(None, |worst, next| match (worst, next) {
+                (Some(Certainty::High), _) | (_, Certainty::High) => Some(Certainty::High),
+                _ => Some(Certainty::Low),
+            })
+    }
+}
+
 impl TypedFind for OnlyThrowErrorCheck {
     fn kinds(&self) -> Vec<FactKind> {
         vec![FactKind::Type, FactKind::Members]
@@ -496,7 +633,7 @@ impl TypedFind for OnlyThrowErrorCheck {
             .flat_map(|statement| children_of(statement, SEQUENCE))
             .filter(|thrown| !(self.allow_rethrowing && catch_names.contains(&text_of(thrown))))
             .filter_map(|thrown| {
-                let certainty = self.verdict(type_of(types, thrown)?, types.members_of(&thrown.span))?;
+                let certainty = self.thrown_verdict(types, thrown)?;
                 Some(RuleMatch::at(thrown.span, self.message.clone()).with_certainty(certainty))
             })
             .collect()

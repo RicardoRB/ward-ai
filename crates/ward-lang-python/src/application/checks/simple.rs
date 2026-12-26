@@ -7,6 +7,11 @@ use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
     ("unsorted-dunder-all", c::unsorted_dunder_all),
+    ("python-blocking-queue-call", c::blocking_queue_call),
+    ("python-repeated-block", c::repeated_block),
+    ("python-isinstance-number-accepts-bool", c::isinstance_number_accepts_bool),
+    ("outdated-version-block", c::outdated_version_block),
+    ("python-magic-number", c::magic_number),
     ("python-redundant-backslash", c::redundant_backslash),
     ("python-no-code-in-file", c::no_code_in_file),
     ("python-enumerate-for-loop", c::enumerate_for_loop),
@@ -109,6 +114,9 @@ const CHECKS: &[(&str, Find)] = &[
     ),
     ("overload-order", c::overload_order),
     ("django-insecure-settings", c::django_insecure_settings),
+    ("python-flask-insecure-config", c::flask_insecure_config),
+    ("python-request-without-timeout", c::request_without_timeout),
+    ("python-server-side-request-forgery", c::server_side_request_forgery),
     ("ungrouped-imports", c::ungrouped_imports),
     ("format-index", c::format_index),
     ("slots-conflict", c::slots_conflict),
@@ -190,6 +198,7 @@ const CHECKS: &[(&str, Find)] = &[
     ("hack-comment", c::hack_comment),
     ("xxx-comment", c::xxx_comment),
     ("empty-comment", c::empty_comment),
+    ("commented-out-code", c::commented_out_code),
     ("utf8-encoding-declaration", c::utf8_encoding_declaration),
     ("shebang-leading-whitespace", c::shebang_leading_whitespace),
     ("shebang-missing-python", c::shebang_missing_python),
@@ -223,6 +232,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("pytest-erroneous-use-fixtures-on-fixture", c::pytest_erroneous_use_fixtures_on_fixture),
     ("pytest-unnecessary-asyncio-mark-on-fixture", c::pytest_unnecessary_asyncio_mark_on_fixture),
     ("pytest-useless-yield-fixture", c::pytest_useless_yield_fixture),
+    ("fallible-context-manager", c::fallible_context_manager),
+    ("incorrect-decorator-order", c::incorrect_decorator_order),
     ("pytest-parameter-with-default-argument", c::pytest_parameter_with_default_argument),
     ("blank-line-before-function", c::blank_line_before_function),
     ("blank-line-before-class", c::blank_line_before_class),
@@ -240,6 +251,9 @@ const CHECKS: &[(&str, Find)] = &[
     ("python-unnecessary-parentheses", c::unnecessary_parentheses),
     ("python-method-receiver-default", c::method_receiver_default),
     ("python-non-imperative-mood", c::non_imperative_mood),
+    ("python-swallowed-exception", c::swallowed_exception),
+    ("python-empty-if-block", c::empty_if_block),
+    ("python-empty-else-block", c::empty_else_block),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {

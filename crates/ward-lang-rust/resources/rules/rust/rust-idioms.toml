@@ -4,18 +4,17 @@
 [[rules]]
 id = "ward:rust/manual-clamp"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-clamp"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #max '(' _ ')') '.' #min '(' _ ')')",
   "(expression (expression _ '.' #min '(' _ ')') '.' #max '(' _ ')')",
 ]
-certainty = "low"
 message = "max followed by min (or min followed by max) bounds a value; call clamp"
 '''
 

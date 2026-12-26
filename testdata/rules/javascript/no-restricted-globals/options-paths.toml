@@ -1,0 +1,4 @@
+globals = [
+  { name = "fetch", message = "Use apiClient in UI code", paths = ["app/**"], exclude-paths = ["app/api/**"] },
+  { name = "event", exclude-paths = ["**/*.test.*"] },
+]

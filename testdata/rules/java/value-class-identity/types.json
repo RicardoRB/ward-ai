@@ -4,28 +4,6 @@
       "name": "java.lang.Integer"
     }
   },
-  "6:16-6:45": {
-    "call": {
-      "declaring": {
-        "name": "java.lang.System"
-      },
-      "name": "identityHashCode",
-      "params": [
-        {
-          "name": "java.lang.Object"
-        }
-      ],
-      "returns": {
-        "name": "int",
-        "primitive": true
-      }
-    }
-  },
-  "6:40-6:44": {
-    "type": {
-      "name": "java.lang.Integer"
-    }
-  },
   "4:19-4:22": {
     "type": {
       "name": "java.lang.String"
@@ -53,7 +31,7 @@
       "name": "java.lang.String"
     }
   },
-  "7:17-7:60": {
+  "6:17-6:60": {
     "call": {
       "declaring": {
         "name": "com.google.common.cache.CacheBuilder"
@@ -74,6 +52,28 @@
           "name": "java.lang.Object"
         }
       ]
+    }
+  },
+  "8:17-8:59": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.System"
+      },
+      "name": "identityHashCode",
+      "params": [
+        {
+          "name": "java.lang.Object"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "8:41-8:58": {
+    "type": {
+      "name": "java.lang.Integer"
     }
   }
 }

@@ -63,10 +63,10 @@ impl SourceFormatter for PythonFormatter {
             }
         };
         let settings = Settings::read(options);
-        let units: Vec<u16> = source.encode_utf16().collect();
-        let entries = entries::of(&units, &parsed.tokens);
+        let chars: Vec<char> = source.chars().collect();
+        let entries = entries::of(&chars, &parsed.tokens);
         let indent_unit = settings.indent_unit();
-        let chunks = Chunker::new(source, &units, &indent_unit, settings.max_blank).run(&entries);
+        let chunks = Chunker::new(source, &chars, &indent_unit, settings.max_blank).run(&entries);
         let chunks = blank_lines::apply(chunks, settings.max_blank);
         let formatted = render(&chunks, &DocPrinter::new(settings.style()));
         if formatted == source {

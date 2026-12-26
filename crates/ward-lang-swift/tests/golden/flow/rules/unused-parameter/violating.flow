@@ -2,11 +2,15 @@
 graph Point#move(2)
 B0 [return_statement@3] -> B1
   p:x p:y r:x
+  s:param x @#parameter(0)
+  s:param y @#parameter(0)
 B1 [exit]
 == Other#skip(2)
 graph Other#skip(2)
 B0 [condition@9] -> B3:true B2:false
   p:transaction p:other w:value r:other
+  s:param transaction @#parameter(0)
+  s:param other @#parameter(0)
   s:call Optional(1)
 B1 [exit]
 B2 [return_statement@10] -> B1

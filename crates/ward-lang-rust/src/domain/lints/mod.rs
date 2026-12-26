@@ -1,5 +1,6 @@
 //! Rust checks that the shape language cannot state: they compare a name or a line with other parts of the same
 //! file. Each one is a function of the syntax tree that lists the places to report.
+mod arm_types;
 mod arms;
 mod array_commas;
 mod bindings;
@@ -19,7 +20,6 @@ mod macro_commas;
 mod masks;
 mod module_files;
 mod modules;
-mod names;
 mod numbers;
 mod operands;
 mod ranges;
@@ -30,6 +30,7 @@ mod shadowing;
 mod similar_names;
 mod single_call;
 mod spacing;
+mod sql_format;
 mod struct_update;
 mod structs;
 mod type_complexity;
@@ -93,6 +94,8 @@ impl RuleCheck for PathScan {
 fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> Box<dyn RuleCheck> {
     Box::new(PathScan { message, scan })
 }
+
+pub use sql_format::without_constant_text;
 
 /// A link whose target breaks across two lines of a doc comment.
 pub fn doc_broken_link(message: String) -> Box<dyn RuleCheck> {
@@ -219,19 +222,14 @@ pub fn unused_doc_comments(message: String) -> Box<dyn RuleCheck> {
     boxed(message, docs::unused)
 }
 
+/// A query method or function that takes SQL text built with `format!` from a value that is not fixed at compile time.
+pub fn sql_string_formatting(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, sql_format::sql_string_formatting)
+}
+
 /// A format macro whose named argument is taken by a placeholder without a name.
 pub fn named_arguments_used_positionally(message: String) -> Box<dyn RuleCheck> {
     boxed(message, format_args::named_arguments_used_positionally)
-}
-
-/// A private item whose name no other part of the file spells.
-pub fn dead_code(message: String) -> Box<dyn RuleCheck> {
-    boxed(message, names::dead_code)
-}
-
-/// An import whose name no other part of the file spells.
-pub fn unused_imports(message: String) -> Box<dyn RuleCheck> {
-    boxed(message, names::unused_imports)
 }
 
 /// A function that binds more than four distinct one-letter names.

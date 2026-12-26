@@ -21,3 +21,5 @@ pub fn text() -> &'static str {
 	// pub unsafe fn read_raw
 	"pub unsafe fn read_raw"
 }
+#[cfg(all(test, unix))]
+pub unsafe fn read_raw_in_test() {}

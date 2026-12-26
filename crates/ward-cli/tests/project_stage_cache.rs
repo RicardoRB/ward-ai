@@ -4,9 +4,15 @@
 #![forbid(unsafe_code)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use copy_tree::copy_tree;
+use ward_run::{parse_report, run_check};
 
 const FILES: [(&str, &str); 4] = [
     ("src/app/one/A.java", "package app.one;\nimport app.two.B;\npublic class A { public B b; }\n"),
@@ -37,13 +43,20 @@ impl Project {
 
     /// The findings of `ward check` and the outcome (`hit` or `miss`) of each project-wide stage.
     fn check(&self) -> (Vec<String>, Vec<String>) {
-        let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["--verbose", "check", "--format", "json", "--max-findings", "0"]).current_dir(&self.0).env_remove("WARD_JOBS").output().expect("run ward");
-        let stdout = String::from_utf8(out.stdout).expect("utf-8");
-        let stderr = String::from_utf8(out.stderr).expect("utf-8");
-        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{stderr}"));
+        let (findings, stages, _) = self.logged();
+        (findings, stages)
+    }
+
+    /// [`Self::check`], and the `summarized` and `cached` counts of the symbols stage's per-file
+    /// summaries, none when the stage was read whole from the cache.
+    fn logged(&self) -> (Vec<String>, Vec<String>, Option<(usize, usize)>) {
+        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
+        let report = parse_report(&stdout, &stderr);
         let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
         let stages = stderr.lines().filter_map(|line| line.split("event=project-stage-cache ").nth(1)).map(str::to_owned).collect();
-        (findings, stages)
+        let count = |line: &str, key: &str| line.split(key).nth(1)?.split_whitespace().next()?.parse::<usize>().ok();
+        let summaries = stderr.lines().find(|line| line.contains("event=symbols-summary-cache")).and_then(|line| Some((count(line, "summarized=")?, count(line, "cached=")?)));
+        (findings, stages, summaries)
     }
 
     fn cold(&self) -> Project {
@@ -56,22 +69,6 @@ impl Project {
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        if entry.file_name() == ".ward" {
-            continue;
-        }
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 
@@ -162,4 +159,73 @@ fn an_edit_to_another_language_runs_the_unused_definition_rules_again_with_the_c
     let (edited, stages) = project.check();
     assert!(stages.iter().any(|stage| stage.contains("stage=symbols") && stage.ends_with("outcome=miss")), "{stages:?}");
     assert_eq!(project.cold().check().0, edited, "the cached run equals the cold run");
+}
+
+/// #992: a project in Java, TypeScript and Python with an import cycle in two of them, an
+/// architecture violation (a layer that must not depend on another) and unused definitions.
+fn mixed() -> Project {
+    let project = Project::new();
+    project.write("src/cyc_a.py", "import peer_b\n\n\ndef used_nowhere():\n    return peer_b.value\n");
+    project.write("src/peer_b.py", "import cyc_a\n\nvalue = cyc_a\n");
+    project.write("web/src/domain/d.ts", "import { i } from \"../infrastructure/i\";\nexport const d = i;\n");
+    project.write("web/src/infrastructure/i.ts", "export const i = 1;\n");
+    project.write("src/app/domain/Domain.java", "package app.domain;\nimport app.infrastructure.Db;\npublic class Domain { public Db db; }\n");
+    project.write("src/app/infrastructure/Db.java", "package app.infrastructure;\npublic class Db { }\n");
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.cyclic-import\"]\n");
+    let toml = std::fs::read_to_string(project.0.join("ward.toml")).expect("read");
+    project.write("ward.toml", &format!("{toml}\n[[checks.ward.layers]]\nfrom = [\"domain\"]\nforbidden = [\"infrastructure\"]\n"));
+    project
+}
+
+/// The summaries cost nothing to a project that did not change, an edit summarizes only the edited
+/// file, and the findings of every run equal a cold run's, in text.
+#[test]
+fn an_edit_summarizes_only_the_edited_file_and_every_run_equals_a_cold_run() {
+    let project = mixed();
+    let (cold, _, first) = project.logged();
+    let files = 9;
+    assert_eq!(first, Some((files, 0)), "a first run summarizes every file");
+    for rule in ["ward:python/unused-function", "ward:python/cyclic-import", "ward:architecture/layers", "ward:architecture/cycles"] {
+        assert!(cold.iter().any(|finding| finding.contains(rule)), "{rule} in {cold:?}");
+    }
+    let (warm, stages, summaries) = project.logged();
+    assert!(all(&stages, "hit"), "{stages:?}");
+    assert_eq!(summaries, None, "an unchanged project does no per-file symbols work");
+    assert_eq!(warm, cold);
+    project.write("src/peer_b.py", "value = 1\n");
+    let (edited, _, summaries) = project.logged();
+    assert_eq!(summaries, Some((1, files - 1)), "only the edited file is summarized");
+    assert!(!edited.iter().any(|finding| finding.contains("ward:python/cyclic-import")), "{edited:?}");
+    assert_eq!(project.cold().check().0, edited, "edited equals cold");
+    project.write("web/src/infrastructure/i.ts", "export const i = 2;\n");
+    let (again, _, summaries) = project.logged();
+    assert_eq!(summaries, Some((1, files - 1)));
+    assert_eq!(again, project.cold().check().0);
+}
+
+/// A Python project with two modules that import each other, beside a Java `src/` directory.
+fn python_beside_java(folder: &str) -> Project {
+    let project = Project::new();
+    let import = if folder.is_empty() { "import" } else { "from pkg import" };
+    let at = |name: &str| if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") };
+    if !folder.is_empty() {
+        project.write(&at("__init__.py"), "");
+    }
+    project.write(&at("cyc_a.py"), &format!("{import} peer_b\n\n\ndef used_nowhere():\n    return peer_b.value\n"));
+    project.write(&at("peer_b.py"), &format!("{import} cyc_a\n\nvalue = cyc_a\n"));
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.cyclic-import\"]\n");
+    project
+}
+
+/// The Java `src/` directory is not the source root of Python modules at the project root or in
+/// their own folder: the cycle and the unused function are found as they are without Java.
+#[test]
+fn a_java_src_directory_does_not_hide_the_python_findings() {
+    for folder in ["", "pkg"] {
+        let project = python_beside_java(folder);
+        let (found, _) = project.check();
+        for rule in ["ward:python/cyclic-import", "ward:python/unused-function"] {
+            assert!(found.iter().any(|finding| finding.contains(rule)), "{rule} with python in {folder:?}: {found:?}");
+        }
+    }
 }

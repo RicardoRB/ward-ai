@@ -333,6 +333,11 @@ shape = [
   "(singleExpression (arrayLiteral '[' (elementList .. (arrayElement _ ',') ',' ..) ']'))",
 ]
 not-parent-shape = ["(singleExpression (singleExpression (arrayLiteral ..)) '=' _)"]
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
 message = "unexpected comma in middle of array"
 '''
 
@@ -563,64 +568,56 @@ message = "use Number.isFinite instead of the global isFinite"
 [[rules]]
 id = "ward:typescript/no-focused-tests"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
-]
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
 message = "focused test left in the code"
 '''
 
 [[rules]]
 id = "ward:javascript/no-focused-tests"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
-]
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
 message = "focused test left in the code"
 '''
 
 [[rules]]
 id = "ward:typescript/no-skipped-tests"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
-]
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
 message = "skipped test left in the code"
 '''
 
 [[rules]]
 id = "ward:javascript/no-skipped-tests"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
-]
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
 message = "skipped test left in the code"
 '''
 
@@ -993,8 +990,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
-# `var x;` and function declarations are hoisted: they are not dead code after a `return`
-hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
+# `var x;` and function declarations are hoisted, and types emit no code: none is dead after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?((async )?function( [\s\S]*)?|interface [A-Za-z_$][\s\S]*|type [A-Za-z_$]\S* [<=][\s\S]*|declare (abstract|class|const|enum|function|global|interface|let|module|namespace|type|var) [\s\S]*))$'
 '''
 
 [[rules]]
@@ -1007,8 +1005,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
-# `var x;` and function declarations are hoisted: they are not dead code after a `return`
-hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
+# `var x;` and function declarations are hoisted: they are not dead code after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?(async )?function( [\s\S]*)?)$'
 '''
 
 [[rules]]

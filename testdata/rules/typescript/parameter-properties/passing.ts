@@ -1,6 +1,6 @@
 
 class Point {
-  private x: number;
+  private readonly x: number;
   constructor(x: number, y: number) {
     this.x = x;
     use(y);

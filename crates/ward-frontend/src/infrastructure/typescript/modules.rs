@@ -1,14 +1,16 @@
 //! Imports, exports, and the declarations of classes, interfaces, enums, type aliases and
 //! namespaces.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field};
 use super::node::{J, r};
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
-fn statement(inner: J) -> J {
-    r("statement", vec![inner])
+fn statement(src: &Src, inner: J) -> J {
+    r(src, "statement", vec![inner])
 }
 
+// Imports.
 impl B<'_, '_> {
     pub(super) fn import_statement(&self, n: Node) -> J {
         let parts = ch(n);
@@ -19,7 +21,7 @@ impl B<'_, '_> {
         let mut source = None;
         for c in &parts {
             match c.kind() {
-                "type" | "typeof" => block.push(r("typeOnlyModifier", vec![self.lit(*c)])),
+                "type" | "typeof" => block.push(r(self.src, "typeOnlyModifier", vec![self.lit(*c)])),
                 "import_clause" => block.extend(self.import_clause(*c)),
                 "from" => {
                     source = Some(*c);
@@ -35,7 +37,7 @@ impl B<'_, '_> {
                 if let Some(s) = src {
                     f.push(self.t(s));
                 }
-                block.push(r("importFrom", f));
+                block.push(r(self.src, "importFrom", f));
             }
             None => {
                 if let Some(s) = src {
@@ -43,18 +45,21 @@ impl B<'_, '_> {
                 }
             }
         }
-        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
-            block.push(self.import_attributes(*attrs));
-        }
-        block.push(self.eos(n));
         let import = parts[0];
-        r(
+        let clause = parts.iter().find(|c| matches!(c.kind(), "import_clause" | "string"));
+        if let Some(phase) = clause.and_then(|c| self.hidden_word(import.end_byte(), c.start_byte(), &["defer", "source"])) {
+            block.insert(0, self.tk(&format!("'{}'", &self.src.text[phase.0..phase.1]), phase.0, phase.1));
+        }
+        let end = self.push_attributes(n, &parts, &mut block);
+        block.push(self.statement_eos(n, end));
+        r(self.src,
             "importStatement",
-            vec![self.lit(import), r("importFromBlock", block)],
+            vec![self.lit(import), r(self.src, "importFromBlock", block)],
         )
     }
 
-    fn import_equals(&self, n: Node, clause: Node) -> J {
+    /// `importEqualsDeclaration`: `import a = require("m")` or `import a = b.c`.
+    pub(super) fn import_equals(&self, n: Node, clause: Node) -> J {
         let mut children = vec![self.lit(ch(n)[0])];
         for c in ch(clause) {
             match c.kind() {
@@ -66,7 +71,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r("importEqualsDeclaration", children)
+        r(self.src, "importEqualsDeclaration", children)
     }
 
     fn import_attributes(&self, n: Node) -> J {
@@ -86,7 +91,45 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("importAttributes", children)
+        r(self.src, "importAttributes", children)
+    }
+
+    /// Pushes the `importAttributes` of the statement `n`, and returns where the statement ends.
+    fn push_attributes(&self, n: Node, parts: &[Node], block: &mut Vec<J>) -> usize {
+        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
+            block.push(self.import_attributes(*attrs));
+        } else if let Some((attrs, end)) = field(n, "source").and_then(|source| self.hidden_attributes(source.end_byte())) {
+            block.push(attrs);
+            return end.max(n.end_byte());
+        }
+        n.end_byte()
+    }
+
+    /// The `eos` of `n`, whose hidden attributes may end after its node.
+    fn statement_eos(&self, n: Node, end: usize) -> J {
+        if end > n.end_byte() { self.eos_at(end) } else { self.eos(n) }
+    }
+
+    /// The attribute clause after the module string that ends at `from`, which the parse text hid
+    /// (see `mask_module_syntax`), and where it ends. It is read as the clause of an `import` put
+    /// right before it, at the same offsets.
+    fn hidden_attributes(&self, from: usize) -> Option<(J, usize)> {
+        const IMPORT: &str = "import''";
+        let text = self.src.text;
+        let first = self.leaves.partition_point(|&(s, _)| s < from);
+        let &(start, _) = self.leaves.get(first)?;
+        let asserted = text[start..].starts_with("assert") && !text[from..start].contains('\n');
+        if !asserted && !text[start..].starts_with("with") {
+            return None;
+        }
+        let &(_, end) = self.leaves[first..].iter().find(|&&(s, e)| text[s..e].ends_with('}'))?;
+        let blank: String = text[..start.checked_sub(IMPORT.len())?].bytes().map(|b| if b == b'\n' { '\n' } else { ' ' }).collect();
+        let mut parser = Parser::new();
+        parser.set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()).ok()?;
+        let tree = parser.parse(format!("{blank}{IMPORT}{}", &text[start..end]), None)?;
+        let statement = tree.root_node().named_child(0)?;
+        let attributes = ch(statement).into_iter().find(|c| c.kind() == "import_attribute")?;
+        Some((self.import_attributes(attributes), end))
     }
 
     fn import_attribute(&self, p: Node) -> J {
@@ -99,7 +142,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("importAttribute", a)
+        r(self.src, "importAttribute", a)
     }
 
     /// `* as name` of an import or an export.
@@ -111,7 +154,7 @@ impl B<'_, '_> {
                 _ => self.identifier_name(p),
             })
             .collect();
-        r("importNamespace", ns)
+        r(self.src, "importNamespace", ns)
     }
 
     fn import_clause(&self, n: Node) -> Vec<J> {
@@ -120,12 +163,12 @@ impl B<'_, '_> {
         let default = parts.first().filter(|c| c.kind() == "identifier").copied();
         let comma = parts.iter().find(|c| c.kind() == ",").copied();
         match (default, comma) {
-            (Some(d), Some(c)) => out.push(r(
+            (Some(d), Some(c)) => out.push(r(self.src,
                 "importDefault",
-                vec![r("aliasName", vec![self.identifier_name(d)]), self.lit(c)],
+                vec![r(self.src, "aliasName", vec![self.identifier_name(d)]), self.lit(c)],
             )),
             (Some(d), None) => {
-                out.push(r("importNamespace", vec![self.identifier_name(d)]));
+                out.push(r(self.src, "importNamespace", vec![self.identifier_name(d)]));
             }
             _ => {}
         }
@@ -138,7 +181,10 @@ impl B<'_, '_> {
         }
         out
     }
+}
 
+// Exports.
+impl B<'_, '_> {
     /// `importModuleItems` or `exportModuleItems`.
     fn module_items(&self, n: Node, kind: &'static str) -> J {
         let mut children = Vec::new();
@@ -150,19 +196,19 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r(kind, children)
+        r(self.src, kind, children)
     }
 
     fn alias_name(&self, n: Node, kind: &'static str, import: bool) -> J {
         let mut children = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "type" | "typeof" => children.push(r("typeOnlyModifier", vec![self.lit(c)])),
+                "type" | "typeof" => children.push(r(self.src, "typeOnlyModifier", vec![self.lit(c)])),
                 "as" => children.push(self.lit(c)),
                 _ if field(n, "name") == Some(c) => children.push(self.module_export_name(c)),
                 _ if field(n, "alias") == Some(c) => {
                     if import {
-                        children.push(r("importedBinding", vec![self.t(c)]));
+                        children.push(r(self.src, "importedBinding", vec![self.t(c)]));
                     } else {
                         children.push(self.module_export_name(c));
                     }
@@ -170,14 +216,14 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r(kind, children)
+        r(self.src, kind, children)
     }
 
     fn module_export_name(&self, n: Node) -> J {
         if n.kind() == "string" {
-            r("moduleExportName", vec![self.t(n)])
+            r(self.src, "moduleExportName", vec![self.t(n)])
         } else {
-            r("moduleExportName", vec![self.identifier_name(n)])
+            r(self.src, "moduleExportName", vec![self.identifier_name(n)])
         }
     }
 
@@ -198,7 +244,7 @@ impl B<'_, '_> {
         }
         let mut children = Vec::new();
         if !self.ts() && !decorators.is_empty() {
-            children.push(r(
+            children.push(r(self.src,
                 "decoratorList",
                 decorators.iter().map(|d| self.decorator(*d)).collect(),
             ));
@@ -213,7 +259,7 @@ impl B<'_, '_> {
                 children.push(self.expr(*v));
             }
             children.push(self.eos(n));
-            return statement(r("exportStatement", children));
+            return statement(self.src, r(self.src, "exportStatement", children));
         }
         if let Some(d) = default {
             children.push(self.lit(d));
@@ -221,23 +267,25 @@ impl B<'_, '_> {
                 children.push(self.expr(v));
             }
             children.push(self.eos(n));
-            return statement(r("exportStatement", children));
+            return statement(self.src, r(self.src, "exportStatement", children));
         }
         // `export { a }`, `export * from "m"`, `export type { T }`.
         for c in &parts {
             if c.kind() == "type" {
-                children.push(r("typeOnlyModifier", vec![self.lit(*c)]));
+                children.push(r(self.src, "typeOnlyModifier", vec![self.lit(*c)]));
             }
         }
         if let Some(at) = self.masked_type_before_star(export, &parts) {
-            children.push(r("typeOnlyModifier", vec![self.tk("'type'", at, at + 4)]));
+            children.push(r(self.src, "typeOnlyModifier", vec![self.tk("'type'", at, at + 4)]));
         }
-        children.push(r("exportFromBlock", self.export_from_block(n, &parts)));
-        children.push(self.eos_at(n.end_byte()));
-        statement(r("exportStatement", children))
+        let (block, end) = self.export_from_block(n, &parts);
+        children.push(r(self.src, "exportFromBlock", block));
+        children.push(self.eos_at(end));
+        statement(self.src, r(self.src, "exportStatement", children))
     }
 
-    fn export_from_block(&self, n: Node, parts: &[Node]) -> Vec<J> {
+    /// The `exportFromBlock` of `n` and where the statement ends.
+    fn export_from_block(&self, n: Node, parts: &[Node]) -> (Vec<J>, usize) {
         let mut block = Vec::new();
         let mut from = None;
         for c in parts {
@@ -252,13 +300,11 @@ impl B<'_, '_> {
         if let Some(f) = from {
             let mut imp = vec![self.lit(f)];
             imp.extend(field(n, "source").map(|s| self.t(s)));
-            block.push(r("importFrom", imp));
+            block.push(r(self.src, "importFrom", imp));
         }
-        if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
-            block.push(self.import_attributes(*attrs));
-        }
-        block.push(self.eos(n));
-        block
+        let end = self.push_attributes(n, parts, &mut block);
+        block.push(self.statement_eos(n, end));
+        (block, end)
     }
 
     /// `*` of `export * from "m"`, with the `as name` that follows it.
@@ -268,7 +314,7 @@ impl B<'_, '_> {
             ns.push(self.lit(sib));
             ns.extend(sib.next_sibling().map(|name| self.identifier_name(name)));
         }
-        r("importNamespace", ns)
+        r(self.src, "importNamespace", ns)
     }
 
     /// The offset of the `type` of `export type *`, which the parser read as spaces (see
@@ -301,7 +347,7 @@ impl B<'_, '_> {
             {
                 let mut prefix: Vec<Node> = decorators.to_vec();
                 let _ = &mut prefix;
-                return statement(self.class_declaration_with(decl, decorators, export, default));
+                return statement(self.src, self.class_declaration_with(decl, decorators, export, default));
             }
             match decl.kind() {
                 "interface_declaration" => {
@@ -309,26 +355,26 @@ impl B<'_, '_> {
                         children.extend(export.map(|e| self.lit(e)));
                         children.push(self.lit(d));
                         children.push(self.interface_declaration(decl, None));
-                        return statement(r("exportStatement", children));
+                        return statement(self.src, r(self.src, "exportStatement", children));
                     }
-                    return statement(self.interface_declaration(decl, export));
+                    return statement(self.src, self.interface_declaration(decl, export));
                 }
                 // `classDeclaration` takes `Export Default?` itself and comes before
                 // `exportStatement` in `statement`, so ANTLR reads `export default class` as one.
                 "class_declaration" | "abstract_class_declaration" if default.is_some() => {
-                    return statement(self.class_declaration_with(decl, &[], export, default));
+                    return statement(self.src, self.class_declaration_with(decl, &[], export, default));
                 }
-                "type_alias_declaration" => return statement(self.type_alias(decl, export)),
+                "type_alias_declaration" => return statement(self.src, self.type_alias(decl, export)),
                 "enum_declaration" | "internal_module" | "module" | "ambient_declaration" => {
                     let mut v = Vec::new();
                     v.extend(export.map(|e| self.lit(e)));
                     v.push(self.statement(decl));
-                    return r("statement", v);
+                    return r(self.src, "statement", v);
                 }
                 _ => {}
             }
         } else if !decorators.is_empty() {
-            children.push(r(
+            children.push(r(self.src,
                 "decoratorList",
                 decorators.iter().map(|d| self.decorator(*d)).collect(),
             ));
@@ -342,11 +388,14 @@ impl B<'_, '_> {
             "class_declaration" | "abstract_class_declaration" => self.class_declaration(decl, &[]),
             _ => self.function_declaration(decl, false),
         };
-        children.push(r("declaration", vec![declaration]));
+        children.push(r(self.src, "declaration", vec![declaration]));
         children.push(self.eos_at(n.end_byte()));
-        statement(r("exportStatement", children))
+        statement(self.src, r(self.src, "exportStatement", children))
     }
+}
 
+// Type, enum and namespace declarations.
+impl B<'_, '_> {
     /// `typeAliasDeclaration`: `Export? 'type' identifier typeParameters? '=' type_ eos`.
     pub(super) fn type_alias(&self, n: Node, export: Option<Node>) -> J {
         let mut children = Vec::new();
@@ -362,7 +411,7 @@ impl B<'_, '_> {
             }
         }
         children.push(self.eos(n));
-        r("typeAliasDeclaration", children)
+        r(self.src, "typeAliasDeclaration", children)
     }
 
     /// `interfaceDeclaration`.
@@ -371,7 +420,7 @@ impl B<'_, '_> {
         children.extend(export.map(|e| self.lit(e)));
         for c in ch(n) {
             match c.kind() {
-                "declare" | "interface" => children.push(self.lit(c)),
+                "declare" | "interface" | ";" => children.push(self.lit(c)),
                 "type_parameters" => children.push(self.type_parameters(c)),
                 "extends_type_clause" => {
                     let mut ext = Vec::new();
@@ -383,16 +432,15 @@ impl B<'_, '_> {
                             _ => list.push(self.type_reference(p)),
                         }
                     }
-                    ext.push(r("classOrInterfaceTypeList", list));
-                    children.push(r("interfaceExtendsClause", ext));
+                    ext.push(r(self.src, "classOrInterfaceTypeList", list));
+                    children.push(r(self.src, "interfaceExtendsClause", ext));
                 }
                 "interface_body" | "object_type" => children.push(self.object_type(c)),
-                ";" => children.push(self.lit(c)),
                 _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
                 _ => {}
             }
         }
-        r("interfaceDeclaration", children)
+        r(self.src, "interfaceDeclaration", children)
     }
 
     /// `enumDeclaration`: `Declare? Const? Enum identifier '{' enumBody? '}'`.
@@ -407,7 +455,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("enumDeclaration", children)
+        r(self.src, "enumDeclaration", children)
     }
 
     fn enum_body(&self, c: Node) -> Vec<J> {
@@ -426,9 +474,9 @@ impl B<'_, '_> {
                     list.push(self.lit(*p));
                 }
             }
-            let mut body = vec![r("enumMemberList", list)];
+            let mut body = vec![r(self.src, "enumMemberList", list)];
             body.extend(trailing);
-            out.push(r("enumBody", body));
+            out.push(r(self.src, "enumBody", body));
         }
         out.push(self.lit(parts[parts.len() - 1]));
         out
@@ -445,9 +493,9 @@ impl B<'_, '_> {
                     _ => {}
                 }
             }
-            r("enumMember", children)
+            r(self.src, "enumMember", children)
         } else {
-            r("enumMember", vec![self.property_name(n)])
+            r(self.src, "enumMember", vec![self.property_name(n)])
         }
     }
 
@@ -472,7 +520,15 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("namespaceDeclaration", children)
+        r(self.src, "namespaceDeclaration", children)
+    }
+
+    /// The `;` that ends the shorthand ambient module `declare module "m";` (a module with no body):
+    /// tree-sitter leaves it as an empty statement after the declaration, but it belongs to it.
+    fn shorthand_semicolon<'t>(&self, ambient: Node<'t>, module: Node<'t>) -> Option<Node<'t>> {
+        let bodiless = !ch(module).iter().any(|c| c.kind() == "statement_block");
+        let next = ambient.next_sibling().filter(|next| next.kind() == "empty_statement");
+        next.filter(|_| bodiless && module.child_by_field_name("body").is_none())
     }
 
     /// `declare ...`.
@@ -480,46 +536,53 @@ impl B<'_, '_> {
         let parts = ch(n);
         let declare = parts[0];
         let Some(inner) = parts.get(1).copied() else {
-            return statement(self.lit(declare));
+            return statement(self.src, self.lit(declare));
         };
         match inner.kind() {
             "lexical_declaration" | "variable_declaration" => {
-                statement(self.variable_statement(inner, Some(declare)))
+                statement(self.src, self.variable_statement(inner, Some(declare)))
             }
             "function_signature" | "function_declaration" => {
                 let mut f = self.function_declaration(inner, true);
                 if let J::R(_, children) = &mut f {
                     children.insert(0, self.lit(declare));
                 }
-                statement(f)
+                statement(self.src, f)
             }
             "class_declaration" | "abstract_class_declaration" => {
-                statement(self.class_declaration_declared(inner, declare))
+                statement(self.src, self.class_declaration_declared(inner, declare))
             }
-            "module" | "internal_module" => statement(self.namespace(inner, Some(declare))),
-            "global" => statement(self.global_namespace(n)),
+            "module" | "internal_module" => {
+                let mut namespace = self.namespace(inner, Some(declare));
+                if let (J::R(_, children), Some(semi)) = (&mut namespace, self.shorthand_semicolon(n, inner)) {
+                    self.consumed.borrow_mut().insert(semi.start_byte());
+                    children.push(r(self.src, "eos", vec![self.lit(semi)]));
+                }
+                statement(self.src, namespace)
+            }
+            "global" => statement(self.src, self.global_namespace(n)),
             "interface_declaration" => {
                 let mut i = self.interface_declaration(inner, None);
                 if let J::R(_, children) = &mut i {
                     children.insert(0, self.lit(declare));
                 }
-                statement(i)
+                statement(self.src, i)
             }
             "enum_declaration" => {
                 let mut e = self.enum_declaration(inner, &[]);
                 if let J::R(_, children) = &mut e {
                     children.insert(0, self.lit(declare));
                 }
-                statement(e)
+                statement(self.src, e)
             }
             "type_alias_declaration" => {
                 let mut alias = self.type_alias(inner, None);
                 if let J::R(_, children) = &mut alias {
                     children.insert(0, self.lit(declare));
                 }
-                statement(alias)
+                statement(self.src, alias)
             }
-            _ => statement(self.lit(declare)),
+            _ => statement(self.src, self.lit(declare)),
         }
     }
 
@@ -540,9 +603,12 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("namespaceDeclaration", children)
+        r(self.src, "namespaceDeclaration", children)
     }
+}
 
+// Decorators.
+impl B<'_, '_> {
     /// `decorator`.
     pub(super) fn decorator(&self, n: Node) -> J {
         let parts = ch(n);
@@ -550,7 +616,7 @@ impl B<'_, '_> {
         if let Some(e) = parts.get(1) {
             children.push(self.decorator_expression(*e));
         }
-        r("decorator", children)
+        r(self.src, "decorator", children)
     }
 
     fn decorator_expression(&self, n: Node) -> J {
@@ -565,7 +631,7 @@ impl B<'_, '_> {
             if let Some(a) = field(n, "arguments") {
                 children.push(self.arguments(a, None));
             }
-            return r("decoratorCallExpression", children);
+            return r(self.src, "decoratorCallExpression", children);
         }
         self.decorator_member(n)
     }
@@ -583,7 +649,7 @@ impl B<'_, '_> {
                         _ => children.push(self.identifier_name(c)),
                     }
                 }
-                r("decoratorMemberExpression", children)
+                r(self.src, "decoratorMemberExpression", children)
             }
             "parenthesized_expression" => {
                 let mut children = Vec::new();
@@ -594,9 +660,9 @@ impl B<'_, '_> {
                         children.push(self.lit(c));
                     }
                 }
-                r("decoratorMemberExpression", children)
+                r(self.src, "decoratorMemberExpression", children)
             }
-            _ => r("decoratorMemberExpression", vec![self.identifier(n)]),
+            _ => r(self.src, "decoratorMemberExpression", vec![self.identifier(n)]),
         }
     }
 }

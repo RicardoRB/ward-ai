@@ -23,6 +23,12 @@ pub trait CompiledRule: Send + Sync {
         unit: &SourceUnit,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed>;
 
+    /// Whether a match in test code, as the language's suppression port defines it, is dropped
+    /// (`test-code = "skip"` in the body); no rule does by default.
+    fn skips_test_code(&self) -> bool {
+        false
+    }
+
     /// What the rule reads from the type facts; nothing by default.
     fn needs(&self) -> FactNeed {
         FactNeed::none()
@@ -52,6 +58,20 @@ pub trait CompiledRule: Send + Sync {
         _views: &UnitViews,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         self.matches(root, unit)
+    }
+
+    /// The matches given both the type facts and the scopes and graphs of the unit.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        _views: &UnitViews,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        self.matches_typed(root, unit, types)
     }
 
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
@@ -97,4 +117,41 @@ pub trait RuleMatcher: Send + Sync {
     /// Fails when the body is malformed.
     fn compile(&self, definition: &RuleDefinition)
         -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::rule::RuleCapability;
+    use ward_analysis_api::domain::ir::AnalysisLanguage::Java;
+    use ward_analysis_api::domain::ir::AnalysisSeverity;
+
+    struct Plain(RuleDefinition);
+
+    impl CompiledRule for Plain {
+        fn definition(&self) -> &RuleDefinition {
+            &self.0
+        }
+
+        fn matches(&self, root: &SyntaxNode, _: &SourceUnit) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+            Ok(vec![RuleMatch::at(root.span, "once".to_owned())])
+        }
+    }
+
+    #[test]
+    fn a_rule_that_reads_no_views_gives_its_typed_matches() {
+        let definition = RuleDefinition::new("ward:java/x", [Java], RuleCapability::Types, AnalysisSeverity::Warning, "").expect("rule");
+        let unit = SourceUnit::new("A.java", Java, "class A {}").expect("unit");
+        let root = SyntaxNode::leaf("x", ward_analysis_api::domain::ir::Span::new(1, 1, 1, 2, 0, 1).expect("span"));
+        let views = UnitViews::default();
+        let found = Plain(definition).matches_typed_viewed(&root, &unit, &UnitTypeFacts::default(), &views).expect("matches");
+        assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn a_rule_keeps_its_matches_in_test_code_unless_it_says_otherwise() {
+        let definition = RuleDefinition::new("ward:java/x", [Java], RuleCapability::Syntax, AnalysisSeverity::Warning, "")
+            .expect("rule");
+        assert!(!Plain(definition).skips_test_code());
+    }
 }

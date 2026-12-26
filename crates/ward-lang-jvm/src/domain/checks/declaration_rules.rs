@@ -1,6 +1,7 @@
 //! Java checks on declarations and the comments around them: a Javadoc tag that contradicts the
 //! method, a suppression with no reason, a type parameter that hides a type, a `main` that the
 //! launcher does not take, a lock on an unrelated class, and a format string kept in a constant.
+use crate::domain::tree_shapes::BINARY_PARTS;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, tags_of};
 use super::jnodes::{
@@ -8,8 +9,12 @@ use super::jnodes::{
 };
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
+
+/// How many levels up the class that owns a member stands.
+const OWN_CLASS_DISTANCE: usize = 3;
 
 const TYPE_KINDS: [&str; 5] = [
     "classDeclaration",
@@ -138,7 +143,7 @@ pub fn type_name_shadowing() -> FindBoxed {
             let chain = visit.chain();
             let own_class = chain
                 .len()
-                .checked_sub(3)
+                .checked_sub(OWN_CLASS_DISTANCE)
                 .map(|at| chain[at])
                 .filter(|n| is_type(&n.kind))
                 .map(|n| n.span.start_offset());
@@ -230,9 +235,8 @@ pub fn lock_on_non_enclosing_class_literal() -> FindBoxed {
 
 const FORMATTERS: [&str; 2] = ["format", "printf"];
 
-fn format_specifier() -> Builtin {
-    regex("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z]")
-}
+static FORMAT_SPECIFIER: LazyLock<Builtin> =
+    LazyLock::new(|| regex("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z]"));
 
 fn names_constant(expression: &SyntaxNode, constant: &str) -> bool {
     text(expression) == constant
@@ -256,7 +260,7 @@ fn formats_with(call: &SyntaxNode, constant: &str) -> bool {
 fn used_as_receiver(root: &SyntaxNode, constant: &str) -> usize {
     all_descendants(root)
         .into_iter()
-        .filter(|n| n.kind == "expression" && n.children.len() == 3)
+        .filter(|n| n.kind == "expression" && n.children.len() == BINARY_PARTS)
         .filter(|n| {
             text(&n.children[0]) == constant
                 && n.children[1].kind == "'.'"
@@ -277,7 +281,6 @@ fn identifier_count(root: &SyntaxNode, constant: &str) -> usize {
 /// string of a `format`, `printf` or `formatted` call.
 pub fn inline_format_string() -> FindBoxed {
     Box::new(|root, _| {
-        let specifier = format_specifier();
         let mut hits = Vec::new();
         for visit in visits(root, &is_type) {
             for member in members_of(visit.node) {
@@ -295,7 +298,7 @@ pub fn inline_format_string() -> FindBoxed {
                 };
                 let id = all_descendants(declarator).into_iter().find(|n| n.kind == "identifier");
                 let literal = kid(declarator, "variableInitializer").map(text).unwrap_or_default();
-                let Some(id) = id.filter(|_| literal.starts_with('"') && specifier.is_match(&literal)) else {
+                let Some(id) = id.filter(|_| literal.starts_with('"') && FORMAT_SPECIFIER.is_match(&literal)) else {
                     continue;
                 };
                 let constant = text(id);

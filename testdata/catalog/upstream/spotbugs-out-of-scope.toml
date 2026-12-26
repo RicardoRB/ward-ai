@@ -73,3 +73,16 @@ reason = "the useless-overriding-method rule reports an override that only calls
 rules = [
   "USM_USELESS_SUBCLASS_METHOD",
 ]
+
+[[group]]
+reason = "the tool says these find the same defect as OS_OPEN_STREAM and ODR_OPEN_DATABASE_RESOURCE (a stream or database resource a method opens and does not close) by another technique; Ward reports it with os-open-stream, odr-open-database-resource and their exception-path rules"
+rules = [
+  "OBL_UNSATISFIED_OBLIGATION",
+  "OBL_UNSATISFIED_OBLIGATION_EXCEPTION_EDGE",
+]
+
+[[group]]
+reason = "CD_CIRCULAR_DEPENDENCY reports two classes that refer to each other, which ordinary Java does constantly; the page names no threshold, and the cycles worth reporting are the ones between packages or slices, which ward:architecture/cycles already reports where the project configures its slices"
+rules = [
+  "CD_CIRCULAR_DEPENDENCY",
+]

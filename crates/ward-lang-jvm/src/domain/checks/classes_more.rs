@@ -1,14 +1,23 @@
 //! Java checks on test classes, regex literals, boxed locks and static assignments.
+use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
 use super::literal_argument::{compiles, literal_flag};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
+
+/// The regular expression groups of the call: the delimiter after the literal and the rest of the call.
+const DELIMITER_GROUP: usize = 3;
+const REST_GROUP: usize = 4;
+/// The groups of the `equals` pattern that hold the receiver and the argument of `receiver.equals(argument)`.
+const RECEIVER_GROUP: usize = 3;
+const ARGUMENT_GROUP: usize = 4;
 
 const CLASS: &str = "classDeclaration";
 
@@ -112,7 +121,7 @@ pub fn invalid_regex_literal() -> TypedFind {
                 }) && call
                     .captures(&text(method))
                     .is_some_and(|found| {
-                        !literal_flag(found.text(3), found.text(4))
+                        !literal_flag(found.text(DELIMITER_GROUP), found.text(REST_GROUP))
                             && !compiles(&unescape(found.text(2)))
                     })
             })
@@ -141,16 +150,20 @@ pub fn scheduled_pool_without_core_threads(release: usize) -> FindBoxed {
     })
 }
 
-fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
-    let boxed = pattern(
+/// The creation of a boxed primitive.
+static NEW_BOXED: LazyLock<Builtin> = LazyLock::new(|| {
+    pattern(
         "^new(?:java\\.lang\\.)?(?:Integer|Long|Short|Byte|Character|Float|Double|Boolean)\\(",
-    );
+    )
+});
+
+fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
     members_of(class)
         .into_iter()
         .filter(|m| m.node.kind == members::FIELD)
         .flat_map(|m| all_descendants(m.holder))
-        .filter(|n| n.kind == "variableDeclarator" && n.children.len() == 3)
-        .filter(|n| boxed.is_match(&text(&n.children[2])))
+        .filter(|n| n.kind == "variableDeclarator" && n.children.len() == ASSIGNMENT_PARTS)
+        .filter(|n| NEW_BOXED.is_match(&text(&n.children[2])))
         .map(|n| text(&n.children[0]))
         .collect()
 }
@@ -219,9 +232,12 @@ pub fn assignment_to_non_final_static() -> FindBoxed {
     })
 }
 
+/// The prefix of the name of a getter.
+static GETTER_PREFIX: LazyLock<Builtin> = LazyLock::new(|| pattern("^(?:get|is)(?=[A-Z])"));
+
 fn member_of(written: &str) -> String {
     let bare = written.replace("()", "");
-    let stripped = pattern("^(?:get|is)(?=[A-Z])")
+    let stripped = GETTER_PREFIX
         .captures(&bare)
         .map_or(bare.as_str(), |found| &bare[found.text(0).len()..]);
     let mut chars = stripped.chars();
@@ -231,12 +247,15 @@ fn member_of(written: &str) -> String {
     }
 }
 
+/// The end of a method without parameters that only returns a name.
+static FIELD_GETTER: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$"));
+
 /// The fields that the methods without parameters of this file only return, by method name.
 fn returned_fields(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
-    let getter = pattern("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$");
     let mut returned: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for visit in visits(root, &|k| k == members::METHOD) {
-        if let Some(found) = getter.captures(&text(visit.node)) {
+        if let Some(found) = FIELD_GETTER.captures(&text(visit.node)) {
             returned
                 .entry(name(visit.node))
                 .or_default()
@@ -278,8 +297,8 @@ pub fn equals_wrong_thing() -> FindBoxed {
                         found.text(first).to_owned()
                     }
                 };
-                let own = pick(1, 3);
-                let other = pick(2, 4);
+                let own = pick(1, RECEIVER_GROUP);
+                let other = pick(2, ARGUMENT_GROUP);
                 let other_name = other.split_once('.').map_or("", |(_, rest)| rest);
                 let mut same = members_named(&own.replace("this.", ""), &returned);
                 same.retain(|field| members_named(other_name, &returned).contains(field));

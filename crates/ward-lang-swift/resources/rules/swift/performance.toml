@@ -176,6 +176,7 @@ kinds = ["expression"]
 shape = [
   "(^ (postfix_expression (postfix_expression _ '.' #reduce) (function_call_argument_clause '(' (| (| Static_string_literal (array_literal '[' ']') (dictionary_literal '[' ':' ']') (postfix_expression (primary_expression #Array|Set|Dictionary generic_argument_clause) (function_call_argument_clause '(' ')'))) (function_call_argument_list (| Static_string_literal (array_literal '[' ']') (dictionary_literal '[' ':' ']') (postfix_expression (primary_expression #Array|Set|Dictionary generic_argument_clause) (function_call_argument_clause '(' ')'))) ',' ..)) ..)))",
 ]
+report-shape = ["#reduce"]
 message = "use reduce(into:_:) for a copy-on-write accumulator"
 '''
 

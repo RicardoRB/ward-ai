@@ -407,9 +407,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure)))) ')'))",
-  "(singleExpression #session|cookieSession (arguments '(' (argument (& objectLiteral (! (^ #secure)))) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure)))) ')'))",
+  "(singleExpression $s:Identifier/^(?:session|cookieSession)$/ (arguments '(' (argument (& objectLiteral (! (^ #secure)))) ')'))",
+]
+not-root-shape = [
+  "(^ (functionDeclaration 'function' $s:Identifier ..))",
+  "(^ (functionDeclaration 'async' 'function' $s:Identifier ..))",
+  "(^ (variableDeclaration $s:Identifier .. '=' (singleExpression anonymousFunction) ..))",
 ]
 message = "this cookie has no secure option, so the browser also sends it over plain http; set secure: true"
 '''
@@ -442,10 +447,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
-  "(singleExpression #session|cookieSession (arguments '(' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
-  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
+  "(singleExpression $s:Identifier/^(?:session|cookieSession)$/ (arguments '(' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
+  "(singleExpression (| (singleExpression #res|response $s:'.' #cookie) $s:Identifier/^(?:session|cookieSession)$/) (arguments '(' .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..))",
+]
+not-root-shape = [
+  "(^ (functionDeclaration 'function' $s:Identifier ..))",
+  "(^ (functionDeclaration 'async' 'function' $s:Identifier ..))",
+  "(^ (variableDeclaration $s:Identifier .. '=' (singleExpression anonymousFunction) ..))",
 ]
 message = "this cookie is sent with cross-site requests; set sameSite to 'lax' or 'strict'"
 '''
@@ -497,9 +507,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure))))) ')'))",
-  "(singleExpression #session|cookieSession (arguments '(' (argumentList (argument (& objectLiteral (! (^ #secure))))) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure))))) ')'))",
+  "(singleExpression $s:Identifier/^(?:session|cookieSession)$/ (arguments '(' (argumentList (argument (& objectLiteral (! (^ #secure))))) ')'))",
+]
+not-root-shape = [
+  "(^ (functionDeclaration 'function' $s:Identifier ..))",
+  "(^ (functionDeclaration 'async' 'function' $s:Identifier ..))",
+  "(^ (variableDeclaration $s:Identifier .. '=' (singleExpression anonymousFunction) ..))",
 ]
 message = "this cookie has no secure option, so the browser also sends it over plain http; set secure: true"
 '''
@@ -532,10 +547,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
-  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
-  "(singleExpression #session|cookieSession (arguments '(' (argumentList (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
-  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (singleExpression #res|response $s:'.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
+  "(singleExpression $s:Identifier/^(?:session|cookieSession)$/ (arguments '(' (argumentList (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
+  "(singleExpression (| (singleExpression #res|response $s:'.' #cookie) $s:Identifier/^(?:session|cookieSession)$/) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..) ')'))",
+]
+not-root-shape = [
+  "(^ (functionDeclaration 'function' $s:Identifier ..))",
+  "(^ (functionDeclaration 'async' 'function' $s:Identifier ..))",
+  "(^ (variableDeclaration $s:Identifier .. '=' (singleExpression anonymousFunction) ..))",
 ]
 message = "this cookie is sent with cross-site requests; set sameSite to 'lax' or 'strict'"
 '''

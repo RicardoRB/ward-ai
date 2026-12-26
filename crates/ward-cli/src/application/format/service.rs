@@ -6,7 +6,7 @@ use super::evaluator;
 use super::outcome::FormatFileOutcome;
 use super::target_paths;
 use crate::domain::config::WardError;
-use crate::domain::format::{FormatTarget, FormatTargets, SourceReader, SourceSink};
+use crate::domain::format::{FormatExclusions, FormatTarget, FormatTargets, SourceReader, SourceSink};
 use crate::domain::paths;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,7 @@ use ward_analysis_engine::domain::format::FormatterRegistry;
 pub struct FormatService {
     registry: FormatterRegistry,
     targets: Box<dyn FormatTargets>,
+    exclusions: Box<dyn FormatExclusions>,
     reader: Box<dyn SourceReader>,
     sink: Box<dyn SourceSink>,
 }
@@ -25,8 +26,8 @@ pub struct FormatService {
 impl FormatService {
     /// The service over the formatters, the file selection and the file adapters.
     #[must_use]
-    pub fn new(registry: FormatterRegistry, targets: Box<dyn FormatTargets>, reader: Box<dyn SourceReader>, sink: Box<dyn SourceSink>) -> Self {
-        Self { registry, targets, reader, sink }
+    pub fn new(registry: FormatterRegistry, targets: Box<dyn FormatTargets>, exclusions: Box<dyn FormatExclusions>, reader: Box<dyn SourceReader>, sink: Box<dyn SourceSink>) -> Self {
+        Self { registry, targets, exclusions, reader, sink }
     }
 
     /// Formats the files under the given paths, or every selected file of the project when no path
@@ -42,7 +43,7 @@ impl FormatService {
         let root = self.targets.project_root(directory);
         let base = paths::normalize(&std::path::absolute(directory).unwrap_or_else(|_| directory.to_path_buf()));
         let resolved: Vec<PathBuf> = named.iter().map(|path| base.join(path)).collect();
-        let all = self.targets.select(&root, &self.declared_options())?;
+        let all = self.selectable(&root)?;
         let selected = if named.is_empty() { all } else { target_paths::select(&root, &all, &resolved)? };
         Ok(selected.iter().map(|target| self.process(&root, target, write)).collect())
     }
@@ -54,9 +55,20 @@ impl FormatService {
     /// # Errors
     /// Fails when a setting is invalid or the project cannot be listed.
     pub fn check(&self, root: &Path, focus: &[String]) -> Result<Vec<FormatFileOutcome>, WardError> {
-        let all = self.targets.select(root, &self.declared_options())?;
+        let all = self.selectable(root)?;
         let selected = all.iter().filter(|target| focus.is_empty() || focus.contains(&target.relative_path));
         Ok(selected.map(|target| self.process(root, target, false)).collect())
+    }
+
+    /// The files of the project that the settings select, less those of `[exclude] paths`.
+    fn selectable(&self, root: &Path) -> Result<Vec<FormatTarget>, WardError> {
+        let all = self.targets.select(root, &self.declared_options())?;
+        let before = all.len();
+        let kept = self.exclusions.retain(root, all)?;
+        if kept.len() < before {
+            log::info!("event=source-skipped reason=excluded files={}", before - kept.len());
+        }
+        Ok(kept)
     }
 
     fn process(&self, root: &Path, target: &FormatTarget, write: bool) -> FormatFileOutcome {

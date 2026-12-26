@@ -7,6 +7,8 @@ use crate::domain::module_builder::ModuleBuilder;
 
 const PATH_PREFIX: &str = "# path=";
 const SELF: &str = "-";
+/// The parts of a coordinate: group, name and version.
+const COORDINATE_PARTS: usize = 3;
 const EDGE_FIELDS: usize = 4;
 const CONFIGURATION: usize = 1;
 const PARENT: usize = 2;
@@ -63,8 +65,8 @@ fn edge(project: &str, builder: &mut ModuleBuilder, fields: &[&str], declaring: 
 }
 
 fn id(project: &str, coordinates: &str) -> Result<PackageId, InventoryError> {
-    let parts: Vec<&str> = coordinates.splitn(3, ':').collect();
-    if parts.len() != 3 {
+    let parts: Vec<&str> = coordinates.splitn(COORDINATE_PARTS, ':').collect();
+    if parts.len() != COORDINATE_PARTS {
         return Err(unreadable(project, "a coordinate is not group:name:version"));
     }
     Ok(PackageId::new(Ecosystem::Maven, &format!("{}:{}", parts[0], parts[1]), parts[2]))

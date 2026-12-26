@@ -204,7 +204,7 @@ ward check --profile ci --format json > ward-report.json
 | TypeScript and JavaScript | `tsc`, Vitest / Jest / `bun test`, Stryker mutation testing, Ward's TypeScript and JavaScript rules (lint, selected in `ward-rules.toml`), framework checkers (`vue-tsc`, `svelte-check`, `astro check`, `ngc`) |
 | Python | Ward rules (lint, selected in `ward-rules.toml`), `ward-format` (format), mypy, pytest, coverage.py, mutmut mutation testing, `manage.py check` for Django |
 | Swift | Ward rules (lint, selected in `ward-rules.toml`), `swift build`, `swift test` or `xcodebuild test`, llvm-cov / xccov coverage |
-| Rust | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, Clippy, `cargo test`, `cargo llvm-cov` coverage, `cargo-mutants` mutation testing |
+| Rust | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, `cargo test`, `cargo llvm-cov` coverage, `cargo-mutants` mutation testing |
 | C# | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, `dotnet build`, `dotnet test`, Cobertura coverage, Stryker.NET mutation testing |
 | Android | Android lint (`lintDebug`), Android unit tests (`testDebugUnitTest`), debug unit-test coverage |
 | Anything else | Any command you add to `ward.toml` |
@@ -231,7 +231,7 @@ Cline, Factory Droid, and Amp. See [integrations](https://ricardorb.github.io/wa
 
 ## Project status
 
-**Alpha** (`0.13.1`). Ward is one native binary, written in Rust, with no runtime to install
+**Alpha** (`0.14.0`). Ward is one native binary, written in Rust, with no runtime to install
 (no JVM; when a JDK is installed, Ward reads its class files to give the Java and Kotlin rules the
 types of JDK classes). Releases ship archives for Linux x86_64 and aarch64 (statically linked), macOS Apple
 Silicon and Intel, and Windows x86_64 and ARM64 (`ward-<os>-<arch>.tar.gz`, or `.zip` on Windows, each with a
@@ -256,7 +256,7 @@ Commands run without a shell, but that is **not a sandbox** (see below).
 ```bash
 cargo build --release -p ward-cli                     # build target/release/ward
 cargo test --workspace                                # run all tests
-cargo clippy --workspace --all-targets -- -D warnings # lint
+ward check --profile pre-commit                       # Ward rules (lint) and format
 ward check --profile pre-push                         # required before every pull request
 ```
 

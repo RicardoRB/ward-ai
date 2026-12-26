@@ -2,15 +2,27 @@
 graph add(2)
 B0 [expression@6] -> B1
   p:a p:b r:a r:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
 B1 [exit]
 == convert(2)
 graph convert(2)
 B0 [expression@13] -> B1
   p:value p:clamped r:value
+  s:param value @#parameter(0)
+  s:param clamped @#parameter(0)
 B1 [exit]
 == around(1)
 graph around(1)
 B0 [expression@18] -> B1
   p:closure r:closure
+  s:param closure @#parameter(0)
   s:call closure(0)
+B1 [exit]
+== +(2)
+graph +(2)
+B0 [expression@21] -> B1
+  p:lhs p:rhs r:lhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]

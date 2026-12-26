@@ -31,6 +31,7 @@ version = 1
 
 [select]
 preset = "standard"                 # none | standard | strict | agent (default: standard)
+preset-version = "0.14.0"           # keep the rules the preset had in this Ward version (default: all)
 languages = ["java", "typescript"]  # default: every language
 categories = ["naming", "complexity"]  # default: every category
 include = ["java.missing-javadoc"]
@@ -62,6 +63,25 @@ ward-rules.toml: [select] exclude: "ward:java/star-import": name the rule <langu
 | `strict` | Every rule of `standard`, and the stricter ones as they are added. |
 | `none` | No rule; build the set from `include`. |
 
+### Pin a preset to a Ward version
+
+A preset gains rules with every release, so an upgrade can report findings in code that passed before.
+`preset-version` freezes the preset to the rules it had in that Ward version:
+
+```toml
+[select]
+preset = "strict"
+preset-version = "0.14.0"
+```
+
+Rules that entered the preset in a later release are not selected until you raise `preset-version`.
+A rule removed from the preset stays out, and `include` still adds any rule by name. Without the key
+the preset has every rule it has in the running release. The value is a Ward version written
+`major.minor.patch`, from `0.14.0` (the first release that reads the key) to the release you run; an
+older, newer or malformed value is a configuration error. `ward init` writes the version of the
+release that wrote the file. The pin applies to the rules of `ward-rules.toml`; the `build.*` rules
+of the build-policy gate are not versioned.
+
 A rule belongs to one category, named after what the rule checks and not after a tool:
 `accessibility`, `angular`, `architecture`, `complexity`, `concurrency`, `correctness`, `dead-code`,
 `docs`, `duplication`, `error-handling`, `experimental`, `naming`, `null-safety`, `performance`,
@@ -88,6 +108,64 @@ preceded by a check of that field (an early return or throw, `requireNonNull`, o
 call, inside the same lambda or method); a helper that is not private, is overloaded or referenced
 as a method reference, or has one call without the check keeps the finding.
 
+## Excluded paths
+
+A top-level `[exclude]` table lists globs, relative to the project root, of files that no rule looks at
+and that `ward format` and the `ward-format` gate leave alone:
+
+```toml
+version = 1
+
+[exclude]
+paths = ["**/*.test.ts", "tests/**", "components/ui/**"]
+```
+
+The files are left out before they are parsed. `ward check` counts them with the reason `excluded`
+in the summary of the `ward` gate and in `skippedFiles` of the JSON report, as it does vendored files. A
+file that `--path` names is still analysed. `ward format` reads the same rules file as the `ward` gate (the `rules-file` of the `ward` check, else `ward-rules.toml`).
+
+Precedence: the global list is applied first, so a file in it reaches no rule, and a rule cannot
+bring it back. A rule's own `exclude-paths` is applied on top, for that rule only. A glob that does not
+compile, or a list that is not a list of strings, is a configuration problem that names the key.
+Patterns match `/` and `\` separators alike, so the same list works on Windows.
+
+## Target version
+
+Some rules apply only to code that targets a language version: `ward:python/deprecated-import` needs
+Python 3.9, `ward:python/custom-type-var-for-self` Python 3.11 and `ward:csharp/static-anonymous-function`
+C# 9. Ward reads the version from the build file nearest to each source file, so the members of a
+monorepo each use their own:
+
+| Language | Read from |
+| --- | --- |
+| Java | `maven.compiler.release`, `maven.compiler.source` or the `maven-compiler-plugin` `release` of `pom.xml`; the Gradle `toolchain`, `release`, `sourceCompatibility`, `jvmToolchain` or `jvmTarget` |
+| Kotlin | the `languageVersion` of `build.gradle(.kts)` |
+| Python | the lower bound of `requires-python` in `pyproject.toml`, or of `python` under `[tool.poetry.dependencies]` |
+| TypeScript, JavaScript | the lower bound of `engines.node` in `package.json` |
+| C# | `LangVersion` of the `.csproj` or `Directory.Build.props`, else the default of its lowest `TargetFramework` (`net8.0` is C# 12) |
+| Swift | `// swift-tools-version` of `Package.swift` |
+| Rust | `rust-version` of `Cargo.toml`, else what its `edition` needs at least (2021 is Rust 1.56) |
+
+A rule whose version condition cannot be decided, because no build file declares a version, reports
+nothing, and `RUST_LOG=ward=debug` shows `event=target-version-unknown` with the rule and the file.
+
+The top-level `[target-version]` table sets the version of a language for the whole project and
+replaces what the build files say. A language is `java`, `kotlin`, `typescript`, `javascript`,
+`python`, `swift`, `rust` or `csharp`; the value is a string or an integer. Java, C#, TypeScript and
+JavaScript take the major number; Python, Kotlin, Swift and Rust take `major.minor`.
+
+```toml
+version = 1
+
+[target-version]
+python = "3.9"
+csharp = 9
+```
+
+A rule file entry names the lowest version with `min-target-version`, such as `min-target-version = "3.9"`; `min-java-release` is the same key for a Java rule. The same gate runs for every language, so a Java rule with a lowest release reports nothing in a project that declares no release. `max-target-version` is the highest version, inclusive, a rule reports for, such as `max-target-version = 10` for a Java rule about code that Java 11 makes unnecessary; it is encoded as `min-target-version` is, and a project whose version is unknown gets no report from it either.
+
+A check can also read the version from the code it finds and ask for it per finding. `ward:python/outdated-version-block` reports an `if sys.version_info >= (3, 8)` test only when the project's Python version is 3.8 or later, because only then every supported interpreter gives the same answer; a project with a lower or unknown version gets no report for that test.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which
@@ -111,16 +189,48 @@ limit it uses without the file:
 | `file-length`, `*-length`, `parameter-count`, `*-complexity`, `complexity`, `nesting-depth` (every language) | `max` | integer | the limit in the [gates reference](/configuration/gates/) |
 | `type-name`, `method-name`, `member-name`, `parameter-name`, `local-variable-name` (Java); `type-name`, `function-name`, `property-name` (Kotlin) | `pattern` | regular expression | the default pattern |
 | every taint rule (`check = "taint"`, such as `sql-injection`) | `min-confidence` | `proven` or `possible` | `proven`: only flows whose every step was resolved; `possible` also reports flows that cross an assumed step (see [taint confidence](/reference/taint-specs/#confidence)) |
+| `no-restricted-globals` (TypeScript, JavaScript) | `globals` | list of tables | none: the rule is off until it lists globals (see below) |
 | `law-of-demeter` (Java) | `trusted-types` | list of regular expressions | none; each must match the whole qualified name of the type of a call's receiver, which the rule then trusts (`com\.acme\.dsl\..*`) |
 
-Option types are `integer` (with an allowed range), `boolean`, `string`, `regex`, `string-list` and
-`enum`. A `regex` is compiled when the file is read.
+Option types are `integer` (with an allowed range), `boolean`, `string`, `regex`, `string-list`,
+`table-list` (a list of inline tables whose values are strings or lists of strings) and `enum`. A
+`regex` is compiled when the file is read.
 
-`law-of-demeter` also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
+### Restricted globals
+
+`ward:typescript/no-restricted-globals` and `ward:javascript/no-restricted-globals` report a read or
+write of a global the project forbids, such as `fetch` in UI code. They are in no preset and need
+`globals`, a list of tables:
+
+| Key | Meaning |
+|---|---|
+| `name` | The global, required. |
+| `message` | The text of the finding. Without it the finding says the name is a restricted global. |
+| `paths` | Globs of the files where the global is forbidden. Without it, every file. |
+| `exclude-paths` | Globs of the files where the global is allowed even when `paths` match. |
+
+```toml
+[select]
+include = ["typescript.no-restricted-globals"]
+
+[rules.typescript.no-restricted-globals]
+globals = [
+  { name = "fetch", message = "Use apiClient instead of fetch", paths = ["app/**"], exclude-paths = ["app/api/**"] },
+  { name = "event" },
+]
+```
+
+The finding is at the identifier. A name that a declaration of the file resolves is not the global:
+a parameter, a local variable, an import or a `declare` of the same name, a property such as
+`client.fetch`, and an object key are left alone. Each global has its own paths, so one table can
+forbid different globals in different folders; the rule-level `exclude-paths` leaves a folder out for
+every global.
+
+`law-of-demeter` is in no preset; name it in `ward-rules.toml` to turn it on. It also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
 
 ## Duplicate code
 
-`ward:<language>/duplicate-code` exists for Java, Kotlin, TypeScript, JavaScript, Python and Swift.
+`ward:<language>/duplicate-code` exists for Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust and C#.
 It compares the tokens of every file of one language, ignoring comments, and reports each sequence
 that occurs at two or more places as one finding at the first copy, with every copy as a step of
 the finding. It runs once over the whole project, not per file.
@@ -140,6 +250,10 @@ max-duplicated-percent = 5
 ```
 
 The rule keeps no history and has no dashboard.
+
+## Frozen format and deprecated keys
+
+From 0.14.0 the format of `ward-rules.toml` does not change under you. A key that changes name is deprecated first: the old key keeps working for at least one minor release, Ward reads it as its replacement, and prints a warning on stderr that names the replacement (`'<key>' is deprecated, use '<replacement>'`). Standard output, and so `--format json`, never carries the warning. Only a later minor release removes the old key. No key is deprecated yet; this page lists each one here, with the release that deprecated it, when there is one.
 
 ## Editor support
 
@@ -185,6 +299,13 @@ ward-rules.toml: [rules.java] max: must be a rule table
 
 Each problem names the table as it is written in the file.
 
+Two rules that contradict each other cannot be selected together, because no code passes both. No
+preset enables such a pair; a selection that ends up with one is an error that says why:
+
+```text
+ward-rules.toml: [select] include: "ward:rust/semicolon-inside-block" and "ward:rust/semicolon-outside-block" contradict each other (one asks for the semicolon inside the block, the other for it outside); exclude one of them
+```
+
 Unknown rule ids, unknown options, wrong types, values out of range, unknown enum values, and
 invalid globs or regular expressions are all errors. The `ward` gate then fails with an execution
 error and runs no rule, and [`ward doctor`](/commands/doctor/) reports the same problems.
@@ -199,12 +320,16 @@ the run with an error that names the file.
 
 ## No suppressions
 
-Ward has no inline ignore comment, no annotation and no suppression file. `@SuppressWarnings`,
-`// NOSONAR`, `# noqa` and similar markers have no effect on `ward` rules. To
+Ward has no inline ignore comment, no annotation and no suppression file of its own. `@SuppressWarnings`,
+`// NOSONAR` and similar markers have no effect on `ward` rules. The exceptions are the ESLint
+comments and the `# noqa` of unused imports that a project already has, which the gate honors and lists
+apart until you turn that off (see
+[suppressions the project already has](/configuration/gates/#suppressions-the-project-already-has)), and
+the Rust and C# ones below. To
 stop a finding, change an option, lower the severity, exclude paths for that rule, or deselect the
 rule, all in this file.
 
-Rust is the one exception, because the attributes belong to the language. A Rust rule that follows a
+Rust is an exception, because the attributes belong to the language. A Rust rule that follows a
 lint of the same name (`ward:rust/too-many-arguments` follows `too_many_arguments`) reports nothing
 on an item that carries `#[allow(...)]` or `#[expect(...)]` for that lint, nor inside a module or
 file whose inner attribute `#![allow(...)]` names it. The rules `unwrap-used`, `expect-used`,
@@ -213,13 +338,39 @@ report nothing in test code: `#[cfg(test)]` items (also `#[cfg(all(test, ...))]`
 functions, `tests.rs` files, files under a `tests` directory, and files that their parent module
 declares as `#[cfg(test)] mod x;` (also with `#[path = "..."]`).
 
-C# is the other exception, because `#pragma warning` belongs to the language. A C# rule that has
+The Rust rules `inline-modules`, `missing-docs-in-private-items`, `must-use-candidate`,
+`panic-in-result-fn` and `unwrap-in-result` skip the same test code, apart from the files that a
+parent module declares as `#[cfg(test)] mod x;`; a finding in test code, in any rule, has scope
+`test` in the JSON output.
+
+C# is another exception, because `#pragma warning` belongs to the language. A C# rule that has
 counterpart analyzer ids in the rule catalog (`attribute-list-split` follows StyleCop `SA1133`,
 `field-not-private` follows `SA1401`) reports nothing between `#pragma warning disable <id>` and the
 matching `#pragma warning restore <id>`, or the end of the file. Ids are matched per id, so a
 restore of one id leaves the others disabled. As in the C# compiler, `#pragma warning disable` with
 no id list disables every warning, and `#pragma warning restore` with none restores them all, so the
 first hides every C# rule. A pragma for an id that no Ward rule follows has no effect.
+
+## Rust rules that need the compiler's facts
+
+Rust rules decide on what a compiler knows and a syntax tree does not: `ward:rust/unused-imports`
+and `ward:rust/dead-code` (names resolved across the crate, so a use in another file or in a macro counts),
+`ward:rust/clone-on-copy` (the type of the receiver) and the rules that read the type of an expression, the
+function a call reaches or a trait a type implements (`ward:rust/iter-out-of-bounds`,
+`ward:rust/unnecessary-mut-passed`, `ward:rust/let-underscore-must-use`, `ward:rust/unit-arg` and the other
+rules of capability `TYPES`). Ward loads the project in memory with the rust-analyzer libraries, runs no
+`cargo` and no build script, and loads no procedural macro. It reads the standard library from the `rust-src`
+component of the toolchain (`rustup component add rust-src`). A rule on a crate that is not a path dependency
+of the project (a call of `regex::Regex::new` is read from the path as the file writes it, through its
+imports) is decided from the name alone. Without that component, with no crate root among the files, or for a
+path the analysis cannot resolve (an unresolved dependency, a module the build configuration leaves out),
+these rules report nothing, and `ward check --verbose` prints an `event=rust_facts_unavailable reason=...`
+line that says why. A trait imported only for its methods is never reported.
+
+The cache key of such a file covers the declarations of the other files (signatures, visibility,
+attributes, `use`, `mod` and macro definitions, the manifests) and which other files spell a name that
+the file declares or imports. Editing the body of a function leaves the key of every other file as it
+was.
 
 ## Cache
 

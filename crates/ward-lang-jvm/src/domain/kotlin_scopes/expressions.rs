@@ -24,7 +24,6 @@ const CHAIN: [&str; 15] = [
     "postfixUnaryExpression",
     "atomicExpression",
 ];
-const ASSIGNMENT_PARTS: usize = 3;
 
 /// The name an expression chain is made of alone, if it is one.
 pub(crate) fn plain_name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -40,13 +39,14 @@ fn is_update(node: &SyntaxNode) -> bool {
 }
 
 impl Walk {
+    /// The operator is followed by the line breaks before the value, if it has any.
     pub(super) fn assignment(&mut self, node: &SyntaxNode) {
-        let parts = &node.children;
-        if parts.len() == ASSIGNMENT_PARTS && parts[1].kind == "assignmentOperator" {
-            self.target(&parts[0], dotted(&parts[1]) != "=");
-            self.visit(&parts[2]);
-        } else {
-            self.generic(node);
+        match node.children.as_slice() {
+            [target, operator, value @ ..] if operator.kind == "assignmentOperator" => {
+                self.target(target, dotted(operator) != "=");
+                value.iter().for_each(|part| self.visit(part));
+            }
+            _ => self.generic(node),
         }
     }
 

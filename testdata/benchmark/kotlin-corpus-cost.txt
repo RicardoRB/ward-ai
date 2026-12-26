@@ -9,3 +9,6 @@
 #
 # The files without analysis are none: every .kt file of the five projects parses (a `;` after the else branch of a when
 # was the one parser gap this change fixed).
+
+# With the type facts of each project's own files (#1373), measured 2026-12-23, WARD_JOBS=6, 1-minute load average 5 to 6 on
+# 10 cores: 14 s for the run over the five projects and for the whole test.

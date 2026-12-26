@@ -4,6 +4,7 @@ use super::parser::{C, M, P};
 use super::token::T;
 use crate::infrastructure::java::node::J;
 
+// Types and their cached forms.
 impl P {
     /// `type`. A type followed by `?` is a `nullableType`, the alternative ANTLR picks when both it
     /// and a shorter one are viable.
@@ -15,7 +16,8 @@ impl P {
         let limit = self.limit;
         let node = self.rule("type", |p, c| {
             p.with_modifiers(c, "typeModifierList", |p, c| {
-                let alternatives: [fn(&mut Self) -> Option<J>; 4] = [
+                let alternatives: [fn(&mut Self) -> Option<J>; 5] = [
+                    Self::definitely_non_nullable_type,
                     Self::function_type,
                     Self::nullable_type,
                     Self::parenthesized_type,
@@ -33,6 +35,22 @@ impl P {
         });
         self.limit = None;
         node
+    }
+
+    /// `definitelyNonNullableType`: `T & Any`. `type` reads the modifiers of the left side.
+    fn definitely_non_nullable_type(&mut self) -> Option<J> {
+        self.rule("definitelyNonNullableType", |p, c| {
+            let side = |p: &mut Self| p.first(&[Self::user_type, Self::parenthesized_type]);
+            let left = side(p);
+            p.sub(c, left)?;
+            p.nls(c);
+            p.need(c, T::Amp)?;
+            p.nls(c);
+            p.with_modifiers(c, "typeModifierList", |p, c| {
+                let right = side(p);
+                p.sub(c, right)
+            })
+        })
     }
 
     /// `receiverType`.
@@ -111,7 +129,10 @@ impl P {
             p.then(c, Self::user_type)
         })
     }
+}
 
+// Function types, user types and arguments.
+impl P {
     pub(super) fn function_type(&mut self) -> Option<J> {
         self.memo("functionType", Self::function_type_uncached)
     }

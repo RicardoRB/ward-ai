@@ -1,8 +1,9 @@
 //! The control-flow dump of every Kotlin fixture equals the committed golden of the Kotlin
 //! lowering of 0.12.x.
 
-use std::fs;
-use std::path::Path;
+mod golden_dump;
+
+use golden_dump::every_fixture_gives_its_golden;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, render_control_flow};
 use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
@@ -23,18 +24,5 @@ fn flow_of(source: &str) -> String {
 
 #[test]
 fn every_fixture_gives_the_kotlin_dump() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/lang-jvm/cfg/kotlin");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name.ends_with(".kt"))
-        .collect();
-    names.sort();
-    assert!(!names.is_empty());
-    for name in names {
-        let source = fs::read_to_string(folder.join(&name)).unwrap();
-        let golden = fs::read_to_string(folder.join(name.replace(".kt", ".cfg"))).unwrap();
-        assert_eq!(flow_of(&source), golden, "{name}");
-    }
+    every_fixture_gives_its_golden("lang-jvm/cfg/kotlin", ".kt", ".cfg", flow_of);
 }

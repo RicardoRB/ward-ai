@@ -35,7 +35,7 @@ Create ward.toml with an interactive setup wizard.
                             Repeat or comma-separate.
       --overwrite         Overwrite an existing ward.toml without prompting.
       --preset=<preset>   Quality preset: standard, strict or agent.
-      --project=<dir>     Maven or Gradle project to configure, relative to -C.
+      --project=<dir>     Project to configure, relative to -C.
                             Repeat to configure several.
       --prompt-hook       Also register the agent hook that blocks a prompt
                             containing a secret, for the integrations that have

@@ -13,6 +13,10 @@ use super::tokens::Tokens;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
 
+/// The offsets of the `{` that opens the body from the first token of `LOOP` and from the end of a template in `TAIL`.
+const LOOP_OPEN: isize = 7;
+const TAIL_OPEN: isize = 3;
+
 const PREFIX_LISTING: &str = "<prefix-listing>";
 const ENDS: [&str; 3] = [";", "}", ""];
 /// The tokens of `cache[key]`.
@@ -210,7 +214,7 @@ fn frames(tokens: &Tokens<'_>, key: &str) -> Option<Vec<Range>> {
             continue;
         };
         if listed(tokens, found[1]) {
-            let open = index + 7;
+            let open = index + LOOP_OPEN;
             let ranges = frames_in(tokens, found[0], key, open);
             if !ranges.is_empty() {
                 return Some(ranges);
@@ -247,7 +251,7 @@ fn frame(tokens: &Tokens<'_>, index: isize, entry: &str, key: &str) -> Option<Ra
     while tokens.kind(next) == "TemplateStringAtom" {
         next += 1;
     }
-    let open = next + 3;
+    let open = next + TAIL_OPEN;
     tokens.is(next, &TAIL).then(|| Range {
         from: open,
         to: tokens.closing(open),

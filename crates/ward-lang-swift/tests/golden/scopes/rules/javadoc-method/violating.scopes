@@ -2,6 +2,7 @@ module
   function add @6:6
   function convert @13:6
   function around @18:6
+  function + @21:6
   function @6:1
     parameter a @6:10
     parameter b @6:18
@@ -13,8 +14,13 @@ module
   function @18:1
     parameter closure @18:15
     block @18:52
+  function @21:1
+    parameter lhs @21:9
+    parameter rhs @21:21
+    block @21:42
 references
   6:35 a read -> function parameter a @6:10
   6:39 b read -> function parameter b @6:18
   13:56 value read -> function parameter value @13:14
   18:58 closure read -> function parameter closure @18:15
+  21:44 lhs read -> function parameter lhs @21:9

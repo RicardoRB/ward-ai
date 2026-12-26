@@ -1,0 +1,33 @@
+# XML text of Rust programs, written for Ward from the quick-xml and roxmltree documentation on docs.rs:
+# BytesText::from_escaped does not check its content for markup or entity references, BytesStart::from_content takes
+# the name and attributes of a tag as they are, and Document::parse reads a whole text as a document, so a value from the
+# command line or the environment that is part of the text adds elements and attributes of its own. BytesText::new
+# escapes its content and is no sink. quick_xml::escape::escape replaces the markup characters, and a number parsed
+# from text holds none.
+
+[[sinks]]
+kind = "call"
+name = "from_escaped"
+receiver = "BytesText"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "from_content"
+receiver = "BytesStart"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "Document"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "*escape"
+
+[[sanitizers]]
+kind = "member"
+name = "parse"

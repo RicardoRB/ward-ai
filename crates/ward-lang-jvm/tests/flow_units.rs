@@ -19,6 +19,7 @@ fn loop_lines(body: &str) -> Vec<usize> {
             files: std::sync::Arc::default(),
             taint: std::sync::Arc::default(),
         }),
+        ..UnitViews::default()
     };
     let check = NonTerminatingLoopCheck::new("trapped".to_owned());
     assert!(check.matches(&tree, &unit).is_empty());

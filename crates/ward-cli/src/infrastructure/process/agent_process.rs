@@ -1,6 +1,7 @@
 //! Runs the agent of `ward loop` as a child process with a deadline, and asks Git whether the
 //! working tree is clean.
 
+use crate::infrastructure::best_effort::best_effort;
 use crate::application::quality_loop::{AgentOutcome, AgentRunner, AgentRunners, WorkingTree};
 use crate::domain::process::CommandExecutor;
 use std::path::{Path, PathBuf};
@@ -59,8 +60,8 @@ fn wait(child: &mut Child, timeout: Duration) -> AgentOutcome {
             Ok(Some(status)) if status.success() => return AgentOutcome::Succeeded,
             Ok(Some(_)) | Err(_) => return AgentOutcome::Failed("Agent failed.".to_owned()),
             Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
+                best_effort("agent-kill-failed", child.kill());
+                best_effort("agent-wait-failed", child.wait());
                 return AgentOutcome::TimedOut;
             }
             Ok(None) => thread::sleep(POLL),
@@ -89,5 +90,50 @@ impl WorkingTree for GitWorkingTree {
             return false;
         }
         !git(&["status", "--porcelain"]).stdout.trim().is_empty()
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    fn run(command: &[&str], task: &str, timeout: Duration) -> AgentOutcome {
+        let command: Vec<String> = command.iter().map(|part| (*part).to_owned()).collect();
+        ProcessAgentRunners.create(&std::env::temp_dir(), &command).run(task, timeout)
+    }
+
+    fn failed() -> AgentOutcome {
+        AgentOutcome::Failed("Agent failed.".to_owned())
+    }
+
+    #[test]
+    fn an_agent_that_exits_cleanly_succeeded_and_one_that_exits_with_an_error_failed() {
+        assert_eq!(run(&["sh", "-c", "exit 0"], "task", Duration::from_secs(30)), AgentOutcome::Succeeded);
+        assert_eq!(run(&["sh", "-c", "exit 3"], "task", Duration::from_secs(30)), failed());
+    }
+
+    #[test]
+    fn the_task_is_the_last_argument_and_never_goes_through_a_shell() {
+        let check = "test \"$0\" = 'a; exit 1'";
+        assert_eq!(run(&["sh", "-c", check], "a; exit 1", Duration::from_secs(30)), AgentOutcome::Succeeded);
+        assert_eq!(run(&["sh", "-c", check], "other", Duration::from_secs(30)), failed());
+    }
+
+    #[test]
+    fn an_agent_that_is_still_running_before_its_deadline_is_waited_for() {
+        assert_eq!(run(&["sh", "-c", "sleep 0.3"], "task", Duration::from_secs(30)), AgentOutcome::Succeeded);
+    }
+
+    #[test]
+    fn an_agent_that_outlives_its_deadline_is_killed_and_timed_out() {
+        let start = Instant::now();
+        assert_eq!(run(&["sh", "-c", "exec sleep 30"], "task", Duration::from_millis(100)), AgentOutcome::TimedOut);
+        assert!(start.elapsed() < Duration::from_secs(20));
+    }
+
+    #[test]
+    fn an_empty_command_and_a_missing_executable_failed_without_running() {
+        assert_eq!(run(&[], "task", Duration::from_secs(1)), failed());
+        assert_eq!(run(&["no-such-agent-xyz"], "task", Duration::from_secs(1)), failed());
     }
 }

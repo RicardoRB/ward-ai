@@ -1,5 +1,6 @@
 //! The declarative checks that only Python rules use, and the providers a Python run registers.
 mod configured;
+mod fragile;
 mod flowed;
 mod scoped;
 mod simple;
@@ -117,6 +118,7 @@ impl CheckProvider for PythonCheckProvider {
         let mut all = BTreeMap::new();
         all.extend(simple::checks());
         all.extend(configured::checks());
+        all.extend(fragile::checks());
         all.extend(scoped::checks());
         all.extend(flowed::checks());
         all.extend(weak_digest::checks());

@@ -1,5 +1,8 @@
 //! Which Git tags are releases, and which release is the latest.
 
+/// Most digits of one number of a tag; more could overflow a `u64` after parsing.
+const MAX_NUMBER_DIGITS: usize = 9;
+
 /// The numbers of a tag such as `v1.2.3` or `1.2`: at least two dot-separated numbers of one to
 /// nine digits, after an optional `v`.
 fn version(tag: &str) -> Option<Vec<u64>> {
@@ -7,7 +10,7 @@ fn version(tag: &str) -> Option<Vec<u64>> {
     let valid = numbers.len() >= 2
         && numbers
             .iter()
-            .all(|n| (1..=9).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit()));
+            .all(|n| (1..=MAX_NUMBER_DIGITS).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit()));
     if !valid {
         return None;
     }

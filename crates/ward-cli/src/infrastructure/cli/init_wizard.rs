@@ -37,6 +37,7 @@ pub struct Wizard<'a> {
     known: usize,
 }
 
+/// The step counter and the primitives that ask a question and read the answer.
 impl<'a> Wizard<'a> {
     pub fn new(console: &'a dyn Console, terminal: &'a dyn RawTerminal) -> Wizard<'a> {
         Wizard { console, terminal, asked: 0, known: 0 }
@@ -77,7 +78,10 @@ impl<'a> Wizard<'a> {
             }
         }
     }
+}
 
+/// The questions of `ward init`, in the order that it asks them.
+impl Wizard<'_> {
     /// The preset, or `None` for a custom selection.
     pub fn preset(&self, out: &mut dyn Write) -> Result<Option<Preset>, String> {
         self.ask(out, |out| {

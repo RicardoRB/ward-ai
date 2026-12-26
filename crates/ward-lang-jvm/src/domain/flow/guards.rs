@@ -104,7 +104,8 @@ fn is_string_constant(field: &Field) -> bool {
 }
 
 /// The final collection fields with an initializer and the string constants a check can compare
-/// with.
+/// with. They are the same for every body of a type, which share one value.
+#[derive(Clone)]
 pub(super) struct Guards {
     allow_lists: HashSet<String>,
     constants: HashSet<String>,
@@ -112,26 +113,28 @@ pub(super) struct Guards {
 }
 
 impl Guards {
-    /// The guards of a body in a type with `fields`; `qualified` holds the `Type.NAME` constants
-    /// of every type of the file.
-    pub(super) fn new(fields: &[Field], qualified: &Rc<HashSet<String>>) -> Self {
-        let allow_lists = fields
-            .iter()
-            .filter(|f| {
-                f.is_final && f.initializer.is_some() && COLLECTION.is_whole_match(&f.type_name)
-            })
-            .map(|f| f.name.clone())
-            .collect();
-        let constants = fields
-            .iter()
-            .filter(|f| is_string_constant(f))
-            .map(|f| f.name.clone())
-            .collect();
+    /// The guards outside every type; `qualified` holds the `Type.NAME` constants of every type of
+    /// the file.
+    pub(super) fn outside_types(qualified: HashSet<String>) -> Self {
         Self {
-            allow_lists,
-            constants,
-            qualified: Rc::clone(qualified),
+            allow_lists: HashSet::new(),
+            constants: HashSet::new(),
+            qualified: Rc::new(qualified),
         }
+    }
+
+    /// The guards of the bodies of a type that declares `fields`, inside a type with these guards.
+    pub(super) fn of_type(&self, fields: &[Field]) -> Self {
+        let mut guards = self.clone();
+        for field in fields.iter().filter(|field| field.is_final) {
+            if field.initializer.is_some() && COLLECTION.is_whole_match(&field.type_name) {
+                guards.allow_lists.insert(field.name.clone());
+            }
+            if is_string_constant(field) {
+                guards.constants.insert(field.name.clone());
+            }
+        }
+        guards
     }
 
     /// The value a guard `if (!list.contains(value)) exit` checks, or the value that a condition

@@ -3,6 +3,18 @@
 use crate::domain::trees::{child, children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
+/// The characters of `\xNN` after the backslash: the `x` and two digits.
+const HEX_ESCAPE_LENGTH: usize = 3;
+
+/// The most digits of a `\u{..}` escape.
+const MAX_UNICODE_DIGITS: usize = 6;
+
+/// The characters of a `\u{..}` escape besides its digits: `u`, `{` and `}`.
+const UNICODE_ESCAPE_DELIMITERS: usize = 3;
+
 // shortcut: a script is the file named build.rs; a custom `build = "..."` path in the manifest is
 // not read, so upgrade when a script with another name is reported.
 const SCRIPT_NAME: &str = "build.rs";
@@ -87,14 +99,14 @@ fn escape(rest: &str, out: &mut String) -> Option<usize> {
         return Some(rest.len() - after.trim_start().len());
     }
     if let Some(hex) = rest.strip_prefix('x').filter(|h| h.len() >= 2 && h.is_char_boundary(2)) {
-        let value = u8::from_str_radix(&hex[..2], 16).ok().filter(|v| *v < 0x80)?;
+        let value = u8::from_str_radix(&hex[..2], HEX_RADIX).ok().filter(|v| *v < 0x80)?;
         out.push(char::from(value));
-        return Some(3);
+        return Some(HEX_ESCAPE_LENGTH);
     }
     let digits = rest.strip_prefix("u{")?;
-    let close = digits.find('}').filter(|c| (1..=6).contains(c))?;
-    out.push(char::from_u32(u32::from_str_radix(&digits[..close], 16).ok()?)?);
-    Some(close + 3)
+    let close = digits.find('}').filter(|c| (1..=MAX_UNICODE_DIGITS).contains(c))?;
+    out.push(char::from_u32(u32::from_str_radix(&digits[..close], HEX_RADIX).ok()?)?);
+    Some(close + UNICODE_ESCAPE_DELIMITERS)
 }
 
 #[cfg(test)]

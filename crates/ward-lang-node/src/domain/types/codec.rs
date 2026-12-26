@@ -1,12 +1,15 @@
 //! The declarations of a package file as bytes, in the format of 0.12.x's `DeclCodec` (Java
-//! `DataOutputStream`: big-endian integers and modified UTF-8 strings), so that an index either
-//! version stored reads in the other. A type reads back without its scope, as in 0.12.x.
+//! `DataOutputStream`: big-endian integers and modified UTF-8 strings), with the type predicate of a
+//! signature added in version 2. A type reads back without its scope, as in 0.12.x.
 
-use super::model::{Decl, DeclKind, Export, FileDecls, Header, Import, Member, Param, Sig, TsType};
+use super::model::{Decl, DeclKind, Export, FileDecls, Guard, Header, Import, Member, Param, Sig, TsType};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-const VERSION: i32 = 1;
+/// The bytes of a unit that the modified UTF-8 writes in three.
+const THREE_BYTE_WIDTH: usize = 3;
+
+const VERSION: i32 = 3;
 const NAMED: u8 = 0;
 const UNION: u8 = 1;
 const INTER: u8 = 2;
@@ -92,7 +95,10 @@ impl Out {
         self.len(values.len())?;
         values.iter().try_for_each(|value| write(self, value))
     }
+}
 
+/// Writing declarations.
+impl Out {
     fn decls(&mut self, decls: &[Arc<Decl>]) -> Option<()> {
         self.list(decls, |out, decl| out.decl(decl))
     }
@@ -128,7 +134,12 @@ impl Out {
     fn sig(&mut self, sig: &Sig) -> Option<()> {
         self.list(&sig.type_params, |out, text| out.text(text))?;
         self.list(&sig.params, Self::param)?;
-        self.ty(&sig.returns)
+        self.ty(&sig.returns)?;
+        self.bool(sig.guard.is_some());
+        sig.guard.as_ref().map_or(Some(()), |guard| {
+            self.text(&guard.param)?;
+            self.ty(&guard.ty)
+        })
     }
 
     fn param(&mut self, param: &Param) -> Option<()> {
@@ -188,7 +199,7 @@ impl In<'_> {
     }
 
     fn int(&mut self) -> Option<i32> {
-        Some(i32::from_be_bytes(self.take(4)?.try_into().ok()?))
+        Some(i32::from_be_bytes(self.take(size_of::<i32>())?.try_into().ok()?))
     }
 
     fn count(&mut self) -> Option<usize> {
@@ -209,7 +220,7 @@ impl In<'_> {
             let (unit, width) = match first {
                 0..=0x7F => (first, 1),
                 0xC0..=0xDF => ((first & 0x1F) << 6 | u16::from(*bytes.get(index + 1)? & 0x3F), 2),
-                0xE0..=0xEF => ((first & 0x0F) << 12 | u16::from(*bytes.get(index + 1)? & 0x3F) << 6 | u16::from(*bytes.get(index + 2)? & 0x3F), 3),
+                0xE0..=0xEF => ((first & 0x0F) << 12 | u16::from(*bytes.get(index + 1)? & 0x3F) << 6 | u16::from(*bytes.get(index + 2)? & 0x3F), THREE_BYTE_WIDTH),
                 _ => return None,
             };
             units.push(unit);
@@ -224,7 +235,10 @@ impl In<'_> {
         (count <= self.0.len()).then_some(())?;
         (0..count).map(|_| read(self)).collect()
     }
+}
 
+/// Reading declarations.
+impl In<'_> {
     fn decls(&mut self) -> Option<Vec<Arc<Decl>>> {
         self.list(|input| input.decl().map(Arc::new))
     }
@@ -256,7 +270,9 @@ impl In<'_> {
     }
 
     fn sig(&mut self) -> Option<Sig> {
-        Some(Sig { type_params: self.list(In::text)?, params: self.list(In::param)?, returns: self.ty()? })
+        let (type_params, params, returns) = (self.list(In::text)?, self.list(In::param)?, self.ty()?);
+        let guard = if self.bool()? { Some(Box::new(Guard { param: self.text()?, ty: self.ty()? })) } else { None };
+        Some(Sig { type_params, params, returns, guard })
     }
 
     fn param(&mut self) -> Option<Param> {
@@ -292,7 +308,7 @@ mod tests {
 
     #[test]
     fn declarations_read_back_as_they_were_written_and_corrupt_bytes_read_as_none() {
-        let sig = Sig { type_params: vec!["T".into()], params: vec![Param { name: "v".into(), ty: TsType::named("T"), optional: true, rest: false }], returns: TsType::Arr(Box::new(TsType::named("T"))) };
+        let sig = Sig { type_params: vec!["T".into()], params: vec![Param { name: "v".into(), ty: TsType::named("T"), optional: true, rest: false }], returns: TsType::Arr(Box::new(TsType::named("T"))), guard: Some(Box::new(Guard { param: "v".into(), ty: TsType::named("T") })) };
         let member = Member { name: "m".into(), ty: TsType::Union(vec![TsType::named("a"), TsType::Tuple(vec![])]), sigs: vec![sig.clone()], flags: 3, decorators: vec!["D".into()] };
         let decl = Arc::new(Decl {
             kind: DeclKind::Class,

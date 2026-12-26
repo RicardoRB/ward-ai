@@ -1,12 +1,16 @@
 //! Checks on the fields a class declares: immutable, singular and uninitialized fields.
-use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members::{self, FIELD};
 use super::support::{FindBoxed, Hit, all_descendants};
-use std::collections::BTreeSet;
+use super::written_names::{assigns_own, calls_own, writes};
+use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::regex::Builtin;
+
+/// How many ancestors from the end the block of a constructor stands.
+const BLOCK_FROM_END: usize = 3;
 
 const CLASS: &str = "classDeclaration";
 const EXPRESSION: &str = "expression";
@@ -45,10 +49,6 @@ fn regex(source: &str) -> Builtin {
     Builtin::new(source)
 }
 
-fn quoted(name: &str) -> String {
-    format!("\\Q{name}\\E")
-}
-
 fn has_any(set: &BTreeSet<String>, names: &[&str]) -> bool {
     names.iter().any(|n| set.contains(*n))
 }
@@ -68,10 +68,6 @@ fn declarator_name(declarator: &SyntaxNode) -> Option<String> {
         .flat_map(|id| id.children.iter())
         .find(|c| c.kind == IDENTIFIER)
         .map(text)
-}
-
-fn is_assigned_by(pattern: &Builtin, node: &SyntaxNode) -> bool {
-    pattern.is_match(&text(node))
 }
 
 fn outside(node: &SyntaxNode, body: &SyntaxNode) -> bool {
@@ -106,7 +102,7 @@ fn top_level(up: &[&SyntaxNode]) -> bool {
     size >= CONSTRUCTOR_PATH
         && up[size - 1].kind == "statement"
         && up[size - 2].kind == "blockStatement"
-        && up[size - 3].kind == "block"
+        && up[size - BLOCK_FROM_END].kind == "block"
         && up[size - CONSTRUCTOR_PATH].kind == members::CONSTRUCTOR
 }
 
@@ -117,7 +113,32 @@ fn delegates(constructor: &SyntaxNode) -> bool {
         .is_some_and(|(_, after)| after.trim_start().starts_with("this("))
 }
 
-fn assigns_once(writes: &[Visit<'_>], constructor: &SyntaxNode) -> bool {
+/// The expressions of a file and their text, read once for all the fields of a class.
+struct Expressions<'a> {
+    inside: Vec<(Visit<'a>, String)>,
+    outside: Vec<String>,
+}
+
+impl<'a> Expressions<'a> {
+    fn of(body: &'a SyntaxNode, root: &SyntaxNode) -> Self {
+        Self {
+            inside: visits(body, &|k| k == EXPRESSION)
+                .into_iter()
+                .map(|visit| {
+                    let written = text(visit.node);
+                    (visit, written)
+                })
+                .collect(),
+            outside: visits(root, &|k| k == EXPRESSION)
+                .into_iter()
+                .filter(|visit| outside(visit.node, body))
+                .map(|visit| text(visit.node))
+                .collect(),
+        }
+    }
+}
+
+fn assigns_once(writes: &[&Visit<'_>], constructor: &SyntaxNode) -> bool {
     let count = writes
         .iter()
         .filter(|w| {
@@ -132,29 +153,21 @@ fn assigns_once(writes: &[Visit<'_>], constructor: &SyntaxNode) -> bool {
 
 fn could_be_final(
     declarator: &SyntaxNode,
-    body: &SyntaxNode,
+    expressions: &Expressions<'_>,
     constructors: &[&SyntaxNode],
-    root: &SyntaxNode,
 ) -> bool {
     let Some(name) = declarator_name(declarator) else {
         return false;
     };
-    let q = quoted(&name);
-    let pattern = regex(&format!(
-        "^([\\w$]+\\.)?{q}(=(?!=)|[-+*/%&|^]=|>>>?=|<<=|\\+\\+|--)|^(\\+\\+|--)([\\w$]+\\.)?{q}$"
-    ));
-    let writes: Vec<Visit<'_>> = visits(body, &|k| k == EXPRESSION)
-        .into_iter()
-        .filter(|v| is_assigned_by(&pattern, v.node))
-        .collect();
-    let written_outside = visits(root, &|k| k == EXPRESSION)
-        .into_iter()
-        .map(|v| v.node)
-        .filter(|n| outside(n, body))
-        .any(|n| is_assigned_by(&pattern, n));
-    if written_outside {
+    if expressions.outside.iter().any(|written| writes(written, &name)) {
         return false;
     }
+    let writes: Vec<&Visit<'_>> = expressions
+        .inside
+        .iter()
+        .filter(|(_, written)| writes(written, &name))
+        .map(|(visit, _)| visit)
+        .collect();
     if writes.is_empty() {
         return declarator.children.len() > 1;
     }
@@ -170,14 +183,22 @@ fn immutable_in(body: &SyntaxNode, root: &SyntaxNode) -> Vec<Hit> {
         .filter_map(|m| members::declaration(m))
         .filter(|d| d.kind == members::CONSTRUCTOR)
         .collect();
-    all.iter()
+    let candidates: Vec<&SyntaxNode> = all
+        .iter()
         .filter(|m| immutable_candidate(m))
         .filter_map(|m| field_declaration(m))
+        .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    let expressions = Expressions::of(body, root);
+    candidates
+        .into_iter()
         .filter(|field| {
             all_descendants(field)
                 .into_iter()
                 .filter(|n| n.kind == "variableDeclarator")
-                .any(|d| could_be_final(d, body, &constructors, root))
+                .any(|d| could_be_final(d, &expressions, &constructors))
         })
         .map(|field| Hit::at(field.span))
         .collect()
@@ -217,10 +238,9 @@ fn mentions<'a>(node: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
 }
 
 fn assigns_first(method: &SyntaxNode, name: &str) -> bool {
-    let pattern = regex(&format!("^(this\\.)?{}=(?!=)", quoted(name)));
     let first: Option<Span> = visits(method, &|k| k == EXPRESSION)
         .into_iter()
-        .filter(|v| is_assigned_by(&pattern, v.node))
+        .filter(|v| assigns_own(&text(v.node), name))
         .filter(|v| !v.ancestors.iter().any(|a| branches(a)))
         .map(|v| v.node.span)
         .min_by_key(Span::start_offset);
@@ -242,32 +262,65 @@ fn assigns_first(method: &SyntaxNode, name: &str) -> bool {
             == 1
 }
 
-fn singular(name: &str, field: &SyntaxNode, all: &[&SyntaxNode]) -> bool {
-    let users: Vec<&SyntaxNode> = all
-        .iter()
-        .filter_map(|m| members::declaration(m))
-        .filter(|d| !std::ptr::eq(*d, field))
-        .filter(|d| !mentions(d, name).is_empty())
-        .collect();
-    users.len() == 1 && users[0].kind == members::METHOD && assigns_first(users[0], name)
+/// The identifiers that the declarations of a class and the code around it name, read once for all
+/// the fields of the class.
+struct Mentions<'a> {
+    declarations: Vec<(&'a SyntaxNode, HashSet<String>)>,
+    outside: HashSet<String>,
+}
+
+impl<'a> Mentions<'a> {
+    fn of(members: &[&'a SyntaxNode], body: &SyntaxNode, root: &SyntaxNode) -> Self {
+        Self {
+            declarations: members
+                .iter()
+                .filter_map(|m| members::declaration(m))
+                .map(|d| (d, identifiers(d, |_| true)))
+                .collect(),
+            outside: identifiers(root, |n| outside(n, body)),
+        }
+    }
+
+    /// Whether only one method names the field, and assigns it before it reads it.
+    fn singular(&self, name: &str, field: &SyntaxNode) -> bool {
+        let users: Vec<&SyntaxNode> = self
+            .declarations
+            .iter()
+            .filter(|(d, named)| !std::ptr::eq(*d, field) && named.contains(name))
+            .map(|(d, _)| *d)
+            .collect();
+        users.len() == 1
+            && users[0].kind == members::METHOD
+            && !self.outside.contains(name)
+            && assigns_first(users[0], name)
+    }
+}
+
+fn identifiers(node: &SyntaxNode, wanted: impl Fn(&SyntaxNode) -> bool) -> HashSet<String> {
+    all_descendants(node)
+        .into_iter()
+        .filter(|n| n.kind == IDENTIFIER && wanted(n))
+        .map(text)
+        .collect()
 }
 
 fn singular_in(body: &SyntaxNode, root: &SyntaxNode) -> Vec<Hit> {
     let all = members::members(body);
-    all.iter()
+    let candidates: Vec<&SyntaxNode> = all
+        .iter()
         .filter(|m| {
             holder_modifiers(m).iter().any(|x| x == "private")
                 && !has_any(&annotations_of(m), &FRAMEWORK_ANNOTATIONS)
         })
         .filter_map(|m| field_declaration(m))
-        .filter(|field| {
-            names_of(field).iter().any(|name| {
-                singular(name, field, &all)
-                    && !all_descendants(root)
-                        .into_iter()
-                        .any(|n| n.kind == IDENTIFIER && text(n) == *name && outside(n, body))
-            })
-        })
+        .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    let mentions = Mentions::of(&all, body, root);
+    candidates
+        .into_iter()
+        .filter(|field| names_of(field).iter().any(|name| mentions.singular(name, field)))
         .map(|field| Hit::at(field.span))
         .collect()
 }
@@ -321,14 +374,6 @@ fn method_name(member: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
-fn calls(written: &str, method: &str) -> bool {
-    regex(&format!(
-        "(?:(?<![\\w.])|(?<=this\\.)){}\\(",
-        quoted(method)
-    ))
-    .is_match(written)
-}
-
 fn set_up_members<'a>(class: &'a SyntaxNode, methods: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
     let mut set_up = callable(class, members::CONSTRUCTOR);
     set_up.extend(initializers(class));
@@ -344,7 +389,7 @@ fn set_up_members<'a>(class: &'a SyntaxNode, methods: &[&'a SyntaxNode]) -> Vec<
             .iter()
             .copied()
             .filter(|m| {
-                !set_up.iter().any(|s| std::ptr::eq(*s, *m)) && calls(&joined, &method_name(m))
+                !set_up.iter().any(|s| std::ptr::eq(*s, *m)) && calls_own(&joined, &method_name(m))
             })
             .collect();
         if called.is_empty() {
@@ -354,33 +399,65 @@ fn set_up_members<'a>(class: &'a SyntaxNode, methods: &[&'a SyntaxNode]) -> Vec<
     }
 }
 
-fn writes(target: &str, name: &str) -> bool {
-    target == name || target.strip_prefix("this.") == Some(name)
+/// `written`, and what it names of `this` when it starts with `this.`.
+fn own_names(written: String) -> impl Iterator<Item = String> {
+    let own = written.strip_prefix("this.").map(str::to_owned);
+    std::iter::once(written).chain(own)
 }
 
-fn member_assigns(member: &SyntaxNode, name: &str) -> bool {
-    assignments(member)
-        .into_iter()
-        .any(|a| writes(&assignment_target(a), name))
+/// The names that the members assign.
+fn assigned_by(members: &[&SyntaxNode]) -> HashSet<String> {
+    members
+        .iter()
+        .flat_map(|member| assignments(member))
+        .flat_map(|assignment| own_names(assignment_target(assignment)))
+        .collect()
 }
 
-fn dereferences(member: &SyntaxNode, name: &str) -> bool {
-    all_descendants(member)
-        .into_iter()
-        .filter(|n| n.kind == EXPRESSION && n.children.len() > 1)
-        .any(|n| n.children[1].kind == "'.'" && writes(&text(&n.children[0]), name))
+/// The names that the members read a member of.
+fn dereferenced_by(members: &[&SyntaxNode]) -> HashSet<String> {
+    members
+        .iter()
+        .flat_map(|member| all_descendants(member))
+        .filter(|n| n.kind == EXPRESSION && n.children.len() > 1 && n.children[1].kind == "'.'")
+        .flat_map(|n| own_names(text(&n.children[0])))
+        .collect()
 }
 
-fn uninitialized(class: &SyntaxNode, name: &str) -> bool {
-    let null_test = regex(&format!(
+/// What the members of a class do with its fields, read once for all the fields.
+struct FieldUses {
+    set_up: HashSet<String>,
+    assigned: HashSet<String>,
+    dereferenced: HashSet<String>,
+    written: String,
+}
+
+impl FieldUses {
+    fn of(class: &SyntaxNode) -> Self {
+        let methods = callable(class, members::METHOD);
+        Self {
+            set_up: assigned_by(&set_up_members(class, &methods)),
+            assigned: assigned_by(&methods),
+            dereferenced: dereferenced_by(&methods),
+            written: text(class),
+        }
+    }
+
+    fn uninitialized(&self, name: &str) -> bool {
+        !self.set_up.contains(name)
+            && self.assigned.contains(name)
+            && self.dereferenced.contains(name)
+            && !tests_null(&self.written, name)
+    }
+}
+
+/// Whether the class tests the field for null. The pattern is made only for a field that every
+/// other condition holds for.
+fn tests_null(written: &str, name: &str) -> bool {
+    regex(&format!(
         "(?:\\b|\\.){name}[!=]=null|null[!=]={name}\\b|requireNonNull\\({name}"
-    ));
-    let methods = callable(class, members::METHOD);
-    let set_up = set_up_members(class, &methods);
-    set_up.iter().all(|m| !member_assigns(m, name))
-        && methods.iter().any(|m| member_assigns(m, name))
-        && methods.iter().any(|m| dereferences(m, name))
-        && !null_test.is_match(&text(class))
+    ))
+    .is_match(written)
 }
 
 fn uninitialized_candidate(member: &SyntaxNode) -> bool {
@@ -412,15 +489,20 @@ pub fn uninitialized_field() -> FindBoxed {
             let Some(body) = members::body(visit.node) else {
                 continue;
             };
-            for member in members::members(body)
+            let candidates: Vec<&SyntaxNode> = members::members(body)
                 .into_iter()
                 .filter(|m| uninitialized_candidate(m))
-            {
+                .collect();
+            if candidates.is_empty() {
+                continue;
+            }
+            let uses = FieldUses::of(visit.node);
+            for member in candidates {
                 let declaration = members::declaration_of(member);
                 hits.extend(
                     field_names(declaration)
                         .into_iter()
-                        .filter(|name| uninitialized(visit.node, name))
+                        .filter(|name| uses.uninitialized(name))
                         .map(|name| Hit::with(member.span, name)),
                 );
             }

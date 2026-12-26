@@ -10,6 +10,7 @@ B1 [exit]
 graph Other#load(1)
 B0 [expression@9] -> B1
   p:again
+  s:param again @#parameter(0)
 B1 [exit]
 == Other#nested(0)
 graph Other#nested(0)
@@ -27,6 +28,8 @@ B1 [exit]
 graph Fetcher#urlSession(3)
 B0 [expression@20] -> B1
   p:session p:dataTask p:response
+  s:param session @#parameter(0)
+  s:param dataTask @#parameter(0)
 B1 [exit]
 == Fetcher#perform(0)
 graph Fetcher#perform(0)
@@ -40,4 +43,6 @@ B1 [exit]
 graph NotAnIntent#urlSession(3)
 B0 [expression@26] -> B1
   p:session p:dataTask p:response
+  s:param session @#parameter(0)
+  s:param dataTask @#parameter(0)
 B1 [exit]

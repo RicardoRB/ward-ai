@@ -34,7 +34,8 @@ fn main() {
 #[test]
 fn the_variables_cargo_sets_for_a_build_script_are_not_input() {
     assert_eq!(lines("crates/app/build.rs", SCRIPT), [10]);
-    assert_eq!(lines("src/main.rs", SCRIPT), [6, 8, 10]);
+    // The path an own binary or script gets from its environment is its starter's, so path injection shows it only at "possible".
+    assert_eq!(lines("src/main.rs", SCRIPT), [6, 10]);
 }
 
 #[test]

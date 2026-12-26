@@ -32,3 +32,19 @@ fun bind() = Binding()
 fun wire() {
     bind() with singleton { 1 }
 }
+
+interface Supplier
+
+class DefaultSupplier : Supplier
+
+class SlidesSupplier : Supplier by DefaultSupplier() {
+    val slides = 1
+}
+
+object Shared : Supplier by DefaultSupplier() {
+    val size = 1
+}
+
+fun anonymous(): Supplier = object : Supplier by DefaultSupplier() {
+    val size = 1
+}

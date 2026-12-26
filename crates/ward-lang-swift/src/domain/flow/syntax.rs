@@ -22,6 +22,15 @@ pub fn text(node: &SyntaxNode) -> String {
     crate::domain::checks::trees::compact(node)
 }
 
+/// The text of `node`, without the generic arguments of a name: `Box` for `Box<Int>`.
+pub fn plain_text(node: &SyntaxNode) -> String {
+    match node.children.as_slice() {
+        [only] => plain_text(only),
+        [name, arguments] if arguments.kind == "generic_argument_clause" => text(name),
+        _ => text(node),
+    }
+}
+
 /// `node` or its first descendant of kind `kind`.
 pub fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
     if node.kind == kind {
@@ -58,11 +67,6 @@ pub fn step(flow: &mut ControlFlowBuilder, node: &SyntaxNode) {
 pub fn between(from: &Span, to: &Span) -> Span {
     Span::new(from.start_line(), from.start_column(), to.end_line(), to.end_column(), from.start_offset(), to.end_offset())
         .unwrap_or(*from)
-}
-
-/// Whether `inner` lies within `outer`.
-pub const fn contains(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// Whether `node` holds a call or a `try` outside a nested body.

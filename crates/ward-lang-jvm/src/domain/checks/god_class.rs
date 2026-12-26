@@ -62,10 +62,15 @@ fn is_foreign_access(expression: &SyntaxNode, own: &str, types: &UnitTypeFacts) 
     if matches!(text(receiver).as_str(), "this" | "super") {
         return false;
     }
-    let foreign = types
-        .type_of(&receiver.span)
-        .is_some_and(|ty| ty.name.rsplit('.').next().unwrap_or(&ty.name) != own);
+    let foreign = types.type_of(&receiver.span).is_some_and(|ty| {
+        // An array's length is no data of the class of its elements.
+        !(ty.array_depth > 0 && is_array_length(&parts[2])) && ty.name.rsplit('.').next().unwrap_or(&ty.name) != own
+    });
     foreign && is_data_access(&parts[2])
+}
+
+fn is_array_length(member: &SyntaxNode) -> bool {
+    member.kind == "identifier" && text(member) == "length"
 }
 
 fn is_data_access(member: &SyntaxNode) -> bool {

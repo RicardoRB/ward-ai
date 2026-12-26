@@ -49,6 +49,11 @@ pub(super) fn is_glued_operator(previous: &Tk, text: &str) -> bool {
     !POSTFIX.contains(&prev) || BINARY.contains(&format!("{prev}{text}").as_str())
 }
 
+/// The `>` that closes generic arguments right after a `?` or `!`, as in `Set<Int?>`.
+pub(super) fn closes_after_mark(previous: &Tk, text: &str) -> bool {
+    text == ">" && POSTFIX.contains(&previous.text.as_str())
+}
+
 pub(super) fn is_operand_end(src: &Source, token: Option<&Tk>) -> bool {
     let Some(token) = token else {
         return false;
@@ -73,7 +78,7 @@ pub(super) fn is_prefix(src: &Source, before: Option<&Tk>, operator: &Tk) -> boo
     PREFIX_CAPABLE.contains(&operator.text.as_str())
         // An operator with a space after it is binary, as in `} + other`.
         &&!src.char_at(operator.stop + 1).is_whitespace()
-        && !is_operand_end(src, before)
+        && !has_left_operand(src, before)
         && !is_adjacent_operator(before, operator)
         && !is_keyword_mark(before, operator)
 }
@@ -88,7 +93,13 @@ pub(super) fn is_keyword_mark(before: Option<&Tk>, mark: &Tk) -> bool {
 
 pub(super) fn is_binary_at(src: &Source, before: Option<&Tk>, operator: &str) -> bool {
     BINARY.contains(&operator)
-        && (!PREFIX_CAPABLE.contains(&operator) || is_operand_end(src, before))
+        && (!PREFIX_CAPABLE.contains(&operator) || has_left_operand(src, before))
+}
+
+/// Whether the token before an operator ends its left operand. `await` is a word but introduces
+/// the operand after it, as in `await !done`.
+fn has_left_operand(src: &Source, before: Option<&Tk>) -> bool {
+    is_operand_end(src, before) && before.is_none_or(|token| token.text != "await")
 }
 
 pub(super) fn ends_binary(src: &Source, before: Option<&Tk>, previous: &Tk) -> bool {
@@ -101,6 +112,15 @@ pub(super) fn ends_range(before: Option<&Tk>, previous: &Tk) -> bool {
     is_adjacent_operator(before, previous)
         && before.is_some_and(|b| b.text == ".")
         && matches!(previous.text.as_str(), "." | "<")
+}
+
+/// Whether the `...` that ends at `last` touches the operand before it, as in `0... {`: with a
+/// space after it, it is a postfix operator, and without one it would be a binary one.
+pub(super) fn is_postfix_range(src: &Source, last: &Tk) -> bool {
+    let Some(before) = last.stop.checked_sub("...".len()) else {
+        return false;
+    };
+    last.text == "." && !src.char_at(before).is_whitespace() && !matches!(src.char_at(before), '(' | '[' | ',')
 }
 
 pub(super) fn has_no_left_operand(src: &Source, before: Option<&Tk>, previous: &Tk) -> bool {
@@ -126,7 +146,7 @@ pub(super) fn starts_range_before_member(src: &Source, dot: &Tk) -> bool {
     if src.char_at(at) != '.' || src.char_at(at + 1) != '.' || !matches!(src.char_at(at + 2), '.' | '<') {
         return false;
     }
-    let mut next = at + 3;
+    let mut next = at + "...".len();
     while src.char_at(next).is_whitespace() {
         next += 1;
     }

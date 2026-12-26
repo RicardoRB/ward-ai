@@ -7,6 +7,9 @@ use ward_analysis_engine::domain::check::{
     Visit, first_descendant, leaf_text, leaves, text, visits,
 };
 
+/// The text that opens a documentation comment.
+pub(super) const COMMENT_OPENING: &str = "/**";
+
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
 const COMMENT: &str = "comment";
@@ -245,7 +248,7 @@ fn only_modifiers_before(
     in_modifier: bool,
     kinds: &BTreeSet<String>,
 ) -> bool {
-    let inside = in_modifier || kinds.contains(&candidate.kind);
+    let inside = in_modifier || kinds.contains(candidate.kind.as_str());
     if !candidate.children.is_empty() {
         return candidate
             .children
@@ -289,7 +292,7 @@ impl<'a> Declaration<'a> {
             .map(|leaf| leaf_text(leaf).to_owned())
             .collect();
         for child in &node.children {
-            if !kinds.contains(&child.kind) {
+            if !kinds.contains(child.kind.as_str()) {
                 break;
             }
             texts.extend(

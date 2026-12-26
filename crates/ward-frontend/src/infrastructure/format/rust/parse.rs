@@ -60,7 +60,7 @@ pub(super) fn rules(tree: &SyntaxNode) -> Vec<FormatRule> {
     let mut pending = vec![tree];
     while let Some(node) = pending.pop() {
         found.push(FormatRule {
-            kind: node.kind.clone(),
+            kind: node.kind.to_string(),
             line: node.span.start_line(),
         });
         pending.extend(node.children.iter().rev().filter(|c| is_rule(c)));

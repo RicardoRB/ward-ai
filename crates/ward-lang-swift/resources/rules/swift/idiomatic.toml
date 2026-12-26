@@ -343,6 +343,7 @@ check = "forbidden-node"
 kinds = ["extension_declaration"]
 shape = [
   "(extension_declaration .. 'private'|'fileprivate'|'internal'|'public'|'open' 'extension' ..)",
+  "(extension_declaration .. 'private'|'fileprivate'|'internal'|'public'|'open' nonisolated_modifier 'extension' ..)",
 ]
 message = "prefer to put the access modifier on each member, not on the extension"
 '''
@@ -385,7 +386,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
@@ -439,12 +440,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["binary_expression"]
-shape = [
-  "(binary_expression (operator_ '?' '?') 'nil')",
-]
+check = "swift-redundant-nil-coalescing"
 message = "the nil-coalescing operator with nil on the right is redundant"
 '''
 
@@ -621,8 +617,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["for_in_statement"]
 shape = [
-  "(for_in_statement 'for' (tuple_pattern '(' (tuple_pattern_element_list #_ ',' Identifier) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
-  "(for_in_statement 'for' (tuple_pattern '(' (tuple_pattern_element_list Identifier ',' #_) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
+  "(for_in_statement 'for' .. (tuple_pattern '(' (tuple_pattern_element_list #_ ',' Identifier) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
+  "(for_in_statement 'for' .. (tuple_pattern '(' (tuple_pattern_element_list Identifier ',' #_) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
 ]
 message = "the index or the item is not used; drop .enumerated()"
 '''

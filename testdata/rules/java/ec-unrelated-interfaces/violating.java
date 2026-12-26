@@ -6,3 +6,13 @@ final class Check {
 
 interface A {}
 interface B {}
+
+final class Claims {
+  void claimed(A left, B right) {
+    Assert.assertTrue(left.equals(right));
+    Assert.assertFalse(!left.equals(right));
+    Assert.assertEquals(true, left.equals(right));
+    assertThat(left.equals(right)).isTrue();
+    Assert.assertFalse(right == null && left.equals(right));
+  }
+}

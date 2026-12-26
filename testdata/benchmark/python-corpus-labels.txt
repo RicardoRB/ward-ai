@@ -130,28 +130,6 @@ ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_no
 ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_notify.py:32 | tp | self.flip first set in _setup_data helper
 ward:python/attribute-defined-outside-init | hc/integrations/slack/tests/test_notify.py:39 | tp | self.flip is first set in a helper method, not in __init__ or setUp, and the class declares no such attribute
 ward:python/attribute-defined-outside-init | hc/integrations/webhook/tests/test_notify.py:26 | tp | self.ping first set in a helper, not __init__ or setUp
-ward:python/avoid-inline-conditionals | docker/gunicorn.conf.py:14 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/forms.py:73 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/models.py:148 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/accounts/views.py:140 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/api/admin.py:255 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:19 | tp | url_up assigned with a conditional expression on len(parts)
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:20 | tp | post_data assigned with a ternary guarding the third split part
-ward:python/avoid-inline-conditionals | hc/api/migrations/0061_webhook_values.py:28 | tp | dict value method_up uses a ternary on post_data
-ward:python/avoid-inline-conditionals | hc/api/models.py:1176 | tp | disabled reassigned via ternary on e.permanent
-ward:python/avoid-inline-conditionals | hc/api/models.py:1388 | tp | dict value built with 1-if-up-else-0 ternary
-ward:python/avoid-inline-conditionals | hc/api/models.py:337 | tp | return of result-or-None ternary against NEVER
-ward:python/avoid-inline-conditionals | hc/api/transports.py:179 | tp | tries_left assigned from retry flag via ternary
-ward:python/avoid-inline-conditionals | hc/api/views.py:459 | tp | status keyword argument is a ternary on created
-ward:python/avoid-inline-conditionals | hc/front/views.py:708 | tp | iterations chosen by ternary on tz
-ward:python/avoid-inline-conditionals | hc/front/views.py:768 | tp | dict value decodes body or None through ternary
-ward:python/avoid-inline-conditionals | hc/integrations/pd/transport.py:44 | tp | event_type chosen by ternary on flip status
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:120 | tp | value assigned by ternary on tag membership
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:79 | tp | started flag set by ternary on last_start
-ward:python/avoid-inline-conditionals | hc/integrations/prometheus/views.py:85 | tp | value assigned by ternary on status
-ward:python/avoid-inline-conditionals | hc/integrations/slack/transport.py:48 | tp | color picked by ternary inside attachment dict
-ward:python/avoid-inline-conditionals | hc/integrations/webhook/transport.py:42 | tp | ternary passed as argument to json.dumps
-ward:python/avoid-inline-conditionals | hc/integrations/webhook/transport.py:43 | tp | ctx BODY value assigned via ternary
 ward:python/avoid-star-import | hc/settings.py:452 | tp | star import of an optional local settings module
 ward:python/bad-builtin | hc/api/management/commands/pruneobjects.py:21 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-classmethod-argument | hc/integrations/telegram/views.py:42 | tp | a class method names its first parameter self
@@ -332,6 +310,7 @@ ward:python/duplicate-code | hc/integrations/signal/tests/test_edit.py:35 | tp |
 ward:python/duplicate-code | hc/integrations/signal/tests/test_edit.py:38 | tp | same cloned block as the previous row, ending inside the same form dict and request flow
 ward:python/duplicate-code | hc/integrations/slack/tests/test_add.py:36 | tp | invalid-url test body is repeated in the ntfy and pagertree add tests
 ward:python/duplicate-code | hc/integrations/telegram/tests/test_add.py:39 | tp | signing.dumps payload line begins a test body repeated several times in this file
+ward:python/empty-if-block | hc/api/models.py:1157 | tp | if is_test is only a comment and pass with real work in the else; could be written as if not is_test
 ward:python/f-string-in-exception | hc/accounts/forms.py:122 | tp | the exception message is an f-string argument
 ward:python/f-string-in-exception | hc/accounts/forms.py:139 | tp | the exception message is an f-string argument
 ward:python/f-string-in-exception | hc/api/models.py:1141 | tp | the exception message is an f-string argument
@@ -358,6 +337,13 @@ ward:python/file-length | hc/integrations/email/tests/test_notify.py:1 | tp | fi
 ward:python/file-length | hc/integrations/signal/tests/test_notify.py:1 | tp | file has 578 lines, over the 500 limit
 ward:python/file-length | hc/integrations/webhook/tests/test_notify.py:1 | tp | file has 573 lines, over the 500 limit
 ward:python/file-length | hc/lib/tz.py:1 | tp | file has 603 lines, mostly a timezone name list, still over the limit
+ward:python/flag-parameter-only-selects-branch | hc/accounts/tests/test_change_email_verify.py:20 | tp | expired is only the test of an if and the test passes expired=True as a literal
+ward:python/flag-parameter-only-selects-branch | hc/accounts/views.py:76 | tp | with_project is only the test of one if and a caller passes with_project=False as a literal
+ward:python/flag-parameter-only-selects-branch | hc/api/models.py:267 | tp | full is only the test of an early return and a caller passes full=False as a literal
+ward:python/flag-parameter-only-selects-branch | hc/front/views.py:113 | tp | preload_owner_profile is only the test of one if and callers pass True as a literal
+ward:python/flag-parameter-only-selects-branch | hc/integrations/slack/transport.py:21 | tp | short is only the test of one if and callers pass short=False as a literal
+ward:python/flag-parameter-only-selects-branch | hc/integrations/webhook/transport.py:18 | tp | urlencode only picks quote or plain inside a conditional expression and a caller passes True as a literal
+ward:python/flag-parameter-only-selects-branch | hc/integrations/webhook/transport.py:19 | tp | latin1 is only the test of one if and a caller passes True as a literal
 ward:python/function-length | hc/accounts/models.py:214 | tp | the function spans the stated lines, counted again
 ward:python/function-length | hc/accounts/views.py:362 | tp | the function spans the stated lines, counted again
 ward:python/function-length | hc/api/apps.py:18 | tp | the function spans the stated lines, counted again
@@ -471,25 +457,28 @@ ward:python/logging-f-string | hc/lib/s3.py:95 | tp | an f-string is the message
 ward:python/magic-number | docker/fetchstatus.py:18 | tp | a number literal compared inline
 ward:python/magic-number | hc/accounts/forms.py:42 | tp | a number literal compared inline
 ward:python/magic-number | hc/accounts/management/commands/senddeletionscheduled.py:36 | tp | a number literal compared inline
+ward:python/magic-number | hc/accounts/models.py:252 | tp | week count 3 passed inline to week_boundaries
+ward:python/magic-number | hc/accounts/models.py:556 | tp | token size 21 passed inline to token_urlsafe
+ward:python/magic-number | hc/accounts/views.py:633 | tp | signature lifetime 900 seconds as an inline max_age keyword
 ward:python/magic-number | hc/accounts/views.py:841 | tp | literal 300 as the two-factor session lifetime in seconds, unnamed
 ward:python/magic-number | hc/api/decorators.py:79 | tp | literal 32 as expected api key length, unnamed
 ward:python/magic-number | hc/api/migrations/0108_move_body_to_body_raw.py:17 | tp | literal 1000 as progress print interval in a migration
-ward:python/magic-number | hc/api/models.py:572 | tp | literal 100 as the prune interval of received pings
+ward:python/magic-number | hc/api/models.py:1544 | tp | rate limit numbers 6 and 60 passed inline to authorize
+ward:python/magic-number | hc/api/models.py:1587 | tp | rate limit numbers 3 and 60 passed inline to authorize
 ward:python/magic-number | hc/api/views.py:349 | tp | literal 3 as the API version cutoff, unnamed
+ward:python/magic-number | hc/api/views.py:580 | tp | literal HTTP status 409 passed inline as status keyword
 ward:python/magic-number | hc/api/views.py:736 | tp | literal 10 as signature length in the badge check, unnamed
 ward:python/magic-number | hc/front/templatetags/hc_extras.py:239 | tp | literal 60 as one minute of seconds in the schedule formatter
-ward:python/magic-number | hc/front/templatetags/hc_extras.py:309 | tp | literal 7 as minimum phone length for masking, unnamed
-ward:python/magic-number | hc/front/tests/test_update_timeout.py:222 | tp | literal 7200 expected timeout seconds in an assertion
-ward:python/magic-number | hc/front/tests/test_update_timeout.py:239 | tp | literal 404 status code compared bare, though a well-known HTTP code
-ward:python/magic-number | hc/integrations/email/tests/test_verify.py:28 | tp | literal 200 status code compared bare in a test assertion
-ward:python/magic-number | hc/integrations/email/tests/test_verify.py:40 | tp | literal 404 status code compared bare in a test assertion
+ward:python/magic-number | hc/front/views.py:688 | tp | count 6 passed inline to islice
+ward:python/magic-number | hc/front/views.py:813 | tp | literal HTTP status 503 passed inline as status keyword
 ward:python/magic-number | hc/integrations/github/client.py:129 | tp | literal 404 HTTP status compared bare in production code
 ward:python/magic-number | hc/integrations/github/transport.py:21 | tp | literal 410 HTTP status compared bare, explained by a comment only
-ward:python/magic-number | hc/integrations/po/transport.py:43 | tp | literal 3 as the expected piece count, unnamed
 ward:python/magic-number | hc/integrations/slack/transport.py:105 | tp | literal 404 HTTP status compared bare in production code
 ward:python/magic-number | hc/integrations/sms/transport.py:24 | tp | literal 400 HTTP status compared bare in production code
+ward:python/magic-number | hc/integrations/telegram/views.py:107 | tp | signature lifetime 600 seconds as an inline max_age keyword
 ward:python/magic-number | hc/lib/date.py:45 | tp | float literal 0.01 as lower bound of the seconds format, unnamed
-ward:python/magic-number | hc/lib/tests/test_signing.py:34 | tp | literal 64 as max signed length in a test assertion
+ward:python/magic-number | hc/lib/date.py:87 | tp | 60 seconds per minute written bare in divmod
+ward:python/magic-number | hc/lib/date.py:89 | tp | 24 hours per day written bare in divmod
 ward:python/method-name | hc/test.py:79 | tp | assertEmailContainsText is camelCase, copying the unittest assert naming instead of snake_case
 ward:python/method-name | hc/test.py:84 | tp | assertEmailContainsHtml is camelCase, copying the unittest assert naming instead of snake_case
 ward:python/method-name | hc/test.py:93 | tp | assertEmailContains is camelCase, copying the unittest assert naming instead of snake_case
@@ -569,10 +558,6 @@ ward:python/missing-module-docstring | hc/lib/badges.py:1 | tp | badges helper m
 ward:python/missing-module-docstring | hc/lib/s3.py:1 | tp | s3 helper module with no docstring
 ward:python/missing-module-docstring | hc/lib/signing.py:1 | tp | signing helper module with no docstring
 ward:python/missing-module-docstring | hc/logs/management/commands/sendlogs.py:1 | tp | management command module with no docstring
-ward:python/missing-trailing-period | hc/accounts/backends.py:66 | tp | the summary line of this docstring ends with a comma and carries on to the next line
-ward:python/missing-trailing-period | hc/accounts/models.py:311 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | hc/accounts/models.py:334 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | hc/api/models.py:171 | tp | the summary line of this docstring stops mid-sentence with no period
 ward:python/naming | hc/accounts/migrations/0018_auto_20190112_1426.py:12 | tp | Profile is capitalised but holds the result of a call, not a type alias the naming rule accepts
 ward:python/naming | hc/accounts/migrations/0018_auto_20190112_1426.py:13 | tp | Project is capitalised but holds the result of a call, not a type alias the naming rule accepts
 ward:python/naming | hc/accounts/migrations/0018_auto_20190112_1426.py:14 | tp | Member is capitalised but holds the result of a call, not a type alias the naming rule accepts
@@ -765,30 +750,6 @@ ward:python/superfluous-else-raise | hc/lib/curl.py:190 | tp | elif follows a br
 ward:python/superfluous-else-raise | hc/lib/curl.py:192 | tp | elif follows a raising branch for resolve failure
 ward:python/superfluous-else-raise | hc/lib/curl.py:196 | tp | elif follows a branch that ends in raise for connect failure
 ward:python/superfluous-else-raise | hc/lib/curl.py:198 | tp | elif follows a branch that raises on too many redirects
-ward:python/superfluous-else-return | hc/accounts/admin.py:284 | tp | if branch returns the owner email, so the else with its own return is redundant
-ward:python/superfluous-else-return | hc/accounts/middleware.py:69 | tp | email-match branch returns, so else block only adds indentation
-ward:python/superfluous-else-return | hc/api/admin.py:81 | tp | preceding branch ends with return, so else returning Unknown is superfluous
-ward:python/superfluous-else-return | hc/api/models.py:1037 | tp | elif after an if that returns the email string
-ward:python/superfluous-else-return | hc/api/models.py:1039 | tp | elif after earlier branches that all return
-ward:python/superfluous-else-return | hc/api/models.py:1041 | tp | elif after earlier branches that all return
-ward:python/superfluous-else-return | hc/api/models.py:362 | tp | elif after a branch that returns down, within the last_start block
-ward:python/superfluous-else-return | hc/api/models.py:823 | tp | elif following a branch that returns the duration
-ward:python/superfluous-else-return | hc/front/templatetags/hc_extras.py:186 | tp | else returning the site name after an if that returns
-ward:python/superfluous-else-return | hc/front/views.py:1358 | tp | elif webhook after an email branch that returns
-ward:python/superfluous-else-return | hc/front/views.py:1362 | tp | elif sms after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1366 | tp | elif signal after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1370 | tp | elif whatsapp after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1374 | tp | elif ntfy after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1378 | tp | elif group after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1382 | tp | elif gotify after returning branches
-ward:python/superfluous-else-return | hc/front/views.py:1386 | tp | elif shell after returning branches
-ward:python/superfluous-else-return | hc/integrations/signal/transport.py:57 | tp | else returning notify_up after an if that returns notify_down
-ward:python/superfluous-else-return | hc/integrations/sms/transport.py:39 | tp | else returning notify_up after an if that returns notify_down
-ward:python/superfluous-else-return | hc/lib/badges.py:117 | tp | else returning the tagged url after if branch that returns
-ward:python/suppressible-exception | hc/accounts/models.py:433 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | hc/accounts/models.py:438 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | hc/accounts/models.py:443 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | hc/integrations/telegram/views.py:83 | tp | try with a single statement and an except that only passes
 ward:python/suspicious-mark-safe-usage | hc/front/templatetags/hc_extras.py:322 | tp | mark_safe wraps a string built at run time from a URL-encoded query; the encoding makes it safe here but the call still turns off escaping
 ward:python/suspicious-mark-safe-usage | hc/front/templatetags/hc_extras.py:64 | tp | mark_safe wraps a string joined at run time from character codes of a setting; only digits and punctuation result, but the call turns off escaping
 ward:python/suspicious-mark-safe-usage | hc/front/templatetags/hc_extras.py:91 | tp | mark_safe wraps a variable that was escaped and then given span tags; the call turns off escaping for a run-time value
@@ -1321,3 +1282,4 @@ ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the
 ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()
 ward:python/trailing-comment | hc/front/tests/test_update_timeout.py:123 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | hc/integrations/prometheus/views.py:58 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/html-injection | hc/front/templatetags/hc_extras.py:322 | fp | the text is the percent-encoded query string of the request, which holds no markup

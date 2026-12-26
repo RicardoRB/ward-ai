@@ -1,14 +1,20 @@
 //! Unused parameters, unused private typing names, reassigned parameters, repeated string literals,
 //! unannotated dataclass fields, async functions that never await and other checks of one definition.
+use crate::domain::syntax::{ASSIGNMENT_PARTS, DUNDER_MARKERS_LEN};
 use super::bodies::{child, own, own_scope, parameter_names};
 use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
+use super::resolved_calls::Names;
 use super::helpers::{bare_name, binding_targets, decorator_names, of_kinds, unwrap_any};
 use super::shapes::statements;
 use super::support::{FindBoxed, Hit};
+use crate::domain::syntax::is_identifier;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
+
+/// The fewest characters between the quotes for a literal to count as repeated.
+const MIN_LITERAL_CHARS: usize = 3;
 
 // ---- readers ----
 
@@ -25,7 +31,7 @@ fn last_segment(name: &str) -> &str {
 }
 
 fn is_dunder(name: &str) -> bool {
-    name.len() > 4 && name.starts_with("__") && name.ends_with("__")
+    name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__")
 }
 
 /// What surrounds a definition: its decorators, whether it is async, the scope that holds it.
@@ -216,14 +222,38 @@ fn plain_string(token: &str) -> Option<String> {
         return None;
     }
     let inner = token[prefix.len()..].trim_matches(['"', '\'']);
-    (inner.chars().count() >= 3).then(|| token.to_owned())
+    (inner.chars().count() >= MIN_LITERAL_CHARS).then(|| token.to_owned())
 }
 
-fn multiple_string_literals(root: &SyntaxNode) -> Vec<Hit> {
+/// The start offsets of the string literals inside a `Literal[...]` subscript, where `Literal` is
+/// the name that the file's imports resolve to `typing.Literal` or `typing_extensions.Literal`
+/// (`import typing as t` then `t.Literal`, `from typing import Literal as L` then `L`).
+fn literal_subscript_strings(root: &SyntaxNode, unit: &SourceUnit) -> BTreeSet<usize> {
+    let names = Names::of(root, unit);
+    let mut inside = BTreeSet::new();
+    for visit in of_kinds(root, &["atom_expr"]) {
+        let parts = &visit.node.children;
+        let Some(open) = parts.iter().position(|part| leaves(part).first().is_some_and(|l| text(l) == "[")) else {
+            continue;
+        };
+        let head: Vec<String> = parts[..open].iter().flat_map(|part| leaves(part)).map(text).filter(|w| w != ".").collect();
+        if head.is_empty() || !head.iter().all(|word| is_identifier(word)) {
+            continue;
+        }
+        let literal = names.resolve(&head).is_some_and(|name| matches!(name.as_str(), "typing.Literal" | "typing_extensions.Literal" | "Literal"));
+        if literal {
+            inside.extend(leaves(&parts[open]).into_iter().filter(|l| l.kind == "STRING").map(|l| l.span.start_offset()));
+        }
+    }
+    inside
+}
+
+fn multiple_string_literals(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let documented: BTreeSet<usize> = docstrings(root).iter().map(|d| d.span.start_offset()).collect();
+    let in_literal = literal_subscript_strings(root, unit);
     let mut seen: BTreeMap<String, (usize, ward_analysis_api::domain::ir::Span)> = BTreeMap::new();
     for leaf in leaves(root).into_iter().filter(|l| l.kind == "STRING") {
-        if documented.contains(&leaf.span.start_offset()) {
+        if documented.contains(&leaf.span.start_offset()) || in_literal.contains(&leaf.span.start_offset()) {
             continue;
         }
         if let Some(token) = plain_string(&text(leaf)) {
@@ -257,7 +287,7 @@ fn implicit_class_var_in_dataclass(root: &SyntaxNode) -> Vec<Hit> {
         let Some(block) = child(visit.node, "block") else { continue };
         for statement in statements(block) {
             let node = core(statement);
-            if node.kind != "expr_stmt" || node.children.len() != 3 || text(&node.children[1]) != "=" {
+            if node.kind != "expr_stmt" || node.children.len() != ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
                 continue;
             }
             if bare_name(&node.children[0]).is_some_and(|n| !is_dunder(&n)) {
@@ -362,7 +392,7 @@ fn no_self_use(root: &SyntaxNode) -> Vec<Hit> {
 
 fn init_assignment(statement: &SyntaxNode, names: &BTreeSet<String>) -> bool {
     let node = core(statement);
-    if node.kind != "expr_stmt" || node.children.len() != 3 || text(&node.children[1]) != "=" {
+    if node.kind != "expr_stmt" || node.children.len() != ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
         return false;
     }
     let target = text(&node.children[0]);
@@ -479,7 +509,7 @@ fn private_definitions<'t>(root: &'t SyntaxNode, kind: &str) -> Vec<(String, &'t
             ("type-var", "expr_stmt") => {
                 let value = text(statement.children.last().unwrap_or(statement));
                 let call = ["TypeVar(", "typing.TypeVar(", "ParamSpec(", "typing.ParamSpec(", "TypeVarTuple(", "typing.TypeVarTuple("];
-                (bare_name(&statement.children[0]), statement.children.len() == 3 && call.iter().any(|c| value.starts_with(c)))
+                (bare_name(&statement.children[0]), statement.children.len() == ASSIGNMENT_PARTS && call.iter().any(|c| value.starts_with(c)))
             }
             ("type-alias", "expr_stmt") => {
                 let annotation = statement.children.get(1).filter(|a| a.kind == "annassign").map(|a| text(&a.children[1]));
@@ -536,7 +566,7 @@ pub fn source_check(problem: &str) -> Option<FindBoxed> {
         "unused-static-method-argument" => Box::new(|r, _| unused_parameters(r, Kind::StaticMethod)),
         "unused-lambda-argument" => Box::new(|r, _| unused_lambda_parameters(r)),
         "parameter-assignment" => Box::new(|r, _| parameter_assignment(r)),
-        "multiple-string-literals" => Box::new(|r, _| multiple_string_literals(r)),
+        "multiple-string-literals" => Box::new(multiple_string_literals),
         "implicit-class-var-in-dataclass" => Box::new(|r, _| implicit_class_var_in_dataclass(r)),
         "unused-async" => Box::new(|r, _| unused_async(r)),
         "cancel-scope-no-checkpoint" => Box::new(|r, _| cancel_scope_no_checkpoint(r)),

@@ -97,20 +97,8 @@ fn compare(folder: &str) -> Vec<String> {
 /// fails the test until it leaves this list.
 const GRAMMAR_GAPS: &[(&str, &str)] = &[
     (
-        "javascript/import-attributes.js",
-        "`export { x } from \"m\" with { ... }`",
-    ),
-    (
         "typescript/class-members-no-semicolon.ts",
         "an index signature after a field without `;`",
-    ),
-    (
-        "typescript/contextual-keyword-names.ts",
-        "`using` and `in`/`out` as names",
-    ),
-    (
-        "typescript/import-attributes.ts",
-        "`export { x } from \"m\" with { ... }`",
     ),
     (
         "typescript/import-equals-forms.ts",
@@ -263,4 +251,15 @@ fn the_sources_of_a_golden_folder_give_their_trees() {
 fn an_import_equals_declaration_gives_the_import_equals_node() {
     let dumped = tree("m.ts", "import fs = require(\"fs\");\n").expect("parsed");
     assert!(dumped.contains("importEqualsDeclaration") && dumped.contains("'require'"), "{dumped}");
+}
+
+#[test]
+fn assignment_and_power_nest_to_the_right_in_typescript_and_javascript() {
+    for name in ["m.ts", "m.js"] {
+        for (source, right) in [("a = b = c;\n", "singleExpression 1:5-1:9"), ("a ** b ** c;\n", "singleExpression 1:6-1:11"), ("a += b -= c;\n", "singleExpression 1:6-1:11")] {
+            let dump = tree(name, source).unwrap_or_else(|e| panic!("{name}: {e}"));
+            // The outer expression holds `a`, the operator and the right operand, which holds the rest.
+            assert!(dump.contains(&format!("              {right}\n")), "{name}: {source} is not nested to the right:\n{dump}");
+        }
+    }
 }

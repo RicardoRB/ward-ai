@@ -22,3 +22,24 @@ class Totals {
 
 val one = 1
 val two = one + 1
+
+class Box(label: String, count: Int) {
+    private val labelState = mutableListOf(label)
+    private val countState = mutableListOf(count)
+
+    init {
+        check(label.isNotEmpty())
+    }
+
+    val label: List<String> = labelState
+    val count: List<Int> = countState
+}
+
+class Engine(val dir: String?, val owner: Any)
+
+class Host(dir: String?) {
+    val engine = Engine(dir, this)
+
+    val dir: String?
+        get() = engine.dir
+}

@@ -9,3 +9,6 @@ export function crossSite(res) {
 export function sessions(session) {
   return session({ secret: 'x', cookie: { secure: true } });
 }
+
+import cookieSession from 'cookie-session';
+export const imported = cookieSession({ name: 'x', keys: ['k'] });

@@ -64,7 +64,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["class_declaration"]
@@ -133,6 +133,7 @@ not-parent-shape = [
 ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration"]
 ancestor-shape = [
   "(| (class_declaration (access_level_modifier (| 'private' 'fileprivate')) ..) (struct_declaration (access_level_modifier (| 'private' 'fileprivate')) ..) (enum_declaration (access_level_modifier (| 'private' 'fileprivate')) ..))",
+  "(| (class_declaration nonisolated_modifier (access_level_modifier (| 'private' 'fileprivate')) ..) (struct_declaration nonisolated_modifier (access_level_modifier (| 'private' 'fileprivate')) ..) (enum_declaration nonisolated_modifier (access_level_modifier (| 'private' 'fileprivate')) ..))",
 ]
 message = "the member has a higher access level than the private type that declares it"
 '''

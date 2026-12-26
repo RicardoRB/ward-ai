@@ -1,4 +1,5 @@
 //! `__slots__` rules and attributes defined outside the initializer.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::of_kinds;
 use super::support::{Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +30,7 @@ fn slots_value(body: &SyntaxNode) -> Option<&SyntaxNode> {
     body.children.iter().find_map(|statement| {
         let simple = unwrap_statement(statement)?;
         let kids = &simple.children;
-        (kids.len() == 3 && text(&kids[0]) == "__slots__" && text(&kids[1]) == "=")
+        (kids.len() == ASSIGNMENT_PARTS && text(&kids[0]) == "__slots__" && text(&kids[1]) == "=")
             .then(|| &kids[2])
     })
 }
@@ -66,7 +67,7 @@ fn class_level_names(body: &SyntaxNode) -> BTreeSet<String> {
         }
         let node = visit.node;
         if node.kind == "expr_stmt" {
-            if node.children.len() >= 3 && text(&node.children[1]) == "=" {
+            if node.children.len() >= ASSIGNMENT_PARTS && text(&node.children[1]) == "=" {
                 names.insert(text(&node.children[0]));
             }
         } else {
@@ -183,7 +184,7 @@ pub fn slots_assign(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                     return None;
                 }
                 let kids = &visit.node.children;
-                if kids.len() < 3 || text(&kids[1]) != "=" {
+                if kids.len() < ASSIGNMENT_PARTS || text(&kids[1]) != "=" {
                     return None;
                 }
                 let target = SELF_TARGET.captures(&text(&kids[0]))?;
@@ -216,7 +217,7 @@ struct Assignment<'t> {
 /// `target: type`, which only declares the name.
 fn assigned_target(statement: &SyntaxNode, with_value: bool) -> Option<&SyntaxNode> {
     let kids = &statement.children;
-    if kids.len() >= 3 && text(&kids[1]) == "=" {
+    if kids.len() >= ASSIGNMENT_PARTS && text(&kids[1]) == "=" {
         return Some(&kids[0]);
     }
     let annotation = kids.get(1).filter(|c| kids.len() == 2 && c.kind == "annassign")?;
@@ -289,7 +290,7 @@ fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
     let mut facts = ClassFacts {
         name: super::shapes::class_name_of(&source),
         bases: super::class_index::bases_of(&source),
-        names: found_layout.class_level.clone(),
+        names: found_layout.class_level,
         defining_text: String::new(),
         assignments: Vec::new(),
     };

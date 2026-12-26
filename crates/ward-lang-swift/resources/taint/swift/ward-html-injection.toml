@@ -1,0 +1,36 @@
+# HTML text of Swift code that a web view renders, written for Ward from the Apple WebKit WKWebView documentation:
+# loadHTMLString(_:baseURL:) renders its first argument as a page, so a value from a request or a link that is part of
+# the text can add markup and script to it. A number holds no markup, so a numeric conversion is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "loadHTMLString"
+receiver = "WKWebView"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "loadHTMLString"
+qualifier = "webView"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"
+
+[[sanitizers]]
+kind = "call"
+name = "UUID(uuidString:)"
+

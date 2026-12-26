@@ -17,6 +17,7 @@ const LITERALS: &[T] = &[
     T::UnsignedLiteral,
 ];
 
+// Literals and parenthesized expressions.
 impl P {
     /// `atomicExpression`.
     pub(super) fn atomic_expression(&mut self) -> Option<J> {
@@ -130,7 +131,10 @@ impl P {
             p.need(c, T::TripleQuoteClose)
         })
     }
+}
 
+// Lambdas, objects and references.
+impl P {
     /// `functionLiteral`: the alternative with parameters when an arrow follows them.
     pub(super) fn function_literal(&mut self) -> Option<J> {
         self.rule("functionLiteral", |p, c| {
@@ -190,11 +194,7 @@ impl P {
                 p.nls(c);
                 p.need(c, T::Colon)?;
                 p.nls(c);
-                let outer = p.in_expression;
-                p.in_expression = true;
-                let supertypes = p.delegation_specifiers();
-                p.in_expression = outer;
-                p.sub(c, supertypes)
+                p.then(c, Self::delegation_specifiers)
             });
             p.nl_opt(c, Self::class_body);
             Some(())
@@ -273,7 +273,10 @@ impl P {
         }
         self.la(k) == T::Coloncolon
     }
+}
 
+// Blocks and statements.
+impl P {
     /// `block`.
     pub(super) fn block(&mut self) -> Option<J> {
         self.rule("block", |p, c| {

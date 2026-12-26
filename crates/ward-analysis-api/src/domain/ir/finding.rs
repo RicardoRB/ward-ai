@@ -123,6 +123,8 @@ pub struct AnalysisFinding {
     confidence: Option<Confidence>,
     assumptions: Vec<String>,
     certainty: Certainty,
+    target_needed: u32,
+    test_code: bool,
 }
 
 /// The parts of a finding that are not its place.
@@ -161,6 +163,8 @@ impl AnalysisFinding {
             confidence: None,
             assumptions: Vec::new(),
             certainty: Certainty::High,
+            target_needed: 0,
+            test_code: false,
         })
     }
 
@@ -168,6 +172,23 @@ impl AnalysisFinding {
     #[must_use]
     pub const fn with_certainty(mut self, certainty: Certainty) -> Self {
         self.certainty = certainty;
+        self
+    }
+
+    /// The same finding, reported only when the target language version of its project is at
+    /// least `version` (encoded as `major * 100 + minor`); 0 asks for nothing. A check that finds
+    /// a version-dependent fact names there the version the fact needs.
+    #[must_use]
+    pub const fn with_target_needed(mut self, version: u32) -> Self {
+        self.target_needed = version;
+        self
+    }
+
+    /// The same finding, marked as lying in test code (or not): code that its language does not
+    /// ship, so a report gives it the `test` scope whatever its path.
+    #[must_use]
+    pub const fn with_test_code(mut self, test_code: bool) -> Self {
+        self.test_code = test_code;
         self
     }
 
@@ -250,6 +271,18 @@ impl AnalysisFinding {
     #[must_use]
     pub const fn certainty(&self) -> Certainty {
         self.certainty
+    }
+
+    /// The lowest target version of its project at which the finding holds, or 0.
+    #[must_use]
+    pub const fn target_needed(&self) -> u32 {
+        self.target_needed
+    }
+
+    /// Whether the finding lies in test code that the source itself declares.
+    #[must_use]
+    pub const fn is_test_code(&self) -> bool {
+        self.test_code
     }
 
     /// What the finding takes for granted.

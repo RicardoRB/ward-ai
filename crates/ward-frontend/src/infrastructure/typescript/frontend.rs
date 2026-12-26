@@ -4,21 +4,26 @@
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
 use super::flow;
-use super::node::{Comment, convert, place};
-use crate::infrastructure::source::Src;
+use super::line_break_repairs::{insert_semicolons, join_default_exports, plain_line_ends};
+use super::module_repairs::{is_word, mask_module_syntax, strip_word, words};
+use super::names::{code_view, hide_static_index, mask_names, separate_generic_signature};
+use super::node::Comment;
+use super::tagged_template::{mask_template_escapes, mask_type_arguments};
+use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
+use crate::infrastructure::syntax_error::{parse_result, position};
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::{Language, Node, Parser};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
-/// The rule id of every syntax finding.
-const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
+/// The `type` of `export type *`, and the variance modifiers of a type parameter.
+const TYPE_KEYWORD: &str = "type";
+const IN_MODIFIER: &str = "in";
+const OUT_MODIFIER: &str = "out";
+/// The children of a type parameter list of one parameter: `<`, the parameter and `>`.
+const SINGLE_PARAMETER_LIST_CHILDREN: u32 = 3;
 
 /// Parses TypeScript with tree-sitter-typescript (TSX for `.tsx` units) and rebuilds the
 /// `TypeScriptParser.g4` tree.
@@ -39,30 +44,50 @@ impl TypeScriptFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str, jsx: bool) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, jsx, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("program", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
+    /// stops there and drops what it built.
+    fn shape_within(text: &str, jsx: bool, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let language: Language = if jsx {
             tree_sitter_typescript::LANGUAGE_TSX.into()
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        let plain = shape_with(text, text, &language, Dialect::TypeScript);
+        let tagged = join_default_exports(&mask_type_arguments(text), &language);
+        let plain = shape_with(text, &tagged, &language, Dialect::TypeScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
-        let repaired = mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(
-            &separate_generic_signature(&mask_variance_modifiers(text)),
-        )));
+        // The repairs of names and line ends change more of a file, so they only run on one that
+        // the repairs of types leave broken.
+        let types = repair_types(&mask_variance_modifiers(&tagged));
+        let tagged = plain_line_ends(&tagged);
+        // From the text with the repairs of types: in TSX, the type arguments they repair would
+        // turn the code after them into the text of an element.
+        let code = code_view(&repair_types(&mask_variance_modifiers(&tagged)), &language);
+        let named = mask_module_syntax(&mask_variance_modifiers(&hide_static_index(&mask_names(&tagged, &code), &code)), &code);
+        let named = insert_semicolons(&mask_rare_types(&named, &code), &code);
+        let repaired = repair_types(&separate_generic_signature(&named, &code));
         // The statement-fragment repair turns each `name (args) {` line into a call and a block,
-        // which breaks the methods of a whole file, so it is tried second.
-        for candidate in [repaired.clone(), separate_call_from_block(&repaired)] {
+        // which breaks the methods of a whole file, so it is tried last.
+        for candidate in [types, repaired.clone(), separate_call_from_block(&repaired)] {
             let masked = if jsx { flow::repair_jsx_ampersands(&candidate) } else { candidate };
             if masked != text
-                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript)
+                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript, max_nodes, counting)
             {
                 return Ok(shaped);
             }
         }
         plain
     }
+}
+
+/// The repairs of imports and exports of types and of template escapes.
+fn repair_types(text: &str) -> String {
+    mask_template_escapes(&mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(text))))
 }
 
 /// Returns the text with the space before the `{` of each line that is only `name (args) {` turned
@@ -89,7 +114,7 @@ fn separate_call_from_block(text: &str) -> String {
 fn call_then_block(line: &str) -> Option<usize> {
     let head = line.strip_suffix('{')?;
     let call = head.trim_end();
-    if call.len() == head.len() || !call.ends_with(')') {
+    if !head.ends_with([' ', '\t']) || !call.ends_with(')') {
         return None;
     }
     let open = call.find('(')?;
@@ -106,16 +131,16 @@ fn call_then_block(line: &str) -> Option<usize> {
 /// `typeOnlyModifier`. Every byte offset stays; the builder reads the word from the original text.
 fn mask_export_type_star(text: &str) -> String {
     let mut out = text.to_owned();
-    for (at, _) in text.match_indices("type") {
+    for (at, _) in text.match_indices(TYPE_KEYWORD) {
         let before = text[..at].trim_end();
-        let after = text[at + 4..].trim_start();
+        let after = text[at + TYPE_KEYWORD.len()..].trim_start();
         let word_before = before.strip_suffix("export").is_some_and(|rest| {
             rest.chars()
                 .last()
                 .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$'))
         });
         if word_before && before.len() < at && after.starts_with('*') {
-            out.replace_range(at..at + 4, "    ");
+            out.replace_range(at..at + TYPE_KEYWORD.len(), &" ".repeat(TYPE_KEYWORD.len()));
         }
     }
     out
@@ -129,8 +154,8 @@ fn mask_variance_modifiers(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
     let bytes = text.as_bytes();
     let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_' || c == b'$';
-    for (at, _) in text.match_indices("in").chain(text.match_indices("out")) {
-        let end = at + if text[at..].starts_with("out") { 3 } else { 2 };
+    for (at, _) in text.match_indices(IN_MODIFIER).chain(text.match_indices(OUT_MODIFIER)) {
+        let end = at + if text[at..].starts_with(OUT_MODIFIER) { OUT_MODIFIER.len() } else { IN_MODIFIER.len() };
         let after = &text[end..];
         let spaced = after.starts_with(|c: char| c.is_ascii_whitespace());
         let named = after.trim_start().starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$');
@@ -157,34 +182,45 @@ fn code_before(head: &str) -> &str {
     head
 }
 
-/// Whether `head` ends with the word `in` or `out` that is itself a masked modifier candidate.
+/// Whether `head` ends with modifiers of a type parameter (`const`, `in`, `out`) that follow `<` or
+/// `,`.
 fn is_variance_word(head: &str) -> bool {
-    ["in", "out"].iter().any(|w| {
-        head.strip_suffix(w).is_some_and(|rest| {
-            code_before(rest).ends_with(['<', ','])
-        })
-    })
+    let mut head = head;
+    while let Some(rest) = ["const", IN_MODIFIER, OUT_MODIFIER].iter().find_map(|word| strip_word(head, word)) {
+        head = code_before(rest);
+    }
+    head.ends_with(['<', ','])
 }
 
-/// Returns the text with a `;` at the first indent byte of each line that starts with `<` and
-/// follows a member that has no separator (`<T>(x: T): T` after `(): Foo` in an interface):
-/// tree-sitter reads the `<` as the start of an operator and rejects the missing separator, while
-/// TypeScript inserts one. The builder drops the `;` (see `is_semicolon`).
-fn separate_generic_signature(text: &str) -> String {
+/// Returns the text with the `type` of `import type a = b.c` and the `abstract` of
+/// `export default abstract class {` overwritten by spaces, and with the `<` of `a as bigint < b`
+/// as a `>`: tree-sitter-typescript 0.23 reads none of them. The builder reads the words and the
+/// sign from the original text.
+fn mask_rare_types(text: &str, code: &str) -> String {
     let mut out = text.as_bytes().to_vec();
-    let mut offset = 0;
-    let mut previous: Option<u8> = None;
-    for line in text.split_inclusive('\n') {
-        let body = line.trim_start();
-        let indent = line.len() - body.len();
-        let breaks = body.starts_with('<') && indent > 0;
-        if breaks && previous.is_some_and(|c| !b"{;,(=&|?:+-*%!<[".contains(&c)) {
-            out[offset] = b';';
+    for (at, word) in words(code, TYPE_KEYWORD) {
+        let alias = code[at + word.len()..].trim_start().trim_start_matches(is_word).trim_start();
+        let named = !code[at + word.len()..].trim_start().starts_with('=');
+        let value = alias.strip_prefix('=').map(str::trim_start);
+        if strip_word(code[..at].trim_end(), "import").is_some() && named && value.is_some_and(|name| !name.starts_with("require")) {
+            out[at..at + word.len()].fill(b' ');
         }
-        if let Some(last) = line.trim_end().as_bytes().last() {
-            previous = Some(*last);
+    }
+    for (at, word) in words(code, "abstract") {
+        let after_class = code[at + word.len()..].trim_start().strip_prefix("class").map(str::trim_start);
+        let unnamed = after_class.is_some_and(|rest| rest.starts_with('{') || rest.starts_with("extends ") || rest.starts_with("implements "));
+        if unnamed && strip_word(code[..at].trim_end(), "default").is_some() {
+            out[at..at + word.len()].fill(b' ');
         }
-        offset += line.len();
+    }
+    for (at, word) in words(code, "bigint") {
+        let rest = code[at + word.len()..].trim_start();
+        let asserted = ["as", "satisfies"].iter().any(|operator| strip_word(code[..at].trim_end(), operator).is_some());
+        if asserted && rest.starts_with('<') {
+            let sign = code.len() - rest.len();
+            let length = rest.len() - rest.trim_start_matches('<').len();
+            out[sign..sign + length].fill(b'>');
+        }
     }
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
@@ -211,9 +247,10 @@ fn mask_type_query_import(text: &str) -> String {
     out
 }
 
-/// Returns the text with each `import("m")` that a dotted name and `<` follow overwritten by `_`
-/// bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type but fails on the type
-/// arguments after it, while it reads `_______.Shape<string>` as a generic type. The builder reads
+/// Returns the text with each `import("m")` that a dotted name and `<`, `[`, `)`, `|` or `&`
+/// follow, or that `[]` or `["name"]` follows, overwritten by `_` bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type
+/// but fails on the type arguments or the array suffix after it, while it reads `_______.Shape<string>`
+/// as a generic type and `_______.Shape[]` as an array type. The builder reads
 /// `import`, the parentheses and the string from the original text (see `masked_import_type`).
 fn mask_generic_import_type(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
@@ -240,7 +277,9 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
     Some(text.len() - rest.len())
 }
 
-/// Whether `rest` starts with one or more `.name` and then `<`.
+/// Whether `rest` continues the type of an `import("m")`: one or more `.name` and then `<`, `[`,
+/// `)`, `|` or `&`, or, after the call, a member `["name"]` or the array suffix `[]`. A property of the promise of
+/// a runtime `import()` is only read to call it, as in `.then(`.
 fn generic_name_follows(rest: &str) -> bool {
     let mut rest = rest;
     let mut names = 0;
@@ -252,7 +291,21 @@ fn generic_name_follows(rest: &str) -> bool {
         names += 1;
         rest = &after_dot[name..];
     }
-    names > 0 && rest.trim_start_matches(' ').starts_with('<')
+    let rest = rest.trim_start();
+    if names == 0 {
+        let member = rest.strip_prefix('[').is_some_and(|key| key.trim_start().starts_with(['"', '\'']));
+        return member || is_array_suffix(rest.strip_prefix(')').map_or(rest, str::trim_start));
+    }
+    rest.starts_with(['<', '[', ')']) || starts_type_operator(rest)
+}
+
+fn is_array_suffix(rest: &str) -> bool {
+    rest.strip_prefix('[').is_some_and(|inside| inside.trim_start().starts_with(']'))
+}
+
+/// Whether `rest` starts with the `|` or `&` of a union or intersection type.
+fn starts_type_operator(rest: &str) -> bool {
+    ['|', '&'].iter().any(|&sign| rest.strip_prefix(sign).is_some_and(|tail| !tail.starts_with(sign)))
 }
 
 impl JavaScriptFrontend {
@@ -266,31 +319,53 @@ impl JavaScriptFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("program", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes.
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         if flow::marked(text) {
-            return Self::shape_plain(&flow::strip_always(text));
+            return Self::shape_plain(&flow::strip_always(text), max_nodes, counting);
         }
-        let plain = Self::shape_plain(text);
+        let plain = Self::shape_plain(text, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
-        let stripped = Self::shape_plain(&flow::strip_always(text));
+        let stripped = Self::shape_plain(&flow::strip_always(text), max_nodes, counting);
         if stripped.is_ok() { stripped } else { plain }
     }
 
     /// The shaped tree of `text`; when it fails, `text` is parsed again with the repairs of
     /// `flow::repair_for_tree_sitter` (JSX names that are keywords, TypeScript modifiers before a
     /// class field), and that tree is kept, shaped over `text`, only if it has no syntax error.
-    fn shape_plain(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+    fn shape_plain(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let language: Language = tree_sitter_javascript::LANGUAGE.into();
-        let plain = shape_with(text, text, &language, Dialect::JavaScript);
+        let plain = shape_with(text, text, &language, Dialect::JavaScript, max_nodes, counting);
         if plain.is_ok() {
             return plain;
         }
-        let masked = flow::repair_for_tree_sitter(text);
-        if masked == text {
-            return plain;
+        let fewest = mask_template_escapes(&flow::repair_for_tree_sitter(text));
+        if fewest != text
+            && let Ok(shaped) = shape_with(text, &fewest, &language, Dialect::JavaScript, max_nodes, counting)
+        {
+            return Ok(shaped);
         }
-        shape_with(text, &masked, &language, Dialect::JavaScript).or(plain)
+        // The repairs of rare forms read the tokens around a word, so they only run on a file that
+        // the others leave broken.
+        let spaced = plain_line_ends(text);
+        for source in [spaced.clone(), flow::repair_rare_forms(&spaced)] {
+            let repaired = flow::repair_for_tree_sitter(&source);
+            let code = code_view(&repaired, &language);
+            let named = mask_module_syntax(&mask_names(&repaired, &code), &code);
+            let masked = mask_template_escapes(&insert_semicolons(&join_default_exports(&named, &language), &code));
+            if masked != text
+                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::JavaScript, max_nodes, counting)
+            {
+                return Ok(shaped);
+            }
+        }
+        plain
     }
 }
 
@@ -299,24 +374,32 @@ fn shape_with(
     parse_text: &str,
     language: &Language,
     dialect: Dialect,
-) -> Result<SyntaxNode, (usize, usize)> {
+    max_nodes: u64,
+    counting: bool,
+) -> Result<Shaped, (usize, usize)> {
     let mut parser = Parser::new();
     if parser.set_language(language).is_err() {
         return Err((1, 1));
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
     let parsed = parse_text.replace('\0', "\u{1}");
-    let Some(tree) = parser.parse(&parsed, None) else {
+    let Some(mut tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
+    if let Some(completed) = first_error(tree.root_node(), text).and_then(|_| flow::parse_with_additions(&mut parser, &parsed))
+        && first_error(completed.root_node(), text).is_none()
+    {
+        tree = completed;
+    }
     let root = tree.root_node();
     if let Some(error) = first_error(root, text) {
         return Err(position(error, text));
     }
-    let src = Src::new(text);
+    let src = Src::within(text, Budget::of(max_nodes, counting));
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
+    comments.iter_mut().for_each(|(start, _)| *start = whole_comment(text, parse_text, *start));
     // A leaf over blanks of the source is a `;` a repair put in the parse text.
     leaves.retain(|&(s, e)| !text[s..e].trim().is_empty());
     leaves.extend(masked_words(text, parse_text));
@@ -334,8 +417,16 @@ fn shape_with(
     };
     let shaped = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
-    let placed = place(shaped, &mut comments.into_iter(), &mut None);
-    Ok(convert(&placed, &src))
+    let placed = place_comments(&src, shaped, comments);
+    drop(tree);
+    Ok(finished(&placed, &src, counting, at_start))
+}
+
+/// The start of the comment at `start` in the original text: a repair moves the `/*` of a comment by
+/// one to put a line break before it.
+fn whole_comment(text: &str, parse_text: &str, start: usize) -> usize {
+    let moved = |at: &usize| text.as_bytes()[*at] == b'/' && parse_text.as_bytes()[*at] == b'\n';
+    start.checked_sub(1).filter(moved).unwrap_or(start)
 }
 
 /// The runs of the original text that the parse text overwrote with spaces: words a repair hid from
@@ -469,33 +560,19 @@ fn empty_type_parameters(node: Node) -> bool {
                 && parameter.child_count() == 1
                 && parameter
                     .parent()
-                    .is_some_and(|list| list.kind() == "type_parameters" && list.child_count() == 3)
+                    .is_some_and(|list| list.kind() == "type_parameters" && list.child_count() == SINGLE_PARAMETER_LIST_CHILDREN)
         })
 }
 
-fn position(node: Node, text: &str) -> (usize, usize) {
-    let start = node.start_position();
-    let line = text.split('\n').nth(start.row).unwrap_or("");
-    let before = line.get(..start.column.min(line.len())).unwrap_or("");
-    (start.row + 1, before.chars().count() + 1)
-}
-
 fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> ParseResult {
-    match shaped {
-        Ok(tree) => ParseResult {
-            tree,
-            diagnostics: Vec::new(),
-        },
-        Err((line, column)) => ParseResult {
-            tree: SyntaxNode::leaf("program", Span::NOWHERE),
-            diagnostics: syntax_finding(unit.path(), line, column)
-                .into_iter()
-                .collect(),
-        },
-    }
+    parse_result(unit.path(), "program", shaped)
 }
 
 impl LanguageFrontend for TypeScriptFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), unit.path().ends_with(".tsx"), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         let jsx = unit.path().ends_with(".tsx");
         result(unit, Self::shape_text(unit.text(), jsx))
@@ -503,16 +580,60 @@ impl LanguageFrontend for TypeScriptFrontend {
 }
 
 impl LanguageFrontend for JavaScriptFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         result(unit, Self::shape_text(unit.text()))
     }
 }
 
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        "const x = [1, 2]; /* c */ // d\n".repeat(300)
+    }
+
+    fn unit(path: &str, language: AnalysisLanguage, text: &str) -> SourceUnit {
+        SourceUnit::new(path, language, text).expect("unit")
+    }
+
+    #[test]
+    fn the_typescript_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = TypeScriptFrontend::shape_text(&text, false).expect("shapes").node_count();
+        let (tree, built) = TypeScriptFrontend::shape_within(&text, false, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn the_javascript_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = JavaScriptFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, built) = JavaScriptFrontend::shape_within(&text, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let ts = TypeScriptFrontend::shape_text(&text, false).expect("shapes").node_count();
+        let typescript = unit("dense.ts", AnalysisLanguage::TypeScript, &text);
+        assert_eq!(TypeScriptFrontend.count_nodes(&typescript, ts), NodeCount::Within(ts));
+        assert_eq!(TypeScriptFrontend.count_nodes(&typescript, ts - 1), NodeCount::Over);
+        let js = JavaScriptFrontend::shape_text(&text).expect("shapes").node_count();
+        let javascript = unit("dense.js", AnalysisLanguage::JavaScript, &text);
+        assert_eq!(JavaScriptFrontend.count_nodes(&javascript, js), NodeCount::Within(js));
+        assert_eq!(JavaScriptFrontend.count_nodes(&javascript, js - 1), NodeCount::Over);
+    }
 }

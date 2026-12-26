@@ -4,17 +4,10 @@ use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
 use crate::infrastructure::java::node::{Comment, convert, place};
-use crate::infrastructure::source::{Src, Tok};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-};
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
-
-/// The rule id of every syntax finding.
-const SYNTAX_RULE_ID: &str = "syntax";
-
-/// The message of the one finding a file with syntax errors gets.
-const SYNTAX_MESSAGE: &str = "syntax error";
+use crate::infrastructure::syntax_error::parse_result;
+use crate::infrastructure::source::{Shaped, Src, Tok, counted};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// Parses Kotlin into the `KotlinParser.g4` tree.
 ///
@@ -29,6 +22,14 @@ impl KotlinFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the character or token that does not parse.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("kotlinFile", Span::NOWHERE)))
+    }
+
+    /// The tree of `text`, or none when it has more than `max_nodes` nodes: a file with more
+    /// tokens than that is not parsed, and the parse stops once the top-level declarations it has
+    /// read hold more.
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let chars: Vec<char> = text.chars().collect();
         let lexemes = lex(&chars)?;
         let (types, tokens): (Vec<T>, Vec<Tok>) = lexemes
@@ -41,12 +42,24 @@ impl KotlinFrontend {
             .filter(|l| l.hidden)
             .map(|l| comment(l, &chars))
             .collect();
-        let mut parser = P::new(types, tokens);
-        let tree = parser
-            .kotlin_file()
-            .ok_or_else(|| parser.error_position())?;
+        // Every token of the file is a node of its tree.
+        if types.len() as u64 > max_nodes {
+            return Ok((None, types.len() as u64));
+        }
+        let mut parser = P::new(types, tokens, max_nodes, counting);
+        let tree = parser.kotlin_file();
+        if parser.over() {
+            return Ok((None, parser.read_nodes()));
+        }
+        let tree = tree.ok_or_else(|| parser.error_position())?;
+        if counting {
+            // The declarations were counted and dropped: what is left is the rest of the file.
+            let rest = convert(&tree, &Src::new(text)).node_count();
+            return Ok((None, parser.read_nodes() + rest + comments.len() as u64));
+        }
         let tree = place(tree, &mut comments.into_iter(), &mut None);
-        Ok(convert(&tree, &Src::new(text)))
+        let read = parser.read_nodes();
+        Ok((Some(convert(&tree, &Src::new(text))), read))
     }
 }
 
@@ -56,7 +69,7 @@ fn index(n: usize) -> i64 {
 
 pub(super) fn tok(l: &Lexeme) -> Tok {
     Tok {
-        kind: l.t.name().to_string(),
+        kind: l.t.name().into(),
         line: l.line,
         col: l.col,
         start: index(l.start),
@@ -91,31 +104,57 @@ fn comment(l: &Lexeme, chars: &[char]) -> Comment {
         start: index(l.start),
         span,
         text,
+        kind: "comment",
     }
 }
 
 impl LanguageFrontend for KotlinFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
-        match Self::shape_text(unit.text()) {
-            Ok(tree) => ParseResult {
-                tree,
-                diagnostics: Vec::new(),
-            },
-            Err((line, column)) => ParseResult {
-                tree: SyntaxNode::leaf("kotlinFile", Span::NOWHERE),
-                diagnostics: syntax_finding(unit.path(), line, column)
-                    .into_iter()
-                    .collect(),
-            },
-        }
+        parse_result(unit.path(), "kotlinFile", Self::shape_text(unit.text()))
     }
 }
 
-fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
-    let detail = FindingDetail {
-        rule_id: SYNTAX_RULE_ID.to_string(),
-        severity: AnalysisSeverity::Error,
-        message: SYNTAX_MESSAGE.to_string(),
-    };
-    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        "val x = listOf(1, 2) // c\n".repeat(300)
+    }
+
+    fn unit(text: &str) -> SourceUnit {
+        SourceUnit::new("Dense.kt", AnalysisLanguage::Kotlin, text).expect("unit")
+    }
+
+    #[test]
+    fn the_parse_stops_reading_declarations_once_they_pass_the_limit() {
+        let text = dense();
+        let all = KotlinFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, read) = KotlinFrontend::shape_within(&text, LIMIT, false).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(read > LIMIT && read < all / 2, "the parse stopped after {read} of {all} nodes");
+    }
+
+    #[test]
+    fn a_file_with_more_tokens_than_the_limit_is_not_parsed() {
+        let (tree, read) = KotlinFrontend::shape_within(&dense(), 10, false).expect("shapes");
+        assert!(tree.is_none());
+        assert!(read > 10, "the token count {read} is the evidence");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_far_over_it_is_over() {
+        let text = dense();
+        let all = KotlinFrontend::shape_text(&text).expect("shapes").node_count();
+        assert_eq!(KotlinFrontend.count_nodes(&unit(&text), all), NodeCount::Within(all));
+        assert_eq!(KotlinFrontend.count_nodes(&unit(&text), all / 2), NodeCount::Over);
+    }
 }

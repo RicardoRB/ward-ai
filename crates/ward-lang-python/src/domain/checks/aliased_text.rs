@@ -1,15 +1,25 @@
 //! A text pattern over the tokens of a node after the names it calls are replaced by what they
 //! stand for: aliases of callees, imports and locals that hold a quoted identifier.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::flow::{
-    Aliases, Parameters, Range, close_of, f_string_calls, import_aliases, literal_bindings,
-    split_tokens,
+    Aliases, Callee, Parameters, Range, close_of, f_string_calls, import_aliases, literal_bindings,
+    resolve_callee, split_tokens,
 };
 use crate::domain::fstring::{is_f_string, names};
 use crate::domain::syntax::{text, tokens, words};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::JavaRegex;
+
+/// The tokens of `dict.items()`, `dict.keys()` or `dict.values()`: the dictionary, a dot, the method and the empty parentheses.
+const VIEW_TOKENS: usize = 5;
+/// The index of the `(` in `"sep".join(...)`: the string, a dot, `join` and then the parenthesis.
+const JOIN_OPEN_INDEX: usize = 3;
+/// The index of the first token of the argument of `"sep".join(...)`, after the parenthesis.
+const JOIN_ARGUMENT_START: usize = 4;
+/// The tokens of `target["key"]`: the name, the bracket, the key and the closing bracket.
+const SUBSCRIPT_TARGET_TOKENS: usize = 4;
 
 const QUOTE: &str =
     "(?:[\\w.]*\\.ops|schema_editor|[\\w.]*\\.schema_editor)\\.quote_name\\([\\w.]+\\)";
@@ -33,14 +43,12 @@ static DICT: Pattern = Pattern::new(|| {
 });
 static VALUE: Pattern = Pattern::new(|| java_pattern(&format!("^(?:{QUOTE}|{STRING})$")));
 
+static CHOICE_FIELD: Pattern =
+    Pattern::new(|| java_pattern(&format!("\\{{{STRING} if [^{{}}]+? else {STRING}\\}}")));
+
 type Names = HashMap<String, String>;
 
 // ---- callee aliases ----
-
-struct Callee {
-    name: String,
-    qualifier: String,
-}
 
 fn prune(node: &SyntaxNode, root: &SyntaxNode) -> SyntaxNode {
     let nested = node.kind == "funcdef" && !std::ptr::eq(node, root);
@@ -65,7 +73,7 @@ fn bind(target: &[String], value: &SyntaxNode, aliases: &mut Names) {
 }
 
 fn collect_aliases(node: &SyntaxNode, aliases: &mut Names) {
-    if node.kind == "expr_stmt" && node.children.len() == 3 && text(&node.children[1]) == "=" {
+    if node.kind == "expr_stmt" && node.children.len() == ASSIGNMENT_PARTS && text(&node.children[1]) == "=" {
         bind(&words(&node.children[0]), &node.children[2], aliases);
     }
     for child in &node.children {
@@ -101,24 +109,6 @@ fn inner_aliases(function: &SyntaxNode, outer: &Names) -> Names {
     visible
 }
 
-fn resolve_callee(written: Callee, aliases: &Names, imports: &Aliases) -> Callee {
-    let target = if written.qualifier.is_empty() {
-        aliases.get(&written.name)
-    } else {
-        None
-    };
-    match target {
-        Some(target) if !imports.contains_key(&written.name) => {
-            let dot = target.rfind('.').unwrap_or(0);
-            Callee {
-                name: target[dot + 1..].to_owned(),
-                qualifier: target[..dot].to_owned(),
-            }
-        }
-        _ => written,
-    }
-}
-
 // ---- the resolved text ----
 
 #[derive(Clone)]
@@ -130,7 +120,7 @@ struct Scope {
 
 fn callee_text(name: &str, aliases: &Names, imports: &Aliases) -> String {
     let real = resolve_callee(
-        Callee {
+        &Callee {
             name: name.to_owned(),
             qualifier: String::new(),
         },
@@ -156,10 +146,60 @@ fn in_f_string(literal: &str, scope: &Scope, imports: &Aliases) -> String {
     out
 }
 
+/// The f-string without the fields that choose between two literals, as `{'ON' if on else 'OFF'}`.
+fn without_choice_fields(literal: &str) -> String {
+    let chars: Vec<char> = literal.chars().collect();
+    let mut out = String::new();
+    let mut last = 0;
+    for (from, to) in CHOICE_FIELD.find_all(literal) {
+        let field: String = chars[from..to].iter().collect();
+        // a second `else` means a nested choice, whose first branches may be variables
+        if field.split_whitespace().filter(|word| *word == "else").count() == 1 {
+            out.extend(&chars[last..from]);
+            last = to;
+        }
+    }
+    out.extend(&chars[last..]);
+    out
+}
+
+/// The start of each `'a' if test else 'b'`, also in parentheses, by its first token's offset:
+/// the first token becomes a safe value, the rest vanish.
+fn literal_choices(node: &SyntaxNode, replaced: &mut HashMap<usize, String>) {
+    if wraps_literal_choice(node) {
+        let all = tokens(node);
+        for token in &all {
+            replaced.insert(token.span.start_offset(), String::new());
+        }
+        replaced.insert(all[0].span.start_offset(), QUOTED.to_owned());
+        return;
+    }
+    for child in &node.children {
+        literal_choices(child, replaced);
+    }
+}
+
+/// Whether `node` is a choice between two literals, alone or in parentheses.
+fn wraps_literal_choice(node: &SyntaxNode) -> bool {
+    match node.children.as_slice() {
+        [only] => wraps_literal_choice(only),
+        [open, inner, close] if text(open) == "(" && text(close) == ")" => wraps_literal_choice(inner),
+        _ => is_literal_choice(node),
+    }
+}
+
+fn is_literal_choice(node: &SyntaxNode) -> bool {
+    let [yes, keyword, _, other, no] = node.children.as_slice() else {
+        return false;
+    };
+    let literal = |side: &SyntaxNode| matches!(words(side).as_slice(), [one] if STRING_TOKEN.is_match(one));
+    node.kind == "test" && text(keyword) == "if" && text(other) == "else" && literal(yes) && literal(no)
+}
+
 fn token_text(all: &[&SyntaxNode], index: usize, scope: &Scope, imports: &Aliases) -> String {
     let word = text(all[index]);
     if is_f_string(word) {
-        return in_f_string(word, scope, imports);
+        return without_choice_fields(&in_f_string(word, scope, imports));
     }
     let called = all.get(index + 1).is_some_and(|next| text(next) == "(");
     let member = index > 0 && text(all[index - 1]) == ".";
@@ -178,7 +218,8 @@ fn token_text(all: &[&SyntaxNode], index: usize, scope: &Scope, imports: &Aliase
 
 fn resolved(node: &SyntaxNode, scope: &Scope, imports: &Aliases) -> String {
     let all = tokens(node);
-    let joins = quoted_joins(node, &scope.locals);
+    let mut joins = quoted_joins(node, &scope.locals);
+    literal_choices(node, &mut joins);
     let mut out = String::new();
     for (index, token) in all.iter().enumerate() {
         match joins.get(&token.span.start_offset()) {
@@ -238,7 +279,7 @@ fn is_loop(inside: &[String], dicts: &HashSet<&str>) -> bool {
 
 fn is_view(view: &[String], variables: &[&String], dicts: &HashSet<&str>) -> bool {
     let named = variables.iter().all(|v| IDENTIFIER.is_match(v));
-    let shaped = view.len() == 5
+    let shaped = view.len() == VIEW_TOKENS
         && dicts.contains(view[0].as_str())
         && view[1] == "."
         && ["items", "keys", "values"].contains(&view[2].as_str())
@@ -273,16 +314,16 @@ fn is_quoted_join(items: &[String], dicts: &HashSet<&str>) -> bool {
     let Some(last) = items.len().checked_sub(1) else {
         return false;
     };
-    if items.len() <= 4
+    if items.len() <= JOIN_ARGUMENT_START
         || !STRING_TOKEN.is_match(&items[0])
         || items[1] != "."
         || items[2] != "join"
         || items[3] != "("
-        || close_of(items, 3) != Some(last)
+        || close_of(items, JOIN_OPEN_INDEX) != Some(last)
     {
         return false;
     }
-    is_loop(&items[4..last], dicts)
+    is_loop(&items[JOIN_ARGUMENT_START..last], dicts)
 }
 
 fn collect_joins<'t>(node: &'t SyntaxNode, dicts: &HashSet<&str>, found: &mut Vec<&'t SyntaxNode>) {
@@ -322,7 +363,7 @@ fn quoted_joins(node: &SyntaxNode, locals: &Names) -> HashMap<usize, String> {
 // ---- quoted dicts ----
 
 fn is_literal_key(target: &[String]) -> bool {
-    target.len() == 4 && target[1] == "[" && target[3] == "]" && STRING_TOKEN.is_match(&target[2])
+    target.len() == SUBSCRIPT_TARGET_TOKENS && target[1] == "[" && target[3] == "]" && STRING_TOKEN.is_match(&target[2])
 }
 
 fn collect_safe(
@@ -330,7 +371,7 @@ fn collect_safe(
     resolve: &dyn Fn(&SyntaxNode) -> String,
     counts: &mut HashMap<String, usize>,
 ) {
-    if node.kind == "expr_stmt" && node.children.len() == 3 && text(&node.children[1]) == "=" {
+    if node.kind == "expr_stmt" && node.children.len() == ASSIGNMENT_PARTS && text(&node.children[1]) == "=" {
         let target = words(&node.children[0]);
         if is_literal_key(&target) && VALUE.is_whole_match(&resolve(&node.children[2])) {
             *counts.entry(target[0].clone()).or_insert(0) += 1;
@@ -416,7 +457,7 @@ struct Pass<'a> {
 
 fn collect_locals(node: &SyntaxNode, state: &mut Pass<'_>) {
     let parts = &node.children;
-    if node.kind == "expr_stmt" && parts.len() == 3 && text(&parts[1]) == "=" {
+    if node.kind == "expr_stmt" && parts.len() == ASSIGNMENT_PARTS && text(&parts[1]) == "=" {
         let target = words(&parts[0]);
         if target.len() == 1 && !state.facts.parameters.contains(&target[0]) {
             classify(&target[0], &parts[2], state);
@@ -521,7 +562,7 @@ fn candidates<'t>(
     imports: &Aliases,
     out: &mut Vec<(&'t SyntaxNode, Scope)>,
 ) {
-    if kinds.contains(&node.kind) {
+    if kinds.contains(node.kind.as_str()) {
         out.push((node, scope.clone()));
     }
     let inner = inner_scope(node, scope, imports);

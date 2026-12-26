@@ -19,6 +19,7 @@ const GRADLE_VERSION: &str = "#!/bin/sh\nprintf '\\nGradle 9.2.1\\n\\nLauncher J
 
 struct Repository(PathBuf);
 
+/// Building a repository on disk, with its fake tools.
 impl Repository {
     /// A uv project with the package `x` and its features `billing` and `orders`.
     fn uv(uv_script: &str) -> Repository {
@@ -46,6 +47,28 @@ impl Repository {
         fs::set_permissions(self.0.join("bin").join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
+    fn empty() -> Repository {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        fs::create_dir_all(&dir).expect("create");
+        let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
+        repository
+    }
+
+    fn write(&self, file: &str, text: &str) {
+        let path = self.0.join(file);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(path, text).expect("write");
+    }
+
+    fn read(&self, file: &str) -> Option<String> {
+        fs::read_to_string(self.0.join(file)).ok()
+    }
+}
+
+/// Running `ward init` in the repository and reading what it printed.
+impl Repository {
     /// `ward init` with only `bin/` on the path, after linking the test's `git` into it: no other
     /// tool of the machine (the runner images put the .NET SDK in `/usr/bin`) is found.
     fn init_with_bin_only(&self, args: &[&str]) -> (String, String, Option<i32>) {
@@ -57,15 +80,6 @@ impl Repository {
         }
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", bin).stdin(Stdio::null()).output().expect("run");
         self.texts(out)
-    }
-
-    fn empty() -> Repository {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        fs::create_dir_all(&dir).expect("create");
-        let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
-        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
-        repository
     }
 
     fn init(&self, args: &[&str]) -> (String, String, Option<i32>) {
@@ -92,16 +106,6 @@ impl Repository {
         let text = |bytes: Vec<u8>| String::from_utf8(bytes).expect("utf-8").replace(&root, "ROOT");
         (text(out.stdout), text(out.stderr), out.status.code())
     }
-
-    fn write(&self, file: &str, text: &str) {
-        let path = self.0.join(file);
-        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        fs::write(path, text).expect("write");
-    }
-
-    fn read(&self, file: &str) -> Option<String> {
-        fs::read_to_string(self.0.join(file)).ok()
-    }
 }
 
 impl Drop for Repository {
@@ -111,7 +115,13 @@ impl Drop for Repository {
 }
 
 fn golden(name: &str) -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name)).expect("golden")
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name)).expect("golden");
+    // 0.14.0 also writes `preset-version`, the release that wrote the file, after the preset.
+    if name.ends_with("ward-rules.toml.txt") {
+        let version = format!("preset-version = \"{}\"\n", ward_analysis_engine::domain::rule::PresetVersion::current());
+        return text.replacen("languages = ", &format!("{version}languages = "), 1);
+    }
+    text
 }
 
 const SUCCEEDS: &str = "#!/bin/sh\nexit 0\n";
@@ -167,7 +177,7 @@ fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section()
     assert_eq!(repository.init(&["--quality-hooks", "--dry-run"]).0, "  create     .git/hooks/pre-commit\n               Ward pre-commit section\n  create     .git/hooks/pre-push\n               Ward pre-push section\n");
     assert_eq!(repository.init(&["--quality-hooks"]), ("Installed Ward quality hooks.\n  ROOT/.git/hooks/pre-commit\n  ROOT/.git/hooks/pre-push\n".to_owned(), String::new(), Some(0)));
     let hook = repository.read(".git/hooks/pre-commit").unwrap_or_default();
-    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit --format json"), "{hook}");
+    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit \"$@\""), "{hook}");
     repository.write(".git/hooks/pre-push", &format!("{}echo mine\n", repository.read(".git/hooks/pre-push").unwrap_or_default()));
     assert_eq!(repository.init(&["--remove-quality-hooks"]).0, "Removed Ward quality hooks.\n");
     assert_eq!((repository.read(".git/hooks/pre-commit"), repository.read(".git/hooks/pre-push").as_deref()), (None, Some("echo mine\n")));
@@ -177,14 +187,13 @@ fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section()
 }
 
 #[test]
-fn a_dry_run_lists_a_conflict_and_changes_nothing() {
+fn a_pip_project_without_a_venv_gets_its_files_and_the_next_step_when_python_is_missing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");
-    assert_eq!(repository.init(&["--yes", "--dry-run"]), (golden("init-pip-dry-run.txt"), String::new(), Some(0)));
-    let (_, err, code) = repository.init(&["--yes"]);
-    assert_eq!(code, Some(2));
-    assert_eq!(err, "ward: Cannot initialize ROOT: the selected changes conflict with user-owned content (pip installs into .venv, which this project does not have. Create it with `python -m venv .venv`, then run init again.). No files were changed.\n");
-    assert_eq!(repository.read("ward.toml"), None);
+    let (out, err, code) = repository.init_with_bin_only(&["--yes"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(out.contains("Warning: Could not create .venv, so the tools are not installed. Run `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-ward.txt` yourself."), "{out}");
+    assert!(repository.read("ward.toml").is_some() && repository.read("requirements-ward.txt").is_some());
 }
 
 #[test]
@@ -234,6 +243,9 @@ fn wrong_options_name_the_supported_values() {
     let (out, err, code) = repository.init(&["--yes", "--integration", "none,claude-code"]);
     assert!(out.ends_with("Selected quality gate 'coverage': AVAILABLE\n"));
     assert_eq!((err.as_str(), code), ("ward: The no-integration choice cannot be combined with another integration.\n", Some(2)));
+    assert_eq!(repository.init(&["--yes", "--gate", "ward"]).1, "ward: Quality gate 'ward' comes with a preset: use --preset standard, strict or agent instead of --gate ward.\n");
+    let (_, err, code) = repository.init(&["--yes", "--dry-run", "--preset", "standard", "--gate", "ward,ward-format"]);
+    assert_eq!(code, Some(0), "{err}");
     assert!(repository.init(&["--gate", "jest"]).1.starts_with("ward: Unknown quality gate 'jest'. Supported gates: [tests, compile, "));
     assert_eq!(repository.read("ward.toml"), None);
 }
@@ -258,10 +270,10 @@ fn projects_below_the_start_are_discovered_or_named_with_project() {
         repository.write(&format!("{name}/pyproject.toml"), PYPROJECT);
         repository.write(&format!("{name}/uv.lock"), "");
     }
-    let several = "ward: Found several Maven or Gradle projects. Choose them with --project: --project api --project svc. No files were changed.\n";
+    let several = "ward: Found several projects. Choose them with --project: --project api --project svc. No files were changed.\n";
     assert_eq!(repository.init(&["-C", "work", "--yes"]).1, several);
     assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "svc/x"]).1, "ward: 'svc/x' is inside the project 'svc'; use --project svc.\n");
-    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "nope"]).1, "ward: 'nope' is not inside a Maven, Gradle, TypeScript or JavaScript project.\n");
+    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "nope"]).1, "ward: 'nope' is not inside a project that Ward init supports.\n");
     let (out, _, code) = repository.init(&["-C", "work", "--yes", "--dry-run", "--project", "svc", "--project", "api", "--integration", "claude-code"]);
     assert_eq!(code, Some(0));
     assert!(out.starts_with("Project ROOT/work/svc:\nSelected quality gate 'mypy': AVAILABLE\n"), "{out}");
@@ -270,7 +282,7 @@ fn projects_below_the_start_are_discovered_or_named_with_project() {
     fs::remove_dir_all(repository.0.join("work/api")).expect("remove");
     let (out, _, code) = repository.init(&["-C", "work", "--yes"]);
     assert_eq!((code, out.starts_with("Discovered project svc.\n")), (Some(0), true), "{out}");
-    assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
+    assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ROOT.\n");
 }
 
 #[test]
@@ -348,7 +360,7 @@ fn a_cargo_workspace_gets_the_gates_and_cycle_roots_of_0_12_4() {
         repository.executable(tool, SUCCEEDS);
     }
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'cargo-clippy': AVAILABLE\nSelected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("ward.toml"), Some(golden("init-cargo-strict/ward.toml.txt").replace("roots = [\"src\"]", "roots = [\"src\", \"crates/core/src\"]")));
     assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
@@ -441,7 +453,7 @@ fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
     let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
-    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
+    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.2.0\",\n    \"@stryker-mutator/vitest-runner\": \"10.2.0\"\n  }\n}\n"));
     for file in ["ward.toml", "stryker.config.mjs", "vitest.config.mjs"] {
         assert_eq!(repository.read(file), Some(golden(&format!("init-npm-strict/{file}.txt"))), "{file}");
     }
@@ -485,6 +497,36 @@ fn a_failed_npm_install_restores_package_json() {
     assert_eq!((err.as_str(), code), ("[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\nward: `npm install` failed with exit code 4; package.json and package-lock.json were restored.\n", Some(2)));
     assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
     assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
+}
+
+#[test]
+fn a_package_json_written_on_one_line_is_edited_in_place_and_a_second_init_changes_nothing() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\"name\":\"app\",\"private\":true,\"devDependencies\":{\"typescript\":\"5.6.3\"}}");
+    repository.write("tsconfig.json", "{}\n");
+    repository.write("src/a.ts", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 0\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    let edited = repository.read("package.json").expect("package.json");
+    assert!(edited.starts_with("{\"name\":\"app\",\"private\":true,\"devDependencies\":{\"typescript\":\"5.6.3\",\"vitest\":\"4.0.18\""), "{edited}");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert_eq!(repository.read("package.json"), Some(edited));
+}
+
+#[test]
+fn an_invalid_package_json_stops_init_with_the_file_and_the_error_position() {
+    let repository = Repository::empty();
+    let manifest = "{\"name\":\"app\",,}";
+    repository.write("package.json", manifest);
+    repository.write("src/a.js", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 0\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert!(err.contains("package.json: it is not valid JSON: key must be a string at line 1 column 15"), "{err}");
+    assert_eq!(code, Some(2));
+    assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
+    assert!(repository.read("ward.toml").is_none());
 }
 
 fn fixture_dir(name: &str) -> PathBuf {

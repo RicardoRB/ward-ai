@@ -1,0 +1,84 @@
+module
+  function run @1:6
+  function @1:1
+    parameter items @1:10
+    parameter pairs @1:24
+    parameter stream @1:45
+    block @1:74
+      constant chosen @18:9
+      constant checks @20:9
+      constant negated @21:9
+      constant flipped @22:9
+      variable total @23:9
+      block @2:5
+        variable item @2:13
+        block @2:27
+      block @5:5
+        variable a @5:14 [destructured]
+        variable b @5:17 [destructured]
+        block @5:29
+      block @8:5
+        variable value @8:19
+        block @8:35
+      block @11:5
+        variable value @11:23
+        block @11:55
+      block @14:5
+        block @14:26
+      block @15:5
+        block @15:26
+      block @16:48
+      block @17:5
+        block @17:29
+      lambda @20:18 open
+references
+  2:13 item write -> block variable item @2:13
+  2:21 items read -> function parameter items @1:10
+  3:9 item read -> block variable item @2:13
+  3:9 item write -> block variable item @2:13
+  5:14 a write -> block variable a @5:14
+  5:17 b write -> block variable b @5:17
+  5:23 pairs read -> function parameter pairs @1:24
+  6:9 a read -> block variable a @5:14
+  6:9 a write -> block variable a @5:14
+  6:14 b read -> block variable b @5:17
+  8:19 value write -> block variable value @8:19
+  8:28 stream read -> function parameter stream @1:45
+  9:9 value read -> block variable value @8:19
+  9:9 value write -> block variable value @8:19
+  11:23 value write -> block variable value @11:23
+  11:32 stream read -> function parameter stream @1:45
+  11:45 value read -> block variable value @11:23
+  12:9 value read -> block variable value @11:23
+  12:9 value write -> block variable value @11:23
+  14:18 ready read -> unresolved
+  15:18 ready read -> unresolved
+  16:11 ready read -> unresolved
+  16:25 store read -> unresolved
+  17:8 ok read -> unresolved
+  17:21 ready read -> unresolved
+  18:9 chosen write -> block constant chosen @18:9
+  18:18 ok read -> unresolved
+  18:30 ready read -> unresolved
+  18:47 other read -> unresolved
+  19:5 send read -> unresolved
+  19:17 ready read -> unresolved
+  19:40 delay read -> unresolved
+  20:9 checks write -> block constant checks @20:9
+  20:27 ready read -> unresolved open
+  21:9 negated write -> block constant negated @21:9
+  21:30 store read -> unresolved
+  22:9 flipped write -> block constant flipped @22:9
+  22:26 mask read -> unresolved
+  23:9 total write -> block variable total @23:9
+  24:5 total read -> block variable total @23:9
+  24:5 total write -> block variable total @23:9
+  24:18 make read -> unresolved
+  25:5 total read -> block variable total @23:9
+  25:5 total write -> block variable total @23:9
+  25:20 next read -> unresolved
+  26:5 total read -> block variable total @23:9
+  26:5 total write -> block variable total @23:9
+  26:24 next read -> unresolved
+  27:5 total write -> block variable total @23:9
+  27:23 next read -> unresolved

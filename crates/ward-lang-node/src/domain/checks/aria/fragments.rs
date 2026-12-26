@@ -7,6 +7,9 @@ use ward_analysis_api::domain::scope::{Binding, BindingKind, NameReference, Unit
 use ward_analysis_engine::domain::check::{RuleCheck, UnitViews, Visit, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// How many ancestors up from the wrapper of an expression the value of a JSX attribute sits.
+const ATTRIBUTE_VALUE_DEPTH: usize = 3;
+
 const NAME: &str = "jsxElementName";
 const FRAGMENT_NAME: &str = "Fragment";
 const REACT_GLOBAL: &str = "React";
@@ -144,7 +147,7 @@ fn context(ancestors: &[&SyntaxNode]) -> Context {
 fn expression_context(ancestors: &[&SyntaxNode], wrapper: usize) -> Context {
     let outer = ancestors[wrapper - 2];
     if outer.kind == jsx::EXPRESSION_CHILD {
-        let in_attribute = wrapper >= 3 && ancestors[wrapper - 3].kind == "jsxAttributeValue";
+        let in_attribute = wrapper >= ATTRIBUTE_VALUE_DEPTH && ancestors[wrapper - ATTRIBUTE_VALUE_DEPTH].kind == "jsxAttributeValue";
         return if in_attribute {
             Context::Attribute
         } else {

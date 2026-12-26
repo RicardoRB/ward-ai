@@ -1,9 +1,13 @@
 //! `super` calls, swaps, string concatenation in loops and unmanaged `open`.
+use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::of_kinds;
 use super::shapes::{matching_close, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
+
+/// How many assignments in a row the check reads together.
+const CONSECUTIVE_ASSIGNMENTS: usize = 3;
 
 static NAME: Pattern = Pattern::new(|| java_pattern("[A-Za-z_]\\w*"));
 
@@ -92,7 +96,7 @@ fn first_of_kind<'t>(statement: &'t SyntaxNode, kind: &str) -> Option<&'t Syntax
 fn simple_assignment(statement: &SyntaxNode) -> Option<&SyntaxNode> {
     first_of_kind(statement, "expr_stmt").filter(|n| {
         let kids = &n.children;
-        kids.len() == 3
+        kids.len() == ASSIGNMENT_PARTS
             && text(&kids[1]) == "="
             && WORD.is_whole_match(&text(&kids[0]))
             && WORD.is_whole_match(&text(&kids[2]))
@@ -121,7 +125,7 @@ pub fn swap_variables(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                 }
             })
             .collect();
-        for window in assignments.windows(3) {
+        for window in assignments.windows(CONSECUTIVE_ASSIGNMENTS) {
             if let [Some(a), Some(b), Some(c)] = window {
                 let triple = [*a, *b, *c];
                 if swaps(&triple) {
@@ -138,7 +142,7 @@ static EMPTY_STRING: Pattern = Pattern::new(|| java_pattern("''|\"\""));
 fn empty_string_assignment(statement: &SyntaxNode) -> Option<String> {
     let assignment = first_of_kind(statement, "expr_stmt")?;
     let kids = &assignment.children;
-    (kids.len() == 3
+    (kids.len() == ASSIGNMENT_PARTS
         && text(&kids[1]) == "="
         && EMPTY_STRING.is_whole_match(&text(&kids[2]))
         && WORD.is_whole_match(&text(&kids[0])))
@@ -158,7 +162,7 @@ fn concatenation(statement: &SyntaxNode, result: &str) -> Option<Hit> {
     }
     let augmented = first_of_kind(body, "expr_stmt")?;
     let kids = &augmented.children;
-    (kids.len() == 3
+    (kids.len() == ASSIGNMENT_PARTS
         && text(&kids[1]) == "+="
         && text(&kids[0]) == result
         && text(&kids[2]) == target)

@@ -2,10 +2,9 @@
 //! elements. A class that is nested or compiler-generated names the same file as its owner, so the
 //! entries are merged by file name downstream.
 
-use super::xml::{attribute, number};
+use super::xml::{self, attribute, number};
 use crate::domain::coverage::{Entry, FileLines, Kind, LineHits};
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::Reader;
+use quick_xml::events::BytesStart;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -70,24 +69,8 @@ fn conditions(text: &str) -> Option<(u32, u32)> {
 /// # Errors
 /// Fails with a message that names the report when it is not XML or its root is not `coverage`.
 pub fn read(report: &Path, text: &str) -> Result<LineHits, String> {
-    let shown = report.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    let mut reader = Reader::from_str(text);
     let mut collector = Collector::default();
-    let mut first = true;
-    loop {
-        match reader.read_event().map_err(|_| format!("{shown} is not a readable XML file"))? {
-            Event::Start(tag) | Event::Empty(tag) => {
-                let root = tag.local_name().as_ref().to_owned();
-                if first && root != "coverage" {
-                    return Err(format!("{shown} is not a Cobertura report: the root is {root}"));
-                }
-                first = false;
-                collector.visit(&tag);
-            }
-            Event::Eof => break,
-            _ => {}
-        }
-    }
+    xml::visit_elements(report, text, ("coverage", "Cobertura"), |tag| collector.visit(tag))?;
     collector.flush();
     log::debug!("event=cobertura-read entries={}", collector.entries.len());
     Ok(LineHits { report: report.to_path_buf(), entries: collector.entries, records_branches: true })

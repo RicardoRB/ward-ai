@@ -9,7 +9,7 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleMatcher};
 
 /// The messages, with their lines, that `body` reports on `tree` read from `source` at `path`.
-fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
+pub(super) fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
     let registry = CheckRegistry::new(vec![Box::new(CoreCheckProvider)]).expect("registry");
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let frontend = Arc::new(FixedFrontend::default().with(path, tree, vec![]));
@@ -171,6 +171,18 @@ fn count_reports_nodes_with_too_many_counted_descendants() {
 }
 
 #[test]
+fn count_reports_only_above_the_limit_and_can_report_at_the_first_excess_node() {
+    let body = "check = \"count\"\nkinds = [\"funcdef\"]\ncounted = [\"if_stmt\"]\nmax = 4\nmessage = \"{value} > {max}\"\n";
+    assert!(reported(body, "a.py", "x", funcs()).is_empty(), "four counted is not above four");
+    let excess = body.replace("max = 4", "max = 2\nreport-at = \"first-excess\"");
+    assert_eq!(reported(&excess, "a.py", "x", funcs()), vec!["5:5:4 > 2"]);
+    let node = excess.replace("first-excess", "node");
+    assert_eq!(reported(&node, "a.py", "x", funcs()), vec!["2:5:4 > 2"]);
+    let unknown = excess.replace("first-excess", "middle");
+    assert!(failure(&unknown).contains("first-excess"));
+}
+
+#[test]
 fn depth_counts_nesting_and_does_not_count_an_elif_chain() {
     let body = "check = \"depth\"\nkinds = [\"if_stmt\"]\nreset = [\"lambdef\"]\nmax = 1\nmessage = \"{value} deep, max {max}\"\n";
     assert!(reported(body, "a.py", "x", funcs()).is_empty());
@@ -209,6 +221,14 @@ fn identifier_pattern_checks_the_whole_name_and_honours_an_exempt_attribute() {
 }
 
 #[test]
+fn lines_count_from_the_first_token_that_is_not_blank() {
+    let tree = || branch("file", vec![leaf("NL", "\n", 3, 1), leaf("ID", "a", 4, 1), leaf("ID", "b", 6, 1)]);
+    let body = |max: usize| format!("check = \"lines\"\nkinds = [\"file\"]\nmax = {max}\nmessage = \"{{value}} over {{max}}\"\n");
+    assert_eq!(reported(&body(2), "a.py", "x\n", tree()), vec!["3:1:3 over 2"]);
+    assert!(reported(&body(3), "a.py", "x\n", tree()).is_empty());
+}
+
+#[test]
 fn a_body_with_a_missing_or_negative_number_is_rejected() {
     assert!(
         failure("check = \"count\"\nkinds = [\"a\"]\ncounted = [\"b\"]\nmessage = \"m\"\n")
@@ -223,4 +243,64 @@ fn a_body_with_a_missing_or_negative_number_is_rejected() {
             .contains("counted")
     );
     assert!(failure("check = \"text-pattern\"\ntarget = \"lines\"\npattern = \"a\"\nrequired = 3\nmessage = \"m\"\n").contains("wrong type"));
+}
+
+/// One literal per line, each under a node of the kind `parent`, through a wrapper when `wrapped`.
+fn literals(lines: &[(&str, &str, bool)]) -> SyntaxNode {
+    let statements = lines
+        .iter()
+        .enumerate()
+        .map(|(index, (parent, value, wrapped))| {
+            let line = index + 1;
+            let literal = leaf("STRING", value, line, 3);
+            let literal = if *wrapped {
+                branch("wrap", vec![literal])
+            } else {
+                literal
+            };
+            branch(parent, vec![leaf("NAME", "f", line, 1), literal])
+        })
+        .collect();
+    branch("file", statements)
+}
+
+const LITERAL: &str = "check = \"literal\"\nkinds = [\"STRING\"]\nignore = [\"skip\"]\nignore-contexts = [\"ctx\"]\nnot-enclosing-shape = [\"guarded\"]\nmin-length = 3\nmessage = \"{value} x{count}\"\n";
+
+#[test]
+fn a_literal_is_allowed_when_ignored_short_in_an_ignored_context_or_enclosed_by_a_listed_shape() {
+    let tree = literals(&[
+        ("guarded", "abc", true),
+        ("ctx", "abc", false),
+        ("other", "abc", true),
+        ("other", "ab", false),
+        ("other", "skip", false),
+    ]);
+    assert_eq!(reported(LITERAL, "a.py", "x", tree), vec!["3:3:abc x1"]);
+}
+
+#[test]
+fn the_enclosing_node_of_a_literal_is_its_nearest_ancestor_with_more_than_one_child() {
+    // The shape names the wrapper: the wrapper holds only the literal, so it does not enclose it.
+    let wrapper = LITERAL.replace("[\"guarded\"]", "[\"wrap\"]");
+    let tree = literals(&[("other", "abc", true), ("guarded", "abd", true)]);
+    assert_eq!(
+        reported(&wrapper, "a.py", "x", tree),
+        vec!["1:3:abc x1", "2:3:abd x1"]
+    );
+}
+
+#[test]
+fn a_repeated_literal_is_reported_once_at_its_first_place_when_it_occurs_more_often_than_the_limit() {
+    let tree = || {
+        literals(&[
+            ("other", "abc", false),
+            ("guarded", "abc", true),
+            ("other", "abc", true),
+            ("other", "xyz", false),
+        ])
+    };
+    let once = format!("{LITERAL}max-repeats = 1\n");
+    assert_eq!(reported(&once, "a.py", "x", tree()), vec!["1:3:abc x2"]);
+    let twice = format!("{LITERAL}max-repeats = 2\n");
+    assert!(reported(&twice, "a.py", "x", tree()).is_empty());
 }

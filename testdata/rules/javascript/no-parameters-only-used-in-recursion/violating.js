@@ -8,3 +8,8 @@ export function countDown(count, label) {
 export function walk(depth, trace) {
   return depth > 0 ? walk(depth - 1, trace) : 0;
 }
+
+export function climb(depth, trace) {
+  console.log(depth);
+  return depth > 0 ? climb(depth - 1, trace) : 0;
+}

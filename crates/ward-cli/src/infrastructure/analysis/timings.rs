@@ -176,7 +176,7 @@ impl RunTimings {
     pub fn finish(&self, code: i32, err: &mut dyn Write) -> i32 {
         let written = self.trace.as_deref().map_or(Ok(()), |path| write_file(&self.work, path));
         if self.table {
-            let _ = err.write_all(self.work.summary().as_bytes());
+            crate::infrastructure::best_effort::best_effort("stream-write-failed", err.write_all(self.work.summary().as_bytes()));
         }
         match written {
             Ok(()) => code,
@@ -263,11 +263,18 @@ fn phases(state: &Spans) -> Vec<Row> {
         }
     }
     let mut rows = vec![row("phase", "seconds", "")];
-    for (name, took) in order {
-        rows.push(row(state.name(name), seconds(took), ""));
-        if state.name(name) == "rules" {
+    // A phase named `parent: part` is a part of the phase `parent` and is listed under it.
+    let parts_of = |parent: &str| order.iter().filter(|(name, _)| state.name(*name).split_once(": ").is_some_and(|(head, _)| head == parent)).copied().collect::<Vec<_>>();
+    let is_part = |name: &str| name.split_once(": ").is_some_and(|(head, _)| order.iter().any(|(other, _)| state.name(*other) == head));
+    for (name, took) in order.iter().filter(|(name, _)| !is_part(state.name(*name))) {
+        rows.push(row(state.name(*name), seconds(*took), ""));
+        if state.name(*name) == "rules" {
             let parse = state.spans.iter().filter(|span| span.kind == Kind::Parse).map(|span| span.took).sum();
             rows.push(row("  parse (summed over threads)", seconds(parse), ""));
+        }
+        for (part, took) in parts_of(state.name(*name)) {
+            let label = state.name(part).split_once(": ").map_or("", |(_, label)| label);
+            rows.push(row(format!("  {label}"), seconds(took), ""));
         }
     }
     rows
@@ -326,6 +333,18 @@ mod tests {
         });
         phase(&work, "report", || ());
         work
+    }
+
+    #[test]
+    fn a_phase_named_with_a_parent_is_listed_under_it() {
+        let work = RecordedWork::new(Arc::new(UntimedFileWork));
+        phase(&work, "project index: Rust", || ());
+        phase(&work, "project index: Java", || ());
+        phase(&work, "project index", || ());
+        phase(&work, "rules: rust declarations", || ());
+        phase(&work, "rules", || ());
+        let lines: Vec<String> = work.summary().lines().skip(2).take(6).map(|line| line.split_whitespace().skip(1).collect::<Vec<_>>().join(" ")).collect();
+        assert_eq!(lines, ["project index", "Rust", "Java", "rules", "parse (summed over threads)", "rust declarations"]);
     }
 
     #[test]

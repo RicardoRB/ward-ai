@@ -39,6 +39,14 @@ references
   16:47 y read -> class parameter y @14:39
   16:51 y read -> class parameter y @14:39
   30:23 value read -> class parameter value @28:28
+== Service#ward:super:Base
+graph Service#ward:super:Base
+B0 [entry]
+B1 [exit]
+== Service#ward:super:IService
+graph Service#ward:super:IService
+B0 [entry]
+B1 [exit]
 == Service#.get(0)
 graph Service#.get(0)
 B0 [entry] -> B1
@@ -46,17 +54,17 @@ B1 [exit]
 == Service#Run(0)
 graph Service#Run(0)
 B0 [expression@11] -> B1
-  s:call Save@repository(1)
+  s:call Save@repository:IRepository @ward:lookup @ward:written:IRepository @ward:receiver:11,26,11,35,259,269(1)
 B1 [exit]
-== IService#Run(0)
-graph IService#Run(0)
-B0 [entry] -> B1
-B1 [exit]
-== IService#Create(0)
-graph IService#Create(0)
-B0 [entry] -> B1
+== IService#ward:returns:Create/0:IService
+graph IService#ward:returns:Create/0:IService
+B0 [entry]
 B1 [exit]
 == IService#Describe(0)
 graph IService#Describe(0)
 B0 [expression@25] -> B1
+B1 [exit]
+== Holder#ward:member:Value:T
+graph Holder#ward:member:Value:T
+B0 [entry]
 B1 [exit]

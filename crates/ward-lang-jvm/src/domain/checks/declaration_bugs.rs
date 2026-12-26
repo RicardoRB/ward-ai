@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
 
+/// How many ancestors up the declaration of a method holder stands.
+const HOLDER_DISTANCE: usize = 3;
+
 const BLOCK_STATEMENT: &str = "blockStatement";
 const STATEMENT: &str = "statement";
 const CLASS_BODY: &str = "classBody";
@@ -362,7 +365,7 @@ pub fn unused_type_parameter() -> FindBoxed {
             if !generic_method && !TYPE_KINDS.contains(&owner.kind.as_str()) {
                 continue;
             }
-            let holder = visit.ancestors.len().checked_sub(3).and_then(|i| visit.ancestors.get(i));
+            let holder = visit.ancestors.len().checked_sub(HOLDER_DISTANCE).and_then(|i| visit.ancestors.get(i));
             if generic_method && overrides(holder) {
                 continue;
             }
@@ -381,6 +384,81 @@ fn is_equals_method(method: &SyntaxNode) -> bool {
         && kid(method, "formalParameters").is_some_and(|p| all_descendants(p).iter().filter(|n| n.kind == "formalParameter").count() == 1)
 }
 
+const HASH: &str = "hashCode";
+
+fn is_hash_call(node: &SyntaxNode) -> bool {
+    node.kind == "methodCall" && kid(node, "identifier").is_some_and(|n| text(n) == HASH)
+}
+
+/// `if (hashCode() != other.hashCode()) return false;`: it only rejects what cannot be equal.
+fn rejects_by_hash(statement: &SyntaxNode) -> bool {
+    let [keyword, _, condition, _, then] = statement.children.as_slice() else {
+        return false;
+    };
+    let written = text(then);
+    let written = written.trim_start_matches('{').trim_end_matches('}');
+    text(keyword) == "if" && written == "returnfalse;" && rejects_unequal(condition)
+}
+
+/// Whether each hash code of the condition is in a `!=`, alone or joined by `||` or `&&`.
+fn rejects_unequal(condition: &SyntaxNode) -> bool {
+    match condition.children.as_slice() {
+        [_, operator, _] if text(operator) == "!=" => true,
+        [left, operator, right] if matches!(text(operator).as_str(), "||" | "&&") => {
+            rejects_unequal(left) && rejects_unequal(right)
+        }
+        _ => !has_hash(condition),
+    }
+}
+
+fn has_hash(node: &SyntaxNode) -> bool {
+    all_descendants(node).into_iter().any(is_hash_call)
+}
+
+/// Whether the method also compares values: an `equals`, `compare` or `compareTo` call, or `==`
+/// between two sides that are not `null`, `this`, a parameter alone, a class or a hash code.
+fn compares_values(method: &SyntaxNode) -> bool {
+    let parameters: Vec<String> = parameter_names(method).into_iter().map(|(name, _)| name).collect();
+    let is_value = |side: &SyntaxNode| {
+        let written = text(side);
+        !matches!(written.as_str(), "null" | "this")
+            && !parameters.contains(&written)
+            && !written.ends_with("getClass()")
+            && !written.ends_with(".class")
+            && !has_hash(side)
+    };
+    all_descendants(method).into_iter().any(|node| match node.children.as_slice() {
+        [left, operator, right] if matches!(text(operator).as_str(), "==" | "!=") => {
+            is_value(left) && is_value(right)
+        }
+        _ => {
+            node.kind == "methodCall"
+                && kid(node, "identifier").is_some_and(|n| {
+                    matches!(text(n).as_str(), "equals" | "compare" | "compareTo" | "deepEquals")
+                })
+        }
+    })
+}
+
+/// The first `hashCode` call of `equals` that decides the result.
+fn hash_comparison(method: &SyntaxNode) -> Option<&SyntaxNode> {
+    let compares = compares_values(method);
+    let rejections: Vec<_> = all_descendants(method)
+        .into_iter()
+        .filter(|node| compares && rejects_by_hash(node))
+        .map(|node| node.span)
+        .collect();
+    all_descendants(method)
+        .into_iter()
+        .filter(|node| is_hash_call(node))
+        .find(|call| {
+            !rejections.iter().any(|rejection| {
+                call.span.start_offset() >= rejection.start_offset()
+                    && call.span.end_offset() <= rejection.end_offset()
+            })
+        })
+}
+
 /// A call to `hashCode` inside an `equals` method, which compares hash codes instead of values.
 pub fn equals_using_hash_code() -> FindBoxed {
     Box::new(|root, _| {
@@ -388,8 +466,7 @@ pub fn equals_using_hash_code() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter(|m| is_equals_method(m))
-            .flat_map(|m| all_descendants(m).into_iter().filter(|n| n.kind == "methodCall"))
-            .filter(|call| kid(call, "identifier").is_some_and(|n| text(n) == "hashCode"))
+            .filter_map(hash_comparison)
             .map(|call| Hit::at(call.span))
             .collect()
     })

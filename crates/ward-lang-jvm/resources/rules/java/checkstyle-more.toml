@@ -117,22 +117,6 @@ message = "assignment inside a larger expression; move it to its own statement"
 '''
 
 [[rules]]
-id = "ward:java/missing-ctor"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "style"
-presets = []
-body = '''
-check = "required-node"
-kinds = ["classDeclaration"]
-not-modifiers = ["abstract"]
-descendant = ["constructorDeclaration"]
-skip = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"]
-message = "class declares no constructor and relies on the default one"
-'''
-
-[[rules]]
 id = "ward:java/uncommented-main"
 language = "java"
 capability = "SYNTAX"
@@ -170,7 +154,7 @@ body = '''
 check = "text-pattern"
 target = "strings"
 kinds = ["DECIMAL_LITERAL", "OCT_LITERAL", "HEX_LITERAL", "BINARY_LITERAL", "FLOAT_LITERAL", "HEX_FLOAT_LITERAL"]
-pattern = "^0[XB]|^(?!0[xX])[0-9][0-9_.]*E|^(?!0[xX])[0-9._eE+\\-]+[LFD]$|^0[xX][0-9a-fA-F_]*L$|^0[bB][01_]*L$|^0[xX][0-9a-fA-F_.]*P"
+pattern = "^0[XB]|^(?!0[xX])[0-9][0-9_.]*E|^(?!0[xX])[0-9._eE+\\-]+[FD]$|^0[xX][0-9a-fA-F_.]*P"
 message = "number literal {value} has an uppercase prefix, exponent or suffix; write them in lowercase"
 '''
 

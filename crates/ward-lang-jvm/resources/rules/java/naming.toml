@@ -193,10 +193,7 @@ category = "naming"
 presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
-check = "identifier-pattern"
-kinds = ["methodDeclaration"]
-name = "identifier"
-skip = ["annotation", "typeType", "typeTypeOrVoid"]
+check = "java-method-name"
 pattern = "^[a-z][a-z0-9]++(?:[A-Z][a-z0-9]++)*+[A-Z]?$"
 message = "method name '{value}' does not match the name pattern of this rule"
 '''

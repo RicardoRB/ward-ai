@@ -2,24 +2,45 @@
 graph add(2)
 B0 [expression@7] -> B1
   p:a p:b r:a r:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
 B1 [exit]
 == convert(2)
 graph convert(2)
 B0 [expression@16] -> B1
   p:value p:clamped r:value
+  s:param value @#parameter(0)
+  s:param clamped @#parameter(0)
 B1 [exit]
 == undocumented(1)
 graph undocumented(1)
 B0 [expression@20] -> B1
   p:count r:count
+  s:param count @#parameter(0)
 B1 [exit]
 == scale(1)
 graph scale(1)
 B0 [expression@26] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 == mapValue(1)
 graph mapValue(1)
 B0 [entry] -> B1
   p:transform
+  s:param transform @#parameter(0)
+B1 [exit]
+== Point#==(2)
+graph Point#==(2)
+B0 [expression@37] -> B1
+  p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+B1 [exit]
+== Point#<(2)
+graph Point#<(2)
+B0 [entry] -> B1
+  p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]

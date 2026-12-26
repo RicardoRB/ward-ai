@@ -2,9 +2,11 @@
 graph process(1)
 B0 [expression@7] -> B1
   p:value
+  s:param value @#parameter(0)
 B1 [exit]
 == convert(1)
 graph convert(1)
 B0 [expression@12] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]

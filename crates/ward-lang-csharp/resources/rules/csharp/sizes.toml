@@ -1,0 +1,86 @@
+# C# size and structure rules: how long a file, a body and a parameter list are, how deep control
+# statements nest and how many methods a type declares. Written from scratch over the Ward-owned
+# C# grammar; none of them reads the text of the code. Generated files (`*.Designer.cs`, a
+# generated-code header) are left out.
+
+[[rules]]
+id = "ward:csharp/file-length"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["compilation_unit"]
+max = 1000
+skip-generated = true
+message = "file has {value} lines; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:csharp/method-length"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["method_body", "accessor_body"]
+body-kind = "block"
+count-empty = false
+max = 60
+skip-generated = true
+message = "body has {value} lines of code; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-count"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "csharp-parameter-count"
+max = 7
+skip-generated = true
+message = "declaration has {value} parameters; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:csharp/nesting-depth"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "csharp-nesting-depth"
+max = 4
+skip-generated = true
+message = "statement is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:csharp/too-many-methods"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "record_declaration"]
+counted = ["method_declaration"]
+skip = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "record_declaration"]
+max = 10
+skip-generated = true
+message = "type declares {value} methods; the limit is {max}"
+'''

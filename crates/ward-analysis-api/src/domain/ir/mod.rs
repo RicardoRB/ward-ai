@@ -23,11 +23,11 @@ pub use finding::{
     finding_order, sorted_distinct,
 };
 pub use flow::{
-    AccessKind, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, VariableAccess,
-    VariableAccesses,
+    AccessKind, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, ERROR_VALUE, RESULT_TAKEN, RESULT_VALUE, RETURNED_VALUE, SUCCESS_VALUE,
+    VariableAccess, VariableAccesses,
 };
 pub use flow_graph::{BasicBlock, ControlFlowGraph};
 pub use source::{SourceUnit, TextFile};
 pub use span::Span;
 pub use summary::{DependencyEdge, ExpressionTypes, FileSummary, Reference, Symbol};
-pub use syntax::{Fields, SyntaxNode};
+pub use syntax::{Children, Fields, Kind, KindNames, SyntaxNode};

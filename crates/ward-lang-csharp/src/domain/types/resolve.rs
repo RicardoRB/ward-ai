@@ -48,6 +48,22 @@ enum Lookup {
     Unsettled,
 }
 
+/// How much a project's index holds.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct IndexCounts {
+    pub files: usize,
+    /// The types the project declares.
+    pub types: usize,
+    /// The library types the framework table gives.
+    pub library_types: usize,
+    pub parts: usize,
+    pub unresolved_bases: usize,
+    /// The types that the declarations of the project write as a base, a member type or a
+    /// parameter type, by whether they name a type that is known.
+    pub resolved_references: usize,
+    pub unresolved_references: usize,
+}
+
 /// The types of the project.
 #[derive(Debug, Default)]
 pub(super) struct Index {
@@ -164,7 +180,10 @@ impl Index {
     pub fn global_usings(&self) -> &[Using] {
         &self.global_usings
     }
+}
 
+/// Looking declarations and namespaces up.
+impl Index {
     pub fn is_namespace(&self, namespace: &str) -> bool {
         self.namespaces.contains(namespace) || self.library_namespaces.contains(namespace)
     }
@@ -185,10 +204,45 @@ impl Index {
         Some((key, decl, decl.parts.get(*at)?))
     }
 
+    /// What the index holds, as counts: files with a declaration, declared types, their parts, and
+    /// the library types known, and the base names of project types that no declaration answers.
+    pub fn counts(&self) -> IndexCounts {
+        let files: BTreeSet<&str> = self.sites.keys().map(|(path, _)| path.as_str()).collect();
+        let types = self.types.values().filter(|decl| decl.library == Library::Project).count();
+        let (resolved_references, unresolved_references) = self.references();
+        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references, unresolved_references }
+    }
+
+    /// How many of the written type references of the project's declarations resolve, and how
+    /// many do not.
+    fn references(&self) -> (usize, usize) {
+        let mut counted = (0, 0);
+        let project = self.types.iter().filter(|(_, decl)| decl.library == Library::Project);
+        for (key, part) in project.flat_map(|(key, decl)| decl.parts.iter().map(move |part| (key, part))) {
+            let mut count = |written: &TypeExpr, method_params: &[String]| {
+                let at = Where { levels: &part.levels, outer: &part.outer, own: Some(key), type_params: &part.type_params, method_params };
+                if self.resolve(written, &at).is_some() || matches!(&written.head, Head::Path(path) if path.len() == 1 && at.type_params.iter().chain(method_params).any(|p| *p == path[0].name)) {
+                    counted.0 += 1;
+                } else {
+                    counted.1 += 1;
+                }
+            };
+            part.bases.iter().flatten().for_each(|base| count(base, &[]));
+            for member in &part.members {
+                let written = member.ty.iter().chain(member.params.iter().filter_map(|parameter| parameter.ty.as_ref()));
+                written.for_each(|written| count(written, &member.type_params));
+            }
+        }
+        counted
+    }
+
     pub fn has_file(&self, file: &str) -> bool {
         self.sites.range((file.to_owned(), 0)..).next().is_some_and(|((path, _), _)| path == file)
     }
+}
 
+/// Resolving a written type to a declaration.
+impl Index {
     /// The type of `this` in the declaration `key`: none for a generic one.
     pub fn plain(&self, key: &str) -> Option<Typed> {
         let decl = self.types.get(key)?;
@@ -208,6 +262,10 @@ impl Index {
                 Typed { ty: TypeRef { name: (*name).to_owned(), arguments: Vec::new(), array_depth: 0, primitive: *primitive }, decl }
             }
             Head::Path(segments) => self.path(segments, at, bindings)?,
+            Head::Tuple(elements) => {
+                let typed = elements.iter().map(|(name, element)| Some((name.clone(), self.resolve_with(element, at, bindings)?)));
+                tuple(typed.collect::<Option<Vec<_>>>()?)
+            }
         };
         let value = base.ty.primitive || base.decl.as_ref().and_then(|k| self.types.get(k)).is_some_and(Decl::is_value_type);
         let base = if written.nullable && value {
@@ -369,7 +427,10 @@ impl Index {
         }
         decl.bases.iter().flatten().find_map(|base| self.nested(base, name, arity, seen))
     }
+}
 
+/// Members of a declaration and what its type reaches.
+impl Index {
     /// The field or property `name` of the type `owner` or of a type it inherits from, with the
     /// part that declares it. Not found when a base the project does not declare could hold it.
     pub fn variable(&self, owner: &str, name: &str) -> Option<(&Decl, &Part, &Member)> {
@@ -444,6 +505,25 @@ impl Index {
     pub fn is_open(&self, key: &str) -> bool {
         std::iter::once(key.to_owned()).chain(self.ancestors(key)).any(|k| self.types.get(&k).is_none_or(Decl::has_unresolved_base))
     }
+}
+
+/// The name of a tuple type, before the names of its elements: they are part of the type, so
+/// that `value.Name` can be read.
+const TUPLE: &str = "System.ValueTuple:";
+
+/// The tuple of the elements and their names.
+pub(super) fn tuple(elements: Vec<(String, Typed)>) -> Typed {
+    let (names, types): (Vec<String>, Vec<Typed>) = elements.into_iter().unzip();
+    let ty = TypeRef { name: format!("{TUPLE}{}", names.join(",")), arguments: types.into_iter().map(|typed| typed.ty).collect(), array_depth: 0, primitive: false };
+    Typed { ty, decl: None }
+}
+
+/// The type of the element `name` of a tuple type: by its name or as `ItemN`.
+pub(super) fn tuple_element<'t>(tuple: &'t TypeRef, name: &str) -> Option<&'t TypeRef> {
+    let names = tuple.name.strip_prefix(TUPLE).filter(|_| tuple.array_depth == 0)?;
+    let numbered = || name.strip_prefix("Item")?.parse::<usize>().ok()?.checked_sub(1);
+    let at = names.split(',').position(|own| own == name).or_else(numbered)?;
+    tuple.arguments.get(at)
 }
 
 /// A type reference of a name with no arguments.

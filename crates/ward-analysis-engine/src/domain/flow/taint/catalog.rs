@@ -32,8 +32,8 @@ pub(super) struct GraphFacts {
     pub(super) sites: usize,
     /// The qualifiers a call of the method as a related method can have.
     pub(super) qualifiers: Vec<String>,
-    /// The `(supertype, subtype)` the graph declares.
-    pub(super) subtype: Option<(String, String)>,
+    /// The keys and values the graph declares, when it is a mark.
+    pub(super) marks: Vec<(String, String)>,
     /// The `name/arity` of the method the graph is the body of.
     pub(super) declared: Option<Arc<str>>,
     /// The owner of that method and its simple name, when it has an owner.
@@ -67,7 +67,7 @@ impl GraphFacts {
             named: Arc::new(super::summary::named(graph).into_iter().map(str::to_owned).collect()),
             sites: site_count(graph),
             qualifiers,
-            subtype: super::dispatched::subtype_of(graph),
+            marks: super::dispatched::declared_marks(graph),
             declared,
             owners,
         }

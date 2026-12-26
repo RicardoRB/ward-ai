@@ -31,7 +31,7 @@ enabled = true
 uses = "build-policy"
 profiles = ["pre-push", "ci"]
 
-# The Rust workspace: clippy, the tests (crates/ward-architecture holds the layer test), coverage and
+# The Rust workspace: Ward's own rules, the compile check, the tests (crates/ward-architecture holds the layer test), coverage and
 # mutation testing.
 
 [checks.ward-rust]
@@ -47,20 +47,22 @@ command = ["ward", "check", "-C", "crates"]
 match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
-[checks.cargo-clippy]
+[checks.rust-compile]
 enabled = true
-uses = "cargo-clippy"
+uses = "command"
 profiles = ["pre-commit", "pre-push", "ci"]
-command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+# Every target of the workspace compiles with no warning. Ward's own rules (ward-rust) replaced the
+# lint process (#1237); this keeps the compiler's warnings failing the commit.
+command = ["cargo", "check", "--workspace", "--all-targets", "--locked", "--config", "build.rustflags=['-D', 'warnings']"]
 
-[checks.cargo-clippy.paths]
+[checks.rust-compile.paths]
 match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
 [checks.cargo-test]
 enabled = true
 uses = "cargo-test"
-profiles = ["pre-push", "ci"]
+profiles = ["ci"]
 command = ["cargo", "test", "--workspace"]
 
 [checks.cargo-test.paths]
@@ -133,6 +135,19 @@ profiles = ["ci"]
 command = ["cargo", "mutants", "--workspace"]
 minimum = 60
 
+# A surviving mutant in the engine or a rule check means wrong findings for users, so the mutants of the
+# lines a change touches there need 75% caught (#1261). Every other package keeps the 60% minimum.
+[checks.cargo-mutants.minimums]
+ward-analysis-engine = 75
+ward-lang-android = 75
+ward-lang-csharp = 75
+ward-lang-jvm = 75
+ward-lang-node = 75
+ward-lang-openapi = 75
+ward-lang-python = 75
+ward-lang-rust = 75
+ward-lang-swift = 75
+
 [checks.cargo-mutants.paths]
 # The tests also read the shared test data and the repository files listed here; keep the three
 # lists of cargo-test, rust-coverage and cargo-mutants identical.
@@ -162,6 +177,8 @@ enabled = true
 uses = "vulnerabilities"
 profiles = ["ci"]
 minimum-severity = "high"
+# Ward's own code takes no project suppressions (AGENTS.md, #1216).
+honor-suppressions = false
 
 # Needs the registries from the network, so it stays out of pre-push. The age is the documented default (2 days).
 [checks.dependency-trust]

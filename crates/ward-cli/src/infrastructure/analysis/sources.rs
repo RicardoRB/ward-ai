@@ -15,6 +15,7 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
+use ward_frontend::infrastructure::vue::script_view;
 
 pub struct FileSystemSourceUnits {
     executor: Rc<dyn CommandExecutor>,
@@ -48,26 +49,36 @@ impl SourceUnits for FileSystemSourceUnits {
         if !names.is_empty() {
             let ignored = git_ignored(self.executor.as_ref(), root);
             // A folder that cannot be listed leaves out its files, as a file that is not text does.
-            let _ = walk_manifests(root, root, names, &ignored, &mut texts);
+            if let Err(error) = walk_manifests(root, root, names, &ignored, &mut texts) {
+                log::debug!("event=manifest-walk-incomplete error={error}");
+            }
         }
         texts
     }
 }
 
-fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignored: &BTreeSet<String>, texts: &mut BTreeMap<String, String>) -> io::Result<()> {
+/// Visits every file below `directory` that is not in an ignored or skipped folder, with its path,
+/// its name and its path relative to `root`; a folder that cannot be listed ends the walk.
+fn walk_files(root: &Path, directory: &Path, ignored: &BTreeSet<String>, visit: &mut dyn FnMut(&Path, &str, &str)) -> io::Result<()> {
     for entry in fs::read_dir(directory)? {
         let path = entry?.path();
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        if path.is_dir() {
-            if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
-                walk_manifests(root, &path, names, ignored, texts)?;
-            }
-        } else if wanted(names, &name) && !ignored.contains(&relative) && let Ok(text) = fs::read_to_string(&path) {
-            texts.insert(relative, text);
+        if !path.is_dir() {
+            visit(&path, &name, &relative);
+        } else if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
+            walk_files(root, &path, ignored, visit)?;
         }
     }
     Ok(())
+}
+
+fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignored: &BTreeSet<String>, texts: &mut BTreeMap<String, String>) -> io::Result<()> {
+    walk_files(root, directory, ignored, &mut |path, name, relative| {
+        if wanted(names, name) && !ignored.contains(relative) && let Ok(text) = fs::read_to_string(path) {
+            texts.insert(relative.to_owned(), text);
+        }
+    })
 }
 
 /// Whether `name` is named exactly, or matches a `*suffix` pattern of `names`.
@@ -76,19 +87,13 @@ fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
 }
 
 fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) -> io::Result<()> {
-    for entry in fs::read_dir(directory)? {
-        let path = entry?.path();
-        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        if path.is_dir() {
-            if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
-                walk(root, &path, languages, ignored, found)?;
-            }
-        } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !jvm_resource(*language, &relative)) {
-            add(&path, &relative, language, ignored, found);
+    walk_files(root, directory, ignored, &mut |path, name, relative| {
+        if let Some(language) = language_at(name, relative).filter(|language| languages.contains(language) && !jvm_resource(*language, relative)) {
+            add(path, relative, language, ignored, found);
+        } else if name.to_lowercase().ends_with(".vue") && languages.iter().any(|language| is_script(*language)) {
+            add_component(path, relative, languages, ignored, found);
         }
-    }
-    Ok(())
+    })
 }
 
 /// A file that cannot be read as text is left out, as the 0.12.x reader does. A file over the read
@@ -117,11 +122,40 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
     }
 }
 
+/// A Vue single-file component is read as the TypeScript or JavaScript of its `<script>` blocks,
+/// at their own lines and columns; the template and the styles are blanked. A component without a
+/// script, or whose language is not asked for, is left out.
+fn add_component(path: &Path, relative: &str, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) {
+    if ignored.contains(relative) || !path.is_file() {
+        return;
+    }
+    let Ok(text) = fs::read_to_string(path) else {
+        log::debug!("event=source-skipped reason=unreadable");
+        return;
+    };
+    let Some(view) = script_view(&text) else {
+        log::debug!("event=source-skipped reason=no-script");
+        return;
+    };
+    let language = if view.typescript { AnalysisLanguage::TypeScript } else { AnalysisLanguage::JavaScript };
+    if !languages.contains(&language) || is_generated_source(relative, &view.text) {
+        return;
+    }
+    log::debug!("event=component-read language={language:?}");
+    match SourceUnit::new(relative, language, &view.text) {
+        Ok(unit) => found.units.push(unit),
+        Err(_) => log::debug!("event=source-skipped reason=invalid"),
+    }
+}
+
+/// The folders of `src/<set>/resources`: `src`, the source set, `resources`.
+const RESOURCE_PATH_FOLDERS: usize = 3;
+
 /// Java or Kotlin under `src/<set>/resources` is data for the build, not a source file.
 fn jvm_resource(language: AnalysisLanguage, relative: &str) -> bool {
     let folders: Vec<&str> = relative.split('/').collect();
     matches!(language, AnalysisLanguage::Java | AnalysisLanguage::Kotlin)
-        && folders.windows(3).any(|window| window[0] == "src" && window[2] == "resources")
+        && folders.windows(RESOURCE_PATH_FOLDERS).any(|window| window[0] == "src" && window[2] == "resources")
 }
 
 /// The manifest, and the XML files of the resource folders whose rules read them.
@@ -185,6 +219,27 @@ mod tests {
     }
 
     #[test]
+    fn a_component_is_read_as_the_script_of_its_language_at_its_own_lines() {
+        let root = std::env::temp_dir().join(format!("ward-components-{}", std::process::id()));
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("src/Typed.vue"), "<template>\n  <p>hi</p>\n</template>\n<script setup lang=\"ts\">\nconst a: number = 1;\n</script>\n").unwrap();
+        fs::write(root.join("src/Plain.vue"), "<script>\nexport default {};\n</script>\n").unwrap();
+        fs::write(root.join("src/Static.vue"), "<template><p>hi</p></template>\n").unwrap();
+        let reader = FileSystemSourceUnits::new(Rc::new(NoGit));
+        let both = reader.read_files(&root, &[AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]).unwrap();
+        let by_path: Vec<(&str, AnalysisLanguage)> = both.units.iter().map(|unit| (unit.path(), unit.language())).collect();
+        assert_eq!(by_path, [("src/Plain.vue", AnalysisLanguage::JavaScript), ("src/Typed.vue", AnalysisLanguage::TypeScript)]);
+        let typed = both.units.iter().find(|unit| unit.path() == "src/Typed.vue").unwrap();
+        assert_eq!(typed.text().lines().nth(4), Some("const a: number = 1;"));
+        assert!(!typed.text().contains("<p>"));
+        let only_python = reader.read_files(&root, &[AnalysisLanguage::Python]).unwrap();
+        assert!(only_python.units.is_empty());
+        let only_js = reader.read_files(&root, &[AnalysisLanguage::JavaScript]).unwrap();
+        assert_eq!(only_js.units.len(), 1);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn a_file_over_the_limit_is_listed_with_its_size_and_never_read() {
         let root = std::env::temp_dir().join(format!("ward-oversized-{}", std::process::id()));
         fs::create_dir_all(root.join("src")).unwrap();
@@ -214,6 +269,53 @@ mod tests {
         let names: BTreeSet<String> = ["*.html", "*.txt"].map(str::to_owned).into();
         let found = FileSystemSourceUnits::new(Rc::new(NoGit)).manifests(&root, &names);
         assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["app/mail.txt", "page.html"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Git reports these paths as ignored.
+    struct IgnoringGit;
+
+    impl CommandExecutor for IgnoringGit {
+        fn execute(&self, _: &[String], _: &Path) -> CommandResult {
+            CommandResult::finished(0, "gen/\0ignored.py\0docs/data.txt\0", "", std::time::Duration::ZERO)
+        }
+    }
+
+    fn write_tree(prefix: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("{prefix}-{}", std::process::id()));
+        for (file, text) in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        root
+    }
+
+    fn unit_paths(found: &SourceFiles) -> Vec<&str> {
+        found.units.iter().map(|unit| unit.path()).collect()
+    }
+
+    #[test]
+    fn only_the_requested_languages_outside_ignored_paths_and_jvm_resources_are_read() {
+        let script = "<script lang=\"ts\">const a: number = 1;</script>\n";
+        let root = write_tree(
+            "ward-requested",
+            &[("kept.py", "x = 1\n"), ("gen/inner.py", "x = 1\n"), ("ignored.py", "x = 1\n"), ("src/App.java", "class App {}\n"), ("src/main/resources/Res.java", "class Res {}\n"), ("docs/page.md", script)],
+        );
+        let reader = FileSystemSourceUnits::new(Rc::new(IgnoringGit));
+        let all = reader.read_files(&root, &[AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::TypeScript]).unwrap();
+        assert_eq!(unit_paths(&all), ["kept.py", "src/App.java"]);
+        let java = reader.read_files(&root, &[AnalysisLanguage::Java]).unwrap();
+        assert_eq!(unit_paths(&java), ["src/App.java"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn manifests_leave_out_ignored_files_and_folders() {
+        let root = write_tree("ward-ignored-manifests", &[("docs/keep.txt", "keep"), ("docs/data.txt", "ignored file"), ("gen/x.txt", "ignored folder")]);
+        let names: BTreeSet<String> = ["*.txt".to_owned()].into();
+        let found = FileSystemSourceUnits::new(Rc::new(IgnoringGit)).manifests(&root, &names);
+        assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["docs/keep.txt"]);
         fs::remove_dir_all(root).unwrap();
     }
 }

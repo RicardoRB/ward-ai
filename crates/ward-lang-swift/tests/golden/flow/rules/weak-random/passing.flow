@@ -10,6 +10,7 @@ B1 [exit]
 graph SeededRandomGenerator#init(1)
 B0 [expression@12] -> B1
   p:seed r:seed
+  s:param seed @#parameter(0)
   s:call srand48(1)
 B1 [exit]
 == SeededRandomGenerator#next(0)

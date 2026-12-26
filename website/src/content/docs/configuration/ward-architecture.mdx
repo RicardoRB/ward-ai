@@ -1,6 +1,6 @@
 ---
 title: ward-architecture.toml
-description: Write your own architecture rules once, with the same text for Java, Kotlin, TypeScript, JavaScript, Python and Swift.
+description: Write your own architecture rules once, with the same text for Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust and C#.
 ---
 
 `ward-architecture.toml` holds the architecture rules that you write for your project. A rule
@@ -108,7 +108,7 @@ A selector is an inline table with these keys. Every list holds non-empty string
 
 | Key | Meaning |
 |---|---|
-| `paths` | Globs on the project-relative path, with `/` separators: `*` inside a folder, `**` across folders, `?` one character, `{a,b}` either text. |
+| `paths` | Globs on the project-relative path, with `/` separators: `*` inside a folder, `**` across folders (it matches zero or more folders, so `a/**/b.java` also selects `a/b.java`), `?` one character, `{a,b}` either text. |
 | `directories` | Plain directory names. A file is selected when a directory of its path has one of these names, as a layer is in `[[checks.ward.layers]]`. Swift paths compare ignoring case. |
 | `exclude-paths` | Globs of the paths that are left out. |
 | `external` | Package or module names outside the project. Read in `must-not-depend-on` only; see [External code](#external-code). |

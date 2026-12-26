@@ -4,20 +4,21 @@ use super::builder::{B, ch, field, named};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
+// Types and bounds of objects.
 impl B<'_, '_> {
     /// `type_`.
     pub(super) fn type_(&self, n: Node) -> J {
         match n.kind() {
-            "bounded_type" => r("type_", vec![self.bounded(n)]),
+            "bounded_type" => r(self.src, "type_", vec![self.bounded(n)]),
             "abstract_type"
                 if field(n, "trait").is_some_and(|t| t.kind() == "bounded_type") =>
             {
                 let bounds = field(n, "trait").map(|t| self.bounds_of(&self.flat_bounds(t)));
                 let mut out = vec![self.tok_at(n.start_byte())];
                 out.extend(bounds);
-                r("type_", vec![r("implTraitType", out)])
+                r(self.src, "type_", vec![r(self.src, "implTraitType", out)])
             }
-            _ => r("type_", vec![self.tnb(n)]),
+            _ => r(self.src, "type_", vec![self.tnb(n)]),
         }
     }
 
@@ -38,12 +39,12 @@ impl B<'_, '_> {
         } else {
             "traitObjectType"
         };
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     /// `traitObjectType` of bound nodes.
     pub(super) fn bounds_object(&self, parts: &[Node]) -> J {
-        r("traitObjectType", vec![self.bounds_of(parts)])
+        r(self.src, "traitObjectType", vec![self.bounds_of(parts)])
     }
 
     /// The bounds of a nested `bounded_type`, with a leading `dyn` or `impl` unwrapped.
@@ -68,14 +69,14 @@ impl B<'_, '_> {
             }
             out.push(self.bound(*p));
             if Self::fn_with_return(*p) {
-                return r("typeParamBounds", out);
+                return r(self.src, "typeParamBounds", out);
             }
         }
         if let Some(last) = parts.last()
             && self.kind_at(last.end_byte()) == "'+'" && self.trailing_plus(*last) {
                 out.push(self.tok_at(last.end_byte()));
             }
-        r("typeParamBounds", out)
+        r(self.src, "typeParamBounds", out)
     }
 
     fn trailing_plus(&self, last: Node) -> bool {
@@ -120,19 +121,29 @@ impl B<'_, '_> {
         let at = siblings.iter().position(|s| s.id() == cur.id());
         at.map_or_else(Vec::new, |k| siblings[k + 1..].to_vec())
     }
+}
 
+// Bounds.
+impl B<'_, '_> {
     /// `typeParamBound`.
     fn bound(&self, n: Node) -> J {
         let inner = match n.kind() {
             "lifetime" => self.lifetime(n.start_byte()),
             "use_bounds" => self.use_bound(n),
             "dynamic_type" | "abstract_type" => match field(n, "trait") {
+                // `dyn 'a + T`: the text tree-sitter read has a type name where the lifetime is.
+                Some(t) if self.is_lifetime(t.start_byte()) => self.lifetime(t.start_byte()),
                 Some(t) => self.trait_bound(t),
                 None => self.trait_bound(n),
             },
             _ => self.trait_bound(n),
         };
-        r("typeParamBound", vec![inner])
+        r(self.src, "typeParamBound", vec![inner])
+    }
+
+    fn is_lifetime(&self, byte: usize) -> bool {
+        let kind = self.kind_at(byte);
+        kind.starts_with("''") || kind == "LIFETIME_OR_LABEL"
     }
 
     fn use_bound(&self, n: Node) -> J {
@@ -143,15 +154,15 @@ impl B<'_, '_> {
             .map(|(k, t)| {
                 let i = self.idx(n.start_byte()) + k;
                 if self.kind(i).starts_with("''") || self.kind(i) == "LIFETIME_OR_LABEL" {
-                    r("lifetime", vec![t])
+                    r(self.src, "lifetime", vec![t])
                 } else if self.is_ident(i) {
-                    r("identifier", vec![t])
+                    r(self.src, "identifier", vec![t])
                 } else {
                     t
                 }
             })
             .collect();
-        r("useBound", children)
+        r(self.src, "useBound", children)
     }
 
     /// `traitBound`.
@@ -171,12 +182,12 @@ impl B<'_, '_> {
             }
         }
         out.push(self.type_path(node));
-        r("traitBound", out)
+        r(self.src, "traitBound", out)
     }
 
     /// `forLifetimes` of the `for<..>` whose parameters are `params`.
     pub(super) fn for_lifetimes(&self, params: Node) -> J {
-        r(
+        r(self.src,
             "forLifetimes",
             vec![
                 self.tok(self.idx(params.start_byte()) - 1),
@@ -193,14 +204,14 @@ impl B<'_, '_> {
                 if let Some(t) = field(n, "trait") {
                     out.push(self.trait_bound(t));
                 }
-                r("traitObjectTypeOneBound", out)
+                r(self.src, "traitObjectTypeOneBound", out)
             }
             "abstract_type" => {
                 let mut out = vec![self.tok_at(n.start_byte())];
                 if let Some(t) = field(n, "trait") {
                     out.push(self.trait_bound(t));
                 }
-                r("implTraitTypeOneBound", out)
+                r(self.src, "implTraitTypeOneBound", out)
             }
             "reference_type" => self.reference_type(n),
             "pointer_type" => {
@@ -211,29 +222,32 @@ impl B<'_, '_> {
                     out.push(self.tok(i - 1));
                     out.push(self.tnb(ty));
                 }
-                r("rawPointerType", out)
+                r(self.src, "rawPointerType", out)
             }
             "tuple_type" | "unit_type" => self.tuple_type(n),
             "array_type" => self.array_type(n),
-            "never_type" => r("neverType", self.all(n)),
+            "never_type" => r(self.src, "neverType", self.all(n)),
             "function_type" if field(n, "trait").is_none() => self.bare_fn(n),
             "macro_invocation" => self.macro_invocation(n),
-            "_" => r("inferredType", self.all(n)),
+            "_" => r(self.src, "inferredType", self.all(n)),
             _ if self.kind_at(n.start_byte()) == "'_'" && n.end_byte() - n.start_byte() == 1 => {
-                r("inferredType", self.all(n))
+                r(self.src, "inferredType", self.all(n))
             }
             _ => {
                 let (qualified, path) = self.type_path_or_qualified(n);
                 if qualified {
                     path
                 } else {
-                    r("traitObjectTypeOneBound", vec![r("traitBound", vec![path])])
+                    r(self.src, "traitObjectTypeOneBound", vec![r(self.src, "traitBound", vec![path])])
                 }
             }
         };
-        r("typeNoBounds", vec![inner])
+        r(self.src, "typeNoBounds", vec![inner])
     }
+}
 
+// Compound types.
+impl B<'_, '_> {
     fn reference_type(&self, n: Node) -> J {
         let i = self.idx(n.start_byte());
         let node = if self.kind(i) == "'&&'" {
@@ -250,7 +264,7 @@ impl B<'_, '_> {
                 _ => out.push(self.tnb(c)),
             }
         }
-        r("referenceType", out)
+        r(self.src, "referenceType", out)
     }
 
     fn tuple_type(&self, n: Node) -> J {
@@ -264,7 +278,7 @@ impl B<'_, '_> {
                 self.type_(kids[0]),
                 self.tok(self.idx(n.end_byte()) - 1),
             ];
-            return r("parenthesizedType", out);
+            return r(self.src, "parenthesizedType", out);
         }
         let out = ch(n)
             .into_iter()
@@ -276,7 +290,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("tupleType", out)
+        r(self.src, "tupleType", out)
     }
 
     fn array_type(&self, n: Node) -> J {
@@ -293,7 +307,7 @@ impl B<'_, '_> {
             None => "sliceType",
         };
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     /// `bareFunctionType`.
@@ -309,7 +323,7 @@ impl B<'_, '_> {
                     out.push(if quals.is_empty() {
                         self.empty("functionTypeQualifiers", c.start_byte())
                     } else {
-                        r("functionTypeQualifiers", quals)
+                        r(self.src, "functionTypeQualifiers", quals)
                     });
                     out.push(self.tok_at(c.start_byte()));
                 }
@@ -319,27 +333,27 @@ impl B<'_, '_> {
         }
         if let Some(ret) = field(n, "return_type") {
             let arrow = self.tok(self.idx(ret.start_byte()) - 1);
-            out.push(r("bareFunctionReturnType", vec![arrow, self.tnb(ret)]));
+            out.push(r(self.src, "bareFunctionReturnType", vec![arrow, self.tnb(ret)]));
         }
-        r("bareFunctionType", out)
+        r(self.src, "bareFunctionType", out)
     }
 
     fn for_lifetimes_node(&self, n: Node) -> J {
         let mut lifetimes = vec![self.tok(self.idx(n.start_byte()) + 1)];
         for c in ch(n) {
             match c.kind() {
-                "lifetime" => lifetimes.push(r(
+                "lifetime" => lifetimes.push(r(self.src,
                     "genericParam",
-                    vec![r("lifetimeParam", vec![self.tok_at(c.start_byte())])],
+                    vec![r(self.src, "lifetimeParam", vec![self.tok_at(c.start_byte())])],
                 )),
                 "," => lifetimes.push(self.tok_at(c.start_byte())),
                 _ => {}
             }
         }
         lifetimes.push(self.tok(self.idx(n.end_byte()) - 1));
-        r(
+        r(self.src,
             "forLifetimes",
-            vec![self.tok_at(n.start_byte()), r("genericParams", lifetimes)],
+            vec![self.tok_at(n.start_byte()), r(self.src, "genericParams", lifetimes)],
         )
     }
 
@@ -362,7 +376,7 @@ impl B<'_, '_> {
                 _ => {
                     let mut param = std::mem::take(&mut attrs);
                     param.extend(self.maybe_named_param(c));
-                    list.push(r("maybeNamedParam", param));
+                    list.push(r(self.src, "maybeNamedParam", param));
                 }
             }
         }
@@ -372,7 +386,7 @@ impl B<'_, '_> {
             } else {
                 "maybeNamedFunctionParameters"
             };
-            out.push(r("functionParametersMaybeNamedVariadic", vec![r(inner, list)]));
+            out.push(r(self.src, "functionParametersMaybeNamedVariadic", vec![r(self.src, inner, list)]));
         }
         out.push(self.tok(self.idx(params.end_byte()) - 1));
         out
@@ -393,7 +407,10 @@ impl B<'_, '_> {
             vec![self.type_(c)]
         }
     }
+}
 
+// Generic parameters and where clauses.
+impl B<'_, '_> {
     /// `genericParams` of `type_parameters`.
     pub(super) fn generic_params(&self, n: Node) -> J {
         let mut out = Vec::new();
@@ -405,11 +422,11 @@ impl B<'_, '_> {
                 _ => {
                     let mut param = std::mem::take(&mut attrs);
                     param.push(self.generic_param(c));
-                    out.push(r("genericParam", param));
+                    out.push(r(self.src, "genericParam", param));
                 }
             }
         }
-        r("genericParams", out)
+        r(self.src, "genericParams", out)
     }
 
     fn generic_param(&self, c: Node) -> J {
@@ -420,7 +437,7 @@ impl B<'_, '_> {
                     out.push(self.tok_at(b.start_byte()));
                     out.push(self.lifetime_bounds(b));
                 }
-                r("lifetimeParam", out)
+                r(self.src, "lifetimeParam", out)
             }
             "const_parameter" => self.const_param(c),
             _ => {
@@ -433,7 +450,7 @@ impl B<'_, '_> {
                     out.push(self.tok(self.idx(d.start_byte()) - 1));
                     out.push(self.type_(d));
                 }
-                r("typeParam", out)
+                r(self.src, "typeParam", out)
             }
         }
     }
@@ -455,7 +472,7 @@ impl B<'_, '_> {
                 out.extend(self.const_arg(v));
             }
         }
-        r("constParam", out)
+        r(self.src, "constParam", out)
     }
 
     /// `typeParamBounds` of a `trait_bounds` node, without its leading `:`.
@@ -468,7 +485,7 @@ impl B<'_, '_> {
                 _ => out.push(self.bound(c)),
             }
         }
-        r("typeParamBounds", out)
+        r(self.src, "typeParamBounds", out)
     }
 
     /// `lifetimeBounds` of a `trait_bounds` node, without its leading `:`.
@@ -481,7 +498,7 @@ impl B<'_, '_> {
                 _ => out.push(self.tok_at(c.start_byte())),
             }
         }
-        r("lifetimeBounds", out)
+        r(self.src, "lifetimeBounds", out)
     }
 
     /// `whereClause`.
@@ -489,11 +506,11 @@ impl B<'_, '_> {
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "where_predicate" => out.push(r("whereClauseItem", vec![self.where_item(c)])),
+                "where_predicate" => out.push(r(self.src, "whereClauseItem", vec![self.where_item(c)])),
                 _ => out.push(self.tok_at(c.start_byte())),
             }
         }
-        r("whereClause", out)
+        r(self.src, "whereClause", out)
     }
 
     fn where_item(&self, c: Node) -> J {
@@ -505,7 +522,7 @@ impl B<'_, '_> {
                 out.push(self.tok_at(b.start_byte()));
                 out.push(self.lifetime_bounds(b));
             }
-            return r("lifetimeWhereClauseItem", out);
+            return r(self.src, "lifetimeWhereClauseItem", out);
         }
         let mut out = Vec::new();
         if let Some(mut l) = left {
@@ -523,6 +540,6 @@ impl B<'_, '_> {
             out.push(self.tok_at(b.start_byte()));
             out.push(self.trait_bounds(b));
         }
-        r("typeBoundWhereClauseItem", out)
+        r(self.src, "typeBoundWhereClauseItem", out)
     }
 }

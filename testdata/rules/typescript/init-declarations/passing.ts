@@ -1,5 +1,5 @@
 
-let count: number = 0;
+let count = 0;
 declare let known: number;
 declare const tag: string;
 for (const key in object) {

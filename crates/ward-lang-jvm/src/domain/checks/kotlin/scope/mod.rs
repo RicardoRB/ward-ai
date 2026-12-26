@@ -3,9 +3,11 @@
 //! at the binding's declaration, with `{value}` in the message standing for its name.
 
 mod locals;
+mod mentions;
 mod source;
 mod unused;
 
+pub use mentions::Mentions;
 pub use source::{Source, has_word};
 
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -14,7 +16,7 @@ use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// Finds the bindings a scope check reports, given the scopes and the text of the unit.
-pub type FindBindings = for<'a> fn(&'a UnitScopes, &Source) -> Vec<&'a Binding>;
+pub type FindBindings = for<'a> fn(&'a UnitScopes, &Source, &Mentions) -> Vec<&'a Binding>;
 
 /// What a scope check reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,7 +79,7 @@ impl RuleCheck for ScopeCheck {
 
     fn matches_viewed(
         &self,
-        _root: &SyntaxNode,
+        root: &SyntaxNode,
         unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
@@ -85,7 +87,7 @@ impl RuleCheck for ScopeCheck {
             return Vec::new();
         };
         let source = Source::new(unit.text());
-        let mut found: Vec<RuleMatch> = (self.rule.find())(view.scopes(), &source)
+        let mut found: Vec<RuleMatch> = (self.rule.find())(view.scopes(), &source, &Mentions::of(root))
             .into_iter()
             .map(|binding| {
                 RuleMatch::at(

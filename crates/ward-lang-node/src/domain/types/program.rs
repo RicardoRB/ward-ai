@@ -10,6 +10,7 @@ use super::read::{self, GLOBAL};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::thread::{self, ThreadId};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 
@@ -117,9 +118,7 @@ impl NameRef {
 
     /// `name`, already resolved to `sym`.
     pub fn resolved(sym: Option<Sym>, name: impl Into<String>) -> Self {
-        let resolved = OnceLock::new();
-        let _ = resolved.set(sym);
-        Self { scope: None, name: name.into(), resolved }
+        Self { scope: None, name: name.into(), resolved: OnceLock::from(sym) }
     }
 
     /// The declarations of the name.
@@ -219,7 +218,9 @@ pub struct Module {
     decls: Vec<Arc<Decl>>,
     kind: ModuleKind,
     declared: HashMap<String, Vec<Arc<Decl>>>,
-    resolving: Mutex<HashSet<String>>,
+    /// The names being resolved, by thread: a name that comes back in the query of the same thread is a
+    /// cycle, and one that another thread resolves is not.
+    resolving: Mutex<HashSet<(ThreadId, String)>>,
 }
 
 impl Module {
@@ -265,13 +266,16 @@ impl Module {
     fn names(&self) -> Vec<String> {
         self.declared.keys().cloned().collect()
     }
+}
 
+/// Entering scopes and reading imports and exports.
+impl Module {
     fn enter(&self, key: &str) -> bool {
-        locked(&self.resolving).insert(key.to_owned())
+        locked(&self.resolving).insert((thread::current().id(), key.to_owned()))
     }
 
     fn leave(&self, key: &str) {
-        locked(&self.resolving).remove(key);
+        locked(&self.resolving).remove(&(thread::current().id(), key.to_owned()));
     }
 
     fn imported(self: &Arc<Self>, name: &str) -> Option<Sym> {
@@ -446,6 +450,9 @@ pub struct Program {
     globals: Globals,
     parsed: Mutex<HashMap<String, Arc<FileDecls>>>,
     modules: Mutex<HashMap<String, Arc<Module>>>,
+    /// The file each specifier names from a directory: a name is looked up through the same
+    /// imports and re-exports many times, and a package asks the disk for every `node_modules`.
+    located: Mutex<HashMap<(String, String), Option<String>>>,
 }
 
 impl Program {
@@ -462,6 +469,7 @@ impl Program {
             globals: Globals { program: program.clone(), project_declaration_files: declarations, index: OnceLock::new(), ambient_modules: Mutex::new(HashMap::new()) },
             parsed: Mutex::new(HashMap::new()),
             modules: Mutex::new(HashMap::new()),
+            located: Mutex::new(HashMap::new()),
         })
     }
 
@@ -513,16 +521,24 @@ impl Program {
 
     /// The module that `specifier` names from `from`.
     pub fn module_for(self: &Arc<Self>, from: &str, specifier: &str) -> Option<Arc<Module>> {
-        if let Some(in_project) = (self.project_resolver)(from, specifier) {
-            return Some(self.file_module(&in_project));
-        }
-        if specifier.starts_with('.') {
-            return relative(self.files.as_ref(), from, specifier).map(|path| self.file_module(&path));
-        }
-        match installed(self.files.as_ref(), from, specifier) {
+        match self.locate(from, specifier) {
             Some(path) => Some(self.file_module(&path)),
+            None if specifier.starts_with('.') => None,
             None => self.globals.ambient_module(bare(specifier)),
         }
+    }
+
+    /// The file that `specifier` names from `from`, which depends only on the directory of `from`.
+    fn locate(&self, from: &str, specifier: &str) -> Option<String> {
+        let key = (directory_of(from).to_owned(), specifier.to_owned());
+        if let Some(known) = locked(&self.located).get(&key) {
+            return known.clone();
+        }
+        let files = self.files.as_ref();
+        let found = (self.project_resolver)(from, specifier)
+            .or_else(|| if specifier.starts_with('.') { relative(files, from, specifier) } else { installed(files, from, specifier) });
+        locked(&self.located).insert(key, found.clone());
+        found
     }
 
     /// The global declarations of `name`.

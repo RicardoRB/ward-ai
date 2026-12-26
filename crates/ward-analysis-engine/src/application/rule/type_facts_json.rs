@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -103,13 +103,18 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         shape: optional(fact, "shape", shape)?,
         call: optional(fact, "call", call)?,
         annotations: strings(fact.get("annotations"))?,
+        resolved: Vec::new(),
         scopes: strings(fact.get("scopes"))?,
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
         constant: fact.get("constant").map(constant).transpose()?,
         members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+        field: optional(fact, "field", field)?,
         reach: None,
+        function_result: optional(fact, "functionResult", type_ref)?,
+        thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
         hidden_cast: false,
+        varargs_array_needed: flag(fact.get("varargsArrayNeeded")),
     })
 }
 
@@ -128,17 +133,20 @@ fn constant(value: &Value) -> Parsed<ConstantValue> {
 fn members(value: &Value) -> Parsed<TypeMembers> {
     let members = object(value)?;
     Ok(TypeMembers {
-        methods: many(members.get("methods"), call)?,
+        methods: many(members.get("methods"), call)?.into(),
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
         ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
         base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
-        inherited_methods: many(members.get("inheritedMethods"), call)?,
+        inherited_methods: many(members.get("inheritedMethods"), call)?.into(),
         inherited_fields: many(members.get("inheritedFields"), field)?,
         annotation_values: values(members.get("annotationValues"))?,
         components: many(members.get("components"), component)?,
+        own_data_methods: Vec::new(),
+        unreadable_ancestor: flag(members.get("unreadableAncestor")),
+        generated_equals: flag(members.get("generatedEquals")),
     })
 }
 
@@ -174,6 +182,7 @@ fn field(value: &Value) -> Parsed<FieldRef> {
         name: text(field.get("name"))?,
         ty: optional(field, "type", type_ref)?,
         is_static: flag(field.get("static")),
+        is_final: flag(field.get("final")),
         annotations: strings(field.get("annotations"))?,
         accessibility: optional_accessibility(field)?,
     })
@@ -212,6 +221,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         return_type: optional(call, "returns", type_ref)?,
         is_static: flag(call.get("static")),
         is_varargs: flag(call.get("varargs")),
+        never_returns: flag(call.get("neverReturns")),
         annotations: strings(call.get("annotations"))?,
         parameter_annotations: many(call.get("paramAnnotations"), |item| {
             strings(Some(item))
@@ -230,6 +240,8 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         is_sealed: call.get("sealed").map(|item| flag(Some(item))),
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
+        overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
+        body: BodyFacts::default(),
     })
 }
 

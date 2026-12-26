@@ -55,64 +55,25 @@ category = "correctness"
 ruff = ["AIR003"]
 
 [[rule]]
-name = "airflow-task-branch-as-short-circuit"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR004"]
-
-[[rule]]
-name = "airflow-xcom-pull-in-template-string"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR201"]
-
-[[rule]]
-name = "airflow-task-implicit-multiple-outputs"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR202"]
-
-[[rule]]
 name = "airflow3-removal"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR301"]
-
-[[rule]]
-name = "airflow3-moved-to-provider"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR302"]
-
-[[rule]]
-name = "airflow3-incompatible-function-signature"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR303"]
-
-[[rule]]
-name = "airflow3-dag-dynamic-value"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR304"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html"]
 
 [[rule]]
 name = "airflow3-suggested-update"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR311"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html"]
 
 [[rule]]
 name = "airflow3-suggested-to-move-to-provider"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR312"]
-
-[[rule]]
-name = "airflow31-moved"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR321"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html", "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/index.html", "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/sensors/index.html"]
 
 [[rule]]
 name = "missing-type-function-argument"
@@ -1586,12 +1547,6 @@ category = "style"
 ruff = ["ICN003"]
 
 [[rule]]
-name = "implicit-namespace-package"
-presets = ["strict"]
-category = "correctness"
-ruff = ["INP001"]
-
-[[rule]]
 name = "f-string-in-get-text-func-call"
 presets = ["strict"]
 category = "correctness"
@@ -2359,12 +2314,6 @@ name = "binary-op-exception"
 presets = ["standard", "strict"]
 ruff = ["PLW0711"]
 pylint = ["binary-op-exception"]
-
-[[rule]]
-name = "too-many-statements-in-try-clause"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLW0717"]
 
 [[rule]]
 name = "bad-open-mode"
@@ -3174,12 +3123,6 @@ category = "correctness"
 ruff = ["RUF027"]
 
 [[rule]]
-name = "invalid-formatter-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF028"]
-
-[[rule]]
 name = "unused-async"
 presets = ["strict"]
 category = "correctness"
@@ -3442,48 +3385,6 @@ name = "method-receiver-default"
 presets = ["strict"]
 category = "correctness"
 ruff = ["RUF077"]
-
-[[rule]]
-name = "unused-noqa"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF100"]
-
-[[rule]]
-name = "redirected-noqa"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF101"]
-
-[[rule]]
-name = "invalid-rule-code"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF102"]
-
-[[rule]]
-name = "invalid-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF103"]
-
-[[rule]]
-name = "unmatched-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF104"]
-
-[[rule]]
-name = "noqa-comments"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF105"]
-
-[[rule]]
-name = "rule-codes-in-suppression-comments"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF106"]
 
 [[rule]]
 name = "assert"
@@ -4054,18 +3955,6 @@ name = "banned-module-level-imports"
 presets = ["strict"]
 category = "style"
 ruff = ["TID253"]
-
-[[rule]]
-name = "lazy-import-mismatch"
-presets = ["strict"]
-category = "style"
-ruff = ["TID254"]
-
-[[rule]]
-name = "lazy-import-immediately-resolved"
-presets = ["strict"]
-category = "style"
-ruff = ["TID255"]
 
 [[rule]]
 name = "raise-vanilla-args"

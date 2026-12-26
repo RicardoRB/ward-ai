@@ -1,9 +1,11 @@
 //! Java checks on loops, parameters, conditions and throws clauses.
+use crate::domain::tree_shapes::PARENTHESIZED_PARTS;
 use super::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid, kids};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, spaced_text, text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
@@ -154,7 +156,7 @@ fn single(node: &SyntaxNode) -> Option<&SyntaxNode> {
 
 fn parenthesized(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     let primary = single(expression).filter(|_| expression.kind == EXPRESSION)?;
-    (primary.kind == "primary" && primary.children.len() == 3).then(|| &primary.children[1])
+    (primary.kind == "primary" && primary.children.len() == PARENTHESIZED_PARTS).then(|| &primary.children[1])
 }
 
 fn unwrap(expression: &SyntaxNode) -> &SyntaxNode {
@@ -185,6 +187,7 @@ pub fn if_literal(ignored: BTreeSet<String>) -> FindBoxed {
                 let written = text(literal);
                 !matches!(written.as_str(), "null" | "true" | "false")
                     && !ignored.contains(&written)
+                    && !ignored.contains(written.trim_end_matches(['l', 'L']))
             })
             .map(|literal| Hit::with(literal.span, text(literal)))
             .collect()
@@ -417,9 +420,13 @@ pub fn outer_type_filename() -> FindBoxed {
     })
 }
 
+/// A constant of `Modifier`.
+static MODIFIER_NAME: LazyLock<Builtin> =
+    LazyLock::new(|| pattern("(?:Modifier\\.)?([A-Z]+)"));
+
 fn modifiers_in(annotation: &str) -> BTreeSet<String> {
     let rest = annotation.find('(').map_or("", |at| &annotation[at + 1..]);
-    pattern("(?:Modifier\\.)?([A-Z]+)")
+    MODIFIER_NAME
         .captures_all(rest)
         .iter()
         .map(|c| c.text(1).to_lowercase())

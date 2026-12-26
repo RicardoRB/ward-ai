@@ -1,6 +1,7 @@
 //! The gates init offers a TypeScript or JavaScript package and the presets that select them. Each
 //! tool runs as a local dev dependency through the project's package manager.
 
+use crate::domain::node_tools;
 use crate::domain::init::{GateOption, PackageManifest, Preset, ToolchainSetup};
 use crate::domain::project::{BuildTool, Framework, Language, Project};
 
@@ -31,15 +32,7 @@ pub fn test_gate(project: &Project, manifest: &PackageManifest) -> &'static str 
     }
 }
 
-/// The command prefix that runs a locally installed package binary.
-pub fn runner(manager: BuildTool) -> &'static [&'static str] {
-    match manager {
-        BuildTool::Pnpm => &["pnpm", "exec"],
-        BuildTool::Yarn => &["yarn"],
-        BuildTool::Bun => &["bunx"],
-        _ => &["npx"],
-    }
-}
+pub use crate::domain::node_tools::runner;
 
 /// The tools of a Node project, read through `setup`, with its own test runner.
 pub fn tools<'a>(setup: &dyn ToolchainSetup, project: &'a Project, preset: Option<Preset>) -> NodeTools<'a> {
@@ -99,7 +92,7 @@ impl NodeTools<'_> {
             Framework::Svelte => self.command(&["svelte-check"]),
             Framework::Astro => self.command(&["astro", "check"]),
             Framework::Angular => self.command(&["ngc", "-p", "tsconfig.app.json", "--noEmit"]),
-            _ => self.command(&["tsc", "--noEmit", "--pretty", "false"]),
+            _ => self.command(&node_tools::TSC),
         };
         self.option(type_check_id(self.project.framework), command)
     }
@@ -113,7 +106,7 @@ impl NodeTools<'_> {
             JEST => self.option(JEST, self.command(&[JEST, "--coverage"])),
             BUN_TEST => self.option(BUN_TEST, ["bun", "test", "--coverage", "--coverage-reporter=text", "--coverage-reporter=lcov"].map(str::to_owned).to_vec()),
             NG_TEST => self.option(NG_TEST, self.command(&["ng", "test", "--watch=false", "--coverage"])),
-            _ if own => self.option(VITEST, self.command(&[VITEST, "run", "--coverage", "--coverage.reporter=text", "--coverage.reporter=lcov"])),
+            _ if own => self.option(VITEST, self.command(&node_tools::VITEST_LCOV)),
             _ => self.option(VITEST, self.command(&[VITEST, "run", "--coverage"])),
         }
     }
@@ -140,7 +133,7 @@ impl NodeTools<'_> {
         gates.push(self.tests());
         gates.extend(self.coverage());
         if !self.mutation_unavailable() {
-            gates.push(self.option(STRYKER, self.command(&[STRYKER, "run"])));
+            gates.push(self.option(STRYKER, self.command(&node_tools::STRYKER)));
         }
         gates
     }

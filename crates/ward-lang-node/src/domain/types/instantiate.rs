@@ -1,7 +1,7 @@
 //! Substitutes type parameters and binds the names of a type to a scope, as 0.12.x `Instantiate`
 //! does: a name that already resolves keeps its scope.
 
-use super::model::{Member, Param, PRIMITIVES, Sig, TsType};
+use super::model::{Guard, Member, Param, PRIMITIVES, Sig, TsType};
 use super::program::{Lookup, NameRef};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -37,7 +37,7 @@ fn named(name: &str, args: &[TsType], reference: Option<&Arc<NameRef>>, subst: &
 }
 
 fn is_reference(name: &str) -> bool {
-    name.chars().next().is_some_and(|first| first != '"' && !first.is_ascii_digit() && first != '-') && !PRIMITIVES.contains(&name)
+    name.chars().next().is_some_and(|first| first != '"' && !first.is_ascii_digit() && first != '-') && !super::literals::starts_number(name) && !PRIMITIVES.contains(&name)
 }
 
 fn all(types: &[TsType], subst: &Subst, scope: Option<&Lookup>) -> Vec<TsType> {
@@ -51,7 +51,8 @@ pub fn apply_sig(sig: &Sig, subst: &Subst, scope: Option<&Lookup>) -> Sig {
         inner.remove(name);
     }
     let params = sig.params.iter().map(|param| Param { name: param.name.clone(), ty: apply(&param.ty, &inner, scope), optional: param.optional, rest: param.rest }).collect();
-    Sig { type_params: sig.type_params.clone(), params, returns: apply(&sig.returns, &inner, scope) }
+    let guard = sig.guard.as_ref().map(|guard| Box::new(Guard { param: guard.param.clone(), ty: apply(&guard.ty, &inner, scope) }));
+    Sig { type_params: sig.type_params.clone(), params, returns: apply(&sig.returns, &inner, scope), guard }
 }
 
 /// `member` with `subst` applied.

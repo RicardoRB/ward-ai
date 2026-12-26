@@ -6,6 +6,9 @@ use super::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
 use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// The offset of `)` from the `(` of a call with one string argument.
+const CLOSE_PAREN_OFFSET: isize = 2;
+
 /// The prefix of the export name a star re-export (`export * from "m"`) adds, followed by `m`.
 pub const STAR_EXPORT: &str = "*:";
 const IMPORT: &str = "import";
@@ -149,37 +152,6 @@ impl ModuleScan<'_> {
         }
     }
 
-    fn export(&mut self, name: &str, span: Span) {
-        self.facts.exports.push(Symbol {
-            name: name.to_owned(),
-            span,
-        });
-    }
-
-    /// Adds the exported name of each item of an export list, read from the syntax tree.
-    fn export_lists(&mut self, node: &SyntaxNode) {
-        if node.kind == "exportModuleItems" {
-            for item in node.children.iter().filter(|c| c.kind == "exportAliasName") {
-                self.exported_name(item);
-            }
-        }
-        for child in &node.children {
-            self.export_lists(child);
-        }
-    }
-
-    /// Adds the last name of an item: its alias when it has one, its name otherwise.
-    fn exported_name(&mut self, item: &SyntaxNode) {
-        let Some(last) = leaves(item).last().copied() else {
-            return;
-        };
-        if last.kind == IDENTIFIER {
-            self.export(leaf_text(last), last.span);
-        } else if last.kind == STRING {
-            self.export(&unquote(leaf_text(last)), last.span);
-        }
-    }
-
     fn reference_token(&mut self, i: isize) {
         if self.tokens.is_statement_keyword(i) {
             self.statement = i;
@@ -199,14 +171,14 @@ impl ModuleScan<'_> {
         }
     }
 
-    /// Records `require("x")` and `import("x")` with one string literal argument.
+    /// Records `require("x")` and `import("x")`, in any phase, with one string literal argument.
     fn scan_call(&mut self, i: isize) {
-        if self.tokens.is_call(i)
-            && self.tokens.kind(i + 2) == STRING
-            && self.tokens.text(i + 3) == CLOSE_PAREN
+        if let Some(open) = self.tokens.call_paren(i)
+            && self.tokens.kind(open + 1) == STRING
+            && self.tokens.text(open + CLOSE_PAREN_OFFSET) == CLOSE_PAREN
         {
             let kind = if self.tokens.is_keyword(i, REQUIRE) { REQUIRE } else { DYNAMIC };
-            self.reference(kind, i + 2);
+            self.reference(kind, open + 1);
         }
     }
 
@@ -232,6 +204,41 @@ impl ModuleScan<'_> {
     fn is_type_only(&self, at: isize) -> bool {
         let next = self.tokens.text(at + 2);
         self.tokens.is_keyword(at + 1, TYPE) && next != FROM && next != COMMA && next != EQUALS
+    }
+}
+
+/// Reading exports and references.
+impl ModuleScan<'_> {
+    fn export(&mut self, name: &str, span: Span) {
+        self.facts.exports.push(Symbol {
+            name: name.to_owned(),
+            span,
+        });
+    }
+
+    /// Adds the exported name of each item of an export list, read from the syntax tree.
+    fn export_lists(&mut self, node: &SyntaxNode) {
+        if node.kind == "exportModuleItems" {
+            for item in node.children.iter().filter(|c| c.kind == "exportAliasName") {
+                self.exported_name(item);
+            }
+        }
+        for child in &node.children {
+            self.export_lists(child);
+        }
+    }
+
+    /// Adds the last name of an item: its alias when it has one, its name otherwise.
+    fn exported_name(&mut self, item: &SyntaxNode) {
+        let Some(last) = leaves(item).last().copied() else {
+            return;
+        };
+        // a keyword such as `type` or `string` is a name here; `default` is read from `export default`
+        if last.kind == STRING {
+            self.export(&unquote(leaf_text(last)), last.span);
+        } else if leaf_text(last) != DEFAULT {
+            self.export(leaf_text(last), last.span);
+        }
     }
 
     fn reference(&mut self, kind: &'static str, at: isize) {

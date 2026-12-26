@@ -36,6 +36,7 @@ pub(super) struct Walk {
     pub(super) visible_from: Option<usize>,
 }
 
+/// Walking the tree and opening scopes.
 impl Walk {
     pub(super) fn new(builder: ScopeBuilder) -> Self {
         Self {
@@ -59,6 +60,32 @@ impl Walk {
         }
     }
 
+    /// Visits the children of `node` of `kind`.
+    pub(super) fn visit_kind(&mut self, node: &SyntaxNode, kind: &str) {
+        node.children
+            .iter()
+            .filter(|c| c.kind == kind)
+            .for_each(|c| self.visit(c));
+    }
+
+    /// Visits every child of `node`.
+    pub(super) fn generic(&mut self, node: &SyntaxNode) {
+        node.children.iter().for_each(|child| self.visit(child));
+    }
+
+    /// Visits `node` in a new scope of `kind`, open when `open`.
+    pub(super) fn scoped(&mut self, node: &SyntaxNode, kind: ScopeKind, open: bool) {
+        let scope = self.builder.open(kind, node.span);
+        if open {
+            self.builder.mark_open(scope);
+        }
+        self.generic(node);
+        self.builder.close();
+    }
+}
+
+/// Declarations and references.
+impl Walk {
     fn declaration(&mut self, node: &SyntaxNode) -> bool {
         match node.kind.as_str() {
             "importHeader" => self.import_header(node),
@@ -104,19 +131,6 @@ impl Walk {
         true
     }
 
-    /// Visits every child of `node`.
-    pub(super) fn generic(&mut self, node: &SyntaxNode) {
-        node.children.iter().for_each(|child| self.visit(child));
-    }
-
-    /// Visits the children of `node` of `kind`.
-    pub(super) fn visit_kind(&mut self, node: &SyntaxNode, kind: &str) {
-        node.children
-            .iter()
-            .filter(|c| c.kind == kind)
-            .for_each(|c| self.visit(c));
-    }
-
     /// A `$name` in a string template reads the name, which follows the dollar sign.
     fn string_reference(&mut self, node: &SyntaxNode) {
         let text = leaf_text(node);
@@ -137,16 +151,6 @@ impl Walk {
             }
         }
         self.generic(node);
-    }
-
-    /// Visits `node` in a new scope of `kind`, open when `open`.
-    pub(super) fn scoped(&mut self, node: &SyntaxNode, kind: ScopeKind, open: bool) {
-        let scope = self.builder.open(kind, node.span);
-        if open {
-            self.builder.mark_open(scope);
-        }
-        self.generic(node);
-        self.builder.close();
     }
 
     /// Declares the name of `name`, and writes it when `written`.

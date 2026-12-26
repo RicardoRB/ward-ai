@@ -1,4 +1,5 @@
 class Screen: UIViewController {
+    let text = "override func viewDidLoad() {}"
     override func viewDidLoad() {
         super.viewDidLoad()
         configure()
@@ -10,5 +11,4 @@ class Screen: UIViewController {
         configure()
     }
     // override func viewDidLoad() {}
-    let text = "override func viewDidLoad() {}"
 }

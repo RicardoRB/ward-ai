@@ -2,14 +2,19 @@
 pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
+use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
+use crate::domain::checks::flag_callers::FlagParameterCheck;
+use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
-use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
+use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
+use crate::domain::checks::nil_coalescing::RedundantNilCoalescing;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
@@ -23,6 +28,7 @@ use ward_analysis_engine::application::rule::{
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-redundant-self", crate::domain::checks::redundant_self::redundant_self),
     ("swift-discouraged-default-parameter", default_parameters::discouraged_default_parameter),
     ("swift-unneeded-escaping", escaping::unneeded_escaping),
     ("swift-variable-shadowing", shadowing::variable_shadowing),
@@ -122,6 +128,7 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-unnecessary-nil-check-with-type-test",
         conditions::unnecessary_nil_check_with_type_test,
     ),
+    ("swift-repeated-statement-block", repeated_block::repeated_statement_block),
 ];
 
 /// The checks that need the file as well as its tree.
@@ -130,8 +137,10 @@ const UNIT_FINDERS: &[(&str, UnitFind)] = &[
     ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
     ("swift-line-ending", sources::line_ending),
     ("swift-file-name-no-space", sources::file_name_no_space),
-    ("swift-file-name", sources::file_name),
 ];
+
+/// The checks that need the file as well as its tree and whose message names a value.
+const UNIT_VALUE_FINDERS: &[(&str, &str, UnitValueFind)] = &[("swift-file-name", "{value}", sources::file_name)];
 
 /// The finders whose message names a value, with the placeholder that stands for it.
 const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
@@ -152,6 +161,10 @@ fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))
 }
 
+fn unit_value_finder(mark: &'static str, find: UnitValueFind) -> CheckFactory {
+    CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(UnitValueCheck::new(body.required("message")?, mark, find)))))
+}
+
 fn unit_finder(find: UnitFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(UnitFindCheck::new(body.required("message")?, find)))))
 }
@@ -165,9 +178,11 @@ fn finder(find: Find) -> CheckFactory {
     })
 }
 
-/// The checks of the Swift module.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SwiftCheckProvider;
+/// The checks of the Swift module; `parse` reads the code that a comment may hold.
+#[derive(Debug, Clone, Copy)]
+pub struct SwiftCheckProvider {
+    parse: ParseFragment,
+}
 
 impl CheckProvider for SwiftCheckProvider {
     fn name(&self) -> &str {
@@ -179,15 +194,25 @@ impl CheckProvider for SwiftCheckProvider {
             .iter()
             .map(|(name, find)| ((*name).to_owned(), finder(*find)))
             .chain(UNIT_FINDERS.iter().map(|(name, find)| ((*name).to_owned(), unit_finder(*find))))
+            .chain(UNIT_VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), unit_value_finder(mark, *find))))
             .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
             .collect();
         register_project_checks(&mut checks);
         register_unit_checks(&mut checks);
+        let parse = self.parse;
+        checks.insert(
+            "swift-commented-out-code".to_owned(),
+            CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(CommentedOutCode::new(parse, body.required("message")?))))),
+        );
         checks
     }
 }
 
 fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-flag-parameter".to_owned(),
+        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))),
+    );
     checks.insert(
         "swift-final-test-case".to_owned(),
         CheckFactory::new(|body| {
@@ -217,6 +242,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         }),
     );
     checks.insert(
+        "swift-trailing-closure".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(TrailingClosure { message })))
+        }),
+    );
+    checks.insert(
         "swift-no-magic-numbers".to_owned(),
         CheckFactory::new(|body| {
             let mut ignore = Vec::new();
@@ -232,6 +264,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 }
 
 fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-redundant-nil-coalescing".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(RedundantNilCoalescing { message })))
+        }),
+    );
     checks.insert(
         "swift-typesafe-array-init".to_owned(),
         CheckFactory::new(|body| {
@@ -289,6 +328,6 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 
 /// Every provider a run over Swift files registers: the shared checks, then the Swift ones.
 #[must_use]
-pub fn swift_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider), Box::new(taint::swift_taint_provider())]
+pub fn swift_providers(parse: ParseFragment) -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider { parse }), Box::new(taint::swift_taint_provider())]
 }

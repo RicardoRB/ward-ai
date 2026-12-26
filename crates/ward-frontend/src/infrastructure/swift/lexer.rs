@@ -2,6 +2,11 @@
 //! rule declared first. Token kinds are ANTLR's display names: the quoted literal of a literal rule
 //! (`'if'`, `'('`), the rule name otherwise (`Identifier`, `Decimal_literal`).
 
+/// `\xNN`: the backslash, the letter and the two digits of a byte escape.
+const HEX_ESCAPE_LEN: usize = 4;
+/// `\u{`: the characters before the digits of a braced unicode escape.
+const UNICODE_ESCAPE_OPENING: usize = 3;
+
 /// The literal rules `T__0` to `T__135`, which the grammar declares before every other rule.
 const LITERALS: &[&str] = &[
     "#",
@@ -245,6 +250,7 @@ struct Lexer<'c> {
     column: usize,
 }
 
+// The cursor and block comments.
 impl Lexer<'_> {
     fn advance(&mut self, from: usize, len: usize) {
         for &c in &self.chars[from..from + len] {
@@ -328,7 +334,7 @@ impl Lexer<'_> {
             &|| "Block_comment".into(),
             Channel::Comment,
         );
-        if self.starts(i, "//") {
+        if self.starts(i, "//") || self.starts_interpreter_line(i) {
             offer(
                 2 + self.count_while(i + 2, |c| c != '\n' && c != '\r'),
                 &|| "Line_comment".into(),
@@ -338,6 +344,11 @@ impl Lexer<'_> {
         best
     }
 
+    /// A `#!` first line, after a byte order mark at most; it is read as a comment.
+    fn starts_interpreter_line(&self, i: usize) -> bool {
+        (i == 0 || (i == 1 && self.at(0) == Some('\u{feff}'))) && self.starts(i, "#!")
+    }
+
     fn count_while(&self, i: usize, test: impl Fn(char) -> bool) -> usize {
         self.chars[i.min(self.chars.len())..]
             .iter()
@@ -345,6 +356,32 @@ impl Lexer<'_> {
             .count()
     }
 
+    /// The end of a nested block comment at `i`.
+    fn block_comment(&self, i: usize) -> Option<usize> {
+        if !self.starts(i, "/*") {
+            return None;
+        }
+        let mut j = i + 2;
+        loop {
+            if j >= self.chars.len() {
+                return None;
+            }
+            if self.starts(j, "*/") {
+                return Some(j + 2);
+            }
+            if self.starts(j, "/*")
+                && let Some(end) = self.block_comment(j)
+            {
+                j = end;
+                continue;
+            }
+            j += 1;
+        }
+    }
+}
+
+// Names and platform conditions.
+impl Lexer<'_> {
     fn platform(&self, i: usize) -> usize {
         let mut name = 0;
         for platform in PLATFORMS {
@@ -411,7 +448,7 @@ impl Lexer<'_> {
         let spaces = self.count_while(at, |c| c == ' ' || c == '\t');
         let next = self.at(at + spaces);
         let name_start = next.is_some_and(|c| c.is_alphabetic() || c == '_' || c == '`');
-        let open = matches!(next, Some('(' | '['));
+        let open = matches!(next, Some('(' | '[' | '@'));
         (spaces > 0 && (name_start || open)) || (next == Some('(') && spaces == 0)
     }
 
@@ -444,11 +481,14 @@ impl Lexer<'_> {
             _ => 0,
         }
     }
+}
 
+// Numbers.
+impl Lexer<'_> {
     fn numbers(&self, i: usize, offer: &mut impl FnMut(usize, &dyn Fn() -> String, Channel)) {
         let prefixed = |prefix: &str, digit: fn(char) -> bool| {
-            if self.starts(i, prefix) && self.at(i + 2).is_some_and(digit) {
-                3 + self.count_while(i + 3, |c| digit(c) || c == '_')
+            if self.starts(i, prefix) && self.at(i + prefix.len()).is_some_and(digit) {
+                prefix.len() + self.count_while(i + prefix.len(), |c| digit(c) || c == '_')
             } else {
                 0
             }
@@ -520,13 +560,16 @@ impl Lexer<'_> {
         let digits = self.decimal(at + 1 + sign);
         if digits == 0 { 0 } else { 1 + sign + digits }
     }
+}
 
+// String literals.
+impl Lexer<'_> {
     fn multiline_string(&self, i: usize) -> usize {
         ["\"\"\"", "#\"\"\"", "##\"\"\""]
             .iter()
             .filter(|open| self.starts(i, open))
             .filter_map(|open| {
-                let hashes = open.len() - 3;
+                let hashes = open.matches('#').count();
                 let close = format!("\"\"\"{}", "#".repeat(hashes));
                 self.multiline_end(i + open.len(), &close, hashes)
                     .map(|end| end + close.len() - i)
@@ -621,13 +664,13 @@ impl Lexer<'_> {
         match self.at(j + 1)? {
             '0' | '\\' | 't' | 'n' | 'r' | '"' | '\'' => Some(2),
             'x' if self.at(j + 2).is_some_and(|c| c.is_ascii_hexdigit())
-                && self.at(j + 3).is_some_and(|c| c.is_ascii_hexdigit()) =>
+                && self.at(j + HEX_ESCAPE_LEN - 1).is_some_and(|c| c.is_ascii_hexdigit()) =>
             {
-                Some(4)
+                Some(HEX_ESCAPE_LEN)
             }
             'u' if self.at(j + 2) == Some('{') => {
-                let digits = self.count_while(j + 3, |c| c.is_ascii_hexdigit());
-                (digits > 0 && self.at(j + 3 + digits) == Some('}')).then_some(4 + digits)
+                let digits = self.count_while(j + UNICODE_ESCAPE_OPENING, |c| c.is_ascii_hexdigit());
+                (digits > 0 && self.at(j + UNICODE_ESCAPE_OPENING + digits) == Some('}')).then_some(UNICODE_ESCAPE_OPENING + 1 + digits)
             }
             _ => None,
         }
@@ -686,29 +729,6 @@ impl Lexer<'_> {
                 _ => {}
             }
             empty = false;
-            j += 1;
-        }
-    }
-
-    /// The end of a nested block comment at `i`.
-    fn block_comment(&self, i: usize) -> Option<usize> {
-        if !self.starts(i, "/*") {
-            return None;
-        }
-        let mut j = i + 2;
-        loop {
-            if j >= self.chars.len() {
-                return None;
-            }
-            if self.starts(j, "*/") {
-                return Some(j + 2);
-            }
-            if self.starts(j, "/*")
-                && let Some(end) = self.block_comment(j)
-            {
-                j = end;
-                continue;
-            }
             j += 1;
         }
     }

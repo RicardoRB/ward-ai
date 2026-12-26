@@ -8,6 +8,9 @@ use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// The arguments of `Buffer.BlockCopy`: source, offset, destination, offset and count.
+const BLOCK_COPY_ARGS: usize = 5;
+
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const PRIMITIVES: [&str; 13] = ["Boolean", "Byte", "SByte", "Char", "Decimal", "Double", "Single", "Int16", "UInt16", "Int32", "UInt32", "Int64", "UInt64"];
 /// The element types that are one byte wide.
@@ -24,7 +27,7 @@ struct Declared {
 
 fn declared_types(node: &SyntaxNode, found: &mut Vec<Declared>) {
     let value = match node.kind.as_str() {
-        "struct_declaration" | "enum_declaration" => Some(true),
+        "struct_declaration" | "union_declaration" | "enum_declaration" => Some(true),
         "class_declaration" | "interface_declaration" | "record_declaration" | "delegate_declaration" => Some(false),
         _ => None,
     };
@@ -71,7 +74,7 @@ pub(super) fn throw_if_null(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
 pub(super) fn block_copy_count(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     member_calls(root)
         .into_iter()
-        .filter(|c| c.name == "BlockCopy" && c.args.len() == 5 && matches!(text(c.receiver).as_str(), "Buffer" | "System.Buffer"))
+        .filter(|c| c.name == "BlockCopy" && c.args.len() == BLOCK_COPY_ARGS && matches!(text(c.receiver).as_str(), "Buffer" | "System.Buffer"))
         .filter(|c| length_of(c.args[4]).is_some_and(|array| [c.args[0], c.args[2]].iter().any(|a| text(core(a)) == array && wider_than_a_byte(a, types))))
         .map(|c| c.node.span)
         .collect()

@@ -1,6 +1,4 @@
-final class T implements Serializable {
-  class A implements Serializable {}
-}
+final class T implements Serializable {}
 
 final class U extends Base {
   class B implements Serializable {}

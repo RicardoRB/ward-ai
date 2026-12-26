@@ -1,7 +1,7 @@
 //! The generic check `forbidden-node`, built from a rule body.
 use super::body::{BodyError, RuleBody};
 use crate::domain::check::{
-    Condition, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    AncestorFilter, Condition, ContextMessage, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position, ScopeFilter,
     Sources,
 };
 use crate::domain::regex::JavaRegex;
@@ -24,7 +24,9 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 42] = [
+const PARAMETERS: [&str; 50] = [
+    "message-inside-kinds",
+    "message-inside",
     "without-directive-lines",
     "high-shape",
     "every-ancestor-shape",
@@ -33,9 +35,13 @@ const PARAMETERS: [&str; 42] = [
     "not-shape",
     "not-parent-shape",
     "not-previous-shape",
+    "previous-shape",
+    "previous-skip-shape",
     "scope-shape",
     "not-scope-shape",
+    "scope-binding-shape",
     "scope-shape-for",
+    "scope-kinds",
     "text",
     "not-line-start-token",
     "not-line-end-token",
@@ -66,6 +72,8 @@ const PARAMETERS: [&str; 42] = [
     "ancestor-shape",
     "not-ancestor-shape",
     "not-root-shape",
+    "report-shape",
+    "report-from",
     "not-descendant-shape",
 ];
 
@@ -98,7 +106,8 @@ pub fn forbidden_node(
         condition(body)?,
         body.required("message")?,
     )
-    .with_certainty(certainty))
+    .with_certainty(certainty)
+    .with_context_message(context_message(body)?))
 }
 
 pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
@@ -140,9 +149,6 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         not_shapes: shapes(body, "not-shape")?,
         not_parent_shapes: shapes(body, "not-parent-shape")?,
         not_descendant_shapes: shapes(body, "not-descendant-shape")?,
-        scope_shapes: shapes(body, "scope-shape")?,
-        not_scope_shapes: shapes(body, "not-scope-shape")?,
-        scope_shape_for: body.optional_strings("scope-shape-for")?,
         text: regex(body, "text")?,
         not_line_start_token: regex(body, "not-line-start-token")?,
         not_line_end_token: regex(body, "not-line-end-token")?,
@@ -154,17 +160,45 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         not_path: body.string_or("not-parent-path", "")?,
         not_root_text: regex(body, "not-root-text")?,
         not_parent_text: regex(body, "not-parent-text")?,
-        not_scope_text: scope(body, "not-scope-text")?,
-        scope_text: scope(body, "scope-text")?,
-        ancestor_kinds: body.optional_strings("ancestor-kinds")?,
-        not_ancestor_text: regex(body, "not-ancestor-text")?,
+        scope: scope_filter(body)?,
+        ancestor: ancestor_filter(body)?,
         position: position(body)?,
         parent_shapes: shapes(body, "parent-shape")?,
-        ancestor_shapes: shapes(body, "ancestor-shape")?,
-        not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
+        report_shapes: shapes(body, "report-shape")?,
+        report_from_parent: report_from_parent(body)?,
         without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
     })
+}
+
+fn scope_filter(body: &RuleBody) -> Result<ScopeFilter, BodyError> {
+    Ok(ScopeFilter {
+        shapes: shapes(body, "scope-shape")?,
+        not_shapes: shapes(body, "not-scope-shape")?,
+        binding_shapes: shapes(body, "scope-binding-shape")?,
+        shape_for: body.optional_strings("scope-shape-for")?,
+        kinds: body.optional_strings("scope-kinds")?,
+        not_text: scope(body, "not-scope-text")?,
+        text: scope(body, "scope-text")?,
+    })
+}
+
+fn ancestor_filter(body: &RuleBody) -> Result<AncestorFilter, BodyError> {
+    Ok(AncestorFilter {
+        kinds: body.optional_strings("ancestor-kinds")?,
+        not_text: regex(body, "not-ancestor-text")?,
+        shapes: shapes(body, "ancestor-shape")?,
+        not_shapes: shapes(body, "not-ancestor-shape")?,
+    })
+}
+
+/// `report-from` is `node` (the default) or `parent`: where `report-shape` starts its search.
+fn report_from_parent(body: &RuleBody) -> Result<bool, BodyError> {
+    match body.string_or("report-from", "node")?.as_str() {
+        "node" => Ok(false),
+        "parent" => Ok(true),
+        other => Err(BodyError::Invalid(format!("report-from must be node or parent, not {other}"))),
+    }
 }
 
 pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
@@ -174,6 +208,8 @@ pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
         not_previous_text: regex(body, "not-previous-text")?,
         previous_of: body.string_or("previous-of", "")?,
         not_previous_shapes: shapes(body, "not-previous-shape")?,
+        previous_shapes: shapes(body, "previous-shape")?,
+        previous_skip_shapes: shapes(body, "previous-skip-shape")?,
         next_of: body.string_or("next-of", "")?,
         not_next_tokens: body.optional_strings("not-next-token")?,
         not_next_shapes: shapes(body, "not-next-shape")?,
@@ -195,9 +231,15 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
     }))
 }
 
-fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
+pub(super) fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
     body.optional_strings(key)?
         .iter()
         .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
         .collect()
+}
+
+/// `message-inside` is the message of a node that has an ancestor of the `message-inside-kinds`.
+fn context_message(body: &RuleBody) -> Result<Option<ContextMessage>, BodyError> {
+    let kinds = body.optional_strings("message-inside-kinds")?;
+    Ok(body.string("message-inside")?.map(|message| ContextMessage { kinds, message }))
 }

@@ -5,28 +5,35 @@ use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
+/// The tag that starts a to-do comment.
+const TODO_TAG: &str = "todo";
+/// The digits of a year in a copyright notice.
+const YEAR_DIGITS: usize = 4;
+/// How far into the file, in bytes, a copyright notice may start.
+const NOTICE_WINDOW_BYTES: usize = 4096;
+
 /// One comment: where its `#` stands and what it says.
 pub(super) struct Comment {
     pub(super) line: usize,
     pub(super) column: usize,
     pub(super) text: String,
-    own_line: bool,
+    pub(super) own_line: bool,
     pub(super) offset: usize,
 }
 
 impl Comment {
-    fn span(&self) -> Span {
+    pub(super) fn span(&self) -> Span {
         let length = self.text.chars().count();
         Span::new(self.line, self.column, self.line, self.column + length, self.offset, self.offset + self.text.len())
             .unwrap_or(Span::NOWHERE)
     }
 
-    fn hit(&self) -> Hit {
+    pub(super) fn hit(&self) -> Hit {
         Hit::at(self.span())
     }
 
     /// The text after the `#` signs and the blanks that follow them.
-    fn body(&self) -> &str {
+    pub(super) fn body(&self) -> &str {
         self.text.trim_start_matches('#').trim()
     }
 }
@@ -171,8 +178,8 @@ struct Todo<'a> {
 
 fn todo_of(comment: &Comment) -> Option<Todo<'_>> {
     let body = comment.body();
-    let tag = body.get(..4).filter(|tag| tag.eq_ignore_ascii_case("todo"))?;
-    let mut rest = &body[4..];
+    let tag = body.get(..TODO_TAG.len()).filter(|tag| tag.eq_ignore_ascii_case(TODO_TAG))?;
+    let mut rest = &body[TODO_TAG.len()..];
     if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
         return None;
     }
@@ -224,7 +231,7 @@ fn has_notice(text: &str) -> bool {
     lower.match_indices("copyright").any(|(at, word)| {
         let rest = lower[at + word.len()..].trim_start();
         let rest = rest.strip_prefix("(c)").map_or(rest, str::trim_start);
-        rest.get(..4).is_some_and(|year| year.bytes().all(|b| b.is_ascii_digit()))
+        rest.get(..YEAR_DIGITS).is_some_and(|year| year.bytes().all(|b| b.is_ascii_digit()))
     })
 }
 
@@ -233,7 +240,7 @@ fn has_notice(text: &str) -> bool {
 #[must_use]
 pub fn missing_copyright_notice(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let code = !root.children.is_empty() && !unit.text().trim().is_empty();
-    let noticed = comments(root, unit).iter().any(|c| c.offset < 4096 && has_notice(&c.text));
+    let noticed = comments(root, unit).iter().any(|c| c.offset < NOTICE_WINDOW_BYTES && has_notice(&c.text));
     let first = unit.text().lines().next().unwrap_or_default();
     let span = Span::new(1, 1, 1, first.chars().count() + 1, 0, first.len()).unwrap_or(Span::NOWHERE);
     if code && !noticed { vec![Hit::at(span)] } else { Vec::new() }

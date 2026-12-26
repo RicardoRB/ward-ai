@@ -1,6 +1,6 @@
 pub fn run() -> i32 {
     let count = 1;
-    count
+    count + 1
 }
 
 pub fn named(mode: &str) -> Result<u32, String> {
@@ -82,4 +82,18 @@ pub fn macro_names(items: &[u8]) -> usize {
 pub fn item_constants() {
     const CYCLES: usize = 1;
     static LIMIT: usize = 2;
+}
+
+pub fn contextual_keywords(a: u8, c: u8) -> bool {
+    let union = a;
+    let auto = a;
+    let default = a;
+    let raw = a;
+    let safe = a;
+    let macro_rules = a;
+    assert_eq!(union, c);
+    assert!(auto > 0 && default > 0, "{raw}");
+    println!("{}", safe);
+    dbg!(macro_rules + 1);
+    true
 }

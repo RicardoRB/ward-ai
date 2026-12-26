@@ -11,7 +11,7 @@ use super::file_types::{FileTypes, factory_type};
 use super::syntax::{between, child, children, has_token, parts, text, token_text};
 use super::view::View;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
@@ -66,12 +66,12 @@ pub(super) struct Sites {
     state: RefCell<State>,
 }
 
+/// What the body says about a name, in `declared` and `constructed`, hides what `file` says.
 struct State {
-    types: TypeNames,
+    types: Rc<TypeNames>,
+    file: Rc<FileTypes>,
     declared: HashMap<String, String>,
     constructed: HashMap<String, String>,
-    returns: HashMap<String, String>,
-    extensions: HashSet<String>,
 }
 
 /// Where a call chain starts and the receiver written before the current link.
@@ -83,15 +83,14 @@ struct Chain {
 
 impl Sites {
     /// The sites of one body of a file whose names `file` describes.
-    pub(super) fn new(types: TypeNames, view: Rc<RefCell<View>>, file: &FileTypes) -> Self {
+    pub(super) fn new(types: Rc<TypeNames>, view: Rc<RefCell<View>>, file: Rc<FileTypes>) -> Self {
         Self {
             view,
             state: RefCell::new(State {
                 types,
-                declared: file.declared.clone(),
-                constructed: file.constructed.clone(),
-                returns: file.returns.clone(),
-                extensions: file.extensions.clone(),
+                file,
+                declared: HashMap::new(),
+                constructed: HashMap::new(),
             }),
         }
     }
@@ -116,6 +115,7 @@ impl FlowSites for SharedSites {
     }
 }
 
+/// Walking expressions for sites.
 impl State {
     fn walk(&mut self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if OTHER_BODIES.contains(&node.kind.as_str()) {
@@ -160,7 +160,7 @@ impl State {
         }
         if let Some(factory) = factory_type(&text(initializer), &self.types) {
             self.declared.insert(name.to_owned(), factory);
-        } else if let Some(returned) = self.returns.get(&called_name(initializer)).cloned() {
+        } else if let Some(returned) = self.file.returns.get(&called_name(initializer)).cloned() {
             self.declared.insert(name.to_owned(), returned);
         }
     }
@@ -257,6 +257,7 @@ impl State {
         let shown = self
             .constructed
             .get(qualifier)
+            .or_else(|| self.file.constructed.get(qualifier))
             .map_or_else(|| qualifier.to_owned(), |created| format!("{created}()"));
         let receiver_type = self.receiver_type(qualifier);
         found.push(site(FlowSiteKind::Call, name, &shown, receiver_type.clone(), spans, span));
@@ -280,7 +281,7 @@ impl State {
             let span = between(receiver, operation);
             found.push(site(FlowSiteKind::Call, name, "", None, vec![receiver], span));
         }
-        if !self.extensions.contains(&format!("{name}/{}", arguments.len() + 1)) {
+        if !self.file.extensions.contains(&format!("{name}/{}", arguments.len() + 1)) {
             return false;
         }
         let mut all = vec![receiver];
@@ -301,12 +302,15 @@ impl State {
         if qualifier.is_empty() {
             return None;
         }
-        match self.declared.get(qualifier) {
+        match self.declared.get(qualifier).or_else(|| self.file.declared.get(qualifier)) {
             Some(written) => self.types.resolve(written),
             None => self.types.resolve_type_name(qualifier),
         }
     }
+}
 
+/// Declarations, parameters and annotations.
+impl State {
     fn declare(&mut self, node: &SyntaxNode) {
         if let (Some(name), Some(kind)) = (child(node, "simpleIdentifier"), child(node, "type")) {
             self.declared.insert(text(name), erased_nullability(&text(kind)));

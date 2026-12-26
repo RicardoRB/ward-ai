@@ -11,7 +11,24 @@ pub const TEST: &str = "test";
 
 const TEXT: &str = "text";
 const DOT: &str = ".";
-const BRACKETED_PARTS: usize = 3;
+/// The children of a bracketed construct: the opening token, the content and the closing token.
+pub const BRACKETED_PARTS: usize = 3;
+/// The children of a binary construct: the left operand, the operator and the right operand.
+pub const BINARY_PARTS: usize = 3;
+/// The children of an assignment or of a keyword argument: the target, the `=` token and the value.
+pub const ASSIGNMENT_PARTS: usize = 3;
+/// The length of the quotes that open and close a triple-quoted string.
+pub const TRIPLE_QUOTE_LEN: usize = 3;
+/// The length of the `__` that opens and the `__` that closes a dunder name such as `__init__`.
+pub const DUNDER_MARKERS_LEN: usize = 4;
+/// The children of a method call written `name.method(...)`: the name and its two trailers.
+pub const METHOD_CALL_PARTS: usize = 3;
+/// The children of a `for` statement: the keyword, the target, `in`, the iterable, the colon and the body.
+pub const FOR_STMT_PARTS: usize = 6;
+/// The children of an `if` statement without an alternative: the keyword, the condition, the colon and the body.
+pub const IF_STMT_PARTS: usize = 4;
+/// The children of `value if condition else alternative`.
+pub const CONDITIONAL_EXPRESSION_PARTS: usize = 5;
 
 /// Node kinds that only wrap one expression.
 static CHAIN: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {

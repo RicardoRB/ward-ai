@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+use copy_tree::copy_tree;
+
 struct Project(PathBuf);
 
 impl Project {
@@ -16,7 +20,7 @@ impl Project {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/format");
         let dir = std::env::temp_dir().join(format!("ward-format-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        copy(&fixture, &dir);
+        copy_tree(&fixture, &dir);
         fs::create_dir(dir.join(".git")).expect("git folder");
         // Written here: git may rewrite the line endings or the mark of a committed fixture.
         fs::write(dir.join("crlf.py"), b"x=1\r\ny=2\r\n").expect("crlf fixture");
@@ -57,19 +61,6 @@ impl Run {
             stdout: String::from_utf8(out.stdout.clone()).expect("utf-8"),
             stderr: String::from_utf8(out.stderr.clone()).expect("utf-8"),
             code: out.status.code().expect("exit code"),
-        }
-    }
-}
-
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
         }
     }
 }
@@ -205,4 +196,35 @@ fn a_script_that_cannot_be_parsed_is_refused_like_a_python_file() {
     // The line of a JavaScript error is tree-sitter's, one before ANTLR's here; the reason is the same.
     assert!(run.stderr.contains("refused broken.ts:1: input has a syntax error\n"), "{}", run.stderr);
     assert!(run.stderr.starts_with("refused broken.js:"), "{}", run.stderr);
+}
+
+#[test]
+fn files_of_the_exclude_list_of_ward_rules_are_left_alone_by_check_and_by_write() {
+    let project = Project::new();
+    fs::write(project.0.join("ward-rules.toml"), "version = 1\n[exclude]\npaths = [\"needs.py\", \"sub/**\", \"*.py.bak\"]\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!((run.stdout.as_str(), run.stderr.as_str(), run.code), ("needs formatting bom.py:1\nneeds formatting crlf.py:1\n", REFUSED, 2));
+    project.ward(&[]);
+    assert_eq!(project.read("needs.py"), b"x=1\n");
+    assert_eq!(project.read("sub/inner.py"), b"if x:\n  y=1\n");
+    assert_eq!(project.read("bom.py"), b"\xEF\xBB\xBFx = 1\n");
+}
+
+#[test]
+fn a_bad_exclude_list_stops_ward_format_naming_the_key() {
+    let project = Project::new();
+    fs::write(project.0.join("ward-rules.toml"), "version = 1\n[exclude]\npaths = 3\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!(run.code, 2);
+    assert!(run.stderr.contains("[exclude] paths: expected a list of glob strings"), "{}", run.stderr);
+}
+
+#[test]
+fn ward_format_reads_the_rules_file_that_the_ward_gate_names() {
+    let project = Project::new();
+    fs::write(project.0.join("ward.toml"), "version = 2\n[checks.ward]\nuses = \"ward\"\nrules-file = \"config/rules.toml\"\n").expect("ward.toml");
+    fs::create_dir(project.0.join("config")).expect("config");
+    fs::write(project.0.join("config/rules.toml"), "version = 1\n[exclude]\npaths = [\"needs.py\", \"sub/**\"]\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!((run.stdout.as_str(), run.stderr.as_str(), run.code), ("needs formatting bom.py:1\nneeds formatting crlf.py:1\n", REFUSED, 2));
 }

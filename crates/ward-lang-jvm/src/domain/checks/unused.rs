@@ -2,7 +2,8 @@
 use super::field_accesses::{FieldAccesses, Use, lombok_annotations, uses_fields};
 use super::jsyntax::{annotations_of, class_members, method_of, name_of, parameter_count};
 use super::support::{FindBoxed, Hit, all_descendants};
-use std::collections::BTreeSet;
+use std::cell::LazyCell;
+use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -116,20 +117,30 @@ fn identifiers(node: &SyntaxNode, name: &str) -> usize {
             .count()
 }
 
+/// How often a file names each identifier.
+fn identifier_counts(root: &SyntaxNode) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    for node in all_descendants(root).into_iter().filter(|n| n.kind == "identifier") {
+        *counts.entry(text(node)).or_default() += 1;
+    }
+    counts
+}
+
 /// Whether the file names the field more often than the class's own accesses do.
 fn named_elsewhere(
-    root: &SyntaxNode,
+    named: &HashMap<String, usize>,
     name: &str,
     accesses: &[&super::field_accesses::Access<'_>],
 ) -> bool {
     let own: usize = accesses.iter().map(|a| identifiers(a.node, name)).sum();
-    identifiers(root, name) > own + 1
+    named.get(name).copied().unwrap_or_default() > own + 1
 }
 
 /// A private field never read (`unread`) or never touched (`unused`).
 pub fn unused_private_field(unread: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
+        let named = LazyCell::new(|| identifier_counts(root));
         for visit in visits(root, &|k| k == "classDeclaration") {
             if uses_fields(&lombok_annotations(&visit)) {
                 continue;
@@ -144,7 +155,7 @@ pub fn unused_private_field(unread: bool) -> FindBoxed {
                 let read = own.iter().any(|a| a.usage == Use::Read);
                 let touched = field.initializer.is_set() || !own.is_empty();
                 let flagged = if unread { touched && !read } else { !touched };
-                if flagged && !named_elsewhere(root, &field.name, &own) {
+                if flagged && !named_elsewhere(&named, &field.name, &own) {
                     hits.push(Hit::with(field.declarator.span, field.name.clone()));
                 }
             }

@@ -14,9 +14,12 @@ use ward_lang_csharp::domain::types::CSharpTypeFacts;
 pub struct CSharpTypeFactsAdapters;
 
 impl TypeFactsAdapters for CSharpTypeFactsAdapters {
+    fn languages(&self) -> &'static [AnalysisLanguage] {
+        &[AnalysisLanguage::CSharp]
+    }
+
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         let settings = dotnet_project_settings(root);
-        log::debug!("event=csharp-types projects={}", settings.len());
         let key = format!("{settings:?}");
         vec![(AnalysisLanguage::CSharp, Arc::new(CachedTypeFacts::new(Arc::new(CSharpTypeFacts::with_settings(settings)), key)))]
     }
@@ -25,6 +28,13 @@ impl TypeFactsAdapters for CSharpTypeFactsAdapters {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_adapter_answers_for_csharp_alone() {
+        assert_eq!(CSharpTypeFactsAdapters.languages(), [AnalysisLanguage::CSharp]);
+        let facts = CSharpTypeFactsAdapters.for_project(Path::new("."));
+        assert_eq!(facts.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::CSharp]);
+    }
     use std::collections::BTreeSet;
     use ward_analysis_api::domain::ir::{SourceUnit, Span};
     use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, WorkLimit};
@@ -40,7 +50,7 @@ mod tests {
         let kinds = BTreeSet::from([FactKind::Type]);
         assert!(facts.facts_of(&unit, &[span], &kinds).is_empty());
         assert_eq!(facts.project_digest(), "");
-        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, limit: Arc::new(WorkLimit::serial()) };
+        let project = ProjectContext::new(vec![unit.clone()], Default::default(), Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, Arc::new(WorkLimit::serial()));
         let known = facts.for_project(&project).expect("the facts know the project");
         assert_ne!(known.project_digest(), "");
         assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("N.A"));
@@ -56,7 +66,7 @@ mod tests {
         let text = "class A { List<int> l; }";
         let unit = SourceUnit::new("src/App/A.cs", AnalysisLanguage::CSharp, text).expect("unit");
         let span = Span::from_byte_range(text, 10..19).expect("span");
-        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, limit: Arc::new(WorkLimit::serial()) };
+        let project = ProjectContext::new(vec![unit.clone()], Default::default(), Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, Arc::new(WorkLimit::serial()));
         let known = facts.for_project(&project).expect("the facts know the project");
         let kinds = BTreeSet::from([FactKind::Type]);
         assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("System.Collections.Generic.List"));

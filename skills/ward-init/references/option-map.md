@@ -10,7 +10,7 @@ as a whole is not that yes.
 | Decision | Option | Values | Consent |
 |---|---|---|---|
 | Project directory | `-C <dir>` | Directory init starts in: the project root, or a monorepo root together with `--project` | No |
-| Projects in a monorepo | `--project <dir>` | Maven, Gradle, TypeScript, or JavaScript project root relative to `-C`. Repeat once per project the user chose | No |
+| Projects in a monorepo | `--project <dir>` | Project root relative to `-C`. Repeat once per project the user chose | No |
 | Preset | `--preset <id>` | `standard` or `strict`. Leave the option out for a custom selection | No |
 | Gates | `--gate <id>[,<id>...]` | Gate ids from the gate reference | No |
 | Xcode scheme | `--scheme <name>` | An Xcode scheme of a Swift project with several shared schemes. With `--yes`, a project with several schemes needs this option, and the name is used as given, without running `xcodebuild -list` | No |

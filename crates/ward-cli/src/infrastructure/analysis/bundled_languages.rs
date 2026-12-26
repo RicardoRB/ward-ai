@@ -2,6 +2,7 @@
 //! joins them in 0.12.x: the core checks once, then each language's own providers, in a registry
 //! that rejects a check name registered twice.
 
+use super::node_target_versions::NodeTargetVersions;
 use crate::application::analysis::RuleToolkit;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -26,6 +27,7 @@ use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::infrastructure::fragment::parse_fragment;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 use ward_lang_jvm::application::checks::java_providers;
@@ -46,6 +48,7 @@ use ward_lang_rust::application::checks::rust_providers;
 use ward_lang_rust::application::checks::taint::rust_spec_source;
 use ward_lang_rust::infrastructure::support::rust_support;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::infrastructure::fragment::parse_fragment as parse_swift_fragment;
 use ward_lang_swift::application::checks::taint::swift_spec_source;
 use ward_lang_swift::domain::flow::SwiftControlFlow;
 use ward_lang_swift::domain::scopes::SwiftScopes;
@@ -88,7 +91,7 @@ fn taint_specs() -> SpecSource {
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers(), node_providers()];
+    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(parse_swift_fragment), csharp_providers(), rust_providers(), node_providers(parse_fragment)];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
@@ -194,18 +197,23 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(NodeDependencyAdapters),
         ],
         type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
-        caches: Box::new(FileAnalysisCaches),
-        version: cache_version(std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
+        caches: Box::new(FileAnalysisCaches::new(None)),
+        targets: Box::new(NodeTargetVersions),
+        version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
 }
 
-/// The version the analysis cache is keyed by: the package version and the size and modification
-/// time of the running binary, so a rebuilt binary of the same version does not read findings an
-/// older engine wrote. Without the binary's metadata it is the package version alone.
-fn cache_version(binary: Option<std::fs::Metadata>) -> String {
-    let build = binary.map(|meta| {
-        let modified = meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok());
-        format!("+{}.{}", meta.len(), modified.map_or(0, |since| since.as_nanos()))
+/// The version the analysis cache is keyed by: the package version and what names the build. A
+/// release build is named by `WARD_BUILD_ID` (the commit it was built from), so every runner that
+/// installs it shares a cache; any other build by the size and modification time of the running
+/// binary, so a rebuild of the same version does not read findings an older engine wrote. Without
+/// either it is the package version alone.
+fn cache_version(build_id: Option<&str>, binary: Option<std::fs::Metadata>) -> String {
+    let build = build_id.filter(|id| !id.is_empty()).map(|id| format!("+{id}")).or_else(|| {
+        binary.map(|meta| {
+            let modified = meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok());
+            format!("+{}.{}", meta.len(), modified.map_or(0, |since| since.as_nanos()))
+        })
     });
     format!("{}{}", env!("CARGO_PKG_VERSION"), build.unwrap_or_default())
 }
@@ -217,9 +225,10 @@ mod tests {
     #[test]
     fn the_cache_version_names_the_binary_so_a_rebuild_of_the_same_version_misses_the_cache() {
         let exe = std::fs::metadata(std::env::current_exe().unwrap()).ok();
-        let version = cache_version(exe);
+        let version = cache_version(None, exe.clone());
         assert!(version.starts_with(concat!(env!("CARGO_PKG_VERSION"), "+")), "{version}");
-        assert_eq!(cache_version(None), env!("CARGO_PKG_VERSION"));
+        assert_eq!(cache_version(None, None), env!("CARGO_PKG_VERSION"));
+        assert_eq!(cache_version(Some("abc123"), exe), concat!(env!("CARGO_PKG_VERSION"), "+abc123"), "a release build is named by its commit, not by the file it was installed as");
     }
 
     #[test]
@@ -269,7 +278,7 @@ mod tests {
         use ward_analysis_engine::application::selection::{RuleConfigFile, RuleSet};
         let toolkit = bundled_toolkit();
         let text = "version = 1\n[select]\npreset = \"standard\"\n[rules.secrets.generic-api-key]\nexclude-paths = [\"docs/**\"]\n";
-        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), &toolkit.catalog, 0, &[]);
+        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), &toolkit.catalog, &[]);
         assert!(set.problems().is_empty(), "{:?}", set.problems());
         assert!(set.rules().iter().any(|rule| rule.id() == "ward:secrets/generic-api-key"));
     }

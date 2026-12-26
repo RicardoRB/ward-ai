@@ -36,7 +36,7 @@ fn project_with(files: &[(&str, &str)], settings: Vec<ProjectSettings>) -> Proje
         files.iter().map(|&(path, text)| (path.to_owned(), SourceUnit::new(path, AnalysisLanguage::CSharp, text).expect("unit"))).collect();
     let trees: BTreeMap<String, SyntaxNode> = units.iter().map(|(path, unit)| (path.clone(), ward_analysis_api::domain::port::LanguageFrontend::parse(&CSharpFrontend, unit).tree)).collect();
     let all: Vec<SourceUnit> = units.values().cloned().collect();
-    Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings), trees, units }
+    Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings, &ward_analysis_api::domain::port::WorkLimit::serial()), trees, units }
 }
 
 fn find<'t>(node: &'t SyntaxNode, kind: &str, written: &str) -> Option<&'t SyntaxNode> {
@@ -201,9 +201,9 @@ fn the_digest_follows_what_other_files_read_and_not_the_bodies() {
 
 #[test]
 fn value_in_a_setter_and_a_primary_constructor_parameter_are_not_the_field_of_that_name() {
-    let source = "namespace N { class Order {} class K(int amount) { Order value; Order amount2; Order P { set { var x = value; } } void M() { var y = amount; } } }";
+    let source = "namespace N { class Order {} class K(int amount) { string value; Order amount2; Order P { set { var x = value; } } void M() { var y = amount; } } }";
     let p = project(&[("K.cs", source)]);
-    assert_eq!(p.facts_at_declarator("K.cs", "x"), None);
+    assert_eq!(p.facts_at_declarator("K.cs", "x").as_deref(), Some("N.Order"));
     assert_eq!(p.facts_at_declarator("K.cs", "y"), None);
 }
 
@@ -466,7 +466,7 @@ fn operators_follow_the_numeric_promotions_and_string_concatenation_needs_known_
 fn an_enum_combined_with_itself_keeps_its_type_and_await_gives_the_result_of_a_task() {
     let source = "using System.Threading.Tasks;\nnamespace N { enum F { A = 1, B = 2 } class K { Task<string> Name() => null; Task Done() => null; ValueTask<int> Count() => default; async Task M() { var both = F.A | F.B; var n = await Name(); var c = await Count(); var d = await Done(); } } }";
     let p = project_with(&[("K.cs", source)], net8());
-    locals(&p, &[("n", Some("System.String")), ("c", Some("System.Int32")), ("d", None), ("both", None)]);
+    locals(&p, &[("n", Some("System.String")), ("c", Some("System.Int32")), ("d", None), ("both", Some("N.F"))]);
 }
 
 #[test]
@@ -478,7 +478,7 @@ fn a_call_resolves_when_its_arguments_are_expressions_with_types_and_a_constant_
     assert_eq!(call(&p, "K.cs", "a.Text(\"x\"+n)").as_deref(), Some("A.Text"));
     assert_eq!(call(&p, "K.cs", "a.Text((string)null)").as_deref(), Some("A.Text"));
     assert_eq!(call(&p, "K.cs", "a.Text(n*2)").as_deref(), Some("A.Text"));
-    assert_eq!(p.facts_at_declarator("K.cs", "five"), None, "an interpolated string also converts to handler types, so it picks no overload");
+    locals(&p, &[("five", Some("System.Int32"))]);
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "four=a.Text(n*2)").as_deref(), Some("System.Int32"));
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "two=a.Text(\"x\"+n)").as_deref(), Some("System.Int32"));
 }
@@ -625,4 +625,241 @@ fn a_file_sees_the_properties_of_the_project_that_builds_it_and_the_digest_follo
     assert_eq!((found.lang_version.as_deref(), found.nullable.as_deref(), found.root_namespace.as_deref(), found.output_type.as_deref()), (Some("12"), Some("enable"), Some("Acme.App"), Some("Exe")));
     assert_eq!(ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["tools/T.cs"]), None, "a file outside every project has none");
     assert_ne!(digest_of(&enabled.facts), digest_of(&build("disable").facts));
+}
+
+const DECLARED: &str = "namespace N {\n\
+public class Report { public bool? Anchored { get; init; } public bool Plain { get; set; } public Dictionary<string, int> Map { get; } = new(); }\n\
+public record Listing(string Name, IReadOnlyList<string> Keys);\n\
+public struct Pair { public List<int> Items { get; set; } }\n\
+public interface IShelf { IList<string> Names { get; } }\n\
+public enum Mode { A, B }\n\
+public class K { void M(Report report, Listing listing, Pair pair, IShelf shelf, byte[] buffer, Mode mode) {\n\
+ var a = report.Anchored; var b = report.Plain; var c = listing.Keys; var d = listing.Name; var e = pair.Items; var f = shelf.Names;\n\
+ List<string> calls = new(); ReadOnlySpan<byte> line = buffer; var g = report.Map; var h = report.Map.Keys; var i = mode; var j = Mode.A; var k = new Listing(\"a\", null).Keys;\n\
+} } }";
+
+#[test]
+fn declared_properties_and_positional_parameters_give_their_types() {
+    let p = project_with(&[("K.cs", DECLARED)], net8());
+    for (name, expected) in [
+        ("a", Some("System.Nullable")),
+        ("b", Some("System.Boolean")),
+        ("c", Some("System.Collections.Generic.IReadOnlyList")),
+        ("d", Some("System.String")),
+        ("e", Some("System.Collections.Generic.List")),
+        ("f", Some("System.Collections.Generic.IList")),
+        ("calls", Some("System.Collections.Generic.List")),
+        ("line", Some("System.ReadOnlySpan")),
+        ("g", Some("System.Collections.Generic.Dictionary")),
+        ("h", None),
+        ("i", Some("N.Mode")),
+        ("k", Some("System.Collections.Generic.IReadOnlyList")),
+    ] {
+        assert_eq!(p.facts_at_declarator("K.cs", name).as_deref(), expected, "{name}");
+    }
+}
+
+#[test]
+fn the_digest_follows_the_property_and_positional_parameter_types_other_files_read() {
+    let digest = |text: &str| digest_of(&project_with(&[("K.cs", text)], net8()).facts);
+    let base = digest("record Listing(string Name, IReadOnlyList<string> Keys); class R { public bool? Anchored { get; init; } } struct P { public List<int> Items { get; } } interface I { IList<string> Names { get; } }");
+    assert_eq!(base, digest("record Listing(string Name, IReadOnlyList<string> Keys); class R { public bool? Anchored { get; init; } } struct P { public List<int> Items { get; } } interface I { IList<string> Names { get; } }"));
+    assert_ne!(base, digest("record Listing(string Name, List<string> Keys); class R { public bool? Anchored { get; init; } } struct P { public List<int> Items { get; } } interface I { IList<string> Names { get; } }"));
+    assert_ne!(base, digest("record Listing(string Name, IReadOnlyList<string> Keys); class R { public bool Anchored { get; init; } } struct P { public List<int> Items { get; } } interface I { IList<string> Names { get; } }"));
+    assert_ne!(base, digest("record Listing(string Name, IReadOnlyList<string> Keys); class R { public bool? Anchored { get; init; } } struct P { public int[] Items { get; } } interface I { IList<string> Names { get; } }"));
+    assert_ne!(base, digest("record Listing(string Name, IReadOnlyList<string> Keys); class R { public bool? Anchored { get; init; } } struct P { public List<int> Items { get; } } interface I { List<string> Names { get; } }"));
+}
+
+#[test]
+fn a_type_of_an_unresolved_package_and_a_property_typed_by_one_stay_unknown() {
+    let p = project_with(&[("K.cs", "class R { public Missing.Package.Thing Thing { get; } public Unknown Other { get; } void M(R r) { var a = r.Thing; var b = r.Other; var c = r.Thing.Value; } }")], net8());
+    for name in ["a", "b", "c"] {
+        assert_eq!(p.facts_at_declarator("K.cs", name), None, "{name}");
+    }
+}
+
+#[test]
+fn a_nullable_value_type_differs_from_the_plain_one_and_sorted_dictionaries_are_library_types() {
+    let p = project_with(&[("K.cs", "class R { public bool? Maybe { get; } public bool Sure { get; } SortedDictionary<int, string> d; SortedList<int, string> l; void M(R r) { var a = r.Maybe; var b = r.Sure; var c = d; var e = l; } }")], net8());
+    assert_eq!(p.facts_at_declarator("K.cs", "a").as_deref(), Some("System.Nullable"));
+    assert_eq!(p.facts_at_declarator("K.cs", "b").as_deref(), Some("System.Boolean"));
+    assert_eq!(p.facts_at_declarator("K.cs", "c").as_deref(), Some("System.Collections.Generic.SortedDictionary"));
+    assert_eq!(p.facts_at_declarator("K.cs", "e").as_deref(), Some("System.Collections.Generic.SortedList"));
+}
+
+const STATICS: &str = "namespace N { enum Mode { A, B } class Opts { public static bool On = true; public const int Max = 3; public static bool? Maybe; public bool Inst; public static Mode Current { get; set; } public static class Inner { public static string Name; } } }";
+const STATIC_USE: &str = "namespace N { class K { void M(string s) { var on = Opts.On; var max = Opts.Max; var maybe = Opts.Maybe; var inst = Opts.Inst; var mode = Mode.A; var cur = Opts.Current; var nested = Opts.Inner.Name; var empty = string.Empty; var chk = string.IsNullOrEmpty(s); var chk2 = String.IsNullOrWhiteSpace(s); var cmp = Opts.On == false; } } }";
+
+#[test]
+fn a_static_member_read_through_a_type_name_has_the_type_of_the_member() {
+    let p = project_with(&[("Opts.cs", STATICS), ("K.cs", STATIC_USE)], net8());
+    locals(
+        &p,
+        &[
+            ("on", Some("System.Boolean")),
+            ("max", Some("System.Int32")),
+            ("maybe", Some("System.Nullable")),
+            ("inst", None),
+            ("mode", Some("N.Mode")),
+            ("cur", Some("N.Mode")),
+            ("nested", Some("System.String")),
+            ("chk", Some("System.Boolean")),
+            ("chk2", Some("System.Boolean")),
+            ("cmp", Some("System.Boolean")),
+        ],
+    );
+}
+
+#[test]
+fn a_local_or_parameter_named_like_a_type_shadows_it() {
+    let source = "namespace N { class Local { public bool? On; } class K { void M(Local Opts) { var a = Opts.On; } void P() { var Opts = new Local(); var b = Opts.On; } } }";
+    let p = project_with(&[("Opts.cs", STATICS), ("K.cs", source)], net8());
+    locals(&p, &[("a", Some("System.Nullable")), ("b", Some("System.Nullable"))]);
+}
+
+#[test]
+fn a_member_of_an_unknown_type_through_its_name_is_unknown() {
+    let source = "namespace N { class K { void M() { var a = Missing.On; var b = Opts.Nothing; } } }";
+    let p = project_with(&[("Opts.cs", STATICS), ("K.cs", source)], net8());
+    locals(&p, &[("a", None), ("b", None)]);
+}
+
+#[test]
+fn the_digest_follows_the_type_of_a_static_member_another_file_reads() {
+    let digest = |text: &str| digest_of(&project_with(&[("O.cs", text)], net8()).facts);
+    let base = digest("class O { public static bool On = true; public const int Max = 3; }");
+    assert_eq!(base, digest("class O { public static bool On = true; public const int Max = 3; }"));
+    assert_ne!(base, digest("class O { public static bool? On = true; public const int Max = 3; }"));
+    assert_ne!(base, digest("class O { public bool On = true; public const int Max = 3; }"));
+}
+
+#[test]
+fn first_of_a_generic_collection_has_the_element_type() {
+    let source = "using System.Collections.Generic; using System.Linq; class K { void M(IList<string> messages) { var f = messages.First(); } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    locals(&p, &[("f", Some("System.String"))]);
+}
+
+#[test]
+fn the_facts_count_what_the_project_declares_and_know_nothing_before_it() {
+    assert_eq!(CSharpTypeFacts::new().holds(), None);
+    let held = project(&[
+        ("A.cs", "namespace N { partial class A { } class B : Missing { } }"),
+        ("B.cs", "namespace N { partial class A { } interface I { } }"),
+    ])
+    .facts
+    .holds()
+    .expect("the facts know the project");
+    assert_eq!((held.files, held.types, held.parts, held.unresolved_bases), (2, 3, 4, 1));
+    assert_eq!((held.resolved_references, held.unresolved_references), (0, 1), "the base that no declaration answers");
+    let written = project(&[("A.cs", "namespace N { class A { int size; A next; Gone lost; T Pick<T>(T item) => item; } }")]).facts.holds().expect("known");
+    assert_eq!((written.resolved_references, written.unresolved_references), (4, 1));
+}
+
+#[test]
+fn the_known_library_types_do_not_grow_with_the_types_the_project_declares() {
+    let counts = |files: &[(&str, &str)]| project(files).facts.holds().expect("the facts know the project");
+    let small = counts(&[("A.cs", "class A { }")]);
+    let large = counts(&[("A.cs", "class A { } class B { }"), ("C.cs", "class C { }")]);
+    assert_eq!((small.files, small.types), (1, 1));
+    assert_eq!((large.files, large.types), (2, 3));
+    assert!(small.library_types > 0);
+    assert_eq!(small.library_types, large.library_types);
+}
+
+const ELEMENTS: &str = "using System; using System.Collections.Generic; using System.Linq; using System.Reflection; namespace N { class Rec { public string Message; } class Bag : List<string> { } class K { string P { get { var g = value; return null; } set { var s = value; } } void M(IList<string> list, Dictionary<string, Rec> map, string[][] grid, Type t, string[] many, Bag bag) { var a = list[0]; var b = map[\"k\"].Message; var c = grid[1]; var d = grid[1][2]; var e = bag[0]; var r = list[1..]; var l = list.Where(w => w.Trim() != \"\"); try { } catch (InvalidOperationException ex) { var m = ex.Message; } foreach (var item in many) { var f = item; } foreach (MethodInfo mi in t.GetMethods()) { var n = mi.Name; } foreach (var each in bag) { var h = each; } } void Twice(string[] words, int[] counts) { foreach (var x in words) { var u = x; } foreach (var x in counts) { var v = x; } } }}";
+
+#[test]
+fn an_indexer_a_foreach_variable_a_catch_variable_and_value_in_a_setter_have_the_type_the_library_gives_them() {
+    let p = project_with(&[("K.cs", ELEMENTS)], net8());
+    locals(
+        &p,
+        &[
+            ("a", Some("System.String")),
+            ("b", Some("System.String")),
+            ("c", Some("System.String[]")),
+            ("d", Some("System.String")),
+            ("m", Some("System.String")),
+            ("f", Some("System.String")),
+            ("n", Some("System.String")),
+            ("s", Some("System.String")),
+            // `value` of a getter is no setter value; a type the project declares indexes as it likes; a range slices.
+            ("g", None),
+            ("e", None),
+            ("r", None),
+            ("h", None),
+            // The one name is a string in one loop and an int in the other.
+            ("u", None),
+            ("v", None),
+        ],
+    );
+    assert_eq!(p.type_at("K.cs", "primary_expression", "w.Trim()").as_deref(), Some("System.String"));
+}
+
+#[test]
+fn an_array_returned_without_flags_by_the_library_table_is_an_array() {
+    let source = "using System; using System.Reflection; using System.Security.Cryptography; class K { void M(Type t, SHA256 h, byte[] data) { var all = t.GetMethods(); var hash = h.ComputeHash(data); } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    locals(&p, &[("all", Some("System.Reflection.MethodInfo[]")), ("hash", Some("System.Byte[]"))]);
+}
+
+#[test]
+fn a_value_of_every_string_shaped_form_is_a_string() {
+    let source = "using System;\nusing static Names;\nstatic class Names { public static string Root = \"r\"; public static string Make() => \"m\"; }\nrecord Item((string Left, string Right) Pair);\nclass K { void M(Item item, object o, string p, string? q, string[] args) { var a = Root; var b = Make(); var c = q!; var d = q ?? \"\"; var e = args.Length switch { 0 => \"a\", _ => p }; var f = p[1..]; var g = item.Pair.Left; var h = item.Pair.Item2; var t = (p, o); var i = t.p; var (j, k) = item.Pair; var l = j; var m = args.FirstOrDefault(); var n = string.Format(\"{0}\", p); var r = 1.ToString(); if (o is string s) { var u = s; } } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    let expected: Vec<(&str, Option<&str>)> = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "l", "m", "n", "r", "u"].iter().map(|name| (*name, Some("System.String"))).collect();
+    locals(&p, &expected);
+}
+
+#[test]
+fn generic_overloads_that_return_one_concrete_type_give_it_even_when_the_call_binds_to_neither_for_sure() {
+    let source = "class Label {} class K { static Label Name<T>(T value) => new Label(); static Label Name<T>(string prefix) => new Label(); void M() { var n = Name(Missing); } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("n", Some("Label"))]);
+}
+
+#[test]
+fn an_out_var_has_the_type_the_overloads_of_that_arity_agree_on() {
+    let source = "class K { bool Find(string key, out int v) { v = 0; return true; } bool Find(int key, out int v) { v = 0; return true; } bool Read(string key, out int v) { v = 0; return true; } bool Read(int key, out long v) { v = 0; return true; } void M() { if (Find(Missing, out var found)) { var a = found; } if (Read(Missing, out var read)) { var b = read; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.Int32")), ("b", None)]);
+}
+
+#[test]
+fn an_out_var_of_an_unqualified_call_has_the_type_of_the_parameter_of_the_enclosing_method() {
+    let source = "class K { bool TryCount(string key, out int count) { count = 0; return true; } void M(string key) { if (TryCount(key, out var c)) { var a = c; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.Int32"))]);
+}
+
+#[test]
+fn an_out_argument_declared_with_a_type_gives_that_type_to_the_later_uses_of_the_name() {
+    let source = "class K { static void Fill(out string text) { text = \"\"; } void M() { Fill(out string s); var a = s; } }";
+    let p = project(&[("K.cs", source)]);
+    locals(&p, &[("a", Some("System.String"))]);
+}
+
+#[test]
+fn raising_a_static_event_through_the_type_name_is_not_a_call_of_an_extension_method() {
+    let source = "namespace N { class Job { public static event System.Action Run; static void Start() { Job.Run(); } } static class JobRunner { public static void Run(this Job job) {} } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "Job.Run()"), None);
+}
+
+#[test]
+fn a_member_read_through_a_field_that_using_static_imports_is_a_value_and_not_a_type_name() {
+    let p = project(&[
+        ("Defaults.cs", "class Settings { public int Level; } static class Defaults { public static Settings Log; }"),
+        ("K.cs", "using static Defaults;\nclass K { void M() { var a = Log.Level; } }"),
+    ]);
+    locals(&p, &[("a", Some("System.Int32"))]);
+}
+
+#[test]
+fn a_pointer_member_access_on_an_imported_name_is_not_the_collection_the_enclosing_class_inherits() {
+    let p = project(&[
+        ("Native.cs", "public unsafe static class Native { public struct Table { public bool Contains(int key) => true; } public static Table* Keys; }"),
+        ("K.cs", "using static Native;\nunsafe class K { bool M() { return Keys->Contains(1); } }"),
+    ]);
+    assert!(p.facts_at("K.cs", "simple_name", "Keys").members.is_none());
 }

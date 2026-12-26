@@ -9,6 +9,7 @@ const CHECK: &str = include_str!("help/check.txt");
 const FORMAT: &str = include_str!("help/format.txt");
 const DETECT: &str = include_str!("help/detect.txt");
 const DOCTOR: &str = include_str!("help/doctor.txt");
+const HOTSPOTS: &str = include_str!("help/hotspots.txt");
 const SBOM: &str = include_str!("help/sbom.txt");
 const LICENSES: &str = include_str!("help/licenses.txt");
 const LOOP: &str = include_str!("help/loop.txt");
@@ -23,6 +24,7 @@ const INTEGRATE: &str = include_str!("help/integrate.txt");
 const HOOK: &str = include_str!("help/hook.txt");
 const HOOK_CLAUDE_CODE: &str = include_str!("help/hook-claude-code.txt");
 const HOOK_NATIVE: &str = include_str!("help/hook-native.txt");
+const TELEMETRY: &str = include_str!("help/telemetry.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
@@ -32,6 +34,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Format => FORMAT,
         Topic::Detect => DETECT,
         Topic::Doctor => DOCTOR,
+        Topic::Hotspots => HOTSPOTS,
         Topic::Sbom => SBOM,
         Topic::Licenses => LICENSES,
         Topic::Loop => LOOP,
@@ -46,6 +49,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Hook => HOOK,
         Topic::HookClaudeCode => HOOK_CLAUDE_CODE,
         Topic::HookNative => HOOK_NATIVE,
+        Topic::Telemetry => TELEMETRY,
     }
 }
 

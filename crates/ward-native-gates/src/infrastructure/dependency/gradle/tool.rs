@@ -72,7 +72,9 @@ impl GradleGraph {
         let root = project.root.to_string_lossy();
         let unwritable = || InventoryError::new(&root, ".ward/cache/dependencies", "the Gradle listing cannot be written or read", "check the permissions of the project folder");
         let output = work.join("out");
-        let _ = std::fs::remove_dir_all(work);
+        if work.exists() {
+            std::fs::remove_dir_all(work).map_err(|_| unwritable())?;
+        }
         std::fs::create_dir_all(&output).map_err(|_| unwritable())?;
         let script = work.join(SCRIPT_NAME);
         std::fs::write(&script, SCRIPT).map_err(|_| unwritable())?;

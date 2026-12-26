@@ -1,7 +1,7 @@
 //! The update notice that ends a command on stderr, as 0.12.x `UpdateNoticePrinter`: agent hooks,
 //! help, version, usage errors, machine-readable output and `--offline` never trigger a lookup.
 
-use super::args::{Action, Format, RulesArgs};
+use super::args::{Action, Format, RulesArgs, TelemetryArgs};
 use super::emit;
 use crate::application::doctor::UpdateNotice;
 use std::io::Write;
@@ -9,7 +9,7 @@ use std::io::Write;
 /// Why `action` never ends with the notice; none when it may.
 pub fn skip_reason(action: &Action) -> Option<&'static str> {
     match action {
-        Action::Usage(_) | Action::Error { .. } | Action::Hook(_) | Action::Silent(_) | Action::Other(_) => Some("command"),
+        Action::Usage(_) | Action::Error { .. } | Action::Hook(_) | Action::Silent(_) | Action::Other(_) | Action::Telemetry(TelemetryArgs::Send) => Some("command"),
         Action::Help(_) | Action::Version => Some("help"),
         Action::Check(check) if check.format != Format::Text => Some("machine-format"),
         Action::Format(args) if machine(&args.format) => Some("machine-format"),

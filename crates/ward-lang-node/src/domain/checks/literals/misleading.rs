@@ -120,7 +120,7 @@ fn class_misleading(body: &[char], unicode: bool) -> Option<usize> {
         .windows(2)
         .find(|pair| {
             unicode && adjacent_flags(pair[0].value, pair[1].value)
-                || in_range(pair[1].value, COMBINING)
+                || combines_with_base(pair[0], pair[1])
         })
         .map(|pair| pair[0].start)
 }
@@ -136,6 +136,14 @@ fn surrogate_escapes(points: &[Point]) -> Option<Point> {
                 && in_range(pair[1].value & 0xFFFF, LOW_SURROGATE)
         })
         .map(|pair| pair[0])
+}
+
+/// A combining mark right after a base character; a mark after another mark, or after the `-` of
+/// a range (`[\u0300-\u036f]`), is not a base and a mark.
+fn combines_with_base(previous: Point, current: Point) -> bool {
+    in_range(current.value, COMBINING)
+        && !in_range(previous.value, COMBINING)
+        && (previous.escaped || previous.value != u32::from('-'))
 }
 
 fn adjacent_flags(previous: u32, current: u32) -> bool {
@@ -198,5 +206,7 @@ mod tests {
         assert_eq!(find("[\u{1F1EF}\u{1F1F5}]", true), Some(1));
         assert_eq!(find("[\\u{1F44D}\\u{1F3FB}]", true), Some(1));
         assert_eq!(find("[abc]", true), None);
+        assert_eq!(find("[\\u0300-\\u036f]", false), None);
+        assert_eq!(find("[\\u0300\\u0301]", false), None);
     }
 }

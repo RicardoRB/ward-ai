@@ -1,18 +1,27 @@
 //! Calls of this module's functions, and methods against the classes they override.
 use super::bodies::child;
 use super::class_index::class_assignments;
-use super::helpers::{Param, of_kinds, split_list, values_of};
-use super::shapes::{class_name_of, matching_close};
+use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
+use crate::domain::summary::origins::Origins;
+use super::shapes::{class_name, class_name_of};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
-static CALL_HEAD: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\("));
 static KEYWORD: Pattern = Pattern::new(|| java_pattern("^(\\w+)=(?!=)(?s:(.*))$"));
 static FUNCTION_NAME: Pattern = Pattern::new(|| java_pattern("^def\\s*(\\w+)"));
 static INIT_CALL: Pattern = Pattern::new(|| java_pattern("^(\\w+)\\.__init__\\(self"));
-static SELF_ASSIGN: Pattern = Pattern::new(|| java_pattern("self\\.(\\w+)=(?!=)"));
+// `self.name = ...`, with `self` a whole word: `cls_self.name = ...` assigns an attribute of
+// another object.
+static SELF_ASSIGN: Pattern = Pattern::new(|| java_pattern("(?<![\\w.])self\\.(\\w+)=(?!=)"));
+// Decorators whose result takes or replaces an assigned value, so `self.name = ...` hides nothing.
+const WRITABLE_DESCRIPTORS: [&str; 4] = [
+    "functools.cached_property",
+    "django.utils.functional.cached_property",
+    "cached_property.cached_property",
+    "sqlalchemy.ext.hybrid.hybrid_property",
+];
 static BASES: Pattern =
     Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
 
@@ -79,16 +88,60 @@ fn parameters_text(function: &SyntaxNode) -> String {
     text(child(function, "parameters").unwrap_or(function))
 }
 
+// Decorators of a library that return the function with the signature it had.
+const KEEPS_SIGNATURE: [&str; 12] = [
+    "functools.lru_cache",
+    "functools.cache",
+    "functools.singledispatch",
+    "contextlib.contextmanager",
+    "contextlib.asynccontextmanager",
+    "typing.overload",
+    "typing.final",
+    "typing.override",
+    "typing_extensions.override",
+    "abc.abstractmethod",
+    "atexit.register",
+    "pytest.fixture",
+];
+const PYTEST_MARKS: &str = "pytest.mark.";
+// A decorator of an object that a library built (`@app.command()` of a click group or a Typer app)
+// makes a command out of the function.
+const COMMAND_FORMS: [&str; 2] = ["command", "group"];
+
+/// Whether a decorator written as `written` replaces the function with a callable that has other
+/// parameters (`click.command` reads them from the command line, `mock.patch` adds an argument),
+/// given the names `commands` that earlier functions made commands.
+fn replaces_signature(written: &str, origins: &Origins, commands: &BTreeSet<String>) -> bool {
+    let (root, form) = written.split_once('.').map_or((written, ""), |(root, rest)| {
+        (root, rest.rsplit('.').next().unwrap_or(rest))
+    });
+    if origins.is_imported(root) {
+        let resolved = origins.resolve(written);
+        return !KEEPS_SIGNATURE.contains(&resolved.as_str()) && !resolved.starts_with(PYTEST_MARKS);
+    }
+    (origins.is_built(root) || commands.contains(root)) && COMMAND_FORMS.contains(&form)
+}
+
 fn top_level_functions(root: &SyntaxNode) -> HashMap<String, Signature> {
-    of_kinds(root, &["funcdef"])
-        .into_iter()
-        .filter(|v| {
-            !v.ancestors
-                .iter()
-                .any(|a| a.kind == "funcdef" || a.kind == "classdef")
-        })
-        .map(|v| (function_name(v.node), signature(&parameters_text(v.node))))
-        .collect()
+    let origins = Origins::of(root);
+    let mut commands = BTreeSet::new();
+    let mut found = HashMap::new();
+    for visit in of_kinds(root, &["funcdef"]).into_iter().filter(|v| {
+        !v.ancestors
+            .iter()
+            .any(|a| a.kind == "funcdef" || a.kind == "classdef")
+    }) {
+        let name = function_name(visit.node);
+        let replaced = decorator_names_near(&visit.ancestors)
+            .iter()
+            .any(|written| replaces_signature(written, &origins, &commands));
+        if replaced {
+            commands.insert(name);
+        } else {
+            found.insert(name, signature(&parameters_text(visit.node)));
+        }
+    }
+    found
 }
 
 /// Whether a function declared directly in the body of `scope` has this name.
@@ -122,7 +175,7 @@ fn violates(problem: &str, sig: &Signature, arguments: &[String]) -> bool {
             return false;
         }
         match KEYWORD.captures(argument) {
-            Some(named) if named.range(0).is_some_and(|r| r.1 == argument.len()) => {
+            Some(named) => {
                 keywords.push(named.text(1).to_owned());
             }
             _ => positional += 1,
@@ -147,6 +200,24 @@ fn violates(problem: &str, sig: &Signature, arguments: &[String]) -> bool {
     }
 }
 
+/// The name and the written arguments of `name(...)`, read from the syntax tree so a quote or a
+/// bracket inside a string argument never changes the count; `None` for any other expression.
+fn plain_call(call: &SyntaxNode) -> Option<(String, Vec<String>)> {
+    let [callee, trailer] = call.children.as_slice() else {
+        return None;
+    };
+    let parts = trailer.children.as_slice();
+    if callee.kind != "atom" || callee.children.len() != 1 || callee.children[0].kind != "name" || trailer.kind != "trailer" || parts.first().map(text).as_deref() != Some("(") {
+        return None;
+    }
+    let inside: Vec<&SyntaxNode> = parts[1..parts.len().saturating_sub(1)].iter().collect();
+    let arguments: Vec<&SyntaxNode> = match inside.as_slice() {
+        [list] if list.kind == "arglist" => list.children.iter().filter(|part| text(part) != ",").collect(),
+        other => other.to_vec(),
+    };
+    Some((text(callee), arguments.into_iter().map(text).collect()))
+}
+
 /// A call of a module-level function that breaks the way `problem` names, or `None` when the
 /// problem is unknown.
 pub fn same_module_call(problem: &str) -> Option<FindBoxed> {
@@ -163,21 +234,13 @@ pub fn same_module_call(problem: &str) -> Option<FindBoxed> {
             let functions = top_level_functions(root);
             let mut found = Vec::new();
             for visit in of_kinds(root, &["atom_expr"]) {
-                let source = text(visit.node);
-                let Some(head) = CALL_HEAD.captures(&source) else {
+                let Some((name, arguments)) = plain_call(visit.node) else {
                     continue;
                 };
-                let open = head.range(0).map_or(0, |r| r.1) - 1;
-                let name = head.text(1);
-                if matching_close(&source, open) != Some(source.len() - 1) {
-                    continue;
-                }
-                let Some(sig) = functions.get(name) else {
+                let Some(sig) = functions.get(&name) else {
                     continue;
                 };
-                let inside = &source[open + 1..source.len() - 1];
-                if !shadowed(&visit.ancestors, name) && violates(&problem, sig, &split_list(inside))
-                {
+                if !shadowed(&visit.ancestors, &name) && violates(&problem, sig, &arguments) {
                     found.push(Hit::at(visit.node.span));
                 }
             }
@@ -195,7 +258,7 @@ struct Members {
 fn owner(ancestors: &[&SyntaxNode]) -> String {
     for ancestor in ancestors.iter().rev() {
         match ancestor.kind.as_str() {
-            "classdef" => return class_name_of(&text(ancestor)),
+            "classdef" => return class_name(ancestor),
             "funcdef" => return String::new(),
             _ => {}
         }
@@ -262,16 +325,23 @@ fn bases(class_text: &str) -> Vec<String> {
 struct Model {
     bases: HashMap<String, Vec<String>>,
     members: HashMap<String, Members>,
+    // Names that two classes of the file share: the members read by name belong to both, so no
+    // method of such a class can be told to be hidden by an attribute of its own class.
+    shared_names: BTreeSet<String>,
 }
 
 fn model(root: &SyntaxNode) -> Model {
     let mut found = Model {
         bases: HashMap::new(),
         members: HashMap::new(),
+        shared_names: BTreeSet::new(),
     };
     for visit in of_kinds(root, &["classdef"]) {
         let source = text(visit.node);
         let name = class_name_of(&source);
+        if found.members.contains_key(&name) {
+            found.shared_names.insert(name.clone());
+        }
         found.bases.insert(name.clone(), bases(&source));
         found.members.insert(name.clone(), members(root, &name));
     }
@@ -301,16 +371,28 @@ fn overrides(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
     found
 }
 
+/// Whether the function is wrapped in a descriptor, not left as a method of the class.
+fn descriptor(ancestors: &[&SyntaxNode], origins: &Origins) -> bool {
+    super::helpers::property_accessor(ancestors)
+        || super::batch12::declared_attr(ancestors, origins)
+        || decorator_names_near(ancestors)
+            .iter()
+            .any(|name| WRITABLE_DESCRIPTORS.contains(&origins.resolve(name).as_str()))
+}
+
 fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
+    let origins = Origins::of(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|visit| {
             let name = first(&FUNCTION_NAME, &text(visit.node));
-            model
-                .members
-                .get(&owner(&visit.ancestors))
-                .is_some_and(|own| own.attributes.contains(&name))
-                && !super::helpers::property_accessor(&visit.ancestors)
+            let class = owner(&visit.ancestors);
+            !model.shared_names.contains(&class)
+                && model
+                    .members
+                    .get(&class)
+                    .is_some_and(|own| own.attributes.contains(&name))
+                    && !descriptor(&visit.ancestors, &origins)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()

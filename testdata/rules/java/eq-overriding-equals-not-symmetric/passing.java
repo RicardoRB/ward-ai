@@ -75,3 +75,46 @@ class Holder extends Base {
     }
   }
 }
+
+class Parcel {
+  public boolean equals(Object other) {
+    return other != null && getClass() == other.getClass();
+  }
+}
+
+class Crate extends Parcel {
+  public boolean equals(Object other) {
+    return other instanceof Crate && super.equals(other);
+  }
+}
+
+class Pallet extends Parcel {
+  private int layers;
+
+  public boolean equals(Object other) {
+    if (!(other instanceof Pallet that) || !super.equals(other)) {
+      return false;
+    }
+    return that.layers == layers;
+  }
+}
+
+class Template extends java.text.MessageFormat {
+  Template() {
+    super("");
+  }
+
+  public boolean equals(Object other) {
+    return other instanceof Template && super.equals(other);
+  }
+}
+
+class Carton extends Parcel {
+  private int size;
+
+  public boolean equals(Object other) {
+    if (this == other) return true;
+    if (!super.equals(other)) return false;
+    return ((Carton) other).size == size;
+  }
+}

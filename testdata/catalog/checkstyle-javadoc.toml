@@ -132,7 +132,7 @@ checkstyle = ["JavadocRegexp"]
 name = "javadoc-see-tag-order"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", kotlin = "a KDoc @see names a symbol by its name, with no #member form, so there are no members of this type to list before the other references and no order to check", typescript = "The row orders the @see tags of a Javadoc comment, a Java documentation convention that JSDoc comments of this language do not share", javascript = "The row orders the @see tags of a Javadoc comment, a Java documentation convention that JSDoc comments of this language do not share" }
 checkstyle = ["JavadocSeeTagOrder"]
 
 [[rule]]

@@ -3,13 +3,14 @@
 //! .coveragerc, and the packages the strict architecture tables name.
 
 use super::on_path;
+use super::sections::restore_file;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::doctor::python_incompatibility;
 use crate::domain::init::{layers, marker, Approval, BuildFileChange, ConfigTarget, GateOption, Preset, ToolchainSetup};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Framework, Project};
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -35,29 +36,29 @@ pub struct PythonSetup {
     executor: Rc<dyn CommandExecutor>,
 }
 
+/// The oldest pip that init works with, as major and minor.
+const PIP_MINIMUM: (u32, u32) = (25, 1);
+
 impl PythonSetup {
     pub fn new(executor: Rc<dyn CommandExecutor>) -> PythonSetup {
         PythonSetup { executor }
     }
 
-    /// Why init cannot install the group: an unsupported Python, a missing `.venv`, an old manager
+    /// Why init cannot install the group: an unsupported Python, an old manager
     /// or a declared tool of another major.
     fn problems(&self, project: &Project) -> Result<Vec<String>, String> {
         let mut problems: Vec<String> = python_incompatibility(project).into_iter().collect();
         let root = &project.root;
-        if project.build_tool == BuildTool::Pip && !root.join(".venv").is_dir() {
-            problems.push("pip installs into .venv, which this project does not have. Create it with `python -m venv .venv`, then run init again.".to_owned());
-        }
         let manager = match project.build_tool {
             BuildTool::Poetry => Some((vec!["poetry", "--version"], "Poetry", (2, 2), "2.2")),
-            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", (25, 1), "25.1")),
+            BuildTool::Pip if root.join(PYPROJECT).is_file() => Some((vec![VENV_PYTHON, "-m", "pip", "--version"], "pip", PIP_MINIMUM, "25.1")),
             _ => None,
         };
         if let Some((command, name, floor, minimum)) = manager {
             problems.extend(self.too_old(root, &command, name, floor, minimum));
         }
         if let Some(text) = read(&root.join(PYPROJECT)) {
-            problems.extend(outside_range(&parse(&text)?));
+            problems.extend(outside_range(&parse(&text)?, &locked(root)));
         }
         Ok(problems)
     }
@@ -89,6 +90,22 @@ impl PythonSetup {
             (_, false) => Some(with_requirements(original.as_deref(), &requirements)),
         };
         Ok(Edit { file, pyproject, build_system, original, edited, missing: missing.iter().map(|(name, _)| (*name).to_owned()).collect(), requirements })
+    }
+
+    /// Creates the `.venv` a pip project lacks; on failure returns the next step for the user, as the
+    /// files are already written and the install cannot run.
+    fn create_venv(&self, project: &Project, commands: &[Vec<String>]) -> Option<String> {
+        if project.build_tool != BuildTool::Pip || project.root.join(".venv").is_dir() {
+            return None;
+        }
+        let create: Vec<String> = ["python3", "-m", "venv", ".venv"].iter().map(|word| (*word).to_owned()).collect();
+        let result = self.executor.execute(&create, &project.root);
+        log::info!("event=python-venv-create exit={}", result.exit_code);
+        if result.succeeded() {
+            return None;
+        }
+        let steps: Vec<String> = std::iter::once(&create).chain(commands).map(|command| format!("`{}`", command.join(" "))).collect();
+        Some(format!("Could not create .venv, so the tools are not installed. Run {} yourself.", steps.join(", then ")))
     }
 
     fn install(&self, project: &Project, commands: &[Vec<String>]) -> Result<(), String> {
@@ -127,6 +144,9 @@ impl PythonSetup {
             return Ok(PlannedFileChange::new(edit.file, FileAction::Unchanged));
         }
         let mut details: Vec<String> = edit.requirements.iter().map(|requirement| format!("add {requirement} to the {GROUP} group")).collect();
+        if project.build_tool == BuildTool::Pip && !project.root.join(".venv").is_dir() {
+            details.push("run python3 -m venv .venv".to_owned());
+        }
         details.extend(commands(project, &edit).iter().map(|command| format!("run {}", command.join(" "))));
         if project.build_tool == BuildTool::Pip && edit.pyproject && !edit.build_system && project.root.join("src").is_dir() {
             details.push(SRC_NOTE.to_owned());
@@ -151,10 +171,15 @@ impl PythonSetup {
         if let Some(lock) = lock {
             restore.push((lock.clone(), read(&lock)));
         }
-        let change = BuildFileChange { heading: "Updated the Python ward dependency group with tools:".to_owned(), tools: edit.missing.clone(), warnings: Vec::new(), restore };
+        let mut change = BuildFileChange { heading: "Updated the Python ward dependency group with tools:".to_owned(), tools: edit.missing.clone(), warnings: Vec::new(), restore };
         fs::write(&edit.file, edit.edited.as_deref().unwrap_or_default()).map_err(|error| format!("Could not write {}: {error}", edit.file.display()))?;
         log::info!("event=python-dependencies-added count={}", edit.missing.len());
-        if let Err(message) = self.install(project, &commands(project, &edit)) {
+        let commands = commands(project, &edit);
+        if let Some(warning) = self.create_venv(project, &commands) {
+            change.warnings.push(warning);
+            return Ok(change);
+        }
+        if let Err(message) = self.install(project, &commands) {
             log::info!("event=python-rollback");
             for (file, original) in &change.restore {
                 restore_file(file, original.as_deref())?;
@@ -307,14 +332,6 @@ fn read(file: &Path) -> Option<String> {
     file.is_file().then(|| fs::read_to_string(file).ok()).flatten()
 }
 
-fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
-    let restored = match original {
-        Some(text) => fs::write(file, text),
-        None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
-    };
-    restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
-}
-
 fn parse(text: &str) -> Result<toml::Table, String> {
     text.parse::<toml::Table>().map_err(|error| format!("pyproject.toml is not valid TOML: {}", ward_analysis_engine::application::toml_error::message(text, &error)))
 }
@@ -364,8 +381,17 @@ fn declared(table: &toml::Table) -> BTreeSet<String> {
     names
 }
 
-/// A declared tool whose major differs from the one Ward verified.
-fn outside_range(table: &toml::Table) -> Vec<String> {
+/// The versions uv.lock or poetry.lock resolved, by normalized name.
+fn locked(root: &Path) -> BTreeMap<String, String> {
+    let table = ["uv.lock", "poetry.lock"].iter().find_map(|file| parse(&read(&root.join(file))?).ok()).unwrap_or_default();
+    let packages = table.get("package").and_then(toml::Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    let text = |package: &toml::Value, key: &str| package.get(key).and_then(toml::Value::as_str).map(str::to_owned);
+    packages.iter().filter_map(|package| Some((normalize(&text(package, "name")?), text(package, "version")?))).collect()
+}
+
+/// A declared tool whose locked version has another major than the one Ward verified or, without a
+/// locked version, whose requirement admits no version of that major.
+fn outside_range(table: &toml::Table, locked: &BTreeMap<String, String>) -> Vec<String> {
     let mut requirements: Vec<String> = strings(lookup(table, &["project", "dependencies"]));
     if let Some(groups) = lookup(table, &["dependency-groups"]).and_then(toml::Value::as_table) {
         requirements.extend(groups.values().flat_map(|group| strings(Some(group))));
@@ -376,10 +402,31 @@ fn outside_range(table: &toml::Table) -> Vec<String> {
         .filter_map(|(name, version)| {
             let declared = first(&normalize(name))?;
             let major = version.split('.').next().unwrap_or_default();
-            let declared_major = Regex::new("(\\d+)\\.").ok()?.captures(declared).map(|captures| captures[1].to_owned()).unwrap_or_default();
-            (declared_major != major).then(|| format!("INCOMPATIBLE {declared}: Ward verified {name} {version}; declare a {major}.x version, or remove the requirement so init can pin one."))
+            let (fits, found) = match locked.get(&normalize(name)) {
+                Some(resolved) => (resolved.split('.').next() == Some(major), format!("{declared} (locked at {resolved})")),
+                None => (admits(declared, major.parse().ok()?), declared.clone()),
+            };
+            (!fits).then(|| format!("INCOMPATIBLE {found}: Ward verified {name} {version}; declare a {major}.x version, or remove the requirement so init can pin one."))
         })
         .collect()
+}
+
+/// Whether a PEP 508 requirement admits some version of `major`; one without a version admits all.
+fn admits(requirement: &str, major: u32) -> bool {
+    let specifiers = requirement.split(';').next().unwrap_or_default();
+    let Ok(clause) = Regex::new("(===|==|~=|!=|<=|>=|<|>)\\s*(\\d+)((?:\\.\\d+)*)") else {
+        return true;
+    };
+    clause.captures_iter(specifiers).all(|found| {
+        let bound: u32 = found[2].parse().unwrap_or(u32::MAX);
+        match &found[1] {
+            "!=" => true,
+            "<" => major < bound || (major == bound && found[3].contains(|digit: char| ('1'..='9').contains(&digit))),
+            "<=" => major <= bound,
+            ">" | ">=" => bound <= major,
+            _ => bound == major,
+        }
+    })
 }
 
 fn requirement_names(root: &Path) -> BTreeSet<String> {
@@ -510,11 +557,36 @@ mod tests {
     }
 
     #[test]
+    fn a_requirement_admits_the_verified_major_or_not() {
+        for fits in ["pytest", "pytest>=8", "pytest>=8.3.3,<10", "pytest==9.*", "pytest~=9.0", "pytest<9.5", "pytest!=8.1", "pytest[x]>=9; python_version < '3.8'"] {
+            assert!(admits(fits, 9), "{fits}");
+        }
+        for differs in ["pytest==8.4.2", "pytest~=8.0", "pytest>=8,<9", "pytest<9.0", "pytest<=8.9", "pytest>=10"] {
+            assert!(!admits(differs, 9), "{differs}");
+        }
+        assert!(admits("httpx>=0.27,<1", 0));
+    }
+
+    #[test]
+    fn a_locked_version_decides_over_the_declared_range() {
+        let root = std::env::temp_dir().join(format!("ward-python-locked-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("root");
+        fs::write(root.join("uv.lock"), "version = 1\n[[package]]\nname = \"mypy\"\nversion = \"1.18.2\"\n[[package]]\nname = \"x\"\nsource = { virtual = \".\" }\n").expect("lock");
+        let found = locked(&root);
+        fs::remove_dir_all(&root).expect("cleanup");
+        assert_eq!(found, BTreeMap::from([("mypy".to_owned(), "1.18.2".to_owned())]));
+        let table = parse("[dependency-groups]\ndev = [\"mypy\"]\n").unwrap();
+        assert!(outside_range(&table, &found)[0].starts_with("INCOMPATIBLE mypy (locked at 1.18.2): "));
+    }
+
+    #[test]
     fn reads_declared_names_and_majors() {
         let table = parse("[project]\ndependencies = [\"Mypy_Extensions>=1\", \"pytest>=8\"]\n[tool.poetry.dependencies]\npython = \"^3.12\"\nDjango = \"*\"\n").unwrap();
         let names = declared(&table);
         assert!(names.contains("mypy-extensions") && names.contains("django") && !names.contains("python"));
-        assert_eq!(outside_range(&table), vec!["INCOMPATIBLE pytest>=8: Ward verified pytest 9.1.1; declare a 9.x version, or remove the requirement so init can pin one.".to_owned()]);
+        assert_eq!(outside_range(&table, &BTreeMap::new()), Vec::<String>::new());
+        let old = BTreeMap::from([("pytest".to_owned(), "8.4.2".to_owned())]);
+        assert_eq!(outside_range(&table, &old), vec!["INCOMPATIBLE pytest>=8 (locked at 8.4.2): Ward verified pytest 9.1.1; declare a 9.x version, or remove the requirement so init can pin one.".to_owned()]);
         assert!(has_section("[coverage:run]\n", "coverage:") && !has_section("[tool]\n", "mypy"));
         assert!(parse("[x").unwrap_err().starts_with("pyproject.toml is not valid TOML: "));
     }
@@ -564,7 +636,7 @@ mod package_contract_tests {
     #[test]
     fn declared_tools_are_not_added_again() {
         let root = std::env::temp_dir().join(format!("ward-python-declared-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).expect("root");
         fs::write(root.join(PYPROJECT), "[project]\nname = \"x\"\ndependencies = [\"mypy>=2\"]\n").expect("pyproject");
         let project = Project::new(root.clone(), Language::Python, BuildTool::Uv, Framework::None);
@@ -572,5 +644,90 @@ mod package_contract_tests {
         let edit = setup.edit(&project, &gates(&["mypy", "coverage"])).expect("edit");
         fs::remove_dir_all(&root).expect("cleanup");
         assert_eq!(edit.requirements, ["coverage==7.16.2"]);
+    }
+}
+
+/// A pip project without `.venv` (#1311): init creates the environment, or leaves the commands.
+#[cfg(test)]
+mod missing_venv_tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+    use crate::domain::project::Language;
+    use std::cell::RefCell;
+    use std::time::Duration;
+
+    /// Records every command; the commands that start with `failing` exit 1.
+    struct Fake {
+        failing: &'static str,
+        ran: RefCell<Vec<String>>,
+        venv: PathBuf,
+    }
+
+    impl CommandExecutor for Fake {
+        fn execute(&self, command: &[String], _: &Path) -> CommandResult {
+            self.ran.borrow_mut().push(command.join(" "));
+            let failed = command.join(" ").starts_with(self.failing);
+            if !failed && command.get(1).map(String::as_str) == Some("-m") && command.get(2).map(String::as_str) == Some("venv") {
+                fs::create_dir_all(&self.venv).expect("venv");
+            }
+            CommandResult::finished(i32::from(failed), "", "", Duration::ZERO)
+        }
+    }
+
+    fn pip_project(name: &str) -> Project {
+        let root = std::env::temp_dir().join(format!("ward-python-venv-{name}-{}", std::process::id()));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
+        fs::create_dir_all(&root).expect("root");
+        fs::write(root.join("requirements.txt"), "requests==2.32.3\n").expect("requirements");
+        Project::new(root, Language::Python, BuildTool::Pip, Framework::None)
+    }
+
+    fn apply(project: &Project, failing: &'static str) -> (Result<BuildFileChange, String>, Vec<String>) {
+        let executor = Rc::new(Fake { failing, ran: RefCell::default(), venv: project.root.join(".venv") });
+        let result = PythonSetup::new(executor.clone()).apply_group(project, &[GateOption::native("mypy", "")]);
+        let ran = executor.ran.borrow().clone();
+        (result, ran)
+    }
+
+    #[test]
+    fn a_pip_project_without_a_venv_is_not_a_conflict() {
+        let project = pip_project("plan");
+        let planned = PythonSetup::new(Rc::new(Fake { failing: "none", ran: RefCell::default(), venv: PathBuf::new() })).plan_group(&project, &[GateOption::native("mypy", "")]).expect("plan");
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert_eq!(planned.action, FileAction::Modify);
+        assert!(planned.details.contains(&"run python3 -m venv .venv".to_owned()), "{:?}", planned.details);
+    }
+
+    #[test]
+    fn a_missing_venv_is_created_and_then_the_tools_are_installed() {
+        let project = pip_project("create");
+        let (result, ran) = apply(&project, "none");
+        let requirements = fs::read_to_string(project.root.join(REQUIREMENTS)).unwrap_or_default();
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert!(result.expect("applied").warnings.is_empty());
+        assert_eq!(ran, ["python3 -m venv .venv", ".venv/bin/python -m pip install -r requirements-ward.txt"]);
+        assert!(requirements.contains("mypy=="), "{requirements}");
+    }
+
+    #[test]
+    fn a_failed_venv_creation_keeps_the_files_and_names_the_commands_left() {
+        let project = pip_project("fails");
+        let (result, ran) = apply(&project, "python3");
+        let requirements = fs::read_to_string(project.root.join(REQUIREMENTS)).unwrap_or_default();
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        let change = result.expect("init still finishes");
+        assert_eq!(ran, ["python3 -m venv .venv"]);
+        assert!(requirements.contains("mypy=="), "{requirements}");
+        assert_eq!(change.warnings, ["Could not create .venv, so the tools are not installed. Run `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-ward.txt` yourself."]);
+    }
+
+    #[test]
+    fn an_existing_venv_is_not_created_again() {
+        let project = pip_project("exists");
+        fs::create_dir_all(project.root.join(".venv")).expect("venv");
+        let (result, ran) = apply(&project, "none");
+        fs::remove_dir_all(&project.root).expect("cleanup");
+        assert!(result.is_ok());
+        assert_eq!(ran, [".venv/bin/python -m pip install -r requirements-ward.txt"]);
     }
 }

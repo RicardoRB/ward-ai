@@ -1,6 +1,5 @@
 //! `value-class-identity`: code that relies on the identity of a value-based class, such as a lock
-//! on an `Integer`, `System.identityHashCode` of an `Optional` or a weak-keyed cache of one.
-use super::call_match::call_arguments;
+//! on an `Integer`, `wait` on an `Optional` or a weak-keyed cache of one.
 use super::support::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeRef, UnitTypeFacts};
@@ -55,7 +54,8 @@ const BUILDERS: [&str; 2] = [
     "com.github.benmanes.caffeine.cache.Caffeine",
 ];
 
-fn is_value(ty: &TypeRef) -> bool {
+/// Whether `ty` is a value-based class of the JDK, whose equal values may be different objects.
+pub(super) fn is_value(ty: &TypeRef) -> bool {
     ty.array_depth == 0 && !ty.primitive && NAMES.contains(&ty.name.as_str())
 }
 
@@ -124,9 +124,6 @@ fn call(node: &SyntaxNode, target: &CallTarget, types: &UnitTypeFacts) -> bool {
             .and_then(|e| types.type_of(&e.span))
             .is_some_and(is_value)
     };
-    if owner == "java.lang.System" && target.name == "identityHashCode" {
-        return value(call_arguments(node).first().copied());
-    }
     if owner == "java.lang.Object" && matches!(target.name.as_str(), "wait" | "notify" | "notifyAll")
     {
         return value(receiver(node));

@@ -14,15 +14,16 @@ enum Arg {
     Const,
 }
 
+// Path expressions and type paths.
 impl B<'_, '_> {
     /// `pathInExpression`, or `qualifiedPathInExpression` when `n` starts with `<T as X>`.
     pub(super) fn path_expr(&self, n: Node) -> J {
         if let Some(q) = Self::sub(n, n.start_byte(), "bracketed_type") {
             let mut out = vec![self.qualified_type(q)];
             out.extend(self.segments(n, q.end_byte(), n.end_byte(), false));
-            return r("qualifiedPathInExpression", out);
+            return r(self.src, "qualifiedPathInExpression", out);
         }
-        r(
+        r(self.src,
             "pathInExpression",
             self.segments(n, n.start_byte(), n.end_byte(), false),
         )
@@ -30,7 +31,7 @@ impl B<'_, '_> {
 
     /// `pathExpression` of a path node.
     pub(super) fn path_expression(&self, n: Node) -> J {
-        r("pathExpression", vec![self.path_expr(n)])
+        r(self.src, "pathExpression", vec![self.path_expr(n)])
     }
 
     /// `typePath`, or `qualifiedPathInType` when `n` starts with `<T as X>`.
@@ -38,13 +39,13 @@ impl B<'_, '_> {
         if let Some(q) = Self::sub(n, n.start_byte(), "bracketed_type") {
             let mut out = vec![self.qualified_type(q)];
             out.extend(self.segments(n, q.end_byte(), n.end_byte(), true));
-            return (true, r("qualifiedPathInType", out));
+            return (true, r(self.src, "qualifiedPathInType", out));
         }
         (false, self.type_path(n))
     }
 
     pub(super) fn type_path(&self, n: Node) -> J {
-        r(
+        r(self.src,
             "typePath",
             self.segments(n, n.start_byte(), n.end_byte(), true),
         )
@@ -80,7 +81,7 @@ impl B<'_, '_> {
                 seg.push(self.generic_args(args));
                 next = self.idx(args.end_byte());
             }
-        (r("pathExprSegment", seg), next)
+        (r(self.src, "pathExprSegment", seg), next)
     }
 
     fn type_segment(&self, n: Node, i: usize, end: usize) -> (J, usize) {
@@ -103,7 +104,7 @@ impl B<'_, '_> {
                 next = self.idx(self.fn_end(node));
             }
         }
-        (r("typePathSegment", seg), next)
+        (r(self.src, "typePathSegment", seg), next)
     }
 
     /// The end of `Fn(..)` with its return type, or of generic arguments.
@@ -127,7 +128,7 @@ impl B<'_, '_> {
                     _ => list.push(self.type_(c)),
                 }
             }
-            out.push(r("typePathInputs", list));
+            out.push(r(self.src, "typePathInputs", list));
         }
         out.push(self.tok_at(params.end_byte() - 1));
         let f = params.parent();
@@ -139,12 +140,15 @@ impl B<'_, '_> {
             } else {
                 let mut parts = vec![ret];
                 parts.extend(rest);
-                out.push(r("type_", vec![self.bounds_object(&parts)]));
+                out.push(r(self.src, "type_", vec![self.bounds_object(&parts)]));
             }
         }
-        r("typePathFn", out)
+        r(self.src, "typePathFn", out)
     }
+}
 
+// Qualified types and generic arguments.
+impl B<'_, '_> {
     /// `qualifiedPathType` of a `bracketed_type`.
     fn qualified_type(&self, q: Node) -> J {
         let mut out = vec![self.tok_at(q.start_byte())];
@@ -160,7 +164,7 @@ impl B<'_, '_> {
             out.push(self.type_(inner));
         }
         out.push(self.tok_at(q.end_byte() - 1));
-        r("qualifiedPathType", out)
+        r(self.src, "qualifiedPathType", out)
     }
 
     fn arg_kind(n: Node) -> Arg {
@@ -190,7 +194,7 @@ impl B<'_, '_> {
             }
         }
         if args.is_empty() {
-            return r("genericArgs", vec![open, close]);
+            return r(self.src, "genericArgs", vec![open, close]);
         }
         let kinds: Vec<Arg> = args
             .iter()
@@ -204,7 +208,7 @@ impl B<'_, '_> {
                 if k > 0 {
                     out.push(self.tok(self.idx(a.0.start_byte()) - 1));
                 }
-                out.push(r("genericArg", vec![self.generic_arg(*a, kinds[k])]));
+                out.push(r(self.src, "genericArg", vec![self.generic_arg(*a, kinds[k])]));
             }
         }
         let (last, bounds) = args[args.len() - 1];
@@ -213,7 +217,7 @@ impl B<'_, '_> {
             out.push(self.tok_at(end));
         }
         out.push(close);
-        r("genericArgs", out)
+        r(self.src, "genericArgs", out)
     }
 
     /// The groups of alternative 2 or 3 (`'a, T, Item = X`), or `None` for alternative 4.
@@ -256,7 +260,7 @@ impl B<'_, '_> {
                 Arg::Type => "genericArgsTypes",
                 _ => "genericArgsBindings",
             };
-            out.push(r(name, list));
+            out.push(r(self.src, name, list));
             at += count;
         }
     }
@@ -265,7 +269,7 @@ impl B<'_, '_> {
         match kind {
             Arg::Lifetime => self.lifetime(a.start_byte()),
             Arg::Binding => self.binding(a, bounds),
-            Arg::Const => r("genericArgsConst", self.const_arg(a)),
+            Arg::Const => r(self.src, "genericArgsConst", self.const_arg(a)),
             Arg::Type => self.type_(a),
         }
     }
@@ -279,7 +283,7 @@ impl B<'_, '_> {
             out.push(self.tok(self.idx(ty.start_byte()) - 1));
             out.push(self.type_(ty));
         }
-        r("genericArgsBinding", out)
+        r(self.src, "genericArgsBinding", out)
     }
 
     /// The children of `genericArgsConst` or of a const parameter default.
@@ -290,7 +294,7 @@ impl B<'_, '_> {
             _ => {
                 let mut toks = self.all(a);
                 let last = toks.pop().unwrap_or_else(|| self.tok_at(a.start_byte()));
-                toks.push(r("literalExpression", vec![last]));
+                toks.push(r(self.src, "literalExpression", vec![last]));
                 toks
             }
         }

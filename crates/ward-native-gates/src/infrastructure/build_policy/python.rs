@@ -2,7 +2,7 @@
 //! dependencies and the required uv version, each with its line.
 
 use super::paths;
-use super::tomltree::{field, keys, lookup};
+use super::tomltree::{self, field, keys, lookup};
 use crate::domain::build_policy::{BuildEcosystem, BuildFileError, BuildModel, BuildModelReader, Declaration, DeclarationKind, Flag, ToolVersion};
 use regex::Regex;
 use std::path::Path;
@@ -15,15 +15,7 @@ const LOCKFILES: [&str; 2] = ["uv.lock", "poetry.lock"];
 pub struct PythonBuildReader;
 
 fn parse(root: &Path, dir: &str) -> Result<Option<(String, String)>, BuildFileError> {
-    let file = paths::file(root, dir, FILE);
-    if !file.is_file() {
-        return Ok(None);
-    }
-    let shown = paths::relative(dir, FILE);
-    log::debug!("event=build-policy-read-python file={shown}");
-    let text = paths::read(&file, &shown)?;
-    DeTable::parse(&text).map_err(|error| BuildFileError::new(&shown, &format!("not valid TOML: {}", error.message())))?;
-    Ok(Some((shown, text)))
+    tomltree::parse_file(root, dir, FILE, "python")
 }
 
 struct Context<'a> {
@@ -108,11 +100,7 @@ fn tools(root: &DeTable<'_>, text: &str, file: &str) -> Vec<ToolVersion> {
 
 impl BuildModelReader for PythonBuildReader {
     fn modules(&self, root: &Path, dir: &str) -> Result<Vec<String>, BuildFileError> {
-        let Some((_, text)) = parse(root, dir)? else { return Ok(Vec::new()) };
-        let Ok(document) = DeTable::parse(&text) else { return Ok(Vec::new()) };
-        let Some(DeValue::Array(members)) = lookup(document.get_ref(), &["tool", "uv", "workspace", "members"]).map(Spanned::get_ref) else { return Ok(Vec::new()) };
-        let patterns: Vec<String> = members.iter().filter_map(|item| if let DeValue::String(text) = item.get_ref() { Some(text.as_ref().to_owned()) } else { None }).collect();
-        Ok(paths::workspace_members(root, dir, &patterns, FILE))
+        tomltree::workspace_members(root, dir, FILE, "python", &["tool", "uv", "workspace", "members"])
     }
 
     fn read(&self, root: &Path, dir: &str) -> Result<BuildModel, BuildFileError> {
@@ -133,5 +121,26 @@ impl BuildModelReader for PythonBuildReader {
         }
         let declarations = context.declarations;
         Ok(BuildModel { declarations, tools: tools(toml, &text, &shown), ..BuildModel::default() })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn the_modules_are_the_uv_workspace_members_that_hold_a_project_file() {
+        let root = std::env::temp_dir().join(format!("ward-python-modules-{}", std::process::id()));
+        for member in ["packages/a", "packages/b", "packages/no-project", "apps/single"] {
+            fs::create_dir_all(root.join(member)).expect("member folder");
+        }
+        for member in ["packages/a", "packages/b", "apps/single"] {
+            fs::write(root.join(member).join(FILE), "[project]\nname = \"m\"\n").expect("member project");
+        }
+        fs::write(root.join(FILE), "[tool.uv.workspace]\nmembers = [\"packages/*\", \"apps/single\", \"absent\"]\n").expect("root project");
+        assert_eq!(PythonBuildReader.modules(&root, "").expect("modules"), ["packages/a", "packages/b", "apps/single"]);
+        assert!(PythonBuildReader.modules(&root, "packages/a").expect("a member without a workspace").is_empty());
+        fs::remove_dir_all(root).expect("the project folder is removed");
     }
 }

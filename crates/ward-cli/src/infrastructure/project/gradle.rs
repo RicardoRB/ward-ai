@@ -63,6 +63,11 @@ pub fn script_file(dir: &Path) -> Option<PathBuf> {
     ["build.gradle.kts", "build.gradle"].iter().map(|file| dir.join(file)).find(|path| path.is_file())
 }
 
+/// The settings file of `dir`, the Kotlin DSL first.
+pub fn settings_file(dir: &Path) -> Option<PathBuf> {
+    SETTINGS.iter().rev().map(|file| dir.join(file)).find(|path| path.is_file())
+}
+
 pub(super) fn script_text(dir: &Path) -> String {
     script_file(dir).and_then(|path| fs::read_to_string(path).ok()).unwrap_or_default()
 }
@@ -81,6 +86,12 @@ pub(super) fn nested(root: &Path, dir: &Path) -> bool {
 pub fn declared_modules(root: &Path) -> Vec<PathBuf> {
     let below = super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !nested(root, dir) && has_build(dir));
     std::iter::once(root.to_path_buf()).chain(below).collect()
+}
+
+/// Whether `dir` is the root or a module of a build. The root of a multi-module build may hold only
+/// its settings file.
+pub fn is_build(dir: &Path) -> bool {
+    has_build(dir) || has_settings(dir)
 }
 
 /// Whether a build script is in `dir`.

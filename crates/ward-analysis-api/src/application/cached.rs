@@ -24,6 +24,37 @@ fn remembered<T>(
     fresh
 }
 
+/// The members of a [`ScopeAnalysis`] that a memory in front of `self.delegate` hands on as they
+/// are; `for_project` puts a fresh memory of the same kind in front of the project's analysis.
+macro_rules! delegate_project_queries {
+    () => {
+        fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
+            self.delegate.builtins(environments)
+        }
+
+        fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+            let scoped = self.delegate.for_project(project)?;
+            Some(Arc::new(Self::new(scoped)))
+        }
+
+        fn project_digest(&self) -> String {
+            self.delegate.project_digest()
+        }
+
+        fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {
+            self.delegate.creates_dom_from_jsx(unit, tree)
+        }
+
+        fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+            self.delegate.project_class_bases()
+        }
+
+        fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+            self.delegate.project_modules()
+        }
+    };
+}
+
 /// A [`ScopeAnalysis`] that builds the scopes of a file once, for the same language, path and text.
 pub struct CachedScopes {
     delegate: Arc<dyn ScopeAnalysis>,
@@ -47,22 +78,7 @@ impl ScopeAnalysis for CachedScopes {
         remembered(&self.built, key, || self.delegate.analyze(unit, tree))
     }
 
-    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
-        self.delegate.builtins(environments)
-    }
-
-    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
-        let scoped = self.delegate.for_project(project)?;
-        Some(Arc::new(Self::new(scoped)))
-    }
-
-    fn project_digest(&self) -> String {
-        self.delegate.project_digest()
-    }
-
-    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
-        self.delegate.project_class_bases()
-    }
+    delegate_project_queries!();
 }
 
 /// A [`ScopeAnalysis`] that remembers the scopes it built last on each thread, so two analyses of
@@ -100,29 +116,23 @@ impl ScopeAnalysis for LastScopes {
         fresh
     }
 
-    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
-        self.delegate.builtins(environments)
-    }
-
-    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
-        let scoped = self.delegate.for_project(project)?;
-        Some(Arc::new(Self::new(scoped)))
-    }
-
-    fn project_digest(&self) -> String {
-        self.delegate.project_digest()
-    }
-
-    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
-        self.delegate.project_class_bases()
-    }
+    delegate_project_queries!();
 }
 
-/// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds.
+/// The answers given for the file a thread asked about last.
+struct FileAnswers {
+    unit: String,
+    answers: HashMap<String, Arc<UnitTypeFacts>>,
+}
+
+/// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds, in a row on
+/// one thread: the rules of a file ask for it one after the other, and a file is never asked about
+/// again once its thread moves on, so the memory holds one file per thread, not every file of the
+/// run.
 pub struct CachedTypeFacts {
     delegate: Arc<dyn TypeFacts>,
     classpath_hash: String,
-    answers: Mutex<HashMap<String, Arc<UnitTypeFacts>>>,
+    last: Mutex<HashMap<std::thread::ThreadId, FileAnswers>>,
 }
 
 impl CachedTypeFacts {
@@ -132,8 +142,22 @@ impl CachedTypeFacts {
         Self {
             delegate,
             classpath_hash: classpath_hash.into(),
-            answers: Mutex::new(HashMap::new()),
+            last: Mutex::new(HashMap::new()),
         }
+    }
+
+    fn known(&self, thread: std::thread::ThreadId, unit: &str, key: &str) -> Option<Arc<UnitTypeFacts>> {
+        let held = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        held.get(&thread).filter(|file| file.unit == unit).and_then(|file| file.answers.get(key)).map(Arc::clone)
+    }
+
+    fn remember(&self, thread: std::thread::ThreadId, unit: String, key: String, answer: &Arc<UnitTypeFacts>) {
+        let mut held = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        let file = held.entry(thread).or_insert_with(|| FileAnswers { unit: unit.clone(), answers: HashMap::new() });
+        if file.unit != unit {
+            *file = FileAnswers { unit, answers: HashMap::new() };
+        }
+        file.answers.insert(key, Arc::clone(answer));
     }
 }
 
@@ -144,13 +168,19 @@ impl TypeFacts for CachedTypeFacts {
         spans: &[Span],
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {
-        let key = format!(
-            "{}|{}|{}|{spans:?}|{kinds:?}",
-            unit.path(),
-            sha256(unit.text()),
-            self.classpath_hash
-        );
-        remembered(&self.answers, key, || self.delegate.facts_of(unit, spans, kinds))
+        let file = format!("{}|{}|{}", unit.path(), sha256(unit.text()), self.classpath_hash);
+        let key = format!("{spans:?}|{kinds:?}");
+        let thread = std::thread::current().id();
+        if let Some(known) = self.known(thread, &file, &key) {
+            return known;
+        }
+        let fresh = self.delegate.facts_of(unit, spans, kinds);
+        self.remember(thread, file, key, &fresh);
+        fresh
+    }
+
+    fn answers_spans_alone(&self) -> bool {
+        self.delegate.answers_spans_alone()
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
@@ -160,6 +190,18 @@ impl TypeFacts for CachedTypeFacts {
 
     fn project_digest(&self) -> String {
         self.delegate.project_digest()
+    }
+
+    fn prefetch(&self) {
+        self.delegate.prefetch();
+    }
+
+    fn prefetch_missed(&self, missed: &[&SourceUnit]) {
+        self.delegate.prefetch_missed(missed);
+    }
+
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        self.delegate.unit_digest(unit)
     }
 
     fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {

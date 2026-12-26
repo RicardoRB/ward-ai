@@ -121,7 +121,10 @@ impl Walk {
             self.read(first);
         }
     }
+}
 
+/// Type expressions.
+impl Walk {
     /// Visits the names of a type: references are reads, nested signatures and conditional or
     /// mapped types open scopes.
     pub(super) fn types(&mut self, node: &SyntaxNode) {
@@ -147,7 +150,7 @@ impl Walk {
         // a dotted name `ns.Type` is a `namespaceName`: its first identifier is the one read
         let first = first.and_then(|part| if part.kind == "namespaceName" { parts(part).first().copied() } else { Some(part) });
         if let Some(name) = first.and_then(name_of) {
-            self.read(name);
+            self.builder.type_reference(&text(name), name.span);
         }
     }
 
@@ -173,25 +176,6 @@ impl Walk {
         let first = leaves(node).first().copied();
         if let Some(name) = first.filter(|leaf| is_name(leaf) && text(leaf) != "unique") {
             self.read(name);
-        }
-    }
-
-    fn declare_type_name(&mut self, name: &SyntaxNode) {
-        self.builder
-            .declare(&text(name), BindingKind::Type, name.span, type_only());
-    }
-
-    /// `infer X` declares `X` for the true branch of its condition, even when the clause sits
-    /// inside a function type of the `extends` clause.
-    fn declare_inferred(&mut self, node: &SyntaxNode) {
-        let found = leaves(node);
-        if let Some(name) = found
-            .into_iter()
-            .find(|leaf| is_name(leaf) && text(leaf) != "infer")
-        {
-            let scope = self.conditional_scope.unwrap_or_else(|| self.builder.current());
-            self.builder
-                .declare_in(scope, &text(name), BindingKind::Type, name.span, type_only());
         }
     }
 
@@ -238,6 +222,28 @@ impl Walk {
             self.types(child);
         }
         self.builder.close();
+    }
+}
+
+/// Names that types declare.
+impl Walk {
+    fn declare_type_name(&mut self, name: &SyntaxNode) {
+        self.builder
+            .declare(&text(name), BindingKind::Type, name.span, type_only());
+    }
+
+    /// `infer X` declares `X` for the true branch of its condition, even when the clause sits
+    /// inside a function type of the `extends` clause.
+    fn declare_inferred(&mut self, node: &SyntaxNode) {
+        let found = leaves(node);
+        if let Some(name) = found
+            .into_iter()
+            .find(|leaf| is_name(leaf) && text(leaf) != "infer")
+        {
+            let scope = self.conditional_scope.unwrap_or_else(|| self.builder.current());
+            self.builder
+                .declare_in(scope, &text(name), BindingKind::Type, name.span, type_only());
+        }
     }
 
     fn declare_parameter_names(&mut self, list: &SyntaxNode) {

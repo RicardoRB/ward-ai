@@ -1,5 +1,6 @@
 public class A
 {
+    private const string Text = "private int x; public int y;";
     public int Visible;
     internal int Inner;
     protected internal int Both;
@@ -12,7 +13,6 @@ public class A
     public void Loud() { }
     private void Quiet() { }
 
-    private string text = "private int x; public int y;";
     // private int a;
     // public int b;
 }

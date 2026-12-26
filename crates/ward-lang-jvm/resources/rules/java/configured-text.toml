@@ -1,0 +1,208 @@
+# Rules that read a pattern, a file name pattern, a line ending, a tag or a set of node kinds that the
+# project configures, and the Javadoc rules on package files and inline tags. A rule that needs a
+# value and has none reports nothing.
+
+[[rules]]
+id = "ward:java/regexp"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.format = { type = "regex" }
+options.illegal-pattern = { type = "boolean" }
+options.ignore-case = { type = "boolean" }
+options.ignore-comments = { type = "boolean" }
+body = '''
+check = "file-regexp"
+format = ""
+illegal-pattern = true
+ignore-case = false
+ignore-comments = false
+message = "{value}"
+'''
+
+[[rules]]
+id = "ward:java/regexp-multiline"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.format = { type = "regex" }
+options.ignore-case = { type = "boolean" }
+options.match-across-lines = { type = "boolean" }
+options.minimum = { type = "integer", min = 0 }
+options.maximum = { type = "integer", min = 0 }
+body = '''
+check = "file-regexp-multiline"
+format = ""
+ignore-case = false
+match-across-lines = false
+minimum = 0
+maximum = 0
+message = "{value}"
+'''
+
+[[rules]]
+id = "ward:java/regexp-singleline-java"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.format = { type = "regex" }
+options.ignore-case = { type = "boolean" }
+options.ignore-comments = { type = "boolean" }
+options.minimum = { type = "integer", min = 0 }
+options.maximum = { type = "integer", min = 0 }
+body = '''
+check = "file-regexp-singleline-java"
+format = ""
+ignore-case = false
+ignore-comments = false
+minimum = 0
+maximum = 0
+message = "{value}"
+'''
+
+[[rules]]
+id = "ward:java/regexp-on-filename"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.folder-pattern = { type = "regex" }
+options.file-name-pattern = { type = "regex" }
+options.match = { type = "boolean" }
+options.ignore-file-name-extensions = { type = "boolean" }
+body = '''
+check = "file-name-regexp"
+folder-pattern = ""
+file-name-pattern = ""
+match = true
+ignore-file-name-extensions = false
+message = "{value}"
+'''
+
+[[rules]]
+id = "ward:java/line-ending"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.line-ending = { type = "string" }
+body = '''
+check = "file-line-ending"
+line-ending = "lf"
+message = "the file ends a line with {value}"
+'''
+
+[[rules]]
+id = "ward:java/write-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.tag = { type = "string" }
+options.tag-format = { type = "regex" }
+options.kinds = { type = "string-list" }
+body = '''
+check = "javadoc-write-tag"
+tag = ""
+tag-format = ""
+kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"]
+message = "the Javadoc {value}"
+'''
+
+[[rules]]
+id = "ward:java/descendant-token"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.parents = { type = "string-list" }
+options.limited = { type = "string-list" }
+options.minimum-depth = { type = "integer", min = 0 }
+options.maximum-depth = { type = "integer", min = 0 }
+options.minimum-number = { type = "integer", min = 0 }
+options.maximum-number = { type = "integer", min = 0 }
+options.sum-token-counts = { type = "boolean" }
+body = '''
+check = "descendant-token"
+parents = []
+limited = []
+minimum-depth = 0
+maximum-depth = 2147483647
+minimum-number = 0
+maximum-number = 2147483647
+sum-token-counts = false
+message = "{value}"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-package"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "package-info-file"
+message = "this package has no package-info.java"
+'''
+
+[[rules]]
+id = "ward:java/missing-javadoc-package"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-package-comment"
+message = "the package declaration of package-info.java has no Javadoc comment"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "preceding-comment"
+kinds = ["fieldDeclaration"]
+modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
+required = "public"
+message = "public field has no Javadoc comment"
+'''
+
+[[rules]]
+id = "ward:java/prefer-code-or-snippet-javadoc-inline-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-prefer-code-or-snippet"
+message = "write the text of this '{value}' element with {@code} or {@snippet}"
+'''
+
+[[rules]]
+id = "ward:java/prefer-literal-javadoc-inline-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-prefer-literal"
+message = "write {value} with {@literal} or {@code}"
+'''

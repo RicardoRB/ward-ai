@@ -18,9 +18,16 @@ shape = [
 not-shape = [
   "(comparison (atom_expr NAME/^[A-Z]/ (trailer '.' _)) (comp_op '=='|'!=') NUMBER/^0$/)",
   "(comparison NUMBER/^0$/ (comp_op '=='|'!=') (atom_expr NAME/^[A-Z]/ (trailer '.' _)))",
+  # A value that is plainly a float (a `float()` call, a true division) has no integer truth test to use.
+  "(comparison (atom_expr #float (trailer '(' ..)) (comp_op '=='|'!=') NUMBER/^0$/)",
+  "(comparison NUMBER/^0$/ (comp_op '=='|'!=') (atom_expr #float (trailer '(' ..)))",
+  "(comparison (expr _ '/' _) (comp_op '=='|'!=') NUMBER/^0$/)",
+  "(comparison NUMBER/^0$/ (comp_op '=='|'!=') (expr _ '/' _))",
+  "(comparison (atom '(' (expr _ '/' _) ')') (comp_op '=='|'!=') NUMBER/^0$/)",
+  "(comparison NUMBER/^0$/ (comp_op '=='|'!=') (atom '(' (expr _ '/' _) ')'))",
 ]
 certainty = "low"
-message = "comparing to zero; when the value is an integer, test its truth value (if value, if not value)"
+message = "the value is compared to the literal 0; the checker does not know its type, and if it is an integer, test its truth value instead (if value, if not value)"
 '''
 
 [[rules]]
@@ -363,7 +370,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "error-handling"
-presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["try_stmt"]
@@ -406,18 +412,6 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expr_stmt"]
-shape = [
-  "(expr_stmt NAME/^(?!__)/ '=' (atom '['|'{' ..))",
-  "(expr_stmt NAME/^(?!__)/ '=' (atom_expr #list|dict|set (trailer '(' ..)))",
-  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom '['|'{' ..)))",
-  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom_expr #list|dict|set (trailer '(' ..))))",
-]
-inside = ["classdef"]
-not-inside = ["funcdef"]
-not-shape = [
-  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr _ (trailer '.' #ClassVar) ..)) ..))",
-]
+check = "python-mutable-class-default"
 message = "the class attribute is a mutable value shared by every instance; build it in __init__ or annotate it with ClassVar"
 '''

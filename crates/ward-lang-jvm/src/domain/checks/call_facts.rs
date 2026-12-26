@@ -1,4 +1,5 @@
 //! Reports each call whose resolved target meets the criteria, by declared facts.
+use super::call_exempt::Exempt;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -35,6 +36,8 @@ pub struct Criteria {
     pub ignored: bool,
     /// Whether the call must be outside a try-with-resources header and a return.
     pub outside_resource: bool,
+    /// A shape of call that is left out although it meets the other criteria.
+    pub exempt: Exempt,
 }
 
 /// What the check reads.
@@ -68,6 +71,7 @@ fn meets(c: &Criteria, visit: &Visit, target: &CallTarget, types: &UnitTypeFacts
         && c.text.is_match(&text(call))
         && (!c.ignored || is_statement(call, visit))
         && (!c.outside_resource || outside_resource(visit))
+        && !c.exempt.covers(visit, types)
 }
 
 fn target_meets(c: &Criteria, target: &CallTarget) -> bool {
@@ -111,7 +115,7 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         .any(|name| c.receiver_ancestors.contains(*name))
 }
 
-fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {
+pub(super) fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {
     let Some(parent) = visit.parent() else {
         return false;
     };

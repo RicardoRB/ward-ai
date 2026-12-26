@@ -107,14 +107,15 @@ impl FileWork for WatchedFiles {
             state.shown = Some(Instant::now());
             let mut err = std::io::stderr().lock();
             let line = if finished { "\r\x1b[2K".to_owned() } else { format!("\r\x1b[2Kward: {} of {} files analysed", state.done, state.total) };
-            let _ = err.write_all(line.as_bytes());
-            let _ = err.flush();
+            // A progress line on a closed stderr has no reader to tell.
+            crate::infrastructure::best_effort::best_effort("stream-write-failed", err.write_all(line.as_bytes()));
+            crate::infrastructure::best_effort::best_effort("stream-flush-failed", err.flush());
         }
     }
 }
 
 fn clear_line() {
-    let _ = std::io::stderr().write_all(b"\r\x1b[2K");
+    crate::infrastructure::best_effort::best_effort("stream-write-failed", std::io::stderr().write_all(b"\r\x1b[2K"));
 }
 
 #[cfg(test)]

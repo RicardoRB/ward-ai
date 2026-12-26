@@ -56,8 +56,15 @@ fn collect_kinds(node: &SyntaxNode, in_expression: bool, found: &mut HashMap<usi
 /// the file a CommonJS module: its top level is the function scope of the module, not the global one.
 fn is_module(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "importStatement" | "exportStatement")
+        || is_top_level_export(node)
         || is_require_call(node)
         || node.children.iter().any(is_module)
+}
+
+/// A TypeScript `export function ...` or `export const ...`, which has its `export` token under the
+/// source element rather than an `exportStatement`.
+fn is_top_level_export(node: &SyntaxNode) -> bool {
+    node.kind == "sourceElement" && node.children.first().is_some_and(|first| first.kind == "'export'")
 }
 
 fn is_require_call(node: &SyntaxNode) -> bool {
@@ -106,7 +113,9 @@ impl RedeclareCheck {
     ) {
         let (global, others): (Vec<&'b Binding>, Vec<&'b Binding>) = bindings
             .iter()
-            .partition(|binding| builtins.contains(binding.name.as_str()));
+            .partition(|binding| {
+                builtins.contains(binding.name.as_str()) && !declares_only_a_type(binding, kinds)
+            });
         for binding in global {
             matches.push(RuleMatch::at(
                 binding.declaration,
@@ -186,6 +195,14 @@ impl RedeclareCheck {
                 |(_, kind)| only_when_repeated(group, found, kind),
             )
     }
+}
+
+/// Whether the binding is an interface or a type alias: a global script may declare one to merge
+/// with or augment a global type (`interface ImportMeta`), which redeclares no built-in variable.
+fn declares_only_a_type(binding: &Binding, kinds: &HashMap<usize, String>) -> bool {
+    kinds
+        .get(&binding.declaration.start_offset())
+        .is_some_and(|kind| kind == INTERFACE || kind == TYPE_ALIAS)
 }
 
 /// Whether two declarations of one name live in the same declaration space: a type alias or an

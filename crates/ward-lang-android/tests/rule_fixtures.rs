@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Span, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_lang_android::domain::rule::{
-    AllowBackupCheck, ApplicationFlagCheck, ContentDescriptionCheck, ExportedComponentCheck, HardcodedTextCheck,
+    AllowBackupCheck, ApplicationFlagCheck, CleartextUrlCheck, HardcodedValueCheck, ContentDescriptionCheck, ExportedComponentCheck, HardcodedTextCheck,
     NetworkConfigCleartextCheck, UnusedResourcesCheck,
 };
 use ward_lang_android::domain::xml::parse;
@@ -27,6 +27,10 @@ fn check_of(rule: &str) -> Box<dyn RuleCheck> {
         "allow-backup" => Box::new(AllowBackupCheck),
         "hardcoded-text" => Box::new(HardcodedTextCheck),
         "missing-content-description" => Box::new(ContentDescriptionCheck),
+        "cleartext-url" => Box::new(CleartextUrlCheck),
+        "hard-coded-password" => Box::new(HardcodedValueCheck::new("(^|[_.])(password|passwd|pwd)([_.]|$)", "m".to_owned()).expect("pattern")),
+        "hard-coded-secret" => Box::new(HardcodedValueCheck::new("(^|[_.])(secret|api_?key|private_?key|client_?secret|(access|auth|api|bearer)_?token)([_.]|$)", "m".to_owned()).expect("pattern")),
+        "hard-coded-credential" => Box::new(HardcodedValueCheck::new("(^|[_.])(credentials?|basic_?auth|auth_?header)([_.]|$)", "m".to_owned()).expect("pattern")),
         other => panic!("no check for {other}"),
     }
 }
@@ -81,7 +85,7 @@ fn tokens(text: &str) -> SyntaxNode {
 
 fn token(text: String) -> SyntaxNode {
     let mut leaf = SyntaxNode::leaf("token", Span::NOWHERE);
-    leaf.fields.insert("text".to_owned(), text);
+    leaf.fields.insert("text", text);
     leaf
 }
 

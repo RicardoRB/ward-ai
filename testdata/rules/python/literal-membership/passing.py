@@ -3,8 +3,6 @@ def check(value, other):
         return 1
     if value in [other, 2]:
         return 2
-    if value in [1]:
-        return 3
     if value in other:
         return 4
     if value == [1, 2]:
@@ -14,3 +12,14 @@ def check(value, other):
     note = "value in [1, 2, 3]"
     # value in [1, 2, 3]
     return note
+
+
+def multi_line(value, other):
+    return (
+        value
+        in other
+    )
+
+
+def chained(value):
+    return 0 < value in [1, 2, 3]

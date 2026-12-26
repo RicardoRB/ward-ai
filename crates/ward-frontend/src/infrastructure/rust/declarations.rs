@@ -4,6 +4,7 @@ use super::builder::{B, ch, field};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
 
+// Enums and constants.
 impl B<'_, '_> {
     pub(super) fn enumeration(&self, k: Node) -> J {
         let mut out = Vec::new();
@@ -18,7 +19,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("enumeration", out)
+        r(self.src, "enumeration", out)
     }
 
     fn enum_items(&self, l: Node) -> Vec<J> {
@@ -32,13 +33,13 @@ impl B<'_, '_> {
                 _ => {
                     let mut item = std::mem::take(&mut attrs);
                     item.extend(self.enum_item(c));
-                    list.push(r("enumItem", item));
+                    list.push(r(self.src, "enumItem", item));
                 }
             }
         }
         let mut out = vec![self.tok_at(l.start_byte())];
         if !list.is_empty() {
-            out.push(r("enumItems", list));
+            out.push(r(self.src, "enumItems", list));
         }
         out.push(self.tok(self.idx(l.end_byte()) - 1));
         out
@@ -51,15 +52,15 @@ impl B<'_, '_> {
                 "visibility_modifier" => out.push(self.visibility(x)),
                 "identifier" => out.push(self.ident_at(x.start_byte())),
                 "field_declaration_list" => {
-                    out.push(r("enumItemStruct", self.struct_fields(x)));
+                    out.push(r(self.src, "enumItemStruct", self.struct_fields(x)));
                 }
                 "ordered_field_declaration_list" => {
-                    out.push(r("enumItemTuple", self.tuple_fields(x)));
+                    out.push(r(self.src, "enumItemTuple", self.tuple_fields(x)));
                 }
                 "=" => {}
                 _ => {
                     let eq = self.tok(self.idx(x.start_byte()) - 1);
-                    out.push(r("enumItemDiscriminant", vec![eq, self.expr(x)]));
+                    out.push(r(self.src, "enumItemDiscriminant", vec![eq, self.expr(x)]));
                 }
             }
         }
@@ -79,17 +80,20 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("union_", out)
+        r(self.src, "union_", out)
     }
 
     pub(super) fn const_item(&self, k: Node) -> J {
-        r("constantItem", self.value_item(k))
+        r(self.src, "constantItem", self.value_item(k))
     }
 
     pub(super) fn static_item(&self, k: Node) -> J {
-        r("staticItem", self.value_item(k))
+        r(self.src, "staticItem", self.value_item(k))
     }
+}
 
+// Traits, impls and extern blocks.
+impl B<'_, '_> {
     /// The children of a constant or static: keywords, name, type, value.
     fn value_item(&self, k: Node) -> Vec<J> {
         let mut out = Vec::new();
@@ -131,7 +135,7 @@ impl B<'_, '_> {
                 _ => out.extend(self.all(c)),
             }
         }
-        r("trait_", out)
+        r(self.src, "trait_", out)
     }
 
     /// `{`, inner attributes, items of `kind`, `}`.
@@ -164,7 +168,7 @@ impl B<'_, '_> {
         } else {
             "inherentImpl"
         };
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     pub(super) fn extern_block(&self, k: Node) -> J {
@@ -173,7 +177,7 @@ impl B<'_, '_> {
         let head_end = body.map_or(k.end_byte(), |b| b.start_byte());
         for i in self.idx(k.start_byte())..self.idx(head_end) {
             if self.kind(i).ends_with("STRING_LITERAL") {
-                out.push(r("abi", vec![self.tok(i)]));
+                out.push(r(self.src, "abi", vec![self.tok(i)]));
             } else {
                 out.push(self.tok(i));
             }
@@ -181,6 +185,6 @@ impl B<'_, '_> {
         if let Some(b) = body {
             out.extend(self.body(b, "externalItem"));
         }
-        r("externBlock", out)
+        r(self.src, "externBlock", out)
     }
 }

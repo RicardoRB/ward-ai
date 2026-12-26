@@ -4,6 +4,26 @@
 
 use ward_analysis_api::domain::types::{ProjectProperties, UnitTypeFacts};
 
+/// C# language majors that rules gate on.
+pub(super) const CSHARP_7: u32 = 7;
+pub(super) const CSHARP_8: u32 = 8;
+pub(super) const CSHARP_9: u32 = 9;
+pub(super) const CSHARP_12: u32 = 12;
+pub(super) const CSHARP_13: u32 = 13;
+pub(super) const CSHARP_14: u32 = 14;
+pub(super) const CSHARP_15: u32 = 15;
+
+/// .NET runtime majors that rules gate on.
+pub(super) const NET_7: u32 = 7;
+pub(super) const NET_8: u32 = 8;
+pub(super) const NET_9: u32 = 9;
+
+/// The first .NET version of the unified platform (`net5.0`).
+const FIRST_UNIFIED_NET: u32 = 5;
+
+/// How far the default C# version of a unified .NET version is from its major: .NET 5 compiles C# 9.
+const NET_TO_CSHARP_OFFSET: u32 = 4;
+
 /// The major version of C# the file is compiled with: the `LangVersion` the project writes, else
 /// the default of the lowest framework it targets. None when the project, the version or a
 /// framework is not known (`latest` and `preview` depend on the compiler that builds it).
@@ -40,9 +60,9 @@ pub(super) enum Framework {
 impl Framework {
     fn default_lang(self) -> u32 {
         match self {
-            Self::Net(major) => major + 4,
-            Self::CoreApp3 | Self::Standard21 => 8,
-            Self::Older => 7,
+            Self::Net(major) => major + NET_TO_CSHARP_OFFSET,
+            Self::CoreApp3 | Self::Standard21 => CSHARP_8,
+            Self::Older => CSHARP_7,
         }
     }
 }
@@ -60,7 +80,7 @@ pub(super) fn framework(moniker: &str) -> Option<Framework> {
     let version = moniker.strip_prefix("net")?;
     if version.contains('.') {
         let major: u32 = version.split('.').next()?.parse().ok()?;
-        return (major >= 5).then_some(Framework::Net(major));
+        return (major >= FIRST_UNIFIED_NET).then_some(Framework::Net(major));
     }
     (version.len() >= 2 && version.chars().all(|c| c.is_ascii_digit())).then_some(Framework::Older)
 }

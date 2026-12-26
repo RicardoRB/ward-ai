@@ -20,7 +20,7 @@ use super::written::Written;
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{ConstantValue, Nullness};
+use ward_analysis_api::domain::types::{ConstantValue, FieldRef, Nullness};
 
 /// The key of a span: its offsets.
 pub(super) type Key = (usize, usize);
@@ -34,6 +34,8 @@ pub(super) fn key(span: &Span) -> Key {
 pub(super) struct Typed {
     pub ty: Option<JType>,
     pub call: Option<Found<JvmMethod>>,
+    /// Whether the call needs the array passed as its variadic argument.
+    pub varargs_array_needed: bool,
     pub constant: Option<ConstantValue>,
     /// The class the expression names, as the qualifier of a static call does.
     pub named: Option<JType>,
@@ -41,6 +43,10 @@ pub(super) struct Typed {
     pub package: Option<String>,
     /// What the Kotlin typer knows of the nullness of the expression; none for Java.
     pub nullness: Option<Nullness>,
+    /// The type a lambda or a method reference returns, when it could be told.
+    pub result: Option<JType>,
+    /// The field a name or a field access reads.
+    pub field: Option<Arc<FieldRef>>,
 }
 
 impl Typed {
@@ -97,6 +103,7 @@ pub(super) struct Typer {
     annotations: Vec<String>,
 }
 
+/// Running the typer over classes and members.
 impl Typer {
     pub(super) fn new(classes: Classes, scope: TypeScope, package_annotations: Vec<String>) -> Self {
         Self {
@@ -174,6 +181,17 @@ impl Typer {
         }
     }
 
+    pub(super) fn finish_yields(&mut self) -> Vec<Option<JType>> {
+        self.yields.pop().unwrap_or_default()
+    }
+
+    pub(super) fn site_self(&self) -> Option<JType> {
+        self.scope.enclosing().first().map(|owner| self.classes.self_type(owner))
+    }
+}
+
+/// Variables and the names of types.
+impl Typer {
     pub(super) fn declare(&mut self, node: &SyntaxNode, info: &DeclInfo) {
         self.declarations.entry(key(&node.span)).or_insert_with(|| info.clone());
     }
@@ -203,7 +221,10 @@ impl Typer {
         let exists = |name: &str| self.classes.exists(name);
         self.scope.resolve(&exists, segments)
     }
+}
 
+/// Walking statements and keeping the frames.
+impl Typer {
     pub(super) fn walk_children(&mut self, node: &SyntaxNode) {
         node.children.iter().for_each(|part| self.walk(part));
     }
@@ -269,13 +290,5 @@ impl Typer {
 
     pub(super) fn frames_pop(&mut self) {
         self.frames.pop();
-    }
-
-    pub(super) fn finish_yields(&mut self) -> Vec<Option<JType>> {
-        self.yields.pop().unwrap_or_default()
-    }
-
-    pub(super) fn site_self(&self) -> Option<JType> {
-        self.scope.enclosing().first().map(|owner| self.classes.self_type(owner))
     }
 }

@@ -1,15 +1,23 @@
 //! A call on a value that another call returned, as PMD's law of Demeter does with its default
 //! trust radius of 1: `value.get().use()` reaches one call too far through a value of a type
-//! outside the class. The value and the call's result must have a known type, so an unknown one
-//! reports nothing: whether the result is one the rule trusts (`Optional`, a stream) depends on it. A call
-//! is trusted, and not reported, when it returns the type of its receiver (a builder), when the
-//! receiver's type or the type the call returns is in `java.` or `javax.`, when the receiver is a
-//! record, when the call is a getter without arguments, or when the receiver's type matches a
-//! trusted pattern.
+//! outside the class. The value and the call's result must have a type whose class is read, so an
+//! unknown one reports nothing: whether the result is one the rule trusts (`Optional`, a stream, a
+//! collection by its supertypes) depends on it. A call is trusted, and not reported, when
+//!
+//! - it returns the type of its receiver (a builder),
+//! - the receiver's type or the type the call returns is in `java.` or `javax.`, or is a
+//!   collection, map, iterator or reactive stream by its supertypes,
+//! - the receiver is a record,
+//! - the call is a getter without arguments, or returns only fields and objects it made,
+//! - the object is made for the caller: the result of a static method, or of `build()`,
+//! - the receiver is an element of a collection the class holds in a field, or a local that holds
+//!   an object the method made,
+//! - the receiver's type matches a trusted pattern.
 use super::call_match::call_arguments;
+use super::demeter_friends;
 use super::jnodes::{name, simple_name};
 use super::support::{Hit, TypedHitFind};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -20,13 +28,17 @@ const METHOD_CALL: &str = "methodCall";
 const CLASS: &str = "classDeclaration";
 const CHAIN_PARTS: usize = 3;
 const PLATFORM_PREFIXES: [&str; 2] = ["java.", "javax."];
+/// Types that carry values rather than being a friend's part: containers, and the reactive streams
+/// that stand beside `java.util.stream` and `java.util.concurrent.Flow`.
+const CONTAINERS: [&str; 4] = ["java.util.Collection", "java.util.Map", "java.util.Iterator", "org.reactivestreams.Publisher"];
+const BUILD: &str = "build";
 
 /// What the check reads.
 #[must_use]
 pub fn need() -> FactNeed {
     FactNeed::of(
         &[EXPRESSION],
-        &[FactKind::Type, FactKind::Shape, FactKind::Call],
+        &[FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Members],
     )
 }
 
@@ -48,7 +60,10 @@ fn report(visit: &Visit<'_>, types: &UnitTypeFacts, trusted: &[JavaRegex]) -> Op
     })?;
     if !is_untrusted_call(inner, &enclosing_class_name(visit), types)
         || result_type(inner, types).is_none()
+        || types.members_of(&inner.span).is_none()
         || is_trusted(inner, types, trusted)
+        || demeter_friends::is_own_element(visit, &inner.children[0])
+        || demeter_friends::is_made_here(visit, &inner.children[0], types)
     {
         return None;
     }
@@ -94,8 +109,35 @@ fn is_trusted(inner: &SyntaxNode, types: &UnitTypeFacts, trusted: &[JavaRegex]) 
             || types
             .shape_of(&value.span)
             .is_some_and(|shape| shape.kind == TypeKind::Record)
-            || (is_getter(&name(&inner.children[2])) && call_arguments(inner).is_empty())
+            || is_container(&value.span, types)
+            || is_container(&inner.span, types)
+            || is_accessor(inner, types)
+            || is_made_for_caller(inner, types)
             || trusted.iter().any(|pattern| pattern.is_whole_match(&kind))
+}
+
+/// Whether the type at `span` is a collection, a map, an iterator or a reactive stream by one of its supertypes.
+fn is_container(span: &Span, types: &UnitTypeFacts) -> bool {
+    types
+        .members_of(span)
+        .is_some_and(|members| members.ancestors.iter().any(|a| CONTAINERS.contains(&a.name.as_str())))
+}
+
+/// Whether the call only hands out data of its receiver: a getter, or a method that returns a
+/// field or an object it made.
+fn is_accessor(inner: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let called = name(&inner.children[2]);
+    let arguments = call_arguments(inner).len();
+    (arguments == 0 && is_getter(&called))
+        || types
+            .members_of(&inner.children[0].span)
+            .is_some_and(|members| members.own_data_methods.iter().any(|(method, count)| *method == called && *count == arguments))
+}
+
+/// Whether the call makes the object for this caller: a static factory, or a builder's `build()`.
+fn is_made_for_caller(inner: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types.call_target(&inner.span).is_some_and(|target| target.is_static)
+        || (name(&inner.children[2]) == BUILD && call_arguments(inner).is_empty())
 }
 
 /// The name of the type a call returns, when it is known.

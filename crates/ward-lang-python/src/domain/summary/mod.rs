@@ -3,6 +3,7 @@
 mod definitions;
 mod imports;
 mod members;
+pub mod origins;
 
 use super::exports;
 use ward_analysis_api::domain::ir::{FileSummary, SourceUnit, SyntaxNode};
@@ -22,6 +23,9 @@ impl FileSummarizer for PythonFileSummarizer {
             declared: definitions::declared(tree),
             used_names: definitions::used_names(tree),
             assigned_names: std::collections::BTreeSet::new(),
+            declared_types: std::collections::BTreeSet::new(),
+            base_types: std::collections::BTreeSet::new(),
+            global_imports: std::collections::BTreeSet::new(),
         }
     }
 }

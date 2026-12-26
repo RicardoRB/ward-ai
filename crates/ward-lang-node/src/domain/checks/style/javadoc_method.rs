@@ -37,8 +37,8 @@ const PARAMETERS: [&str; 5] = [
 ];
 
 /// Reports each javadoc of a function, method or constructor whose tags do not match its
-/// signature: a parameter without `@param`, a `@param` that names no parameter, and a non-void
-/// function without `@return`. `{value}` in the message describes the problem.
+/// signature: an untyped parameter without `@param`, a `@param` that names no parameter, and a non-void
+/// function with no return type without `@return`. `{value}` in the message describes the problem.
 #[derive(Debug, Clone)]
 pub struct JavadocMethodCheck {
     allow_missing_param_tags: bool,
@@ -106,16 +106,25 @@ const NESTED: [&str; 9] = [
     "classDeclaration",
 ];
 
-fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
+/// The names of the parameters, each with whether it has a type annotation: in TypeScript the
+/// type already says what a `@param` tag would repeat.
+fn parameters(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
     if PARAMETERS.contains(&node.kind.as_str()) {
         if let Some(name) = first_identifier(node) {
-            names.push(text(name));
+            let typed = node.children.iter().any(|child| child.kind == "typeAnnotation");
+            found.push((text(name), typed));
         }
         return;
     }
     for child in node.children.iter().filter(|child| !NESTED.contains(&child.kind.as_str())) {
-        parameter_names(child, names);
+        parameters(child, found);
     }
+}
+
+fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
+    let mut found = Vec::new();
+    parameters(node, &mut found);
+    names.extend(found.into_iter().map(|(name, _)| name));
 }
 
 /// The return annotation of a TypeScript signature, which sits under its call signature.
@@ -168,15 +177,16 @@ impl JavadocMethodCheck {
             .iter()
             .map(|found| found.text(1).to_owned())
             .collect();
-        let mut names = Vec::new();
-        parameter_names(method, &mut names);
+        let mut parameters_found = Vec::new();
+        parameters(method, &mut parameters_found);
+        let names: Vec<String> = parameters_found.iter().map(|(name, _)| name.clone()).collect();
         let mut problems = Vec::new();
         if !self.allow_missing_param_tags {
             problems.extend(
-                names
+                parameters_found
                     .iter()
-                    .filter(|name| !documented.contains(*name))
-                    .map(|name| format!("expected @param tag for '{name}'")),
+                    .filter(|(name, typed)| !typed && !documented.contains(name))
+                    .map(|(name, _)| format!("expected @param tag for '{name}'")),
             );
         }
         problems.extend(
@@ -186,6 +196,7 @@ impl JavadocMethodCheck {
                 .map(|name| format!("unused @param tag for '{name}'")),
         );
         if !self.allow_missing_return_tag
+            && return_annotation(method).is_none()
             && returns_value(method)
             && !RETURN.is_match(comment)
             && !TYPE_TAG.is_match(comment)

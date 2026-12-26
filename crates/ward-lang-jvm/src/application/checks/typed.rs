@@ -1,12 +1,9 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
-use crate::domain::checks::blocks;
-use crate::domain::checks::bodies;
 use crate::domain::checks::call_facts;
-use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
-use crate::domain::checks::classes;
 use crate::domain::checks::classes_more;
-use crate::domain::checks::declared;
+use crate::domain::checks::concatenation_in_append;
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
@@ -21,7 +18,6 @@ use crate::domain::checks::quick_checks;
 use crate::domain::checks::shape;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::small_syntax;
-use crate::domain::checks::structure;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use crate::domain::checks::typed_misc as misc;
@@ -37,6 +33,11 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
 }
 
+fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
+    let name = body.string_or("exempt", "")?;
+    Exempt::named(&name).ok_or_else(|| BodyError::Invalid(format!("exempt: unknown shape '{name}'")))
+}
+
 pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
     let criteria = Criteria {
         declaring_types: body.optional_strings("declaring-types")?,
@@ -49,6 +50,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
         argument_types: body.optional_strings("argument-types")?,
         any_argument_types: body.optional_strings("any-argument-types")?,
         argument_primitive_array: body.boolean_or("argument-primitive-array", false)?,
+        not_on_library_result: body.optional_strings("not-on-library-result")?,
+        exempt: exempt(body)?,
     };
     let context = CallContext {
         inside: body.optional_strings("inside")?,
@@ -58,7 +61,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
 }
 
 fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = TypedCheck::new(body.required("message")?, need(), call_finder(body)?);
+    let need = exempt(body)?.extend(need());
+    let check = TypedCheck::new(body.required("message")?, need, call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -73,6 +77,10 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             .chain([
                 ("call-match".to_owned(), CheckFactory::new(call_match)),
                 ("call-facts".to_owned(), CheckFactory::new(call_facts)),
+                (
+                    "concatenation-in-append".to_owned(),
+                    CheckFactory::new(concatenation),
+                ),
                 (
                     "invalid-regex-literal".to_owned(),
                     simple(
@@ -94,6 +102,19 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
                 ),
             ]),
     )
+}
+
+fn concatenation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = concatenation_in_append::concatenation_in_append(
+        body.strings("declaring-types")?,
+        body.strings("names")?,
+    );
+    let check = TypedCheck::new(
+        body.required("message")?,
+        concatenation_in_append::need(),
+        find,
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -418,6 +439,10 @@ fn scope_checks() -> Vec<(String, CheckFactory)> {
             simple(enum_switch::need, enum_switch::exhaustive_has_default),
         ),
         (
+            "removable-enum-default".to_owned(),
+            simple(enum_switch::need, enum_switch::removable_default),
+        ),
+        (
             "non-exhaustive-switch".to_owned(),
             simple(enum_switch::need, enum_switch::non_exhaustive),
         ),
@@ -435,10 +460,11 @@ fn call_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         text: pattern(body, "text")?,
         ignored: body.boolean_or("ignored", false)?,
         outside_resource: body.boolean_or("outside-resource", false)?,
+        exempt: exempt(body)?,
     };
     let check = TypedCheck::new(
         body.required("message")?,
-        call_facts::need(),
+        criteria.exempt.extend(call_facts::need()),
         call_facts::finder(criteria),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -565,9 +591,18 @@ fn message_only(find: Find) -> CheckFactory {
 }
 
 pub(super) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+    stating_limit(key, build, |limit| limit)
+}
+
+/// `with_limit`, with `{max}` in the message standing for what `stated` makes of the limit.
+fn stating_limit(
+    key: &'static str,
+    build: fn(usize) -> FindBoxed,
+    stated: fn(usize) -> usize,
+) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let max = body.integer(key)?;
-        let message = body.required("message")?.replace("{max}", &max.to_string());
+        let message = body.required("message")?.replace("{max}", &stated(max).to_string());
         Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
             message,
             build(max),
@@ -620,12 +655,33 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(shape_checks());
     all.extend(limit_checks());
     all.extend(name_checks());
-    all.extend(block_checks());
-    all.extend(class_checks());
+    all.extend(super::typed_declared::checks());
     all.extend(super::statements::checks());
-    all.extend(declared_checks());
-    all.extend(structure_checks());
-    all.extend(body_checks());
+    all
+}
+
+/// A check name and the finder that takes no parameters.
+pub(super) type Plain = (&'static str, fn() -> FindBoxed);
+
+/// A check whose finder decides from a name as written, so it reports with low certainty.
+fn low(build: fn() -> FindBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, build()).low();
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// The checks of a plain table, and those of a table of low-certainty ones.
+pub(super) fn plain_and_low(plain_table: &[Plain], low_table: &[Plain]) -> BTreeMap<String, CheckFactory> {
+    let mut all: BTreeMap<String, CheckFactory> = plain_table
+        .iter()
+        .map(|(name, build)| ((*name).to_owned(), plain(*build)))
+        .collect();
+    all.extend(
+        low_table
+            .iter()
+            .map(|(name, build)| ((*name).to_owned(), low(*build))),
+    );
     all
 }
 
@@ -640,9 +696,8 @@ pub(super) fn plain(build: fn() -> FindBoxed) -> CheckFactory {
 type Limited = (&'static str, &'static str, fn(usize) -> FindBoxed);
 
 fn limit_checks() -> Vec<(String, CheckFactory)> {
-    let limited: [Limited; 6] = [
+    let limited: [Limited; 5] = [
         ("nested-if", "problem-depth", limits::nested_if),
-        ("parameter-limit", "minimum", limits::parameter_limit),
         ("field-limit", "max", limits::field_limit),
         ("method-limit", "max", limits::method_limit),
         ("public-count", "minimum", limits::public_count),
@@ -652,6 +707,13 @@ fn limit_checks() -> Vec<(String, CheckFactory)> {
         .into_iter()
         .map(|(name, key, build)| (name.to_owned(), with_limit(key, build)))
         .collect();
+    // The rule reports from `minimum` up, so one less is the largest number it allows.
+    all.push((
+        "parameter-limit".to_owned(),
+        stating_limit("minimum", limits::parameter_limit, |minimum| {
+            minimum.saturating_sub(1)
+        }),
+    ));
     all.push(("utility-class".to_owned(), plain(limits::utility_class)));
     all.push((
         "public-in-non-public".to_owned(),
@@ -823,236 +885,4 @@ fn name_checks() -> Vec<(String, CheckFactory)> {
             }),
         ),
     ]
-}
-
-fn pattern_or(body: &RuleBody, key: &str, fallback: &str) -> Result<JavaRegex, BodyError> {
-    let source = body.string_or(key, fallback)?;
-    JavaRegex::new(&source).map_err(|error| BodyError::Invalid(format!("'{key}': {error}")))
-}
-
-fn block_checks() -> Vec<(String, CheckFactory)> {
-    vec![
-        (
-            "need-braces".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                built(
-                    body,
-                    blocks::need_braces(body.boolean_or("allow-empty-loop-body", false)?),
-                )
-            }),
-        ),
-        (
-            "avoid-nested-blocks".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                built(
-                    body,
-                    blocks::avoid_nested_blocks(body.boolean_or("allow-in-switch-case", false)?),
-                )
-            }),
-        ),
-        (
-            "empty-block".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                let text_allowed = match body.required("option")?.as_str() {
-                    "text" => true,
-                    "statement" => false,
-                    other => {
-                        return Err(BodyError::Invalid(format!(
-                            "option must be statement or text, not {other}"
-                        )));
-                    }
-                };
-                built(body, blocks::empty_block(text_allowed))
-            }),
-        ),
-        (
-            "uncommented-empty-body".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                built(body, blocks::uncommented_empty_body(body.required("owner")?))
-            }),
-        ),
-        (
-            "empty-catch-block".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                let find = blocks::empty_catch(
-                    pattern_or(body, "comment-format", ".*")?,
-                    pattern_or(body, "exception-variable-name", "^$")?,
-                );
-                built(body, find)
-            }),
-        ),
-        (
-            "one-statement-per-line".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                built(
-                    body,
-                    blocks::one_statement_per_line(
-                        body.boolean_or("treat-try-resources-as-statement", false)?,
-                    ),
-                )
-            }),
-        ),
-    ]
-}
-
-/// A check name and the finder that takes no parameters.
-pub(super) type Plain = (&'static str, fn() -> FindBoxed);
-
-fn class_checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 11] = [
-        (
-            "call-super-in-constructor",
-            classes::call_super_in_constructor,
-        ),
-        ("suspicious-equals-name", classes::suspicious_equals_name),
-        ("more-than-one-logger", classes::more_than_one_logger),
-        (
-            "empty-method-in-abstract-class",
-            classes::empty_method_in_abstract_class,
-        ),
-        (
-            "inject-on-member-and-constructor",
-            classes::inject_on_member_and_constructor,
-        ),
-        ("misplaced-scope", classes::misplaced_scope),
-        (
-            "method-returns-internal-array",
-            classes::method_returns_internal_array,
-        ),
-        ("enclosed-runner-tests", classes::enclosed_runner_tests),
-        ("iterable-path-parameter", classes::iterable_path_parameter),
-        ("covariant-equals", classes::covariant_equals),
-        (
-            "type-parameter-qualifier",
-            classes::type_parameter_qualifier,
-        ),
-    ];
-    let mut all: Vec<(String, CheckFactory)> = table
-        .into_iter()
-        .map(|(name, build)| (name.to_owned(), plain(build)))
-        .collect();
-    all.push((
-        "avoid-module-import".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let max = body.integer_or("max-allowed-module-imports", 0)?;
-            built(
-                body,
-                imports::avoid_module_import(body.optional_strings("excludes")?, max),
-            )
-        }),
-    ));
-    all
-}
-
-fn declared_checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 5] = [
-        (
-            "non-final-compile-time-constant",
-            declared::non_final_compile_time_constant,
-        ),
-        ("empty-if", declared::empty_if),
-        ("thread-safe-fields", declared::thread_safe_fields),
-        ("useless-qualified-this", declared::useless_qualified_this),
-        ("type-name-mismatch", declared::type_name_mismatch),
-    ];
-    let mut all: Vec<(String, CheckFactory)> = table
-        .into_iter()
-        .map(|(name, build)| (name.to_owned(), plain(build)))
-        .collect();
-    all.push((
-        "interface-is-type".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                declared::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "throws-count".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let max = body.integer("max")?;
-            let find =
-                declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
-            let message = body.required("message")?.replace("{max}", &max.to_string());
-            Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
-        }),
-    ));
-    all
-}
-
-fn structure_checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 7] = [
-        ("unused-label", structure::unused_label),
-        ("default-label-not-last", structure::default_label_not_last),
-        ("missing-switch-default", structure::missing_switch_default),
-        ("inner-type-last", structure::inner_type_last),
-        ("fields-at-start", structure::fields_at_start),
-        ("final-class", structure::final_class),
-        (
-            "abstract-class-without-abstract-method",
-            structure::abstract_class_without_abstract_method,
-        ),
-    ];
-    let mut all: Vec<(String, CheckFactory)> = table
-        .into_iter()
-        .map(|(name, build)| (name.to_owned(), plain(build)))
-        .collect();
-    all.push((
-        "constructors-declaration-grouping".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let by_arity = body.boolean_or("order-by-increasing-parameter-count", false)?;
-            built(body, structure::constructors_declaration_grouping(by_arity))
-        }),
-    ));
-    all.push((
-        "mutable-exception".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let find = structure::mutable_exception(
-                pattern_or(body, "format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
-                pattern_or(
-                    body,
-                    "extended-class-name-format",
-                    "^.*Exception$|^.*Error$|^.*Throwable$",
-                )?,
-            );
-            built(body, find)
-        }),
-    ));
-    all
-}
-
-fn body_checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 5] = [
-        ("unnecessary-constructor", bodies::unnecessary_constructor),
-        ("loop-ends-with-branch", bodies::loop_ends_with_branch),
-        ("identical-catch-branches", bodies::identical_catch_branches),
-        ("overwritten-parameter", bodies::overwritten_parameter),
-        ("parameter-assignment", bodies::parameter_assignment),
-    ];
-    let mut all: Vec<(String, CheckFactory)> = table
-        .into_iter()
-        .map(|(name, build)| (name.to_owned(), plain(build)))
-        .collect();
-    all.push((
-        "hide-utility-class-constructor".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                bodies::hide_utility_class_constructor(
-                    body.optional_strings("ignore-annotated-by")?,
-                ),
-            )
-        }),
-    ));
-    all.push((
-        "explicit-initialization".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                bodies::explicit_initialization(body.boolean_or("only-object-references", false)?),
-            )
-        }),
-    ));
-    all
 }

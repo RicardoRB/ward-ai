@@ -18,6 +18,19 @@ static CONVENTION_NAME: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
     .ok()
 });
 
+/// The name a leaf of a tree can use: none for a comment or the text of a string, and the name
+/// after the dollar sign for a `$name` of a Kotlin string template.
+#[must_use]
+pub fn code_name(leaf: &SyntaxNode) -> Option<&str> {
+    let text = leaf.fields.get("text")?;
+    match leaf.kind.as_str() {
+        COMMENT_KIND | "LineStrText" | "LineStrEscapedChar" | "MultiLineStrText" | "MultiLineStrEscapedChar" | "MultiLineStringQuote" => None,
+        "LineStrRef" | "MultiLineStrRef" => Some(text.trim_start_matches('$')),
+        // Kotlin's lexer reads an annotation such as @Test as one token.
+        _ => Some(text.strip_prefix('@').unwrap_or(text)),
+    }
+}
+
 /// The check, for the Java grammar or (with `kotlin`) the Kotlin one.
 pub struct UnreferencedNameCheck {
     /// The message; `{value}` is the imported name.
@@ -51,9 +64,10 @@ impl UnreferencedNameCheck {
                 self.doc_names(text, &mut used);
                 continue;
             }
-            if self.kotlin || !after_dot {
-                // Kotlin's lexer reads an annotation such as @Test as one token.
-                used.insert(text.strip_prefix('@').unwrap_or(text).to_owned());
+            if self.kotlin {
+                used.extend(code_name(node).map(str::to_owned));
+            } else if !after_dot {
+                used.insert(text.to_owned());
             }
             after_dot = text == ".";
         }
@@ -121,13 +135,13 @@ mod tests {
     }
 
     fn token(kind: &str, text: &str, line: usize) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind, at(line));
-        node.fields.insert("text".to_owned(), text.to_owned());
+        let mut node = SyntaxNode::leaf(kind.to_owned(), at(line));
+        node.fields.insert("text", text.to_owned());
         node
     }
 
     fn branch(kind: &str, line: usize, children: Vec<SyntaxNode>) -> SyntaxNode {
-        SyntaxNode { children, ..SyntaxNode::leaf(kind, at(line)) }
+        SyntaxNode { children: children.into(), ..SyntaxNode::leaf(kind.to_owned(), at(line)) }
     }
 
     fn name(text: &str, line: usize) -> SyntaxNode {

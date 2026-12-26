@@ -5,10 +5,11 @@
 mod catalog;
 mod json_edit;
 
+use crate::infrastructure::best_effort::best_effort;
 use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, MemberScripts, PackageManifest, Preset, Restore, ToolchainSetup, WorkspaceMember};
-use crate::domain::process::CommandExecutor;
+use crate::domain::process::{CommandExecutor, CommandResult};
 use crate::domain::project::{BuildTool, Framework, Language, Project, TaskRunner};
 use crate::infrastructure::project::{has_node_sources, node_members, node_project_at};
 use catalog::Package;
@@ -21,6 +22,8 @@ use std::rc::Rc;
 const PACKAGE_JSON: &str = "package.json";
 const MARKERS: [&str; 2] = ["// managed-by: ward", "# managed-by: ward"];
 const MINIMUM_NODE: u32 = 22;
+/// How many lines of a failed install the error shows.
+const FAILURE_LINES: usize = 8;
 const VITEST_CONFIG: &str = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: \"v8\",\n      reporter: [\"text\", \"lcov\"],\n    },\n  },\n});\n";
 // Stryker has no Bun runner plugin; its command runner runs the whole suite per mutant.
 /// The Stryker keys that sort before `mutate` when it runs `bun test` (the keys stay in ascending order).
@@ -64,8 +67,16 @@ impl NodeSetup {
                 None => {}
             }
         }
-        Err(format!("`{}` failed with exit code {}; package.json and {} were restored.", command.join(" "), result.exit_code, file_name(&lock_file(project))))
+        Err(format!("`{}` failed with exit code {}; package.json and {} were restored.{}", command.join(" "), result.exit_code, file_name(&lock_file(project)), last_lines(&result)))
     }
+}
+
+/// The end of what a failed command printed: the user cannot see it by running it again, since the
+/// files it failed on are restored.
+fn last_lines(result: &CommandResult) -> String {
+    let printed = if result.stderr.trim().is_empty() { &result.stdout } else { &result.stderr };
+    let lines: Vec<&str> = printed.lines().filter(|line| !line.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(FAILURE_LINES)..].iter().map(|line| format!("\n  {line}")).collect()
 }
 
 fn file_name(file: &Path) -> String {
@@ -92,6 +103,10 @@ fn lock_file(project: &Project) -> PathBuf {
         BuildTool::Bun => "bun.lock",
         _ => "package-lock.json",
     })
+}
+
+fn cannot_edit(file: &Path, reason: &str) -> String {
+    format!("Ward cannot edit {}: {reason}. Fix the file, then run init again.", file.display())
 }
 
 fn read(file: &Path) -> Option<String> {
@@ -234,7 +249,7 @@ impl ToolchainSetup for NodeSetup {
         let file = project.root.join(PACKAGE_JSON);
         let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
         let entries: Vec<(String, String)> = missing.iter().map(|tool| (tool.name.clone(), json_edit::quoted(&tool.version))).collect();
-        let edited = json_edit::add_members(&original, "devDependencies", &entries)?;
+        let edited = json_edit::add_members(&original, "devDependencies", &entries).map_err(|error| cannot_edit(&file, &error))?;
         let mut restore = vec![(file.clone(), Some(original))];
         let member = project.task_runner == TaskRunner::TurboMember;
         if !member {
@@ -321,12 +336,12 @@ impl ToolchainSetup for NodeSetup {
                 let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
                 let mut edited = original.clone();
                 for (name, command) in &member.scripts {
-                    let current = json_edit::string_text(&edited, "scripts", name)?;
+                    let current = json_edit::string_text(&edited, "scripts", name).map_err(|error| cannot_edit(&file, &error))?;
                     if current.is_some() && !replace {
                         kept.push(format!("{} keeps its {name} script", member.name));
                         continue;
                     }
-                    edited = json_edit::with_script(&edited, name, command)?;
+                    edited = json_edit::with_script(&edited, name, command).map_err(|error| cannot_edit(&file, &error))?;
                 }
                 if edited != original {
                     restore.push((file.clone(), Some(original)));
@@ -335,10 +350,10 @@ impl ToolchainSetup for NodeSetup {
             }
             let file = root.root.join(TURBO_JSON);
             let original = read(&file).ok_or_else(|| format!("Ward cannot write turbo.json: {} does not exist.", file.display()))?;
-            let defined = json_edit::names(&original, "tasks")?;
+            let defined = json_edit::names(&original, "tasks").map_err(|error| cannot_edit(&file, &error))?;
             let entries: Vec<(String, String)> = tasks.iter().filter(|task| !defined.contains(task)).map(|task| (task.clone(), task_definition(task, defined.iter().any(|name| name == "build")))).collect();
             if !entries.is_empty() {
-                let edited = json_edit::add_members(&original, "tasks", &entries)?;
+                let edited = json_edit::add_members(&original, "tasks", &entries).map_err(|error| cannot_edit(&file, &error))?;
                 restore.push((file.clone(), Some(original)));
                 fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
             }
@@ -349,7 +364,7 @@ impl ToolchainSetup for NodeSetup {
             Ok(()) => Ok((restore, kept)),
             Err(message) => {
                 for (file, original) in restore.iter().rev() {
-                    let _ = fs::write(file, original.as_deref().unwrap_or_default());
+                    best_effort("workspace-restore-failed", fs::write(file, original.as_deref().unwrap_or_default()));
                 }
                 Err(message)
             }
@@ -359,5 +374,84 @@ impl ToolchainSetup for NodeSetup {
     fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
         let root = if project.root.join("src").is_dir() { "src" } else { "." };
         Ok((vec![root.to_owned()], Vec::new()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    struct NoCommands;
+
+    impl CommandExecutor for NoCommands {
+        fn execute(&self, _: &[String], _: &Path) -> CommandResult {
+            CommandResult::could_not_start("none", "not run", Duration::ZERO)
+        }
+    }
+
+    const TURBO: &str = "{\"tasks\":{\"build\":{}}}";
+
+    /// A Turborepo root with the members `a` (a `test` script) and `b` (no scripts), and `turbo.json` unless `turbo` is `None`.
+    fn turborepo(name: &str, turbo: Option<&str>) -> Project {
+        let root = std::env::temp_dir().join(format!("ward-turbo-{name}-{}", std::process::id()));
+        if root.exists() {
+            fs::remove_dir_all(&root).unwrap();
+        }
+        for (member, manifest) in [("a", "{\"name\":\"a\",\"scripts\":{\"test\":\"jest\"}}"), ("b", "{\"name\":\"b\"}")] {
+            fs::create_dir_all(root.join("packages").join(member)).unwrap();
+            fs::write(root.join("packages").join(member).join(PACKAGE_JSON), manifest).unwrap();
+        }
+        if let Some(text) = turbo {
+            fs::write(root.join(TURBO_JSON), text).unwrap();
+        }
+        Project::new(root, Language::TypeScript, BuildTool::Npm, Framework::None)
+    }
+
+    fn scripts(project: &Project, member: &str, wanted: &[(&str, &str)]) -> MemberScripts {
+        let scripts = wanted.iter().map(|(name, command)| ((*name).to_owned(), (*command).to_owned())).collect();
+        MemberScripts { name: member.to_owned(), directory: project.root.join("packages").join(member), scripts }
+    }
+
+    fn manifest_of(project: &Project, member: &str) -> Value {
+        Value::Object(manifest_json(&project.root.join("packages").join(member)))
+    }
+
+    fn apply(project: &Project, members: &[MemberScripts], replace: bool) -> Result<(Restore, Vec<String>), String> {
+        let tasks = ["build", "test", "lint"].map(str::to_owned);
+        NodeSetup::new(Rc::new(NoCommands)).apply_workspace(project, members, &tasks, replace)
+    }
+
+    #[test]
+    fn a_member_script_that_runs_another_command_is_kept_unless_the_run_replaces_it() {
+        let project = turborepo("kept", Some(TURBO));
+        let members = [scripts(&project, "a", &[("test", "vitest"), ("lint", "eslint")]), scripts(&project, "b", &[("test", "vitest")])];
+        let (restore, kept) = apply(&project, &members, false).unwrap();
+        assert_eq!(kept, ["a keeps its test script"]);
+        assert_eq!(restore.len(), 3, "both manifests and turbo.json changed");
+        assert_eq!(manifest_of(&project, "a")["scripts"], serde_json::json!({ "test": "jest", "lint": "eslint" }));
+        assert_eq!(manifest_of(&project, "b")["scripts"], serde_json::json!({ "test": "vitest" }));
+        let tasks: Value = serde_json::from_str(&fs::read_to_string(project.root.join(TURBO_JSON)).unwrap()).unwrap();
+        assert_eq!(tasks["tasks"].as_object().unwrap().keys().collect::<Vec<_>>(), ["build", "test", "lint"]);
+        fs::remove_dir_all(&project.root).unwrap();
+    }
+
+    #[test]
+    fn replacing_scripts_overwrites_them_and_keeps_nothing() {
+        let project = turborepo("replaced", Some(TURBO));
+        let (_, kept) = apply(&project, &[scripts(&project, "a", &[("test", "vitest")])], true).unwrap();
+        assert!(kept.is_empty());
+        assert_eq!(manifest_of(&project, "a")["scripts"]["test"], "vitest");
+        fs::remove_dir_all(&project.root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_workspace_edit_restores_the_files_it_already_wrote() {
+        let project = turborepo("failed", None);
+        let before = fs::read_to_string(project.root.join("packages/b").join(PACKAGE_JSON)).unwrap();
+        let error = apply(&project, &[scripts(&project, "b", &[("test", "vitest")])], false).unwrap_err();
+        assert!(error.starts_with("Ward cannot write turbo.json"), "{error}");
+        assert_eq!(fs::read_to_string(project.root.join("packages/b").join(PACKAGE_JSON)).unwrap(), before);
+        fs::remove_dir_all(&project.root).unwrap();
     }
 }

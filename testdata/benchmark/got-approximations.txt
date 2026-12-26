@@ -1,1 +1,2 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails the corpus test unless it is listed here.
+ward:typescript/strict-boolean-expressions | source/core/utils/dns-cache.ts:172 | the optional boolean is narrowed to boolean by the enclosing !== undefined check; the rule reads the declared type, not the narrowed one | #1218

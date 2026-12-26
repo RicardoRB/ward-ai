@@ -94,7 +94,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["tuple_type_element"]
 inside = ["member_declaration"]
-not-inside = ["block", "local_function_declaration", "lambda_expression"]
+not-inside = ["block", "local_function_declaration", "lambda_expression", "expression"]
 shape = [
   "(tuple_type_element type_)",
 ]

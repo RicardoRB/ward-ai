@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ParseResult};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
+    CachedRun, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, StageInputs,
 };
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 
@@ -19,8 +19,8 @@ pub fn span(line: usize, from: usize, to: usize) -> Span {
 
 /// A token with its text.
 pub fn leaf(kind: &str, text: &str, line: usize, column: usize) -> SyntaxNode {
-    let mut node = SyntaxNode::leaf(kind, span(line, column, column + text.chars().count() - 1));
-    node.fields.insert("text".to_owned(), text.to_owned());
+    let mut node = SyntaxNode::leaf(kind.to_owned(), span(line, column, column + text.chars().count() - 1));
+    node.fields.insert("text", text.to_owned());
     node
 }
 
@@ -38,10 +38,10 @@ pub fn branch(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
     )
     .expect("span");
     SyntaxNode {
-        kind: kind.to_owned(),
+        kind: kind.to_owned().into(),
         span,
         fields: ward_analysis_api::domain::ir::Fields::default(),
-        children,
+        children: children.into(),
     }
 }
 
@@ -122,13 +122,23 @@ pub fn forbidden(
     .expect("rule")
 }
 
+/// `engine.run_cached` over `units` with `cache` at `version`, with nothing read besides the units.
+pub fn run_cached(engine: &RuleEngine, units: &[SourceUnit], frontends: &[FrontendSupport], rules: &[RuleDefinition], cache: &dyn AnalysisCache, version: &str) -> CachedRun {
+    engine.run_cached(&StageInputs { cache, version, extra: "", units, frontends }, rules)
+}
+
 /// A cache in memory.
 #[derive(Default)]
-pub struct MemoryCache(Mutex<BTreeMap<String, String>>);
+pub struct MemoryCache(Mutex<BTreeMap<String, String>>, AtomicUsize);
 
 impl MemoryCache {
     pub fn len(&self) -> usize {
         self.0.lock().expect("lock").len()
+    }
+
+    /// How many times a value was stored, rewrites of a key included.
+    pub fn writes(&self) -> usize {
+        self.1.load(Ordering::SeqCst)
     }
 }
 
@@ -138,6 +148,7 @@ impl AnalysisCache for MemoryCache {
     }
 
     fn write(&self, key: &str, value: &str) {
+        self.1.fetch_add(1, Ordering::SeqCst);
         self.0
             .lock()
             .expect("lock")

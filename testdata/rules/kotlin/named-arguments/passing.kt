@@ -9,3 +9,11 @@ fun use() {
     val text = "draw(1, 2, 3, 4)"
     // draw(1, 2, 3, 4) is the call of the old version
 }
+
+class Logger {
+    fun trace(a: Int, b: Int, c: Int, d: Int) {}
+}
+
+fun forward(logger: java.util.logging.Logger) {
+    logger.trace(1, 2, 3, 4)
+}

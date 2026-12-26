@@ -28,29 +28,6 @@ ward:python/arguments-differ | CTFd/plugins/flags/__init__.py:31 | tp | the over
 ward:python/arguments-differ | CTFd/plugins/flags/__init__.py:56 | tp | the override takes other parameters than the method it overrides
 ward:python/arguments-renamed | CTFd/utils/uploads/uploaders.py:124 | tp | the override's first parameter after self is filename where the base class method has mode in that place
 ward:python/arguments-renamed | CTFd/utils/uploads/uploaders.py:263 | tp | the override's first parameter after self is filename where the base class method has mode in that place
-ward:python/avoid-inline-conditionals | CTFd/__init__.py:101 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/admin/challenges.py:89 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/admin/scoreboard.py:13 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/api/v1/challenges.py:670 | tp | status string chosen with a ternary on response[0]
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:474 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:605 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:630 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:381 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:398 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:499 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/config.py:253 | tp | class attribute SWAGGER_UI_ENDPOINT set by ternary on SWAGGER_UI
-ward:python/avoid-inline-conditionals | CTFd/config.py:287 | tp | PRESET_ADMIN_NAME set by ternary on has_section
-ward:python/avoid-inline-conditionals | CTFd/config.py:291 | tp | PRESET_CONFIGS set by ternary on has_section
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:116 | tp | decay dict value uses ternary on function
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:117 | tp | minimum dict value uses ternary on function
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:235 | tp | team_id keyword argument is a ternary on team
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:258 | tp | team_id keyword argument is a ternary on team
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:42 | tp | yields a True-if-else-False ternary on status
-ward:python/avoid-inline-conditionals | CTFd/utils/helpers/__init__.py:44 | tp | mode suffix chosen by ternary on env
-ward:python/avoid-inline-conditionals | CTFd/utils/modes/__init__.py:33 | tp | count set by ternary on plural
-ward:python/avoid-inline-conditionals | CTFd/utils/social/__init__.py:90 | tp | account_name set by ternary on teams mode
-ward:python/avoid-inline-conditionals | migrations/1_2_0_upgrade_2_0_0.py:78 | tp | team type set by ternary on admin flag
-ward:python/avoid-inline-conditionals | populate.py:51 | tp | TEAM_AMOUNT set by ternary on args.mode
 ward:python/bad-builtin | CTFd/utils/uploads/uploaders.py:176 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-builtin | CTFd/utils/uploads/uploaders.py:182 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-staticmethod-argument | CTFd/plugins/flags/__init__.py:18 | tp | a static method takes self as its first parameter
@@ -494,6 +471,25 @@ ward:python/empty-catch-block | tests/test_themes.py:195 | tp | the handler of t
 ward:python/empty-catch-block | tests/test_themes.py:210 | tp | the handler of the try is an empty pass
 ward:python/empty-catch-block | tests/test_themes.py:22 | tp | the handler of the try is an empty pass
 ward:python/empty-catch-block | tests/utils/test_validators.py:199 | tp | the handler of the try is an empty pass
+ward:python/empty-else-block | CTFd/views.py:460 | tp | else branch is only pass after 'if team: if team.banned: abort'; the else can be removed
+ward:python/empty-if-block | CTFd/api/v1/challenges.py:151 | tp | if is_admin() is only pass with the real work in the else; invert the test
+ward:python/empty-if-block | CTFd/api/v1/challenges.py:200 | tp | if user_solves >= prereqs or admin_view is only pass with the work in the else; invert the test
+ward:python/empty-if-block | CTFd/api/v1/challenges.py:377 | tp | if solve_ids >= prereqs or is_admin() is only pass with the work in the else; invert the test
+ward:python/empty-if-block | CTFd/api/v1/challenges.py:429 | tp | if is_admin() is only pass with the work in the else; invert the test
+ward:python/empty-if-block | CTFd/api/v1/challenges.py:725 | tp | if solve_ids >= prereqs is only pass and the else aborts; invert the test
+ward:python/empty-if-block | CTFd/api/v1/hints.py:167 | tp | if unlock_ids >= prereqs is only pass and the else does the work; invert the test
+ward:python/empty-if-block | CTFd/api/v1/hints.py:170 | tp | nested if is_admin() and preview is only pass and the else returns the error; invert the test
+ward:python/empty-if-block | CTFd/api/v1/solutions.py:174 | tp | if solution.state == 'visible' is only pass before an elif chain; empty branch could be merged
+ward:python/empty-if-block | CTFd/api/v1/unlocks.py:222 | tp | if target.state == 'visible' is only pass before an elif chain; empty branch could be merged
+ward:python/empty-if-block | CTFd/challenges.py:25 | tp | if public and not authed is only pass and the else holds the work; invert the test
+ward:python/empty-if-block | CTFd/schemas/teams.py:135 | tp | if is_admin() is only pass and the else holds the work; invert the test
+ward:python/empty-if-block | CTFd/schemas/users.py:165 | tp | if is_admin() is only pass and the else holds the work; invert the test
+ward:python/empty-if-block | CTFd/views.py:404 | tp | if ctf_ended() and view_after_ctf() is only pass and the else aborts; invert the test
+ward:python/empty-if-block | CTFd/views.py:432 | tp | if ctf_ended() and view_after_ctf() is only pass and the else holds the work; invert the test
+ward:python/empty-if-block | CTFd/views.py:435 | tp | if user.type == 'admin' is only a comment and pass with abort in the else; invert the test
+ward:python/empty-if-block | CTFd/views.py:471 | tp | if current_user.is_admin() is True is only pass and the else aborts; invert the test
+ward:python/empty-if-block | migrations/1_2_0_upgrade_2_0_0.py:37 | tp | if answer is y is only pass and the else exits; invert the test
+ward:python/empty-if-block | migrations/versions/a03403986a32_add_theme_code_injections_to_configs.py:36 | tp | if config is only a comment and pass with the insert in the else; invert the test
 ward:python/enumerate-for-loop | tests/challenges/test_ratings.py:474 | tp | the loop keeps its own counter that enumerate would give
 ward:python/error-suffix-on-exception-name | CTFd/exceptions/__init__.py:1 | tp | the exception class name does not end in Error
 ward:python/error-suffix-on-exception-name | CTFd/exceptions/__init__.py:13 | tp | the exception class name does not end in Error
@@ -540,6 +536,10 @@ ward:python/file-length | tests/test_views.py:4 | tp | test file has 552 lines, 
 ward:python/file-length | tests/users/test_auth.py:4 | tp | test file has 837 lines, over the 500 limit
 ward:python/file-length | tests/users/test_challenges.py:3 | tp | test file has 1023 lines, over the 500 limit
 ward:python/file-length | tests/utils/test_email.py:1 | tp | test file has 659 lines, over the 500 limit
+ward:python/flag-parameter-only-selects-branch | CTFd/utils/exports/__init__.py:103 | tp | skip_print is only the test of one if and callers pass skip_print=True as a literal
+ward:python/flag-parameter-only-selects-branch | CTFd/utils/exports/__init__.py:109 | tp | skip_print is only the test of one if and callers pass skip_print=True as a literal
+ward:python/flag-parameter-only-selects-branch | CTFd/utils/exports/__init__.py:115 | tp | skip_print is only the test of one if and callers pass skip_print=True as a literal
+ward:python/flag-parameter-only-selects-branch | CTFd/utils/exports/__init__.py:97 | tp | skip_print is only the test of one if and callers pass skip_print=True as a literal
 ward:python/flask-debug-true | serve.py:43 | tp | the development entry point runs the app with debug on
 ward:python/flask-debug-true | wsgi.py:14 | tp | the development entry point runs the app with debug on
 ward:python/for-loop-set-mutations | CTFd/utils/security/sanitize.py:80 | tp | the loop adds each item to a set one at a time; update would do
@@ -791,31 +791,31 @@ ward:python/lowercase-imported-as-non-lowercase | CTFd/utils/dates/__init__.py:2
 ward:python/lowercase-imported-as-non-lowercase | CTFd/utils/exports/__init__.py:19 | tp | a lower-case name is imported under a capitalized alias
 ward:python/lowercase-imported-as-non-lowercase | tests/utils/test_ctftime.py:1 | tp | a lower-case name is imported under a capitalized alias
 ward:python/lowercase-imported-as-non-lowercase | tests/utils/test_ctftime.py:2 | tp | a lower-case name is imported under a capitalized alias
+ward:python/magic-number | CTFd/admin/submissions.py:41 | tp | page size 50 passed inline as per_page keyword
+ward:python/magic-number | CTFd/api/v1/challenges.py:1066 | tp | literal HTTP status 404 passed to abort
 ward:python/magic-number | CTFd/api/v1/challenges.py:1272 | tp | a number literal compared inline
+ward:python/magic-number | CTFd/api/v1/challenges.py:706 | tp | literal HTTP status 404 passed to abort
+ward:python/magic-number | CTFd/api/v1/challenges.py:728 | tp | literal HTTP status 403 passed to abort
+ward:python/magic-number | CTFd/api/v1/teams.py:123 | tp | page sizes 50 and 100 passed inline to paginate
+ward:python/magic-number | CTFd/api/v1/teams.py:199 | tp | literal HTTP status 404 passed to abort
+ward:python/magic-number | CTFd/api/v1/unlocks.py:232 | tp | literal HTTP status 403 passed to abort
 ward:python/magic-number | CTFd/auth.py:216 | tp | a number literal compared inline
+ward:python/magic-number | CTFd/auth.py:248 | tp | literal HTTP status 403 passed bare as a call argument
 ward:python/magic-number | CTFd/auth.py:273 | tp | a number literal compared inline
 ward:python/magic-number | CTFd/auth.py:319 | tp | a number literal compared inline
+ward:python/magic-number | CTFd/cache/__init__.py:62 | tp | nanoseconds-per-second factor 10**9 written bare (9 exponent)
 ward:python/magic-number | CTFd/schemas/config.py:19 | tp | a number literal compared inline
-ward:python/magic-number | tests/admin/test_challenges.py:63 | tp | literal 404 status code compared bare in a test
-ward:python/magic-number | tests/admin/test_config.py:200 | tp | literal 10 as expected team count in an assertion
-ward:python/magic-number | tests/api/v1/test_challenges.py:1516 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_challenges.py:71 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_challenges.py:973 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_config.py:34 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_flags.py:125 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_solutions.py:555 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_teams.py:870 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_users.py:775 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/test_users.py:786 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/api/v1/user/test_challenges.py:371 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/challenges/test_ratings.py:248 | tp | literal 403 status code compared bare in a test
-ward:python/magic-number | tests/teams/test_fields.py:157 | tp | literal 302 redirect status compared bare in a test
-ward:python/magic-number | tests/teams/test_hints.py:133 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/teams/test_teams.py:51 | tp | literal 404 status code compared bare in a test
-ward:python/magic-number | tests/users/test_auth.py:566 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/users/test_auth.py:776 | tp | literal 200 status code compared bare in a test
-ward:python/magic-number | tests/users/test_challenges.py:376 | tp | literal 429 status code compared bare in a test
-ward:python/magic-number | tests/users/test_challenges.py:541 | tp | literal 3 as expected fail count in an assertion
+ward:python/magic-number | CTFd/share.py:34 | tp | literal HTTP status 404 passed to abort
+ward:python/magic-number | CTFd/teams.py:40 | tp | page size 50 passed inline as per_page keyword
+ward:python/magic-number | CTFd/utils/decorators/__init__.py:157 | tp | literal HTTP status 404 passed to abort
+ward:python/magic-number | CTFd/utils/decorators/visibility.py:37 | tp | literal HTTP status 403 passed to abort
+ward:python/magic-number | CTFd/utils/initialization/__init__.py:405 | tp | literal HTTP status 403 passed to abort
+ward:python/magic-number | CTFd/utils/updates/__init__.py:59 | tp | request timeout 3 seconds passed inline
+ward:python/magic-number | CTFd/utils/validators/__init__.py:69 | tp | email length limit 320 compared bare; a limit, not a tuple arity
+ward:python/magic-number | CTFd/views.py:155 | tp | password length limit 128 compared bare
+ward:python/magic-number | CTFd/views.py:296 | tp | literal HTTP status 403 passed to abort
+ward:python/magic-number | CTFd/views.py:459 | tp | literal HTTP status 403 passed to abort
+ward:python/magic-number | wsgi.py:14 | tp | dev server port 4000 passed inline as keyword
 ward:python/manual-dict-comprehension | CTFd/__init__.py:216 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/admin/__init__.py:196 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/admin/statistics.py:64 | tp | the loop only stores one dictionary entry per item
@@ -1091,31 +1091,6 @@ ward:python/missing-todo-author | CTFd/schemas/users.py:417 | tp | the TODO comm
 ward:python/missing-todo-author | CTFd/utils/modes/__init__.py:7 | tp | the TODO comment names no author
 ward:python/missing-todo-author | tests/test_config.py:88 | tp | the TODO comment names no author
 ward:python/missing-todo-colon | CTFd/api/v1/challenges.py:754 | tp | the TODO comment has no colon after the tag
-ward:python/missing-trailing-period | CTFd/__init__.py:53 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | CTFd/__init__.py:78 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | CTFd/__init__.py:94 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | CTFd/api/v1/challenges.py:1178 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | CTFd/api/v1/challenges.py:1226 | tp | a one-line docstring without a final period
-ward:python/missing-trailing-period | migrations/versions/0366ba6575ca_add_table_for_comments.py:1 | tp | migration docstring first line has no final period
-ward:python/missing-trailing-period | migrations/versions/662d728ad7da_add_change_password_to_users.py:1 | tp | migration docstring first line has no final period
-ward:python/missing-trailing-period | migrations/versions/a02c5bf43407_add_link_target_to_pages.py:1 | tp | migration docstring first line has no final period
-ward:python/missing-trailing-period | tests/api/v1/statistics/test_scores.py:37 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_challenges.py:127 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_challenges.py:551 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_flags.py:206 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_notifications.py:42 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_users.py:321 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_users.py:409 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_users.py:780 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/test_users.py:791 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/user/test_challenges.py:265 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/api/v1/user/test_challenges.py:38 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/helpers.py:102 | tp | multi-line docstring first line has no period
-ward:python/missing-trailing-period | tests/test_themes.py:46 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/test_themes.py:62 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/users/test_auth.py:325 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/users/test_fields.py:323 | tp | one-line test docstring lacks period
-ward:python/missing-trailing-period | tests/users/test_scoreboard.py:192 | tp | one-line test docstring lacks period
 ward:python/missing-type-args | CTFd/api/v1/helpers/request.py:80 | tp | the *args parameter has no annotation
 ward:python/missing-type-args | CTFd/forms/self.py:19 | tp | the *args parameter has no annotation
 ward:python/missing-type-args | CTFd/forms/teams.py:240 | tp | the *args parameter has no annotation
@@ -1595,6 +1570,9 @@ ward:python/pointless-string-statement | tests/api/v1/test_topics.py:53 | tp | m
 ward:python/pointless-string-statement | tests/users/test_scoreboard.py:38 | tp | mid-body string statement describing the scoreboard top teams case
 ward:python/possibly-used-before-assignment | CTFd/forms/teams.py:98 | tp | input_field is only set for text and boolean field types, then used unconditionally
 ward:python/possibly-used-before-assignment | CTFd/forms/users.py:82 | tp | input_field is only set for text and boolean field types, then used unconditionally
+ward:python/possibly-used-before-assignment | tests/helpers.py:98 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
+ward:python/possibly-used-before-assignment | tests/helpers.py:110 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
+ward:python/possibly-used-before-assignment | tests/helpers.py:122 | tp | freezer is bound inside the try, so when that call raises the finally reads an unbound name
 ward:python/prefer-typing-namedtuple | CTFd/plugins/__init__.py:22 | tp | collections.namedtuple with literal field names
 ward:python/prefer-typing-namedtuple | CTFd/utils/challenges/__init__.py:33 | tp | collections.namedtuple with literal field names
 ward:python/prefer-typing-namedtuple | CTFd/utils/plugins/__init__.py:54 | tp | collections.namedtuple with literal field names
@@ -1772,39 +1750,7 @@ ward:python/super-with-arguments | CTFd/schemas/teams.py:431 | tp | super(TeamSc
 ward:python/super-with-arguments | CTFd/schemas/tokens.py:35 | tp | super(TokenSchema, self) inside TokenSchema, redundant explicit arguments
 ward:python/super-with-arguments | CTFd/schemas/topics.py:24 | tp | super(TopicSchema, self) inside TopicSchema, redundant explicit arguments
 ward:python/super-with-arguments | tests/helpers.py:71 | tp | super is called with the enclosing class name and self, which Python 3 supplies by itself
-ward:python/superfluous-else-return | CTFd/api/v1/challenges.py:1014 | tp | else holding the incorrect-status return follows an if branch that returns
-ward:python/superfluous-else-return | CTFd/auth.py:464 | tp | else adding an error follows an if branch that returns the redirect
-ward:python/superfluous-else-return | CTFd/auth.py:666 | tp | else for token retrieval failure follows a branch ending in return redirect
-ward:python/superfluous-else-return | CTFd/cache/__init__.py:34 | tp | else with generic expiry follows the redis branch that returns expire
-ward:python/superfluous-else-return | CTFd/models/__init__.py:911 | tp | elif users-mode returns after the teams branch returns
-ward:python/superfluous-else-return | CTFd/plugins/challenges/__init__.py:210 | tp | elif team logic after earlier returning branches
-ward:python/superfluous-else-return | CTFd/schemas/teams.py:164 | tp | else raising ValidationError follows the branch that returns data
-ward:python/superfluous-else-return | CTFd/teams.py:224 | tp | elif POST follows the GET branch that ends in return render_template
-ward:python/superfluous-else-return | CTFd/utils/__init__.py:53 | tp | elif string-value branch follows a branch returning int(value)
-ward:python/superfluous-else-return | CTFd/utils/__init__.py:81 | tp | else returning value follows an if that returns default
-ward:python/superfluous-else-return | CTFd/utils/config/visibility.py:40 | tp | elif ADMINS follows branches that all return
-ward:python/superfluous-else-return | CTFd/utils/csv/__init__.py:38 | tp | else raising KeyError follows an elif that returns the table dump
-ward:python/superfluous-else-return | CTFd/utils/decorators/__init__.py:116 | tp | else follows the authed branch that returns the wrapped call
-ward:python/superfluous-else-return | CTFd/utils/decorators/visibility.py:23 | tp | elif PRIVATE follows the PUBLIC branch that returns
-ward:python/superfluous-else-return | CTFd/utils/decorators/visibility.py:74 | tp | else follows the is_admin branch that returns the call
-ward:python/superfluous-else-return | CTFd/utils/modes/__init__.py:21 | tp | else returning the public team url follows an admin branch that returns
-ward:python/superfluous-else-return | CTFd/utils/modes/__init__.py:28 | tp | elif TEAMS_MODE follows the USERS_MODE branch that returns Users
-ward:python/superfluous-else-return | CTFd/utils/user/__init__.py:163 | tp | else returning None follows the authed branch that returns user.team
-ward:python/superfluous-else-return | CTFd/views.py:373 | tp | elif tos_text follows the tos_url branch that returns redirect
-ward:python/superfluous-else-return | CTFd/views.py:385 | tp | elif privacy_text follows the privacy_url branch that returns redirect
-ward:python/suppressible-exception | CTFd/admin/__init__.py:205 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | CTFd/config.py:86 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | CTFd/utils/encoding/__init__.py:13 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | CTFd/utils/encoding/__init__.py:22 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | CTFd/utils/encoding/__init__.py:34 | tp | try with a single statement and an except that only passes
-ward:python/suppressible-exception | CTFd/utils/encoding/__init__.py:46 | tp | except UnicodeDecodeError with only pass after decode attempt
-ward:python/suppressible-exception | CTFd/utils/exports/serializers.py:53 | tp | except ValueError with only pass around json.loads
-ward:python/suppressible-exception | CTFd/utils/exports/serializers.py:70 | tp | except ValueError with only pass around json.loads
-ward:python/suppressible-exception | tests/test_plugin_utils.py:249 | tp | except BadZipfile with only pass (comment says expected)
-ward:python/suppressible-exception | tests/test_themes.py:197 | tp | except OSError with only pass around mkdir
-ward:python/suppressible-exception | tests/test_themes.py:208 | tp | except TemplateNotFound with only pass around client.get
-ward:python/suppressible-exception | tests/test_themes.py:212 | tp | except TemplateNotFound with only pass around client.get
-ward:python/suppressible-exception | tests/utils/test_validators.py:201 | tp | except ValidationError with only pass around validate_country_code
+ward:python/swallowed-exception | CTFd/utils/sessions/__init__.py:87 | tp | except Exception returns a fresh session without reading the error, dropping a deserialisation failure unlogged
 ward:python/sys-exit-alias | CTFd/__init__.py:309 | tp | bare exit() builtin from site used in app code
 ward:python/sys-exit-alias | migrations/1_2_0_upgrade_2_0_0.py:42 | tp | exit(1) builtin from site used in migration script
 ward:python/sys-exit-alias | ping.py:16 | tp | exit(0) builtin from site used in a script
@@ -1970,8 +1916,6 @@ ward:python/true-false-comparison | tests/teams/test_auth.py:244 | tp | assert c
 ward:python/true-false-comparison | tests/test_themes.py:204 | tp | assert compares THEME_FALLBACK config to False with ==
 ward:python/true-false-comparison | tests/test_themes.py:219 | tp | assert compares THEME_FALLBACK config to True with ==
 ward:python/true-false-comparison | tests/utils/__init__.py:20 | tp | assert compares get_config setup to True with ==
-ward:python/try-except-pass | populate.py:263 | tp | the handler catches an exception and does nothing
-ward:python/try-except-pass | populate.py:466 | tp | the handler catches an exception and does nothing
 ward:python/type-comparison | CTFd/utils/exports/__init__.py:330 | tp | type of column compared with == to sqltypes.DateTime instead of isinstance
 ward:python/type-comparison | CTFd/utils/helpers/models.py:13 | tp | the type of a value is compared with ==
 ward:python/type-comparison | CTFd/utils/helpers/models.py:21 | tp | the type of a value is compared with ==
@@ -2208,3 +2152,24 @@ ward:python/unused-import | CTFd/constants/config.py:12 | tp | name re-exported 
 ward:python/unused-import | CTFd/constants/config.py:7 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/constants/config.py:9 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/utils/security/signing.py:8 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
+ward:python/commented-out-code | CTFd/api/v1/files.py:126 | tp | a call that an earlier version of the loop made, switched off with the code below it
+ward:python/commented-out-code | migrations/env.py:22 | un | a line of the migration template that shows what to write, an example the project ships and not code that was switched off
+ward:python/commented-out-code | migrations/env.py:23 | un | a line of the migration template that shows what to write, an example the project ships and not code that was switched off
+ward:python/commented-out-code | tests/users/test_challenges.py:78 | tp | a whole test function switched off
+ward:python/commented-out-code | tests/utils/test_events.py:196 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:197 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:198 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:200 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:201 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:232 | tp | a function definition switched off
+ward:python/commented-out-code | tests/utils/test_events.py:235 | tp | a with statement switched off
+ward:python/commented-out-code | tests/utils/test_events.py:246 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:247 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:249 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:250 | tp | a call switched off
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:75 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:77 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:79 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:137 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:139 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once
+ward:python/repeated-block | CTFd/plugins/dynamic_challenges/migrations/93284ed9c099_add_dynamic_prefix_to_dynamic_challenge_.py:141 | tp | a copy of the sibling column-drop if block that differs only in its string literals; a loop over the names would hold it once

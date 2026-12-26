@@ -21,11 +21,12 @@ each commit, before each push, and in CI. The gates live in `ward.toml` and the 
 
 Ward is in alpha. It supports Java projects built with Maven or Gradle, TypeScript and JavaScript
 projects built with npm, pnpm, Yarn, or Bun, Python projects managed with uv, Poetry, or pip, and
-Rust projects built with Cargo, Swift projects built with SwiftPM or Xcode on macOS, and Android projects built with Gradle and the
-Android Gradle Plugin. Support for more languages is planned. It
-also provides project-local integrations for Claude Code, OpenCode, and
+Rust projects built with Cargo, C# projects built with the .NET SDK, Swift projects built with
+SwiftPM or Xcode on macOS, and Android projects built with Gradle and the Android Gradle Plugin.
+
+It also provides project-local integrations for Claude Code, OpenCode, and
 [native harnesses](/integrations/native-harnesses/) (Codex, Cursor, GitHub Copilot CLI, Gemini CLI,
-Windsurf, Cline, Factory Droid, and Amp).
+Windsurf, Cline, Factory Droid, Amp, and Junie CLI).
 
 ## Ward in 90 seconds
 
@@ -45,7 +46,8 @@ Windsurf, Cline, Factory Droid, and Amp).
 | TypeScript | npm, pnpm, Yarn, Bun | Vue, Svelte, Astro, Angular (others are checked with the same gates) | `tsc`, Vitest / Jest / `bun test`, Stryker, Ward's TypeScript and JavaScript rules |
 | JavaScript | npm, pnpm, Yarn, Bun | Same as TypeScript | Same as TypeScript, without `tsc` |
 | Python 3.11–3.14 | uv, Poetry, pip | Django, FastAPI, Flask | mypy, pytest, coverage.py, mutmut, `manage.py check` for Django, Ward's Python rules |
-| Rust | Cargo (crates and workspaces) | Any | `cargo clippy`, `cargo test`, `cargo llvm-cov`, `cargo mutants` |
+| Rust | Cargo (crates and workspaces) | Any | Ward rules, `cargo test`, `cargo llvm-cov`, `cargo mutants` |
+| C# | .NET SDK 8, 9 and 10 (solutions and projects) | Any | `dotnet build`, `dotnet test`, Coverlet coverage, Stryker.NET, Ward's C# rules |
 | Swift | SwiftPM, Xcode (26 or newer, on macOS) | Any | `swift build`, `swift test` or `xcodebuild test`, llvm-cov / xccov coverage, Ward's Swift rules |
 | Kotlin / Java for Android | Gradle with the Android Gradle Plugin | Android app and library modules | Android lint, Android unit tests, debug unit-test coverage |
 
@@ -56,12 +58,13 @@ The checks that do not depend on the language also run inside Ward, with no tool
 [secret detection](/configuration/secrets/), [vulnerable dependencies](/configuration/vulnerabilities/),
 licenses and the [SBOM](/commands/sbom/), build policy, API compatibility for Java and Kotlin, the
 OpenAPI lint and breaking-change rules, and the CRAP gate. See [quality gates](/configuration/gates/).
-[Security rules](/reference/security-rules/) cover Java, TypeScript, JavaScript and Python.
+[Security rules](/reference/security-rules/) cover Java, Kotlin, TypeScript, JavaScript, Python,
+Swift, Rust and C#.
 
 Ward's compatibility matrices run the real CLI on each supported version: JDK 8, 11, 17, 21 and 25;
 Node 22 and 24, with Next.js, Vite with React, NestJS, Express, Vue, Astro, and Angular fixtures;
-Python 3.11 to 3.14 with uv, Poetry and pip, and Django, FastAPI and Flask fixtures; and Xcode 26.0
-to 27.2. See [Node projects](/commands/init/#node-projects) for what `init` changes there.
+Python 3.11 to 3.14 with uv, Poetry and pip, and Django, FastAPI and Flask fixtures; Rust stable and
+1.85; .NET 8, 9 and 10; and Xcode 26.0 to 27.2. See [Node projects](/commands/init/#node-projects) for what `init` changes there.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
@@ -75,10 +78,11 @@ irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 
 ## What you can do
 
-- Detect supported Java, Kotlin, TypeScript, JavaScript, Python, Rust, Swift, and Android projects and initialize configuration from `standard` or `strict` presets.
+- Detect supported Java, Kotlin, TypeScript, JavaScript, Python, Rust, C#, Swift, and Android projects and initialize configuration from `standard` or `strict` presets.
 - Run configured quality gates as text or machine-readable JSON, locally or in [CI](/guides/ci-cd/), using cumulative local and complete CI profiles.
 - Find committed secrets, vulnerable dependencies and license problems, and write a CycloneDX SBOM and a third-party license notice, without installing a scanner.
 - Install agent hooks that run checks after edits and writes.
+- Rank the files that are both complex and changed most often with [`ward hotspots`](/commands/hotspots/).
 - Opt into managed Git quality hooks for fast pre-commit and cumulative pre-push checks.
 - Drive an external coding agent with [`ward loop`](/commands/loop/) until the gates pass.
 - Diagnose setup problems with [`ward doctor`](/commands/doctor/).

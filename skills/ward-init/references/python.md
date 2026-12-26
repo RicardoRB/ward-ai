@@ -17,8 +17,9 @@ version by the Python matrix. Python 3.15 waits until mutmut installs on it. Dja
   (`poetry.lock` or `[tool.poetry]`), then PDM (`pdm.lock`), then Hatch, then pip.
 - **Python version.** `.python-version`, then the lower bound of `requires-python`, else 3.14. Init
   refuses a version below 3.11 as `INCOMPATIBLE`.
-- **Virtual environment.** pip installs into `.venv`. When `.venv` is missing, init stops and says
-  to run `python -m venv .venv`.
+- **Virtual environment.** pip installs into `.venv`. When `.venv` is missing, init creates it
+  with `python3 -m venv .venv` before installing; if that fails it still writes its files and prints
+  the commands to run by hand.
 - **Own configs.** A `mypy.ini`, `.coveragerc`, or a `[tool.mypy]`,
   `[tool.coverage]` table, or a `setup.cfg` or `tox.ini` section, is the project's own. Ward keeps
   it unchanged. A `fail_under` it sets keeps applying to `coverage lcov`, and Ward reads only the

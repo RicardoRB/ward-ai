@@ -3,3 +3,10 @@ def f(a, *, b):
 
 
 f(1)
+
+
+def ask(method, *, headers, identity):
+    return method, headers, identity
+
+
+ask("…", headers="é")

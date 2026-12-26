@@ -1,0 +1,40 @@
+# Session state of Python web code, written for Ward from the Flask and Django session documentation: the session of a
+# request is read back as set by the application, so a name that the sender picks, or a value stored under such a name,
+# crosses a trust boundary. The session is found by the name session or request.session. Writes under a fixed name are
+# left out: the object flows that reach them (a user record stored by a login helper) are not a request value.
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=request.session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "setdefault"
+qualifier = "=session"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "setdefault"
+qualifier = "=request.session"
+arguments = [0, 1]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

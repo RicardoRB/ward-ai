@@ -34,3 +34,4 @@ fileprivate actor MyActor {
 fileprivate func f() {}
 fileprivate var x = 0
 """
+nonisolated private final class Cache {}

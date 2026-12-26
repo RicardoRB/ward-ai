@@ -160,9 +160,12 @@ pub fn generic_type_name(root: &SyntaxNode) -> Vec<Span> {
         .collect()
 }
 
+/// The longest name `is_type_name` accepts.
+const MAX_TYPE_NAME_LENGTH: usize = 20;
+
 fn is_type_name(text: &str) -> bool {
     let mut chars = text.chars();
     chars.next().is_some_and(|c| c.is_ascii_uppercase())
-        && text.chars().count() <= 20
+        && text.chars().count() <= MAX_TYPE_NAME_LENGTH
         && chars.all(|c| c.is_ascii_alphanumeric())
 }

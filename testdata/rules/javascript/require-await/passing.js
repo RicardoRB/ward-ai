@@ -10,5 +10,4 @@ async function d() {
 }
 const noop = async () => {};
 async function empty() {}
-const anonymous = async function () {};
 const o = { async m() {} };

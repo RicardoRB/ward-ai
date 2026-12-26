@@ -1,5 +1,6 @@
 //! Strings built from a constant host and a query: concatenations and `format` calls.
 
+use crate::domain::tree_shapes::BINARY_PARTS;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::syntax::{parts, text};
 use std::sync::LazyLock;
@@ -27,7 +28,7 @@ fn literal_of(written: &str) -> Option<String> {
 
 fn flatten<'a>(node: &'a SyntaxNode, operands: &mut Vec<&'a SyntaxNode>) {
     let inner = parts(node);
-    if node.kind == "expression" && inner.len() == 3 && text(inner[1]) == "+" {
+    if node.kind == "expression" && inner.len() == BINARY_PARTS && text(inner[1]) == "+" {
         flatten(inner[0], operands);
         operands.push(inner[2]);
     } else {

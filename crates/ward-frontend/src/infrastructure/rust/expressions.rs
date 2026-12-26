@@ -1,5 +1,6 @@
 //! Expressions: every labelled alternative of `expression` is an `expression` node.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, named};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
@@ -37,20 +38,20 @@ const BLOCK_LIKE: &[&str] = &[
     "match_expression",
 ];
 
-fn e(children: Vec<J>) -> J {
-    r("expression", children)
+fn e(src: &Src, children: Vec<J>) -> J {
+    r(src, "expression", children)
 }
 
-fn wrap_leftmost(tree: &mut J, attrs: Vec<J>) {
+fn wrap_leftmost(src: &Src, tree: &mut J, attrs: Vec<J>) {
     if let J::R("expression", kids) = tree
         && matches!(kids.first(), Some(J::R("expression", _))) {
-            wrap_leftmost(&mut kids[0], attrs);
+            wrap_leftmost(src, &mut kids[0], attrs);
             return;
         }
     let inner = std::mem::replace(tree, J::R("expression", Vec::new()));
     let mut out = attrs;
     out.push(inner);
-    *tree = e(out);
+    *tree = e(src, out);
 }
 
 /// Whether `n` is an `expressionWithBlock`.
@@ -58,28 +59,37 @@ pub(super) fn block_like(n: Node) -> bool {
     BLOCK_LIKE.contains(&n.kind())
 }
 
+// Expressions and ranges.
 impl B<'_, '_> {
-    /// `expression`.
+    /// `expression`, with the hidden attributes right before it.
     pub(super) fn expr(&self, n: Node) -> J {
+        let attrs = self.hidden_before(n.start_byte());
+        let mut tree = self.expr_plain(n);
+        if !attrs.is_empty() {
+            wrap_leftmost(self.src, &mut tree, attrs);
+        }
+        tree
+    }
+
+    fn expr_plain(&self, n: Node) -> J {
         let k = n.kind();
         if LITERALS.contains(&k) {
-            return e(vec![r("literalExpression", self.all(n))]);
+            return e(self.src, vec![r(self.src, "literalExpression", self.all(n))]);
         }
         if self.kind_at(n.start_byte()) == "'_'" && n.end_byte() == n.start_byte() + 1 {
-            return e(self.all(n));
+            return e(self.src, self.all(n));
         }
         if PATHS.contains(&k) && !self.is_method_turbofish(n) {
-            return e(vec![self.path_expression(n)]);
+            return e(self.src, vec![self.path_expression(n)]);
         }
         if block_like(n) {
-            return e(vec![self.with_block(n)]);
+            return e(self.src, vec![self.with_block(n)]);
         }
         match k {
-            "_" => e(self.all(n)),
+            "_" => e(self.src, self.all(n)),
             "call_expression" => self.call(n),
             "field_expression" => self.field_access(n),
-            "await_expression" => self.postfix(n),
-            "try_expression" => self.postfix(n),
+            "await_expression" | "try_expression" => self.postfix(n),
             "index_expression" => self.index(n),
             "reference_expression" => self.borrow(n),
             "unary_expression" => self.prefix(n),
@@ -91,7 +101,7 @@ impl B<'_, '_> {
                 let right = field(n, "right").map(|v| self.expr(v));
                 let mut out = vec![self.tok_at(n.start_byte())];
                 out.extend(right);
-                e(out)
+                e(self.src, out)
             }
             "assignment_expression" => self.infix(n, None),
             "compound_assignment_expr" => self.infix(n, Some("compoundAssignOperator")),
@@ -99,12 +109,14 @@ impl B<'_, '_> {
             | "return_expression" | "parenthesized_expression" | "unit_expression" => {
                 self.mixed(n)
             }
+            // A `break` that the parser read as `yield`, so that it takes its whole value.
+            "yield_expression" if self.kind_at(n.start_byte()) == "'break'" => self.mixed(n),
             "tuple_expression" => self.tuple(n),
             "array_expression" => self.array(n),
-            "struct_expression" => e(vec![r("structExpression", vec![self.struct_expr(n)])]),
-            "closure_expression" => e(vec![self.closure(n)]),
-            "macro_invocation" => e(vec![self.macro_invocation(n)]),
-            _ => e(self.all(n)),
+            "struct_expression" => e(self.src, vec![r(self.src, "structExpression", vec![self.struct_expr(n)])]),
+            "closure_expression" => e(self.src, vec![self.closure(n)]),
+            "macro_invocation" => e(self.src, vec![self.macro_invocation(n)]),
+            _ => e(self.src, self.all(n)),
         }
     }
 
@@ -137,21 +149,24 @@ impl B<'_, '_> {
             at = c.end_byte();
         }
         out.extend(self.toks(at, n.end_byte()));
-        e(out)
+        e(self.src, out)
     }
+}
 
+// Prefix, postfix and binary operators.
+impl B<'_, '_> {
     fn postfix(&self, n: Node) -> J {
         let inner = named(n)[0];
         let mut out = vec![self.expr(inner)];
         out.extend(self.toks(inner.end_byte(), n.end_byte()));
-        e(out)
+        e(self.src, out)
     }
 
     fn prefix(&self, n: Node) -> J {
         let inner = named(n)[0];
         let mut out = self.toks(n.start_byte(), inner.start_byte());
         out.push(self.expr(inner));
-        e(out)
+        e(self.src, out)
     }
 
     fn index(&self, n: Node) -> J {
@@ -160,7 +175,7 @@ impl B<'_, '_> {
         out.extend(self.toks(kids[0].end_byte(), kids[1].start_byte()));
         out.push(self.expr(kids[1]));
         out.extend(self.toks(kids[1].end_byte(), n.end_byte()));
-        e(out)
+        e(self.src, out)
     }
 
     fn borrow(&self, n: Node) -> J {
@@ -176,7 +191,7 @@ impl B<'_, '_> {
             out.extend((from..to).map(|t| self.ident(t)));
             out.push(self.expr(v));
         }
-        e(out)
+        e(self.src, out)
     }
 
     fn cast(&self, n: Node) -> J {
@@ -186,47 +201,53 @@ impl B<'_, '_> {
             out.extend(self.toks(v.end_byte(), t.start_byte()));
             out.push(self.tnb(t));
         }
-        e(out)
+        e(self.src, out)
     }
 
     fn binary(&self, n: Node) -> J {
         let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
-            return e(self.all(n));
+            return e(self.src, self.all(n));
         };
-        let ops = self.toks(l.end_byte(), rt.start_byte());
         let op_kind = self.kind_at(l.end_byte()).to_string();
         if self.open_range(l) {
             // tree-sitter reads `a..*b` as `(a..) * b`; ANTLR's range takes the prefix operator.
+            let ops = self.toks(l.end_byte(), rt.start_byte());
             let start = named(l).into_iter().next();
             let mut out: Vec<J> = start.map(|s| self.expr(s)).into_iter().collect();
             out.extend(self.toks(start.map_or(l.start_byte(), |s| s.end_byte()), l.end_byte()));
             let mut operand = ops;
             operand.push(self.expr(rt));
-            out.push(e(operand));
-            return e(out);
+            out.push(e(self.src, operand));
+            return e(self.src, out);
         }
-        let op = match op_kind.as_str() {
-            "'<'" | "'>'" if ops.len() == 2 => {
-                r(if op_kind == "'<'" { "shl" } else { "shr" }, ops)
-            }
-            "'=='" | "'!='" | "'<'" | "'>'" | "'<='" | "'>='" => r("comparisonOperator", ops),
-            _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
-        };
-        e(vec![self.expr(l), op, self.expr(rt)])
+        e(self.src, vec![self.expr(l), self.operator(l, rt, &op_kind), self.expr(rt)])
     }
 
     fn infix(&self, n: Node, wrap: Option<&'static str>) -> J {
         let (Some(l), Some(rt)) = (field(n, "left"), field(n, "right")) else {
-            return e(self.all(n));
+            return e(self.src, self.all(n));
         };
         let ops = self.toks(l.end_byte(), rt.start_byte());
         let op = match wrap {
-            Some(kind) => r(kind, ops),
+            Some(kind) => r(self.src, kind, ops),
             None => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
         };
-        e(vec![self.expr(l), op, self.expr(rt)])
+        e(self.src, vec![self.expr(l), op, self.expr(rt)])
     }
 
+    /// The operator between `l` and `rt`.
+    fn operator(&self, l: Node, rt: Node, op_kind: &str) -> J {
+        let ops = self.toks(l.end_byte(), rt.start_byte());
+        match op_kind {
+            "'<'" | "'>'" if ops.len() == 2 => r(self.src, if op_kind == "'<'" { "shl" } else { "shr" }, ops),
+            "'=='" | "'!='" | "'<'" | "'>'" | "'<='" | "'>='" => r(self.src, "comparisonOperator", ops),
+            _ => ops.into_iter().next().unwrap_or_else(|| self.tok_at(l.end_byte())),
+        }
+    }
+}
+
+// let conditions, calls and fields.
+impl B<'_, '_> {
     fn let_condition(&self, n: Node) -> J {
         let mut out = vec![self.tok_at(n.start_byte())];
         if let (Some(p), Some(v)) = (field(n, "pattern"), field(n, "value")) {
@@ -234,7 +255,7 @@ impl B<'_, '_> {
             out.extend(self.toks(p.end_byte(), v.start_byte()));
             out.push(self.expr(v));
         }
-        e(out)
+        e(self.src, out)
     }
 
     /// A `let` chain, folded to the left as ANTLR's left-recursive `&&` is.
@@ -246,19 +267,15 @@ impl B<'_, '_> {
             let mut out = vec![acc];
             out.extend(op);
             out.push(self.expr(pair[1]));
-            acc = e(out);
+            acc = e(self.src, out);
         }
         acc
     }
 
     fn call(&self, n: Node) -> J {
         let Some(f) = field(n, "function") else {
-            return e(self.all(n));
+            return e(self.src, self.all(n));
         };
-        if f.kind() == "break_expression" && named(f).iter().all(|c| c.kind() == "label")
-            && let Some(args) = field(n, "arguments") {
-                return self.break_grouped(f, args);
-            }
         let mut out = match f.kind() {
             "field_expression" => self.method_head(f, None),
             "generic_function" if self.is_method_turbofish(f) => match field(f, "function") {
@@ -270,21 +287,7 @@ impl B<'_, '_> {
         if let Some(args) = field(n, "arguments") {
             out.extend(self.arguments(args, "callParams"));
         }
-        e(out)
-    }
-
-    /// `break (a, b)`, which tree-sitter reads as a call of `break`: the break of a grouped or tuple expression.
-    fn break_grouped(&self, f: Node, args: Node) -> J {
-        let mut out = self.toks(f.start_byte(), f.end_byte());
-        let values: Vec<Node> = named(args).into_iter().filter(|c| !c.kind().ends_with("comment")).collect();
-        let tuple = values.len() != 1 || ch(args).iter().any(|c| c.kind() == ",");
-        let value = if tuple {
-            e(self.arguments(args, "tupleElements"))
-        } else {
-            e(vec![self.tok_at(args.start_byte()), self.expr(values[0]), self.tok(self.idx(args.end_byte()) - 1)])
-        };
-        out.push(value);
-        e(out)
+        e(self.src, out)
     }
 
     /// The receiver, `.` and `pathExprSegment` of a method call.
@@ -298,7 +301,7 @@ impl B<'_, '_> {
                 seg.push(self.tok(self.idx(t.start_byte()) - 1));
                 seg.push(self.generic_args(t));
             }
-            out.push(r("pathExprSegment", seg));
+            out.push(r(self.src, "pathExprSegment", seg));
         }
         out
     }
@@ -317,7 +320,7 @@ impl B<'_, '_> {
         }
         let mut out = vec![self.tok_at(args.start_byte())];
         if !list.is_empty() {
-            out.push(r(kind, list));
+            out.push(r(self.src, kind, list));
         }
         out.push(self.tok(self.idx(args.end_byte()) - 1));
         out
@@ -328,7 +331,7 @@ impl B<'_, '_> {
     pub(super) fn attributed(&self, attrs: Vec<J>, c: Node) -> J {
         let mut tree = self.expr(c);
         if !attrs.is_empty() {
-            wrap_leftmost(&mut tree, attrs);
+            wrap_leftmost(self.src, &mut tree, attrs);
         }
         tree
     }
@@ -340,14 +343,17 @@ impl B<'_, '_> {
             out.extend(self.toks(v.end_byte(), name.start_byte()));
             let i = self.idx(name.start_byte());
             out.push(if self.kind(i) == "INTEGER_LITERAL" {
-                r("tupleIndex", vec![self.tok(i)])
+                r(self.src, "tupleIndex", vec![self.tok(i)])
             } else {
                 self.ident(i)
             });
         }
-        e(out)
+        e(self.src, out)
     }
+}
 
+// Tuples, arrays and struct expressions.
+impl B<'_, '_> {
     fn tuple(&self, n: Node) -> J {
         let mut list = Vec::new();
         let mut attrs = Vec::new();
@@ -363,9 +369,9 @@ impl B<'_, '_> {
         }
         let mut out = vec![self.tok_at(n.start_byte())];
         out.extend(inner);
-        out.push(r("tupleElements", list));
+        out.push(r(self.src, "tupleElements", list));
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        e(out)
+        e(self.src, out)
     }
 
     fn array(&self, n: Node) -> J {
@@ -384,10 +390,10 @@ impl B<'_, '_> {
         let mut out = vec![self.tok_at(n.start_byte())];
         out.extend(inner);
         if !list.is_empty() {
-            out.push(r("arrayElements", list));
+            out.push(r(self.src, "arrayElements", list));
         }
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        e(out)
+        e(self.src, out)
     }
 
     fn struct_expr(&self, n: Node) -> J {
@@ -400,7 +406,7 @@ impl B<'_, '_> {
             out.extend(self.struct_body(body));
             out.push(self.tok(self.idx(body.end_byte()) - 1));
         }
-        r("structExprStruct", out)
+        r(self.src, "structExprStruct", out)
     }
 
     fn struct_body(&self, body: Node) -> Vec<J> {
@@ -413,7 +419,7 @@ impl B<'_, '_> {
                 "," => fields.push(self.tok_at(c.start_byte())),
                 "attribute_item" => attrs.push(self.outer_attr(c)),
                 "base_field_initializer" => {
-                    let base = r("structBase", self.base(c));
+                    let base = r(self.src, "structBase", self.base(c));
                     if fields.is_empty() {
                         base_only = Some(base);
                     } else {
@@ -423,14 +429,14 @@ impl B<'_, '_> {
                 _ => {
                     let mut f = std::mem::take(&mut attrs);
                     f.extend(self.field_init(c));
-                    fields.push(r("structExprField", f));
+                    fields.push(r(self.src, "structExprField", f));
                 }
             }
         }
         match base_only {
             Some(base) => vec![base],
             None if fields.is_empty() => Vec::new(),
-            None => vec![r("structExprFields", fields)],
+            None => vec![r(self.src, "structExprFields", fields)],
         }
     }
 
@@ -455,7 +461,7 @@ impl B<'_, '_> {
         if let (Some(name), Some(v)) = (field(c, "field"), field(c, "value")) {
             let i = self.idx(name.start_byte());
             out.push(if self.kind(i) == "INTEGER_LITERAL" {
-                r("tupleIndex", vec![self.tok(i)])
+                r(self.src, "tupleIndex", vec![self.tok(i)])
             } else {
                 self.ident(i)
             });
@@ -464,7 +470,10 @@ impl B<'_, '_> {
         }
         out
     }
+}
 
+// Closures.
+impl B<'_, '_> {
     fn closure(&self, n: Node) -> J {
         let mut out = Vec::new();
         let params = field(n, "parameters");
@@ -484,7 +493,7 @@ impl B<'_, '_> {
         } else if let Some(b) = body {
             out.push(self.expr(b));
         }
-        r("closureExpression", out)
+        r(self.src, "closureExpression", out)
     }
 
     fn closure_params(&self, p: Node) -> Vec<J> {
@@ -496,9 +505,10 @@ impl B<'_, '_> {
                 "," => list.push(self.tok_at(c.start_byte())),
                 "attribute_item" => attrs.push(self.outer_attr(c)),
                 _ => {
-                    let mut param = std::mem::take(&mut attrs);
+                    let mut param = self.hidden_before(c.start_byte());
+                    param.append(&mut attrs);
                     param.extend(self.closure_param(c));
-                    list.push(r("closureParam", param));
+                    list.push(r(self.src, "closureParam", param));
                 }
             }
         }
@@ -509,7 +519,7 @@ impl B<'_, '_> {
         }
         let mut out = vec![self.tok(first)];
         if !list.is_empty() {
-            out.push(r("closureParameters", list));
+            out.push(r(self.src, "closureParameters", list));
         }
         out.push(self.tok(last));
         out

@@ -95,7 +95,7 @@ presets = ["strict"]
 body = '''
 check = "required-node"
 kinds = ["kotlinFile"]
-child = ["topLevelObject"]
+descendant = ["topLevelObject", "fileAnnotations"]
 message = "the file holds no code, only a package, imports, comments or nothing"
 '''
 

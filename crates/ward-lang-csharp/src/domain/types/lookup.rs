@@ -42,8 +42,8 @@ pub(super) struct Cand<'a> {
 pub(super) enum Pick {
     /// No candidate can apply.
     Absent,
-    /// Some can, and none is the one.
-    Unsure,
+    /// Some can, and none is the one; the type all the candidates return, when it is one.
+    Unsure(Option<Typed>),
     Found(Box<Resolved>),
 }
 
@@ -132,13 +132,17 @@ impl Index {
         Some(part.type_params.iter().zip(&typed.ty.arguments).map(|(name, arg)| (name.clone(), self.typed_of(arg))).collect())
     }
 
-    /// The type of the field or property `name` of the type or of one it inherits from.
-    pub fn member_of(&self, owner: &Typed, name: &str) -> Option<Typed> {
+    /// The type of the field or property `name` of the type or of one it inherits from; through a
+    /// type name (`static_only`) it is a static one, a constant or an enum member.
+    pub fn member_of(&self, owner: &Typed, name: &str, static_only: bool) -> Option<Typed> {
         for entry in self.chain(owner)? {
             let decl_key = entry.decl.as_deref()?;
             let decl = self.types.get(decl_key)?;
             for part in &decl.parts {
                 let Some(member) = part.members.iter().find(|m| m.name == name && matches!(m.kind, MemberKind::Field | MemberKind::Property)) else { continue };
+                if static_only && !member.mods.contains("static") {
+                    return None;
+                }
                 let bindings = self.part_bindings(decl, part, &entry)?;
                 let at = Where { levels: &part.levels, outer: &part.outer, own: Some(decl_key), type_params: &part.type_params, method_params: &[] };
                 return self.resolve_with(member.ty.as_ref()?, &at, &bindings);
@@ -147,6 +151,55 @@ impl Index {
         None
     }
 
+    /// Whether a project type in the chain of `owner` declares the collection `name` or the lookup
+    /// that goes with it: `ContainsKey` for `Keys`, `ContainsValue` for `Values`.
+    pub fn redefines_lookup(&self, owner: &Typed, name: &str) -> bool {
+        let lookup = match name {
+            "Keys" => "ContainsKey",
+            "Values" => "ContainsValue",
+            _ => return false,
+        };
+        let declares = |decl: &Decl| decl.library == Library::Project && decl.parts.iter().any(|part| part.members.iter().any(|m| m.name == name || m.name == lookup));
+        self.chain(owner).into_iter().flatten().any(|entry| entry.decl.as_deref().and_then(|key| self.types.get(key)).is_some_and(declares))
+    }
+
+    /// The namespaces a file looks names up in: those it is inside, their parents and the usings.
+    pub fn scope(&self, levels: &[super::model::Level]) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for level in levels {
+            let mut namespace = level.namespace.as_str();
+            while !namespace.is_empty() {
+                found.push(namespace.to_owned());
+                namespace = namespace.rsplit_once('.').map_or("", |(parent, _)| parent);
+            }
+            found.extend(level.usings.iter().filter_map(|using| match using {
+                Using::Namespace(ns) => Some(ns.clone()),
+                _ => None,
+            }));
+        }
+        found.extend(self.global_usings().iter().filter_map(|using| if let Using::Namespace(ns) = using { Some(ns.clone()) } else { None }));
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    fn chain_settled(&self, chain: &[Typed]) -> bool {
+        chain.iter().all(|entry| entry.decl.as_deref().is_some_and(|k| self.settled_decl(k)))
+    }
+
+    /// Whether no conversion to or from the type is hidden: it is the project's with no
+    /// conversion operator, or a type of the table that is not marked open.
+    fn settled_decl(&self, decl_key: &str) -> bool {
+        self.types.get(decl_key).is_some_and(|decl| match decl.library {
+            Library::Project => !decl.has_unresolved_base() && decl.parts.iter().all(|part| !part.converts),
+            Library::Complete => true,
+            Library::Partial => !decl.mods.contains("open"),
+        })
+    }
+}
+
+/// Looking methods up in a type chain.
+impl Index {
     /// The methods called `name` in `chain`, nearest first, with those another one hides left out.
     /// A class or struct receiver is decided by its own members and its base classes' (an
     /// interface member it implements is not a competing overload); the interfaces are looked at
@@ -243,34 +296,17 @@ impl Index {
         }
         Some(found)
     }
+}
 
-    /// The namespaces a file looks names up in: those it is inside, their parents and the usings.
-    pub fn scope(&self, levels: &[super::model::Level]) -> Vec<String> {
-        let mut found: Vec<String> = Vec::new();
-        for level in levels {
-            let mut namespace = level.namespace.as_str();
-            while !namespace.is_empty() {
-                found.push(namespace.to_owned());
-                namespace = namespace.rsplit_once('.').map_or("", |(parent, _)| parent);
-            }
-            found.extend(level.usings.iter().filter_map(|using| match using {
-                Using::Namespace(ns) => Some(ns.clone()),
-                _ => None,
-            }));
-        }
-        found.extend(self.global_usings().iter().filter_map(|using| if let Using::Namespace(ns) = using { Some(ns.clone()) } else { None }));
-        found.sort();
-        found.dedup();
-        found
-    }
-
+/// Choosing an overload and converting arguments to parameters.
+impl Index {
     /// The call a name with these arguments is, among `cands`, when exactly one can be.
     pub fn pick(&self, cands: &[Cand<'_>], args: &[Arg], extension: Option<&Typed>) -> Pick {
         let in_library = cands.iter().filter(|c| c.decl.library != Library::Project).count();
         // Without a framework the table cannot say which overloads exist; after .NET 8 more may.
         let unsure = in_library > 1 && !self.framework().overloads_settled() || in_library > 0 && self.framework().min.is_none();
         if unsure {
-            return if cands.is_empty() { Pick::Absent } else { Pick::Unsure };
+            return if cands.is_empty() { Pick::Absent } else { Pick::Unsure(self.common_return(cands)) };
         }
         let mut all: Vec<Arg> = extension.map(|receiver| Arg::Known(receiver.clone())).into_iter().collect();
         all.extend_from_slice(args);
@@ -282,14 +318,45 @@ impl Index {
                 let mut exact = possible.iter().filter(|(_, applied)| applied.exact);
                 match (exact.next(), exact.next()) {
                     (Some(first), None) => first,
-                    _ => return Pick::Unsure,
+                    _ => return Pick::Unsure(self.common_return(cands)),
                 }
             }
         };
         if chosen.0.member.mods.contains(super::bcl::VARIES) {
-            return Pick::Unsure;
+            return Pick::Unsure(self.common_return(cands));
         }
-        self.resolved(chosen.0, &chosen.1.binds).map_or(Pick::Unsure, |found| Pick::Found(Box::new(found)))
+        self.resolved(chosen.0, &chosen.1.binds).map_or_else(|| Pick::Unsure(self.common_return(cands)), |found| Pick::Found(Box::new(found)))
+    }
+}
+
+/// What the candidates of a call agree on, when none is picked.
+impl Index {
+    /// The one type every candidate returns: whichever the call binds to.
+    fn common_return(&self, cands: &[Cand<'_>]) -> Option<Typed> {
+        let mut returns = cands.iter().map(|cand| {
+            let member = cand.member;
+            let at = Where { levels: &cand.part.levels, outer: &cand.part.outer, own: Some(cand.key), type_params: &cand.part.type_params, method_params: &member.type_params };
+            let written = member.ty.as_ref()?;
+            // A return type that depends on the method's own type parameters is not one type.
+            if written.last_name().is_some_and(|name| member.type_params.iter().any(|p| p == name)) {
+                return None;
+            }
+            self.resolve_with(written, &at, &cand.bindings)
+        });
+        let first = returns.next()??;
+        returns.all(|other| other.as_ref() == Some(&first)).then_some(first)
+    }
+
+    /// The type of the `out` parameter at `position` of the methods `cands` with `arity` parameters,
+    /// when they agree.
+    pub fn out_type(&self, cands: &[Cand<'_>], arity: usize, position: usize) -> Option<Typed> {
+        let mut types = cands.iter().filter(|cand| cand.member.params.len() == arity).filter_map(|cand| {
+            let param = cand.member.params.get(position).filter(|p| p.modifier == Some(ParameterModifier::Out))?;
+            let at = Where { levels: &cand.part.levels, outer: &cand.part.outer, own: Some(cand.key), type_params: &cand.part.type_params, method_params: &cand.member.type_params };
+            Some(param.ty.as_ref().and_then(|written| self.resolve_with(written, &at, &cand.bindings)))
+        });
+        let first = types.next()??;
+        types.all(|other| other.as_ref() == Some(&first)).then_some(first)
     }
 
     fn resolved(&self, cand: &Cand<'_>, binds: &[(String, Typed)]) -> Option<Resolved> {
@@ -443,20 +510,6 @@ impl Index {
             Some(_) => None,
             None => self.chain_settled(&chain).then_some(false),
         }
-    }
-
-    fn chain_settled(&self, chain: &[Typed]) -> bool {
-        chain.iter().all(|entry| entry.decl.as_deref().is_some_and(|k| self.settled_decl(k)))
-    }
-
-    /// Whether no conversion to or from the type is hidden: it is the project's with no
-    /// conversion operator, or a type of the table that is not marked open.
-    fn settled_decl(&self, decl_key: &str) -> bool {
-        self.types.get(decl_key).is_some_and(|decl| match decl.library {
-            Library::Project => !decl.has_unresolved_base() && decl.parts.iter().all(|part| !part.converts),
-            Library::Complete => true,
-            Library::Partial => !decl.mods.contains("open"),
-        })
     }
 }
 

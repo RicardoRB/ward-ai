@@ -30,8 +30,9 @@ impl<'f> TypeReader<'f> {
 
     /// Reads `declaration`, a `type_declaration` or a `member_declaration` of a type, and the
     /// types nested in it. `prefix` is the namespace or the enclosing type; `outer` holds the type
-    /// variables of the enclosing types.
-    pub fn declare(&mut self, declaration: &SyntaxNode, prefix: &str, outer: &Variables, nested: bool) {
+    /// variables of the enclosing types. A type that no modifier makes public or private has the
+    /// visibility `unmarked`: package for a top-level type, private for a nested one.
+    pub fn declare(&mut self, declaration: &SyntaxNode, prefix: &str, outer: &Variables, unmarked: ApiVisibility) {
         let Some(shape) = shape(declaration) else {
             return;
         };
@@ -46,9 +47,9 @@ impl<'f> TypeReader<'f> {
         let arity = if own.is_empty() { String::new() } else { format!("`{}", own.len()) };
         let dot = if prefix.is_empty() { "" } else { "." };
         let type_name = format!("{prefix}{dot}{}{arity}", name(shape).map(text).unwrap_or_default());
-        let visibility = mods.visibility(if nested { ApiVisibility::Private } else { ApiVisibility::Package });
+        let visibility = mods.visibility(unmarked);
         let is_interface = shape.kind == "interface_declaration";
-        let is_struct = shape.kind == "struct_declaration" || shape.kind == "record_declaration" && has_token(shape, "struct");
+        let is_struct = matches!(shape.kind.as_str(), "struct_declaration" | "union_declaration") || shape.kind == "record_declaration" && has_token(shape, "struct");
         let clauses: Vec<&SyntaxNode> = children(shape, "type_parameter_constraints_clause").collect();
         let type_parameters = refs.type_parameters(&own, &clauses);
         let supertypes = supertypes(shape, &refs);
@@ -68,7 +69,7 @@ impl<'f> TypeReader<'f> {
             location: ApiLocation { path: self.path.clone(), line: declaration.span.start_line(), column: declaration.span.start_column() },
         });
         for member in class_members(shape) {
-            self.declare(member, &type_name, &variables, true);
+            self.declare(member, &type_name, &variables, ApiVisibility::Private);
         }
     }
 }

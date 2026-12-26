@@ -1,0 +1,248 @@
+use super::*;
+use std::sync::PoisonError;
+use ward_analysis_api::domain::types::Resolved;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::port::LanguageFrontend;
+
+struct NoFrontend;
+
+impl LanguageFrontend for NoFrontend {
+    fn parse(&self, _: &SourceUnit) -> ward_analysis_api::domain::port::ParseResult {
+        ward_analysis_api::domain::port::ParseResult { tree: SyntaxNode::leaf("x", Span::new(1, 1, 1, 1, 0, 0).expect("span")), diagnostics: Vec::new() }
+    }
+}
+
+fn unit(path: &str, text: &str) -> SourceUnit {
+    SourceUnit::new(path, AnalysisLanguage::Rust, text).expect("unit")
+}
+
+fn project_with(library: Library, units: &[SourceUnit]) -> Arc<dyn TypeFacts> {
+    let context = ProjectContext::new(units.to_vec(), BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+    CompilerFacts::with_library(library).for_project(&context).expect("facts of the project")
+}
+
+fn resolved(facts: &dyn TypeFacts, unit: &SourceUnit) -> usize {
+    let whole = Span::new(1, 1, 3, 1, 0, unit.text().len()).expect("span");
+    let answer = facts.facts_of(unit, &[whole], &BTreeSet::from([FactKind::Resolution]));
+    usize::from(!answer.is_empty())
+}
+
+#[test]
+fn without_rust_src_the_facts_are_empty() {
+    let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
+    let facts = project_with(|| None, std::slice::from_ref(&lib));
+    assert_eq!(resolved(facts.as_ref(), &lib), 0);
+}
+
+#[test]
+fn without_rust_src_no_type_or_call_is_given() {
+    let lib = unit("src/lib.rs", "pub fn run(v: Vec<u8>) -> usize {\n    v.len()\n}\n");
+    let facts = project_with(|| None, std::slice::from_ref(&lib));
+    let whole = Span::new(1, 1, 3, 1, 0, lib.text().len()).expect("span");
+    let kinds = BTreeSet::from([FactKind::Type, FactKind::Call, FactKind::Members]);
+    assert!(facts.facts_of(&lib, &[whole], &kinds).is_empty());
+}
+
+#[test]
+fn a_project_without_a_crate_root_has_no_facts() {
+    let loose = unit("loose.rs", "use std::rc::Rc;\n");
+    let facts = project_with(|| None, std::slice::from_ref(&loose));
+    assert_eq!(resolved(facts.as_ref(), &loose), 0);
+}
+
+/// The files of a project are answered by several threads at once, each from a handle of its own.
+#[test]
+fn several_threads_ask_for_the_facts_of_different_files_at_once() {
+    let text = "use std::rc::Rc;\n\npub fn run() {}\n";
+    let mut units = vec![unit("src/lib.rs", "mod a;\nmod b;\nmod c;\nmod d;\n")];
+    units.extend(["a", "b", "c", "d"].map(|name| unit(&format!("src/{name}.rs"), text)));
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+    let context = ProjectContext::new(units.clone(), manifests, Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+    let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+    let import = Span::from_byte_range(text, 4..15).expect("span");
+    let answers: Vec<Vec<Resolved>> = std::thread::scope(|scope| {
+        let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).resolved.clone())).collect();
+        asked.into_iter().map(|thread| thread.join().expect("answer")).collect()
+    });
+    let expected: Vec<Resolved> = if workspace::library_directory().is_some() { vec![Resolved::UnusedImport] } else { Vec::new() };
+    assert_eq!(answers, vec![expected; 4]);
+}
+
+#[test]
+fn the_key_of_a_file_follows_the_toolchain() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let key = |library: Library| project_with(library, std::slice::from_ref(&lib)).unit_digest(&lib);
+    let one = key(|| Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library"))));
+    assert_eq!(one, key(|| Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library")))));
+    assert_ne!(one, key(|| Some((PathBuf::from("/toolchains/two"), PathBuf::from("/toolchains/two/library")))));
+    assert_ne!(one, key(|| None));
+}
+
+struct Recorded(Mutex<Vec<String>>);
+
+impl FileWork for Recorded {
+    fn run(&self, _: &str, _: ward_analysis_api::domain::port::FilePhase, _: &str, work: &mut dyn FnMut()) {
+        work();
+    }
+
+    fn phase(&self, name: &str, _: std::time::Instant) {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).push(name.to_owned());
+    }
+}
+
+/// A one-file project whose fact load reports its phase to the returned recorder.
+fn recorded_project() -> (SourceUnit, Arc<Recorded>, Arc<dyn TypeFacts>) {
+    let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
+    let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+    let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
+    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    (lib, work, facts)
+}
+
+#[test]
+fn loading_the_facts_is_a_named_phase_that_runs_once_even_when_the_load_fails() {
+    let (lib, work, facts) = recorded_project();
+    assert_eq!(resolved(facts.as_ref(), &lib) + resolved(facts.as_ref(), &lib), 0);
+    assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rules: rust compiler facts"]);
+}
+
+#[test]
+fn prefetching_loads_the_facts_before_any_file_asks_for_them() {
+    let (lib, work, facts) = recorded_project();
+    assert!(work.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty(), "nothing loads before the run knows a file is analysed");
+    facts.prefetch();
+    let started = std::time::Instant::now();
+    while !work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|name| name == "rules: rust compiler facts") {
+        assert!(started.elapsed().as_secs() < 30, "the load never ran");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(resolved(facts.as_ref(), &lib), 0);
+    assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count(), 1);
+}
+
+#[derive(Default)]
+struct Kept(Mutex<BTreeMap<String, String>>);
+
+impl AnalysisCache for Kept {
+    fn read(&self, key: &str) -> Option<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(key).cloned()
+    }
+
+    fn write(&self, key: &str, value: &str) {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(key.to_owned(), value.to_owned());
+    }
+}
+
+#[test]
+fn a_warm_run_reads_the_declarations_of_unchanged_files_from_the_cache() {
+    let (lib, other) = (unit("src/lib.rs", "pub fn run() {}\n"), unit("src/other.rs", "pub fn size() -> u8 {\n    1\n}\n"));
+    let cache = Arc::new(Kept::default());
+    let digests = |units: &[SourceUnit]| {
+        let context = ProjectContext::new(units.to_vec(), BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
+        let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+        (facts.unit_digest(&units[0]), facts.project_digest())
+    };
+    let cold = digests(&[lib.clone(), other.clone()]);
+    let kept = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len();
+    assert_eq!(kept, 2, "each file's declarations are kept once");
+    assert_eq!(digests(&[lib.clone(), other.clone()]), cold);
+    assert_eq!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).len(), kept, "a warm run parses and writes nothing");
+    let edited = unit("src/other.rs", "pub fn size() -> u16 {\n    1\n}\n");
+    assert_ne!(digests(&[lib, edited]).1, cold.1);
+    assert_eq!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).len(), kept + 1, "only the edited file is read again");
+}
+
+#[test]
+fn the_key_of_a_file_is_empty_for_another_language_and_without_a_project() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    assert_eq!(CompilerFacts::new().unit_digest(&lib), "");
+    let facts = project_with(|| None, std::slice::from_ref(&lib));
+    assert_ne!(facts.unit_digest(&lib), "");
+    assert_eq!(facts.unit_digest(&SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")), "");
+}
+
+#[test]
+fn a_project_without_rust_files_has_no_digest_and_reads_no_declarations() {
+    let cache = Arc::new(Kept::default());
+    let python = SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit");
+    let context = ProjectContext::new(vec![python], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
+    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    assert_eq!(facts.project_digest(), "");
+    assert!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty());
+}
+
+/// The length of a sha-256 digest written in hex.
+const SHA256_HEX_DIGITS: usize = 64;
+
+fn toolchain_one() -> Option<(PathBuf, PathBuf)> {
+    Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library")))
+}
+
+fn toolchain_two() -> Option<(PathBuf, PathBuf)> {
+    Some((PathBuf::from("/toolchains/two"), PathBuf::from("/toolchains/two/library")))
+}
+
+fn project_of(library: Library, unit: &SourceUnit) -> Project {
+    let context = ProjectContext::new(vec![unit.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+    Project::new(vec![unit.clone()], &context, library)
+}
+
+fn stored_key_of(library: Library, unit: &SourceUnit, part: Part) -> String {
+    project_of(library, unit).stored_key(unit, part)
+}
+
+#[test]
+fn the_stored_key_of_a_part_is_a_digest_that_follows_each_input() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let key = stored_key_of(toolchain_one, &lib, Part::Typed);
+    assert_eq!(key.len(), SHA256_HEX_DIGITS, "a sha-256 digest in hex");
+    assert!(key.chars().all(|digit| digit.is_ascii_hexdigit()));
+    assert_eq!(key, stored_key_of(toolchain_one, &lib, Part::Typed), "the same inputs, the same key");
+    assert_ne!(key, stored_key_of(toolchain_one, &lib, Part::Resolution), "the part");
+    assert_ne!(key, stored_key_of(toolchain_two, &lib, Part::Typed), "the toolchain");
+    assert_ne!(key, stored_key_of(|| None, &lib, Part::Typed), "no toolchain");
+    assert_ne!(key, stored_key_of(toolchain_one, &unit("src/lib.rs", "pub fn walk() {}\n"), Part::Typed), "the text");
+    assert_ne!(key, stored_key_of(toolchain_one, &unit("src/other.rs", "pub fn run() {}\n"), Part::Typed), "the path");
+}
+
+#[test]
+fn the_parts_of_a_stored_key_are_framed_so_that_a_move_between_two_of_them_changes_it() {
+    let moved = |path: &str, text: &str| stored_key_of(toolchain_one, &unit(path, text), Part::Typed);
+    assert_ne!(moved("src/ab.rs", "c"), moved("src/ab.r", "sc"));
+    assert_ne!(moved("a", "bc"), moved("ab", "c"));
+}
+
+#[test]
+fn without_rust_src_the_toolchain_key_names_only_the_analyzer() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    assert_eq!(project_of(|| None, &lib).toolchain_key(), format!("no-rust-src:{ANALYZER}"));
+}
+
+fn scratch_toolchain() -> Option<(PathBuf, PathBuf)> {
+    let sysroot = std::env::temp_dir().join("ward-rust-facts-toolchain-key");
+    let library = sysroot.join("library");
+    Some((sysroot, library))
+}
+
+#[test]
+fn the_toolchain_key_follows_the_size_of_the_core_source_of_the_toolchain() {
+    let (sysroot, library) = scratch_toolchain().expect("toolchain");
+    let core = library.join("core/src");
+    std::fs::create_dir_all(&core).expect("folder");
+    std::fs::write(core.join("lib.rs"), "abc").expect("core");
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let project = project_of(scratch_toolchain, &lib);
+    let small = project.toolchain_key();
+    assert!(small.starts_with(&sysroot.display().to_string()), "the sysroot: {small}");
+    assert!(small.contains("Some(\"3:Some("), "the size and the time of the core source: {small}");
+    assert!(small.ends_with(&format!(":{ANALYZER}")), "the analyzer: {small}");
+    assert_eq!(small, project.toolchain_key(), "nothing changed");
+    std::fs::write(core.join("lib.rs"), "abcde").expect("core");
+    let larger = project.toolchain_key();
+    assert_ne!(small, larger);
+    assert!(larger.contains("Some(\"5:Some("), "{larger}");
+    std::fs::remove_file(core.join("lib.rs")).expect("remove");
+    let missing = project.toolchain_key();
+    assert!(missing.contains(":None:"), "no core source, no stamp: {missing}");
+    std::fs::remove_dir_all(&sysroot).expect("clean");
+}

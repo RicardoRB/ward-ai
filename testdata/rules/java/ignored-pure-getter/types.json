@@ -1,0 +1,213 @@
+{
+  "3:5-3:19": {
+    "call": {
+      "declaring": {
+        "name": "example.Proto"
+      },
+      "name": "getName",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      }
+    }
+  },
+  "3:5-3:9": {
+    "type": {
+      "name": "example.Proto"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "4:5-4:19": {
+    "call": {
+      "declaring": {
+        "name": "example.Proto"
+      },
+      "name": "hasName",
+      "params": [],
+      "returns": {
+        "name": "boolean",
+        "primitive": true
+      }
+    }
+  },
+  "4:5-4:9": {
+    "type": {
+      "name": "example.Proto"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "5:5-5:17": {
+    "call": {
+      "declaring": {
+        "name": "example.Person"
+      },
+      "name": "name",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "abstract": true,
+      "declaringAnnotations": [
+        "com.google.auto.value.AutoValue"
+      ]
+    }
+  },
+  "3:19-3:33": {
+    "call": {
+      "declaring": {
+        "name": "example.Proto"
+      },
+      "name": "getName",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      }
+    }
+  },
+  "3:19-3:23": {
+    "type": {
+      "name": "example.Proto"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.MessageOrBuilder"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "4:5-4:17": {
+    "call": {
+      "declaring": {
+        "name": "example.Proto"
+      },
+      "name": "clear",
+      "params": [],
+      "returns": {
+        "name": "example.Proto"
+      }
+    }
+  },
+  "5:5-5:19": {
+    "call": {
+      "declaring": {
+        "name": "example.Other"
+      },
+      "name": "getName",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      }
+    }
+  },
+  "5:5-5:9": {
+    "type": {
+      "name": "example.Other"
+    },
+    "shape": {
+      "kind": "CLASS",
+      "final": false,
+      "supertypes": [
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "6:5-6:19": {
+    "call": {
+      "declaring": {
+        "name": "example.Person"
+      },
+      "name": "helper",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "abstract": false,
+      "declaringAnnotations": [
+        "com.google.auto.value.AutoValue"
+      ]
+    }
+  },
+  "7:19-7:31": {
+    "call": {
+      "declaring": {
+        "name": "example.Person"
+      },
+      "name": "name",
+      "params": [],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "abstract": true,
+      "declaringAnnotations": [
+        "com.google.auto.value.AutoValue"
+      ]
+    }
+  }
+}

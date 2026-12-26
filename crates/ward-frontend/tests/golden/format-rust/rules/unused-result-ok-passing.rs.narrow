@@ -16,3 +16,32 @@ fn text() -> &'static str {
   "file.ok();"
 }
 // file.ok();
+
+fn matched(path: &str) {
+  if let Some(bytes) = std::fs::read(path).ok() {
+    drop(bytes);
+  }
+}
+
+fn propagated(path: &str) -> Option<()> {
+  std::fs::remove_file(path).ok()?;
+  Some(())
+}
+
+fn passed_on(path: &str) {
+  consume(std::fs::remove_file(path).ok());
+}
+
+fn consume(_value: Option<()>) {}
+
+fn user_method(session: &Session) {
+  session.ok_count();
+}
+
+struct Session;
+
+impl Session {
+  fn ok_count(&self) -> usize {
+    0
+  }
+}

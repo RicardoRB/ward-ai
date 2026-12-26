@@ -1,7 +1,7 @@
 //! The import rules that a project configures (listed modules, banned aliases, required
 //! imports), parentheses that enclose a whole condition, receivers with a default value and
 //! docstring summaries that are not in the imperative mood.
-use super::batch15::body;
+use super::statements::body;
 use super::bodies::child;
 use super::docstring::{body as docstring_body, docstring};
 use super::helpers::{decorator_names, is_token, of_kinds, property_accessor, unwrap_any};

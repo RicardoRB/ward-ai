@@ -5,11 +5,15 @@
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{first_leaf, leaf_text, leaves, text, visits};
 
-const CLASS: &str = "classDeclaration";
-const ELEMENT: &str = "classElement";
-const MEMBER: &str = "propertyMemberDeclaration";
-const DECORATOR: &str = "decorator";
-const SINGLE: &str = "singleExpression";
+/// The most lines of an inline template or styles, and of inline animations.
+const MAX_TEMPLATE_LINES: usize = 3;
+const MAX_ANIMATION_LINES: usize = 15;
+
+pub(super) const CLASS: &str = "classDeclaration";
+pub(super) const ELEMENT: &str = "classElement";
+pub(super) const MEMBER: &str = "propertyMemberDeclaration";
+pub(super) const DECORATOR: &str = "decorator";
+pub(super) const SINGLE: &str = "singleExpression";
 
 /// The decorators that make a class an Angular building block.
 const ANGULAR_CLASSES: [&str; 5] = ["Component", "Directive", "Injectable", "Pipe", "NgModule"];
@@ -29,12 +33,12 @@ const LIFECYCLE: [&str; 8] = [
 /// The module of `takeUntilDestroyed`.
 const INTEROP: &str = "@angular/core/rxjs-interop";
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+pub(super) fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
     node.children.iter().find(|part| part.kind == kind)
 }
 
 /// The names of the decorators of a class or of a class element.
-fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
+pub(super) fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
     let Some(list) = child(owner, "decoratorList") else {
         return Vec::new();
     };
@@ -49,30 +53,30 @@ fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-fn elements(class: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn elements(class: &SyntaxNode) -> Vec<&SyntaxNode> {
     child(class, "classTail")
         .map(|tail| tail.children.iter().filter(|part| part.kind == ELEMENT).collect())
         .unwrap_or_default()
 }
 
 /// The node that names a class element: the first `propertyName` before any initializer.
-fn element_name(element: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn element_name(element: &SyntaxNode) -> Option<&SyntaxNode> {
     let member = child(element, MEMBER)?;
     first_of_kind(member, "propertyName")
 }
 
-fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+pub(super) fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
     if node.kind == kind {
         return Some(node);
     }
     node.children.iter().find_map(|part| first_of_kind(part, kind))
 }
 
-fn is_method(element: &SyntaxNode) -> bool {
+pub(super) fn is_method(element: &SyntaxNode) -> bool {
     child(element, MEMBER).is_some_and(|member| child(member, "callSignature").is_some())
 }
 
-fn angular_classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn angular_classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     visits(root, &|kind| kind == CLASS)
         .into_iter()
         .map(|visit| visit.node)
@@ -136,8 +140,8 @@ fn lines_of(node: &SyntaxNode) -> usize {
 /// The largest line count of the inline `template`, `styles` and `animations` of a component.
 fn limit_of(property: &str) -> Option<usize> {
     match property {
-        "template" | "styles" => Some(3),
-        "animations" => Some(15),
+        "template" | "styles" => Some(MAX_TEMPLATE_LINES),
+        "animations" => Some(MAX_ANIMATION_LINES),
         _ => None,
     }
 }
@@ -218,7 +222,7 @@ const SIGNAL_FACTORIES: [&str; 8] =
     ["signal", "computed", "input", "model", "linkedSignal", "viewChild", "contentChild", "toSignal"];
 
 /// The names the file imports from the Angular core modules.
-fn core_imports(root: &SyntaxNode) -> Vec<String> {
+pub(super) fn core_imports(root: &SyntaxNode) -> Vec<String> {
     visits(root, &|kind| kind == "importStatement")
         .into_iter()
         .filter(|visit| {

@@ -60,7 +60,7 @@ shape = [
   "(functionLiteral '{' (variableDeclaration #it ':' _) '->' ..)",
   "(functionLiteral '{' (lambdaParameters _ ',' .. (| #it (variableDeclaration #it ':' _)) ..) '->' ..)",
 ]
-message = "lambda declares 'it' as its parameter name; omit the parameter declaration"
+message = "lambda declares 'it' as a parameter name; name the parameter for what it holds, or omit it when it is the only one"
 '''
 
 [[rules]]
@@ -77,8 +77,12 @@ shape = [
   "(simpleUserType #Void)",
 ]
 # `Void::class` names the class, as when it is told apart from Unit; it is no type of a declaration.
-ancestor-kinds = ["callableReference"]
-not-ancestor-shape = ["(callableReference (userType (simpleUserType #Void)) '::' 'class' ..)"]
+# A type argument is not reported either: a Java API asks for `Future<Void>`, and `Unit` does not fit it.
+ancestor-kinds = ["callableReference", "typeProjection"]
+not-ancestor-shape = [
+  "(callableReference (userType (simpleUserType #Void)) '::' 'class' ..)",
+  "(typeProjection ..)",
+]
 message = "'Void' should be replaced with 'Unit'"
 '''
 

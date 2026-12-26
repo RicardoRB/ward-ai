@@ -1,6 +1,7 @@
 //! Private functions that the file calls from one place. The scan is limited to free functions without visibility in
 //! a file that loads no module from another file, because only then every use of a private function is in this file.
 use super::Found;
+use crate::domain::test_code;
 use crate::domain::trees::{child, children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -22,7 +23,7 @@ fn loads_files(node: &SyntaxNode) -> bool {
 }
 
 fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>, root: &SyntaxNode) {
-    let test = test || children(node, "outerAttribute").any(|a| text(a).starts_with("#[cfg(test"));
+    let test = test || test_code::is_test_item(node);
     if node.kind == "item" && !test {
         found.extend(single_call(node, root));
     }

@@ -1,10 +1,12 @@
 public class A
 {
+    private const string Text = "public int hidden;";
     public int Count;
-    private int count;
-    public readonly int other = 1;
-    public const int limit = 1;
-    int plain;
+    public readonly int Other = 1;
+    public const int Limit = 1;
+    private readonly int count = 1;
+    readonly int plain = 2;
     // public int hidden;
-    private string text = "public int hidden;";
+
+    public int Sum() => count + plain;
 }

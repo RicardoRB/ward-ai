@@ -126,7 +126,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "superfluous-else-return"
 message = "the branch before this one returns, so the else adds a level of indentation for nothing; dedent it"

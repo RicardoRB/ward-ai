@@ -1,10 +1,16 @@
 //! Which names an expression reads and which a target writes.
 
+use crate::domain::syntax::CONDITIONAL_EXPRESSION_PARTS;
 use super::super::fstring::{is_f_string, names as fstring_names};
 use super::super::spans::within;
 use super::super::syntax::{THREE_PARTS, children, first_of_kind, first_text, is_token, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{AccessKind, SyntaxNode, VariableAccess};
+
+/// The children of `a if c else b` that hold the condition, the value and the alternative.
+const CONDITION_PART: usize = 2;
+const THEN_PART: usize = 0;
+const ELSE_PART: usize = 4;
 
 const OTHER_SCOPE: [&str; 7] = [
     "funcdef",
@@ -18,7 +24,7 @@ const OTHER_SCOPE: [&str; 7] = [
 const NOTHING: [&str; 3] = ["global_stmt", "nonlocal_stmt", "pass_stmt"];
 
 fn is_conditional(node: &SyntaxNode) -> bool {
-    node.children.len() == 5
+    node.children.len() == CONDITIONAL_EXPRESSION_PARTS
         && is_token(&node.children[1], "if")
         && is_token(&node.children[3], "else")
 }
@@ -28,6 +34,7 @@ pub struct NameAccesses {
     excluded: HashSet<String>,
 }
 
+/// Reading names, including those in strings and comprehensions.
 impl NameAccesses {
     pub fn new(excluded: HashSet<String>) -> Self {
         Self { excluded }
@@ -41,7 +48,7 @@ impl NameAccesses {
             "namedexpr_test" => self.walrus(node, out),
             "test" if is_conditional(node) => {
                 // `a if c else b` evaluates the condition first.
-                for at in [2, 0, 4] {
+                for at in [CONDITION_PART, THEN_PART, ELSE_PART] {
                     self.reads(&node.children[at], out);
                 }
             }
@@ -53,48 +60,6 @@ impl NameAccesses {
                 }
             }
             _ => {}
-        }
-    }
-
-    pub fn targets(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
-        if has_trailer(node) {
-            self.reads(node, out);
-        } else {
-            self.write_names(node, out);
-        }
-    }
-
-    pub fn declare(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
-        if has_trailer(node) {
-            self.reads(node, out);
-            return;
-        }
-        let mut found = Vec::new();
-        collect_names(node, &mut found);
-        for name in found {
-            self.add(name, AccessKind::Declare, out);
-        }
-    }
-
-    pub fn write_names(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
-        if node.kind == "name" {
-            self.add(node, AccessKind::Write, out);
-        } else if !OTHER_SCOPE.contains(&node.kind.as_str()) {
-            for child in &node.children {
-                self.write_names(child, out);
-            }
-        }
-    }
-
-    pub fn add(&self, name: &SyntaxNode, kind: AccessKind, out: &mut Vec<VariableAccess>) {
-        let word = first_text(name);
-        if !self.excluded.contains(&word) {
-            out.push(VariableAccess {
-                name: word,
-                kind,
-                span: name.span,
-                declaration: name.span,
-            });
         }
     }
 
@@ -151,10 +116,11 @@ impl NameAccesses {
 
     fn comprehension(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
         let mut bound = Vec::new();
+        let mut elements = Vec::new();
         if let Some(first) = children(node, "comp_for").first() {
             self.clause_targets(first, &mut bound);
+            self.clause_walruses(first, &mut elements);
         }
-        let mut elements = Vec::new();
         for child in node
             .children
             .iter()
@@ -167,6 +133,76 @@ impl NameAccesses {
                 .into_iter()
                 .filter(|read| bound.iter().all(|target| target.name != read.name)),
         );
+    }
+
+    /// The names a walrus binds in the iterables and conditions of the clauses of a comprehension;
+    /// they belong to the scope around it (PEP 572) and are bound before its element is read.
+    fn clause_walruses(&self, clause: &SyntaxNode, out: &mut Vec<VariableAccess>) {
+        let target = (clause.kind == "comp_for")
+            .then(|| clause.children.iter().position(|part| text(part) == "for"))
+            .flatten()
+            .map(|at| at + 1);
+        for (index, part) in clause.children.iter().enumerate() {
+            if part.kind == "comp_iter" {
+                for inner in &part.children {
+                    self.clause_walruses(inner, out);
+                }
+            } else if Some(index) != target {
+                let mut found = Vec::new();
+                self.reads(part, &mut found);
+                out.extend(found.into_iter().filter(|access| access.kind == AccessKind::Write));
+            }
+        }
+    }
+}
+
+/// Names that statements write or declare.
+impl NameAccesses {
+    pub fn targets(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
+        if !has_trailer(node) {
+            self.write_names(node, out);
+        } else if node.kind == "trailer" || !children(node, "trailer").is_empty() {
+            self.reads(node, out);
+        } else {
+            // a tuple, list or starred target: `before, self.last = ...` binds `before`
+            for child in &node.children {
+                self.targets(child, out);
+            }
+        }
+    }
+
+    pub fn declare(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
+        if has_trailer(node) {
+            self.reads(node, out);
+            return;
+        }
+        let mut found = Vec::new();
+        collect_names(node, &mut found);
+        for name in found {
+            self.add(name, AccessKind::Declare, out);
+        }
+    }
+
+    pub fn write_names(&self, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
+        if node.kind == "name" {
+            self.add(node, AccessKind::Write, out);
+        } else if !OTHER_SCOPE.contains(&node.kind.as_str()) {
+            for child in &node.children {
+                self.write_names(child, out);
+            }
+        }
+    }
+
+    pub fn add(&self, name: &SyntaxNode, kind: AccessKind, out: &mut Vec<VariableAccess>) {
+        let word = first_text(name);
+        if !self.excluded.contains(&word) {
+            out.push(VariableAccess {
+                name: word,
+                kind,
+                span: name.span,
+                declaration: name.span,
+            });
+        }
     }
 
     fn clause_targets(&self, clause: &SyntaxNode, out: &mut Vec<VariableAccess>) {

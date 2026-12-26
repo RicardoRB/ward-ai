@@ -133,7 +133,7 @@ impl RustDependencyResolver {
                 .take_while(|segment| *segment == SUPER)
                 .try_fold(owner.cloned()?, |module, _| module.parent()),
             _ => self.layout.krate(first).map(|krate| RustModule::root(&krate.name)),
-        } ?;
+        }?;
         let skip = if first == SUPER { segments.iter().take_while(|s| *s == SUPER).count() } else { 1 };
         let rest = &segments[skip..];
         (0..=rest.len()).rev().find_map(|length| files.get(&start.child(&rest[..length]).name()).cloned())

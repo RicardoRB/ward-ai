@@ -7,6 +7,7 @@ mod argument_null;
 mod assembly_attributes;
 mod attribute_literal;
 mod body_locals;
+mod boolean_comparison;
 mod body_paths;
 mod callback_calls;
 mod cancellation;
@@ -26,6 +27,7 @@ mod dataset_generated;
 mod dataset_graph;
 mod dataset_member;
 mod dead_condition;
+mod dictionary_keys;
 mod disposal;
 mod disposal_flow;
 mod element_cast;
@@ -96,12 +98,14 @@ mod static_function;
 mod storage_sas;
 mod streams;
 mod string_comparison;
+mod string_search;
 mod strings;
 mod suppress_message;
 mod switch_enum;
 mod sync_in_async;
 mod tasks;
 mod this_qualification;
+mod token_order;
 mod tree;
 mod tuple_names;
 mod unused_field;
@@ -122,9 +126,10 @@ pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
 pub(crate) use metrics::{excessive_coupling, unmaintainable};
 pub(crate) use serialization::serializable_interface_without_attribute;
+pub(crate) use token_order::cancellation_token_not_last;
 pub(crate) use suppress_message::invalid_global_suppression;
 pub(crate) use tuple_names::{deconstructed, explicit_name};
-pub(crate) use unused_field::{count, mentions, private_field_never_used};
+pub(crate) use unused_field::{Uses, classes_and_structs, private_field_never_used};
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -152,11 +157,15 @@ impl RuleCheck for Typed {
     }
 
     fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let mut spans = (self.find)(root, types);
-        spans.sort_by_key(|span| (span.start_line(), span.start_column()));
-        spans.dedup();
-        spans.into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+        in_source_order((self.find)(root, types), &self.message)
     }
+}
+
+/// The matches at `spans`, in source order and each place once.
+fn in_source_order(mut spans: Vec<Span>, message: &str) -> Vec<RuleMatch> {
+    spans.sort_by_key(|span| (span.start_line(), span.start_column()));
+    spans.dedup();
+    spans.into_iter().map(|span| RuleMatch::at(span, message.to_owned())).collect()
 }
 
 /// What a typed rule reads: the node kinds whose facts it asks for, the facts, and its finder.
@@ -278,6 +287,10 @@ const RULES: &[(&str, Entry)] = &[
     ("memory-manager-finalizer", (memory_manager::KINDS, &[FactKind::Members], memory_manager::find)),
     ("search-values-not-cached", (search_values::KINDS, &[FactKind::Type], search_values::find)),
     ("span-instead-of-readonly-span", (readonly_span::KINDS, &[FactKind::Type, FactKind::Members], readonly_span::find)),
+    ("redundant-boolean-comparison", (boolean_comparison::KINDS, &[FactKind::Type], boolean_comparison::find)),
+    ("dictionary-keys-contains", (dictionary_keys::KINDS, &[FactKind::Type, FactKind::Members], dictionary_keys::find)),
+    ("string-search-without-comparison", (string_search::KINDS, &[FactKind::Type], string_search::without_comparison)),
+    ("index-of-contains-comparison", (string_search::KINDS, &[FactKind::Type], string_search::index_of_contains)),
     ("string-comparison-kind", (string_comparison::KINDS, &[FactKind::Type, FactKind::Call], string_comparison::find)),
     ("uri-argument-passed-as-string", (uri_argument::KINDS, &[FactKind::Type, FactKind::Call], uri_argument::find)),
     ("account-shared-access-signature", (storage_sas::KINDS, &[FactKind::Type], storage_sas::account_signature)),

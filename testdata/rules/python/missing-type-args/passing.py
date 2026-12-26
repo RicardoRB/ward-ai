@@ -2,7 +2,7 @@ def compute(first: int, *args: int) -> int:
     return first
 
 
-def keyword(**kwargs) -> None:
+def keyword(**kwargs: int) -> None:
     ...
 
 

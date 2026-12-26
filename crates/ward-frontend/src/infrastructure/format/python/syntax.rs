@@ -23,8 +23,8 @@ impl FormatSyntax for PythonFormatSyntax {
 }
 
 fn tree(source: &str, shape: &Shape) -> FormatSyntaxTree {
-    let units: Vec<u16> = source.encode_utf16().collect();
-    let entries = entries::of(&units, &shape.tokens);
+    let chars: Vec<char> = source.chars().collect();
+    let entries = entries::of(&chars, &shape.tokens);
     FormatSyntaxTree {
         error_line: None,
         tokens: format_tokens(&entries),

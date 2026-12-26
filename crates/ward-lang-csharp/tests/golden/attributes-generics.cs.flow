@@ -53,10 +53,22 @@ references
   33:9 System read -> unresolved
   33:34 any read -> block variable any @31:13
   33:40 generic read -> block variable generic @32:13
+== MarkerAttribute#ward:super:Attribute
+graph MarkerAttribute#ward:super:Attribute
+B0 [entry]
+B1 [exit]
 == MarkerAttribute#.ctor(2)
 graph MarkerAttribute#.ctor(2)
 B0 [entry] -> B1
   p:name p:values
+B1 [exit]
+== Target#ward:returns:Convert/1:T
+graph Target#ward:returns:Convert/1:T
+B0 [entry]
+B1 [exit]
+== Target#ward:returns:Max/2:T
+graph Target#ward:returns:Max/2:T
+B0 [entry]
 B1 [exit]
 == Target#Convert<T>(1)
 graph Target#Convert<T>(1)
@@ -67,7 +79,7 @@ B1 [exit]
 graph Target#Max<T>(2)
 B0 [expression@20] -> B1
   p:a p:b r:a r:b r:a r:b
-  s:call CompareTo@a:T(1)
+  s:call CompareTo@a:T @ward:lookup @ward:written:T @ward:receiver:20,66,20,66,595,596(1)
 B1 [exit]
 == Target#Params(1)
 graph Target#Params(1)
@@ -79,10 +91,10 @@ graph Target#Local(0)
 B0 [declaration_statement@28, declaration_statement@29, declaration_statement@30, declaration_statement@31, declaration_statement@32, expression_statement@33] -> B1
   w:Constant w:list r:list w:boxed r:boxed w:any r:Constant w:generic r:any r:generic
   s:call List(0)
-  s:call Inner(1)
-  s:call Max(2)
+  s:call Inner @ward:lookup @ward:inherited(1)
+  s:call Max:Target @ward:lookup(2)
   s:member Console@System:System(1)
-  s:call WriteLine@System.Console:Console(1)
+  s:call WriteLine@System.Console:Console @ward:lookup @ward:written:Console @ward:receiver:33,9,33,22,1021,1035(1)
 B1 [exit]
 == Target#Inner(1)
 graph Target#Inner(1)

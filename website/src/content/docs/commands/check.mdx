@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>|all] [--rule <id>[,...]] [--show-low-confidence] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -23,7 +23,8 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--path <path>` | Run a [partial check](#partial-checks) for an edited file. Repeat for several. | no partial check |
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
 | `--jobs <n>\|auto` | Analyze the files of the `ward` check on up to `n` threads at once; `auto` is one per processor. See [Parallel analysis](#parallel-analysis). | `WARD_JOBS`, or `auto` |
-| `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
+| `--rule <id>[,...]` | List only the findings of these rule ids, and count only those in the per-rule summary and `findingsTotal`; may be repeated or comma-separated. Gate status and exit code are unchanged. | all rules |
+| `--max-findings <n>\|all` | List at most `n` findings per gate, in every format; `0` or `all` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
 | `--show-low-confidence` | List the findings of [low confidence](#confidence) in the text report. Without it, one line counts them. | off |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
 | `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected, and Maven and Gradle still run their build scripts, with `--offline` passed to them (see [resolving Maven and Gradle projects](/configuration/vulnerabilities/#resolving-maven-and-gradle-projects)). The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
@@ -140,6 +141,29 @@ A file over the limit is reported, never dropped quietly:
   cannot get a huge file past the gate by editing it. Split the file, or keep generated code out of
   the project's sources (for example in an ignored folder), to clear the error.
 
+### Files over the work limit
+
+A file can be under the size limit and still be dense: a generated file of nested expressions or
+long literal lists, under 1 MiB, can cost about 3 GB of memory and minutes. The `ward` gate also
+counts the syntax nodes of a file while it parses it, stops building the tree as soon as the count
+passes 1,000,000 and frees what it built, and does not analyse a file whose tree has more nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
+the limit, so most files cost nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
+
+The limit comes from measuring the corpora Ward is tested on (37 open-source projects of every
+language, no file skipped). The most nodes of one file were C# 176,501, Java 197,043, JavaScript
+466,859, Kotlin 97,844, Python 48,516, Rust 108,167, Swift 40,777 and TypeScript 170,418, so the
+limit is over twice the largest and no file of the corpora goes over it. No setting changes it.
+
+A file over the limit is reported like one over the size limit, never dropped quietly:
+
+- When nobody named it, it is listed with the other files that were left out: the gate summary
+  counts it (`1 skipped (1 over the work limit)`), the text report lists it under `not analysed` as
+  `too-complex` with the limit it went over, and the JSON report lists it in
+  `checks[].skippedFiles` with the `limit`.
+- When `--path` names it, or an agent edited it, the gate **fails** with the status
+  `EXECUTION_ERROR` and a line `<file>: not analysed: over the limit of
+  <limit> syntax nodes`.
+
 ### Skipped files in the summary
 
 Every run of the `ward` gate counts its files, so a skip never goes unnoticed in CI. The gate
@@ -151,7 +175,7 @@ ward: 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over
 ```
 
 `analysed` are the files Ward analysed in this run, `read from the cache` the ones whose earlier
-result was still valid, and `skipped` the files left out as minified, vendored or over the size limit; the
+result was still valid, and `skipped` the files left out as minified, vendored, excluded or over the size or work limit; the
 reasons are listed only when something was skipped. The JSON report holds the same numbers in
 `checks[].files`.
 
@@ -159,7 +183,7 @@ reasons are listed only when something was skipped. The JSON report holds the sa
 
 Every finding of the JSON report has a `scope` field, `production` or `test`. A finding is a `test`
 finding when its file is a test source by the same recognition as the `sources = "test"` parameter
-of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a `*Test.java`,
+of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a source set `src/<target>Test/` such as `src/commonTest/`, a `*Test.java`,
 `*Tests.kt` or `*Spec.swift` file, a `test_*.py` or `*_test.py` file, or a `*.test.*` or `*.spec.*`
 JavaScript or TypeScript file. A finding without a file is `production`. The text report adds a line
 under the status that counts the findings per scope:
@@ -223,9 +247,13 @@ ward: timings
       0.00  type facts
       0.08  discovery
       0.86  project index
+      0.31    Java
+      0.55    Rust
       1.39  taint preparation
      26.09  rules
       0.48    parse (summed over threads)
+      0.40    rust declarations
+      2.10    rust compiler facts
       0.10  project rules
       0.00  report
   files: 1156 analysed, 0 from the cache, on 4 threads
@@ -238,9 +266,9 @@ ward: timings
 ```
 
 A phase is wall time: `discovery` lists and reads the source files, `type facts` reads the
-project's classes, `project index` builds what each language knows of the other files,
+project's classes, `project index` builds what each language knows of the other files, with the time of each language listed under it,
 `taint preparation` reads the graphs of the files that taint rules follow calls into, `rules` runs
-the rules on every file over `--jobs` threads, `project rules` runs the rules over the whole project
+the rules on every file over `--jobs` threads (for Rust, `rust declarations` reads the declarations of the files, from the `.ward` cache for the files that did not change, and `rust compiler facts` loads the compiler's view of the project once a file needs it; both run inside `rules`), `project rules` runs the rules over the whole project
 (unused code, cycles, duplicates) and `report` writes the report. `parse` is the parse time of the
 files summed over the threads, and a rule's time is summed over the files it ran on. A file read
 from the `.ward` cache counts as `from the cache` and is marked `(cached)`, so a cold run and a
@@ -375,8 +403,8 @@ reports every finding as `low`, except a match of its `high-shape` list, which s
   `warnings` of the gate or in its summary.
 - The text report ends with one line, such as `12 findings with low confidence; --show-low-confidence
   to list them`. With `--show-low-confidence` it lists them instead.
-- `--format json` always lists `low` findings, with `"confidence": "low"`, and counts them in
-  `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
+- `--format json` always lists `low` findings, gives every finding a `certainty` (`high` or `low`),
+  and counts the low ones in `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
   value in `properties.confidence`.
 - The [agent hooks](/commands/hook/) and every other output written for an agent leave `low`
   findings out.
@@ -390,15 +418,22 @@ that Ward ships and for rule files that extend it.
 |---|---|---|
 | `forbidden-node` | `without-child` | Kinds of which the node must have no direct child. The kind `comment` keeps a commented block out of the findings. |
 | `forbidden-node` | `scope-shape-for` | The kinds of node that `scope-shape` and `not-scope-shape` limit. A node of another kind is not limited by them. Empty means every node. |
+| `forbidden-node` | `scope-binding-shape` | Shapes of an ancestor of the node whose `$name` captures `scope-shape` and `not-scope-shape` repeat, such as the name of the declaration that holds the node. With no such ancestor, `not-scope-shape` does not apply. |
+| `forbidden-node` | `scope-kinds` | The kinds of node that form the scope of `scope-shape`, `not-scope-shape`, `scope-text` and `not-scope-text`: the nearest ancestor of one of them, else the file. Empty means the function kinds of the other languages, and a Rust rule lists `function_`. |
 | `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
 | `forbidden-node` | `not-line-end-token` | A pattern that no token of the node may match when that token ends a line, so `return (` followed by a line break keeps its parentheses. |
 | `forbidden-node` | `not-line-start-token` | A pattern that no token of the node may match when that token starts a line, so a line that opens with an infix keyword keeps its parentheses. |
+| `forbidden-node` | `shape` capture `$~name` | Binds a folded spelling: the text without quotes, a leading `@`, `_` or `-`, in lower case. A later `$~name` in the same shape must fold to the same words, so a name and a string that spell the same words in another case or separator style meet. |
+| `count` | `report-at` | `node` (default) reports at the node that holds too many; `first-excess` reports at the first counted descendant beyond `max`, in source order. Any other value is a configuration error. |
+| `forbidden-node` | `report-shape` | Shapes that place the finding: it is reported at the nearest node below the matched one that has one of them (level by level, in document order within a level), and at the matched node when none does. |
+| `forbidden-node` | `report-from` | `node` (default) or `parent`: with `parent`, `report-shape` searches below the parent of the matched node, so a finding can stand at a sibling, such as the `self` parameter of a function whose body is the matched node. Any other value is a configuration error. |
+| every per-file check | `test-code` | `keep` (default) or `skip`. With `skip`, a match in test code is dropped; the language decides what test code is (for Java: files under a `test`, `tests` or `spec` folder or a `src/<name>Test` source set, and files named `*Test.java`, `*Tests.java` or `*Spec.java`; for Rust: items and modules under `#[cfg(test)]`, files and modules that start with `#![cfg(test)]`, `#[test]`, `#[tokio::test]`, `#[rstest]`, `#[test_case]` and `#[bench]` functions, a module named `tests`, `tests.rs`, files under `tests` and files that a `#[cfg(test)] mod x;` declares). Any other value is a configuration error. |
 | `descendant-count` | `exempt-modifiers` | Modifier keywords, such as `actual,external`, that exempt the declaration around a measured node, because something else fixes its signature. |
 | `descendant-count`, `cognitive-complexity` | `except-first-child` | By counted kind, the kind of first child that keeps that node from counting, such as the `else` entry of a Kotlin `when`. |
 | `required-node` | `exempt-child` | Kinds of which one direct child exempts the node from every other requirement (`child`, `descendant`, `sibling`, `empty-body`). |
 | `required-node` | `certainty` | `high` (default) or `low`: the confidence of each finding, as for `forbidden-node`. Any other value is a configuration error. |
 | metric rule (`measure=parameters`) | `skip-after` | Tokens, such as `*,**`, after which the next parameter is not counted, so the marker of a variadic parameter does not add to the count. |
-| `text-pattern` | `target = "trailing-comments"` | Matches the lines that hold code followed by a `#` comment. A `#` inside a string literal is not a comment. The other targets are `lines`, `code`, `comments`, `strings`, `filename` and `header`. |
+| `text-pattern` | `target = "trailing-comments"` | Matches the lines that hold code followed by a `#` comment. A `#` inside a string literal is not a comment. The other targets are `lines`, `code`, `comments`, `comment-starts` (as `comments`, but a run of `//` comments below each other counts as its first line), `strings`, `filename` and `header`. |
 
 ### Severity
 
@@ -455,14 +490,17 @@ ward check --format json --verbose > report.json 2> diagnostics.log
 ```
 
 With the `ward` gate, `--verbose` also prints one line per stage with its duration in
-milliseconds (`stage reading sources took 120 ms`; the stages are loading rules, reading sources,
-taint summaries, unit keys, cache read, analysis, cache write and project-wide rules). A file whose
-work runs longer than 30 seconds is named while the run is still going
-(`slow file still running file=<path> work=<rule id or summary> seconds=<n>`). At the end the 10
-slowest files are listed with their parse and analysis times (`file=<path> parse=<n> ms
-analysis=<n> ms`): parse is the parse and dependency summary of the file, analysis the time of the
-rules on it, with the tree building they need. Paths are relative to the project; no source text is
-logged.
+milliseconds:
+
+```text
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="discovery" elapsed_ms=16
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="project index" elapsed_ms=9
+[FINE] ward_analysis_api::domain::port::work: event=stage_timing stage="project rules" elapsed_ms=4
+```
+
+A stage can be part of another one, so the lines do not add up to the run. For a table of the
+phases, the slowest rules and the slowest files, use [`--timings`](#where-the-time-goes). Paths are
+relative to the project; no source text is logged.
 
 Diagnostics describe discovery, profile selection, the gate lifecycle, fail-fast skips, and safe
 process status metadata. They never contain gate stdout or stderr, command arguments, configuration

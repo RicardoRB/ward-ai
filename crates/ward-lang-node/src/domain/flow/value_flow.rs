@@ -8,6 +8,7 @@ use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
+use super::BINARY_PARTS;
 
 /// The compound assignments whose result is a number.
 const NUMERIC_ASSIGNMENTS: [&str; 11] = [
@@ -31,6 +32,12 @@ pub(super) type ValueTest<'a> = &'a dyn Fn(&SyntaxNode, &mut Visiting, usize) ->
 pub(super) struct NodeValueFlow<'g> {
     graphs: &'g [ControlFlowGraph],
     reaching: RefCell<HashMap<usize, Rc<ReachingDefinitions>>>,
+}
+
+/// What a read of a variable depends on: where the variable is declared and which writes reach it.
+pub(super) struct ReadFacts {
+    pub(super) declaration: Span,
+    pub(super) writes: Vec<Span>,
 }
 
 /// What one question reads: the graph, its definitions, the test and whether numbers hold.
@@ -79,6 +86,23 @@ impl<'g> NodeValueFlow<'g> {
             && reaching
                 .iter()
                 .all(|definition| holds(&context, visiting, *definition, depth))
+    }
+
+    /// The declaration of the variable `read` reads and the spans of the writes that reach it.
+    pub(super) fn read_facts(&self, read: &SyntaxNode) -> Option<ReadFacts> {
+        let index = self.graph_of(read.span)?;
+        let graph = &self.graphs[index];
+        let definitions = self.definitions(index, graph);
+        let used = read_at(&definitions, graph, read.span)?;
+        let writes = definitions
+            .reaching(used)
+            .into_iter()
+            .map(|site| access(graph, site).span)
+            .collect();
+        Some(ReadFacts {
+            declaration: access(graph, used).declaration,
+            writes,
+        })
     }
 
     fn definitions(&self, index: usize, graph: &ControlFlowGraph) -> Rc<ReachingDefinitions> {
@@ -191,7 +215,7 @@ fn read_at(
 fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assigned<'t>> {
     let inner = parts(statement);
     if statement.kind == "variableDeclaration"
-        && inner.len() >= 3
+        && inner.len() >= BINARY_PARTS
         && text(inner[0]) == name
         && text(inner[inner.len() - 2]) == "="
     {
@@ -201,7 +225,7 @@ fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assig
         });
     }
     if statement.kind == "singleExpression"
-        && inner.len() == 3
+        && inner.len() == BINARY_PARTS
         && text(inner[0]) == name
         && inner[0].span.start_offset() == at.start_offset()
     {

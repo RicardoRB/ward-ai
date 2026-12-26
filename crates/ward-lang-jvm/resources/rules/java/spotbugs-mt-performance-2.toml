@@ -101,16 +101,12 @@ message = "final instance field with a constant value; make it static"
 [[rules]]
 id = "ward:java/bx-unboxing-immediately-reboxed"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression (expression #Byte|Short|Integer|Long|Character|Float|Double|Boolean) '.' (methodCall #valueOf (arguments '(' (expressionList (expression _ '.' (methodCall #byteValue|shortValue|intValue|longValue|charValue|floatValue|doubleValue|booleanValue (arguments '(' ')')))) ')')))",
-]
+check = "reboxed-value"
 message = "value unboxed and boxed again; use the original object"
 '''
 

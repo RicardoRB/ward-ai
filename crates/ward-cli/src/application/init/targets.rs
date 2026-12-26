@@ -57,7 +57,7 @@ pub fn resolve(finder: &Finder, base: &Path, explicit: &[String]) -> Result<Targ
 fn named(finder: &Finder, base: &Path, name: &str) -> Result<DiscoveredProject, Unresolved> {
     let dir = crate::domain::paths::normalize(&base.join(name));
     let Some(project) = (finder.detect)(&dir).filter(|project| (finder.supported)(project)) else {
-        return Err(Unresolved::Message(format!("'{name}' is not inside a Maven, Gradle, TypeScript or JavaScript project.")));
+        return Err(Unresolved::Message(format!("'{name}' is not inside a project that Ward init supports.")));
     };
     if project.root != dir {
         let root = display(base, &project.root);

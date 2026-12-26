@@ -1,12 +1,12 @@
 //! What the Python rule tests share: the bundled rule files and an engine with every view.
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend, ProjectContext, WorkLimit};
+use crate::rule_fixtures_rules::{read_rules, rule_paths};
+pub use crate::rule_fixtures_sweep::check_of;
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
 };
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 use ward_frontend::infrastructure::python::PythonFrontend;
@@ -25,36 +25,14 @@ pub fn repository() -> PathBuf {
 }
 
 pub fn rule_files() -> Vec<PathBuf> {
-    PYTHON_RULE_FILES
-        .iter()
-        .map(|(name, _)| *name)
-        .map(|name| {
-            repository()
-                .join("crates/ward-lang-python/resources")
-                .join(name)
-        })
-        .collect()
+    rule_paths(
+        &repository().join("crates/ward-lang-python/resources"),
+        PYTHON_RULE_FILES.iter().map(|(name, _)| *name),
+    )
 }
 
 pub fn rules() -> Vec<RuleDefinition> {
-    rule_files()
-        .iter()
-        .flat_map(|file| {
-            let text = fs::read_to_string(file).expect("rule file");
-            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
-        })
-        .collect()
-}
-
-pub fn check_of(rule: &RuleDefinition) -> String {
-    // A one-line body (`measure=lines; ...`) belongs to the measure matcher, not to a check.
-    let Ok(body) = rule.body().parse::<toml::Table>() else {
-        return String::new();
-    };
-    body.get("check")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+    read_rules(&rule_files())
 }
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
@@ -96,6 +74,20 @@ pub fn lines(rule: &str, source: &str) -> Vec<usize> {
         .iter()
         .filter_map(|finding| finding.line())
         .collect()
+}
+
+/// The messages `ward:python/<rule>` reports on `source`.
+pub fn messages(rule: &str, source: &str) -> Vec<String> {
+    let registry = CheckRegistry::new(python_providers()).expect("registry");
+    let (runner, frontends) = engine(registry);
+    let units = [SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit")];
+    let chosen: Vec<_> = rules()
+        .into_iter()
+        .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))
+        .collect();
+    let result = runner.run(&units, &frontends, &chosen);
+    assert!(result.execution_errors().is_empty());
+    result.findings().iter().map(|finding| finding.message().to_owned()).collect()
 }
 
 /// The `path:line` places `ward:python/<rule>` reports over the Python `sources` (path, text) with
@@ -140,12 +132,7 @@ pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
         .iter()
         .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).expect("unit"))
         .collect();
-    let project = ProjectContext {
-        units: units.clone(),
-        files: std::collections::BTreeMap::new(),
-        frontend: Arc::new(PythonFrontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(units.clone(), std::collections::BTreeMap::new(), Arc::new(PythonFrontend), Arc::new(WorkLimit::serial()));
     let frontends: Vec<FrontendSupport> =
         frontends.iter().map(|support| support.for_project(&project)).collect();
     let chosen: Vec<_> = rules()

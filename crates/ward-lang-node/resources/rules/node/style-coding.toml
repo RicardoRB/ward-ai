@@ -6,7 +6,7 @@ language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "style"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.detect-objects = { type = "boolean" }
 options.ignore-numbers = { type = "string-list" }
 options.ignore-array-indexes = { type = "boolean" }
@@ -31,7 +31,7 @@ language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "style"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.detect-objects = { type = "boolean" }
 options.ignore-numbers = { type = "string-list" }
 options.ignore-array-indexes = { type = "boolean" }

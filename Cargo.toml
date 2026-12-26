@@ -9,10 +9,21 @@ members = ["crates/[!.]*"]
 exclude = ["spike/ward-spike-trees", "crates/ward-architecture/fixtures"]
 
 [workspace.package]
-version = "0.13.1"
+version = "0.14.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
+
+# The tests spend most of their time in the dependencies, above all the Rust compiler front end that gives
+# the Rust facts, and in Ward's parsers and analysis engine, so those are optimized in every build.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.dev.package.ward-analysis-api]
+opt-level = 1
+[profile.dev.package.ward-analysis-engine]
+opt-level = 1
+[profile.dev.package.ward-frontend]
+opt-level = 1
 
 # Release binaries: smaller and faster; panic keeps unwinding.
 [profile.release]

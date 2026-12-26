@@ -12,12 +12,35 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_jvm::domain::checks::enum_switch;
 use ward_lang_jvm::domain::checks::format_constants;
 use ward_lang_jvm::domain::checks::format_string::format_string;
 use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
+use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
+use ward_lang_jvm::domain::checks::support::TypedFind;
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
+
+/// The finder of the calls that ignore their result, on `declaring_types` and `names`.
+fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>, exempt: Exempt) -> TypedFind {
+    finder(
+        Criteria {
+            declaring_types,
+            names,
+            receiver_types: BTreeSet::new(),
+            receiver_array: false,
+            text: JavaRegex::new("").expect("pattern").into(),
+            spaced_text: JavaRegex::new("").expect("pattern").into(),
+            ignored: true,
+            argument_types: BTreeSet::new(),
+            any_argument_types: BTreeSet::new(),
+            argument_primitive_array: false,
+            not_on_library_result: BTreeSet::new(),
+            exempt,
+        },
+        CallContext::default(),
+    )
+}
 
 /// What `find` reports on the passing fixture of `rule` with its facts.
 fn passing<F>(rule: &str, find: F) -> Vec<Span>
@@ -41,21 +64,7 @@ fn primitive_array_is_reported_only_as_the_sole_vararg_of_a_spread_method() {
 fn ignored_result_call_match_skips_void_methods() {
     let rule = "return-value-ignored";
     let find = || {
-        finder(
-            Criteria {
-                declaring_types: ["java.lang.String".to_owned()].into(),
-                names: BTreeSet::new(),
-                receiver_types: BTreeSet::new(),
-                receiver_array: false,
-                text: JavaRegex::new("").expect("pattern").into(),
-                spaced_text: JavaRegex::new("").expect("pattern").into(),
-                ignored: true,
-                argument_types: BTreeSet::new(),
-                any_argument_types: BTreeSet::new(),
-                argument_primitive_array: false,
-            },
-            CallContext::default(),
-        )
+        ignored_calls(["java.lang.String".to_owned()].into(), BTreeSet::new(), Exempt::DeliberateDiscard)
     };
     assert!(passing(rule, find()).is_empty());
     assert_typed(rule, find());
@@ -171,24 +180,31 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
             "java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock",
             "java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock",
         ];
-        finder(
-            Criteria {
-                declaring_types: locks.map(str::to_owned).into(),
-                names: ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
-                    .map(str::to_owned)
-                    .into(),
-                receiver_types: BTreeSet::new(),
-                receiver_array: false,
-                text: JavaRegex::new("").expect("pattern").into(),
-                spaced_text: JavaRegex::new("").expect("pattern").into(),
-                ignored: true,
-                argument_types: BTreeSet::new(),
-                any_argument_types: BTreeSet::new(),
-                argument_primitive_array: false,
-            },
-            CallContext::default(),
+        ignored_calls(
+            locks.map(str::to_owned).into(),
+            ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
+                .map(str::to_owned)
+                .into(),
+            Exempt::Nothing,
         )
     };
     assert_typed(rule, find());
     assert!(passing(rule, find()).is_empty());
+}
+
+/// The switch fixtures ship `types.json`; the Java typer has to find the same switches (#1373).
+#[test]
+fn a_switch_default_the_compiler_needs_is_kept_with_native_facts() {
+    let rule = "exhaustive-switch-has-default";
+    let lines = |file: &str| -> Vec<String> {
+        let source = fixture(rule, file).expect("fixture");
+        let facts = crate::fixtures::native_facts_of(&source);
+        let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
+        enum_switch::removable_default()(&JavaFrontend.parse(&unit).tree, &facts)
+            .iter()
+            .map(|span| format!("{}:{}", span.start_line(), span.start_column()))
+            .collect()
+    };
+    assert_eq!(lines("violating.java"), fixtures::expected(rule));
+    assert!(lines("passing.java").is_empty());
 }

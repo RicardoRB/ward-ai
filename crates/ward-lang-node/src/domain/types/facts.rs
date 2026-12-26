@@ -56,7 +56,7 @@ impl<'t> FactBuilder<'t> {
         if none && annotations.is_empty() {
             return None;
         }
-        Some(SpanFacts { ty, shape, call, annotations, scopes, overrides, thrown: Vec::new(), constant: constant_value, reach: None, hidden_cast: false, members: members.map(std::sync::Arc::new) })
+        Some(SpanFacts { ty, shape, call, annotations, resolved: Vec::new(), scopes, overrides, thrown: Vec::new(), constant: constant_value, reach: None, field: None, function_result: None, thrown_complete: false, hidden_cast: false, varargs_array_needed: false, members: members.map(std::sync::Arc::new) })
     }
 
     fn expression(&self, node: &'t SyntaxNode) -> Option<TsType> {
@@ -92,6 +92,13 @@ impl<'t> FactBuilder<'t> {
         resolved.map(|call| target(if call.owner.is_empty() { self.path } else { &call.owner }, &call.name, &call.sig, call.is_static))
     }
 
+    fn declared(&self, node: &SyntaxNode) -> Option<Sym> {
+        self.typer.model.module.own(&text(child(node, "identifier")?))
+    }
+}
+
+/// Shapes of types and the class around a node.
+impl<'t> FactBuilder<'t> {
     fn shape_of_type(&self, node: &'t SyntaxNode) -> Option<TypeShape> {
         sym_of_type(&self.expression(node)?).and_then(|sym| shape_of(&sym))
     }
@@ -99,10 +106,6 @@ impl<'t> FactBuilder<'t> {
     fn shape(&self, node: &'t SyntaxNode) -> Option<TypeShape> {
         let sym = if matches!(node.kind.as_str(), CLASS | "interfaceDeclaration" | "enumDeclaration") { self.declared(node) } else { self.expression(node).and_then(|ty| sym_of_type(&ty)) };
         sym.and_then(|sym| shape_of(&sym))
-    }
-
-    fn declared(&self, node: &SyntaxNode) -> Option<Sym> {
-        self.typer.model.module.own(&text(child(node, "identifier")?))
     }
 
     fn decorators(&self, node: &'t SyntaxNode) -> Vec<String> {
@@ -161,6 +164,6 @@ impl<'t> FactBuilder<'t> {
 }
 
 fn inherited_target(found: &Found, name: &str) -> CallTarget {
-    let sig = found.sigs.first().cloned().unwrap_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: found.ty.clone() });
+    let sig = found.sigs.first().cloned().unwrap_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: found.ty.clone(), guard: None });
     target(&found.owner, name, &sig, false)
 }

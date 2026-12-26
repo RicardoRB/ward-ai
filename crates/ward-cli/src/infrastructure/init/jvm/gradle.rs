@@ -42,8 +42,8 @@ pub fn android_coverage(kotlin: bool) -> &'static str {
 pub fn block(kotlin: bool, tool: &str, version: &str) -> String {
     match tool {
         "jacoco-coverage-data" => format!("jacoco {{\n    toolVersion = {}\n}}\n{}", quote(kotlin, version), coverage_data(kotlin)),
-        "jacoco-xml-report" if kotlin => "tasks.named<org.gradle.testing.jacoco.tasks.JacocoReport>(\"jacocoTestReport\") {\n    reports { xml.required.set(true) }\n}".to_owned(),
-        "jacoco-xml-report" => "tasks.named('jacocoTestReport') {\n    reports { xml.required = true }\n}".to_owned(),
+        "jacoco-xml-report" if kotlin => "tasks.named<org.gradle.testing.jacoco.tasks.JacocoReport>(\"jacocoTestReport\") {\n    reports { xml.required.set(true) }\n    outputs.upToDateWhen { false }\n}".to_owned(),
+        "jacoco-xml-report" => "tasks.named('jacocoTestReport') {\n    reports { xml.required = true }\n    outputs.upToDateWhen { false }\n}".to_owned(),
         _ => format!(
             "pitest {{\n    pitestVersion = {}\n    junit5PluginVersion = {}\n    outputFormats = {}\n}}\n{}",
             quote(kotlin, version),
@@ -57,11 +57,11 @@ pub fn block(kotlin: bool, tool: &str, version: &str) -> String {
 fn coverage_data(kotlin: bool) -> String {
     if kotlin {
         format!(
-            "tasks.register(\"wardCoverageData\") {{\n    dependsOn(\"test\")\n    doLast {{\n        val exec = tasks.named<org.gradle.api.tasks.testing.Test>(\"test\").get()\n            .extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java)\n            .destinationFile\n        check(exec != null && exec.exists()) {{ \"{NO_EXECUTION_DATA}\" }}\n    }}\n}}\ntasks.named(\"jacocoTestReport\") {{ dependsOn(\"wardCoverageData\") }}"
+            "tasks.register(\"wardCoverageData\") {{\n    dependsOn(\"test\")\n    val exec = tasks.named<org.gradle.api.tasks.testing.Test>(\"test\").get()\n        .extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java)\n        .destinationFile\n    doLast {{\n        check(exec != null && exec.exists()) {{ \"{NO_EXECUTION_DATA}\" }}\n    }}\n}}\ntasks.named(\"jacocoTestReport\") {{ dependsOn(\"wardCoverageData\") }}"
         )
     } else {
         format!(
-            "tasks.register('wardCoverageData') {{\n    dependsOn 'test'\n    doLast {{\n        def exec = tasks.named('test').get().extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension).destinationFile\n        if (!exec.exists()) {{\n            throw new org.gradle.api.GradleException('{NO_EXECUTION_DATA}')\n        }}\n    }}\n}}\ntasks.named('jacocoTestReport') {{ dependsOn 'wardCoverageData' }}"
+            "tasks.register('wardCoverageData') {{\n    dependsOn 'test'\n    def exec = tasks.named('test').get().extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension).destinationFile\n    doLast {{\n        if (!exec.exists()) {{\n            throw new org.gradle.api.GradleException('{NO_EXECUTION_DATA}')\n        }}\n    }}\n}}\ntasks.named('jacocoTestReport') {{ dependsOn 'wardCoverageData' }}"
         )
     }
 }
@@ -111,6 +111,24 @@ fn closing_brace(script: &str, open: usize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_coverage_task_reads_the_build_model_before_it_runs() {
+        // Gradle's configuration cache, on in every new build, forbids the model in a task action.
+        for kotlin in [true, false] {
+            let task = super::block(kotlin, "jacoco-coverage-data", "");
+            let (configured, action) = task.split_once("doLast").expect("action");
+            assert!(configured.contains("destinationFile") && !action.split("tasks.named").next().unwrap_or_default().contains("destinationFile"), "{task}");
+        }
+    }
+
+    #[test]
+    fn the_coverage_report_is_written_in_every_run() {
+        // The gate reads only the reports of its own run, and Gradle skips an up-to-date report.
+        for kotlin in [true, false] {
+            assert!(super::block(kotlin, "jacoco-xml-report", "").contains("outputs.upToDateWhen { false }"));
+        }
+    }
 
     #[test]
     fn adds_declarations_where_0_12_4_puts_them() {

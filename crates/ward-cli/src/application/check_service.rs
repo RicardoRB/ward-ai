@@ -5,7 +5,8 @@ use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, 
 use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
-use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::config::{CacheSettings, ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::finding::RuleCount;
 use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
 use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
@@ -21,6 +22,8 @@ pub struct CheckRunOptions {
     pub gates: Vec<String>,
     /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
     pub max_findings: Option<usize>,
+    /// `--rule`: list only the findings of these rule ids (and their counts); none lists all.
+    pub rules: Vec<String>,
     /// `--offline`: no network request.
     pub offline: bool,
     /// The files an agent edited: analysed even when they look minified, as `--path` names them.
@@ -28,6 +31,20 @@ pub struct CheckRunOptions {
     /// `--scope production`: the `ward` gate leaves the findings in test files out, and fails
     /// only on the rest.
     pub production_only: bool,
+    /// The `[cache]` table of the repository's `ward.toml`, which its members use too; none reads it
+    /// from the project the run is in.
+    pub cache: Option<CacheSettings>,
+}
+
+/// `selected` with the cache settings of the run in every check: the repository's own when a member
+/// is checked, else those of the file `selected` was read from.
+fn cached(mut selected: WardConfiguration, options: &CheckRunOptions) -> WardConfiguration {
+    if let Some(cache) = &options.cache {
+        selected.cache = cache.clone();
+    }
+    let cache = selected.cache.clone();
+    selected.checks.iter_mut().for_each(|check| check.analysis.cache = cache.clone());
+    selected
 }
 
 /// `selected` with `files` named in every check, relative to `root`.
@@ -45,8 +62,24 @@ fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf], productio
 }
 
 /// Caps the findings each gate lists; 0 lists all.
-fn limited(results: Vec<GateResult>, limit: usize) -> Vec<GateResult> {
-    results.into_iter().map(|result| GateResult { findings: result.findings.clone().with_limit(limit), ..result }).collect()
+fn limited(results: Vec<GateResult>, limit: usize, rules: &[String]) -> Vec<GateResult> {
+    log::debug!("event=report-limit limit={limit} rules={}", rules.len());
+    let keep = |count: &RuleCount| rules.is_empty() || rules.contains(&count.rule);
+    results
+        .into_iter()
+        .map(|result| GateResult {
+            findings: result.findings.clone().only_rules(rules).with_limit(limit),
+            rules: result.rules.iter().filter(|count| keep(count)).cloned().collect(),
+            ..result
+        })
+        .collect()
+}
+
+/// The check of the whole project, or the partial check of edited paths.
+#[derive(Clone, Copy)]
+enum RunKind {
+    Full,
+    Partial,
 }
 
 const NOT_AFFECTED: &str = "Not affected by the edited files";
@@ -61,6 +94,7 @@ pub struct CheckService {
     members: Option<Rc<dyn ProjectDiscovery>>,
 }
 
+/// Construction and the optional collaborators of the service.
 impl CheckService {
     pub fn new(
         inspection: Box<dyn ProjectInspection>,
@@ -83,6 +117,15 @@ impl CheckService {
         self
     }
 
+    /// Shares the mode that the gates read with the service, which sets it from the options.
+    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
+        self.mode = mode;
+        self
+    }
+}
+
+/// The check of the whole project and of the members of a Turborepo root.
+impl CheckService {
     /// The directories of the own-language members of `project`, none unless it is a Turborepo root.
     fn member_directories(&self, project: &Project) -> Vec<PathBuf> {
         match &self.members {
@@ -110,27 +153,24 @@ impl CheckService {
         checks.filter(|check| check.enabled).try_for_each(|check| preflight.verify(check, project))
     }
 
-    /// Shares the mode that the gates read with the service, which sets it from the options.
-    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
-        self.mode = mode;
-        self
-    }
-
-    /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
     /// The project that contains `start`.
     pub fn find_project(&self, start: &Path) -> Option<Project> {
         self.inspection.detect(start)
     }
 
+    /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
     pub fn check(&self, start: &Path, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         self.mode.use_offline(options.offline);
         if options.profiles.iter().any(|profile| profile == EDIT_PROFILE) {
             return self.check_partial(start, &[], options, progress);
         }
         let project = self.detect(start)?;
+        let options = &self.with_repository_cache(&project, options);
+        let directories = self.member_directories(&project);
+        self.require_configurations(&project, Some(&project), &directories.iter().collect::<Vec<_>>(), options, RunKind::Full)?;
         let own = self.check_own(&project, options, progress)?;
         let mut nested = Vec::new();
-        for directory in self.member_directories(&project) {
+        for directory in directories {
             if options.fail_fast && !member_checks::passed(&own, &nested) {
                 break;
             }
@@ -143,17 +183,80 @@ impl CheckService {
         Ok(member_checks::merge(own, nested))
     }
 
+    /// `options` with the `[cache]` table of the repository the run started in, so that its
+    /// members, which read their own `ward.toml`, use the same cache folder.
+    fn with_repository_cache(&self, project: &Project, options: &CheckRunOptions) -> CheckRunOptions {
+        let cache = options.cache.clone().or_else(|| self.reader.read(&project.root.join(FILE_NAME)).ok().map(|read| read.cache));
+        CheckRunOptions { cache, ..options.clone() }
+    }
+
     fn check_own(&self, project: &Project, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project.clone(), Vec::new()));
         };
-        let selected = naming(selected, &project.root, &options.named, options.production_only);
+        let selected = cached(naming(selected, &project.root, &options.named, options.production_only), options);
         self.verify(project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(project, &gates, options.fail_fast, progress);
-        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings))))
+        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules)))
+    }
+}
+
+/// What a Turborepo run checks before any gate: the configuration of the root and of its members.
+impl CheckService {
+    /// Fails before any gate runs when the run of `root` or of one of the `members` it checks
+    /// would fail for its configuration. The root's errors come first; `root` is none when it does
+    /// not run.
+    fn require_configurations(&self, project: &Project, root: Option<&Project>, members: &[&PathBuf], options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        if members.is_empty() {
+            return Ok(());
+        }
+        if let Some(root) = root {
+            self.require_selection(root, options, kind)?;
+        }
+        members.iter().try_for_each(|member| self.require_member(project, member, options, kind))
     }
 
+    fn require_member(&self, project: &Project, directory: &Path, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        let member = paths::reported(&project.root, directory);
+        let file = directory.join(FILE_NAME);
+        if !self.existence.exists(&file) {
+            return Err(WardError::new(format!(
+                "Turborepo member {member} has no {FILE_NAME}. Run 'ward init' in {member}, then run the check again."
+            )));
+        }
+        self.require_member_selection(directory, options, kind).map_err(|error| {
+            if error.0.contains(&file.display().to_string()) {
+                return error;
+            }
+            WardError::new(format!("Turborepo member {member}: {}", error.0))
+        })
+    }
+
+    fn require_member_selection(&self, directory: &Path, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        match self.member_options(directory, options)? {
+            Some(named) => self.require_selection(&self.detect(directory)?, &named, kind),
+            None => Ok(()),
+        }
+    }
+
+    /// Selects the checks as the run of `project` does, without running any. A full run also
+    /// verifies them; a partial run verifies only those its paths do not skip, when it runs.
+    fn require_selection(&self, project: &Project, options: &CheckRunOptions, kind: RunKind) -> Result<(), WardError> {
+        let profiles = match kind {
+            RunKind::Full => options.profiles.clone(),
+            RunKind::Partial => partial_profiles(options),
+        };
+        let selected = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)?;
+        match (kind, selected) {
+            (RunKind::Full, Some(selected)) => self.verify(project, selected.checks.iter()),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// The partial check of the edited paths.
+impl CheckService {
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
     /// a `paths` table is skipped, narrowed to the paths or run in full, as the plan decides.
     pub fn check_partial(
@@ -165,12 +268,17 @@ impl CheckService {
     ) -> Result<CheckReport, WardError> {
         self.mode.use_offline(options.offline);
         let project = self.detect(start)?;
+        let options = &self.with_repository_cache(&project, options);
         let directories = self.member_directories(&project);
         if directories.is_empty() {
             return self.partial_of(&project, paths, options, progress);
         }
         let root_paths: Vec<PathBuf> = paths.iter().filter(|path| !member_checks::inside_any(path, &directories)).cloned().collect();
-        let own = if paths.is_empty() || !root_paths.is_empty() {
+        let edited = |directory: &&PathBuf| paths.is_empty() || paths.iter().any(|path| member_checks::inside(path, directory));
+        let root_runs = paths.is_empty() || !root_paths.is_empty();
+        let root = root_runs.then_some(&project);
+        self.require_configurations(&project, root, &directories.iter().filter(edited).collect::<Vec<_>>(), options, RunKind::Partial)?;
+        let own = if root_runs {
             self.partial_of(&project, &root_paths, options, progress)?
         } else {
             CheckReport::new(project.clone(), Vec::new())
@@ -192,8 +300,7 @@ impl CheckService {
 
     fn partial_of(&self, project: &Project, paths: &[PathBuf], options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         let project = project.clone();
-        let profiles = if options.profiles.is_empty() { vec![EDIT_PROFILE.to_owned()] } else { options.profiles.clone() };
-        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)? else {
+        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &partial_profiles(options), &options.gates)? else {
             return Ok(CheckReport::new(project, Vec::new()));
         };
         let plan = if paths.is_empty() {
@@ -202,11 +309,11 @@ impl CheckService {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
         let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
-        let selected = naming(selected, &project.root, &named, options.production_only);
+        let selected = cached(naming(selected, &project.root, &named, options.production_only), options);
         self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
-        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
+        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules);
         Ok(scoped(CheckReport::new(project, results), &plan, paths))
     }
 
@@ -222,6 +329,7 @@ impl CheckService {
         let executed = WardConfiguration {
             checks: selected.checks.iter().filter(|check| !skipped(check, plan)).map(|check| narrowed(check, plan)).collect(),
             max_findings: selected.max_findings,
+            cache: selected.cache.clone(),
         };
         let focus: Vec<(String, Vec<String>)> =
             plan.gates.iter().filter(|gate| !gate.focus.is_empty()).map(|gate| (gate.gate.clone(), gate.focus.clone())).collect();
@@ -236,6 +344,15 @@ impl CheckService {
             }
         }
         gates
+    }
+}
+
+/// The profiles of a partial run: the named ones, else `edit`.
+fn partial_profiles(options: &CheckRunOptions) -> Vec<String> {
+    if options.profiles.is_empty() {
+        vec![EDIT_PROFILE.to_owned()]
+    } else {
+        options.profiles.clone()
     }
 }
 
@@ -255,6 +372,9 @@ fn narrowed(check: &GateConfiguration, plan: &PartialCheckPlan) -> GateConfigura
         return check.clone();
     }
     let base = check.partial.as_ref().filter(|partial| !partial.command.is_empty()).map_or(&check.command, |partial| &partial.command);
+    if base.is_empty() && crate::domain::node_tools::TYPES.contains(&check.gate_type.as_str()) {
+        return check.clone();
+    }
     GateConfiguration { command: base.iter().chain(&gate.args).cloned().collect(), ..check.clone() }
 }
 
@@ -302,11 +422,11 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
             assumptions: Vec::new(),
         };
         let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };
-        let listed = |limit: usize| limited(vec![gate.clone()], limit)[0].findings.visible(SeverityThreshold::Info).items.len();
+        let listed = |limit: usize| limited(vec![gate.clone()], limit, &[])[0].findings.visible(SeverityThreshold::Info).items.len();
         assert_eq!((listed(2), listed(0)), (2, 3));
     }
 
@@ -410,7 +530,7 @@ mod tests {
         let commands = Rc::new(RefCell::new(Vec::new()));
         let focus = Rc::new(RefCell::new(Vec::new()));
         let factory = GateFactory::new(Rc::new(Commands(Rc::clone(&commands))), Box::new(Focused(Rc::clone(&focus))));
-        let configuration = WardConfiguration { checks, max_findings: 50 };
+        let configuration = WardConfiguration { checks, max_findings: 50, cache: Default::default() };
         let service = CheckService::new(Box::new(Inspect(found)), Box::new(Fixed(configuration)), factory, Box::new(Everything));
         Setup { service, commands, focus }
     }
@@ -447,6 +567,121 @@ mod tests {
         let report = service.check(Path::new("/p"), &named, &mut NoProgress).unwrap();
         assert!(report.passed());
         assert_eq!(setup.commands.borrow().len(), 2);
+    }
+
+    /// Every file but the member's `ward.toml`.
+    struct RootOnly;
+
+    impl PathExistence for RootOnly {
+        fn exists(&self, path: &Path) -> bool {
+            !path.starts_with("/p/api")
+        }
+        fn canonical(&self, path: &Path) -> PathBuf {
+            paths::normalize(path)
+        }
+    }
+
+    /// The configuration of the root and that of the member, which may not read.
+    struct Members {
+        root: Result<WardConfiguration, WardError>,
+        member: Result<WardConfiguration, WardError>,
+    }
+
+    impl ConfigurationReader for Members {
+        fn read(&self, file: &Path) -> Result<WardConfiguration, WardError> {
+            if file.starts_with("/p/api") { self.member.clone() } else { self.root.clone() }
+        }
+    }
+
+    fn configured(checks: Vec<GateConfiguration>) -> Result<WardConfiguration, WardError> {
+        Ok(WardConfiguration { checks, max_findings: 50, cache: Default::default() })
+    }
+
+    fn gate() -> Vec<GateConfiguration> {
+        vec![check("a", "command", &["default", "edit"], Some(&["**"]))]
+    }
+
+    fn turbo(reader: Members) -> (CheckService, Rc<RefCell<Vec<Vec<String>>>>) {
+        let setup = setup(None, Vec::new());
+        let service = CheckService { inspection: Box::new(Turbo), reader: Box::new(reader), ..setup.service };
+        (service.with_members(Rc::new(OneMember)), setup.commands)
+    }
+
+    /// The errors of a full run, of a partial run without paths and of one with an edit in the member.
+    fn errors(service: &CheckService, options: &CheckRunOptions) -> [String; 3] {
+        let inside = [PathBuf::from("/p/api/a.py")];
+        [
+            service.check(Path::new("/p"), options, &mut NoProgress),
+            service.check_partial(Path::new("/p"), &[], options, &mut NoProgress),
+            service.check_partial(Path::new("/p"), &inside, options, &mut NoProgress),
+        ]
+        .map(|result| result.unwrap_err().0)
+    }
+
+    #[test]
+    fn a_turborepo_member_without_a_configuration_stops_the_run_before_any_gate() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(gate()) });
+        let service = CheckService { existence: Box::new(RootOnly), ..service };
+        let expected = "Turborepo member api has no ward.toml. Run 'ward init' in api, then run the check again.";
+        assert_eq!(errors(&service, &options(&[])), [expected; 3]);
+        assert!(commands.borrow().is_empty());
+        // An edit outside the member does not need its file.
+        assert!(service.check_partial(Path::new("/p"), &[PathBuf::from("/p/a.py")], &options(&[]), &mut NoProgress).is_ok());
+    }
+
+    #[test]
+    fn a_turborepo_member_whose_configuration_does_not_read_stops_the_run_before_any_gate() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: Err(WardError::new("broken")) });
+        assert_eq!(errors(&service, &options(&[])), ["Turborepo member api: broken"; 3]);
+        let named = CheckRunOptions { gates: vec!["a".to_owned()], ..options(&[]) };
+        assert_eq!(errors(&service, &named), ["Turborepo member api: broken"; 3]);
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn an_error_that_gives_the_file_of_the_member_is_kept_as_it_is() {
+        let file = Path::new("/p").join("api").join(FILE_NAME);
+        let message = format!("Could not read {}: denied", file.display());
+        let (service, _) = turbo(Members { root: configured(gate()), member: Err(WardError::new(message.clone())) });
+        assert_eq!(service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap_err().0, message);
+    }
+
+    #[test]
+    fn a_profile_a_turborepo_member_does_not_have_stops_the_run_before_any_gate() {
+        let root = vec![check("a", "command", &["ci"], None)];
+        let (service, commands) = turbo(Members { root: configured(root), member: configured(gate()) });
+        for error in errors(&service, &options(&["ci"])) {
+            assert!(error.starts_with("Turborepo member api: ") && error.contains("ci"), "{error}");
+        }
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_turborepo_member_without_an_enabled_gate_stops_the_full_run_before_any_gate() {
+        let member = vec![GateConfiguration { enabled: false, ..check("a", "command", &["default"], None) }];
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(member) });
+        let error = service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap_err().0;
+        assert!(error.starts_with("Turborepo member api: No quality gates are enabled"), "{error}");
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn the_error_of_the_root_comes_before_that_of_a_turborepo_member() {
+        let (service, commands) = turbo(Members { root: Err(WardError::new("root")), member: Err(WardError::new("member")) });
+        let [full, partial, inside] = errors(&service, &options(&[]));
+        assert_eq!([full, partial], ["root", "root"]);
+        // The root does not run for an edit that is in the member alone.
+        assert_eq!(inside, "Turborepo member api: member");
+        assert!(commands.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_turborepo_run_with_a_configured_member_runs_the_root_then_the_member() {
+        let (service, commands) = turbo(Members { root: configured(gate()), member: configured(gate()) });
+        let report = service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap();
+        let names: Vec<&str> = report.results.iter().map(|result| result.name.as_str()).collect();
+        assert_eq!(names, ["a", "api: a"]);
+        assert_eq!(commands.borrow().len(), 2);
     }
 
     #[test]

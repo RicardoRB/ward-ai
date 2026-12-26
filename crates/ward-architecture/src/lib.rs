@@ -195,6 +195,9 @@ fn rust_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+/// The characters of the literal `'"'`, which holds a quote that opens no string.
+const QUOTED_QUOTE: [char; 3] = ['\'', '"', '\''];
+
 /// The code of a line without its `//` comment and without the text of its string literals, so a
 /// layer word inside a string (`"application/json"`) is not read as a path.
 // shortcut: a string literal that spans lines is read line by line.
@@ -206,9 +209,9 @@ fn code_of(line: &str) -> String {
         if chars[at] == '/' && chars.get(at + 1) == Some(&'/') {
             break;
         }
-        if chars[at..].starts_with(&['\'', '"', '\'']) {
+        if chars[at..].starts_with(&QUOTED_QUOTE) {
             code.push_str("' '");
-            at += 3;
+            at += QUOTED_QUOTE.len();
             continue;
         }
         at = match raw_string_end(&chars, at).or_else(|| string_end(&chars, at)) {
@@ -280,7 +283,7 @@ pub fn check_forbid_unsafe(root: &Path) -> Result<Vec<String>, String> {
         let krate = name(&manifest(&dir)?)?;
         for entry in ["lib.rs", "main.rs"] {
             let path = dir.join("src").join(entry);
-            let Ok(text) = fs::read_to_string(&path) else {
+            let Ok(text) = fs::read_to_string(path) else {
                 continue;
             };
             if !text.contains("#![forbid(unsafe_code)]") {

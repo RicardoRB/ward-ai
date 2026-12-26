@@ -40,7 +40,7 @@ check = "preceding-comment"
 kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "methodDeclaration", "constructorDeclaration"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 required = "public"
-exempt-annotation = "Override"
+exempt-annotations = ["Override", "Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
 message = "public declaration has no Javadoc comment"
 '''
 

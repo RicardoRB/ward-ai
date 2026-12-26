@@ -5,6 +5,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, name};
 use super::jsyntax::{class_members, method_of};
 use super::support::{TypedFind, descendants};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -153,12 +154,14 @@ fn same(target: &CallTarget, declared: &[String], simple_only: bool) -> bool {
     })
 }
 
+/// The text of a singleton class.
+static SINGLETON_CLASS: LazyLock<Builtin> = LazyLock::new(|| Builtin::new(SINGLETON));
+
 fn indirect_cloneable(class: &SyntaxNode, members: &TypeMembers) -> Vec<Span> {
     let written = text(class);
     let header = written.split('{').next().unwrap_or("");
     let inherits = members.ancestors.iter().any(|a| a.name == CLONEABLE);
-    let singleton = Builtin::new(SINGLETON);
-    if inherits && !header.contains("Cloneable") && singleton.is_match(&written) {
+    if inherits && !header.contains("Cloneable") && SINGLETON_CLASS.is_match(&written) {
         vec![class.span]
     } else {
         Vec::new()

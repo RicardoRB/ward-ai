@@ -1,9 +1,10 @@
 //! What a method says about nullness without a flow analysis: which names it declares nullable, and
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
-use super::model::{Method, Type};
+use super::model::{Method, Param, Type};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// Calls that test their first argument for null, or throw when it is null.
@@ -79,7 +80,7 @@ pub(super) fn nullable_names(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<Str
     let mut names: BTreeSet<String> = ty
         .fields
         .iter()
-        .filter(|field| field.notes.nullable())
+        .filter(|field| field.notes.nullable() && !marks_elements(ty, field.type_node, None))
         .map(|field| field.name.clone())
         .collect();
     for param in &method.params {
@@ -92,11 +93,72 @@ pub(super) fn nullable_names(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<Str
         method
             .params
             .iter()
-            .filter(|param| param.notes.nullable())
+            .filter(|param| param.notes.nullable() && !marks_param_elements(ty, param))
             .map(|param| param.name.clone()),
     );
     for name in guarded(method) {
         names.remove(&name);
+    }
+    names
+}
+
+/// Whether the `Nullable` of an array or `...` declaration is a type-use one written before the
+/// element type, so that the elements may be null and the array may not. `String @Nullable []`
+/// marks the array itself.
+fn marks_elements(ty: &Type<'_>, type_node: &SyntaxNode, varargs: Option<&SyntaxNode>) -> bool {
+    if !ty.type_use || !(syntax::is_array(type_node) || varargs.is_some()) {
+        return false;
+    }
+    let after_element = type_node
+        .children
+        .iter()
+        .skip_while(|child| child.kind != "classOrInterfaceType" && child.kind != "primitiveType")
+        .any(|child| child.kind == "annotation");
+    let before_dots = varargs.is_some_and(|param| {
+        param
+            .children
+            .iter()
+            .skip_while(|child| child.kind != "typeType")
+            .any(|child| child.kind == "annotation")
+    });
+    !after_element && !before_dots
+}
+
+fn marks_param_elements(ty: &Type<'_>, param: &Param<'_>) -> bool {
+    first(param.node, "typeType")
+        .is_some_and(|node| marks_elements(ty, node, param.varargs.then_some(param.node)))
+}
+
+fn returns_elements(ty: &Type<'_>, method: &Method<'_>) -> bool {
+    first(method.node, "typeTypeOrVoid")
+        .and_then(|node| first(node, "typeType"))
+        .is_some_and(|node| marks_elements(ty, node, None))
+}
+
+/// The names a call hands to a method whose `@Contract` says what a null argument gives, such as
+/// `null -> false`: the call is a null check of them.
+fn contracted(method: &Method<'_>, facts: &UnitTypeFacts) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for found in syntax::expressions(method.body).into_iter().filter_map(call) {
+        let Some(target) = facts.call_target(&found.node.span) else {
+            continue;
+        };
+        let clauses = target
+            .annotation_values
+            .iter()
+            .filter(|(key, _)| {
+                key.strip_suffix("#value")
+                    .is_some_and(|note| note.rsplit('.').next() == Some("Contract"))
+            })
+            .flat_map(|(_, values)| values.iter().flat_map(|value| value.split(';')));
+        for clause in clauses {
+            let constraints = clause.split("->").next().unwrap_or_default().split(',');
+            for (constraint, argument) in constraints.zip(&found.args) {
+                if matches!(constraint.trim(), "null" | "!null") {
+                    names.insert(syntax::name(argument));
+                }
+            }
+        }
     }
     names
 }
@@ -106,7 +168,7 @@ pub(super) fn nullable_calls(ty: &Type<'_>) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = ty
         .methods
         .iter()
-        .filter(|method| method.notes.nullable())
+        .filter(|method| method.notes.nullable() && !returns_elements(ty, method))
         .map(|method| method.name.clone())
         .collect();
     for method in ty.methods.iter().filter(|method| !method.notes.nullable()) {
@@ -134,8 +196,10 @@ pub(super) struct Known {
 
 impl Known {
     /// What `method` of `ty` may see as null.
-    pub fn of(ty: &Type<'_>, method: &Method<'_>) -> Self {
+    pub fn of(ty: &Type<'_>, method: &Method<'_>, facts: &UnitTypeFacts) -> Self {
         let mut checked = guarded(method);
+        let contracts = contracted(method, facts);
+        checked.extend(contracts.iter().cloned());
         let getters = ty.methods.iter().filter(|getter| getter.params.is_empty()).filter_map(|getter| {
             let field = returned_field(getter)?;
             checked.contains(&field).then(|| format!("{}()", getter.name))
@@ -143,7 +207,7 @@ impl Known {
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
         Self {
-            names: nullable_names(ty, method),
+            names: &nullable_names(ty, method) - &contracts,
             calls: nullable_calls(ty),
             checked,
         }

@@ -37,8 +37,10 @@ pub(super) struct Frame {
     parts: Vec<Document>,
     open: Vec<Continuation>,
     levels: usize,
+    text_block: bool,
 }
 
+// Creating a frame and describing it.
 impl Frame {
     pub(super) fn new(kind: Kind, close: &'static str) -> Self {
         Self {
@@ -47,7 +49,13 @@ impl Frame {
             parts: Vec::new(),
             open: Vec::new(),
             levels: 0,
+            text_block: false,
         }
+    }
+
+    /// Records that a text block is written in this scope.
+    pub(super) fn note_text_block(&mut self) {
+        self.text_block = true;
     }
 
     pub(super) fn kind(&self) -> Kind {
@@ -70,7 +78,10 @@ impl Frame {
     pub(super) fn add(&mut self, document: Document) {
         self.parts.push(document);
     }
+}
 
+// Continuation lines.
+impl Frame {
     /// Whether the statement has broken onto a continuation line.
     pub(super) fn continuation_active(&self) -> bool {
         !self.open.is_empty()
@@ -99,7 +110,10 @@ impl Frame {
             self.close_last();
         }
     }
+}
 
+// Closing a frame.
+impl Frame {
     fn close_last(&mut self) {
         let Some(last) = self.open.pop() else { return };
         let start = last.start.min(self.parts.len());
@@ -127,7 +141,8 @@ impl Frame {
     pub(super) fn close_group(mut self, parent: &mut Frame, close: &str, hard: bool, levels: usize) {
         self.end_continuations();
         if !self.parts.is_empty() {
-            let mut items = vec![Document::soft_line()];
+            let first = if self.text_block { Document::hard_line() } else { Document::soft_line() };
+            let mut items = vec![first];
             items.append(&mut self.parts);
             let closing = if hard { Document::hard_line() } else { Document::soft_line() };
             let inner = indented(Document::Concat(items), levels);
@@ -152,6 +167,7 @@ pub(super) struct Stack {
     frames: Vec<Frame>,
 }
 
+// Reading and changing the stack of frames.
 impl Stack {
     pub(super) fn new() -> Self {
         Self {
@@ -185,7 +201,10 @@ impl Stack {
     pub(super) fn pop(&mut self) -> Option<Frame> {
         if self.frames.len() > 1 { self.frames.pop() } else { None }
     }
+}
 
+// Case labels and the root frame.
+impl Stack {
     /// Ends the statements of the previous switch label when a new label starts.
     pub(super) fn end_case_labels(&mut self, text: &str) {
         if breaks::is_case_label(text) {

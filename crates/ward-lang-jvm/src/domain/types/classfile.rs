@@ -1,10 +1,23 @@
 //! Reads a class file (JVMS chapter 4) into a [`JvmClass`]: the members, generic signatures,
 //! visible annotations and constants the typer needs. Code, debug tables and invisible
 //! annotations are skipped.
+use super::bytecode;
 use super::jtype::JType;
 use super::model::{AnnotationValues, COMPATIBLE_WITH, JvmClass, JvmField, JvmMethod, Kind};
 use super::signature::Signature;
 use ward_analysis_api::domain::types::ConstantValue;
+
+/// The bytes of a four byte unsigned number.
+const U4_BYTES: usize = 4;
+/// The constant pool tags of a `long` and a `double`, which take two slots.
+const LONG_TAG: u8 = 5;
+const DOUBLE_TAG: u8 = 6;
+/// The bytes that follow the tag of the constant pool entries that are skipped.
+const REFERENCE_ENTRY_BYTES: usize = 4;
+const METHOD_HANDLE_BYTES: usize = 3;
+const INDEX_ENTRY_BYTES: usize = 2;
+/// The bytes of the minor and the major version.
+const VERSION_BYTES: usize = 4;
 
 const MAGIC: u32 = 0xCAFE_BABE;
 const INTERFACE: u16 = 0x0200;
@@ -15,6 +28,8 @@ enum Entry {
     Utf8(String),
     Class(u16),
     Text(u16),
+    Method(u16, u16),
+    NameAndType(u16, u16),
     Int(i64),
     Float(f64),
     Other,
@@ -42,7 +57,7 @@ impl<'a> Reader<'a> {
     }
 
     fn u4(&mut self) -> Option<u32> {
-        self.take(4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+        self.take(U4_BYTES).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
     }
 
     fn u8(&mut self) -> Option<u64> {
@@ -61,7 +76,7 @@ impl Pool {
         while entries.len() < count {
             let tag = reader.u1()?;
             entries.push(entry(reader, tag)?);
-            if tag == 5 || tag == 6 {
+            if tag == LONG_TAG || tag == DOUBLE_TAG {
                 entries.push(Entry::Other);
             }
         }
@@ -80,6 +95,13 @@ impl Pool {
             Entry::Class(name) => self.utf8(*name).map(|text| text.replace('/', ".")),
             _ => None,
         }
+    }
+
+    /// The method an entry refers to: its class, name and descriptor.
+    fn method_ref(&self, index: u16) -> Option<bytecode::MethodRef> {
+        let Entry::Method(class, signature) = self.0.get(usize::from(index))? else { return None };
+        let Entry::NameAndType(name, descriptor) = self.0.get(usize::from(*signature))? else { return None };
+        Some(bytecode::MethodRef { owner: self.class_name(*class)?, name: self.utf8(*name)?.to_owned(), descriptor: self.utf8(*descriptor)?.to_owned() })
     }
 
     /// The text of a numeric constant, none for any other entry.
@@ -110,13 +132,15 @@ fn entry(reader: &mut Reader<'_>, tag: u8) -> Option<Entry> {
         }
         3 => Entry::Int(i64::from(reader.u4()? as i32)),
         4 => Entry::Float(f64::from(f32::from_bits(reader.u4()?))),
-        5 => Entry::Int(reader.u8()? as i64),
-        6 => Entry::Float(f64::from_bits(reader.u8()?)),
+        LONG_TAG => Entry::Int(reader.u8()? as i64),
+        DOUBLE_TAG => Entry::Float(f64::from_bits(reader.u8()?)),
         7 => Entry::Class(reader.u2()?),
         8 => Entry::Text(reader.u2()?),
-        9..=12 | 17 | 18 => skip(reader, 4)?,
-        15 => skip(reader, 3)?,
-        16 | 19 | 20 => skip(reader, 2)?,
+        10 | 11 => Entry::Method(reader.u2()?, reader.u2()?),
+        12 => Entry::NameAndType(reader.u2()?, reader.u2()?),
+        9 | 17 | 18 => skip(reader, REFERENCE_ENTRY_BYTES)?,
+        15 => skip(reader, METHOD_HANDLE_BYTES)?,
+        16 | 19 | 20 => skip(reader, INDEX_ENTRY_BYTES)?,
         _ => return None,
     })
 }
@@ -129,7 +153,7 @@ fn skip(reader: &mut Reader<'_>, count: usize) -> Option<Entry> {
 pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
     let mut reader = Reader { bytes, at: 0 };
     (reader.u4()? == MAGIC).then_some(())?;
-    reader.take(4)?;
+    reader.take(VERSION_BYTES)?;
     let pool = Pool::read(&mut reader)?;
     let access = reader.u2()?;
     let name = pool.class_name(reader.u2()?)?;
@@ -138,7 +162,7 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
         .map(|_| reader.u2().and_then(|i| pool.class_name(i)).map(|n| JType::class(&n)))
         .collect::<Option<Vec<_>>>()?;
     let fields = members(&mut reader, &pool, field)?;
-    let methods = members(&mut reader, &pool, method)?;
+    let (methods, bodies): (Vec<JvmMethod>, Vec<Option<&[u8]>>) = members(&mut reader, &pool, method_with_code)?.into_iter().unzip();
     let attributes = attributes(&mut reader, &pool)?;
     let mut class = JvmClass {
         kind: kind_of(access, superclass.as_ref()),
@@ -153,9 +177,11 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
         annotation_values: AnnotationValues::new(),
         member_classes: Vec::new(),
         sealed: false,
+        unresolved_supertype: false,
         name,
     };
     apply(&mut class, &attributes, &pool);
+    read_equals(&mut class, &bodies, &pool);
     Some(class)
 }
 
@@ -185,11 +211,10 @@ fn attributes<'a>(reader: &mut Reader<'a>, pool: &Pool) -> Option<Attributes<'a>
         .collect()
 }
 
-fn members<T>(
-    reader: &mut Reader<'_>,
-    pool: &Pool,
-    read_one: fn(&Pool, u16, &str, &str, &Attributes<'_>) -> Option<T>,
-) -> Option<Vec<T>> {
+/// Reads one field or method from its access flags, name, descriptor and attributes.
+type ReadMember<'a, T> = fn(&Pool, u16, &str, &str, &Attributes<'a>) -> Option<T>;
+
+fn members<'a, T>(reader: &mut Reader<'a>, pool: &Pool, read_one: ReadMember<'a, T>) -> Option<Vec<T>> {
     let mut found = Vec::new();
     for _ in 0..reader.u2()? {
         let access = reader.u2()?;
@@ -201,7 +226,7 @@ fn members<T>(
     Some(found)
 }
 
-fn attribute<'a>(attributes: &'a Attributes<'_>, name: &str) -> Option<&'a [u8]> {
+fn attribute<'a>(attributes: &Attributes<'a>, name: &str) -> Option<&'a [u8]> {
     attributes.iter().find(|(each, _)| each == name).map(|(_, data)| *data)
 }
 
@@ -234,7 +259,49 @@ fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attrib
     let mut annotation_values = AnnotationValues::new();
     let annotations = annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut annotation_values);
     let (param_annotations, compatible_with) = parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations"));
-    Some(JvmMethod { name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values })
+    let param_names = parameter_names(pool, attribute(attrs, "MethodParameters"), params.len());
+    Some(JvmMethod { hands_out_own: false, name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values, param_names, equals: None, holds: None })
+}
+
+/// A method with the instructions of its `Code` attribute, when it has one.
+fn method_with_code<'a>(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attributes<'a>) -> Option<(JvmMethod, Option<&'a [u8]>)> {
+    let code = attribute(attrs, "Code").and_then(instructions_of);
+    Some((method(pool, access, name, descriptor, attrs)?, code))
+}
+
+/// The instructions a `Code` attribute holds after its stack and local sizes and its length.
+fn instructions_of(data: &[u8]) -> Option<&[u8]> {
+    let mut reader = Reader { bytes: data, at: 0 };
+    reader.take(U4_BYTES)?;
+    let length = reader.u4()? as usize;
+    reader.take(length)
+}
+
+/// Fills what the body of the class's `equals(Object)` does.
+fn read_equals(class: &mut JvmClass, bodies: &[Option<&[u8]>], pool: &Pool) {
+    let Some(at) = class.methods.iter().position(JvmMethod::is_object_equals) else { return };
+    let Some(Some(code)) = bodies.get(at) else { return };
+    let mut owners: Vec<&str> = class.supertypes().into_iter().map(JType::erased_name).collect();
+    owners.push(&class.name);
+    let accessor = |wanted: &str| class.methods.iter().position(|m| m.name == wanted && m.params.is_empty()).and_then(|at| bodies.get(at).copied().flatten());
+    let summary = bytecode::equals_summary(code, &owners, &|index| pool.method_ref(index), &accessor);
+    class.methods[at].equals = summary;
+}
+
+/// The parameter names a class compiled with `-parameters` carries; empty when it has none, or when
+/// the entries do not match the signature (a synthetic parameter, or a name left out).
+fn parameter_names(pool: &Pool, data: Option<&[u8]>, count: usize) -> Vec<String> {
+    let Some(data) = data else { return Vec::new() };
+    let mut reader = Reader { bytes: data, at: 0 };
+    let written = usize::from(reader.u1().unwrap_or(0));
+    let names: Option<Vec<String>> = (0..written)
+        .map(|_| {
+            let index = reader.u2()?;
+            reader.u2()?;
+            pool.utf8(index).map(str::to_owned)
+        })
+        .collect();
+    names.filter(|names| names.len() == count).unwrap_or_default()
 }
 
 fn thrown_of(pool: &Pool, data: Option<&[u8]>) -> Vec<JType> {
@@ -337,4 +404,26 @@ fn parameter_annotations(pool: &Pool, data: Option<&[u8]>) -> (Vec<Vec<String>>,
             (names, compatible.unwrap_or_default())
         })
         .unzip()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pool() -> Pool {
+        Pool(vec![Entry::Other, Entry::Utf8("low".to_owned()), Entry::Utf8("high".to_owned())])
+    }
+
+    #[test]
+    fn the_method_parameters_attribute_gives_the_names_in_order() {
+        let data = [2, 0, 1, 0, 0, 0, 2, 0, 0];
+        assert_eq!(parameter_names(&pool(), Some(&data), 2), ["low", "high"]);
+    }
+
+    #[test]
+    fn a_class_without_names_or_with_a_different_count_gives_none() {
+        assert!(parameter_names(&pool(), None, 2).is_empty());
+        assert!(parameter_names(&pool(), Some(&[1, 0, 1, 0, 0]), 2).is_empty());
+        assert!(parameter_names(&pool(), Some(&[1, 0, 0, 0, 0]), 1).is_empty(), "a parameter without a name");
+    }
 }

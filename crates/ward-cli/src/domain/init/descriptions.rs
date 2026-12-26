@@ -49,7 +49,6 @@ const SHARED: &[(&str, &str)] = &[
     ("pytest", "Runs the tests under coverage, measuring branches when strict."),
     ("mutmut", "Runs mutation testing with mutmut; strict fails below a 60% mutation score."),
     ("django-check", "Runs Django's system checks, failing on warnings."),
-    ("cargo-clippy", "Runs Clippy on every member crate and target; any warning fails."),
     ("cargo-test", "Runs the tests of every member crate."),
     ("cargo-mutants", "Runs mutation testing with cargo-mutants; strict fails below a 60% mutation score."),
     ("dotnet-build", "Builds the solution."),
@@ -66,7 +65,7 @@ const SHARED: &[(&str, &str)] = &[
     ("crap", "Fails functions whose CRAP score (complexity and untested lines) is too high (opt-in)."),
     ("vulnerabilities", "Matches the resolved dependencies against OSV advisories (opt-in)."),
     ("license", "Checks the licenses of the resolved dependencies against a policy (native)."),
-    ("dependency-trust", "Fails on npm and PyPI dependencies that do not exist or are too new (native)."),
+    ("dependency-trust", "Fails on dependencies that do not exist in their registry or are too new (native)."),
 ];
 
 fn shared(id: &str) -> &'static str {

@@ -17,7 +17,7 @@ fn nested(value: Box<Rc<u8>>) -> u8 {
     **value
 }
 
-fn atomic(value: Arc<String>) -> usize {
+fn atomic(value: Arc<str>) -> usize {
     value.len()
 }
 

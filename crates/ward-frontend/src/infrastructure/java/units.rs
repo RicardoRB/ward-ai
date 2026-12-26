@@ -7,16 +7,16 @@ use tree_sitter::Node;
 impl B<'_, '_> {
     pub(super) fn program(&self, root: Node) -> J {
         let k = ch(root);
-        let eof = J::T(self.eof());
+        let eof = J::T(self.src.eof());
         if k.iter().any(|n| n.kind() == "module_declaration") {
-            return r("compilationunit", vec![r("modularCompulationUnit", self.modular_items(&k)), eof]);
+            return r(self.src, "compilationunit", vec![r(self.src, "modularCompulationUnit", self.modular_items(&k)), eof]);
         }
         let compact = k.iter().any(|n| {
             !(is_decl(*n) || matches!(n.kind(), "package_declaration" | "import_declaration" | ";"))
         });
         let mut c: Vec<J> = k.into_iter().map(|n| self.unit_item(n)).collect();
         c.push(eof);
-        r(
+        r(self.src,
             if compact {
                 "compactCompilationUnit"
             } else {
@@ -58,7 +58,7 @@ impl B<'_, '_> {
                 _ => self.qualified_name(x),
             })
             .collect();
-        r("packageDeclaration", p)
+        r(self.src, "packageDeclaration", p)
     }
 
     /// A field written at the top of a compact unit.
@@ -66,9 +66,9 @@ impl B<'_, '_> {
         let k = ch(n);
         let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.modifier(m)).collect();
         let Some(ty) = n.child_by_field_name("type") else {
-            return absent();
+            return absent(self.src);
         };
-        let field = r(
+        let field = r(self.src,
             "fieldDeclaration",
             vec![
                 self.type_type(ty),
@@ -76,8 +76,8 @@ impl B<'_, '_> {
                 self.t(k[k.len() - 1]),
             ],
         );
-        c.push(r("memberDeclaration", vec![field]));
-        r("classBodyDeclaration", c)
+        c.push(r(self.src, "memberDeclaration", vec![field]));
+        r(self.src, "classBodyDeclaration", c)
     }
 
     pub(super) fn import(&self, n: Node) -> J {
@@ -97,9 +97,9 @@ impl B<'_, '_> {
                     }
                     q.push(self.ident(s.id));
                 }
-                c.push(r("qualifiedName", q));
+                c.push(r(self.src, "qualifiedName", q));
                 c.extend(k[2..].iter().map(|&x| self.t(x)));
-                return r("importDeclaration", c);
+                return r(self.src, "importDeclaration", c);
             }
         }
         let c = k
@@ -109,7 +109,7 @@ impl B<'_, '_> {
                 _ => self.t(x),
             })
             .collect();
-        r("importDeclaration", c)
+        r(self.src, "importDeclaration", c)
     }
 
     pub(super) fn module(&self, n: Node) -> J {
@@ -126,11 +126,11 @@ impl B<'_, '_> {
                                 .into_iter()
                                 .map(|y| match y.kind() {
                                     "identifier" | "scoped_identifier" => self.qualified_name(y),
-                                    "requires_modifier" => r("requiresModifier", vec![self.t(y)]),
+                                    "requires_modifier" => r(self.src, "requiresModifier", vec![self.t(y)]),
                                     _ => self.t(y),
                                 })
                                 .collect();
-                            c.push(r("moduleDirective", dc));
+                            c.push(r(self.src, "moduleDirective", dc));
                         } else {
                             c.push(self.t(d));
                         }
@@ -141,13 +141,13 @@ impl B<'_, '_> {
                 _ => c.push(self.t(x)),
             }
         }
-        r("moduleDeclaration", c)
+        r(self.src, "moduleDeclaration", c)
     }
 
     pub(super) fn type_declaration(&self, n: Node) -> J {
         let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.coim(m)).collect();
         c.push(self.decl(n));
-        r("typeDeclaration", c)
+        r(self.src, "typeDeclaration", c)
     }
 
     /// The declaration rule of a type declaration, without its modifiers.

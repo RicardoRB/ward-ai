@@ -1,16 +1,20 @@
 //! Java checks on where a nullness annotation is missing or means nothing: on a constructor, on a
 //! primitive array, and absent from a method that returns `null`.
+use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, BINARY_PARTS};
 use super::annotation_bugs::{NULLABLE, NULLNESS, PRIMITIVES, constructors, declarations, named, simple_name};
 use super::jnodes::{imported, kid, members_of, resolves};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
+/// The index of the statement a guard runs: `if`, `(`, the condition, `)` and then the statement.
+const THEN_INDEX: usize = 4;
+
 const TYPES: [&str; 4] = ["classDeclaration", "enumDeclaration", "recordDeclaration", "interfaceDeclaration"];
 /// Annotation names that show a file marks its nullness.
 const MARKERS: [&str; 4] = ["NullMarked", "NullUnmarked", "NonNullApi", "NonNullByDefault"];
 /// The libraries whose `Nullable` applies to the type it stands before, not to the declaration.
-const TYPE_USE: [&str; 3] = [
+pub(super) const TYPE_USE: [&str; 3] = [
     "org.jspecify.annotations.Nullable",
     "org.checkerframework.checker.nullness.qual.Nullable",
     "org.eclipse.jdt.annotation.Nullable",
@@ -148,7 +152,7 @@ fn null_comparisons<'a>(body: &'a SyntaxNode, name: &str) -> Vec<(&'a SyntaxNode
         .into_iter()
         .filter(|v| {
             let parts = &v.node.children;
-            parts.len() == 3
+            parts.len() == BINARY_PARTS
                 && matches!(parts[1].kind.as_str(), "'=='" | "'!='")
                 && ((text(&parts[0]) == name && is_null(&parts[2])) || (is_null(&parts[0]) && text(&parts[2]) == name))
         })
@@ -162,7 +166,7 @@ fn null_comparisons<'a>(body: &'a SyntaxNode, name: &str) -> Vec<(&'a SyntaxNode
 /// Whether the comparison only guards a `throw`, which rejects `null` instead of handling it.
 fn guards_throw(guard: Option<&SyntaxNode>) -> bool {
     guard
-        .and_then(|statement| statement.children.get(4))
+        .and_then(|statement| statement.children.get(THEN_INDEX))
         .is_some_and(|then| all_descendants(then).into_iter().any(|n| n.kind == "'throw'"))
 }
 
@@ -171,7 +175,7 @@ fn guards_throw(guard: Option<&SyntaxNode>) -> bool {
 fn assigned_before(body: &SyntaxNode, name: &str, offset: usize) -> bool {
     let assigns: Vec<usize> = all_descendants(body)
         .into_iter()
-        .filter(|n| n.kind == "expression" && n.children.len() == 3 && n.children[1].kind == "'='" && text(&n.children[0]) == name)
+        .filter(|n| n.kind == "expression" && n.children.len() == ASSIGNMENT_PARTS && n.children[1].kind == "'='" && text(&n.children[0]) == name)
         .map(|n| n.span.start_offset())
         .collect();
     let spans = |n: &SyntaxNode| (n.span.start_offset(), n.span.end_offset());
@@ -208,7 +212,7 @@ pub fn parameter_missing_nullable() -> FindBoxed {
 fn nulled_names(class: &SyntaxNode) -> Vec<String> {
     all_descendants(class)
         .into_iter()
-        .filter(|n| n.kind == "expression" && n.children.len() == 3 && n.children[1].kind == "'='" && is_null(&n.children[2]))
+        .filter(|n| n.kind == "expression" && n.children.len() == ASSIGNMENT_PARTS && n.children[1].kind == "'='" && is_null(&n.children[2]))
         .map(|n| text(&n.children[0]))
         .map(|target| target.strip_prefix("this.").unwrap_or(&target).to_owned())
         .collect()

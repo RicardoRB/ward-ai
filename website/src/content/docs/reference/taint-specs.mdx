@@ -81,6 +81,20 @@ from = ["receiver", 0]
   object or array literal, which the response serialises as JSON, unless the function set the
   content type `text/plain` or another type than JSON on that response. TypeScript and JavaScript
   provide the literal sites.
+- TypeScript and JavaScript mark an expression that escapes markup as a call named
+  `<escaped-markup>`, which a sanitizer entry of that name cleans. The expression is a chain of
+  `.replaceAll` and `.replace` calls that replaces every `&`, `<`, `>` and `"` by its entity, or
+  removes it: with `.replaceAll` of a one-character string, a regex with the `g` flag, or a callback
+  that reads each match from a table of entities (an object literal, or a top-level `const` of the
+  file that nothing exports, writes or passes on, also wrapped in `Object.freeze`). Steps of the
+  chain that keep the value escaped are `.trim()`, `.trimStart()`, `.trimEnd()` and a replacement
+  of whitespace only (such as `/\r?\n/g`) by a written string with no `$`. A missed character, an
+  escaping `.replace` with a string, any other replacement, or another method called on the result
+  leaves the value as it was.
+- `runs-code = true` on a sink says that it runs its value, as `eval` does, and `markup-only = true`
+  on a sanitizer says that it makes a value safe to put in a page and not to run. When a
+  specification has both, the sinks that run code are analysed apart, without those sanitizers, so
+  `eval(escape(x))` is reported, also through a helper or another file.
 - TypeScript and JavaScript treat a value that an allow-list accepted as clean: `LIST.includes(x)`
   or `LIST.has(x)` where `LIST` is a literal array or a constant table of the file, inside the
   branch that holds, past a branch that exits when it does not, and in `LIST.includes(x) ? x :

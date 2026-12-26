@@ -6,3 +6,4 @@ fileprivate actor MyActor {
 }
 fileprivate func f() {}
 fileprivate var x = 0
+nonisolated fileprivate final class Cache {}

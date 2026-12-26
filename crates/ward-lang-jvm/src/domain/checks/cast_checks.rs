@@ -2,21 +2,26 @@
 //! collection into an unrelated array, a downcast no `instanceof` confirms, `Class.isInstance`
 //! with a type that cannot match, and sorted collections of types that are not comparable.
 use super::call_match::call_arguments;
-use super::jnodes::{kid, kids, methods_of, name, parameter_types};
+use super::cast_proofs::proven;
+use super::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types, simple_name};
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
-use super::type_compat::{EXPRESSION, castable, expressions, only_component, receiver_of};
+use super::type_compat::{
+    EXPRESSION, castable, expressions, invoked_name, only_argument, only_component, receiver_of,
+};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
     FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts,
 };
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const CLASS: &str = "java.lang.Class";
 const COLLECTION: &str = "java.util.Collection";
 const OBJECT: &str = "java.lang.Object";
 const CAST_PARTS: usize = 4;
+const CLASS_NODE: &str = "classDeclaration";
+const CREATOR: &str = "creator";
 
 /// What `array-argument-cast` reads.
 #[must_use]
@@ -79,10 +84,59 @@ fn collection_element(
         .flatten()
 }
 
+/// The accessors of a box and the box whose `valueOf` gives the value back.
+const UNBOXINGS: [(&str, &str); 8] = [
+    ("booleanValue", "java.lang.Boolean"),
+    ("byteValue", "java.lang.Byte"),
+    ("charValue", "java.lang.Character"),
+    ("shortValue", "java.lang.Short"),
+    ("intValue", "java.lang.Integer"),
+    ("longValue", "java.lang.Long"),
+    ("floatValue", "java.lang.Float"),
+    ("doubleValue", "java.lang.Double"),
+];
+
+/// What `reboxed-value` reads.
+#[must_use]
+pub fn reboxed_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+/// `Boolean.valueOf(box.booleanValue())` where `box` is itself a `Boolean`, and likewise for the
+/// other boxes: the value of another class, or of an unknown one, is no box to use again.
+pub fn reboxed_value() -> TypedFind {
+    Box::new(|root, types| {
+        expressions(root)
+            .into_iter()
+            .filter(|call| reboxes(call, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+fn reboxes(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let (Some(boxed), Some(inner)) = (receiver_of(call), only_argument(call)) else {
+        return false;
+    };
+    let Some(value) = receiver_of(inner).filter(|_| invoked_name(call) == "valueOf") else {
+        return false;
+    };
+    let accessor = invoked_name(inner);
+    call_arguments(inner).is_empty()
+        && UNBOXINGS.iter().any(|(name, class)| {
+            accessor == *name
+                && class.rsplit('.').next() == Some(text(boxed).trim_start_matches("java.lang."))
+                && types.type_of(&value.span).is_some_and(|t| t.name == *class)
+        })
+}
+
 /// What `unconfirmed-cast` reads.
 #[must_use]
 pub fn unconfirmed_need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+    FactNeed::of(
+        &[EXPRESSION, "typeType", "classDeclaration"],
+        &[FactKind::Type, FactKind::Members, FactKind::Shape, FactKind::Call],
+    )
 }
 
 fn word(operand: &str) -> bool {
@@ -97,7 +151,7 @@ fn call_text(operand: &str) -> bool {
 }
 
 /// `(Sub) variable` or, with `call_result`, `(Sub) call()` where the method never tests the
-/// operand with `instanceof`.
+/// operand and nothing around the cast proves its type.
 pub fn unconfirmed_cast(call_result: bool) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == EXPRESSION)
@@ -108,11 +162,42 @@ pub fn unconfirmed_cast(call_result: bool) -> TypedFind {
                     && node.children[1].kind == "typeType"
                     && operand_fits(&text(&node.children[3]), call_result)
                     && downcast(node, types)
-                    && !confirmed(visit.node, &visit.ancestors)
+                    && !is_only_subclass(node, &visit.ancestors, root)
+                    && !proven(node, &visit.ancestors, types)
             })
             .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// `(Sub) this` in an abstract class that `Sub` alone extends: every object of the class is a `Sub`.
+/// shortcut: reads the subclasses of this file only, use project facts once they list subclasses.
+fn is_only_subclass(cast: &SyntaxNode, ancestors: &[&SyntaxNode], root: &SyntaxNode) -> bool {
+    let Some(at) = ancestors.iter().rposition(|a| matches!(a.kind.as_str(), CLASS_NODE | CREATOR | "enumDeclaration")) else {
+        return false;
+    };
+    let class = ancestors[at];
+    // The modifiers of a nested class stand one level further out than those of a top-level one.
+    let is_abstract = ancestors[at.saturating_sub(2)..at].iter().any(|holder| holder_modifiers(holder).iter().any(|m| m == "abstract"));
+    if text(&cast.children[3]) != "this" || class.kind != CLASS_NODE || !is_abstract {
+        return false;
+    }
+    let own = name(class);
+    let mut below = all_descendants(root).into_iter().filter(|node| subclass_of(node, &own));
+    below.next().is_some_and(|only| only.kind == CLASS_NODE && name(only) == text(&cast.children[1]))
+        && below.next().is_none()
+}
+
+/// A class that extends `own`, or `new own() { .. }`.
+fn subclass_of(node: &SyntaxNode, own: &str) -> bool {
+    match node.kind.as_str() {
+        CLASS_NODE => node
+            .children
+            .windows(2)
+            .any(|pair| pair[0].kind == "'extends'" && simple_name(text(&pair[1]).split('<').next().unwrap_or_default()) == own),
+        CREATOR => kid(node, "createdName").is_some_and(|created| simple_name(text(created).split('<').next().unwrap_or_default()) == own),
+        _ => false,
+    }
 }
 
 fn operand_fits(operand: &str, call_result: bool) -> bool {
@@ -128,20 +213,6 @@ fn downcast(cast: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let above = types.members_of(&cast.span);
     matches!((from, above), (Some(from), Some(above))
         if from.array_depth == 0 && above.ancestors.iter().any(|a| a.name == from.name))
-}
-
-fn confirmed(cast: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let operand = text(&cast.children[3]);
-    ancestors
-        .iter()
-        .rev()
-        .find(|a| matches!(a.kind.as_str(), "methodDeclaration" | "constructorDeclaration"))
-        .is_some_and(|method| {
-            all_descendants(method).into_iter().any(|node| {
-                node.children.get(1).is_some_and(|c| c.kind == "'instanceof'")
-                    && text(&node.children[0]) == operand
-            })
-        })
 }
 
 fn is_class_call(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -388,7 +459,7 @@ fn unhashable(members: &TypeMembers) -> bool {
 /// What `ambiguous-invocation` reads.
 #[must_use]
 pub fn ambiguous_need() -> FactNeed {
-    FactNeed::of(&["classDeclaration"], &[FactKind::Members])
+    FactNeed::of(&["classDeclaration"], &[FactKind::Type, FactKind::Members])
 }
 
 /// A call inside a nested class of a method that both an outer class and a superclass declare.
@@ -396,13 +467,11 @@ pub fn ambiguous_invocation() -> TypedFind {
     Box::new(|root, types| {
         let mut found = Vec::new();
         for visit in visits(root, &|kind| kind == "classDeclaration") {
-            let outer: Vec<&SyntaxNode> = visit
-                .ancestors
-                .iter()
-                .copied()
-                .filter(|a| a.kind == "classDeclaration")
-                .collect();
-            if let (false, Some(members)) = (outer.is_empty(), types.members_of(&visit.node.span)) {
+            let Some(members) = types.members_of(&visit.node.span) else {
+                continue;
+            };
+            let outer = reachable_outers(&visit, members, types);
+            if !outer.is_empty() {
                 found.extend(ambiguous_calls(visit.node, &outer, members));
             }
         }
@@ -410,9 +479,43 @@ pub fn ambiguous_invocation() -> TypedFind {
     })
 }
 
+/// A class around a nested class, and whether the nested class has an instance of it to call on.
+struct Outer<'a> {
+    class: &'a SyntaxNode,
+    has_instance: bool,
+}
+
+/// The outer classes whose methods a nested class can mean by a bare name. A class that the nested
+/// class extends is none: its method and the inherited one are one declaration.
+fn reachable_outers<'a>(nested: &Visit<'a>, members: &TypeMembers, types: &UnitTypeFacts) -> Vec<Outer<'a>> {
+    let chain = nested.chain();
+    chain
+        .iter()
+        .enumerate()
+        .take(nested.ancestors.len())
+        .filter(|(_, node)| node.kind == "classDeclaration")
+        .filter(|(_, class)| {
+            types.type_of(&class.span).is_none_or(|outer| {
+                members.ancestors.iter().all(|above| above.name != outer.name)
+            })
+        })
+        .map(|(at, class)| Outer { class, has_instance: !chain[at + 1..].iter().any(|node| is_static(node)) })
+        .collect()
+}
+
+/// Whether the code below `node` has no instance of the class around it: a static member, or a type
+/// that is static by its kind.
+fn is_static(node: &SyntaxNode) -> bool {
+    const STATIC_KINDS: [&str; 4] =
+        ["interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"];
+    STATIC_KINDS.contains(&node.kind.as_str())
+        || node.kind == "classBodyDeclaration"
+        && (kid(node, "'static'").is_some() || holder_modifiers(node).iter().any(|m| m == "static"))
+}
+
 fn ambiguous_calls(
     inner: &SyntaxNode,
-    outer: &[&SyntaxNode],
+    outer: &[Outer<'_>],
     members: &TypeMembers,
 ) -> Vec<ward_analysis_api::domain::ir::Span> {
     let own: BTreeSet<String> = methods_of(inner).into_iter().map(name).collect();
@@ -428,7 +531,7 @@ fn ambiguous_calls(
             let count = argument_count(invoked);
             !own.contains(&method)
                 && inherits(members, &method, count)
-                && outer.iter().any(|ty| declares(ty, &method, count))
+                && outer.iter().any(|ty| offers(ty, &method, count))
         })
         .map(|(call, _)| call.span)
         .collect()
@@ -449,8 +552,11 @@ fn inherits(members: &TypeMembers, method: &str, count: usize) -> bool {
     })
 }
 
-fn declares(ty: &SyntaxNode, method: &str, count: usize) -> bool {
-    methods_of(ty)
-        .into_iter()
-        .any(|m| name(m) == method && parameter_types(m).len() == count)
+/// Whether the outer class declares the method and the nested class can call it.
+fn offers(outer: &Outer<'_>, method: &str, count: usize) -> bool {
+    members_of(outer.class)
+        .iter()
+        .filter(|member| outer.has_instance || is_static(member.holder))
+        .map(|member| member.node)
+        .any(|m| m.kind == "methodDeclaration" && name(m) == method && parameter_types(m).len() == count)
 }

@@ -165,10 +165,7 @@ kinds = ["item"]
 shape = [
   "(item .. (| (module 'mod' _ '{' .. '}') (visItem _ (module 'mod' _ '{' .. '}'))))",
 ]
-not-shape = [
-  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #test ')')) ']') ..)",
-  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #all (delimTokenTree '(' .. (tokenTree .. #test ..) .. ')') ')')) ']') ..)",
-]
+test-code = "skip"
 message = "the module is written inside its parent file; put it in a file of its own (test modules are exempt)"
 '''
 
@@ -197,9 +194,19 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["statements"]
+kinds = ["statement"]
 shape = [
-  "(statements .. (| (letStatement ..) (expressionStatement ..)) .. (item .. visItem ..) ..)",
+  "(statement (item .. visItem ..))",
+]
+parent = ["statements"]
+previous-of = "statement"
+previous-shape = [
+  "(| (letStatement ..) (expressionStatement ..) (macroInvocationSemi .. ';'))",
+]
+# A braced macro call with no `;` expands to items, so the check looks past it to the statement before.
+previous-skip-shape = [
+  "(& (macroInvocationSemi .. '{' ..) (! (macroInvocationSemi .. ';')))",
+  "(statement ';')",
 ]
 message = "an item is declared after statements in the block; put items at the top of the block"
 '''

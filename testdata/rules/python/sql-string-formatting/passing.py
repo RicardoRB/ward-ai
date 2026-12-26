@@ -301,3 +301,10 @@ def grown_dict_formatted(schema_editor, name, column, unique):
     if unique:
         options["column"] = schema_editor.quote_name(column)
     schema_editor.execute("CREATE THING %(name)s" % options)
+
+
+def choices_between_two_literals(conn, on):
+    conn.execute(f"PRAGMA foreign_keys = {'ON' if on else 'OFF'}")
+    conn.execute("PRAGMA a = %s" % ("ON" if on else "OFF"))
+    conn.execute("PRAGMA a = " + ("ON" if on else "OFF"))
+    conn.execute("PRAGMA a = {}".format("ON" if on else "OFF"))

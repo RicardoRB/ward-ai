@@ -1,0 +1,7 @@
+4:33 the key is built from Math.random(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+5:33 the key is built from Date.now(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+6:33 the key is built from Math.random(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+7:33 the key is built from Math.random(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+8:33 the key is built from crypto.randomUUID(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+9:40 the key is built from Date.now(), so it differs on every render and React remounts every element of the list; use a stable id of the item
+10:33 the key is built from window.crypto.randomUUID(), so it differs on every render and React remounts every element of the list; use a stable id of the item

@@ -156,12 +156,12 @@ check = "forbidden-node"
 kinds = ["not_test"]
 shape = [
   "(not_test 'not' (not_test 'not' _))",
-  "(not_test 'not' (comparison _ (comp_op '=='|'!=') _ ..))",
-  "(not_test 'not' (atom '(' (comparison _ (comp_op '=='|'!=') _ ..) ')'))",
-  "(not_test 'not' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _ ..))",
-  "(not_test 'not' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER ..))",
-  "(not_test 'not' (atom '(' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _ ..) ')'))",
-  "(not_test 'not' (atom '(' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER ..) ')'))",
+  "(not_test 'not' (comparison _ (comp_op '=='|'!=') _))",
+  "(not_test 'not' (atom '(' (comparison _ (comp_op '=='|'!=') _) ')'))",
+  "(not_test 'not' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _))",
+  "(not_test 'not' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER))",
+  "(not_test 'not' (atom '(' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _) ')'))",
+  "(not_test 'not' (atom '(' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER) ')'))",
 ]
 message = "negated comparison; write it with the inverse operator"
 '''
@@ -301,7 +301,7 @@ language = "python"
 capability = "SCOPES"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
+presets = ["strict"]
 body = '''
 check = "docstring"
 problem = "missing-function"
@@ -327,7 +327,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "docstring"
 problem = "trailing-period"
@@ -469,6 +468,19 @@ presets = ["standard", "strict"]
 body = '''
 check = "python-import-order"
 message = "import comes after an import of a later group; order them __future__, standard, third party, first party, relative"
+'''
+
+[[rules]]
+id = "ward:python/custom-import-order"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "python-import-sections"
+separator-message = "separate the sections of imports with a blank line"
+message = "import is out of order within its section; put plain imports before from-imports, each sorted by module name"
 '''
 
 [[rules]]

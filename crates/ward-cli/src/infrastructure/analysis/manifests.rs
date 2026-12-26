@@ -221,7 +221,7 @@ mod tests {
             std::process::id(),
             files.len()
         ));
-        let _ = fs::remove_dir_all(&root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for (path, text) in files {
             let file = root.join(path);
             fs::create_dir_all(file.parent().expect("parent")).expect("folder");
@@ -263,7 +263,7 @@ mod tests {
         );
         assert!(files.contains("src/style.css"));
         assert!(!files.contains("dist/package.json") && !files.contains(".hidden/package.json"));
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -280,7 +280,7 @@ mod tests {
         let read: Vec<&str> = files.paths().collect();
         assert_eq!(read, [".github/workflows/ci.yml", ".husky/pre-commit"]);
         assert!(!files.contains(".vscode/settings.json"));
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]
@@ -303,7 +303,7 @@ mod tests {
             .read(&root, &names(&["*.json"]))
             .expect("a glob match that is not text is skipped");
         assert_eq!(skipped.paths().count(), 0);
-        let _ = fs::remove_dir_all(root);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
     }
 
     #[test]

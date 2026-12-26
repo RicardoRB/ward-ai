@@ -31,6 +31,7 @@ declaring-types = ["java.lang.String", "java.io.FileReader", "java.io.FileWriter
 names = ["getBytes", "<init>"]
 text = '^(?:[\w.()\[\]]*\.getBytes\(\)|new(?:FileReader|FileWriter)\([^,]*\)|new(?:InputStreamReader|OutputStreamWriter)\((?:[^,()]|\([^()]*\))*\)|new(?:java\.lang\.)?String\((?:(?:\w+\.)*\w*[Bb]ytes?\w*|(?:\w+(?:\((?:[^()]|\([^()]*\))*\))?\.)*\w*(?:[Dd]ecode|[Bb]ytes?|[Dd]igest|doFinal|[Ee]ncrypt|[Dd]ecrypt|[Bb]ody)\w*\((?:[^()]|\([^()]*\))*\))(?:,[^,()]+,[^,()]+)?\))$'
 # shortcut: a new String(x) is taken to hold bytes by the name of its argument or call, since the resolved constructor is no judge of that; reliance-on-default-charset reads the parameter types
+exempt = "harmless-default-charset"
 message = "uses the default platform encoding; pass a Charset"
 '''
 

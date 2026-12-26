@@ -1,0 +1,2 @@
+symbol-codes = "0x1F600-0x1F64F"
+tokens = ["STRING_LITERAL"]

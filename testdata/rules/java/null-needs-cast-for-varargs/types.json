@@ -58,5 +58,47 @@
       "static": true,
       "varargs": true
     }
+  },
+  "16:5-16:15": {
+    "call": {
+      "declaring": {
+        "name": "Primitives"
+      },
+      "name": "chars",
+      "params": [
+        {
+          "name": "char",
+          "array": 1,
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "13:5-13:14": {
+    "call": {
+      "declaring": {
+        "name": "Grids"
+      },
+      "name": "grid",
+      "params": [
+        {
+          "name": "int",
+          "array": 2,
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "static": true,
+      "varargs": true
+    }
   }
 }

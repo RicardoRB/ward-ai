@@ -1,11 +1,13 @@
 //! Type facts a resolver answers for the spans of a file.
 
+mod asked;
 mod facts;
 mod nullness;
 mod refs;
 mod unit;
 
-pub use facts::{Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, ProjectProperties, SpanFacts, TypeComponent, TypeInstances, TypeMembers, TypeReach};
+pub use asked::AskedSpans;
+pub use facts::{Accessibility, BodyFacts, CallTarget, ConstantValue, EqualsBody, FactKind, FieldRef, ParameterModifier, ProjectProperties, Resolved, ResultHolds, SpanFacts, TypeComponent, TypeInstances, TypeMembers, TypeReach};
 pub use nullness::{Nullness, nullness_of};
 pub use refs::{TypeKind, TypeRef, TypeShape};
 pub use unit::UnitTypeFacts;

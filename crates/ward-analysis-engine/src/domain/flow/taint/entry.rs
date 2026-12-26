@@ -1,7 +1,7 @@
 //! One entry of a taint specification and the sites it matches.
 
 use crate::domain::regex::JavaRegex;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, ERROR_VALUE, SUCCESS_VALUE};
 
 const ANY_PREFIX: &str = "*";
 const UNQUALIFIED: &str = "<none>";
@@ -15,12 +15,21 @@ const PLAIN_RESPONSE: &str = "<plain-response>";
 const ROOTED_PATH: &str = "<rooted-path>";
 const FIXED_PATH: &str = "<fixed-path>";
 
+/// Which halves of a result, its success value and its error value, hold taint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Halves {
+    Both,
+    ErrorOnly,
+    SuccessOnly,
+    Neither,
+}
+
 /// A source, sink, sanitizer or propagator.
 #[derive(Debug, Clone)]
 pub struct TaintEntry {
     /// The kind of site the entry matches.
     pub kind: FlowSiteKind,
-    /// The name of the site; a trailing `*` matches a prefix of a member read.
+    /// The name of the site; a trailing `*` matches a prefix of a member read or of a member write.
     pub name: String,
     /// The type of the receiver.
     pub receiver: Option<String>,
@@ -36,8 +45,15 @@ pub struct TaintEntry {
     pub text_calls: Vec<String>,
     /// Why a source is not proven.
     pub assumptions: Vec<String>,
+    /// Which half of a result a source gives taint to.
+    pub halves: Halves,
+    /// Whether a sink runs its value as code, which escaping for markup does not stop.
+    pub runs_code: bool,
+    /// Whether a sanitizer makes a value safe to put in markup only, not to run.
+    pub markup_only: bool,
 }
 
+// Building an entry and its exemptions.
 impl TaintEntry {
     /// An entry of `kind` named `name`, with no other conditions.
     #[must_use]
@@ -58,6 +74,9 @@ impl TaintEntry {
             except_calls: Vec::new(),
             text_calls: Vec::new(),
             assumptions: Vec::new(),
+            halves: Halves::Both,
+            runs_code: false,
+            markup_only: false,
         }
     }
 
@@ -65,6 +84,13 @@ impl TaintEntry {
     #[must_use]
     pub fn assuming(mut self, assumed: Vec<String>) -> Self {
         self.assumptions = assumed;
+        self
+    }
+
+    /// The same source entry, giving taint only to `halves` of a result.
+    #[must_use]
+    pub(super) fn of_halves(mut self, halves: Halves) -> Self {
+        self.halves = halves;
         self
     }
 
@@ -104,11 +130,14 @@ impl TaintEntry {
         };
         site.kind == FlowSiteKind::Call && self.except_calls.contains(&call)
     }
+}
 
+// Matching an entry against a call.
+impl TaintEntry {
     /// Whether the entry matches `site`.
     #[must_use]
     pub fn matches(&self, site: &FlowSite) -> bool {
-        if site.kind != self.kind {
+        if site.kind != self.kind || self.takes_other_half(site) {
             return false;
         }
         match self.kind {
@@ -117,6 +146,17 @@ impl TaintEntry {
             FlowSiteKind::Parameter => site.annotations.contains(&self.name),
             _ => self.name_matches(site) && self.receiver_matches(site),
         }
+    }
+
+    /// Whether `site` takes only the half of a result that this source gives nothing to.
+    fn takes_other_half(&self, site: &FlowSite) -> bool {
+        let others: &[&str] = match self.halves {
+            Halves::Both => return false,
+            Halves::ErrorOnly => &[SUCCESS_VALUE],
+            Halves::SuccessOnly => &[ERROR_VALUE],
+            Halves::Neither => &[SUCCESS_VALUE, ERROR_VALUE],
+        };
+        site.annotations.iter().any(|a| others.contains(&a.as_str()))
     }
 
     /// Whether the entry matches only sites of its kind with its name.
@@ -128,7 +168,7 @@ impl TaintEntry {
     /// Whether some site named in `index` may match the entry, judged by kind and name alone; an
     /// entry that never fails this test for a site that it matches, so a false answer proves that
     /// the entry matches no site of the file.
-    pub(super) fn may_occur_in(&self, index: &super::shared::SiteIndex) -> bool {
+    pub(super) fn may_occur_in(&self, index: &dyn super::shared::SiteNames) -> bool {
         match self.kind {
             FlowSiteKind::StringBuild | FlowSiteKind::Literal => true,
             FlowSiteKind::Parameter => index.has_annotation(&self.name),
@@ -146,7 +186,10 @@ impl TaintEntry {
         let Some(prefix) = self.name.strip_suffix(ANY_PREFIX) else {
             return self.name == site.name;
         };
-        site.arguments.is_empty() && site.name.starts_with(prefix) && site.name.len() > prefix.len()
+        // A prefix names the members read, and any member written: a write has its value as argument.
+        (site.arguments.is_empty() || site.kind == FlowSiteKind::MemberWrite)
+            && site.name.starts_with(prefix)
+            && site.name.len() > prefix.len()
     }
 
     fn receiver_matches(&self, site: &FlowSite) -> bool {

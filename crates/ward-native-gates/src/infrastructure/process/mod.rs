@@ -11,6 +11,9 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// How long `wait` sleeps between two looks at a running child.
+const POLL_INTERVAL: Duration = Duration::from_millis(20);
+
 /// The variables `git rev-parse --local-env-vars` lists. A hook of another repository (a linked
 /// worktree's `pre-push`) exports them, and they would send every `git` Ward starts to that repository.
 pub const GIT_REPOSITORY_VARIABLES: [&str; 15] = [
@@ -73,8 +76,10 @@ fn failure(message: &str) -> CommandOutput {
 fn drain<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<String> {
     thread::spawn(move || {
         let mut bytes = Vec::new();
-        if let Some(mut stream) = stream {
-            let _ = stream.read_to_end(&mut bytes);
+        if let Some(mut stream) = stream
+            && let Err(error) = stream.read_to_end(&mut bytes)
+        {
+            log::debug!("event=process-drain result=read-failed error={error}");
         }
         String::from_utf8_lossy(&bytes).into_owned()
     })
@@ -86,10 +91,14 @@ fn wait(mut child: std::process::Child, limit: Duration) -> CommandOutput {
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if started.elapsed() < limit => thread::sleep(Duration::from_millis(20)),
+            Ok(None) if started.elapsed() < limit => thread::sleep(POLL_INTERVAL),
             _ => {
-                let _ = child.kill();
-                let _ = child.wait();
+                if let Err(error) = child.kill() {
+                    log::debug!("event=process-kill result=failed error={error}");
+                }
+                if let Err(error) = child.wait() {
+                    log::debug!("event=process-wait result=failed error={error}");
+                }
                 break None;
             }
         }

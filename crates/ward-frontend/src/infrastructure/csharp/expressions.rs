@@ -2,6 +2,7 @@
 //! lambdas. Every expression is built at its own level and wrapped up to the level its parent
 //! rule asks for.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::node::{J, r};
 use tree_sitter::Node;
@@ -44,27 +45,28 @@ fn level_name(lv: Lv) -> &'static str {
 }
 
 /// Wraps `j`, a node of level `from`, in the rules up to level `to`.
-pub(super) fn wrap(j: J, from: Lv, to: Lv) -> J {
+pub(super) fn wrap(src: &Src, j: J, from: Lv, to: Lv) -> J {
     LEVELS
         .iter()
         .filter(|&&lv| lv > from && lv <= to)
-        .fold(j, |inner, &lv| r(level_name(lv), vec![inner]))
+        .fold(j, |inner, &lv| r(src, level_name(lv), vec![inner]))
 }
 
 fn is_shift_op(op: &str) -> bool {
     matches!(op, "*" | "/" | "%" | "+" | "-" | "<<" | ">>" | ">>>")
 }
 
+// Expressions, operators and ranges.
 impl B<'_, '_> {
     /// The expression `n` at level `want`.
     pub(super) fn expr_at(&self, n: Node, want: Lv) -> J {
         if matches!(want, Lv::NonAssign | Lv::Expr)
             && let Some(declaration) = self.pointer_declaration(n)
         {
-            return wrap(declaration, Lv::NonAssign, want);
+            return wrap(self.src, declaration, Lv::NonAssign, want);
         }
         let (j, lv) = self.expr_raw(n);
-        wrap(j, lv, want)
+        wrap(self.src, j, lv, want)
     }
 
     /// `a * b` with a type-like `a`: the grammar tries `declaration_expression` first and reads
@@ -80,11 +82,11 @@ impl B<'_, '_> {
         if !pointer {
             return None;
         }
-        let ty = r("pointer_type", vec![self.type_name(parts[0]), self.t(parts[1])]);
-        let local = r("local_variable_type", vec![r("type_", vec![ty])]);
-        Some(r(
+        let ty = r(self.src, "pointer_type", vec![self.type_name(parts[0]), self.t(parts[1])]);
+        let local = r(self.src, "local_variable_type", vec![r(self.src, "type_", vec![ty])]);
+        Some(r(self.src,
             "non_assignment_expression",
-            vec![r("declaration_expression", vec![local, self.ident(parts[2])])],
+            vec![r(self.src, "declaration_expression", vec![local, self.ident(parts[2])])],
         ))
     }
 
@@ -115,26 +117,26 @@ impl B<'_, '_> {
             "conditional_expression" => (self.conditional(n), Lv::Conditional),
             "assignment_expression" => (self.assignment(n), Lv::Expr),
             "lambda_expression" => (
-                r("non_assignment_expression", vec![self.lambda(n)]),
+                r(self.src, "non_assignment_expression", vec![self.lambda(n)]),
                 Lv::NonAssign,
             ),
             "query_expression" => (
-                r("non_assignment_expression", vec![self.query(n)]),
+                r(self.src, "non_assignment_expression", vec![self.query(n)]),
                 Lv::NonAssign,
             ),
             "declaration_expression" => (
-                r("non_assignment_expression", vec![self.declaration_expression(n)]),
+                r(self.src, "non_assignment_expression", vec![self.declaration_expression(n)]),
                 Lv::NonAssign,
             ),
             "range_expression" => (self.range(n), Lv::Range),
             "cast_expression" if let Some(call) = self.cast_as_call(n) => (call, Lv::Primary),
             "prefix_unary_expression" | "await_expression" | "cast_expression" => {
-                (r("unary_expression", self.unary_children(n)), Lv::Unary)
+                (r(self.src, "unary_expression", self.unary_children(n)), Lv::Unary)
             }
             "throw_expression" => {
                 let parts = ch(n);
                 (
-                    r(
+                    r(self.src,
                         "operator_expression",
                         vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Operator)],
                     ),
@@ -165,14 +167,14 @@ impl B<'_, '_> {
     pub(super) fn binary_of(&self, left: (J, Lv), op: Node, right: (J, Lv)) -> (J, Lv) {
         let text = self.text(op);
         let op_j = match text {
-            ">>" => r("right_shift", self.split(op)),
-            ">>>" => r("right_shift_unsigned", self.split(op)),
+            ">>" => r(self.src, "right_shift", self.split(op)),
+            ">>>" => r(self.src, "right_shift_unsigned", self.split(op)),
             _ => self.t(op),
         };
         let lv = if is_shift_op(text) { Lv::Shift } else { Lv::Operator };
-        let operands = [left, right].map(|(j, from)| wrap(j, from, lv));
+        let operands = [left, right].map(|(j, from)| wrap(self.src, j, from, lv));
         let [left, right] = operands;
-        (r(level_name(lv), vec![left, op_j, right]), lv)
+        (r(self.src, level_name(lv), vec![left, op_j, right]), lv)
     }
 
     fn type_test(&self, n: Node) -> (J, Lv) {
@@ -186,7 +188,7 @@ impl B<'_, '_> {
         } else {
             self.pattern(parts[2])
         };
-        (r("operator_expression", vec![left, op, right]), Lv::Operator)
+        (r(self.src, "operator_expression", vec![left, op, right]), Lv::Operator)
     }
 
     fn conditional(&self, n: Node) -> J {
@@ -198,12 +200,12 @@ impl B<'_, '_> {
             } else if c.kind() == "ref_expression" {
                 let inner = ch(c);
                 out.push(self.t(inner[0]));
-                out.push(r("variable_reference", vec![self.expr_at(inner[1], Lv::Expr)]));
+                out.push(r(self.src, "variable_reference", vec![self.expr_at(inner[1], Lv::Expr)]));
             } else {
                 out.push(self.expr_at(c, Lv::Expr));
             }
         }
-        r("conditional_expression", out)
+        r(self.src, "conditional_expression", out)
     }
 
     fn assignment(&self, n: Node) -> J {
@@ -211,8 +213,8 @@ impl B<'_, '_> {
         let right = field(n, "right").unwrap_or(n);
         let op = field(n, "operator").unwrap_or(n);
         let mut operator = match self.text(op) {
-            ">>=" => vec![r("right_shift_assignment", self.split(op))],
-            ">>>=" => vec![r("right_shift_unsigned_assignment", self.split(op))],
+            ">>=" => vec![r(self.src, "right_shift_assignment", self.split(op))],
+            ">>>=" => vec![r(self.src, "right_shift_unsigned_assignment", self.split(op))],
             _ => vec![self.t(op)],
         };
         let value = if right.kind() == "ref_expression" {
@@ -222,11 +224,11 @@ impl B<'_, '_> {
         } else {
             self.expr_at(right, Lv::Expr)
         };
-        r(
+        r(self.src,
             "expression",
             vec![
                 self.expr_at(left, Lv::NonAssign),
-                r("assignment_operator", operator),
+                r(self.src, "assignment_operator", operator),
                 value,
             ],
         )
@@ -243,15 +245,18 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("range_expression", out)
+        r(self.src, "range_expression", out)
     }
+}
 
+// Unary operators, casts and declaration expressions.
+impl B<'_, '_> {
     /// The children of `unary_expression` for a prefix operator, `await` or a cast.
     pub(super) fn unary_children(&self, n: Node) -> Vec<J> {
         match n.kind() {
             "await_expression" => {
                 let parts = ch(n);
-                vec![r(
+                vec![r(self.src,
                     "await_expression",
                     vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Unary)],
                 )]
@@ -266,11 +271,11 @@ impl B<'_, '_> {
         let op = parts[0];
         let operand = self.expr_at(parts[1], Lv::Unary);
         match self.text(op) {
-            "!" => vec![r("logical_negation_operator", vec![self.t(op)]), operand],
-            "++" => vec![r("pre_increment_expression", vec![self.t(op), operand])],
-            "--" => vec![r("pre_decrement_expression", vec![self.t(op), operand])],
-            "*" => vec![r("pointer_indirection_expression", vec![self.t(op), operand])],
-            "&" => vec![r("addressof_expression", vec![self.t(op), operand])],
+            "!" => vec![r(self.src, "logical_negation_operator", vec![self.t(op)]), operand],
+            "++" => vec![r(self.src, "pre_increment_expression", vec![self.t(op), operand])],
+            "--" => vec![r(self.src, "pre_decrement_expression", vec![self.t(op), operand])],
+            "*" => vec![r(self.src, "pointer_indirection_expression", vec![self.t(op), operand])],
+            "&" => vec![r(self.src, "addressof_expression", vec![self.t(op), operand])],
             _ => vec![self.t(op), operand],
         }
     }
@@ -286,9 +291,9 @@ impl B<'_, '_> {
             out.extend(simple);
             out.push(close);
             out.push(self.expr_at(value, Lv::Unary));
-            return r("cast_expression", out);
+            return r(self.src, "cast_expression", out);
         }
-        r(
+        r(self.src,
             "cast_expression",
             vec![open, self.ty(ty), close, self.non_sign(value)],
         )
@@ -307,7 +312,7 @@ impl B<'_, '_> {
             if simple(parts[0]) {
                 return Some(vec![
                     self.simple_type(parts[0]),
-                    r("nullable_type_annotation", vec![self.t(parts[1])]),
+                    r(self.src, "nullable_type_annotation", vec![self.t(parts[1])]),
                 ]);
             }
         }
@@ -320,20 +325,23 @@ impl B<'_, '_> {
         let children = match (lv, j) {
             (Lv::Unary, J::R(_, children)) => children,
             (Lv::Primary, j) => vec![j],
-            (lv, j) => vec![wrap(j, lv, Lv::Primary)],
+            (lv, j) => vec![wrap(self.src, j, lv, Lv::Primary)],
         };
-        r("non_sign_unary_expression", children)
+        r(self.src, "non_sign_unary_expression", children)
     }
 
     fn declaration_expression(&self, n: Node) -> J {
         let ty = field(n, "type").unwrap_or(n);
         let name = field(n, "name").unwrap_or(n);
-        r(
+        r(self.src,
             "declaration_expression",
             vec![self.local_variable_type(ty), self.ident(name)],
         )
     }
+}
 
+// switch and with expressions.
+impl B<'_, '_> {
     fn switch_expression(&self, n: Node) -> J {
         let parts = ch(n);
         let mut out = vec![self.expr_at(parts[0], Lv::Shift)];
@@ -344,14 +352,14 @@ impl B<'_, '_> {
                 "," => arms.push(self.t(c)),
                 "}" => {
                     if !arms.is_empty() {
-                        out.push(r("switch_expression_arms", std::mem::take(&mut arms)));
+                        out.push(r(self.src, "switch_expression_arms", std::mem::take(&mut arms)));
                     }
                     out.push(self.t(c));
                 }
                 _ => out.push(self.t(c)),
             }
         }
-        r("shift_expression", out)
+        r(self.src, "shift_expression", out)
     }
 
     fn switch_arm(&self, n: Node) -> J {
@@ -361,13 +369,13 @@ impl B<'_, '_> {
             match c.kind() {
                 "when_clause" => out.push(self.case_guard(c)),
                 "=>" => out.push(self.t(c)),
-                _ => out.push(r(
+                _ => out.push(r(self.src,
                     "switch_expression_arm_expression",
                     vec![self.expr_at(c, Lv::Expr)],
                 )),
             }
         }
-        r("switch_expression_arm", out)
+        r(self.src, "switch_expression_arm", out)
     }
 
     fn with_expression(&self, n: Node) -> J {
@@ -382,12 +390,12 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r(
+        r(self.src,
             "shift_expression",
             vec![
                 self.expr_at(parts[0], Lv::Shift),
                 self.t(parts[1]),
-                r("with_initializer", init),
+                r(self.src, "with_initializer", init),
             ],
         )
     }
@@ -397,17 +405,17 @@ impl B<'_, '_> {
         let parts = ch(n);
         let target = parts[0];
         let target_j = if target.kind() == "element_binding_expression" {
-            r("initializer_target", self.bracket_arguments(target))
+            r(self.src, "initializer_target", self.bracket_arguments(target))
         } else {
-            r("initializer_target", vec![self.ident(target)])
+            r(self.src, "initializer_target", vec![self.ident(target)])
         };
         let value = parts[parts.len() - 1];
         let value_j = if value.kind() == "initializer_expression" {
-            r("initializer_value", vec![self.object_or_collection(value)])
+            r(self.src, "initializer_value", vec![self.object_or_collection(value)])
         } else {
-            r("initializer_value", vec![self.expr_at(value, Lv::Expr)])
+            r(self.src, "initializer_value", vec![self.expr_at(value, Lv::Expr)])
         };
-        r("member_initializer", vec![target_j, self.t(parts[1]), value_j])
+        r(self.src, "member_initializer", vec![target_j, self.t(parts[1]), value_j])
     }
 
     /// `'[' argument_list ']'` of a bracketed argument list or element binding.
@@ -422,7 +430,10 @@ impl B<'_, '_> {
         };
         self.arguments(list)
     }
+}
 
+// Lambdas.
+impl B<'_, '_> {
     /// The `lambda_expression` rule.
     pub(super) fn lambda(&self, n: Node) -> J {
         let mut out = Vec::new();
@@ -432,8 +443,8 @@ impl B<'_, '_> {
         let body = field(n, "body");
         for c in ch(n) {
             match c.kind() {
-                "modifier" => out.push(r("lambda_modifier", vec![self.t(leaf(c))])),
-                "async" | "static" => out.push(r("lambda_modifier", vec![self.t(c)])),
+                "modifier" => out.push(r(self.src, "lambda_modifier", vec![self.t(leaf(c))])),
+                "async" | "static" => out.push(r(self.src, "lambda_modifier", vec![self.t(c)])),
                 "=>" => out.push(self.t(c)),
                 _ if ret.is_some_and(|t| t.id() == c.id()) => out.push(self.return_type(c)),
                 _ if params.is_some_and(|t| t.id() == c.id()) => {
@@ -443,16 +454,16 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("lambda_expression", out)
+        r(self.src, "lambda_expression", out)
     }
 
     fn lambda_signature(&self, n: Node, typed_return: bool) -> J {
         if matches!(n.kind(), "identifier" | "implicit_parameter") {
-            return r(
+            return r(self.src,
                 "anonymous_function_signature",
-                vec![r(
+                vec![r(self.src,
                     "implicit_anonymous_function_signature",
-                    vec![r("implicit_anonymous_function_parameter", vec![self.ident(n)])],
+                    vec![r(self.src, "implicit_anonymous_function_parameter", vec![self.ident(n)])],
                 )],
             );
         }
@@ -467,7 +478,7 @@ impl B<'_, '_> {
         if typed_return {
             signature
         } else {
-            r("anonymous_function_signature", vec![signature])
+            r(self.src, "anonymous_function_signature", vec![signature])
         }
     }
 
@@ -479,7 +490,7 @@ impl B<'_, '_> {
                 "(" => out.push(self.t(c)),
                 ")" => {
                     if !list.is_empty() {
-                        out.push(r(
+                        out.push(r(self.src,
                             "explicit_anonymous_function_parameter_list",
                             std::mem::take(&mut list),
                         ));
@@ -488,12 +499,12 @@ impl B<'_, '_> {
                 }
                 "," => list.push(self.t(c)),
                 _ => list.push(match self.parameter(c) {
-                    J::R(_, children) => r("explicit_anonymous_function_parameter", children),
+                    J::R(_, children) => r(self.src, "explicit_anonymous_function_parameter", children),
                     other => other,
                 }),
             }
         }
-        r("explicit_anonymous_function_signature", out)
+        r(self.src, "explicit_anonymous_function_signature", out)
     }
 
     fn implicit_signature(&self, n: Node) -> J {
@@ -504,7 +515,7 @@ impl B<'_, '_> {
                 "(" => out.push(self.t(c)),
                 ")" => {
                     if !list.is_empty() {
-                        out.push(r(
+                        out.push(r(self.src,
                             "implicit_anonymous_function_parameter_list",
                             std::mem::take(&mut list),
                         ));
@@ -514,11 +525,11 @@ impl B<'_, '_> {
                 "," => list.push(self.t(c)),
                 _ => {
                     let name = field(c, "name").unwrap_or(c);
-                    list.push(r("implicit_anonymous_function_parameter", vec![self.ident(name)]));
+                    list.push(r(self.src, "implicit_anonymous_function_parameter", vec![self.ident(name)]));
                 }
             }
         }
-        r("implicit_anonymous_function_signature", out)
+        r(self.src, "implicit_anonymous_function_signature", out)
     }
 
     fn lambda_body(&self, n: Node) -> J {
@@ -528,12 +539,12 @@ impl B<'_, '_> {
                 let parts = ch(n);
                 vec![
                     self.t(parts[0]),
-                    r("variable_reference", vec![self.expr_at(parts[1], Lv::Expr)]),
+                    r(self.src, "variable_reference", vec![self.expr_at(parts[1], Lv::Expr)]),
                 ]
             }
             _ => vec![self.expr_at(n, Lv::Expr)],
         };
-        r("anonymous_function_body", inner)
+        r(self.src, "anonymous_function_body", inner)
     }
 }
 

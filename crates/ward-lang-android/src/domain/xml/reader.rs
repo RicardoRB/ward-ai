@@ -24,6 +24,7 @@ pub struct Reader<'a> {
     depth: usize,
 }
 
+/// Entry points: building a reader and parsing a whole document.
 impl<'a> Reader<'a> {
     pub fn new(text: &'a [char], positions: &'a Positions) -> Self {
         Self {
@@ -49,7 +50,10 @@ impl<'a> Reader<'a> {
         }
         Ok(root)
     }
+}
 
+/// Cursor primitives: looking at, skipping and expecting characters.
+impl<'a> Reader<'a> {
     fn problem(&self, message: &str) -> XmlError {
         XmlError::new(message, self.position)
     }
@@ -93,7 +97,10 @@ impl<'a> Reader<'a> {
         self.position += 1;
         Ok(())
     }
+}
 
+/// Grammar of the prolog, elements and attributes.
+impl<'a> Reader<'a> {
     fn name(&mut self) -> Parsed<String> {
         let start = self.position;
         while self.text.get(self.position).is_some_and(|c| is_name_char(*c)) {
@@ -138,10 +145,10 @@ impl<'a> Reader<'a> {
         }
         self.depth -= 1;
         Ok(SyntaxNode {
-            kind: syntax::ELEMENT.to_owned(),
+            kind: syntax::ELEMENT.into(),
             span: self.positions.span(start, self.position),
             fields: BTreeMap::from([(syntax::NAME.to_owned(), name)]).into(),
-            children,
+            children: children.into(),
         })
     }
 
@@ -196,13 +203,16 @@ impl<'a> Reader<'a> {
         ]
         .map(|(key, text)| (key.to_owned(), text.to_owned()));
         Ok(SyntaxNode {
-            kind: syntax::ATTRIBUTE.to_owned(),
+            kind: syntax::ATTRIBUTE.into(),
             span: self.positions.span(start, self.position),
             fields: BTreeMap::from(fields).into(),
-            children: Vec::new(),
+            children: Vec::new().into(),
         })
     }
+}
 
+/// Grammar of element content: nested elements, CDATA sections and character data.
+impl<'a> Reader<'a> {
     /// Reads the content of an element up to and including its end tag.
     fn content(&mut self, name: &str, children: &mut Vec<SyntaxNode>) -> Parsed<()> {
         while !self.starts_with("</") {
@@ -261,10 +271,10 @@ impl<'a> Reader<'a> {
 
     fn text_node(&self, start: usize, end: usize, value: String) -> SyntaxNode {
         SyntaxNode {
-            kind: syntax::TEXT.to_owned(),
+            kind: syntax::TEXT.into(),
             span: self.positions.span(start, end),
             fields: BTreeMap::from([(syntax::VALUE.to_owned(), value)]).into(),
-            children: Vec::new(),
+            children: Vec::new().into(),
         }
     }
 }

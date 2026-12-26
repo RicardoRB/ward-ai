@@ -193,12 +193,6 @@ category = "style"
 spotbugs = ["CAA_COVARIANT_ARRAY_RETURN"]
 
 [[rule]]
-name = "cd-circular-dependency"
-presets = ["strict"]
-category = "style"
-spotbugs = ["CD_CIRCULAR_DEPENDENCY"]
-
-[[rule]]
 name = "ci-confused-inheritance"
 spotbugs = ["CI_CONFUSED_INHERITANCE"]
 
@@ -599,6 +593,7 @@ spotbugs = ["EC_UNRELATED_INTERFACES"]
 name = "ec-unrelated-types"
 ids = { java = "ward:java/equals-on-unrelated-types" }
 spotbugs = ["EC_UNRELATED_TYPES"]
+errorprone = ["EqualsIncompatibleType"]
 
 [[rule]]
 name = "ec-unrelated-types-using-pointer-equality"
@@ -852,6 +847,7 @@ spotbugs = ["ICAST_IDIV_CAST_TO_DOUBLE"]
 name = "icast-integer-multiply-cast-to-long"
 category = "style"
 spotbugs = ["ICAST_INTEGER_MULTIPLY_CAST_TO_LONG"]
+errorprone = ["IntLongMath"]
 
 [[rule]]
 name = "icast-int-2-long-as-instant"
@@ -1105,6 +1101,7 @@ errorprone = ["ImmutableEnumChecker"]
 name = "mf-class-masks-field"
 category = "correctness"
 spotbugs = ["MF_CLASS_MASKS_FIELD"]
+errorprone = ["HidingField"]
 
 [[rule]]
 name = "mf-method-masks-field"
@@ -1430,18 +1427,6 @@ name = "ns-non-short-circuit"
 spotbugs = ["NS_NON_SHORT_CIRCUIT"]
 
 [[rule]]
-name = "obl-unsatisfied-obligation"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["OBL_UNSATISFIED_OBLIGATION"]
-
-[[rule]]
-name = "obl-unsatisfied-obligation-exception-edge"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["OBL_UNSATISFIED_OBLIGATION_EXCEPTION_EDGE"]
-
-[[rule]]
 name = "odr-open-database-resource"
 spotbugs = ["ODR_OPEN_DATABASE_RESOURCE"]
 
@@ -1548,6 +1533,7 @@ spotbugs = ["RCN_REDUNDANT_COMPARISON_TWO_NULL_VALUES"]
 [[rule]]
 name = "rcn-redundant-nullcheck-of-nonnull-value"
 spotbugs = ["RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"]
+errorprone = ["RedundantNullCheck"]
 
 [[rule]]
 name = "rcn-redundant-nullcheck-of-null-value"

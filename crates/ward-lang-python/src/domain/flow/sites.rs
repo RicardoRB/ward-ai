@@ -1,22 +1,29 @@
 //! The sites of a statement: calls, member reads, query parts and validated values.
 
-use super::super::fstring::is_f_string;
+use crate::domain::syntax::{ASSIGNMENT_PARTS, BRACKETED_PARTS};
+use super::super::fstring::{is_f_string, literal_choices, represented};
 use super::super::spans::within;
 use super::super::syntax::{is_token, text};
-use super::calls::{call_site, opens, spans, values, with_vector};
+use super::calls::{call_site, opens, represented as represented_arguments, represented_operands, spans, values, with_vector};
 use super::facts::{Callee, resolve_callee};
+use super::literals::is_constant;
 use super::fcalls::calls as fstring_calls;
 use super::imports::Aliases;
 use super::query::{operands_of, query_part};
 use super::tokens::{join, joined_text};
-use super::validated::{SharedValidated, comparison};
+use super::validated::{SharedValidated, comparison, fixed_lookup, literal_choice, ternary};
 use regex::Regex;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
+/// The most arguments of `FIXED.get(key, default)`.
+const MAX_GET_ARGUMENTS: usize = 2;
+
 const HANDLE: &str = "database-handle";
+/// The name of a write whose key is an expression: `a[key] = value`.
+const DYNAMIC: &str = "<dynamic>";
 const OTHER_BODIES: [&str; 6] = [
     "funcdef",
     "classdef",
@@ -26,31 +33,46 @@ const OTHER_BODIES: [&str; 6] = [
     "lambdef_nocond",
 ];
 
+static LITERAL_KEY: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r#"^(['"])([\w$.-]+)['"]$"#).ok());
+
 static HANDLE_SOURCE: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(r"(?s)^(?:[A-Za-z_][A-Za-z0-9_.]*\.)?(?:connect|cursor)\(.*\)$").ok()
 });
+
+fn repr_site(span: Span) -> FlowSite {
+    call_site("repr", "", None, span, vec![span])
+}
 
 /// Records the sites of the statements a body adds to its graph.
 pub struct Sites {
     imports: Aliases,
     validated: SharedValidated,
     aliases: Aliases,
+    collections: HashSet<String>,
     handles: RefCell<HashSet<String>>,
 }
 
+/// Walking the tree to find sites.
 impl Sites {
-    pub fn new(imports: Aliases, validated: SharedValidated, aliases: Aliases) -> Self {
+    pub fn new(
+        imports: Aliases,
+        validated: SharedValidated,
+        aliases: Aliases,
+        collections: HashSet<String>,
+    ) -> Self {
         Self {
             imports,
             validated,
             aliases,
+            collections,
             handles: RefCell::new(HashSet::new()),
         }
     }
 
     fn learn(&self, node: &SyntaxNode) {
         let parts = &node.children;
-        if node.kind != "expr_stmt" || parts.len() != 3 || !is_token(&parts[1], "=") {
+        if node.kind != "expr_stmt" || parts.len() != ASSIGNMENT_PARTS || !is_token(&parts[1], "=") {
             return;
         }
         let target = joined_text(&parts[0]);
@@ -73,6 +95,8 @@ impl Sites {
         self.f_string_calls(node, found);
         found.extend(query_part(node));
         found.extend(comparison(node));
+        found.extend(ternary(node));
+        found.extend(represented_operands(node).into_iter().map(repr_site));
         let sum = operands_of(node);
         if !sum.is_empty() {
             for operand in sum {
@@ -103,6 +127,14 @@ impl Sites {
                 .collect();
             found.push(self.f_string_site(&callee, span, arguments));
         }
+        // a field written `{value!r}` or `{value!a}` holds repr(value) or ascii(value)
+        for (from, to) in represented(&characters) {
+            let span = within(&node.span, &characters, from, to);
+            found.push(call_site("repr", "", None, span, vec![span]));
+        }
+        for (from, to) in literal_choices(&characters) {
+            found.push(literal_choice(within(&node.span, &characters, from, to)));
+        }
     }
 
     fn f_string_site(&self, callee: &Callee, span: Span, arguments: Vec<Span>) -> FlowSite {
@@ -131,6 +163,50 @@ impl Sites {
         }
     }
 
+    /// The write `target[key] = value`: a member write named after the key when it is a string
+    /// literal, else `<dynamic>`; argument 0 is the value and argument 1 the key, so the write
+    /// stores nothing into the target and a sink reads both.
+    fn subscript_write(&self, node: &SyntaxNode) -> Option<FlowSite> {
+        let parts = &node.children;
+        if node.kind != "expr_stmt" || parts.len() != ASSIGNMENT_PARTS || !is_token(&parts[1], "=") {
+            return None;
+        }
+        let mut atom = &parts[0];
+        while atom.kind != "atom_expr" && atom.children.len() == 1 {
+            atom = &atom.children[0];
+        }
+        let (last, head) = atom.children.split_last()?;
+        if atom.kind != "atom_expr" || head.is_empty() || !opens(last, "[") || last.children.len() != BRACKETED_PARTS {
+            return None;
+        }
+        let key = &last.children[1];
+        let mut chain = Chain::new(&head[0]);
+        for trailer in &head[1..] {
+            if opens(trailer, "(") || opens(trailer, "[") {
+                chain.after_call(trailer);
+            } else {
+                chain.member(trailer);
+            }
+        }
+        let written = joined_text(key);
+        let name = LITERAL_KEY
+            .as_ref()
+            .and_then(|pattern| pattern.captures(&written))
+            .map_or_else(|| DYNAMIC.to_owned(), |found| found[2].to_owned());
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.validated.receiver_of(&chain.path),
+            qualifier: chain.path,
+            annotations: Vec::new(),
+            arguments: vec![parts[2].span, key.span],
+            span: node.span,
+        })
+    }
+}
+
+/// Sites of attribute chains and calls.
+impl Sites {
     fn chain(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         let mut parts: Vec<&SyntaxNode> = node.children.iter().collect();
         if parts.first().is_some_and(|first| text(first) == "await") {
@@ -160,11 +236,17 @@ impl Sites {
                 self.walk(value, found);
             }
             found.extend(self.call(chain, &arguments, trailer));
+            found.extend(self.fixed_get(chain, &arguments));
+            // an argument printed by a `%r` placeholder is written as its representation
+            // `log(level, format, ...)` takes its format second
+            let format_at = usize::from(chain.name == "log").min(arguments.len());
+            found.extend(represented_arguments(&arguments[format_at..]).into_iter().map(repr_site));
             chain.after_call(trailer);
         } else if opens(trailer, "[") {
             for child in &trailer.children {
                 self.walk(child, found);
             }
+            found.extend(self.fixed_index(chain, trailer));
             chain.after_call(trailer);
         } else {
             chain.member(trailer);
@@ -172,6 +254,29 @@ impl Sites {
                 found.push(self.read(chain));
             }
         }
+    }
+
+    /// The key of `FIXED[key]`: a lookup in a fixed collection gives one of its values, never the key.
+    fn fixed_index(&self, chain: &Chain, trailer: &SyntaxNode) -> Option<FlowSite> {
+        let keys: Vec<Span> = trailer
+            .children
+            .iter()
+            .filter(|child| !is_token(child, "[") && !is_token(child, "]"))
+            .map(|child| child.span)
+            .collect();
+        (self.collections.contains(&chain.path) && !keys.is_empty())
+            .then(|| fixed_lookup(trailer.span, keys))
+    }
+
+    /// The key of `FIXED.get(key)` or `FIXED.get(key, literal)`.
+    fn fixed_get(&self, chain: &Chain, arguments: &[&SyntaxNode]) -> Option<FlowSite> {
+        let first = arguments.first()?;
+        let literal_default = arguments.len() < MAX_GET_ARGUMENTS + 1
+            && arguments
+                .get(1)
+                .is_none_or(|default| is_constant(&joined_text(default)));
+        (chain.name == "get" && self.collections.contains(&chain.qualifier) && literal_default)
+            .then(|| fixed_lookup(first.span, vec![first.span]))
     }
 
     fn read(&self, chain: &Chain) -> FlowSite {
@@ -243,6 +348,7 @@ impl FlowSites for Sites {
         let mut found = Vec::new();
         self.walk(node, &mut found);
         self.validated.add(node, &mut found);
+        found.extend(self.subscript_write(node));
         self.learn(node);
         found
     }

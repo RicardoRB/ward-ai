@@ -88,6 +88,7 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
         }
     }
     text.push_str(&scope_counts(report));
+    report.results.iter().for_each(|result| text.push_str(&rule_summary(result)));
     if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
         text.push_str("\nLearning\n");
         prompts.iter().for_each(|prompt| text.push_str(&format!("• {} ({} occurrences): {}\n", gate_definitions::display_name(&prompt.gate), prompt.occurrences, prompt.instruction())));
@@ -98,6 +99,24 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
     report.results.iter().filter(|r| !r.suppressed.is_empty()).for_each(|result| text.push_str(&suppressed(result)));
     report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
     text.push_str(&low_confidence(report, show_low));
+    text
+}
+
+/// Rules listed per gate in the text report; the JSON report lists them all.
+const RULES_LISTED: usize = 20;
+
+/// The rules of a gate with the most findings: `  120  ward:java/final-parameters (style)`.
+fn rule_summary(result: &GateResult) -> String {
+    if result.rules.is_empty() {
+        return String::new();
+    }
+    let mut text = format!("\n{}: findings by rule\n", gate_definitions::display_name(&result.name));
+    for rule in result.rules.iter().take(RULES_LISTED) {
+        text.push_str(&format!("{:>7}  {} ({})\n", rule.count, rule.rule, rule.category));
+    }
+    if result.rules.len() > RULES_LISTED {
+        text.push_str(&format!("        ... {} more rule(s); --format json lists them all\n", result.rules.len() - RULES_LISTED));
+    }
     text
 }
 
@@ -153,9 +172,14 @@ fn skipped(result: &GateResult) -> String {
     format!("\n{}: not analysed\n{}{route}", gate_definitions::display_name(&result.name), lines.concat())
 }
 
-/// The reason of a skipped file, with its size and the limit when it was left out for its size.
+/// The reason of a skipped file, with its size and the limit when it was left out for its size, or
+/// the node limit it went over when it was left out for its work.
 fn why(file: &SkippedFile) -> String {
-    file.bytes.map_or_else(|| file.reason.to_owned(), |bytes| format!("{}: {}", file.reason, oversize::describe(bytes)))
+    match (file.bytes, file.nodes_limit) {
+        (Some(bytes), _) => format!("{}: {}", file.reason, oversize::describe(bytes)),
+        (None, Some(limit)) => format!("{}: {}", file.reason, oversize::describe_nodes(limit)),
+        (None, None) => file.reason.to_owned(),
+    }
 }
 
 fn tally(report: &CheckReport) -> String {
@@ -232,7 +256,7 @@ mod tests {
     #[test]
     fn a_gate_line_has_a_marker_the_tool_name_and_the_reason_when_there_is_one() {
         let skipped = GateResult { summary: Some("Disabled by configuration".to_owned()), ..GateResult::new("off", GateStatus::Skipped) };
-        assert_eq!(gate_line(&GateResult::new("cargo-clippy", GateStatus::Passed)), "✓ Clippy");
+        assert_eq!(gate_line(&GateResult::new("cargo-test", GateStatus::Passed)), "✓ Cargo tests");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::Failed)), "✗ x");
         assert_eq!(gate_line(&skipped), "– off — Disabled by configuration");
         assert_eq!(gate_line(&GateResult::new("off", GateStatus::Skipped)), "– off");
@@ -274,6 +298,14 @@ mod tests {
     }
 
     #[test]
+    fn a_file_over_the_work_limit_is_listed_with_the_limit() {
+        let skipped = vec![SkippedFile::too_complex("gen/Dense.py", 1_000_000)];
+        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
+        assert!(text.contains("• gen/Dense.py (too-complex: over the limit of 1000000 syntax nodes)\n"), "{text}");
+    }
+
+    #[test]
     fn a_long_list_of_skipped_files_is_cut() {
         let files = (0..25).map(|i| SkippedFile::new(&format!("vendor/{i}.js"), "vendored")).collect();
         let text = summary(&report(vec![GateResult { skipped_files: files, ..GateResult::new("ward", GateStatus::Passed) }]), SeverityThreshold::Warning, false, None);
@@ -305,7 +337,7 @@ mod tests {
             column,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }

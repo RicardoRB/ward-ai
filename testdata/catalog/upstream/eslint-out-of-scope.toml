@@ -109,7 +109,6 @@ rules = [
   "id-denylist",
   "id-match",
   "no-restricted-exports",
-  "no-restricted-globals",
   "no-restricted-properties",
   "no-restricted-syntax",
 ]

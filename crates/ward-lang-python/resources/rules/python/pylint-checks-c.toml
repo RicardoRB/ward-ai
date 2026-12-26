@@ -618,7 +618,7 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "reimported"
-message = "module is imported more than once"
+message = "'{value}' repeats an earlier import of the same module; remove the duplicate"
 '''
 
 [[rules]]

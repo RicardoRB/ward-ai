@@ -1,10 +1,13 @@
 //! What the JVM providers register, and that a typed hit check reports a finding (#1047).
 
+#[path = "common/fixtures.rs"]
+mod fixtures;
+
 use std::collections::BTreeSet;
 use std::fs;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::application::rule::{CheckProvider, CheckRegistry, parse_type_facts};
+use ward_analysis_engine::application::rule::{CheckProvider, CheckRegistry};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
@@ -21,7 +24,7 @@ fn fixture(rule: &str, file: &str) -> Option<String> {
 fn a_typed_hit_check_reports_its_message_with_the_value_at_the_place() {
     let rule = "close-resource";
     let source = fixture(rule, "violating.java").expect("violating fixture");
-    let facts = parse_type_facts(&fixture(rule, "types.json").expect("facts")).expect("facts");
+    let facts = fixtures::facts_of(rule, &source);
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     let resources = Resources {
@@ -37,9 +40,12 @@ fn a_typed_hit_check_reports_its_message_with_the_value_at_the_place() {
     );
     let found = check.matches_typed(&tree, &unit, &facts);
     let names: Vec<&str> = found.iter().map(|hit| hit.message.as_str()).collect();
-    assert_eq!(names, ["leak of in", "leak of stream", "leak of stream", "leak of stream"]);
+    assert_eq!(names[..4], ["leak of in", "leak of stream", "leak of stream", "leak of stream"]);
     assert_eq!(found[0].span.map(|span| span.start_line()), Some(5));
     assert_eq!(check.needs(), close_resource::need());
+    fixtures::assert_typed(rule, |tree, facts| {
+        check.matches_typed(tree, &unit, facts).iter().filter_map(|hit| hit.span).collect()
+    });
     assert!(check.matches(&tree, &unit).is_empty());
     assert!(check.node_kinds().is_empty());
 }

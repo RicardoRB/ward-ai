@@ -167,7 +167,7 @@ options.max-total = { type = "integer", min = 0 }
 body = '''
 check = "python-method-count"
 max-total = 100
-message = "class declares {value} methods; the limit is {max}"
+message = "class defines {value} methods in all, private and special ones included; the limit is {max}"
 '''
 
 [[rules]]
@@ -193,6 +193,32 @@ body = '''
 check = "typing-only-standard-library-import"
 certainty = "low"
 message = "{value} is a standard library import that the file reads only in annotations Python does not evaluate; import it under TYPE_CHECKING"
+'''
+
+[[rules]]
+id = "ward:python/typing-only-first-party-import"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "typing-only-first-party-import"
+certainty = "low"
+message = "{value} is an import of a module of this project that the file reads only in annotations Python does not evaluate; import it under TYPE_CHECKING"
+'''
+
+[[rules]]
+id = "ward:python/typing-only-third-party-import"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "typing-only-third-party-import"
+certainty = "low"
+message = "{value} is an import of a library that the file reads only in annotations Python does not evaluate; import it under TYPE_CHECKING"
 '''
 
 [[rules]]

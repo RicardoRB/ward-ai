@@ -3,9 +3,9 @@
 //! version and every target framework have `System.Threading.Lock` (C# 13, .NET 9). A field the
 //! file mentions any other way, in a partial type, or an unknown version gives no finding.
 
-use super::project::{lang_major, runtime_at_least};
+use super::project::{CSHARP_13, NET_9, lang_major, runtime_at_least};
 use super::tree::type_declarations;
-use super::unused_field::{count, partial_or_laid_out};
+use super::unused_field::{Uses, classes_and_structs, partial_or_laid_out};
 use crate::domain::syntax::{child, children, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -14,22 +14,20 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if lang_major(types) < Some(13) || !runtime_at_least(types, 9) {
+    if lang_major(types) < Some(CSHARP_13) || !runtime_at_least(types, NET_9) {
         return Vec::new();
     }
-    let mut names: HashMap<String, usize> = HashMap::new();
-    let mut interpolated = Vec::new();
-    count(root, &mut names, &mut interpolated);
+    let names = Uses::of(root);
     let mut locked: HashMap<String, usize> = HashMap::new();
     locked_names(root, &mut locked);
     let all = type_declarations(root);
     let mut found = Vec::new();
-    for decl in all.iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !partial_or_laid_out(d, &all)) {
+    for decl in classes_and_structs(&all, |d| partial_or_laid_out(d, &all)) {
         for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && !m.attributed && lock_shaped(&m.mods)) {
             let Some(declarator) = lock_declarator(field.body) else { continue };
             let name = child(declarator, "identifier").map(text).unwrap_or_default();
             let uses = locked.get(&name).copied().unwrap_or(0);
-            if uses > 0 && names.get(&name).copied() == Some(1 + uses) && !interpolated.iter().any(|s| super::unused_field::mentions(s, &name)) {
+            if uses > 0 && names.exactly(&name, 1 + uses) {
                 found.push(declarator.span);
             }
         }

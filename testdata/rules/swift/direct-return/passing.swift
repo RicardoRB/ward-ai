@@ -9,7 +9,7 @@ func other() -> Int {
 }
 func named() -> Int {
     let a = compute()
-    return b
+    return a + b
 }
 // let result = compute(); return result
 let text = "let result = compute(); return result"

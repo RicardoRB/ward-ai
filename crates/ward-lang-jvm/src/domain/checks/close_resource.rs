@@ -5,8 +5,12 @@
 //! instance returned, passed or assigned; it is closed when `name.close()` appears after it in the
 //! same block. A try-with-resources resource is not a local variable declaration, so it is never
 //! reported, nor is a variable whose value wraps one, as closing the resource closes it, nor a
-//! stream lent by an accessor such as `request.getInputStream()`, which its owner closes. PMD
-//! also follows the flow into the `finally` block; this check does not.
+//! stream lent by an accessor such as `request.getInputStream()`, which its owner closes. A value
+//! that opens nothing is no leak either: a stream over memory, or one an owner lends (see
+//! `resource_value`). A `java.util.stream` stream holds nothing either, unless `Files` opened it
+//! (see `file_streams`). PMD also follows the flow into the `finally` block; this check does not.
+use super::file_streams::{STREAMS, leaks_files};
+use super::resource_value::{in_memory, lent};
 use super::support::{Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,6 +21,7 @@ use ward_analysis_engine::domain::rule::FactNeed;
 const TYPE_TYPE: &str = "typeType";
 const BLOCK_STATEMENT: &str = "blockStatement";
 const BLOCK: &str = "block";
+const EXPRESSION: &str = "expression";
 const DOT: &str = ".";
 /// The calls that release a resource: an executor is released by `shutdown`, not `close`.
 const CLOSING_CALLS: [&str; 3] = ["close", "shutdown", "shutdownNow"];
@@ -35,10 +40,10 @@ pub struct Resources {
     pub exception_path: bool,
 }
 
-/// What the check reads: the type and ancestors of each written type.
+/// What the check reads: the type and ancestors of each written type, and the type of each value.
 #[must_use]
 pub fn need() -> FactNeed {
-    FactNeed::of(&[TYPE_TYPE], &[FactKind::Type, FactKind::Members])
+    FactNeed::of(&[TYPE_TYPE, EXPRESSION], &[FactKind::Type, FactKind::Members, FactKind::Call])
 }
 
 /// The finder of the `close-resource` check; `{value}` is the variable.
@@ -46,67 +51,89 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == "localVariableDeclaration")
             .into_iter()
-            .filter(|visit| is_resource(visit.node, types, &resources))
-            .flat_map(|visit| {
-                if resources.exception_path {
+            .filter_map(|visit| resource_kind(visit.node, types, &resources).map(|kind| (visit, kind)))
+            .flat_map(|(visit, kind)| {
+                let leaks = if resources.exception_path {
                     exception_leaks(&visit, &resources)
                 } else {
-                    never_closed(&visit, &resources)
-                }
+                    never_closed(&visit, types, &resources)
+                };
+                leaks
+                    .into_iter()
+                    .filter(|(declarator, _)| !in_memory(declarator, &visit, types))
+                    .filter(|(declarator, name)| kind == Kind::Resource || leaks_files(declarator, name, &visit, types))
+                    .map(|(declarator, name)| Hit::with(declarator.span, name))
+                    .collect::<Vec<_>>()
             })
             .collect()
     })
 }
 
-fn is_resource(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Resources) -> bool {
-    let Some(ty) = declaration.children.iter().find(|c| c.kind == TYPE_TYPE) else {
-        return false;
-    };
+/// Why the variables of a declaration are looked at.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// The type is a resource.
+    Resource,
+    /// The type is a `java.util.stream` stream, which holds something only when `Files` opened it.
+    Stream,
+}
+
+fn resource_kind(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Resources) -> Option<Kind> {
+    let ty = child(declaration, TYPE_TYPE)?;
     let own = facts.type_of(&ty.span).map(|t| t.name.as_str());
     let above = facts
         .members_of(&ty.span)
         .into_iter()
         .flat_map(|m| m.ancestors.iter().map(|a| a.name.as_str()));
     let mut names = own.into_iter().chain(above);
-    names.any(|n| resources.types.contains(n))
-        && !own.is_some_and(|n| resources.ignored.contains(n))
+    if !names.any(|n| resources.types.contains(n)) {
+        return None;
+    }
+    match own {
+        Some(name) if !resources.ignored.contains(name) => Some(Kind::Resource),
+        None => Some(Kind::Resource),
+        Some(name) => name.starts_with(STREAMS).then_some(Kind::Stream),
+    }
 }
 
 fn made_here(declarator: &SyntaxNode, resources: &Resources) -> bool {
     !resources.created_here || text(declarator).contains("=new")
 }
 
-fn declared_names(declarator: &SyntaxNode) -> Vec<String> {
-    all_descendants(declarator)
-        .into_iter()
-        .filter(|n| n.kind == "variableDeclaratorId")
-        .flat_map(|id| id.children.iter())
-        .filter(|c| c.kind == "identifier")
+/// The name a declarator declares. The names declared below its value, such as the fields of an
+/// anonymous class, are not names of this declaration.
+fn declared_name(declarator: &SyntaxNode) -> Option<String> {
+    child(declarator, "variableDeclaratorId")
+        .and_then(|id| child(id, "identifier"))
         .map(text)
-        .collect()
 }
 
-/// The declarators of a declaration that `keep` accepts, each with a name it declares.
+fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+    node.children.iter().find(|c| c.kind == kind)
+}
+
+/// The declarators of a declaration that `keep` accepts, each with the name it declares.
 fn named(
     declaration: &SyntaxNode,
     keep: impl Fn(&SyntaxNode) -> bool,
 ) -> Vec<(&SyntaxNode, String)> {
-    all_descendants(declaration)
+    child(declaration, "variableDeclarators")
         .into_iter()
+        .flat_map(|list| list.children.iter())
         .filter(|n| n.kind == "variableDeclarator" && keep(n))
-        .flat_map(|d| declared_names(d).into_iter().map(move |name| (d, name)))
+        .filter_map(|d| declared_name(d).map(|name| (d, name)))
         .collect()
 }
 
 /// The statement holding the declaration and the block above it, when the declaration is one.
-fn statement_and_parent<'a>(visit: &Visit<'a>) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
+pub(super) fn statement_and_parent<'a>(visit: &Visit<'a>) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
     let up = &visit.ancestors;
     let statement = *up.last()?;
     let parent = *up.get(up.len().checked_sub(2)?)?;
     (statement.kind == BLOCK_STATEMENT).then_some((statement, parent))
 }
 
-fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNode] {
+pub(super) fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNode] {
     let index = block
         .children
         .iter()
@@ -115,7 +142,14 @@ fn following<'a>(block: &'a SyntaxNode, statement: &SyntaxNode) -> &'a [SyntaxNo
     &block.children[index..]
 }
 
-fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
+/// Each declarator that leaks, with the name it declares.
+type Leak<'a> = (&'a SyntaxNode, String);
+
+fn never_closed<'a>(
+    visit: &Visit<'a>,
+    types: &UnitTypeFacts,
+    resources: &Resources,
+) -> Vec<Leak<'a>> {
     let Some((statement, parent)) = statement_and_parent(visit) else {
         return Vec::new();
     };
@@ -137,10 +171,10 @@ fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
             && !wraps(d, &outer)
             && !borrowed(d)
             && !registered(d, &visit.ancestors)
+            && !lent(d, visit, types)
     })
     .into_iter()
     .filter(|(_, name)| !closed_or_handed_on(name, &rest))
-    .map(|(d, name)| Hit::with(d.span, name))
     .collect()
 }
 
@@ -217,7 +251,7 @@ fn hands_parameter_on(method: &SyntaxNode) -> bool {
 }
 
 /// A resource whose only close is a statement of the same block after other calls.
-fn exception_leaks(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
+fn exception_leaks<'a>(visit: &Visit<'a>, resources: &Resources) -> Vec<Leak<'a>> {
     let Some((statement, parent)) = statement_and_parent(visit) else {
         return Vec::new();
     };
@@ -228,7 +262,6 @@ fn exception_leaks(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
     named(visit.node, |d| made_here(d, resources))
         .into_iter()
         .filter(|(_, name)| closed_after_calls(name, rest))
-        .map(|(d, name)| Hit::with(d.span, name))
         .collect()
 }
 

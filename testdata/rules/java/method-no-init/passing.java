@@ -48,3 +48,52 @@ class Base {
 
   protected Base() {}
 }
+
+@NullMarked
+class Restarted {
+  private String root;
+  private String current;
+
+  Restarted(String start) {
+    restart(start);
+  }
+
+  private void restart(String start) {
+    this.move(start);
+  }
+
+  private void move(String start) {
+    root = current = start;
+  }
+}
+
+@NullMarked
+class Tables {
+  private Tables() {}
+
+  private static void load(Mode mode) {
+    mode.keys = "k";
+  }
+
+  enum Mode {
+    ON;
+
+    private String keys;
+
+    Mode() {
+      load(this);
+    }
+  }
+}
+
+@NullMarked
+class Bean {
+  private String label;
+
+  Bean() {}
+
+  @PostConstruct
+  void ready() {
+    label = "x";
+  }
+}

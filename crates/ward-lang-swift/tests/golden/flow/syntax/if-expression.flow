@@ -2,4 +2,5 @@
 graph grade(1)
 B0 [return_statement@4] -> B1
   p:score r:score r:score
+  s:param score @#parameter(0)
 B1 [exit]

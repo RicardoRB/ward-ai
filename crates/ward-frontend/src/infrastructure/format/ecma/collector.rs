@@ -9,6 +9,8 @@ const BACKTICK: &str = "`";
 const OPEN_BRACE: &str = "{";
 const CLOSE_BRACE: &str = "}";
 const TEMPLATE_EXPRESSION: &str = "${";
+/// One character of the text of a template literal, which may be a brace that opens nothing.
+const TEMPLATE_CHARACTER: &str = "TemplateStringAtom";
 const LINE_COMMENT_START: &str = "//";
 /// The token that opens a JSX element.
 const JSX_OPEN: &str = "JsxOpenLt";
@@ -132,7 +134,9 @@ impl<'a> Collector<'a> {
         if self.template_depth == 0 {
             self.template = self.begin(leaf);
         }
-        self.update_modes(&leaf.text);
+        if leaf.kind != TEMPLATE_CHARACTER {
+            self.update_modes(&leaf.text);
+        }
         if self.template_depth == 0 {
             self.push_span(self.template, leaf.end);
         }

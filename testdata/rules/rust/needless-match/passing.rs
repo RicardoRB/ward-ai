@@ -5,7 +5,7 @@ pub fn same(value: Option<u32>) -> Option<u32> {
 pub fn changed(value: Option<u32>) -> Option<u32> {
     match value {
         Some(v) => Some(v + 1),
-        None => None,
+        None => Some(0),
     }
 }
 

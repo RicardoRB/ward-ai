@@ -9,3 +9,14 @@ pub fn r#async(n: u32) -> bool {
 		_ => false,
 	}
 }
+extern "C" {
+	fn objc_msgSend();
+	fn glClearColor(redValue: f32) -> isize;
+}
+unsafe extern "system" {
+	pub fn getLastError() -> u32;
+	pub safe fn setLastErrorEx(dwErrCode: u32);
+}
+extern "C" {
+	fn printf(fmtStr: *const u8, ...) -> i32;
+}

@@ -15,6 +15,10 @@ import org.junit.Test
 import kotlin.test.Ignore
 import demo.burst.InterceptTest
 import demo.ext.Marker
+import demo.GREETING
+import demo.SUFFIX
+import demo.RAW
+import demo.BLOCK
 
 /** Opens a file; see [IOException] and [TimeUnit]. */
 fun open(p: P): ReadOnlyProperty<Any?, String>? = null
@@ -33,3 +37,7 @@ class Checks {
 
   fun marked(): Any = @Marker object {}
 }
+
+fun greet(name: String) = "$GREETING $name"
+
+fun key(name: String) = "$SUFFIX$name" + """$RAW$name ${BLOCK}"""

@@ -9,6 +9,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// How often the output and the exit of a process are polled.
+const POLL_INTERVAL: Duration = Duration::from_millis(25);
+/// How long the output of an exited process is given to arrive.
+const EXIT_DRAIN: Duration = Duration::from_millis(200);
+
 /// The text the reader thread collected; a thread that panicked while holding the lock left
 /// valid text behind, so a poisoned lock is read as it is.
 fn locked(output: &Mutex<String>) -> MutexGuard<'_, String> {
@@ -80,7 +85,7 @@ impl Pty {
         while !self.output().contains(needle) {
             let exited = child.try_wait()?.is_some();
             if exited {
-                thread::sleep(Duration::from_millis(200));
+                thread::sleep(EXIT_DRAIN);
             }
             if exited || Instant::now() > deadline {
                 return if self.output().contains(needle) {
@@ -89,7 +94,7 @@ impl Pty {
                     Err(io::Error::other(format!("waiting for {needle:?}; terminal output so far:\n{}", self.output())))
                 };
             }
-            thread::sleep(Duration::from_millis(25));
+            thread::sleep(POLL_INTERVAL);
         }
         Ok(())
     }
@@ -107,7 +112,7 @@ impl Pty {
             if Instant::now() >= deadline {
                 return Err(io::Error::other(format!("the process is still running; terminal output so far:\n{}", self.output())));
             }
-            thread::sleep(Duration::from_millis(25));
+            thread::sleep(POLL_INTERVAL);
         }
     }
 }

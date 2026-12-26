@@ -1,4 +1,5 @@
 //! Checks on statement counts, caught exceptions, qualifiers, EJB fields, casts and logging.
+use crate::domain::tree_shapes::CAST_PARTS;
 use super::call_match::call_arguments;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, simple_name};
 use super::imports;
@@ -437,7 +438,7 @@ pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
             .map(|visit| visit.node)
             .filter(|cast| {
                 let parts = &cast.children;
-                parts.len() == 4
+                parts.len() == CAST_PARTS
                     && parts[1].kind == "typeType"
                     && to.contains(simple_name(
                         text(&parts[1]).split('<').next().unwrap_or_default(),

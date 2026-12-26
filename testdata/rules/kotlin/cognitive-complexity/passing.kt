@@ -53,8 +53,4 @@ fun many(x: Int) {
         6 -> println(6)
         else -> println(-1)
     }
-    when (x) {
-        7 -> println(7)
-        else -> println(-1)
-    }
 }

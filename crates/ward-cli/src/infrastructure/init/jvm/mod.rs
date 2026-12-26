@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use crate::infrastructure::project::{applies_jvm, gradle_release, maven_release, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
+use crate::infrastructure::project::{applies_jvm, gradle_release, maven_release, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_settings, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
 use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
 
 const DEFAULT_PACKAGE: &str = "com.example";
@@ -295,9 +295,8 @@ const NO_KOTLIN_MODULE: &str = "No module applies the Kotlin JVM plugin, or the 
 /// Java module unless the root applies a JVM plugin itself, the root declares their versioned
 /// plugins with `apply false`, and each Android module turns on its unit test coverage.
 fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warning: Option<String>) -> Result<Edit, String> {
-    let file = script_file(&project.root).ok_or_else(|| "Could not configure Gradle tools: no build.gradle or build.gradle.kts found.".to_owned())?;
-    let kotlin = is_kotlin(&file);
-    let mut edit = Edit::read(file, "Gradle")?;
+    let mut edit = root_script(&project.root)?;
+    let kotlin = is_kotlin(&edit.file);
     edit.warnings.extend(warning);
     warn_unavailable(&mut edit, selected, findings);
     let placed: Vec<&str> = selected.iter().copied().filter(|gate| unavailable(findings, BuildTool::Gradle, gate).is_none()).collect();
@@ -401,6 +400,16 @@ fn record(edit: &mut Edit, tool: &str, version: &str) {
     edit.details.push(if version.is_empty() { format!("+ {tool}") } else { format!("+ {tool} {version}") });
 }
 
+/// The root script, or a new empty one beside the settings file of a build without a root script.
+fn root_script(root: &Path) -> Result<Edit, String> {
+    if let Some(file) = script_file(root) {
+        return Edit::read(file, "Gradle");
+    }
+    let settings = gradle_settings(root).ok_or_else(|| "Could not configure Gradle tools: no build.gradle or build.gradle.kts found.".to_owned())?;
+    let name = if is_kotlin(&settings) { "build.gradle.kts" } else { "build.gradle" };
+    Ok(Edit { file: root.join(name), original: String::new(), content: String::new(), tools: Vec::new(), details: Vec::new(), warnings: Vec::new(), modules: Vec::new() })
+}
+
 fn script_file(root: &Path) -> Option<PathBuf> {
     ["build.gradle.kts", "build.gradle"].iter().map(|name| root.join(name)).find(|file| file.is_file())
 }
@@ -482,12 +491,18 @@ impl ToolchainSetup for JvmSetup {
         })?;
         // A JDK warning is a detail too, but it writes nothing into the pom.
         let changed = if project.build_tool == BuildTool::Maven { edit.content != edit.original } else { !edit.tools.is_empty() };
-        let mut details = if project.build_tool == BuildTool::Maven { Vec::new() } else { edit.warnings.clone() };
+        let mut details = if project.build_tool == BuildTool::Maven { Vec::new() } else { edit.warnings };
         details.extend(edit.details);
         details.extend(pending.iter().map(|found| format!("~ {} {} -> {} (requires approval)", found.tool, found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default())));
         let changed = changed || !pending.is_empty();
         let modules = edit.modules.into_iter().filter(|module| !module.details.is_empty()).map(|module| PlannedFileChange { file: module.file, action: FileAction::Modify, details: module.details });
-        Ok(std::iter::once(PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }).chain(modules).collect())
+        let (file, action) = match (changed, edit.file.is_file()) {
+            (true, true) => (edit.file, FileAction::Modify),
+            (true, false) => (edit.file, FileAction::Create),
+            (false, true) => (edit.file, FileAction::Unchanged),
+            (false, false) => (gradle_settings(&project.root).unwrap_or(edit.file), FileAction::Unchanged),
+        };
+        Ok(std::iter::once(PlannedFileChange { file, action, details }).chain(modules).collect())
     }
 
     fn apply_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<BuildFileChange, String> {
@@ -503,12 +518,13 @@ impl ToolchainSetup for JvmSetup {
         let modules = std::mem::take(&mut edit.modules);
         for edit in std::iter::once(edit).chain(modules) {
             if edit.content != edit.original {
+                let existed = edit.file.is_file();
                 if let Err(error) = fs::write(&edit.file, &edit.content) {
                     // Put back the scripts already written before the service rolls back the rest.
-                    change.restore.iter().for_each(|(file, original)| drop(original.as_ref().map(|text| fs::write(file, text))));
+                    change.restore.iter().for_each(|(file, original)| drop(original.as_ref().map_or_else(|| fs::remove_file(file), |text| fs::write(file, text))));
                     return Err(format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()));
                 }
-                change.restore.push((edit.file, Some(edit.original)));
+                change.restore.push((edit.file, existed.then_some(edit.original)));
             }
         }
         log::info!("event=jvm-build-configured tools={}", change.tools.len());

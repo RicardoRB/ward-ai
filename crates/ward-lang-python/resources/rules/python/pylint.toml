@@ -220,7 +220,7 @@ kinds = ["atom_expr"]
 allowed = ["async_stmt", "async_funcdef"]
 stop = ["funcdef", "classdef", "lambdef"]
 mode = "outside"
-text = "^await"
+first-token = "'await'"
 message = "await should be used within an async function"
 '''
 

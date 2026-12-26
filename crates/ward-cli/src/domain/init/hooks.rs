@@ -73,8 +73,8 @@ pub struct HookSection {
 
 const START_MARKER: &str = "# ward-owned: quality-hooks v1 begin";
 const END_MARKER: &str = "# ward-owned: quality-hooks v1 end";
-const STAGED: &str = "(\n  set --\n  while IFS= read -r ward_path; do\n    if [ -n \"$ward_path\" ]; then set -- \"$@\" \"--path=$ward_path\"; fi\n  done <<WARD_STAGED\n$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR --relative)\nWARD_STAGED\n  ward check --profile pre-commit --format json \"$@\"\n)";
-const PUSHED: &str = "(\n  set --\n  while IFS= read -r ward_path; do\n    if [ -n \"$ward_path\" ]; then set -- \"$@\" \"--path=$ward_path\"; fi\n  done <<WARD_PUSHED\n$(git -c core.quotePath=false diff --name-only --diff-filter=ACMR --relative '@{upstream}...HEAD' 2>/dev/null)\nWARD_PUSHED\n  ward check --profile pre-push --format json \"$@\"\n)";
+const STAGED: &str = "(\n  set --\n  while IFS= read -r ward_path; do\n    if [ -n \"$ward_path\" ]; then set -- \"$@\" \"--path=$ward_path\"; fi\n  done <<WARD_STAGED\n$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR --relative)\nWARD_STAGED\n  ward check --profile pre-commit \"$@\"\n)";
+const PUSHED: &str = "(\n  set --\n  while IFS= read -r ward_path; do\n    if [ -n \"$ward_path\" ]; then set -- \"$@\" \"--path=$ward_path\"; fi\n  done <<WARD_PUSHED\n$(git -c core.quotePath=false diff --name-only --diff-filter=ACMR --relative '@{upstream}...HEAD' 2>/dev/null)\nWARD_PUSHED\n  ward check --profile pre-push \"$@\"\n)";
 
 impl HookSection {
     pub fn new(project_path: &str) -> Result<HookSection, String> {

@@ -1,0 +1,416 @@
+# TypeScript and JavaScript rules of the catalog batch of #1222: framework import rows, configured lists, Angular order
+# rules, DOM traversal, accessor and boolean shapes. Each rule reads only what the file shows.
+
+
+[[rules]]
+id = "ward:typescript/use-svelte-kit-rune-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.\\$app\\/stores.$/)",
+]
+message = "SvelteKit deprecated $app/stores; import page, navigating and updated from $app/state and read them directly"
+'''
+
+[[rules]]
+id = "ward:javascript/use-svelte-kit-rune-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.\\$app\\/stores.$/)",
+]
+message = "SvelteKit deprecated $app/stores; import page, navigating and updated from $app/state and read them directly"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-base-import"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.@vue\\/(runtime-dom|runtime-core|reactivity|shared).$/)",
+]
+message = "import from vue; @vue/runtime-dom, @vue/runtime-core, @vue/reactivity and @vue/shared are internal packages that vue re-exports"
+'''
+
+[[rules]]
+id = "ward:javascript/use-vue-base-import"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.@vue\\/(runtime-dom|runtime-core|reactivity|shared).$/)",
+]
+message = "import from vue; @vue/runtime-dom, @vue/runtime-core, @vue/reactivity and @vue/shared are internal packages that vue re-exports"
+'''
+
+[[rules]]
+id = "ward:typescript/use-better-dom-traversing"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #childNodes) '[' (expressionSequence (singleExpression DecimalLiteral/^0$/)) ']')",
+  "(singleExpression (singleExpression _ '.' #children) '[' (expressionSequence (singleExpression DecimalLiteral)) ']')",
+  "(singleExpression (singleExpression _ '.' #parentElement) '.' #parentElement)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #querySelector) (arguments '(' (argumentList (argument (singleExpression StringLiteral))) ')')) '.' #querySelector) (arguments '(' (argumentList (argument (singleExpression StringLiteral))) ')'))",
+]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression #props) (singleExpression _ '.' #props)) '.' #children) '[' ..)",
+]
+message = "use a named DOM traversal API: firstChild, firstElementChild, closest() or one querySelector() with the whole selector"
+'''
+
+[[rules]]
+id = "ward:javascript/use-better-dom-traversing"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #childNodes) '[' (expressionSequence (singleExpression DecimalLiteral/^0$/)) ']')",
+  "(singleExpression (singleExpression _ '.' #children) '[' (expressionSequence (singleExpression DecimalLiteral)) ']')",
+  "(singleExpression (singleExpression _ '.' #parentElement) '.' #parentElement)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #querySelector) (arguments '(' (argument (singleExpression StringLiteral)) ')')) '.' #querySelector) (arguments '(' (argument (singleExpression StringLiteral)) ')'))",
+]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression #props) (singleExpression _ '.' #props)) '.' #children) '[' ..)",
+]
+message = "use a named DOM traversal API: firstChild, firstElementChild, closest() or one querySelector() with the whole selector"
+'''
+
+[[rules]]
+id = "ward:typescript/use-react-native-platform-components"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = []
+body = '''
+check = "node-react-native-platform-components"
+message = "this react-native component exists on one platform only; import it in a file named for that platform, such as Name.android.js or Name.ios.js"
+'''
+
+[[rules]]
+id = "ward:javascript/use-react-native-platform-components"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = []
+body = '''
+check = "node-react-native-platform-components"
+message = "this react-native component exists on one platform only; import it in a file named for that platform, such as Name.android.js or Name.ios.js"
+'''
+
+[[rules]]
+id = "ward:typescript/use-react-naming-convention"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?![A-Z][A-Za-z0-9]*Context$)/) (assignable Identifier/^(?![A-Z][A-Za-z0-9]*Context$)/)) .. '=' (singleExpression (| (singleExpression #createContext) (singleExpression (singleExpression #React) '.' #createContext)) arguments))",
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?!(?:id|[a-z][A-Za-z0-9]*Id)$)/) (assignable Identifier/^(?!(?:id|[a-z][A-Za-z0-9]*Id)$)/)) .. '=' (singleExpression (| (singleExpression #useId) (singleExpression (singleExpression #React) '.' #useId)) arguments))",
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?!(?:ref|[a-z][A-Za-z0-9]*Ref)$)/) (assignable Identifier/^(?!(?:ref|[a-z][A-Za-z0-9]*Ref)$)/)) .. '=' (singleExpression (| (singleExpression #useRef) (singleExpression (singleExpression #React) '.' #useRef)) arguments))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react.$/)))",
+]
+message = "name the value after what React gave it: a context ends in Context, an id in Id and a ref in Ref"
+'''
+
+[[rules]]
+id = "ward:javascript/use-react-naming-convention"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?![A-Z][A-Za-z0-9]*Context$)/) (assignable Identifier/^(?![A-Z][A-Za-z0-9]*Context$)/)) .. '=' (singleExpression (| (singleExpression #createContext) (singleExpression (singleExpression #React) '.' #createContext)) arguments))",
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?!(?:id|[a-z][A-Za-z0-9]*Id)$)/) (assignable Identifier/^(?!(?:id|[a-z][A-Za-z0-9]*Id)$)/)) .. '=' (singleExpression (| (singleExpression #useId) (singleExpression (singleExpression #React) '.' #useId)) arguments))",
+  "(variableDeclaration (| (identifierOrKeyWord Identifier/^(?!(?:ref|[a-z][A-Za-z0-9]*Ref)$)/) (assignable Identifier/^(?!(?:ref|[a-z][A-Za-z0-9]*Ref)$)/)) .. '=' (singleExpression (| (singleExpression #useRef) (singleExpression (singleExpression #React) '.' #useRef)) arguments))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react.$/)))",
+]
+message = "name the value after what React gave it: a context ends in Context, an id in Id and a ref in Ref"
+'''
+
+[[rules]]
+id = "ward:typescript/use-react-function-component-definition"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(& (variableDeclaration (| (identifierOrKeyWord Identifier/^[A-Z]/) (assignable Identifier/^[A-Z]/)) .. '=' (singleExpression anonymousFunction)) (^ (jsxElement ..)))",
+]
+message = "write a named React component as a function declaration instead of assigning a function to a constant"
+'''
+
+[[rules]]
+id = "ward:javascript/use-react-function-component-definition"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(& (variableDeclaration (| (identifierOrKeyWord Identifier/^[A-Z]/) (assignable Identifier/^[A-Z]/)) .. '=' (singleExpression anonymousFunction)) (^ (jsxElement ..)))",
+]
+message = "write a named React component as a function declaration instead of assigning a function to a constant"
+'''
+
+[[rules]]
+id = "ward:typescript/use-consistent-member-accessibility"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["accessibilityModifier"]
+shape = [
+  "(accessibilityModifier 'public')",
+]
+parent-shape = [
+  "(| (propertyMemberBase ..) (constructorDeclaration ..))",
+]
+message = "members are public by default; remove the public modifier"
+'''
+
+[[rules]]
+id = "ward:typescript/no-meaningless-void-operator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' (singleExpression DecimalLiteral/^(?!0$)/))",
+  "(singleExpression 'void' (singleExpression StringLiteral))",
+  "(singleExpression 'void' (singleExpression BooleanLiteral))",
+  "(singleExpression 'void' (singleExpression (| arrayLiteral objectLiteral)))",
+]
+message = "void discards a call's result or a promise; a literal has nothing to discard, so remove it or write void 0"
+'''
+
+[[rules]]
+id = "ward:javascript/no-meaningless-void-operator"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' (singleExpression DecimalLiteral/^(?!0$)/))",
+  "(singleExpression 'void' (singleExpression StringLiteral))",
+  "(singleExpression 'void' (singleExpression BooleanLiteral))",
+  "(singleExpression 'void' (singleExpression (| arrayLiteral objectLiteral)))",
+]
+message = "void discards a call's result or a promise; a literal has nothing to discard, so remove it or write void 0"
+'''
+
+[[rules]]
+id = "ward:typescript/related-getter-setter-pairs"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-related-getter-setter-pairs"
+message = "the getter and the setter of this accessor use different types, so assigning the property to itself does not type-check"
+'''
+
+[[rules]]
+id = "ward:typescript/inject-at-top"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-inject-at-top"
+message = "this field calls inject() below another member; the fields of a class are set in the order they are written, so move every inject() field to the top of the class"
+'''
+
+[[rules]]
+id = "ward:typescript/sort-keys-in-type-decorator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = []
+options.component = { type = "string-list" }
+options.directive = { type = "string-list" }
+options.injectable = { type = "string-list" }
+options.ng-module = { type = "string-list" }
+options.pipe = { type = "string-list" }
+options.allow-unconfigured-properties = { type = "boolean" }
+body = '''
+check = "node-sort-keys-in-type-decorator"
+component = ["selector", "imports", "standalone", "templateUrl", "template", "styleUrl", "styleUrls", "styles", "providers", "changeDetection", "encapsulation", "viewProviders", "host", "hostDirectives", "inputs", "outputs", "animations", "schemas", "exportAs", "queries", "preserveWhitespaces", "jit", "moduleId", "interpolation"]
+directive = ["selector", "standalone", "providers", "host", "hostDirectives", "inputs", "outputs", "exportAs", "queries", "jit"]
+injectable = ["providedIn", "useClass", "useExisting", "useFactory", "useValue", "deps"]
+ng-module = ["id", "imports", "declarations", "providers", "exports", "bootstrap", "schemas", "jit"]
+pipe = ["name", "standalone", "pure"]
+allow-unconfigured-properties = true
+message = "the keys of this decorator are not in the usual order; move it before the keys that follow it in the configured order"
+'''
+
+[[rules]]
+id = "ward:typescript/reactive-context-must-read-signal"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-reactive-context-must-read-signal"
+message = "this function reads no signal, so it never runs again; call the signal you meant to read, or use a plain value"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-boolean-literal-compare"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-unnecessary-boolean-literal-compare"
+message = "this value is already a boolean; use it directly or negate it with !"
+'''
+
+[[rules]]
+id = "ward:typescript/illegal-import"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+options.imports = { type = "table-list" }
+body = '''
+check = "node-restricted-imports"
+message = "import of '{value}' is not allowed"
+'''
+
+[[rules]]
+id = "ward:javascript/illegal-import"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+options.imports = { type = "table-list" }
+body = '''
+check = "node-restricted-imports"
+message = "import of '{value}' is not allowed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-restricted-elements"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = []
+options.elements = { type = "table-list" }
+body = '''
+check = "node-restricted-elements"
+message = "the element {value} is not allowed here"
+'''
+
+[[rules]]
+id = "ward:javascript/no-restricted-elements"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = []
+options.elements = { type = "table-list" }
+body = '''
+check = "node-restricted-elements"
+message = "the element {value} is not allowed here"
+'''
+
+[[rules]]
+id = "ward:typescript/no-js-restricted-properties"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = []
+options.properties = { type = "table-list" }
+body = '''
+check = "node-restricted-properties"
+message = "the property {value} is not allowed"
+'''
+
+[[rules]]
+id = "ward:javascript/no-js-restricted-properties"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = []
+options.properties = { type = "table-list" }
+body = '''
+check = "node-restricted-properties"
+message = "the property {value} is not allowed"
+'''

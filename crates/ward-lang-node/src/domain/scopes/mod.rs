@@ -2,12 +2,13 @@
 //! `import type` and type-only specifiers bind type-only names. A `with` statement and a call of
 //! `eval` make a scope open. The names of a `/* global */` comment, and in a test file the globals
 //! of the test frameworks and the runtime the nearest project config declares, are builtins of the
-//! file.
+//! file. The analysis also says which JSX runtime a file uses.
 
 mod expressions;
 mod functions;
 mod globals;
 mod imports;
+mod jsx_runtime;
 mod names;
 mod runtime;
 mod statements;
@@ -16,6 +17,7 @@ mod walk;
 
 pub use globals::{comment_globals, flow_declarations, test_globals};
 use imports::ImportScan;
+use jsx_runtime::JsxRuntimes;
 use runtime::RuntimeGlobals;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -23,7 +25,7 @@ use walk::Walk;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{
-    BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
+    BUILTIN_ID, Binding, BindingFlag, BindingKind, ClassScopes, ImportOrigin, NameReference, ScopeBuilder, ScopeKind, UnitScopes,
 };
 
 /// The imported names of `tree` as `(local, member, module)`, as 0.12.x `NodeImportBindings` gives
@@ -42,6 +44,7 @@ pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
 pub struct NodeScopes {
     builtins: Arc<dyn BuiltinNames>,
     runtimes: Arc<RuntimeGlobals>,
+    jsx: Arc<JsxRuntimes>,
 }
 
 impl NodeScopes {
@@ -51,6 +54,7 @@ impl NodeScopes {
         Self {
             builtins,
             runtimes: Arc::new(RuntimeGlobals::default()),
+            jsx: Arc::new(JsxRuntimes::default()),
         }
     }
 }
@@ -94,7 +98,11 @@ impl ScopeAnalysis for NodeScopes {
         }
         let mut walk = Walk::new(builder, imports.sites);
         walk.visit(tree);
-        Arc::new(walk.finish())
+        let scopes = walk.finish();
+        if unit.path().to_ascii_lowercase().ends_with(".vue") {
+            return Arc::new(read_by_template(&scopes));
+        }
+        Arc::new(scopes)
     }
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
@@ -105,10 +113,42 @@ impl ScopeAnalysis for NodeScopes {
         Some(Arc::new(Self {
             builtins: Arc::clone(&self.builtins),
             runtimes: Arc::new(RuntimeGlobals::read(&project.files)),
+            jsx: Arc::new(JsxRuntimes::read(&project.files)),
         }))
     }
 
     fn project_digest(&self) -> String {
-        self.runtimes.digest()
+        let jsx = self.jsx.digest();
+        if jsx.is_empty() {
+            return self.runtimes.digest();
+        }
+        format!("{}|jsx={jsx}", self.runtimes.digest())
     }
+
+    fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {
+        self.jsx.creates_dom(unit, tree)
+    }
+}
+
+/// The scopes of a component with every module-level name marked as exported: the template of a
+/// Vue component, which the script view blanks, reads the names its `<script setup>` declares, so
+/// no rule may call one of them unused.
+fn read_by_template(scopes: &UnitScopes) -> UnitScopes {
+    let marked = |binding: &Binding| {
+        let mut binding = binding.clone();
+        if binding.kind != BindingKind::Builtin && scopes.scopes().get(binding.scope).is_some_and(|scope| scope.kind == ScopeKind::Module) {
+            binding.flags.insert(BindingFlag::Exported);
+        }
+        binding
+    };
+    let mut all = scopes.scopes().to_vec();
+    for scope in &mut all {
+        scope.bindings = scope.bindings.iter().map(marked).collect();
+    }
+    let references = scopes
+        .references()
+        .iter()
+        .map(|reference| NameReference { resolved: reference.resolved.as_ref().map(marked), ..reference.clone() })
+        .collect();
+    UnitScopes::new(all, references)
 }

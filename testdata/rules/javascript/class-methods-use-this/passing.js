@@ -15,8 +15,8 @@ class Formatter {
   describe() {
     return super.toString();
   }
-  field = () => 1;
-  abstractLike;
+  #field = () => 1;
+  #abstractLike;
 }
 // class A { m() { return 1; } }
 const text = 'class A { m() { return 1; } }';

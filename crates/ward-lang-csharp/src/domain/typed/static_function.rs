@@ -7,7 +7,7 @@
 //! unknown version reports nothing. A name declared both inside and outside counts as captured.
 
 use super::could_be_static::instance_names;
-use super::project::lang_major;
+use super::project::{CSHARP_8, CSHARP_9, lang_major};
 use super::tree::{DEFERRED, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, contains, name_text, text};
 use std::collections::BTreeSet;
@@ -20,11 +20,11 @@ pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 const IMPLICIT: [&str; 2] = ["value", "field"];
 
 pub(super) fn local_functions(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    scan(root, types, 8, local_function)
+    scan(root, types, CSHARP_8, local_function)
 }
 
 pub(super) fn anonymous_functions(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    scan(root, types, 9, anonymous_function)
+    scan(root, types, CSHARP_9, anonymous_function)
 }
 
 /// The span to report when the node is a function of the kind that is not yet `static`.

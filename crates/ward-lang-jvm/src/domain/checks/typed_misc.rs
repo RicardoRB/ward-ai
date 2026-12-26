@@ -1,5 +1,6 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::bindings::{Binding, plain_name, resolve, unwrapped};
 use super::jnodes::name;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
@@ -7,7 +8,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
     CallTarget, ConstantValue, FactKind, TypeKind, TypeRef, UnitTypeFacts,
 };
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -395,19 +396,25 @@ fn varargs_array_creator<'a>(
     types: &UnitTypeFacts,
     array: &Builtin,
 ) -> Option<&'a SyntaxNode> {
-    let target = types.call_target(&call.span).filter(|t| t.is_varargs)?;
+    let target = types.call_target(&call.span).filter(|t| t.is_varargs && !types.varargs_array_needed(&call.span))?;
     let arguments = super::call_match::call_arguments(call);
     if arguments.len() != target.parameters.len() {
         return None;
     }
-    let expected = target.parameters.last()?;
+    let (expected, before) = target.parameters.split_last()?;
+    // `<T> f(T[] first, T... rest)`: the type of the array takes part in the choice of `T`.
+    if !target.type_parameters.is_empty() && before.contains(expected) {
+        return None;
+    }
     let last = arguments.last()?;
     let found = array.captures(&text(last))?;
     same_array(found.text(1), found.text(2).len() / 2, expected)
         .then(|| last.children.iter().find(|child| child.kind == CREATOR))?
 }
 
-/// Reports an array with an initializer passed as the variadic argument.
+/// Reports an array with an initializer passed as the variadic argument, unless the call needs it:
+/// without the array it would be ambiguous or reach another method, a lone `null` or array
+/// element would be the whole array, or a type parameter could get another type.
 pub fn unnecessary_varargs_array() -> TypedFind {
     let array = pattern("^new([^\\[(]+)((?:\\[\\])+)\\{");
     Box::new(move |root, types| {
@@ -500,17 +507,33 @@ fn closeable(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         .is_some_and(|members| members.ancestors.iter().any(|ty| ty.name == AUTO_CLOSEABLE))
 }
 
-/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable`.
+/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable` local variable or
+/// parameter of the method.
 pub fn close_in_finally() -> TypedFind {
     Box::new(|root, types| {
-        visits(root, &|kind| kind == "finallyBlock")
+        visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
-            .flat_map(|visit| all_descendants(visit.node))
-            .filter(|node| node.kind == EXPRESSION && text(node).ends_with(".close()"))
-            .filter(|node| closeable(node, types))
-            .map(|node| node.span)
+            .filter(|visit| visit.ancestors.iter().any(|a| a.kind == "finallyBlock"))
+            .filter(|visit| closes_own(visit) && closeable(visit.node, types))
+            .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// Whether the expression is `name.close()`, possibly through a cast, on a local variable or a
+/// parameter.
+fn closes_own(visit: &Visit<'_>) -> bool {
+    let [receiver, dot, call] = visit.node.children.as_slice() else {
+        return false;
+    };
+    let closes = call.kind == "methodCall"
+        && matches!(call.children.as_slice(), [method, arguments]
+            if text(method) == "close" && arguments.children.len() == 2);
+    closes
+        && text(dot) == "."
+        && plain_name(unwrapped(receiver)).is_some_and(|name| {
+            matches!(resolve(visit, &name), Some(Binding::Local { .. } | Binding::Parameter))
+        })
 }
 
 /// What `close-in-finally` reads.

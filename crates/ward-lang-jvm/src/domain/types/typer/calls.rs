@@ -1,7 +1,8 @@
 //! Types method invocations: which method a call reaches and what it returns.
-use super::{Typed, Typer};
+use super::{Typed, Typer, key};
+use crate::domain::types::classes::Classes;
 use crate::domain::types::hierarchy::Found;
-use crate::domain::types::jtype::JType;
+use crate::domain::types::jtype::{JType, NULL};
 use crate::domain::types::model::{CONSTRUCTOR, JvmMethod};
 use crate::domain::types::overload::Argument;
 use crate::domain::types::syntax::{child, children, text};
@@ -111,6 +112,63 @@ impl Typer {
         self.deferred_all(prepared, chosen.as_ref(), &mut bound, &variables);
         let Some(chosen) = chosen else { return Typed::default() };
         let returned = chosen.member.returns.substitute(&chosen.bindings).substitute(&bound);
-        Typed::maybe(Self::cleanup(&returned, &variables)).with_call(chosen)
+        let needed = self.varargs_array_needed(candidates, prepared, &chosen);
+        Typed { varargs_array_needed: needed, ..Typed::maybe(Self::cleanup(&returned, &variables)).with_call(chosen) }
     }
+}
+
+/// Whether the elements of an array passed as the variadic argument can be written out.
+impl Typer {
+    /// Whether the call would not stay the same with the elements of the array passed as its
+    /// variadic argument written out: a lone `null` or array element would be taken as the array,
+    /// and overload resolution may find no method, or another one.
+    fn varargs_array_needed(&self, candidates: &[Found<JvmMethod>], prepared: &Prepared<'_>, chosen: &Found<JvmMethod>) -> bool {
+        let parameters = Classes::erased_params(chosen);
+        if !chosen.member.is_varargs() || prepared.nodes.len() != parameters.len() {
+            return false;
+        }
+        let (Some(last), Some(array)) = (prepared.nodes.last(), parameters.last()) else { return false };
+        let Some(elements) = initializer_elements(last) else { return false };
+        let component = match prepared.arguments.last().and_then(|argument| argument.ty.as_ref()) {
+            Some(JType::Array(component)) => Some(component.as_ref().clone()),
+            _ => None,
+        };
+        let written: Vec<Argument> = elements.iter().map(|element| self.element_argument(element, component.as_ref())).collect();
+        if let [only] = written.as_slice()
+            && self.taken_as_array(only, array)
+        {
+            return true;
+        }
+        let mut arguments = prepared.arguments[..parameters.len() - 1].to_vec();
+        arguments.extend(written);
+        self.classes.select(candidates, &arguments).is_none_or(|other| Classes::erased_params(&other) != parameters)
+    }
+
+    fn taken_as_array(&self, element: &Argument, array: &JType) -> bool {
+        element.ty.as_ref().is_some_and(|ty| ty.is_null() || matches!(ty, JType::Array(_)) && self.classes.assignable(ty, array, false))
+    }
+
+    /// What the walk found out about an element of an array initializer; a nested initializer has
+    /// the type of the elements of the array.
+    fn element_argument(&self, element: &SyntaxNode, component: Option<&JType>) -> Argument {
+        let Some(expression) = child(element, "expression") else { return Argument::of(component.cloned()) };
+        // The walk leaves the `null` literal of Java without a type.
+        if text(expression) == "null" {
+            return Argument::of(Some(JType::class(NULL)));
+        }
+        if let Some(lambda) = Self::lambda_of(expression) {
+            return Argument { ty: None, arity: Some(self.lambda_parameters(lambda).len()), reference: false };
+        }
+        if Self::is_reference(expression) {
+            return Argument { ty: None, arity: None, reference: true };
+        }
+        Argument::of(self.expressions.get(&key(&expression.span)).and_then(|typed| typed.ty.clone()))
+    }
+}
+
+/// The elements of the initializer of the array that `argument` creates.
+fn initializer_elements(argument: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
+    let creator = child(argument, "creator")?;
+    let initializer = child(child(creator, "arrayCreatorRest")?, "arrayInitializer")?;
+    Some(children(initializer, "variableInitializer"))
 }

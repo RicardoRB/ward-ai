@@ -1,0 +1,63 @@
+name: Cost against the last release
+
+# #1288: the cost limits of #1218 measured where nothing else runs. The branch's `ward` against the last
+# release (0.13.1) on Ward's own crates and the largest Rust corpus project, cold and warm after a one-line
+# edit. Fails when the branch is over the limit. Never runs on a push.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'Rounds; each runs every binary once per scenario'
+        default: '5'
+  pull_request:
+    branches: [main]
+
+# One at a time: a second run waits, so two runs never measure side by side.
+concurrency:
+  group: cost-vs-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  cost:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+
+      # rust-toolchain.toml lists rust-src, which the compiler facts read.
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cost-vs-release-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: Install hyperfine and GNU time
+        run: sudo apt-get update && sudo apt-get install -y hyperfine time
+
+      - name: Test the table and the limit check
+        run: python3 -m unittest discover -s benchmark -p 'test_*.py'
+
+      - name: Run the comparison
+        env:
+          RUNS: ${{ inputs.runs || '5' }}
+          WARD_BENCH_DIR: ${{ runner.temp }}/cost-vs-release
+        run: benchmark/cost-vs-release.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cost-vs-release
+          path: |
+            benchmark/cost-vs-release.md
+            ${{ runner.temp }}/cost-vs-release/results

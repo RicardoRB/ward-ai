@@ -3,15 +3,21 @@
 //! `JavaScriptParser.g4`, so every rule sees the same nodes, tokens, comments and spans.
 
 mod builder;
+mod calls;
 mod classes;
 mod expressions;
 mod flow;
 mod frontend;
 mod functions;
 mod jsx;
+mod line_break_repairs;
+mod module_repairs;
 mod modules;
+mod names;
 mod node;
 mod statements;
+mod tagged_template;
+mod templates;
 mod types;
 
 pub use frontend::{JavaScriptFrontend, TypeScriptFrontend};

@@ -3,6 +3,7 @@
 use crate::infrastructure::source::{N, Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
+use ward_analysis_api::domain::ir::Kind;
 
 pub(super) const SIMPLE: &[&str] = &[
     "expression_statement",
@@ -23,8 +24,15 @@ pub(super) const SIMPLE: &[&str] = &[
     "exec_statement",
 ];
 
-pub(super) fn r(kind: &str, children: Vec<N>) -> N {
-    N::Rule(kind.to_string(), children)
+/// A rule node. It counts itself and the tokens it holds against the budget of `src`; once that is
+/// spent the node is empty and drops its children, so a measuring parse frees what it built.
+pub(super) fn r(src: &Src, kind: &str, children: Vec<N>) -> N {
+    let tokens = children.iter().filter(|c| matches!(c, N::Tok(_))).count() as u64;
+    if src.budget.hold(1 + tokens) {
+        N::Rule(src.kind(kind), children)
+    } else {
+        N::Rule(Kind::default(), Vec::new())
+    }
 }
 
 /// Named children and tokens, without comments.
@@ -111,19 +119,19 @@ impl B<'_, '_> {
         }
         let at = self.layout.front().cloned();
         let mut missing = at.unwrap_or(Tok {
-            kind: String::new(),
+            kind: ward_analysis_api::domain::ir::Kind::default(),
             line: 0,
             col: 0,
             start: 0,
             stop: -1,
             eof: false,
         });
-        missing.kind = format!("<missing {kind}>");
+        missing.kind = format!("<missing {kind}>").into();
         N::Tok(missing)
     }
 
     pub(super) fn name(&self, node: Node) -> N {
-        r("name", vec![self.t(node)])
+        r(self.src, "name", vec![self.t(node)])
     }
 
     // ----- statements

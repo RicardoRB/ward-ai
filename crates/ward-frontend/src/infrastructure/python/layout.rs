@@ -4,6 +4,9 @@ use crate::infrastructure::source::{Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
 
+/// How far before the end of the text the end-of-file token starts when blocks are still open.
+const EOF_BACK_OFFSET: i64 = 4;
+
 /// The real tokens in order, as byte ranges: every leaf, with a whole `string` as one token.
 pub(super) fn leaves(root: Node) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
@@ -155,13 +158,13 @@ impl Lexer<'_, '_> {
             kind: "EOF".into(),
             line,
             col,
-            start: stop - 4,
+            start: stop - EOF_BACK_OFFSET,
             stop,
             eof: true,
         });
     }
 
-    fn push(&mut self, kind: &str, line: usize, col: usize, start: i64, stop: i64) {
+    fn push(&mut self, kind: &'static str, line: usize, col: usize, start: i64, stop: i64) {
         self.out.push_back(Tok {
             kind: kind.into(),
             line,

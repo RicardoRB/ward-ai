@@ -3,7 +3,7 @@
 
 use super::suppressed::Suppressed;
 use crate::domain::config::FailOn;
-use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
+use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, RuleCount, SuppressedFinding, rule_counts};
 use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
@@ -35,6 +35,7 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
         warnings: Some(warnings),
         findings: GateFindings::of(findings),
         sections: sections(run.findings(), rules),
+        rules: rule_summary(run.findings(), rules),
         ..GateResult::new(name, status(run, errors))
     }
 }
@@ -154,6 +155,15 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
     sections.into_iter().map(|(name, (errors, warnings))| GateSection { name, errors, warnings }).collect()
 }
 
+/// The findings of high certainty per rule with the category of the rule (#1254).
+fn rule_summary(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<RuleCount> {
+    let category_of = |id: &str| {
+        let category = rules.iter().find(|rule| rule.id() == id).map_or("", |rule| rule.category());
+        (if category.is_empty() { NO_CATEGORY } else { category }).to_owned()
+    };
+    rule_counts(findings.iter().filter(|finding| finding.certainty() == Certainty::High).map(AnalysisFinding::rule_id), category_of)
+}
+
 fn count(findings: &[Finding], severity: FindingSeverity) -> u32 {
     u32::try_from(findings.iter().filter(|finding| finding.certainty == Certainty::High && finding.severity == severity).count()).unwrap_or(u32::MAX)
 }
@@ -172,6 +182,7 @@ fn to_finding(finding: &AnalysisFinding) -> Finding {
         flow_confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
         assumptions: finding.assumptions().to_vec(),
         certainty: finding.certainty(),
+        test_code: finding.is_test_code(),
     }
 }
 
@@ -229,11 +240,21 @@ mod tests {
     fn rule(id: &str, category: &str) -> RuleDefinition {
         let body = "check = \"x\"";
         let definition = RuleDefinition::new(id, [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, body).expect("rule");
-        definition.with_metadata(category, Vec::<ward_analysis_engine::domain::rule::RulePreset>::new(), Vec::new(), 0)
+        definition.with_metadata(category, Vec::<ward_analysis_engine::domain::rule::RulePreset>::new(), Vec::new())
     }
 
     fn run(findings: Vec<AnalysisFinding>) -> RuleRunResult {
         RuleRunResult::new(findings, Vec::new(), Vec::new())
+    }
+
+    #[test]
+    fn the_test_code_mark_of_an_analysis_finding_reaches_the_gate_finding_and_its_scope() {
+        let rules = [rule("ward:python/a", "naming")];
+        let marked = finding("ward:python/a", AnalysisSeverity::Error, "src/lib.py", 1).with_test_code(true);
+        let plain = finding("ward:python/a", AnalysisSeverity::Error, "src/lib.py", 2);
+        let result = result("ward", &run(vec![marked, plain]), &rules);
+        let scopes: Vec<_> = result.findings.items().iter().map(|f| f.scope()).collect();
+        assert_eq!(scopes, [crate::domain::finding::FindingScope::Test, crate::domain::finding::FindingScope::Production]);
     }
 
     #[test]

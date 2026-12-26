@@ -2,7 +2,7 @@
 //! `ConstructorGroupCheck`, `ImportSortCheck`, `JavadocMethodCheck` and `DocSummaryCheck` of 0.12.x
 //! find them; only Swift rules use them. The patterns spell out Java's ASCII `\s` and `\w`.
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, previous_siblings, text, visits};
@@ -51,19 +51,20 @@ pub fn constructor_group(root: &SyntaxNode) -> Vec<(Span, String)> {
 }
 
 /// `swift-import-sort`: an import whose module sorts before the previous import of the same
-/// conditional-compilation branch.
+/// conditional-compilation branch. The `@testable` imports are a group of their own.
 #[must_use]
 pub fn import_sort(root: &SyntaxNode) -> Vec<(Span, String)> {
     let mut found = Vec::new();
-    let mut previous: Option<(String, Option<usize>)> = None;
+    let mut previous: BTreeMap<bool, (String, Option<usize>)> = BTreeMap::new();
     for visit in visits(root, &|kind| kind == "import_declaration") {
         let whole = text(visit.node);
+        let testable = whole.starts_with("@testable");
         let name = whole.find("import").map_or(whole.as_str(), |at| &whole[at + "import".len()..]).to_owned();
         let branch = visit.ancestors.iter().rev().find(|a| a.kind.ends_with("_directive_clause")).map(|a| a.span.start_offset());
-        if previous.as_ref().is_some_and(|(before, before_branch)| *before_branch == branch && utf16_less(&name, before)) {
+        if previous.get(&testable).is_some_and(|(before, before_branch)| *before_branch == branch && utf16_less(&name, before)) {
             found.push((visit.node.span, name.clone()));
         }
-        previous = Some((name, branch));
+        previous.insert(testable, (name, branch));
     }
     found
 }
@@ -86,19 +87,24 @@ pub fn javadoc_method(root: &SyntaxNode) -> Vec<(Span, String)> {
         comments.reverse();
         let comment = lines(&comments).join("\n");
         for signature in visit.node.children.iter().filter(|child| child.kind == "function_signature") {
-            found.extend(missing_tags(signature, &comment).into_iter().map(|tag| (visit.node.span, tag)));
+            found.extend(missing_tags(signature, &comment, is_operator(visit.node)).into_iter().map(|tag| (visit.node.span, tag)));
         }
     }
     found
 }
 
-fn missing_tags(signature: &SyntaxNode, comment: &str) -> Vec<String> {
-    let mut missing: Vec<String> = visits(signature, &|kind| kind == "parameter")
+/// Whether the function is an operator, whose operands (`lhs`, `rhs`) need no parameter tags.
+fn is_operator(function: &SyntaxNode) -> bool {
+    function.children.iter().any(|child| child.kind == "function_name" && child.children.iter().any(|name| name.kind == "operator_"))
+}
+
+fn missing_tags(signature: &SyntaxNode, comment: &str, operator: bool) -> Vec<String> {
+    let parameters = visits(signature, &|kind| kind == "parameter")
         .into_iter()
         .flat_map(|parameter| parameter.node.children.iter().filter(|c| c.kind == "local_parameter_name").map(text).collect::<Vec<_>>())
-        .filter(|name| !has_parameter(comment, name))
-        .map(|name| format!("- Parameter {name}:"))
-        .collect();
+        .filter(|name| !operator && !has_parameter(comment, name))
+        .map(|name| format!("- Parameter {name}:"));
+    let mut missing: Vec<String> = parameters.collect();
     for (kind, tag) in [("function_result", "Returns"), ("throws_clause", "Throws")] {
         // A `throws` inside a parameter or the result type belongs to a function type, not to the function.
         let own = visits(signature, &|k| k == kind)

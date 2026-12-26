@@ -22,3 +22,14 @@ def dispatch(factory):
     receiver = factory()
     receiver = receiver()
     return receiver
+
+
+def send(a, b, c, d):
+    return a
+
+
+send(1, 2, 'it\'s', 4)
+send(1, 2, "say \"x\"", 4)
+send(1, 2, 'a, b', ')')
+send(1, 2, "tab\\", 'x')
+send(1, 2, 3, d='it\'s')

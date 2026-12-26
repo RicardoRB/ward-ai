@@ -2,9 +2,11 @@
 graph pick(1)
 B0 [expression@1] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 == decode(1)
 graph decode(1)
 B0 [entry] -> B1
   p:type
+  s:param type @#parameter(0)
 B1 [exit]

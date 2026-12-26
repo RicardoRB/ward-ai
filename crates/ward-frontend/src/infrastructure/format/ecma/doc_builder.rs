@@ -34,6 +34,7 @@ pub(super) struct DocBuilder<'a> {
     spacing: Spacing<'a>,
 }
 
+// Building the document.
 impl<'a> DocBuilder<'a> {
     /// Analyzes the tokens once.
     pub(super) fn new(tokens: &'a [EcmaToken], max_blank_lines: usize) -> Self {
@@ -141,7 +142,10 @@ impl<'a> DocBuilder<'a> {
         }
         self.container_separator(prev, next, context)
     }
+}
 
+// Separators and line breaks.
+impl<'a> DocBuilder<'a> {
     fn statement_separator(&self, prev: usize, next: usize) -> Document {
         if self.text(prev) == SEMICOLON
             || self.brackets.is_block_open(prev)

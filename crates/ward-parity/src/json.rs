@@ -15,6 +15,12 @@ const GATES: [(&str, &str); 4] = [
 ];
 const RULES: &str = "version = 1\n[select]\npreset = \"strict\"\n";
 /// Directory below a scratch root in which the projects are copied and checked.
+/// The fields of a line of the projects list and of the intended differences.
+const PROJECT_FIELDS: usize = 3;
+const INTENDED_FIELDS: usize = 3;
+/// How many characters of a text an error message shows.
+const EXCERPT_CHARS: usize = 120;
+
 const RUN_DIR: &str = "ward-parity-json";
 
 /// One line of `projects.txt`: `<name> | <directory> | <broken file, or empty>`.
@@ -46,7 +52,7 @@ pub fn parse_projects(text: &str, base: &Path) -> Result<Vec<Project>, String> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
     {
         let parts: Vec<&str> = line.split('|').map(str::trim).collect();
-        if parts.len() != 3 {
+        if parts.len() != PROJECT_FIELDS {
             return Err(format!(
                 "projects.txt: expected `name | dir | broken-file`: {line}"
             ));
@@ -76,8 +82,8 @@ pub fn parse_intended(text: &str) -> Result<Vec<Intended>, String> {
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
     {
-        let parts: Vec<&str> = line.splitn(3, '|').map(str::trim).collect();
-        if parts.len() != 3 || parts[2].is_empty() {
+        let parts: Vec<&str> = line.splitn(INTENDED_FIELDS, '|').map(str::trim).collect();
+        if parts.len() != INTENDED_FIELDS || parts[2].is_empty() {
             return Err(format!(
                 "intended differences: expected `project | location | reason`: {line}"
             ));
@@ -125,7 +131,7 @@ fn walk(value: &mut Value, broken: Option<&str>) {
 }
 
 fn head(text: &str) -> String {
-    text.chars().take(120).collect()
+    text.chars().take(EXCERPT_CHARS).collect()
 }
 
 /// Number of findings, over every gate, that name `file`.
@@ -257,7 +263,9 @@ pub fn compare(
 
 fn run_one(ward: &Ward, project: &Project, work: &Path) -> Result<String, String> {
     let dir = work.join(RUN_DIR).join(&project.name);
-    let _ = fs::remove_dir_all(&dir);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
     copy_tree(
         &project.source,
         &dir,

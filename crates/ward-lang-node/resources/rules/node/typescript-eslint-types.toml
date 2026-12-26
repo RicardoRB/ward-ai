@@ -161,7 +161,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "node-no-unsafe-unary-minus"
-message = "unsafe unary minus on an any value"
+message = "unary minus on a value that is not a number or a bigint"
 '''
 
 [[rules]]
@@ -262,4 +262,125 @@ presets = ["standard", "strict"]
 body = '''
 check = "node-no-unsafe-enum-comparison"
 message = "comparison of an enum value with a value of another type"
+'''
+
+[[rules]]
+id = "ward:typescript/no-confusing-void-expression"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-confusing-void-expression"
+message = "a call that returns nothing is used as a value; call it in its own statement"
+'''
+
+[[rules]]
+id = "ward:typescript/strict-void-return"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-strict-void-return"
+message = "this function returns a value where the caller expects a function that returns nothing"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unsafe-type-assertion"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "correctness"
+presets = []
+body = '''
+check = "node-no-unsafe-type-assertion"
+message = "this assertion narrows the type of the value without checking it"
+'''
+
+[[rules]]
+id = "ward:typescript/non-nullable-type-assertion-style"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-non-nullable-type-assertion-style"
+message = "this assertion only removes null and undefined; use a non-null assertion instead"
+'''
+
+[[rules]]
+id = "ward:typescript/switch-exhaustiveness-check"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-switch-exhaustiveness-check"
+message = "this switch has no case for some members of the enum and no default clause"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-condition"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-unnecessary-condition"
+message = "the type of this condition is fixed, so it always goes the same way"
+'''
+
+[[rules]]
+id = "ward:typescript/strict-boolean-expressions"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-strict-boolean-expressions"
+message = "this condition is not a boolean; compare it explicitly"
+'''
+
+[[rules]]
+id = "ward:typescript/use-disposables"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "experimental"
+presets = []
+body = '''
+check = "node-use-disposables"
+message = "this value is disposable; declare it with using so it is disposed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unsafe-enum-assignment"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unsafe-enum-assignment"
+message = "a number is assigned to an enum; use a member of the enum"
+'''
+
+[[rules]]
+id = "ward:typescript/return-await"
+language = "TYPESCRIPT"
+capability = "TYPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-return-await"
+in-try-message = "return the awaited promise inside try so its errors are caught here"
+outside-message = "awaiting the returned promise adds nothing outside try"
 '''

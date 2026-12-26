@@ -26,7 +26,8 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "swift-type-contents-order"
-message = "this {kind} comes after a member kind that should be declared later in the type"
+message = "member out of order: {kind}"
+description = "a type declares a member after one that belongs later: cases, type aliases, nested types, properties, initializers, methods, subscripts, deinitializer"
 '''
 
 [[rules]]
@@ -35,7 +36,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "swift-explicit-acl"
 message = "this declaration should state its access level explicitly"

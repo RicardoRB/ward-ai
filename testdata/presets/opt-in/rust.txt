@@ -1,0 +1,185 @@
+# The rust rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+# #1218: a test of a trait impl for the list names the type the rule asks to avoid
+ward:rust/linkedlist
+# pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
+ward:rust/into-iter-without-iter
+ward:rust/iter-without-into-iter
+ward:rust/iter-with-drain
+ward:rust/missing-asserts-for-indexing
+ward:rust/same-name-method
+ward:rust/branches-sharing-code
+# restriction, pedantic and nursery shapes that report idiomatic code or decide from a name alone
+ward:rust/use-self
+ward:rust/semicolon-if-nothing-returned
+ward:rust/unnecessary-wraps
+ward:rust/unchecked-time-subtraction
+ward:rust/suboptimal-flops
+ward:rust/decimal-bitwise-operands
+ward:rust/clone-on-ref-ptr
+ward:rust/iter-over-hash-type
+ward:rust/lossy-float-literal
+ward:rust/implicit-hasher
+ward:rust/insecure-random
+# restriction and heuristic rules that report idiomatic code or decide from a variable name alone
+ward:rust/must-use-candidate
+ward:rust/significant-drop-tightening
+ward:rust/rest-pattern-accessible-field
+ward:rust/multiple-unsafe-ops-per-block
+ward:rust/non-zero-suggestions
+ward:rust/unused-async-trait-impl
+ward:rust/unused-trait-names
+ward:rust/volatile-composites
+ward:rust/coerce-container-to-any
+ward:rust/assert-is-empty
+ward:rust/arithmetic-side-effects
+ward:rust/literal-string-with-formatting-args
+ward:rust/hard-coded-password
+ward:rust/hard-coded-secret
+ward:rust/missing-trait-methods
+# each of these asks for the opposite of a rule that a preset enables (rule-conflicts.txt), or repeats one
+ward:rust/separated-literal-suffix
+ward:rust/pub-without-shorthand
+# the same check as extra-unused-lifetimes, which the presets enable
+ward:rust/unused-lifetimes
+# restriction-style rules that report on much of Ward's own code (tests assert without messages, sibling impl blocks)
+ward:rust/missing-assert-message
+ward:rust/multiple-inherent-impl
+ward:rust/single-use-lifetimes
+# restriction rules that forbid a language feature Ward's own code and most Rust code use freely
+ward:rust/question-mark-used
+ward:rust/try-err
+ward:rust/pub-use
+ward:rust/else-if-without-else
+ward:rust/exhaustive-enums
+# each of these asks for a written-out type where the compiler infers it, which the presets do not require
+ward:rust/as-underscore
+ward:rust/as-pointer-underscore
+# restriction rules that ask for one convention over another that both stay idiomatic, so a project opts in
+ward:rust/create-dir
+ward:rust/map-err-ignore
+ward:rust/non-ascii-literal
+ward:rust/str-to-string
+ward:rust/empty-drop
+# cipher block chaining is idiomatic when the message is authenticated apart from the cipher, which the shape cannot see
+ward:rust/unauthenticated-cbc
+ward:rust/impl-trait-in-params
+ward:rust/error-impl-error
+ward:rust/big-endian-bytes
+ward:rust/little-endian-bytes
+ward:rust/host-endian-bytes
+ward:rust/format-push-string
+ward:rust/if-then-some-else-none
+ward:rust/needless-raw-strings
+ward:rust/map-with-unused-argument-over-ranges
+ward:rust/inline-asm-x86-att-syntax
+ward:rust/deref-by-slicing
+# restriction rules that forbid a shape most Rust code uses freely
+ward:rust/cfg-not-test
+ward:rust/ptr-offset-by-literal
+ward:rust/shadow-same
+# restriction rules that forbid a shape most Rust code uses freely
+ward:rust/as-conversions
+ward:rust/let-underscore-untyped
+ward:rust/string-add
+# nursery rules whose fix depends on what the callee costs or what the fields hold
+ward:rust/or-fun-call
+ward:rust/redundant-test-prefix
+ward:rust/derive-partial-eq-without-eq
+# restriction rules about visibility and about panics and unwraps in functions that return a Result
+ward:rust/exhaustive-structs
+ward:rust/field-scoped-visibility-modifiers
+ward:rust/partial-pub-fields
+ward:rust/panic-in-result-fn
+ward:rust/unwrap-in-result
+ward:rust/verbose-file-reads
+# restriction rules about the import and path style of one project, and nursery rules that report idiomatic code
+ward:rust/std-instead-of-core
+ward:rust/std-instead-of-alloc
+ward:rust/alloc-instead-of-core
+ward:rust/absolute-paths
+ward:rust/min-ident-chars
+ward:rust/pointer-format
+ward:rust/use-debug
+ward:rust/precedence-bits
+ward:rust/pathbuf-init-then-push
+ward:rust/imprecise-flops
+ward:rust/equatable-if-let
+# restriction rules about indexing and the assembly syntax, which most code uses freely
+ward:rust/indexing-slicing
+ward:rust/inline-asm-x86-intel-syntax
+# the inlined format argument needs Rust 1.58, and older code writes the names after the string
+ward:rust/uninlined-format-args
+# restriction rules about the annotation of a typed let and the place of a block's semicolon, where either style is common
+ward:rust/redundant-type-annotations
+# the two rules ask for opposite places of the semicolon (rule-conflicts.txt)
+ward:rust/semicolon-inside-block
+ward:rust/semicolon-outside-block
+# restriction and nursery rules about operators, shadowing, visibility, test placement and wildcard arms, which most Rust code uses freely
+ward:rust/default-trait-access
+ward:rust/modulo-arithmetic
+ward:rust/option-if-let-else
+ward:rust/redundant-closure-for-method-calls
+ward:rust/redundant-pub-crate
+ward:rust/shadow-reuse
+ward:rust/tests-outside-test-module
+ward:rust/wildcard-enum-match-arm
+# pedantic and restriction rules about casts, arithmetic, slicing, inline attributes and doc sections, which most Rust code does not follow
+ward:rust/cast-possible-truncation
+ward:rust/cast-possible-wrap
+ward:rust/cast-sign-loss
+ward:rust/cast-precision-loss
+ward:rust/float-arithmetic
+ward:rust/integer-division
+ward:rust/ptr-as-ptr
+ward:rust/string-slice
+ward:rust/missing-inline-in-public-items
+ward:rust/expl-impl-clone-on-copy
+ward:rust/missing-errors-doc
+ward:rust/missing-panics-doc
+ward:rust/unnecessary-safety-doc
+ward:rust/many-single-char-names
+# pedantic, restriction and style rules about casts, literals, naming, docs and bounds, which most Rust code does not follow
+ward:rust/tuple-array-conversions
+ward:rust/ptr-cast-constness
+ward:rust/same-length-and-capacity
+ward:rust/default-numeric-fallback
+ward:rust/checked-conversions
+ward:rust/implicit-return
+ward:rust/missing-docs-in-private-items
+ward:rust/copy-iterator
+ward:rust/inconsistent-struct-constructor
+ward:rust/struct-field-names
+ward:rust/module-name-repetitions
+ward:rust/inline-trait-bounds
+ward:rust/single-option-map
+# restriction and pedantic rules about literals, division, loops, casts of functions and Unicode forms, which most Rust code does not follow
+ward:rust/decimal-literal-representation
+ward:rust/integer-division-remainder-used
+ward:rust/infinite-loop
+ward:rust/float-cmp-const
+ward:rust/fn-to-numeric-cast-any
+ward:rust/unicode-not-nfc
+# nursery and restriction rules that most Rust code does not follow: panics in From impls, deep blocks, and doc paragraphs without a period
+ward:rust/fallible-impl-from
+ward:rust/doc-paragraphs-missing-punctuation
+# restriction and pedantic rules of module layout, doc markup, names, call counts and macro commas, which most Rust code does not follow (#682)
+ward:rust/mod-module-files
+ward:rust/self-named-module-files
+ward:rust/definition-in-module-root
+ward:rust/doc-markdown
+ward:rust/missing-fields-in-debug
+ward:rust/similar-names
+ward:rust/single-call-fn
+ward:rust/unnecessary-trailing-comma
+# pedantic, restriction and nursery rules over doc links, lifetimes, evaluation order, recursion and names; out of the presets until a corpus run gives their precision (#681)
+ward:rust/doc-link-code
+ward:rust/elidable-lifetime-names
+ward:rust/mixed-read-write-in-expression
+ward:rust/pattern-type-mismatch
+ward:rust/renamed-function-params
+ward:rust/self-only-used-in-recursion
+ward:rust/shadow-unrelated
+ward:rust/suspicious-operation-groupings
+# the rule does not read the {:?} format specifier, which escapes line breaks, so it is opt-in (#1235)
+ward:rust/log-forging

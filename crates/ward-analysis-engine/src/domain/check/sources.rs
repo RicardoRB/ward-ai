@@ -14,10 +14,17 @@ pub enum Sources {
     /// Files that are neither test sources nor files a tool or framework reads by a fixed name
     /// and shape: `vitest.config.ts`, a Next app route file, a `pages/` or `routes/` file, a story.
     App,
+    /// Vue single-file components only (`*.vue`).
+    Vue,
+    /// Files that hold code: every file but the TypeScript declaration files, whose members are
+    /// all ambient.
+    Implementation,
 }
 
-const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
+const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(^|/)src/[a-z][A-Za-z0-9]*Test/|(^|/)[^/]+\.(Tests|UnitTests|IntegrationTests|FunctionalTests|Benchmarks)(\.[^/]+)?/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
 const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$|(^|/)app/(.+/)?(page|layout|not-found|loading|error|global-error|template|default|route)\.[jt]sx?$|(^|/)(pages|routes)/|\.stories\.[jt]sx?$";
+
+const DECLARATIONS: [&str; 3] = [".d.ts", ".d.mts", ".d.cts"];
 
 static TEST: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TEST_PATH).ok());
 static CONFIG: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TOOL_CONFIG).ok());
@@ -30,14 +37,16 @@ impl Sources {
     /// The value of a rule's `sources` parameter.
     ///
     /// # Errors
-    /// Fails when the value is not `all`, `main`, `test` or `app`.
+    /// Fails when the value is not `all`, `main`, `test`, `app`, `vue` or `implementation`.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value.to_ascii_lowercase().as_str() {
             "all" => Ok(Self::All),
             "main" => Ok(Self::Main),
             "test" => Ok(Self::Test),
             "app" => Ok(Self::App),
-            _ => Err("sources must be all, main, test or app".to_owned()),
+            "vue" => Ok(Self::Vue),
+            "implementation" => Ok(Self::Implementation),
+            _ => Err("sources must be all, main, test, app, vue or implementation".to_owned()),
         }
     }
 
@@ -49,6 +58,8 @@ impl Sources {
             Self::Main => !found(&TEST, path),
             Self::Test => found(&TEST, path),
             Self::App => !found(&TEST, path) && !found(&CONFIG, path),
+            Self::Vue => path.to_ascii_lowercase().ends_with(".vue"),
+            Self::Implementation => !DECLARATIONS.iter().any(|suffix| path.ends_with(suffix)),
         }
     }
 }
@@ -100,7 +111,50 @@ pub fn has_generated_header(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_generated_header, is_generated_source};
+    use super::{Sources, has_generated_header, is_generated_source};
+
+    #[test]
+    fn the_vue_sources_are_the_single_file_components() {
+        assert_eq!(Sources::parse("vue"), Ok(Sources::Vue));
+        assert!(Sources::Vue.admits("src/App.vue") && Sources::Vue.admits("src/App.VUE"));
+        assert!(!Sources::Vue.admits("src/app.ts") && !Sources::Vue.admits("src/vue.js"));
+    }
+
+    #[test]
+    fn declaration_files_hold_no_implementation() {
+        for path in ["src/lib.d.ts", "a.d.mts", "a.d.cts"] {
+            assert!(!Sources::Implementation.admits(path), "{path}");
+        }
+        assert!(Sources::Implementation.admits("src/d.ts") && Sources::Implementation.admits("a.ts"));
+    }
+
+    #[test]
+    fn a_dotnet_test_or_benchmark_project_folder_holds_test_sources() {
+        for path in [
+            "src/App.Tests/ModelTests.cs",
+            "Src/Lib.Tests/TestObjects/Store.cs",
+            "src/Lib.Tests.Benchmarks/DataSet.cs",
+            "tests/App.UnitTests/Core/A.cs",
+            "App.IntegrationTests/B.cs",
+            "src/App.FunctionalTests/C.cs",
+            "src/App.Benchmarks/D.cs",
+        ] {
+            assert!(Sources::Test.admits(path) && !Sources::Main.admits(path), "{path}");
+        }
+        for path in ["src/App.Testing/A.cs", "src/Tests.cs", "src/App/Benchmarks.cs", "src/AppTests.Core/A.cs"] {
+            assert!(Sources::Main.admits(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_multiplatform_test_source_set_under_src_holds_test_sources() {
+        for path in ["src/commonTest/kotlin/A.kt", "app/src/jvmTest/kotlin/A.kt", "src/androidUnitTest/kotlin/A.kt"] {
+            assert!(Sources::Test.admits(path), "{path}");
+        }
+        for path in ["LoadTest/A.kt", "src/main/kotlin/loadTest/A.kt", "src/LoadTest/A.kt", "src/commonMain/A.kt", "mysrc/jvmTest/A.kt"] {
+            assert!(Sources::Main.admits(path), "{path}");
+        }
+    }
 
     #[test]
     fn a_generated_header_is_read_only_in_the_leading_comments() {

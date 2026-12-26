@@ -92,10 +92,33 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression _ '.' (methodCall #setSecure|setHttpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
-  "(expression (^ #ResponseCookie) '.' (methodCall #secure|httpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression _ '.' (methodCall #setSecure (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression (^ #ResponseCookie) '.' (methodCall #secure (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
 ]
-message = "this cookie is allowed over plain http or from scripts; set Secure and HttpOnly"
+message = "this cookie is switched to not Secure, so a browser also sends it over plain http; set Secure to true"
+'''
+
+[[rules]]
+id = "ward:java/cookie-missing-http-only"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' (methodCall #setHttpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression (^ #ResponseCookie) '.' (methodCall #httpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+]
+not-descendant-shape = [
+  "(expression (^ #ResponseCookie) '.' (methodCall #from (arguments '(' (expressionList (expression STRING_LITERAL/^\"XSRF-TOKEN\"$/) ..) ')')))",
+]
+not-scope-shape = [
+  "(^ (creator (createdName #Cookie ..) (classCreatorRest (arguments '(' (expressionList (expression STRING_LITERAL/^\"XSRF-TOKEN\"$/) ..) ')'))))",
+]
+message = "this cookie is switched to not HttpOnly, so scripts on the page can read it; set HttpOnly to true unless a script has to read it, as the anti-CSRF cookie named XSRF-TOKEN does"
 '''
 
 [[rules]]

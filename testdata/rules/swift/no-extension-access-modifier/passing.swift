@@ -13,3 +13,4 @@ public extension Foo {
     func bar() {}
 }
 """
+nonisolated extension Card {}

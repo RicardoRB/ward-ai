@@ -12,7 +12,38 @@ const LOCATOR64: u32 = 0x0706_4b50;
 const CENTRAL: u32 = 0x0201_4b50;
 const LOCAL: u32 = 0x0403_4b50;
 const END_LEN: usize = 22;
-const LOCATOR64_LEN: u64 = 20;
+const LOCATOR64_SIZE: usize = 20;
+const LOCATOR64_LEN: u64 = LOCATOR64_SIZE as u64;
+/// Bytes of a 32-bit field.
+const U32_LEN: usize = 4;
+/// Bytes of a 64-bit field.
+const U64_LEN: usize = 8;
+/// Where the central directory size sits in the end record.
+const END_DIRECTORY_LENGTH_AT: usize = 12;
+/// Where the ZIP64 end record offset sits in the ZIP64 locator.
+const LOCATOR64_END_AT: usize = 8;
+/// Bytes of the fixed part of the ZIP64 end record.
+const END64_LEN: usize = 56;
+/// Where the entry count, directory size and directory offset sit in the ZIP64 end record.
+const END64_COUNT_AT: usize = 32;
+const END64_LENGTH_AT: usize = 40;
+const END64_OFFSET_AT: usize = 48;
+/// Bytes of the id and length that head each extra field.
+const EXTRA_HEADER_LEN: usize = 4;
+/// Where the name length, extra length, compressed size, size and local header offset sit in a
+/// central directory entry.
+const CENTRAL_NAME_LEN_AT: usize = 28;
+const CENTRAL_EXTRA_LEN_AT: usize = 30;
+const CENTRAL_COMPRESSED_AT: usize = 20;
+const CENTRAL_SIZE_AT: usize = 24;
+const CENTRAL_OFFSET_AT: usize = 42;
+/// Where the name length and extra length sit in a local header.
+const LOCAL_NAME_LEN_AT: usize = 26;
+const LOCAL_EXTRA_LEN_AT: usize = 28;
+/// The version needed to extract, as the archives of the tests write it.
+const VERSION_NEEDED: u16 = 20;
+/// The size of the ZIP64 end record after its size field.
+const END64_RECORD_SIZE: u64 = 44;
 const CENTRAL_LEN: usize = 46;
 const LOCAL_LEN: usize = 30;
 const MAX_COMMENT: u64 = 0xFFFF;
@@ -62,11 +93,11 @@ fn u16_at(bytes: &[u8], at: usize) -> Result<u16, ZipError> {
 }
 
 fn u32_at(bytes: &[u8], at: usize) -> Result<u32, ZipError> {
-    bytes.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).ok_or(ZipError("truncated archive"))
+    bytes.get(at..at + U32_LEN).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).ok_or(ZipError("truncated archive"))
 }
 
 fn u64_at(bytes: &[u8], at: usize) -> Result<u64, ZipError> {
-    Ok(u64::from(u32_at(bytes, at)?) | (u64::from(u32_at(bytes, at + 4)?) << 32))
+    Ok(u64::from(u32_at(bytes, at)?) | (u64::from(u32_at(bytes, at + U32_LEN)?) << u32::BITS))
 }
 
 fn read_at<R: Read + Seek>(source: &mut R, at: u64, len: usize) -> Result<Vec<u8>, ZipError> {
@@ -90,38 +121,38 @@ fn directory<R: Read + Seek>(source: &mut R) -> Result<(u64, u64, u64), ZipError
         .find(|&at| u32_at(&tail, at) == Ok(END))
         .ok_or(ZipError("not an archive"))?;
     let count = u64::from(u16_at(&tail, at + 10)?);
-    let length = u64::from(u32_at(&tail, at + 12)?);
+    let length = u64::from(u32_at(&tail, at + END_DIRECTORY_LENGTH_AT)?);
     let offset = u64::from(u32_at(&tail, at + 16)?);
     if count != FULL16 && length != FULL32 && offset != FULL32 {
         return Ok((count, length, offset));
     }
-    let locator = read_at(source, (tail_start + at as u64).checked_sub(LOCATOR64_LEN).ok_or(ZipError("not an archive"))?, 20)?;
+    let locator = read_at(source, (tail_start + at as u64).checked_sub(LOCATOR64_LEN).ok_or(ZipError("not an archive"))?, LOCATOR64_SIZE)?;
     if u32_at(&locator, 0)? != LOCATOR64 {
         return Err(ZipError("not an archive"));
     }
-    let end = read_at(source, u64_at(&locator, 8)?, 56)?;
+    let end = read_at(source, u64_at(&locator, LOCATOR64_END_AT)?, END64_LEN)?;
     if u32_at(&end, 0)? != END64 {
         return Err(ZipError("not an archive"));
     }
-    Ok((u64_at(&end, 32)?, u64_at(&end, 40)?, u64_at(&end, 48)?))
+    Ok((u64_at(&end, END64_COUNT_AT)?, u64_at(&end, END64_LENGTH_AT)?, u64_at(&end, END64_OFFSET_AT)?))
 }
 
 /// The sizes and offset that the ZIP64 extra field holds in place of the full 32-bit values.
 fn widen(extra: &[u8], entry: &mut Entry) -> Result<(), ZipError> {
     let mut at = 0;
-    while at + 4 <= extra.len() {
+    while at + EXTRA_HEADER_LEN <= extra.len() {
         let (id, len) = (u16_at(extra, at)?, usize::from(u16_at(extra, at + 2)?));
         if id == ZIP64_EXTRA {
-            let mut field = at + 4;
+            let mut field = at + EXTRA_HEADER_LEN;
             for value in [&mut entry.size, &mut entry.compressed, &mut entry.offset] {
                 if *value == FULL32 {
                     *value = u64_at(extra, field)?;
-                    field += 8;
+                    field += U64_LEN;
                 }
             }
             return Ok(());
         }
-        at += 4 + len;
+        at += EXTRA_HEADER_LEN + len;
     }
     Ok(())
 }
@@ -133,8 +164,8 @@ fn entries(directory: &[u8], count: u64) -> Result<Vec<Entry>, ZipError> {
         if u32_at(directory, at)? != CENTRAL {
             return Err(ZipError("broken central directory"));
         }
-        let name_len = usize::from(u16_at(directory, at + 28)?);
-        let extra_len = usize::from(u16_at(directory, at + 30)?);
+        let name_len = usize::from(u16_at(directory, at + CENTRAL_NAME_LEN_AT)?);
+        let extra_len = usize::from(u16_at(directory, at + CENTRAL_EXTRA_LEN_AT)?);
         let comment_len = usize::from(u16_at(directory, at + 32)?);
         let name = directory.get(at + CENTRAL_LEN..at + CENTRAL_LEN + name_len).ok_or(ZipError("truncated archive"))?;
         let extra_at = at + CENTRAL_LEN + name_len;
@@ -144,9 +175,9 @@ fn entries(directory: &[u8], count: u64) -> Result<Vec<Entry>, ZipError> {
             flags: u16_at(directory, at + 8)?,
             method: u16_at(directory, at + 10)?,
             crc: u32_at(directory, at + 16)?,
-            compressed: u64::from(u32_at(directory, at + 20)?),
-            size: u64::from(u32_at(directory, at + 24)?),
-            offset: u64::from(u32_at(directory, at + 42)?),
+            compressed: u64::from(u32_at(directory, at + CENTRAL_COMPRESSED_AT)?),
+            size: u64::from(u32_at(directory, at + CENTRAL_SIZE_AT)?),
+            offset: u64::from(u32_at(directory, at + CENTRAL_OFFSET_AT)?),
         };
         widen(extra, &mut entry)?;
         found.push(entry);
@@ -191,7 +222,7 @@ impl<R: Read + Seek> ZipReader<R> {
         if u32_at(&local, 0)? != LOCAL {
             return Err(ZipError("broken local header"));
         }
-        let skip = u64::from(u16_at(&local, 26)?) + u64::from(u16_at(&local, 28)?);
+        let skip = u64::from(u16_at(&local, LOCAL_NAME_LEN_AT)?) + u64::from(u16_at(&local, LOCAL_EXTRA_LEN_AT)?);
         let data = read_at(&mut self.source, entry.offset + LOCAL_LEN as u64 + skip, size(entry.compressed)?)?;
         let mut bytes = Vec::with_capacity(size(entry.size.min(FULL32))?);
         match entry.method {
@@ -240,16 +271,16 @@ fn archive(entries: &[(&str, &[u8])], method: u16, zip64: bool) -> Vec<u8> {
         crc.update(body);
         let data = packed(body, method);
         let offset = le32(out.len());
-        let common = [&20_u16.to_le_bytes()[..], &[0; 2], &method.to_le_bytes(), &[0; 4], &crc.sum().to_le_bytes(), &le32(data.len()), &le32(body.len()), &le16(name.len()), &[0; 2]].concat();
+        let common = [&VERSION_NEEDED.to_le_bytes()[..], &[0; 2], &method.to_le_bytes(), &[0; 4], &crc.sum().to_le_bytes(), &le32(data.len()), &le32(body.len()), &le16(name.len()), &[0; 2]].concat();
         out.extend([&LOCAL.to_le_bytes()[..], &common, name.as_bytes(), &data].concat());
-        central.extend([&CENTRAL.to_le_bytes()[..], &20_u16.to_le_bytes(), &common, &[0; 10], &offset, name.as_bytes()].concat());
+        central.extend([&CENTRAL.to_le_bytes()[..], &VERSION_NEEDED.to_le_bytes(), &common, &[0; 10], &offset, name.as_bytes()].concat());
     }
     let (start, length, count) = (out.len(), central.len(), entries.len());
     out.extend(central);
     if zip64 {
         let end64 = out.len() as u64;
         let wide = |value: usize| (value as u64).to_le_bytes();
-        out.extend([&END64.to_le_bytes()[..], &44_u64.to_le_bytes(), &[0; 12], &wide(count), &wide(count), &wide(length), &wide(start)].concat());
+        out.extend([&END64.to_le_bytes()[..], &END64_RECORD_SIZE.to_le_bytes(), &[0; 12], &wide(count), &wide(count), &wide(length), &wide(start)].concat());
         out.extend([&LOCATOR64.to_le_bytes()[..], &[0; 4], &end64.to_le_bytes(), &1_u32.to_le_bytes()].concat());
         out.extend([&END.to_le_bytes()[..], &[0; 4], &[0xFF; 12], &[0; 2]].concat());
     } else {

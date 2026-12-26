@@ -1,7 +1,7 @@
 //! Converts the typer's types and members into the references and targets rules read.
 use super::jtype::{Bindings, JType, OBJECT};
-use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam};
-use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
+use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam, NEVER_RETURNS};
+use ward_analysis_api::domain::types::{Accessibility, CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
 
 const CONTINUATION: &str = "kotlin.coroutines.Continuation";
 
@@ -62,13 +62,16 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
     if let Some(list) = params.as_mut().filter(|_| method.is_suspend()) {
         list.push(plain(CONTINUATION));
     }
+    let overloads = overloads(owner, method, &bounds, params.as_deref()?);
     Some(CallTarget {
+        overloads,
         declaring_type: Some(plain(&owner.name)),
         name: method.name.clone(),
         parameters: params?,
         return_type: reference(&method.returns, &bounds),
         is_static: method.is_static(),
         is_varargs: method.is_varargs(),
+        never_returns: method.access & NEVER_RETURNS != 0,
         annotations: display_all(&method.annotations),
         parameter_annotations: method.param_annotations.iter().map(|each| display_all(each)).collect(),
         declaring_annotations: display_all(&owner.annotations),
@@ -79,8 +82,21 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         annotation_values: method.annotation_values.clone(),
         declaring_annotation_values: owner.annotation_values.clone(),
         is_abstract: Some(method.access & ABSTRACT != 0),
+        accessibility: Some(accessibility(method.access)),
+        parameter_names: method.param_names.clone(),
         ..CallTarget::default()
     })
+}
+
+/// The parameter lists of the other methods of `owner` with the name and the arity of `method`.
+fn overloads(owner: &JvmClass, method: &JvmMethod, bounds: &Bindings, own: &[TypeRef]) -> Vec<Vec<TypeRef>> {
+    owner
+        .methods
+        .iter()
+        .filter(|other| other.name == method.name && other.params.len() == method.params.len())
+        .filter_map(|other| other.params.iter().map(|param| erased(param, bounds)).collect::<Option<Vec<_>>>())
+        .filter(|params| params != own)
+        .collect()
 }
 
 pub(super) fn field_ref(field: &JvmField) -> FieldRef {
@@ -88,8 +104,34 @@ pub(super) fn field_ref(field: &JvmField) -> FieldRef {
         name: field.name.clone(),
         ty: erased(&field.ty, &Bindings::new()),
         is_static: field.access & super::model::STATIC != 0,
+        is_final: field.access & FINAL != 0,
         annotations: display_all(&field.annotations),
         accessibility: None,
+    }
+}
+
+/// Who can see a member with these access flags; a member with none of the three modifiers is
+/// package-private, which is `Internal` here.
+fn accessibility(access: u16) -> Accessibility {
+    if access & PUBLIC != 0 {
+        Accessibility::Public
+    } else if access & PROTECTED != 0 {
+        Accessibility::Protected
+    } else if access & PRIVATE != 0 {
+        Accessibility::Private
+    } else {
+        Accessibility::Internal
+    }
+}
+
+/// What kind of declaration a class is.
+pub(super) fn kind_of(class: &JvmClass) -> TypeKind {
+    match class.kind {
+        Kind::Interface => TypeKind::Interface,
+        Kind::Enum => TypeKind::Enum,
+        Kind::Record => TypeKind::Record,
+        Kind::Annotation => TypeKind::Annotation,
+        Kind::Class => TypeKind::Class,
     }
 }
 
@@ -102,13 +144,7 @@ pub(super) fn shape(class: &JvmClass) -> TypeShape {
     }
     supertypes.extend(class.supertypes().into_iter().filter_map(|supertype| reference(supertype, &bounds)));
     TypeShape {
-        kind: match class.kind {
-            Kind::Interface => TypeKind::Interface,
-            Kind::Enum => TypeKind::Enum,
-            Kind::Record => TypeKind::Record,
-            Kind::Annotation => TypeKind::Annotation,
-            Kind::Class => TypeKind::Class,
-        },
+        kind: kind_of(class),
         is_abstract: class.is_abstract(),
         is_final: class.is_final(),
         is_sealed: class.sealed,

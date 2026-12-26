@@ -1,0 +1,7 @@
+== Names#nonisolated(1)
+graph Names#nonisolated(1)
+B0 [expression@15, expression@16, return_statement@19] -> B1
+  p:isolated r:isolated r:isolated r:isolated
+  s:param isolated @#parameter(0)
+  s:call isolated(1)
+B1 [exit]

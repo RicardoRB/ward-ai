@@ -172,16 +172,8 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["NUMBER"]
-ancestor-kinds = ["comparison"]
-ancestor-shape = [
-  "(comparison .. (comp_op ..) ..)",
-]
-shape = [
-  "NUMBER/^(?!(?:0|1|2)$)/",
-]
-message = "magic number in a comparison; name it as a constant"
+check = "python-magic-number"
+message = "'{value}' is a magic number; name it as a constant"
 '''
 
 [[rules]]
@@ -274,7 +266,6 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["test"]

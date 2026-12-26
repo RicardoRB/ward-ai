@@ -72,6 +72,14 @@ impl JvmLibrary for ClasspathLibrary {
         self.entries.iter().find_map(|entry| entry.bytes(&resource))
     }
 
+    fn code_bytes(&self, binary: &str) -> Option<Vec<u8>> {
+        if let Some(bytes) = self.base.code_bytes(binary) {
+            return Some(bytes);
+        }
+        let resource = resource(binary);
+        self.entries.iter().find_map(|entry| entry.bytes(&resource))
+    }
+
     fn exists(&self, binary: &str) -> bool {
         self.base.exists(binary) || {
             let resource = resource(binary);
@@ -120,6 +128,6 @@ mod tests {
         assert_eq!(library.class_bytes("org.acme.Dir"), Some(b"dir".to_vec()));
         assert!(library.exists("org.acme.Dir") && library.exists("org.acme.Util$Inner"));
         assert!(!library.exists("org.acme.Gone") && library.class_bytes("org.acme.Gone").is_none());
-        fs::remove_dir_all(dir).ok();
+        fs::remove_dir_all(dir).expect("the scratch folder is removed");
     }
 }

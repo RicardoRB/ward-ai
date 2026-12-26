@@ -5,14 +5,20 @@
 //! TypeScript and JavaScript, whose units read the trees and types of the files around them.
 //!
 //! Each project also has a flow inside one file, so it finds something whatever crosses files. In
-//! Kotlin, C#, Rust and Swift the taint rules find no flow through the call into the other file
+//! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
 //! of these projects (nor did they before #1201), so there the summary change changes no finding.
 #![forbid(unsafe_code)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+use copy_tree::copy_tree;
+use ward_run::{parse_report, run_check};
 
 /// One edit of the project.
 enum Edit {
@@ -66,15 +72,15 @@ impl Project {
     /// The findings of `ward check`, with the project directory replaced, and how many files it
     /// analysed.
     fn check(&self) -> (Vec<String>, usize) {
-        let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
-            .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
-            .current_dir(&self.0)
-            .env_remove("WARD_JOBS")
-            .output()
-            .expect("run ward");
-        let stdout = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("path"), "<ROOT>");
-        let stderr = String::from_utf8(out.stderr).expect("utf-8");
-        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{stderr}"));
+        let (findings, analysed, _) = self.run();
+        (findings, analysed)
+    }
+
+    /// [`Self::check`], and what the run logged (`--verbose`).
+    fn run(&self) -> (Vec<String>, usize, String) {
+        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
+        let stdout = stdout.replace(self.0.to_str().expect("path"), "<ROOT>");
+        let report = parse_report(&stdout, &stderr);
         let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
         let analysed = stderr
             .lines()
@@ -82,29 +88,13 @@ impl Project {
             .and_then(|rest| rest.split_whitespace().next())
             .and_then(|count| count.parse().ok())
             .unwrap_or_else(|| panic!("no cache-run event: {stderr}"));
-        (findings, analysed)
+        (findings, analysed, stderr)
     }
 }
 
 impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("create");
-    for entry in fs::read_dir(from).expect("read") {
-        let entry = entry.expect("entry");
-        if entry.file_name() == ".ward" {
-            continue;
-        }
-        let target = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).expect("copy");
-        }
     }
 }
 
@@ -135,7 +125,18 @@ fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], 
         if crosses && step.name == "summary" {
             assert_ne!(found, base, "{language}: the summary change changes the findings");
         }
+        unchanged_run_builds_nothing(&warm, &found, &format!("{language}, {}", step.name));
     }
+}
+
+/// #1300: a run after no edit reads every outcome through the entry of the whole run, so it parses
+/// no file for the graphs of the related files and reports what the run before it reported.
+fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str) {
+    let (again, analysed, log) = project.run();
+    assert_eq!(again, before, "{step}: an unchanged run reports the same");
+    assert_eq!(analysed, 0, "{step}: an unchanged run analyses nothing");
+    assert!(log.contains("event=run-entry outcome=hit"), "{step}: the run entry is read: {log}");
+    assert!(!log.contains("event=related-components"), "{step}: no graph of a related file is built: {log}");
 }
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's
@@ -164,7 +165,7 @@ fn with(files: &[(&'static str, &'static str)], extra: &[(String, String)]) -> V
 
 fn run(language: &str, glob: &str, rule: &str, files: Vec<(String, String)>, steps: Vec<Step>) {
     let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
-    let crosses = matches!(language, "python" | "java" | "typescript");
+    let crosses = matches!(language, "python" | "java" | "typescript" | "csharp");
     equivalent(language, crosses, configuration(glob, rule), &borrowed, steps);
 }
 
@@ -212,6 +213,60 @@ fn python_enum_declared_in_another_file_is_part_of_the_cache_key() {
         let (cold, _) = warm.cold().check();
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(found.len(), if text == PYTHON_KINDS_ENUM { 1 } else { 2 }, "{name}: {found:?}");
+    }
+}
+
+const PYTHON_NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_PLAIN: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_USER: &str = "from util import fail\n\n\ndef pick(kind):\n    if kind == \"a\":\n        value = 1\n    else:\n        fail(\"bad kind\")\n    return value\n";
+
+#[test]
+fn python_no_return_function_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[("util.py", PYTHON_NEVER_HOME), ("app.py", PYTHON_NEVER_USER)]);
+    for (path, text) in &configuration("**/*.py", "python.possibly-used-before-assignment") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "the call ends the branch: {base:?}");
+    for (name, text) in [("annotation removed", PYTHON_NEVER_PLAIN), ("annotation again", PYTHON_NEVER_HOME)] {
+        warm.write("util.py", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), usize::from(text == PYTHON_NEVER_PLAIN), "{name}: {found:?}");
+    }
+}
+
+const JAVA_LENDER: &str = "package shop;\n\npublic class Lender {\n    private java.io.Writer writer;\n\n    public java.io.Writer writer() {\n        return writer;\n    }\n\n    public static java.io.Reader over(String text) {\n        return new java.io.StringReader(text);\n    }\n}\n";
+const JAVA_BORROWER: &str = "package shop;\n\npublic class Borrower {\n    void use(Lender lender, String text) throws Exception {\n        java.io.Writer out = lender.writer();\n        out.write(1);\n        java.io.Reader in = Lender.over(text);\n        in.read();\n    }\n}\n";
+
+/// #1373: `close-resource` reads what the methods of another file give, so an edit that changes
+/// it changes the findings of the file that calls them, and one that keeps it leaves that file
+/// cached.
+#[test]
+fn java_what_another_files_method_gives_is_part_of_the_cache_key() {
+    let (lender, borrower) = ("src/main/java/shop/Lender.java", "src/main/java/shop/Borrower.java");
+    let warm = Project::new(&[(lender, JAVA_LENDER), (borrower, JAVA_BORROWER)]);
+    for (path, text) in &configuration("**/*.java", "java.close-resource") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "both values are lent or in memory: {base:?}");
+    let kept = JAVA_LENDER.replace("return writer;", "System.gc();\n        return writer;");
+    let fresh = JAVA_LENDER.replace("return writer;", "return new java.io.FileWriter(\"log\");");
+    let fresh = fresh.replace("writer() {", "writer() throws Exception {");
+    let opened = JAVA_LENDER.replace("new java.io.StringReader(text)", "new java.io.FileReader(text)");
+    let opened = opened.replace("over(String text) {", "over(String text) throws Exception {");
+    let edits = [("body", &kept, 0), ("fresh getter", &fresh, 1), ("base", &JAVA_LENDER.to_owned(), 0), ("opening factory", &opened, 1)];
+    for (name, text, expected) in edits {
+        warm.write(lender, text);
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), expected, "{name}: {found:?}");
+        if name == "body" {
+            assert!(analysed <= 1, "{name}: only the edited file is analysed, not {analysed}");
+        }
     }
 }
 
@@ -418,6 +473,33 @@ fn csharp_cross_file_edit(rule: &str, files: &[(&str, &str)], changed: &str, edi
 
 /// A fact about the whole assembly, written in another file, decides the finding of the first file.
 #[test]
+fn csharp_flag_passed_in_another_file_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.cs", "namespace App;\n\npublic class Printer\n{\n    public void Print(bool loud)\n    {\n        if (loud) { }\n    }\n}\n"),
+        ("Caller.cs", "namespace App;\n\npublic class Caller\n{\n    public void Run(Printer printer, bool given)\n    {\n        printer.Print(given);\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.cs", "csharp.flag-parameter-only-selects-branch", &files, ("Print(given)", "Print(true)"));
+}
+
+/// The flag parameter of the first file is reported once the second file, the only one edited, passes
+/// a literal for it, and no longer once it stops; warm and cold runs agree.
+fn flag_passed_by_the_caller(glob: &str, rule: &str, files: &[(&str, &str); 2], (given, literal): (&str, &str)) {
+    let project = Project::new(files);
+    for (path, text) in &configuration(glob, rule) {
+        project.write(path, text);
+    }
+    assert!(project.check().0.is_empty(), "no literal is passed yet");
+    let (caller, base) = files[1];
+    let flagged = base.replace(given, literal);
+    for (text, reported) in [(flagged.as_str(), true), (base, false)] {
+        project.write(caller, text);
+        let (warm, _) = project.check();
+        assert_eq!(warm, project.cold().check().0, "warm and cold differ");
+        assert_eq!(!warm.is_empty(), reported, "{warm:?}");
+    }
+}
+
+#[test]
 fn csharp_assembly_attribute_in_another_file_is_part_of_the_cache_key() {
     let plain = "namespace Shop;\n\npublic class Later\n{\n}\n";
     let written = "[assembly: System.CLSCompliant(true)]\n[assembly: System.Runtime.InteropServices.ComVisible(false)]\n\nnamespace Shop;\n\npublic class Later\n{\n}\n";
@@ -501,6 +583,187 @@ fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const RUST_POINTER_UTIL: &str = "pub(crate) struct Meter;\n\nimpl Meter {\n    pub(crate) fn size(names: Vec<String>) -> usize {\n        names.len()\n    }\n}\n\npub(crate) fn count(names: Vec<String>) -> usize {\n    names.len()\n}\n";
+const RUST_POINTER_CALLS: &str = "mod util;\n\nfn main() {\n    util::count(vec![]);\n    util::Meter::size(vec![]);\n}\n";
+
+/// A function pointer taken to a function of another file fixes its signature, so the parameter
+/// is no finding any more: taking it, and dropping it again, changes the key of the file that
+/// declares the function, for a function and for a method alike.
+#[test]
+fn rust_function_pointer_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_POINTER_CALLS),
+        ("src/util.rs", RUST_POINTER_UTIL),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.needless-pass-by-value") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 2, "both parameters are only read: {base:?}");
+    let function = RUST_POINTER_CALLS.replace("util::count(vec![]);", "let _: fn(Vec<String>) -> usize = util::count;");
+    let method = RUST_POINTER_CALLS.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    let both = function.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    for (name, text, count) in [("function pointer", function.as_str(), 1), ("method pointer", method.as_str(), 1), ("both", both.as_str(), 0), ("calls again", RUST_POINTER_CALLS, 2)] {
+        warm.write("src/main.rs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
+const RUST_NAMES_MAIN: &str = "use std::rc::Rc;\n\nmod user;\nmod util;\n\nfn main() {\n    user::go();\n}\n\nfn forgotten() {}\n";
+const RUST_NAMES_UTIL: &str = "pub(crate) fn helper() -> u8 {\n    1\n}\n";
+const RUST_NAMES_USER: &str = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+
+/// The compiler's facts of a file read the names that other files spell: an item or import of one
+/// file that another file stops using, or starts using, is a finding of the first, so it changes
+/// the first file's key and only a body edit that spells no such name leaves every key as it was.
+#[test]
+fn rust_name_used_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_NAMES_MAIN),
+        ("src/util.rs", RUST_NAMES_UTIL),
+        ("src/user.rs", RUST_NAMES_USER),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "only the item nothing calls is reported: {base:?}");
+    let body = RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0");
+    let without_helper = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(1u8);\n    usize::from(*shared)\n}\n";
+    let without_rc = "pub(crate) fn go() -> usize {\n    let shared = Box::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let sequence: [(&str, &str, &str, Option<usize>, usize); 5] = [
+        ("body", "src/user.rs", body.as_str(), Some(1), 1),
+        ("without the helper", "src/user.rs", without_helper, Some(3), 2),
+        ("with the helper again", "src/user.rs", RUST_NAMES_USER, Some(3), 1),
+        ("without the import", "src/user.rs", without_rc, Some(3), 2),
+        ("signature", "src/util.rs", signature.as_str(), None, 2),
+    ];
+    for (name, path, text, most, count) in sequence {
+        warm.write(path, text);
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        assert!(most.is_none_or(|most| analysed <= most), "{name}: {analysed} files analysed, at most {most:?} expected");
+    }
+}
+
+const RUST_MANIFEST: &str = "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
+
+/// Runs `edits` over a project warm and cold and returns the number of findings after each.
+fn rust_edits(files: &[(&str, &str)], edits: &[(&str, &str, &str)]) -> Vec<usize> {
+    let warm = Project::new(files);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    warm.check();
+    edits
+        .iter()
+        .map(|(name, path, text)| {
+            warm.write(path, text);
+            let (found, _) = warm.check();
+            let (cold, _) = warm.cold().check();
+            assert_eq!(found, cold, "{name}: warm and cold differ");
+            found.len()
+        })
+        .collect()
+}
+
+/// The minimum Rust version of a package decides whether a lint may suggest `as_chunks` (1.88), so the
+/// `rust-version` of the manifest is part of the key of every file of the package.
+#[test]
+fn rust_minimum_version_in_the_manifest_is_part_of_the_cache_key() {
+    let manifest = |version: &str| format!("[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n{version}");
+    let lib = "pub fn words(bytes: &[u8]) -> usize {\n    bytes.chunks_exact(4).count()\n}\n";
+    let old = manifest("rust-version = \"1.80\"\n");
+    let warm = Project::new(&[("Cargo.toml", old.as_str()), ("src/lib.rs", lib)]);
+    for (path, text) in &configuration("**/*.rs", "rust.chunks-exact-to-as-chunks") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "as_chunks is newer than the package supports: {base:?}");
+    for (name, version, count) in [("new enough", "rust-version = \"1.88\"\n", 1), ("old again", "rust-version = \"1.80\"\n", 0), ("no version", "", 1)] {
+        warm.write("Cargo.toml", &manifest(version));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
+/// #1286: the compiler's facts of a file are kept apart from the rule results. A change of the
+/// rules reads them and does not load the analyzer; an edit of a file, of a declaration it reads
+/// or of the manifest computes the facts of the files it changes again.
+#[test]
+fn rust_rule_change_reuses_the_facts_and_a_fact_input_change_computes_them_again() {
+    let files = [("Cargo.toml", RUST_MANIFEST), ("src/main.rs", RUST_NAMES_MAIN), ("src/util.rs", RUST_NAMES_UTIL), ("src/user.rs", RUST_NAMES_USER)];
+    let warm = Project::new(&files);
+    let select = |rules: &str| configuration("**/*.rs", rules).iter().for_each(|(path, text)| warm.write(path, text));
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed");
+    let (_, _, first) = warm.run();
+    if first.contains("event=rust_facts_unavailable") {
+        return;
+    }
+    assert!(first.contains("event=rust_facts_loaded"), "a first run loads the analyzer: {first}");
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed\", \"rust.dead-code");
+    let (found, analysed, log) = warm.run();
+    assert!(analysed > 0, "the rules changed, so the results are computed again");
+    assert!(log.contains("event=rust_facts_cache outcome=hit"), "{log}");
+    for event in ["event=rust_facts_cache outcome=miss", "event=rust_facts_loaded", "event=rust_facts_prefetch_started"] {
+        assert!(!log.contains(event), "a rule change must not compute the facts again ({event}): {log}");
+    }
+    assert_eq!(found, warm.cold().check().0, "the rules on cached facts give the findings of a cold run");
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let edits = [("src/user.rs", RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0")), ("src/util.rs", signature)];
+    for (path, text) in edits {
+        warm.write(path, &text);
+        let (found, _, log) = warm.run();
+        assert!(log.contains("event=rust_facts_cache outcome=miss") && log.contains("event=rust_facts_loaded"), "{path}: the facts of a changed file are computed again: {log}");
+        assert_eq!(found, warm.cold().check().0, "{path}: cached and fresh facts give the same findings");
+    }
+    warm.write("Cargo.toml", &format!("{RUST_MANIFEST}rust-version = \"1.70\"\n"));
+    let (found, _, log) = warm.run();
+    assert!(log.contains("event=rust_facts_cache outcome=miss"), "a manifest edit computes the facts again: {log}");
+    assert_eq!(found, warm.cold().check().0);
+}
+
+/// A file that another file includes with `include!` is part of the including file: what the
+/// included file spells changes the including file's findings, so it changes its key.
+#[test]
+fn rust_file_included_by_another_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\ninclude!(\"made.rs\");\n\nfn main() {\n    let _ = made();\n}\n";
+    let uses_rc = "fn made() -> Rc<u8> {\n    Rc::new(1)\n}\n";
+    let no_rc = "fn made() -> u8 {\n    1\n}\n";
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/made.rs", uses_rc)],
+        &[("without the name", "src/made.rs", no_rc), ("with the name again", "src/made.rs", uses_rc), ("without it, once more", "src/made.rs", no_rc)],
+    );
+    assert_eq!(counts, [1, 0, 1], "the import is used only while the included file spells its name");
+}
+
+/// A `#[macro_export]` macro written inside a function body is visible to the other files, so its
+/// text is part of every key, whether or not the analyzer expands it (`surface.rs` has the key
+/// tests). The names its body spells count as used (#1328), so the edit changes the findings too.
+#[test]
+fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\nmod user;\nmod setup;\n\nfn main() {\n    user::go();\n}\n";
+    let setup = |body: &str| format!("pub(crate) fn install() {{\n    #[macro_export]\n    macro_rules! shared {{\n        () => {{ {body} }};\n    }}\n}}\n");
+    let user = "pub(crate) fn go() -> u8 {\n    crate::shared!()\n}\n";
+    let uses_rc = setup("*Rc::new(1u8)");
+    let no_rc = setup("1u8");
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/setup.rs", uses_rc.as_str()), ("src/user.rs", user)],
+        &[("macro without the name", "src/setup.rs", no_rc.as_str()), ("macro with the name again", "src/setup.rs", uses_rc.as_str())],
+    );
+    assert_eq!(counts, [2, 1], "a name a macro body spells counts as used, so the import is unused only while the body does not name it");
+}
+
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
 const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
 
@@ -536,6 +799,24 @@ const TYPESCRIPT_WEB: &str = "import { run } from './shell';\n\nexport function 
 const TYPESCRIPT_BASE: &str = "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const line = command;\n  exec(line);\n}\n";
 
 #[test]
+fn swift_flag_passed_in_another_file_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.swift", "final class Printer {\n    func show(loud: Bool) {\n        if loud {}\n    }\n}\n"),
+        ("Caller.swift", "final class Caller {\n    func run(printer: Printer, given: Bool) {\n        printer.show(loud: given)\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.swift", "swift.flag-parameter-only-selects-branch", &files, ("loud: given", "loud: true"));
+}
+
+#[test]
+fn swift_flag_passed_through_a_singleton_is_part_of_the_cache_key() {
+    let files = [
+        ("Printer.swift", "final class Printer {\n    static let shared = Printer()\n\n    func show(loud: Bool) {\n        if loud {}\n    }\n}\n"),
+        ("Caller.swift", "final class Caller {\n    func run(given: Bool) {\n        Printer.shared.show(loud: given)\n    }\n}\n"),
+    ];
+    flag_passed_by_the_caller("**/*.swift", "swift.flag-parameter-only-selects-branch", &files, ("loud: given", "loud: true"));
+}
+
+#[test]
 fn typescript_warm_and_cold_runs_agree_after_every_edit() {
     let files = vec![
         pair("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"),
@@ -561,4 +842,158 @@ fn typescript_warm_and_cold_runs_agree_after_every_edit() {
             None,
         ),
     );
+}
+
+/// #1384: a helper of another file that escapes markup cleans the value for a page, also through a
+/// second file, and not for `eval`; an edit that leaves a character raw is read by a warm run.
+#[test]
+fn typescript_markup_escape_of_another_file_is_part_of_the_cache_key() {
+    let escape = "export function escapeText(value: string) {\n  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;');\n}\n";
+    let partial = escape.replace(".replaceAll('>', '&gt;')", "");
+    assert_ne!(partial, escape);
+    let card = "import { escapeText } from './escape';\n\nexport function card(value: string) {\n  return `<pre>${value ? escapeText(value) : ''}</pre>`;\n}\n";
+    let page = "import { card } from './card';\nimport { escapeText } from './escape';\n\nexport function show(req, res) {\n  res.send(card(req.query.name));\n  res.send(escapeText(req.query.name));\n}\n\nexport function run(req) {\n  eval(escapeText(req.query.code));\n}\n";
+    let files = [("page.ts", page), ("card.ts", card), ("escape.ts", escape)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("**/*.ts", "typescript.xss") {
+        warm.write(path, text);
+    }
+    let (escaped, _) = warm.check();
+    assert_eq!(escaped.len(), 1, "only the value that eval runs: {escaped:?}");
+    for (text, count) in [(partial.as_str(), 3), (escape, 1)] {
+        warm.write("escape.ts", text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found.len(), count, "{found:?}");
+    }
+}
+
+const CSHARP_SEARCH: &str = "using Microsoft.AspNetCore.Mvc;\nusing Microsoft.Data.SqlClient;\nusing Shop.Data;\n\nnamespace Shop.Web;\n\npublic class SearchController : ControllerBase\n{\n    public void Search(SqlConnection db)\n    {\n        ProductStore store = new ProductStore();\n        store.Find(Request.Query[\"term\"], db);\n    }\n}\n";
+const CSHARP_STORE: &str = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class ProductStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n        var command = new SqlCommand(\"SELECT * FROM p WHERE n = '\" + text + \"'\", db);\n        command.ExecuteReader();\n    }\n}\n";
+
+/// #1336: an edit of only the method another file calls, and a sanitizer added there, are read by
+/// the warm run of the caller.
+#[test]
+fn csharp_method_called_from_another_file_is_part_of_the_cache_key() {
+    let sanitized = CSHARP_STORE.replace("' + text", "' + int.Parse(text)").replace("'\" + text", "'\" + int.Parse(text)");
+    assert_ne!(sanitized, CSHARP_STORE);
+    let body = CSHARP_STORE.replace("command.ExecuteReader();", "command.ExecuteReader();\n        var unused = 3;");
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", CSHARP_SEARCH), ("Store.cs", CSHARP_STORE)];
+    let edits = [("body", body.as_str(), false), ("sanitized", sanitized.as_str(), true), ("restored", CSHARP_STORE, false)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Store.cs", &edits);
+}
+
+/// #1336: a call through an interface follows its only implementor, so a second one written in
+/// another file takes the finding away, and removing it brings it back.
+#[test]
+fn csharp_second_implementor_of_an_interface_is_part_of_the_cache_key() {
+    let search = CSHARP_SEARCH.replace("ProductStore store = new ProductStore();", "IStore store = Services.Get();");
+    let store = CSHARP_STORE.replace("public class ProductStore", "public interface IStore\n{\n    void Find(string text, SqlConnection db);\n}\n\npublic class ProductStore : IStore");
+    let second = "using Microsoft.Data.SqlClient;\n\nnamespace Shop.Data;\n\npublic class CachedStore : IStore\n{\n    public void Find(string text, SqlConnection db)\n    {\n    }\n}\n";
+    let alone = "namespace Shop.Data;\n\npublic class CachedStore\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Search.cs", search.as_str()), ("Store.cs", store.as_str()), ("Cached.cs", alone)];
+    csharp_cross_file_edit("csharp.sql-injection", &files, "Cached.cs", &[("second", second, true), ("restored", alone, false)]);
+}
+
+/// One edit of each shape of `tests/fixtures/csharp-project-flows`: a file, and a text of it with
+/// its replacement. Each changes what a call of another file reaches, mostly by a declaration
+/// alone, so the key of that file must hold it.
+const CSHARP_SHAPES: &[(&str, &str, &str, &str)] = &[
+    ("inherited-members", "QueryBase.cs", " Run(", " Go("),
+    ("inherited-members", "ProductStore.cs", ": Middle", ": object"),
+    ("static-usings", "Shell.cs", " Run(", " Go("),
+    ("static-usings", "Usings.cs", "global using static App.Data.Global;", "global using App.Data;"),
+    ("type-aliases", "Usings.cs", "App.Data.ProductStore", "App.Data.AuditLog"),
+    ("other-part-fields", "SearchController.Fields.cs", "ProductStore _store", "AuditLog _store"),
+    ("other-part-fields", "SearchBase.cs", "ProductStore inherited", "AuditLog inherited"),
+    ("factory-receivers", "Stores.cs", "static ProductStore Create() => new ProductStore()", "static AuditLog Create() => new AuditLog()"),
+    ("factory-receivers", "Stores.cs", "Task<ProductStore>", "Task<AuditLog>"),
+    ("extension-methods", "Queries.cs", "this ProductStore store", "this AuditLog store"),
+    ("extension-methods", "ProductStore.cs", ": StoreBase", ": object"),
+];
+
+#[test]
+fn csharp_declarations_that_a_call_of_another_file_reads_are_part_of_the_cache_key() {
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/csharp-project-flows");
+    for (case, file, from, to) in CSHARP_SHAPES {
+        let warm = Project::new(&[]);
+        copy_tree(&fixtures.join(case).join("src"), &warm.0.join("src"));
+        for (path, text) in &configuration("**/*.cs", "csharp.sql-injection") {
+            warm.write(path, text);
+        }
+        let (base, _) = warm.check();
+        let path = format!("src/{file}");
+        let text = fs::read_to_string(warm.0.join(&path)).expect("source");
+        assert!(text.contains(from), "{case}: {file} holds {from}");
+        warm.write(&path, &text.replace(from, to));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{case} {to}: warm and cold differ");
+        assert_ne!(found, base, "{case} {to}: the edit changes what is found");
+    }
+}
+
+/// #1341, #1309: the typed rules of a file read a return type, a type alias and a type predicate
+/// that another file declares, so an edit of that file is part of the cache key.
+#[test]
+fn typescript_types_declared_in_another_file_are_part_of_the_cache_key() {
+    let guards = "export interface Stream { on(name: string): void }\nexport type Bytes = Uint8Array;\nexport function makeBytes(): Bytes { return new Uint8Array(1); }\nexport function isStream(value: unknown): value is Stream { return typeof value === 'object'; }\n";
+    let changed = guards.replace("type Bytes = Uint8Array", "type Bytes = number[]").replace("value is Stream {", "boolean {");
+    assert_ne!(changed, guards);
+    let main = "import { isStream, makeBytes, type Stream } from './guards.js';\n\nexport function destroy(body: unknown): void {\n  makeBytes().sort();\n  if (isStream(body)) {\n    (body as Stream & { destroy(): void }).destroy();\n  }\n}\n\nexport function raw(body: unknown): string {\n  return body as string;\n}\n";
+    let library = "interface Uint8Array { sort(): this }\ninterface Array<T> { sort(): this; length: number; [n: number]: T }\n";
+    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("node_modules/typescript/lib/lib.esnext.full.d.ts", library), ("src/main.ts", main), ("src/guards.ts", guards)];
+    for rules in ["typescript.no-unsafe-type-assertion", "typescript.no-unsafe-type-assertion\", \"typescript.require-array-sort-compare"] {
+        let warm = Project::new(&files);
+        for (path, text) in &configuration("src/**/*.ts", rules) {
+            warm.write(path, text);
+        }
+        let (base, _) = warm.check();
+        assert_eq!(base.len(), 2, "the assertion after the predicate and the one of an unknown value: {base:?}");
+        for text in [changed.as_str(), guards] {
+            warm.write("src/guards.ts", text);
+            let (found, _) = warm.check();
+            assert_eq!(found, warm.cold().check().0, "{rules}: warm and cold differ");
+            assert_eq!(found == base, text == guards, "{rules}: {found:?}");
+        }
+    }
+}
+
+/// #1343: a flag parameter is reported for a call in another file, so an edit of the caller is part
+/// of the cache key.
+#[test]
+fn typescript_calls_of_a_flag_in_another_file_are_part_of_the_cache_key() {
+    let library = "export function paint(dense: boolean): void {\n  if (dense) {\n    console.log('dense');\n  }\n}\n";
+    let literal = "import { paint } from './library.js';\n\npaint(true);\n";
+    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("src/library.ts", library), ("src/main.ts", literal)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("src/**/*.ts", "typescript.boolean-flag-parameter") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "{base:?}");
+    for text in [literal.replace("paint(true)", "paint(Math.random() > 0.5)"), literal.to_owned()] {
+        warm.write("src/main.ts", &text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found == base, text == literal, "{found:?}");
+    }
+}
+
+#[test]
+fn typescript_module_system_and_library_follow_the_configs() {
+    let configured = configuration("**/*.ts", "typescript.use-import-extensions\", \"typescript.no-global-dirname-filename\", \"typescript.use-at-index");
+    let project = Project::new(&[
+        ("package.json", "{\"type\": \"commonjs\"}"),
+        ("tsconfig.json", "{\"compilerOptions\": {\"module\": \"commonjs\", \"target\": \"es2016\"}}"),
+        ("src/main.ts", "import {base} from \"./helper\";\nexport const dir = __dirname + base[base.length - 1];\n"),
+        ("src/helper.ts", "export const base = \"x\";\n"),
+    ]);
+    for (path, text) in &configured {
+        project.write(path, text);
+    }
+    assert_eq!(project.check().0, Vec::<String>::new());
+    project.write("tsconfig.json", "{\"compilerOptions\": {\"module\": \"esnext\", \"target\": \"es2022\"}}");
+    project.write("package.json", "{\"type\": \"module\"}");
+    assert_eq!(project.check().0.len(), 3);
 }

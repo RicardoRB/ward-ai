@@ -9,6 +9,9 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
+/// The radix of hexadecimal digits.
+const HEX_RADIX: u32 = 16;
+
 /// A tuple variant used as a function pointer in a cast, such as `Kind::Named as u8`.
 #[must_use]
 pub fn cast_enum_constructor(message: String) -> Box<dyn RuleCheck> {
@@ -126,12 +129,12 @@ fn unescape(inner: &str) -> Option<String> {
             }
             'x' => {
                 let digits: String = chars.by_ref().take(2).collect();
-                out.push(char::from(u8::from_str_radix(&digits, 16).ok().filter(u8::is_ascii)?));
+                out.push(char::from(u8::from_str_radix(&digits, HEX_RADIX).ok().filter(u8::is_ascii)?));
             }
             'u' => {
                 chars.next_if_eq(&'{')?;
                 let digits: String = chars.by_ref().take_while(|d| *d != '}').collect();
-                out.push(char::from_u32(u32::from_str_radix(&digits, 16).ok()?)?);
+                out.push(char::from_u32(u32::from_str_radix(&digits, HEX_RADIX).ok()?)?);
             }
             _ => return None,
         }

@@ -3,8 +3,248 @@
 All notable changes to Ward are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Ward uses
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in beta, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
+
+## [0.14.0] - 2026-12-26
+
+### Added
+
+- `ward hotspots` ranks the files by how often they change times how complex they are (#1295).
+- `preset-version` in `ward-rules.toml` keeps a preset at the rules it had in one Ward release, so an upgrade adds no
+  findings until you raise it; `ward init` writes it (#1257).
+- The formats of `ward.toml` and `ward-rules.toml` are stable from this release: a key that changes name keeps working
+  for at least one minor release, with a warning on stderr (#1257).
+- `[exclude] paths` in `ward-rules.toml` leaves files out of every rule and of `ward format`.
+- `[target-version]` in `ward-rules.toml` sets the language version that rules read, in place of the one in the build
+  files.
+- `[cache]` in `ward.toml`, and `WARD_CACHE_DIR`, move the analysis cache so that checkouts and CI runners share it, and
+  limit its size.
+- The `ward` gate reads the `<script>` blocks of `.vue` files.
+- `no-restricted-globals` for TypeScript and JavaScript reports the globals a project forbids, per folder.
+- `ward check --rule <id>` lists only the findings of the rules you name, and the reports count the findings per rule.
+- `tsc`, `vitest` and `stryker` checks need no `command`, and take a `directory` in a monorepo.
+- The `cargo-mutants` gate takes a minimum per package, and a list of equivalent mutants with a reason for each.
+- A file of more than 1,000,000 syntax nodes is not analysed; it is listed as `too-complex`.
+- Usage metrics that are sent only if you agree, and only by a build that has an address for them. `ward telemetry` shows,
+  turns on and turns off (#1360).
+
+### Changed
+
+- Security rules on very large projects take far less time and memory: for each file they read the methods
+  the file names, and no longer every method its dependencies reach (#1300).
+- The TypeScript type rules read the standard library of the installed `typescript` package, whose files
+  open with a licence that Ward stopped at: arrays, dates, `Math`, `Promise`, the DOM and `Uint8Array`
+  now have their types, also behind an alias or a call. With them, a local name hides the global of the same
+  name, an overloaded call such as `reduce` has a type only when its arguments decide the overload, a test
+  narrows `any` only when it names a type, and `a?.b()` may be `undefined`; what a `for` ... `of` goes
+  through is no test (#1341).
+- `unbound-method` leaves `x.method!.call(y)` alone, and `only-throw-error` a property typed `Error | null` and
+  an error joined with other members (#1341).
+- Five Java rules are opt-in, because with project types they report too much correct code or nothing shows that they
+  are precise: `ban-serializable-read`, `byte-buffer-backing-array`, `close-resource`,
+  `dmi-collections-should-not-contain-themselves` and `lock-not-before-try` (#1373, #1375).
+  Name a rule in `ward-rules.toml` to keep it. `ward:java/untrusted-deserialization` still reports data from outside
+  that is deserialized.
+- `ward:java/field-no-init` accepts a field that a method named `init...` always gives a value that is not null, and
+  one that a `@PostConstruct` method sets; `method-no-init` accepts the second too (#1375).
+- `ward:java/lock-not-before-try` leaves `lock()` alone when it opens the `try` whose `finally` releases the same
+  lock, and `ban-serializable-read` a read in `readExternal` of an `Externalizable` (#1375).
+- `ward:java/close-resource` reports a stream of `Files.lines`, `list`, `walk` or `find` that is never closed (#1375).
+- Six Java rules no longer report test code: `byte-buffer-backing-array`, `close-resource`,
+  `dmi-collections-should-not-contain-themselves`, `java-util-date`, `string-case-locale-usage` and
+  `thread-priority-check` (#1375). The rule parameter `test-code = "skip"` now works for Java.
+- `ward:java/java-util-date` accepts a `Date` that a private method makes only for calls that ask for one (#1375).
+- `ward:java/use-locale-with-case-conversions` and `string-case-locale-usage` are opt-in: `dm-convert-case` reports the same
+  calls, also where the type of the receiver is unknown, so one call gives one finding and not three (#1375).
+- `ward:rust/unused-assignments` leaves a `let` alone whose initializer branches inside a loop, and every name that
+  starts with `_`; `ward:kotlin/unused-private-field` the constructor properties of a data or value class, and the
+  properties of a `@Serializable` or `@Parcelize` class, which generated code reads.
+- The Java charset rules leave `"".getBytes()` alone: an empty text has no bytes in any charset (#1373).
+- `ward:java/law-of-demeter` is opt-in: with project types it also reports ordinary lookups in a tree or
+  document (#1373). `ward:java/bc-unconfirmed-cast` leaves `(Sub) this` alone in an abstract class that only
+  `Sub` extends (#1373).
+- `ward format` writes `}?` after a Rust block without a space, as rustfmt does.
+- C# files that use `await` as a name outside async code, or a tuple-typed `partial` or `required`
+  member beside a name spelled `partial` or `required`, no longer fail with a `syntax` error, and the
+  `syntax` finding sits on the first token the parser could not accept (#1333).
+- The C# type rules know more types: strings behind `using static`, `!`, `??`, ranges, `switch`
+  expressions, tuples and `var (a, b)`, `out var`, `is string s`, `ToString()` and more of the
+  library; `string-search-without-comparison` reports `x?.IndexOf("..")`,
+  `index-of-contains-comparison` reads `0 <= x.IndexOf(y)`, and `dictionary-keys-contains` reports a
+  bare `Keys.Contains` in a class that derives from a dictionary (#1334).
+- The C# `flag-parameter-only-selects-branch` rule reports constructors, overloads a call tells
+  apart, flags combined with `&&` or `||` in a condition, and calls written `x?.M(true)`, with a
+  namespace or through `using static`; types of the same name are told apart by namespace (#1338).
+- `zombie-processes` also reports a child spawned on a command held in a variable, thrown away with `_ =`, or
+  moved or spawned into a struct that has no `Drop` and that nothing waits on, wherever the struct is declared (#1329).
+- `manual-clamp` also reports constant bounds that are floats, computed, `static` or imported from another file,
+  where the lower one is no greater than the upper one, and reads them from the compiler's facts (#1327).
+- `tests-outside-test-module` leaves alone a file that only a `#[cfg(test)] mod x;` of its parent makes test
+  code, an integration test under `tests/`, and a module under `#[cfg(all(test, ..))]` (#1349).
+- The strict Swift smell rules report more (#1358): a flag parameter also when its caller reaches the
+  method through a singleton, a factory, a closure, the element of an array or an inherited method;
+  commented-out code with any amount of prose around or inside it; and a pasted block whose copies
+  call the same members on other variables.
+- `file-length` counts from the first line of code in every language: Kotlin, TypeScript and JavaScript
+  no longer count the comments above it, as the other languages already did (#1331).
+- The C# security rules follow untrusted data into methods of other files, through fields, properties,
+  primary-constructor parameters and interfaces with one implementor. A call through an interface or a
+  base class with one implementor is followed into it in every language (#1336).
+- The C# security rules also follow data into inherited members and `base.` calls, extension methods,
+  `using static` types, type aliases, fields of another part of a `partial` class and receivers that a
+  factory returns. The `csharp-types` log event counts the type references of declarations that
+  resolve and that do not (#1336).
+- `ward check --format json` gives every finding a `certainty` (`high` or `low`) and always writes
+  `findingsLow`, so `findingsTotal - findingsHidden + findingsLow` is the length of `findings` when
+  the list is not truncated (#1330). `confidence` stays on low findings.
+- `ward check --verbose` logs an `event=stage_timing` line per stage of the analysis run (#1330).
+- `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
+  Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
+  `cargo clippy` keeps running, as a plain command check.
+- `ward:python/method-hidden` no longer reports a `declared_attr`, `hybrid_property` or
+  `cached_property` that the class also assigns (#1317).
+- `ward:python/unused-attribute` reads a parameter annotation written as a string as the type of the
+  attribute that stores it (#1351).
+- `ward:python/isinstance-number-accepts-bool` also reports positive guards followed by `return None`,
+  `while` conditions, comprehension filters and `all`/`any` over the check (#1352).
+- `ward:python/possibly-used-before-assignment` follows more of what Python does: names bound by
+  `with`, loops or nested blocks of a `try` and read anywhere unguarded in its `finally` are reported,
+  as are names bound under `contextlib.suppress`; names a loop that runs has bound are not (#1313).
+- TypeScript and JavaScript type-aware rules know a typed array that comes from a call or a type
+  alias, so `require-array-sort-compare` stays quiet on its `sort()`, and `while (1)` is an endless
+  loop as `while (true)` is (#1341).
+- A TypeScript name has the type that the tests around a use leave: discriminated unions, enum
+  members, `!==`, `typeof`, `instanceof` and type predicates. `no-unsafe-type-assertion` also reports an
+  assertion that adds a required member to the type of a value a guard narrowed (#1309).
+- TypeScript and JavaScript projects with installed packages are analysed much faster: the file an import
+  names is looked for once per folder, not once per name that comes through it (#1300).
+- `boolean-flag-parameter` counts calls in files that import the function or the class, and reads a
+  function wrapped in a call, an unnamed `export default` arrow and `export =`. `commented-out-code`
+  reports code next to a `TODO` or a line of prose (#1343).
+
+- Fewer style rules in the presets (#1392). Name a rule in `ward-rules.toml` to keep it where it was.
+  - `strict` and no longer `standard`: `line-length`, `magic-number` and `need-braces` for TypeScript and JavaScript,
+    `consistent-type-imports` and `missing-javadoc-type` for TypeScript, `ward:csharp/identifier-underscore` and
+    `ward:python/missing-function-docstring`.
+  - Opt-in for TypeScript and JavaScript: `sort-keys`, `no-undefined`, `no-ternary`, `no-underscore-dangle`, `id-length`,
+    `capitalized-comments` and `use-exports-last`.
+- `ward:swift/line-length` allows 120 characters instead of 100, and `line-length` for TypeScript and JavaScript leaves
+  imports, re-exports and lines with a URL alone (#1392).
+- The first check of a large TypeScript or JavaScript project takes less time: the data-flow analysis shares what it
+  knows of the project's methods instead of copying it for each method and reads only the text it compares, and Ward
+  reads the files and works out their types on every core (#1393).
+- A check of a large Python or C# project takes less time, a second one too: Ward indexes the classes of the project on
+  every core, reads the class headers and imports of each Python file once, and the Python class rules read the head of
+  a class instead of its whole text at each method and call (#1386).
+
+### Fixed
+
+- `ward:swift/no-empty-block` accepts an empty `deinit` that writes its isolation (`nonisolated`,
+  `isolated` or a global actor such as `@MainActor`): that alone decides where the stored properties are
+  released.
+- `ward format` formats code that it refused as changed or not stable: Python files with an emoji before a `#` or a
+  backslash, TypeScript with braces in the text of a template, `-?` and `+?` in mapped types and an object return type
+  after a trailing comma, Rust ranges after a float such as `0.`, and Swift ranges such as `0... {`.
+- C# files with a typed `foreach` deconstruction, `x is null || x?.Y`, a `var (a, b)` arm or `#` in an interpolation
+  format, and Swift files with `nonisolated(nonsending)`, `sending @isolated(any)` or an extension of an optional type,
+  are read in full by the rules and the formatter.
+- Four style rules no longer report code that follows their convention (#1391): `capitalized-comments` the lines that go
+  on from a `//` comment, and comments for a tool; `ward:java/missing-javadoc` methods with a test annotation;
+  `ward:java/google-method-name` a `_` between the parts of a test name; and `magic-number` for TypeScript and
+  JavaScript the numbers of a `const`, a `readonly` field or an enum member computed from numbers alone.
+- Valid TypeScript is no longer a `syntax` error where a keyword is a name (tuple labels, members such as `in` or
+  `abstract`, a variable compared with `<`, as in `n < unique.length`), where generic call signatures follow one
+  another without `;`, or where a variance modifier stands in a file with curried generic arrows (#1379).
+- Current JavaScript and TypeScript module syntax is no longer a `syntax` error: `type` as an exported name, import
+  attributes on `export ... from` and with `assert`, `import defer`, `import source` and their dynamic forms, import
+  types in parentheses, and a tuple label named `type` (#1388).
+- JavaScript and TypeScript files are no longer rejected for a reserved word as a name in an import or export list
+  (`export { x as do }`), a variable named `using` or `as`, a static index signature, or `import("./x")["name"]` as a
+  type (#1388).
+- JavaScript and TypeScript without semicolons: a line that starts with `[`, `(`, a regular expression, a template or a
+  sign is no longer a `syntax` error after an `import` or `export`, a variable with no value, or a class field that has
+  no value or ends in an arrow function. A line break or a comment may stand between `export` and `default`, which
+  TypeScript files read as two names (#1396).
+- Swift security rules follow a call with written generic arguments, such as `Request<Row>(sql: text)`, as the same call
+  without them (#1298).
+- JavaScript and TypeScript: rare valid forms are no longer a `syntax` error, such as `yield`, `await` or `let` as a
+  name, a destructuring target in parentheses (`[(a)] = b`), an HTML comment in a script, `for (using of of)`,
+  `import type from from "m"`, `x as bigint < 1`, `<const in out T>`, a no-break space at the end of a line without
+  a semicolon, `export default function(){}` with the next statement right after it, `for (f() in a)`, or
+  `[infer U extends A ? B : C]`. `import a = b.c` is read as an import (#1397).
+- TypeScript and JavaScript: nine rules no longer report correct code (#1384):
+  - `constructor-super`: `super.method()` after `super()`.
+  - `array-callback-return` reports only calls on a value it knows to be an array.
+  - `no-unmodified-loop-condition`: a `yield*` in the condition.
+  - `no-unassigned-vars`: `ref={name}` in a file whose JSX creates DOM elements, as Solid does.
+  - `use-jsx-key-in-iterable`: the same files, which have no `key`.
+  - `no-unresolved-imports`: a name that the `.d.ts` file beside a `.js` file declares.
+  - `no-misused-promises`: the test of a promise that may be missing, when its type holds a function.
+  - `no-unreachable`: functions and types declared over several lines after a `return`.
+  - `xss`: text whose `&`, `<`, `>` and `"` the code of the project replaces with entities; `eval` and
+    `new Function` still report it.
+- The `dependency-trust` check runs again. Since 0.13.0 it only said that it was not available in the
+  Rust build and failed, also in a project set up with `ward init --preset agent`. It reports
+  `ward:deps/unknown-package` and `ward:deps/minimum-release-age` for every ecosystem, reads
+  `minimum-age-days` and `internal`, and refuses both keys on any other check. A PyPI pin that writes a
+  version differently from the registry (`1.0` for `1.0.0`) now gets its date, and an unlisted NuGet
+  version is listed as not checked, no longer trusted for the year 1900 that nuget.org gives it.
+- Kotlin files parse with a definitely non-null type (`T & Any`), and Java files with a record pattern
+  whose type is a qualified name (`o instanceof Outer.Some(int number)`), in `instanceof`, in `case` and
+  nested. Each was a syntax error, so no rule ran on the file (#1377).
+- Swift files parse with `nonisolated` on a type, extension or type alias, `isolated deinit`, `for var`,
+  `await !ready()`, `total += try make()`, an attribute that names a member of a generic type
+  (`@FocusState<Int?>.Binding`), an attributed type in parentheses and a `#!` first line. Each was a
+  syntax error, so no rule ran on the file (#1378).
+- A Swift property created from one with the same name (`let shared = Panel.shared`) no longer ends the run
+  with a stack overflow when another file calls a method with a `Bool` parameter through it (#1389).
+- `ward:java/unit-test-should-use-test-annotation` and `ward:java/j-unit4-test-not-run` no longer report the
+  tests of a JUnit 3 class, which its runner finds by their name, nor a class called `...Tester` (#1390).
+- A default of a Python 3.13 type parameter (`class Flow[T: int = int]`, `[**P = []]`, `type Pair[*Ts = *x]`) is no
+  longer a syntax error, and an import used only in a default is not reported as unused (#1380). A type parameter, or an
+  annotation of a generic method, now sees the names of its class, so they are not reported as undefined; an import
+  used only in a quoted bound is not reported as unused; and `ward format` writes a bound as `T: int`, not `T:int`.
+- C# arrays of tuple types in patterns and conversions, `_` as a query range variable and C# 15 `union` declarations no
+  longer make a file a syntax error, and `tuple-element-names-required` no longer reads a tuple in an expression (#1381).
+- A call to a function of the same Python file that always raises or exits, with no `NoReturn`
+  annotation, now ends its branch, so `possibly-used-before-assignment` and the other flow rules no
+  longer follow the path past it. An `await` of such an `async` function counts too (#1385).
+- Rust: a macro named as a primitive type, such as `str![["text"]]`, and a type with a visibility in an
+  `extern` block, such as `pub type Opaque;`, are no longer syntax errors (#1382).
+- Rust: `drop-non-drop` and `forget-non-drop` no longer report a `HashMap`, a `HashSet` or any other value
+  that holds a type Ward does not know (#1383).
+- Rust: a `break` takes its whole value when it starts with a parenthesis or an operator, as in
+  `break (n).min(top)`, so `unreachable-code` no longer reports the code after the loop, and
+  `break [a, b]` and `break &mut x` are no longer syntax errors (#1383).
+- A Turborepo member whose `ward.toml` is missing, does not parse or does not have the profile of the run
+  stops `ward check` before any gate runs, and the message names the member; before, the run failed only
+  after the root's analysis (#1387).
+- `ward init` on projects as they are created today:
+  - Python: a tool declared without a version, or with a range that admits the version Ward verified (`mypy`,
+    `pytest>=8`), no longer stops init. The version in `uv.lock` or `poetry.lock` decides when there is one.
+  - Gradle: a root with only `settings.gradle(.kts)` is the project, not its `app` module; modules that apply `java` or
+    `application`, or get their plugin from a convention plugin, get the coverage and mutation settings; the coverage
+    task works with the configuration cache; and the report is written in every run, so a second `ward check` no longer
+    fails with a report of an earlier run. In a build that an earlier Ward set up, add
+    `outputs.upToDateWhen { false }` to `jacocoTestReport`.
+  - Maven: a module with its own or its parent's `<sourceDirectory>` counts as a module with Java sources.
+  - Vite 8: init adds Vitest 5.1.2 instead of 4.1.11, which npm before 11.6 cannot install, so init failed on a new
+    Vite project with the npm of Node 22. A failed install now shows what the package manager printed.
+  - TypeScript 7: init adds Stryker 10.2.0, because 10.1.1 fails on it.
+  - Python: a package that `uv init --package` or `poetry new` has just created is a uv or Poetry project, not pip.
+  - `--gate ward` and `--gate ward-format` are accepted with a preset, which brings both, and without one the message
+    says so instead of "Unknown quality gate".
+  - The Git quality hooks print the readable report instead of JSON. Run `ward init --quality-hooks` again to refresh
+    the hooks of a repository.
+  - Init prints which folder it configures when you start it in a folder below the project, and its messages no longer
+    name only Maven and Gradle.
+- Findings on the projects that the usual generators write:
+  - The unused-export rules no longer report the exports a framework reads by name: pages and layouts of Next.js, and
+    the route files of SvelteKit, Remix, React Router, Astro and Gatsby.
+  - `use-semantic-elements` leaves `role="presentation"` and `role="none"` alone.
+  - `ward:swift/custom-import-order` sorts the `@testable` imports as a group of their own.
+  - `ward:kotlin/spread-operator` leaves the arguments of `main` alone, as in `runApplication<App>(*args)`.
 
 ## [0.13.1] - 2026-12-16
 
@@ -115,6 +355,10 @@ low confidence never fails a gate. Cold runs use less CPU and memory than 0.13.0
 
 ### Fixed
 
+- The TypeScript type rules read `noUncheckedIndexedAccess`: where a project sets it, `list[i]` may be
+  `undefined`, so `no-unnecessary-type-assertion` no longer reports the assertion that removes it.
+- The C# `flag-parameter-only-selects-branch` rule no longer takes `p->M(true)`, a call through a pointer to
+  another struct, for a call of the enclosing type's own method (#1338).
 - **False positives from the corpora of every language** (#1215, #1238-#1244). Rules no longer report
   the shapes they do not describe:
   - Kotlin: annotations above a declaration, bracketed `@param` names and names in their own

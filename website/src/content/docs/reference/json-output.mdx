@@ -28,12 +28,13 @@ diagnostics go to stderr.
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "column": "number", "helpUri": "string",
       "path": [{ "file": "string", "line": "number", "column": "number", "message": "string" }],
-      "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
+      "certainty": "high|low", "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
-    "findingsLow": "number?",
-    "files": { "analysed": "number", "fromCache": "number", "skipped": "number", "skippedByReason": { "minified": "number", "vendored": "number", "too-large": "number" } },
-    "skippedFiles": [{ "file": "string", "reason": "minified|vendored|too-large", "bytes": "number?", "limit": "number?" }],
+    "ruleSummary": [{ "rule": "string", "category": "string", "count": "number" }],
+    "findingsLow": "number",
+    "files": { "analysed": "number", "fromCache": "number", "skipped": "number", "skippedByReason": { "minified": "number", "vendored": "number", "excluded": "number", "too-large": "number", "too-complex": "number" } },
+    "skippedFiles": [{ "file": "string", "reason": "minified|vendored|excluded|too-large|too-complex", "bytes": "number?", "limit": "number?" }],
     "suppressedByProject": [{
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "scope": "production|test",
@@ -62,7 +63,7 @@ diagnostics go to stderr.
 | `checks[].findings[].scope` | `test` when the finding's file is a test source, else `production`. See [production and test findings](/commands/check/#production-and-test-findings). |
 | `checks[].suppressedByProject` | The findings the project suppressed itself, with the same fields as `findings`, the `suppressedBy` source (`eslint-disable-next-line`, `eslint-disable-line` or `osv-scanner.toml`) and the `reason` when it gives one. They do not count toward `findings`, `errors` or the status; present only when there is one. See [suppressions the project already has](/configuration/gates/#suppressions-the-project-already-has). |
 | `checks[].files` | The files the `ward` gate analysed, read from its result cache, and left out (`skipped`, with the count of each reason in `skippedByReason`); present for the `ward` gate. The same counts end its `summary`. See [skipped files](/commands/check/#skipped-files-in-the-summary). |
-| `checks[].skippedFiles` | The files the `ward` gate left out without analysing them, each with its reason (`minified`, `vendored`, or `too-large` with `bytes` and `limit`); present only when it left one out. See [minified scripts](/commands/check/#minified-scripts), [vendored code](/commands/check/#vendored-code) and [files over the size limit](/commands/check/#files-over-the-size-limit). |
+| `checks[].skippedFiles` | The files the `ward` gate left out without analysing them, each with its reason (`minified`, `vendored`, `excluded` by the `[exclude] paths` list of `ward-rules.toml`, `too-large` with `bytes` and `limit`, or `too-complex` with `limit`); present only when it left one out. See [minified scripts](/commands/check/#minified-scripts), [vendored code](/commands/check/#vendored-code) and [files over the size limit](/commands/check/#files-over-the-size-limit) and [files over the work limit](/commands/check/#files-over-the-work-limit). |
 | `partial`, `scope` | Present only when `--path` is used. See [Partial checks](#partial-checks). |
 
 Omitted fields are intentional in schema v2.
@@ -96,6 +97,16 @@ Every check has the four findings fields: `findingsTotal` counts all findings, a
 counts findings below the threshold. Gates that passed or have no supported source have an empty
 array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false`.
 
+A `ward` check also has `ruleSummary`, omitted when it has no findings: one entry per rule with
+findings of high certainty (`rule`, `category`, `count`), most findings first and by rule id on a tie.
+It counts every finding of the run, not only the listed ones, so it shows which rules cause the
+volume when `findings` is capped; the text report prints the first 20 rules. Its counts add up to
+`findingsTotal`, `syntax` among them: a file Ward cannot parse has one `syntax` finding per parse
+error, and the `summary` string leaves those out of its `N finding(s)` and names the files instead
+(`M file(s) without analysis`). `--rule <id>` keeps
+only the named rules in `findings`, `findingsTotal` and `ruleSummary`, and `--max-findings all` lists
+every finding.
+
 ```json
 {
   "tool": "ward", "rule": "ward:java/missing-javadoc", "severity": "error",
@@ -104,7 +115,7 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
 }
 ```
 
-- At most `--max-findings` visible findings (default 50, `0` for all) are listed per check. `findingsTotal` is the full count, `findingsHidden`
+- At most `--max-findings` visible findings (default 50, `0` or `all` for all) are listed per check. `findingsTotal` is the full count, `findingsHidden`
   counts findings below the threshold, and
   `findingsTruncated` is `true` when entries were left out. The number left out is `findingsTotal`
   minus `findingsHidden` minus the length of `findings`; the text format prints it as `… N more`.
@@ -119,8 +130,9 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
   `possible` finding lists those steps in `assumptions`. Only rules with `min-confidence =
   "possible"` report `possible` findings; see [taint confidence](/reference/taint-specs/#confidence).
   Other findings have neither field.
-- A finding of low confidence has `"confidence": "low"`; a finding without the field has high
-  confidence. See [Confidence](#confidence).
+- Every finding has `certainty`, `high` or `low`. A finding of low certainty also has
+  `"confidence": "low"`, a field kept for existing consumers; a finding without it is
+  high. See [Confidence](#confidence).
 - `secrets` findings never contain the matched secret or any source text.
 - Swift compiler errors from `swift-build` and `xcodebuild-test` have `tool` and `rule` `swiftc`.
 - When a report is missing, stale, or unreadable, the check keeps its status and simply has no
@@ -128,11 +140,21 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
 
 ## Confidence
 
-A finding has `confidence` `low` when the rule could not decide, for example because a type is
+A finding has `certainty` `low` when the rule could not decide, for example because a type is
 unknown. Low findings are always listed in `findings`, after the others, whatever `--severity` and
-`--max-findings` say, and `findingsLow` counts them (omitted when there is none). They are not in
-`findingsTotal`, `errors` or `warnings`, and they never fail a check. Treat a finding without
-`confidence` as `high`.
+`--max-findings` say. `findingsLow` counts them and is always present (`0` when there is none). They
+are not in `findingsTotal`, `errors` or `warnings`, and they never fail a check.
+
+The counts add up to the list. With `listed` the number of entries of `findings`:
+
+- `listed = (findingsTotal - findingsHidden - left out) + findingsLow`, where the number left out is
+  `0` unless `findingsTruncated` is `true`.
+- So with `findingsTruncated` `false`, `findingsTotal - findingsHidden + findingsLow` equals the
+  length of `findings`, and the entries with `"certainty": "low"` number `findingsLow`.
+
+`findingsTotal` counts only findings of high certainty, so it equals the length of `findings` only
+when no finding is low and none is hidden or left out. Do not read the length of `findings` as the
+number of findings that fail the check: count the entries with `"certainty": "high"` instead.
 
 See [quality gates](/configuration/gates/#structured-findings) for where each gate's findings come
 from. Use `--format sarif` for code-scanning tools.

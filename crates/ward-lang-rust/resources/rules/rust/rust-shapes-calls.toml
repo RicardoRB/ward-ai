@@ -220,13 +220,7 @@ severity = "warning"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression (expression _ '.' #iter '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x (comparisonOperator '==') _))) ')')",
-  "(expression (expression _ '.' #iter '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression _ (comparisonOperator '==') $x))) ')')",
-]
-certainty = "low"
+check = "rust-manual-contains"
 message = "the slice is searched for an equal item with any; call contains"
 '''
 
@@ -414,8 +408,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["structFields"]
 shape = [
-  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')))",
-  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')) ',')",
+  "(structFields .. (structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')))",
+  "(structFields .. (structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')) ',')",
+]
+report-shape = [
+  "(structField .. ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']'))",
 ]
 ancestor-kinds = ["item"]
 not-ancestor-shape = [

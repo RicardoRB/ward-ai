@@ -22,15 +22,32 @@ fn the_second_run_reads_the_cache_parses_nothing_and_gives_the_same_result() {
     let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let supports = [support(Python, &frontend)];
-    let first = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let first = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((first.analyzed, first.cached), (2, 0));
     assert_eq!(frontend.parses(), 2);
-    let second = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let second = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((second.analyzed, second.cached), (0, 2));
     assert_eq!(frontend.parses(), 2, "a cached run analyses nothing");
     assert_eq!(second.result, first.result);
     assert_eq!(first.result.findings().len(), 2);
-    assert_eq!(cache.len(), 2);
+    assert_eq!(cache.len(), 3, "an outcome for each unit and the entry that lists their keys");
+}
+
+#[test]
+fn a_run_found_whole_in_the_cache_writes_nothing_and_a_damaged_entry_is_analysed_again() {
+    let frontend = frontend();
+    let cache = MemoryCache::default();
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
+    let supports = [support(Python, &frontend)];
+    let run = || super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
+    let first = run();
+    assert_eq!(cache.writes(), 3, "an outcome for each unit and the entry of the run");
+    let second = run();
+    assert_eq!((second.analyzed, second.cached, cache.writes()), (0, 2, 3), "the entry of the run is read, nothing is written");
+    cache.corrupt_all();
+    let third = run();
+    assert_eq!((third.analyzed, third.result), (2, first.result), "entries that do not parse are analysed again");
 }
 
 #[test]
@@ -40,11 +57,10 @@ fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
     let supports = [support(Python, &frontend)];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let units = [unit("a.py", Python, "x")];
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0"));
     let edited = [unit("a.py", Python, "x ")];
     assert_eq!(
-        engine()
-            .run_cached(&edited, &supports, &rules, &cache, "0.13.0")
+        super::common::run_cached(&engine(), &edited, &supports, &rules, &cache, "0.13.0")
             .analyzed,
         1
     );
@@ -55,14 +71,12 @@ fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
         "text = \"y\"\n",
     )];
     assert_eq!(
-        engine()
-            .run_cached(&units, &supports, &other, &cache, "0.13.0")
+        super::common::run_cached(&engine(), &units, &supports, &other, &cache, "0.13.0")
             .analyzed,
         1
     );
     assert_eq!(
-        engine()
-            .run_cached(&units, &supports, &rules, &cache, "0.13.1")
+        super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.1")
             .analyzed,
         1
     );
@@ -89,9 +103,47 @@ fn a_corrupt_entry_is_analysed_again() {
     let supports = [support(Python, &frontend)];
     let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
     let units = [unit("a.py", Python, "x")];
-    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0"));
     cache.corrupt_all();
-    let again = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    let again = super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0.13.0");
     assert_eq!((again.analyzed, again.cached), (1, 0));
     assert_eq!(again.result.findings().len(), 1);
+}
+
+/// Type facts that count the prefetches asked of them.
+#[derive(Default)]
+struct Prefetched(std::sync::atomic::AtomicUsize);
+
+impl ward_analysis_api::domain::port::TypeFacts for Prefetched {
+    fn facts_of(
+        &self,
+        _: &ward_analysis_api::domain::ir::SourceUnit,
+        _: &[ward_analysis_api::domain::ir::Span],
+        _: &std::collections::BTreeSet<ward_analysis_api::domain::types::FactKind>,
+    ) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+        Arc::default()
+    }
+
+    fn prefetch(&self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn the_shared_fact_work_starts_on_a_cache_miss_and_never_on_a_fully_cached_run() {
+    use ward_analysis_engine::domain::rule::RuleCapability;
+    let frontend = frontend();
+    let facts = Arc::new(Prefetched::default());
+    let cache = MemoryCache::default();
+    let supports = [support(Python, &frontend).with_type_facts(facts.clone())];
+    let body = "check = \"forbidden-node\"\nkinds = [\"NAME\"]\nmessage = \"m\"\n";
+    let rules = [ward_analysis_engine::domain::rule::RuleDefinition::new("ward:python/names", [Python], RuleCapability::Types, ward_analysis_api::domain::ir::AnalysisSeverity::Error, body).expect("rule")];
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let count = || facts.0.load(std::sync::atomic::Ordering::SeqCst);
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 1, "the first run misses, so the facts prefetch before the rules ask");
+    drop(super::common::run_cached(&engine(), &units, &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 1, "a fully cached run loads nothing");
+    drop(super::common::run_cached(&engine(), &[unit("a.py", Python, "x "), unit("b.py", Python, "x")], &supports, &rules, &cache, "0"));
+    assert_eq!(count(), 2, "one edited file misses and starts the facts");
 }

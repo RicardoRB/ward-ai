@@ -323,3 +323,10 @@ def formatted_dict_with_a_raw_value_added(schema_editor, name, other):
     options = {"name": schema_editor.quote_name(name)}
     options["x"] = other
     schema_editor.execute("CREATE THING %(name)s %(x)s" % options)
+
+
+def choices_with_a_value(conn, on, name):
+    conn.execute(f"PRAGMA foreign_keys = {name if on else 'OFF'}")
+    conn.execute(f"PRAGMA a = {'ON' if on else name if on else 'OFF'}")
+    conn.execute("PRAGMA a = %s" % ("ON" if on else name))
+    conn.execute(f"PRAGMA a = {'ON' if on else 'OFF'} {name}")

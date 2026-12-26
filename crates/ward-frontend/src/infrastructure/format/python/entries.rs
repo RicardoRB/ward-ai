@@ -5,8 +5,8 @@
 use super::java_text::{is_blank, strip_trailing};
 use super::tokens::TokenLeaf;
 
-const COMMENT_START: u16 = b'#' as u16;
-const LINE_BREAK: u16 = b'\n' as u16;
+const COMMENT_START: char = '#';
+const LINE_BREAK: char = '\n';
 const NEWLINE_TEXT: &str = "\n";
 const COMMENT_TYPE: &str = "comment";
 
@@ -67,36 +67,36 @@ impl Entry {
     }
 }
 
-/// The source as UTF-16 units, which the token positions index, and the entries made so far.
+/// The characters of the source, which the token positions index, and the entries made so far.
 struct Builder<'a> {
-    units: &'a [u16],
+    chars: &'a [char],
     line_starts: Vec<usize>,
     entries: Vec<Entry>,
     scanned: usize,
 }
 
 /// Builds the entries of a source from its tokens.
-pub(super) fn of(units: &[u16], tokens: &[TokenLeaf]) -> Vec<Entry> {
+pub(super) fn of(chars: &[char], tokens: &[TokenLeaf]) -> Vec<Entry> {
     let mut builder = Builder {
-        units,
-        line_starts: line_starts(units),
+        chars,
+        line_starts: line_starts(chars),
         entries: Vec::new(),
         scanned: 0,
     };
     for token in tokens {
         builder.add(token);
     }
-    builder.scan_comments(units.len());
+    builder.scan_comments(chars.len());
     builder.entries
 }
 
-fn line_starts(units: &[u16]) -> Vec<usize> {
+fn line_starts(chars: &[char]) -> Vec<usize> {
     std::iter::once(0)
         .chain(
-            units
+            chars
                 .iter()
                 .enumerate()
-                .filter(|(_, unit)| **unit == LINE_BREAK)
+                .filter(|(_, c)| **c == LINE_BREAK)
                 .map(|(index, _)| index + 1),
         )
         .collect()
@@ -145,29 +145,27 @@ impl Builder<'_> {
 
     /// Adds the comments that start before `to`, and moves the scan past them.
     fn scan_comments(&mut self, to: usize) {
-        let end = to.min(self.units.len());
-        let mut index = self.scanned;
-        while index < end {
-            index = if self.units[index] == COMMENT_START {
-                self.add_comment(index)
-            } else {
-                index + 1
-            };
+        let end = to.min(self.chars.len());
+        let mut after_comment = self.scanned;
+        for index in self.scanned..end {
+            if index >= after_comment && self.chars[index] == COMMENT_START {
+                after_comment = self.add_comment(index);
+            }
         }
-        self.scanned = self.scanned.max(index.max(end));
+        self.scanned = after_comment.max(end);
     }
 
     fn add_comment(&mut self, at: usize) -> usize {
-        let line_end = self.units[at..]
+        let line_end = self.chars[at..]
             .iter()
-            .position(|unit| *unit == LINE_BREAK)
-            .map_or(self.units.len(), |found| at + found);
-        let line_start = self.units[..at]
+            .position(|c| *c == LINE_BREAK)
+            .map_or(self.chars.len(), |found| at + found);
+        let line_start = self.chars[..at]
             .iter()
-            .rposition(|unit| *unit == LINE_BREAK)
+            .rposition(|c| *c == LINE_BREAK)
             .map_or(0, |found| found + 1);
-        let own = is_blank(&String::from_utf16_lossy(&self.units[line_start..at]));
-        let full = String::from_utf16_lossy(&self.units[at..line_end]);
+        let own = is_blank(&self.chars[line_start..at].iter().collect::<String>());
+        let full = self.chars[at..line_end].iter().collect::<String>();
         self.entries.push(Entry {
             kind: Kind::Comment,
             token_type: String::new(),
@@ -192,16 +190,16 @@ mod tests {
     use super::*;
 
     fn entries_of(source: &str) -> Vec<Entry> {
-        let units: Vec<u16> = source.encode_utf16().collect();
-        of(&units, &shape(source).unwrap().tokens)
+        let chars: Vec<char> = source.chars().collect();
+        of(&chars, &shape(source).unwrap().tokens)
     }
 
     #[test]
     fn comments_are_found_between_tokens_with_their_place() {
-        let entries = entries_of("x = 1  # one \n# own\ny = 2\n");
+        let entries = entries_of("x = 1  # one # 1 \n# own\ny = 2\n");
         let comments: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Comment).collect();
         assert_eq!(comments.len(), 2);
-        assert_eq!((comments[0].text.as_str(), comments[0].own_line), ("# one", false));
+        assert_eq!((comments[0].text.as_str(), comments[0].own_line), ("# one # 1", false));
         assert_eq!((comments[0].line, comments[0].column), (1, 7));
         assert_eq!((comments[1].text.as_str(), comments[1].own_line), ("# own", true));
         assert_eq!(comments[1].line, 2);
@@ -226,8 +224,9 @@ mod tests {
     }
 
     #[test]
-    fn a_comment_after_an_astral_character_reads_the_shifted_window_as_java_does() {
-        let entries = entries_of("s = '\u{1f600}'  # c\n");
-        assert!(entries.iter().any(|e| e.kind == Kind::Comment));
+    fn an_emoji_does_not_move_the_comments_after_it() {
+        let entries = entries_of("s = '\u{1f600}'  # c\nt = s.strip('#')\n");
+        let comments: Vec<&str> = entries.iter().filter(|e| e.kind == Kind::Comment).map(|e| e.text.as_str()).collect();
+        assert_eq!(comments, ["# c"]);
     }
 }

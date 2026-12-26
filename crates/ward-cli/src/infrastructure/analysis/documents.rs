@@ -47,7 +47,7 @@ mod tests {
 
     fn project(label: &str, requirements: &str) -> (Project, PathBuf) {
         let dir = std::env::temp_dir().join(format!("ward-documents-{}-{label}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(std::fs::create_dir_all(&dir).is_ok());
         assert!(std::fs::write(dir.join("requirements.txt"), requirements).is_ok());
         (Project::new(dir.clone(), Language::Python, BuildTool::Pip, Framework::None), dir)
@@ -58,7 +58,7 @@ mod tests {
         let (project, dir) = project("pinned", "alpha==1.0\n");
         let sbom = documents().sbom(&project, &[], Some("app")).expect("sbom");
         let notice = documents().notice(&project, &[]).expect("notice");
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(sbom.content.contains("\"bomFormat\": \"CycloneDX\"") && sbom.content.contains("pkg:pypi/alpha@1.0") && sbom.content.contains("\"name\": \"app\""), "{}", sbom.content);
         assert!(sbom.content.contains("9.9.9"));
         assert!(notice.content.contains("alpha"), "{}", notice.content);
@@ -69,7 +69,7 @@ mod tests {
         let (project, dir) = project("range", "alpha>=1.0\n");
         let error = documents().sbom(&project, &[], None).expect_err("an unpinned requirement");
         let notice = documents().notice(&project, &[]);
-        let _ = std::fs::remove_dir_all(&dir);
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         assert!(error.starts_with("Cannot read the dependencies of "), "{error}");
         assert!(notice.is_err());
     }

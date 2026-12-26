@@ -9,6 +9,7 @@ pub struct Source {
     chars: Vec<char>,
 }
 
+/// The text of the source and its positions.
 impl Source {
     /// The code points of `text`.
     #[must_use]
@@ -25,6 +26,25 @@ impl Source {
         self.chars[start.min(end)..end].iter().collect()
     }
 
+    fn line_start(&self, offset: usize) -> usize {
+        if offset == 0 {
+            return 0;
+        }
+        let end = offset.min(self.chars.len());
+        self.chars[..end]
+            .iter()
+            .rposition(|&c| c == '\n')
+            .map_or(0, |index| index + 1)
+    }
+
+    fn header_end(&self, start: usize) -> usize {
+        let from = start.min(self.chars.len());
+        self.chars[from..]
+            .iter()
+            .position(|&c| c == '{')
+            .map_or(self.chars.len(), |index| from + index)
+    }
+
     /// The text from the start of the line of `name` up to the name.
     #[must_use]
     pub fn prefix_on_line(&self, name: Span) -> String {
@@ -36,7 +56,10 @@ impl Source {
     pub fn header(&self, start: usize) -> String {
         self.slice(start, self.header_end(start))
     }
+}
 
+/// Questions about the declarations and the uses of a name.
+impl Source {
     /// The modifiers of a function written before its `fun` keyword, from its start.
     #[must_use]
     pub fn modifiers_before_fun(&self, start: usize) -> String {
@@ -99,37 +122,6 @@ impl Source {
         word_starts_in(&self.chars, name)
             .into_iter()
             .any(|at| at < declaration.start_offset() || at >= declaration.end_offset())
-    }
-
-    /// Whether the text writes `$name` as a string template outside the declaration, which the
-    /// whole-word search of `used_elsewhere` does not see since it counts `$` as a word character.
-    #[must_use]
-    pub fn used_in_template(&self, name: &str, declaration: Span) -> bool {
-        let written: Vec<char> = format!("${name}").chars().collect();
-        self.chars.windows(written.len()).enumerate().any(|(at, window)| {
-            window == written.as_slice()
-                && self.chars.get(at + written.len()).is_none_or(|&c| !is_word(c))
-                && (at < declaration.start_offset() || at >= declaration.end_offset())
-        })
-    }
-
-    fn line_start(&self, offset: usize) -> usize {
-        if offset == 0 {
-            return 0;
-        }
-        let end = offset.min(self.chars.len());
-        self.chars[..end]
-            .iter()
-            .rposition(|&c| c == '\n')
-            .map_or(0, |index| index + 1)
-    }
-
-    fn header_end(&self, start: usize) -> usize {
-        let from = start.min(self.chars.len());
-        self.chars[from..]
-            .iter()
-            .position(|&c| c == '{')
-            .map_or(self.chars.len(), |index| from + index)
     }
 }
 

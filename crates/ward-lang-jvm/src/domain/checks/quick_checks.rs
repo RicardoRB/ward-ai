@@ -4,6 +4,7 @@ use super::jnodes::{imported, kid, kids, members_of, modifiers, name, resolves};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -224,17 +225,19 @@ fn property(accessor: &str, getter: &Builtin) -> String {
     }
 }
 
+/// The name of a getter, split after its prefix.
+static GETTER: LazyLock<Builtin> = LazyLock::new(|| regex("^(get|is)([A-Z].*)$"));
+
 fn property_names(class: &SyntaxNode) -> Vec<String> {
-    let getter = regex("^(get|is)([A-Z].*)$");
     let accessors: Vec<String> = members_of(class)
         .iter()
         .filter(|m| accessor(m))
         .map(|m| name(m.node))
         .collect();
-    let prefixed = accessors.iter().all(|n| getter.is_whole_match(n));
+    let prefixed = accessors.iter().all(|n| GETTER.is_whole_match(n));
     accessors
         .into_iter()
-        .map(|n| if prefixed { property(&n, &getter) } else { n })
+        .map(|n| if prefixed { property(&n, &GETTER) } else { n })
         .collect()
 }
 
@@ -250,8 +253,10 @@ fn auto_value_properties(root: &SyntaxNode) -> BTreeMap<String, Vec<String>> {
         .collect()
 }
 
+/// A plain or `this.`-qualified name.
+static OWN_NAME: LazyLock<Builtin> = LazyLock::new(|| regex("^(?:this\\.)?([A-Za-z_$][\\w$]*)$"));
+
 fn argument_names(creator: &SyntaxNode) -> Vec<String> {
-    let variable = regex("^(?:this\\.)?([A-Za-z_$][\\w$]*)$");
     let arguments = kid(creator, "classCreatorRest")
         .and_then(|rest| kid(rest, "arguments"))
         .and_then(|list| kid(list, "expressionList"))
@@ -259,7 +264,7 @@ fn argument_names(creator: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default();
     let mut names = Vec::new();
     for argument in arguments {
-        let Some(found) = variable.captures(&text(argument)) else {
+        let Some(found) = OWN_NAME.captures(&text(argument)) else {
             return Vec::new();
         };
         names.push(found.text(1).to_owned());

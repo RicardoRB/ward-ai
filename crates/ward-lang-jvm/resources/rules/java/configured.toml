@@ -1,0 +1,196 @@
+# Rules that read a value the project configures (a header, a tag, a pattern, a set of symbols) and
+# Javadoc rules on the order and the links of a comment. A rule that needs a value and has none reports nothing.
+
+[[rules]]
+id = "ward:java/illegal-symbol"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.symbol-codes = { type = "string" }
+options.tokens = { type = "string-list" }
+body = '''
+check = "illegal-symbol"
+symbol-codes = "0x2190-0x27BF, 0x1F600-0x1F64F, 0x1F680-0x1F6FF, 0x1F700-0x10FFFF"
+tokens = ["COMMENT_CONTENT"]
+message = "the symbol '{value}' is not allowed here; write plain text"
+'''
+
+[[rules]]
+id = "ward:java/header"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.header = { type = "string" }
+options.ignore-lines = { type = "string" }
+body = '''
+check = "file-header"
+header = ""
+ignore-lines = ""
+message = "the file does not start with the configured header; line {value} differs"
+'''
+
+[[rules]]
+id = "ward:java/regexp-header"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.header = { type = "string" }
+options.ignore-lines = { type = "string" }
+body = '''
+check = "file-regexp-header"
+header = ""
+ignore-lines = ""
+message = "the file header does not match the configured patterns; line {value} differs"
+'''
+
+[[rules]]
+id = "ward:java/multi-file-regexp-header"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.headers = { type = "string-list" }
+options.ignore-lines = { type = "string" }
+body = '''
+check = "file-multi-regexp-header"
+headers = []
+ignore-lines = ""
+message = "the file header matches none of the configured headers; line {value} differs in the closest one"
+'''
+
+[[rules]]
+id = "ward:java/illegal-block-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.tag = { type = "string" }
+options.tag-text-pattern = { type = "regex" }
+body = '''
+check = "illegal-block-tag"
+tag = ""
+tag-text-pattern = "^$"
+message = "the block tag '{value}' is not allowed with this text"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-regexp"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.format = { type = "regex" }
+options.ignore-case = { type = "boolean" }
+options.ignore-markup = { type = "boolean" }
+body = '''
+check = "javadoc-regexp"
+format = ""
+ignore-case = false
+ignore-markup = false
+message = "the Javadoc text matches a pattern the project forbids"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-link-well-known-api"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.well-known-qualified-packages = { type = "string-list" }
+options.well-known-simple-names = { type = "string-list" }
+body = '''
+check = "javadoc-link-well-known-api"
+well-known-qualified-packages = ["java.lang"]
+well-known-simple-names = ["String"]
+message = "{value} is a well-known class; write its name as plain text and do not link it"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-link-first-occurrence"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-link-first-occurrence"
+message = "{value} is already linked in this comment; link a name only the first time"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-no-error-in-throws-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-no-error-in-throws-tag"
+message = "{value} is an error, which a method does not declare; remove the tag unless the method throws it itself"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-throws-order"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-throws-order"
+message = "the @throws tag of {value} is out of order; list the exceptions alphabetically"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-see-tag-order"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = []
+body = '''
+check = "javadoc-see-tag-order"
+message = "the @see tag of {value} is out of order; list members of this type first, then other types, then qualified names"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-type"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.allow-missing-param-tags = { type = "boolean" }
+options.allowed-annotations = { type = "string-list" }
+options.author-format = { type = "regex" }
+options.version-format = { type = "regex" }
+body = '''
+check = "javadoc-type"
+allow-missing-param-tags = false
+allowed-annotations = ["Generated"]
+author-format = ""
+version-format = ""
+message = "the Javadoc of this type {value}"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-end-comment-delimiter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-end-comment-delimiter"
+message = "the Javadoc closes with more than one asterisk; end it with a single */"
+'''

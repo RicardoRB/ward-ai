@@ -241,6 +241,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyMemberDeclaration"]
+sources = "implementation"
 shape = [
   "(propertyMemberDeclaration (propertyMemberBase ..) ..)",
 ]

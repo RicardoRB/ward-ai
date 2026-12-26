@@ -1,32 +1,17 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const a = (b?.c);
 const e = b?.c;
+const at = (a?.x || b?.y)!;
+const fallback = (a?.x ?? other)!;
+const both = (a?.x && b?.y)!;
+const picked = (cond ? a?.b : c)!;
+const picked2 = (a?.b ? x : y)!;
+const awaited = (await a?.load())!;
+const cast = (a?.x as Item)!;
+const list = (a?.x, c)!;
+const detached = (a?.b).c!;
+const plain = (a.b)!;
+const call = a.b()!;
+const r = (a?.x || b?.y).z!;
+const s = (a?.x, c).z!;
+const t = (a?.x ?? c)[0]!;
+const u = (a?.x && c)()!;

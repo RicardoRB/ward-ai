@@ -2,28 +2,78 @@
 graph Point#init(1)
 B0 [expression@4] -> B1
   p:x r:x
+  s:param x @#parameter(0)
   s:write x@this(1)
 B1 [exit]
 == Point#move(1)
 graph Point#move(1)
 B0 [expression@7] -> B1
   p:delta r:delta
+  s:param delta @#parameter(0)
 B1 [exit]
 == Box#init(1)
 graph Box#init(1)
 B0 [expression@15] -> B1
   p:rawValue r:rawValue
+  s:param rawValue @#parameter(0)
   s:write rawValue@this(1)
 B1 [exit]
 == Box#init(2)
 graph Box#init(2)
 B0 [expression@19] -> B1
   p:rawValue p:label r:rawValue
+  s:param rawValue @#parameter(0)
+  s:param label @#parameter(0)
   s:call init@this(1)
 B1 [exit]
 == Encoder#make(1)
 graph Encoder#make(1)
 B0 [expression@32] -> B1
   p:encoder r:encoder
+  s:param encoder @#parameter(0)
   s:call Encoder(encoder:)(1)
+B1 [exit]
+== Page#show(0)
+graph Page#show(0)
+B0 [condition@42] -> B3:true B2:false
+  r:title r:title w:title
+B1 [exit]
+B2 [return_statement@42] -> B1
+B3 [expression@43, condition@44] -> B6:true B5:false
+  r:title r:items r:items w:items
+  s:call print(1)
+B4 [condition@45] -> B9:true B8:false
+  r:owner w:owner
+B5 [empty] -> B4
+B6 [expression@44] -> B4
+  r:items
+  s:call print(1)
+B7 [condition@46] -> B12:true B11:false
+  r:items r:items w:items
+B8 [empty] -> B7
+B9 [expression@45] -> B7
+  r:owner
+  s:call print(1)
+B10 [empty] -> B1
+B11 [empty] -> B10
+B12 [expression@46] -> B10
+  r:items
+  s:call removeAll@items(0)
+== Page#again(0)
+graph Page#again(0)
+B0 [condition@50] -> B3:true B2:false
+  w:title
+  s:member title@this(1)
+B1 [exit]
+B2 [return_statement@50] -> B1
+B3 [expression@51] -> B1
+  r:title
+  s:call print(1)
+== Help#init(2)
+graph Help#init(2)
+B0 [expression@69] -> B1
+  p:abstract p:shouldDisplay r:abstract
+  s:param abstract @#parameter(0)
+  s:param shouldDisplay @#parameter(0)
+  s:write abstract@this(1)
 B1 [exit]

@@ -3,3 +3,4 @@ ward:java/log-forging | spring-petclinic-microservices/spring-petclinic-visits-s
 ward:java/thread-local-usage | jsoup/src/main/java/org/jsoup/internal/SoftPool.java:16 | the ThreadLocal is deliberately per pool instance; the rule cannot tell per-instance state from a misplaced field | #1218
 ward:java/thread-local-usage | jsoup/src/main/java/org/jsoup/select/StructuralEvaluator.java:32 | the ThreadLocal memo is deliberately per evaluator instance; the rule cannot tell per-instance state from a misplaced field | #1218
 ward:java/dereference-nullable | jsoup/src/test/java/org/jsoup/SerializationExceptionTest.java:15 | the cause set by the constructor call is not tracked through the object | #1218
+ward:java/bc-unconfirmed-cast | jsoup/src/main/java/org/jsoup/nodes/LeafNode.java:31 | the class only ever keeps a String in the field it casts here; the rule does not follow what a class stores in its own field | #1375

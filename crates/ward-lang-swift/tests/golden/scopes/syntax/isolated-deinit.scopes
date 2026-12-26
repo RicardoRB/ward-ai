@@ -1,0 +1,33 @@
+module
+  class Owner @2:13
+  class Names @8:13
+  class Word @23:6
+  class @1:1
+    function @3:5
+      block @3:21
+  class @8:1
+    variable isolated @9:9
+    variable nonisolated @10:9
+    variable copy @11:9
+    function nonisolated @14:10
+    block @9:23
+    function @12:5
+      block @12:12
+    function @14:5
+      parameter isolated @14:22
+      block @14:44
+        class Local @18:16
+        class @17:9
+  class @23:1
+    constant isolated @24:10
+    constant nonisolated @24:20
+references
+  4:9 print read -> unresolved
+  10:9 nonisolated write -> class variable nonisolated @10:9
+  11:9 copy write -> class variable copy @11:9
+  11:16 isolated read -> class variable isolated @9:9
+  15:9 isolated read -> function parameter isolated @14:22
+  15:18 isolated read -> function parameter isolated @14:22
+  16:9 nonisolated write -> class function nonisolated @14:10
+  16:23 isolated read -> function parameter isolated @14:22
+  19:16 nonisolated read -> class function nonisolated @14:10

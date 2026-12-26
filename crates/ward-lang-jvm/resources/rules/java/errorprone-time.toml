@@ -161,6 +161,7 @@ check = "call-without-companion"
 declaring-types = ["java.time.Duration"]
 names = ["getNano"]
 companions = ["getSeconds", "toSeconds", "toNanos", "toMillis"]
+divided-part-alone = true
 message = "getNano gives only the nanosecond part of the second; read getSeconds with it, or use toNanos"
 '''
 

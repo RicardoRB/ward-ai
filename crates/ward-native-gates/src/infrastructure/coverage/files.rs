@@ -64,17 +64,19 @@ mod tests {
     #[test]
     fn folders_skip_build_output_and_globs_match_relative_paths() {
         let dir = std::env::temp_dir().join(format!("ward-covfiles-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).expect("clean");
+        }
         for folder in ["a/b", "target/x", ".hidden/y"] {
             assert!(fs::create_dir_all(dir.join(folder)).is_ok());
         }
         assert!(fs::write(dir.join("a/b/cov.lcov"), "x").is_ok() && fs::write(dir.join("a/c.lcov"), "x").is_ok());
         let names: Vec<String> = module_directories(&dir).iter().map(|path| path.strip_prefix(&dir).unwrap_or(path).to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(names, ["", "a", "a/b"]);
-        assert_eq!(matching(&dir, "a/**/*.lcov").len(), 1);
+        assert_eq!(matching(&dir, "a/**/*.lcov").len(), 2);
         assert_eq!(matching(&dir, "**/*.lcov").len(), 2);
         assert!(matching(&dir, "[").is_empty());
         assert!(modified(&dir.join("a/c.lcov")) > SystemTime::UNIX_EPOCH && modified(&dir.join("none")) == SystemTime::UNIX_EPOCH);
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

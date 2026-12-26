@@ -1,5 +1,5 @@
 //! Reports literals, every one or each text repeated more than a limit, as `LiteralCheck` does.
-use super::{NodeFilter, RuleCheck, Visit, text};
+use super::{NodeFilter, RuleCheck, Shape, Visit, text};
 use crate::domain::rule::RuleMatch;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -12,6 +12,9 @@ pub struct LiteralCheck {
     pub ignore: BTreeSet<String>,
     /// Ancestor kinds whose literals are allowed.
     pub ignore_contexts: BTreeSet<String>,
+    /// Shapes of which the node that encloses a literal must match none: such a literal is allowed. The node
+    /// that encloses it is its nearest ancestor with more than one child, the wrappers around the literal skipped.
+    pub not_enclosing_shapes: Vec<Shape>,
     /// Report a text only when it occurs more often than this; none reports every literal.
     pub max_repeats: Option<usize>,
     /// Shorter literals, quotes left out, are allowed.
@@ -25,13 +28,19 @@ impl LiteralCheck {
         let value = text(visit.node);
         self.ignore.contains(&value)
             || content_length(&value) < self.min_length
-            || visit.ancestors.iter().any(|a| self.ignore_contexts.contains(&a.kind))
+            || visit.ancestors.iter().any(|a| self.ignore_contexts.contains(a.kind.as_str()))
+            || enclosing(visit).is_some_and(|node| self.not_enclosing_shapes.iter().any(|shape| shape.matches(node)))
     }
 
     fn report(&self, node: &SyntaxNode, count: usize) -> RuleMatch {
         let message = self.message.replace("{value}", &text(node)).replace("{max}", "").replace("{count}", &count.to_string());
         RuleMatch::at(node.span, message)
     }
+}
+
+/// The nearest ancestor that holds more than the literal and the wrappers around it.
+fn enclosing<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
+    visit.ancestors.iter().rev().copied().find(|ancestor| ancestor.children.len() > 1)
 }
 
 /// The length in UTF-16 units, a pair of matching quotes left out.

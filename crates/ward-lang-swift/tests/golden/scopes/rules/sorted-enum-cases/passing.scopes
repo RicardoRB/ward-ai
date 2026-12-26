@@ -34,8 +34,8 @@ module
       parameter rhs @31:34
       block @31:58
   class @34:1 open
-    constant low @35:8
-    constant high @36:8
+    constant high @35:8
+    constant low @36:8
 references
   31:60 lhs read -> function parameter lhs @31:18
   31:75 rhs read -> function parameter rhs @31:34

@@ -1,0 +1,4 @@
+module
+  import Foundation @2:8 from Foundation
+references
+  4:1 print read -> unresolved

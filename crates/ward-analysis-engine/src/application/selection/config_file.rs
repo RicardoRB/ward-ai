@@ -1,15 +1,18 @@
 //! What `ward-rules.toml` says, before it is checked against the rules that exist. The reader checks
 //! the shape of the file; the resolver checks the rules, options and values.
 use super::problems::{Problems, list};
-use crate::domain::rule::OptionValue;
+use crate::application::deprecation::{DEPRECATED_KEYS, DeprecatedKey, migrate_with};
+use crate::domain::language;
+use crate::domain::rule::{OptionValue, target_version};
+use ward_analysis_api::domain::ir::AnalysisLanguage;
 use toml::{Table, Value};
 
 /// The file name at the project root, used when no path is configured.
 pub const DEFAULT_NAME: &str = "ward-rules.toml";
 
 const SUPPORTED_VERSION: i64 = 1;
-const TOP_LEVEL: [&str; 3] = ["version", "select", "rules"];
-const SELECT_KEYS: [&str; 5] = ["preset", "languages", "categories", "include", "exclude"];
+const TOP_LEVEL: [&str; 5] = ["version", "select", "exclude", "rules", "target-version"];
+const SELECT_KEYS: [&str; 6] = ["preset", "preset-version", "languages", "categories", "include", "exclude"];
 
 /// The `[select]` table.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -18,6 +21,8 @@ pub struct Select {
     pub file: String,
     /// `none`, `standard`, `strict` or `agent`; none for the default `standard`.
     pub preset: Option<String>,
+    /// The Ward release whose preset rules are kept, as `major.minor.patch`; none for all of them.
+    pub preset_version: Option<String>,
     /// The languages to keep, or none for every language.
     pub languages: Vec<String>,
     /// The categories to keep, or none for every category.
@@ -36,6 +41,8 @@ pub type RuleTable = (String, Vec<(String, OptionValue)>);
 pub struct RuleConfigFile {
     name: String,
     select: Select,
+    exclude_paths: Vec<String>,
+    target_versions: Vec<(AnalysisLanguage, u32)>,
     rules: Vec<RuleTable>,
     problems: Vec<String>,
 }
@@ -50,6 +57,8 @@ impl RuleConfigFile {
                 file: name.to_owned(),
                 ..Select::default()
             },
+            exclude_paths: Vec::new(),
+            target_versions: Vec::new(),
             rules: Vec::new(),
             problems: vec![format!("{name}: {problem}")],
         }
@@ -58,8 +67,14 @@ impl RuleConfigFile {
     /// Reads `text`, which is the file called `name`. Every shape problem is kept, not raised.
     #[must_use]
     pub fn parse(name: &str, text: &str) -> Self {
+        Self::parse_with(name, text, DEPRECATED_KEYS)
+    }
+
+    /// [`Self::parse`] with the given deprecated keys, which are moved to their replacements.
+    #[must_use]
+    pub fn parse_with(name: &str, text: &str, deprecated: &[DeprecatedKey]) -> Self {
         log::debug!("event=rule-config-read file={name}");
-        let toml: Table = match text.parse() {
+        let mut toml: Table = match text.parse() {
             Ok(table) => table,
             Err(error) => {
                 let detail = match crate::application::toml_error::parts(text, &error) {
@@ -69,6 +84,7 @@ impl RuleConfigFile {
                 return Self::unusable(name, &detail);
             }
         };
+        migrate_with(deprecated, DEFAULT_NAME, &mut toml);
         let mut problems = Problems::new(name, &[]);
         for key in toml.keys().filter(|key| !TOP_LEVEL.contains(&key.as_str())) {
             problems.add(
@@ -80,9 +96,13 @@ impl RuleConfigFile {
         version(&toml, &mut problems);
         let rules = read_rules(&toml, &mut problems);
         let select = read_select(name, &toml, &mut problems);
+        let exclude_paths = read_exclude(&toml, &mut problems);
+        let target_versions = read_target_versions(&toml, &mut problems);
         Self {
             name: name.to_owned(),
             select,
+            exclude_paths,
+            target_versions,
             rules,
             problems: problems.messages().to_vec(),
         }
@@ -98,6 +118,19 @@ impl RuleConfigFile {
     #[must_use]
     pub const fn select(&self) -> &Select {
         &self.select
+    }
+
+    /// The globs of `[exclude] paths`: the files no rule looks at and `ward format` leaves alone.
+    #[must_use]
+    pub fn exclude_paths(&self) -> &[String] {
+        &self.exclude_paths
+    }
+
+    /// The `[target-version]` table: the language version the project targets, per language, which
+    /// replaces the one read from the build files.
+    #[must_use]
+    pub fn target_versions(&self) -> &[(AnalysisLanguage, u32)] {
+        &self.target_versions
     }
 
     /// The rule tables in file order.
@@ -124,6 +157,8 @@ impl RuleConfigFile {
                 exclude: keep(&self.select.exclude),
                 ..self.select.clone()
             },
+            exclude_paths: self.exclude_paths.clone(),
+            target_versions: self.target_versions.clone(),
             rules: self.rules.iter().filter(|(id, _)| rule(id)).cloned().collect(),
             problems: self.problems.clone(),
         }
@@ -180,11 +215,63 @@ fn read_select(name: &str, toml: &Table, problems: &mut Problems) -> Select {
         );
     }
     select.preset = text(table, "preset", problems);
+    select.preset_version = text(table, "preset-version", problems);
     select.languages = strings(table, "languages", problems);
     select.categories = strings(table, "categories", problems);
     select.include = strings(table, "include", problems);
     select.exclude = strings(table, "exclude", problems);
     select
+}
+
+fn read_exclude(toml: &Table, problems: &mut Problems) -> Vec<String> {
+    let Some(value) = toml.get("exclude") else {
+        return Vec::new();
+    };
+    let Some(table) = value.as_table() else {
+        problems.add("", "exclude", "expected a table");
+        return Vec::new();
+    };
+    for key in table.keys().filter(|key| key.as_str() != "paths") {
+        problems.add("[exclude]", key, "unknown key; expected \"paths\"");
+    }
+    let Some(paths) = table.get("paths") else {
+        return Vec::new();
+    };
+    let items: Option<Vec<String>> = paths
+        .as_array()
+        .and_then(|items| items.iter().map(|i| i.as_str().map(str::to_owned)).collect());
+    items.unwrap_or_else(|| {
+        problems.add("[exclude]", "paths", &format!("expected a list of glob strings, got {}", show(paths)));
+        Vec::new()
+    })
+}
+
+/// `[target-version]`: a language name and a version, written as a string (`python = "3.9"`) or an
+/// integer (`java = 17`).
+fn read_target_versions(toml: &Table, problems: &mut Problems) -> Vec<(AnalysisLanguage, u32)> {
+    let Some(value) = toml.get("target-version") else {
+        return Vec::new();
+    };
+    let Some(table) = value.as_table() else {
+        problems.add("", "target-version", "expected a table");
+        return Vec::new();
+    };
+    let known = target_version::languages();
+    let mut versions = Vec::new();
+    for (key, entry) in table {
+        let language = language::by_key(key).filter(|_| known.contains(&key.as_str()));
+        let text = match entry {
+            Value::String(text) => Some(text.clone()),
+            Value::Integer(number) => Some(number.to_string()),
+            _ => None,
+        };
+        match (language, text.as_deref().and_then(|text| target_version::parse(language?, text))) {
+            (Some(language), Some(version)) => versions.push((language, version)),
+            (None, _) => problems.add("[target-version]", key, &format!("unknown language; expected {}", list(&known))),
+            (Some(_), None) => problems.add("[target-version]", key, &format!("expected a version such as \"3.9\" or 17, got {}", show(entry))),
+        }
+    }
+    versions
 }
 
 fn text(table: &Table, key: &str, problems: &mut Problems) -> Option<String> {
@@ -275,6 +362,7 @@ fn option_value(value: &Value) -> OptionValue {
         Value::Float(f) => OptionValue::Float(*f),
         Value::Boolean(b) => OptionValue::Boolean(*b),
         Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
+        Value::Table(table) => OptionValue::Table(values(table)),
         other => OptionValue::Text(
             other
                 .as_str()

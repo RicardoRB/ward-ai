@@ -1,6 +1,8 @@
 //! The classes the typer knows: from a class file, or from a source declaration.
+use super::holds::Summary;
 use super::jtype::JType;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
 pub(super) const PUBLIC: u16 = 0x0001;
@@ -12,6 +14,8 @@ pub(super) const VARARGS: u16 = 0x0080;
 pub(super) const ABSTRACT: u16 = 0x0400;
 /// Not a JVM flag: the Kotlin function is `suspend`, so the JVM method takes a trailing `Continuation`.
 pub(super) const SUSPEND: u16 = 0x2000;
+/// A source method that no subclass can override and whose body always throws.
+pub(super) const NEVER_RETURNS: u16 = 0x4000;
 pub(super) const CONSTRUCTOR: &str = "<init>";
 
 /// The element values of annotations by `<annotation>#<element>`: strings, class names, enum
@@ -51,6 +55,8 @@ pub(super) struct JvmField {
 /// A method or constructor of a class.
 #[derive(Debug, Clone)]
 pub(super) struct JvmMethod {
+    /// Whether a source body returns only fields of the class and objects it made (`own_data`).
+    pub hands_out_own: bool,
     pub name: String,
     pub access: u16,
     pub type_params: Vec<TypeParam>,
@@ -62,6 +68,36 @@ pub(super) struct JvmMethod {
     /// The `@CompatibleWith` value of each parameter, empty text for none.
     pub compatible_with: Vec<String>,
     pub annotation_values: AnnotationValues,
+    /// The name of each parameter, in order of `params`; empty when the declaration does not give them.
+    pub param_names: Vec<String>,
+    /// What the body does, when the method is an `equals(Object)` whose body was read.
+    pub equals: Option<RawEquals>,
+    /// What the body says its result, or the object a constructor builds, holds; only for a
+    /// method of a Java source.
+    pub holds: Option<Arc<Summary>>,
+}
+
+/// The whole body of an `equals(Object)` that is a single `return`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OnlyReturn {
+    /// `return this == o;`
+    Identity,
+    /// `return super.equals(o);`
+    AsksSuper,
+}
+
+/// What the body of an `equals(Object)` does on its own, before the inherited `equals` it asks is
+/// looked at.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct RawEquals {
+    /// What the whole body is, when it is a single `return` of a known form.
+    pub only: Option<OnlyReturn>,
+    /// It compares `getClass()` of `this` with the one of the argument.
+    pub compares_class: bool,
+    /// Equality needs `super.equals(o)` to be true.
+    pub requires_super: bool,
+    /// The methods without parameters it calls on `this` or on the argument, sorted.
+    pub accessors: Vec<String>,
 }
 
 impl JvmMethod {
@@ -79,6 +115,11 @@ impl JvmMethod {
 
     pub(super) fn is_constructor(&self) -> bool {
         self.name == CONSTRUCTOR
+    }
+
+    /// Whether this is `equals(Object)`.
+    pub(super) fn is_object_equals(&self) -> bool {
+        self.name == "equals" && !self.is_static() && self.params.len() == 1 && self.params[0] == JType::object()
     }
 }
 
@@ -99,6 +140,8 @@ pub(super) struct JvmClass {
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
     pub sealed: bool,
+    /// Whether a supertype the source writes resolves to no class, so it is missing above.
+    pub unresolved_supertype: bool,
 }
 
 impl JvmClass {

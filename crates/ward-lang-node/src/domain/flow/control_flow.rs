@@ -4,7 +4,8 @@
 //! bodies are still lowered.
 
 use super::rewritten::rewritten_params;
-use super::facts::{collections, fixed_tables, object_caches};
+use super::escaping::EscapeTables;
+use super::facts::{collections, fixed_tables, module_maps, object_caches};
 use super::imports::NodeImports;
 use super::lowering::{Failure, FileFacts, Lowering};
 use super::names::{function_name, member_name, module_of, variable_name};
@@ -136,9 +137,11 @@ impl<'u> Collector<'u> {
                 imports: Arc::new(NodeImports::of(tree, unit.path())),
                 tables: fixed_tables(tree),
                 collections: collections(tree),
+                maps: module_maps(tree),
                 caches: object_caches(tree),
                 never: Arc::new(NeverCalls::of(tree, project)),
                 rewritten: Arc::from(rewritten_params(tree)),
+                escapes: Arc::new(EscapeTables::of(tree)),
             },
             graphs: Vec::new(),
             failures: Vec::new(),

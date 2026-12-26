@@ -1,5 +1,6 @@
 //! The finders that read expressions and statements: nesting, boolean simplifications, string
 //! identity and `if` statements that can be merged.
+use super::nullable::Nullables;
 use super::{Options, child, has_token, operand};
 use crate::domain::checks::kotlin::support::{expression, statements};
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
@@ -88,17 +89,18 @@ fn sole_inner_if(outer: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// A comparison with `true` or `false`, a `&&` or `||` with one, or a negated one. Comparing a
-/// `Boolean?` that a `?.` step gives is not redundant and is left alone; any other comparison is
-/// reported with low certainty.
+/// value that may be `null` is not redundant and is left alone; any other comparison is reported
+/// with low certainty.
 #[must_use]
 pub fn simplify_boolean_expression(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let wanted = |kind: &str| {
         matches!(kind, "equalityComparison" | "conjunction" | "disjunction" | "prefixUnaryExpression")
     };
+    let nullables = Nullables::of(root);
     visits(root, &wanted)
         .into_iter()
         .filter_map(|visit| {
-            let certainty = redundancy(visit.node)?;
+            let certainty = redundancy(visit.node, &nullables)?;
             Some(RuleMatch::at(visit.node.span, options.say("")).with_certainty(certainty))
         })
         .collect()
@@ -108,19 +110,13 @@ fn is_boolean(node: &SyntaxNode) -> bool {
     node.kind == "literalConstant" && matches!(text(node).as_str(), "true" | "false")
 }
 
-/// A chain with a `?.` step: its value is a nullable `Boolean`, so comparing it with a literal is
-/// what turns `null` into a `Boolean`.
-fn is_safe_call(node: &SyntaxNode) -> bool {
-    node.children.iter().any(|c| c.kind == "postfixUnaryOperation" && text(c).starts_with("?."))
-}
-
-fn redundancy(node: &SyntaxNode) -> Option<Certainty> {
+fn redundancy(node: &SyntaxNode, nullables: &Nullables) -> Option<Certainty> {
     let literal = node.children.iter().map(operand).any(is_boolean);
     match node.kind.as_str() {
         "equalityComparison" => {
             let operator = child(node, "equalityOperation").map(text)?;
-            let nullable = node.children.iter().map(operand).any(is_safe_call);
-            (literal && !nullable && matches!(operator.as_str(), "==" | "!=")).then_some(Certainty::Low)
+            let compared = literal && matches!(operator.as_str(), "==" | "!=");
+            (compared && !node.children.iter().any(|c| nullables.may_be_null(c))).then_some(Certainty::Low)
         }
         "prefixUnaryExpression" => {
             let negated = child(node, "prefixUnaryOperation").is_some_and(|op| text(op) == "!");

@@ -1,0 +1,62 @@
+# Rust rules that read the compiler's facts (#1278), moved from the syntax batch.
+
+[[rules]]
+id = "ward:rust/uninhabited-references"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-uninhabited-references"
+message = "this reference points to a type that has no values; reading through it is undefined behaviour, so do not return such a reference and do not dereference one"
+'''
+
+[[rules]]
+id = "ward:rust/multiple-unsafe-ops-per-block"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-multiple-unsafe-ops-per-block"
+message = "this unsafe block holds more than one operation that needs unsafe; give each its own block so each can state why it is sound"
+'''
+
+[[rules]]
+id = "ward:rust/non-zero-suggestions"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-non-zero-suggestions"
+message = "this takes the plain integer out of a NonZero value only to convert it; convert the NonZero value into the target NonZero type and keep its guarantee"
+'''
+
+[[rules]]
+id = "ward:rust/index-refutable-slice"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-index-refutable-slice"
+message = "this slice is only read at fixed small indices in the body; match a slice pattern such as `[first, ..]` so the length is checked once by the pattern"
+'''
+
+[[rules]]
+id = "ward:rust/pointers-in-nomem-asm-block"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-pointers-in-nomem-asm-block"
+certainty = "low"
+message = "this asm block declares `nomem` and is given a pointer or a reference; the block may touch no memory, so drop `nomem` or pass the address as an integer"
+'''

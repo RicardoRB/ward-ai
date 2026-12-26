@@ -33,7 +33,11 @@ impl<'a> Spacing<'a> {
     pub(super) fn between(&self, prev: usize, next: usize) -> Document {
         let before = self.text(prev);
         let after = self.text(next);
-        if NO_SPACE_AFTER.contains(&before) || NO_SPACE_BEFORE.contains(&after) {
+        if NO_SPACE_AFTER.contains(&before)
+            || NO_SPACE_BEFORE.contains(&after)
+            || self.is_optional_sign(prev)
+            || self.is_optional_sign(next)
+        {
             return Document::text("");
         }
         if is_spaced(before, after)
@@ -47,6 +51,11 @@ impl<'a> Spacing<'a> {
         } else {
             ""
         })
+    }
+
+    /// The sign of the `-?` or `+?` of a mapped type, which touches the bracket and the mark.
+    fn is_optional_sign(&self, index: usize) -> bool {
+        matches!(self.text(index), "+" | "-") && self.tokens.get(index + 1).is_some_and(|mark| mark.text == "?")
     }
 
     /// An arithmetic sign is binary, with a space on each side, when an operand comes before it.

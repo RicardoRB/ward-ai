@@ -1,5 +1,6 @@
 //! Java checks on the assertion calls of a test: `assertThrows` over a lambda of several
 //! statements or of one statement in a block, and Truth `assertThat` called on a constant.
+use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use super::call_match::call_arguments;
 use super::jnodes::{kid, kids};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -99,7 +100,7 @@ pub fn truth_constant_asserts() -> FindBoxed {
 /// Whether `outer` is a member access that has `call` as its receiver, as in `call.isEqualTo(x)`.
 fn starts_chain(outer: &SyntaxNode, call: &SyntaxNode) -> bool {
     outer.kind == "expression"
-        && outer.children.len() >= 3
+        && outer.children.len() >= MEMBER_ACCESS_PARTS
         && outer.children[0].span == call.span
         && outer.children[1].kind == "'.'"
 }

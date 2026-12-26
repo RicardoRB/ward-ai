@@ -7,6 +7,7 @@ use crate::domain::oversize::MAX_FILE_BYTES;
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
+use std::io::{self, Write};
 
 const SCHEMA_VERSION: u32 = 2;
 /// Lines of `output` kept per check.
@@ -14,22 +15,88 @@ const OUTPUT_TAIL_LINES: usize = 200;
 
 /// The report; `learning` adds the repeated failures and the `--learn-after` count that found them.
 pub fn render(report: &CheckReport, strict: bool, fail_fast: bool, threshold: SeverityThreshold, learning: Option<(&LearningOutcome, u32)>) -> String {
-    let mut root = Map::new();
-    root.insert("schemaVersion".to_owned(), json!(SCHEMA_VERSION));
-    root.insert("status".to_owned(), json!(report.status_name()));
-    root.insert("failFast".to_owned(), json!(fail_fast));
-    root.insert("severity".to_owned(), json!(threshold.id()));
-    root.insert("project".to_owned(), project(report));
-    root.insert("checks".to_owned(), Value::Array(report.results.iter().map(|r| check(r, threshold)).collect()));
-    root.insert("policies".to_owned(), json!([policy(report, strict)]));
+    let mut bytes = Vec::new();
+    // Writing to a vector fails only when serialization does, which these values never do.
+    write(&mut bytes, report, (strict, fail_fast, threshold), learning).unwrap_or_default();
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
+/// Writes the report of [`render`] to `out` as it is built, one finding at a time, so the
+/// document of a large run is never held whole in memory (#1300). `options` are the strict policy
+/// flag, the fail-fast flag and the threshold.
+pub fn write(out: &mut dyn Write, report: &CheckReport, options: (bool, bool, SeverityThreshold), learning: Option<(&LearningOutcome, u32)>) -> io::Result<()> {
+    let (strict, fail_fast, threshold) = options;
+    let mut head = Map::new();
+    head.insert("schemaVersion".to_owned(), json!(SCHEMA_VERSION));
+    head.insert("status".to_owned(), json!(report.status_name()));
+    head.insert("failFast".to_owned(), json!(fail_fast));
+    head.insert("severity".to_owned(), json!(threshold.id()));
+    head.insert("project".to_owned(), project(report));
+    let mut tail = Map::new();
+    tail.insert("policies".to_owned(), json!([policy(report, strict)]));
     if let Some((outcome, threshold)) = learning {
         let prompts: Vec<Value> = outcome.prompts.iter().map(|prompt| json!({ "key": prompt.key, "gate": prompt.gate, "occurrences": prompt.occurrences, "summary": prompt.summary, "instruction": prompt.instruction() })).collect();
-        root.insert("learning".to_owned(), json!({ "threshold": threshold, "prompts": prompts }));
+        tail.insert("learning".to_owned(), json!({ "threshold": threshold, "prompts": prompts }));
     }
     if !report.partial_paths.is_empty() {
-        root.insert("partial".to_owned(), json!({ "paths": report.partial_paths }));
+        tail.insert("partial".to_owned(), json!({ "paths": report.partial_paths }));
     }
-    Value::Object(root).to_string()
+    object(out, (&head, &tail), "checks", |out| {
+        array(out, report.results.iter(), |out, result| {
+            let parts = check(result, threshold);
+            object(out, (&parts.head, &parts.tail), "findings", |out| array(out, parts.findings.into_iter(), |out, finding| value(out, &finding_json(finding))))
+        })
+    })
+}
+
+/// A check's fields before and after its findings, and the findings it lists.
+struct CheckParts<'a> {
+    head: Map<String, Value>,
+    findings: Vec<&'a Finding>,
+    tail: Map<String, Value>,
+}
+
+/// Writes an object of the entries of `fields.0`, then `key` with what `inner` writes, then the
+/// entries of `fields.1`: the compact text of a [`Map`] with `key` between them.
+fn object(out: &mut dyn Write, fields: (&Map<String, Value>, &Map<String, Value>), key: &str, inner: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::Result<()> {
+    let (head, tail) = fields;
+    out.write_all(b"{")?;
+    for (index, (name, item)) in head.iter().enumerate() {
+        entry(out, index == 0, name)?;
+        value(out, item)?;
+    }
+    entry(out, head.is_empty(), key)?;
+    inner(out)?;
+    for (name, item) in tail {
+        entry(out, false, name)?;
+        value(out, item)?;
+    }
+    out.write_all(b"}")
+}
+
+/// Writes an array of what `each` writes for every item.
+fn array<T>(out: &mut dyn Write, items: impl Iterator<Item = T>, mut each: impl FnMut(&mut dyn Write, T) -> io::Result<()>) -> io::Result<()> {
+    out.write_all(b"[")?;
+    for (index, item) in items.enumerate() {
+        if index > 0 {
+            out.write_all(b",")?;
+        }
+        each(out, item)?;
+    }
+    out.write_all(b"]")
+}
+
+/// Writes the name of an entry, after a comma unless it is the `first`.
+fn entry(out: &mut dyn Write, first: bool, name: &str) -> io::Result<()> {
+    if !first {
+        out.write_all(b",")?;
+    }
+    serde_json::to_writer(&mut *out, name).map_err(io::Error::from)?;
+    out.write_all(b":")
+}
+
+fn value(out: &mut dyn Write, item: &Value) -> io::Result<()> {
+    serde_json::to_writer(out, item).map_err(io::Error::from)
 }
 
 /// The document printed instead of a report when the check could not run.
@@ -55,7 +122,8 @@ fn policy(report: &CheckReport, strict: bool) -> Value {
     json!({ "name": if strict { "strict" } else { "all-gates-pass" }, "passed": report.passed(), "message": message })
 }
 
-fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
+/// A check: its fields, with its findings written one at a time.
+fn check(result: &GateResult, threshold: SeverityThreshold) -> CheckParts<'_> {
     let visibility = OutputVisibility::of(result, threshold);
     let mut map = Map::new();
     map.insert("name".to_owned(), json!(result.name));
@@ -81,16 +149,18 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         map.insert("warnings".to_owned(), json!(warnings));
     }
     let visible = result.visible_findings(threshold);
-    map.insert("findings".to_owned(), Value::Array(visible.items.iter().chain(&visible.low).map(|finding| finding_json(finding)).collect()));
+    let head = std::mem::take(&mut map);
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if !result.rules.is_empty() {
+        let rules: Vec<Value> = result.rules.iter().map(|rule| json!({ "rule": rule.rule, "category": rule.category, "count": rule.count })).collect();
+        map.insert("ruleSummary".to_owned(), Value::Array(rules));
+    }
     if let Some(files) = result.files {
         map.insert("files".to_owned(), files_json(files, &result.skipped_files));
     }
-    if !visible.low.is_empty() {
-        map.insert("findingsLow".to_owned(), json!(visible.low.len()));
-    }
+    map.insert("findingsLow".to_owned(), json!(visible.low.len()));
     if !result.skipped_files.is_empty() {
         let skipped: Vec<Value> = result.skipped_files.iter().map(skipped_json).collect();
         map.insert("skippedFiles".to_owned(), Value::Array(skipped));
@@ -106,7 +176,8 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         let dto = json!({ "kind": "executable", "executable": prerequisite.executable, "remediation": prerequisite.remediation });
         map.insert("prerequisite".to_owned(), dto);
     }
-    Value::Object(map)
+    let findings = visible.items.into_iter().chain(visible.low).collect();
+    CheckParts { head, findings, tail: map }
 }
 
 /// The files of a run: how many were analysed, read from the cache and skipped, and the skipped
@@ -120,12 +191,13 @@ fn files_json(files: FileCounts, skipped: &[SkippedFile]) -> Value {
     json!({ "analysed": files.analysed, "fromCache": files.from_cache, "skipped": skipped.len(), "skippedByReason": by_reason })
 }
 
-/// A file the gate did not analyse: its path and reason, and for a file over the size limit its
-/// size and the limit.
+/// A file the gate did not analyse: its path and reason, and for a file over the size or work limit
+/// its size (for the size limit) and the limit.
 fn skipped_json(file: &SkippedFile) -> Value {
-    match file.bytes {
-        Some(bytes) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
-        None => json!({ "file": file.path, "reason": file.reason }),
+    match (file.bytes, file.nodes_limit) {
+        (Some(bytes), _) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
+        (None, Some(limit)) => json!({ "file": file.path, "reason": file.reason, "limit": limit }),
+        (None, None) => json!({ "file": file.path, "reason": file.reason }),
     }
 }
 
@@ -134,6 +206,7 @@ fn finding_json(finding: &Finding) -> Value {
     map.insert("tool".to_owned(), json!(finding.tool));
     map.insert("rule".to_owned(), json!(finding.rule_id));
     map.insert("severity".to_owned(), json!(finding.severity.label()));
+    map.insert("certainty".to_owned(), json!(finding.certainty.key()));
     map.insert("message".to_owned(), json!(finding.message));
     for (key, value) in [("file", finding.file.as_ref().map(|f| json!(f))), ("line", finding.line.map(|l| json!(l))), ("column", finding.column.map(|c| json!(c))), ("helpUri", finding.help_uri.as_ref().map(|u| json!(u)))] {
         if let Some(value) = value {
@@ -208,9 +281,17 @@ mod tests {
             "{\"schemaVersion\":2,\"status\":\"PASSED\",\"failFast\":false,\"severity\":\"warning\",\
              \"project\":{\"language\":\"PYTHON\",\"buildTool\":\"UV\",\"framework\":\"FASTAPI\",\"root\":\"/p\",\"languageVersion\":\"3.12\"},\
              \"checks\":[{\"name\":\"ok\",\"type\":\"ok\",\"status\":\"PASSED\",\"command\":\"\",\"exitCode\":0,\"durationMs\":0,\
-             \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
+             \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false,\"findingsLow\":0}],\
              \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
         );
+    }
+
+    #[test]
+    fn a_file_over_the_work_limit_is_listed_with_the_limit() {
+        let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 1_000_000)];
+        let passed = GateResult { skipped_files: skipped, files: Some(FileCounts { analysed: 1, from_cache: 0 }), ..GateResult::new("ward", GateStatus::Passed) };
+        let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"findingsLow\":0,\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"limit\":1000000}]"), "{json}");
     }
 
     #[test]
@@ -219,12 +300,12 @@ mod tests {
         let files = Some(FileCounts { analysed: 3, from_cache: 4 });
         let passed = GateResult { skipped_files: skipped, files, ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"findingsTruncated\":false,\"files\":{\"analysed\":3,\"fromCache\":4,\"skipped\":2,\"skippedByReason\":{\"minified\":1,\"too-large\":1}},\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"},{\"file\":\"Big.java\",\"reason\":\"too-large\",\"bytes\":5000000,\"limit\":1048576}]}"), "{json}");
+        assert!(json.contains("\"findingsTruncated\":false,\"files\":{\"analysed\":3,\"fromCache\":4,\"skipped\":2,\"skippedByReason\":{\"minified\":1,\"too-large\":1}},\"findingsLow\":0,\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"},{\"file\":\"Big.java\",\"reason\":\"too-large\",\"bytes\":5000000,\"limit\":1048576}]}"), "{json}");
     }
 
     #[test]
     fn the_findings_the_project_suppressed_are_listed_apart_with_their_reason() {
-        let finding = Finding { tool: "ward".to_owned(), rule_id: "ward:javascript/no-eval".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some("src/a.js".to_owned()), line: Some(3), column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High };
+        let finding = Finding { tool: "ward".to_owned(), rule_id: "ward:javascript/no-eval".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some("src/a.js".to_owned()), line: Some(3), column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High, test_code: false };
         let suppressed = vec![SuppressedFinding { finding: finding.clone(), by: "eslint-disable-next-line".to_owned(), reason: Some("reviewed".to_owned()) }, SuppressedFinding { finding, by: "eslint-disable-line".to_owned(), reason: None }];
         let result = GateResult { suppressed, ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
@@ -238,9 +319,16 @@ mod tests {
 
     #[test]
     fn every_finding_has_a_scope() {
-        let at = |file: &str| Finding { tool: "ward".to_owned(), rule_id: "ward:x/y".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some(file.to_owned()), line: None, column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High };
+        let at = |file: &str| Finding { tool: "ward".to_owned(), rule_id: "ward:x/y".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some(file.to_owned()), line: None, column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High, test_code: false };
         assert!(finding_json(&at("src/a.js")).to_string().ends_with("\"scope\":\"production\"}"));
         assert!(finding_json(&at("tests/a.test.js")).to_string().ends_with("\"scope\":\"test\"}"));
+    }
+
+    #[test]
+    fn a_finding_marked_as_test_code_has_the_test_scope_on_a_production_path() {
+        let marked = Finding { test_code: true, ..finding_of("src/lib.rs") };
+        assert!(finding_json(&marked).to_string().ends_with("\"scope\":\"test\"}"));
+        assert!(finding_json(&finding_of("src/lib.rs")).to_string().ends_with("\"scope\":\"production\"}"));
     }
 
     #[test]
@@ -272,7 +360,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         };
         let flow = Finding {
@@ -289,7 +377,7 @@ mod tests {
             ..GateResult::new("ward", GateStatus::Failed)
         };
         let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2,\"scope\":\"production\"}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
+        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"certainty\":\"high\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2,\"scope\":\"production\"}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
         let all = GateResult { findings: GateFindings::of(vec![Finding { path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }], flow_confidence: Some("possible".to_owned()), assumptions: vec!["assumed".to_owned()], help_uri: Some("https://x".to_owned()), ..finding_of("a.py") }]), ..GateResult::new("g", GateStatus::Failed) };
         let flow_json = render(&report(vec![all]), false, false, SeverityThreshold::Warning, None);
         assert!(flow_json.contains("\"helpUri\":\"https://x\",\"path\":[{\"file\":\"a.py\",\"line\":1,\"column\":2,\"message\":\"source\"}],\"flowConfidence\":\"possible\",\"assumptions\":[\"assumed\"]"), "{flow_json}");
@@ -308,6 +396,54 @@ mod tests {
         assert_eq!((check["findingsTotal"].as_u64(), check["findingsLow"].as_u64()), (Some(1), Some(1)));
     }
 
+    #[test]
+    fn every_finding_has_a_certainty_and_the_counts_add_up_to_the_list() {
+        use crate::domain::finding::GateFindings;
+        let low = |file: &str| Finding { certainty: Certainty::Low, ..finding_of(file) };
+        let hidden = Finding { severity: crate::domain::finding::FindingSeverity::Warning, ..finding_of("hidden.py") };
+        let findings = vec![finding_of("a.py"), finding_of("b.py"), hidden, low("c.py"), low("d.py")];
+        let result = GateResult { errors: Some(2), findings: GateFindings::of(findings), ..GateResult::new("ward", GateStatus::Failed) };
+        let json = render(&report(vec![result]), false, false, SeverityThreshold::Error, None);
+        let value: Value = serde_json::from_str(&json).expect("only JSON");
+        let check = &value["checks"][0];
+        let listed = check["findings"].as_array().expect("findings");
+        let certainties: Vec<&str> = listed.iter().map(|f| f["certainty"].as_str().expect("certainty")).collect();
+        assert_eq!(certainties, ["high", "high", "low", "low"]);
+        let count = |key: &str| check[key].as_u64().expect(key);
+        assert_eq!((count("findingsTotal"), count("findingsHidden"), count("findingsLow")), (3, 1, 2));
+        assert!(!check["findingsTruncated"].as_bool().expect("truncated"));
+        let listed_high = count("findingsTotal") - count("findingsHidden");
+        assert_eq!(listed_high + count("findingsLow"), listed.len() as u64);
+    }
+
+    #[test]
+    fn a_report_without_low_findings_counts_zero_of_them() {
+        let json = render(&report(vec![GateResult::new("ok", GateStatus::Passed)]), false, false, SeverityThreshold::Warning, None);
+        let value: Value = serde_json::from_str(&json).expect("only JSON");
+        assert_eq!(value["checks"][0]["findingsLow"].as_u64(), Some(0));
+    }
+
+    /// #1300: the report written as it is built is the compact text of the document it parses
+    /// back to, field order included, with every optional part present.
+    #[test]
+    fn the_written_report_is_the_compact_text_of_its_own_document() {
+        use crate::domain::finding::GateFindings;
+        let skipped = SkippedFile { path: "big.py".to_owned(), reason: "too-large", bytes: Some(9), nodes_limit: None };
+        let failed = GateResult { errors: Some(1), warnings: Some(0), stdout: "out".to_owned(), findings: GateFindings::of(vec![finding_of("a.py"), finding_of("tests/b.py")]), files: Some(FileCounts { analysed: 1, from_cache: 1 }), skipped_files: vec![skipped], ..GateResult::new("ward", GateStatus::Failed) };
+        let empty = GateResult::new("tests", GateStatus::Passed);
+        let mut full = report(vec![failed, empty]);
+        full.partial_paths = vec!["a.py".to_owned()];
+        let outcome = LearningOutcome::default();
+        let mut written = Vec::new();
+        write(&mut written, &full, (true, true, SeverityThreshold::Info), Some((&outcome, 3))).expect("written");
+        let text = String::from_utf8(written).expect("utf-8");
+        let value: Value = serde_json::from_str(&text).expect("only JSON");
+        assert_eq!(value.to_string(), text);
+        assert_eq!(render(&full, true, true, SeverityThreshold::Info, Some((&outcome, 3))), text);
+        assert_eq!(value["checks"][0]["findings"].as_array().map(Vec::len), Some(2));
+        assert_eq!(value["checks"][1]["findings"], json!([]));
+    }
+
     fn finding_of(file: &str) -> Finding {
         Finding {
             tool: "ward".to_owned(),
@@ -319,7 +455,7 @@ mod tests {
             column: Some(1),
             help_uri: None,
             path: Vec::new(),
-            flow_confidence: None, certainty: Certainty::High,
+            flow_confidence: None, certainty: Certainty::High, test_code: false,
             assumptions: Vec::new(),
         }
     }
