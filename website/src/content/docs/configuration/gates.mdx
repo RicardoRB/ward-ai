@@ -994,7 +994,10 @@ run; nothing else depends on it. Entries are not pruned yet, so the directory gr
 The same directory also holds each file's summary (its exports, imports and declared names) and a
 reverse-dependency index, which the gate rewrites after every clean run. A rule that reads other files
 keys each file on the names of the files it imports and the files that import it, so an edit
-analyzes again only the files around the change. Deleting `.ward/cache/` still forces a full run.
+analyzes again only the files around the change. For the rules that follow data or types into other
+files, a file is analyzed again only when something it reads from another file changed, such as a
+signature, a type or where a value goes; a comment, an indentation or a function body that no other
+file reads analyzes only the edited file. Deleting `.ward/cache/` still forces a full run.
 
 The project-wide rules (the rules over all files at once, the architecture tables and
 `ward-architecture.toml`, unused definitions, import cycles, and duplicate code) are cached in the
