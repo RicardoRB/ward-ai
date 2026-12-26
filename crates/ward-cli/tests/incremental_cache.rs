@@ -9,93 +9,21 @@
 //! of these projects (nor did they before #1201), so there the summary change changes no finding.
 #![forbid(unsafe_code)]
 
-use std::fs;
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
-
 #[path = "support/copy_tree.rs"]
 mod copy_tree;
+#[path = "support/edited_project.rs"]
+mod edited_project;
 #[path = "support/ward_run.rs"]
 mod ward_run;
 use copy_tree::copy_tree;
-use ward_run::{parse_report, run_check};
-
-/// One edit of the project.
-enum Edit {
-    Write(&'static str, &'static str),
-    Rename(&'static str, &'static str),
-    Remove(&'static str),
-}
+use edited_project::{Edit, Project};
+use std::fs;
 
 /// One step of the sequence: its edits, and the most files a warm run may analyse after them.
 struct Step {
     name: &'static str,
     edits: Vec<Edit>,
     analysed: Option<usize>,
-}
-
-/// A project in a fresh directory, removed when dropped.
-struct Project(PathBuf);
-
-impl Project {
-    fn new(files: &[(&str, &str)]) -> Project {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("ward-incremental-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let project = Project(dir);
-        for (path, text) in files {
-            project.write(path, text);
-        }
-        project
-    }
-
-    fn write(&self, path: &str, text: &str) {
-        let target = self.0.join(path);
-        fs::create_dir_all(target.parent().expect("parent")).expect("create");
-        fs::write(target, text).expect("write");
-    }
-
-    fn apply(&self, edit: &Edit) {
-        match edit {
-            Edit::Write(path, text) => self.write(path, text),
-            Edit::Rename(from, to) => fs::rename(self.0.join(from), self.0.join(to)).expect("rename"),
-            Edit::Remove(path) => fs::remove_file(self.0.join(path)).expect("remove"),
-        }
-    }
-
-    /// A copy without the cache.
-    fn cold(&self) -> Project {
-        let copy = Project::new(&[]);
-        copy_tree(&self.0, &copy.0);
-        copy
-    }
-
-    /// The findings of `ward check`, with the project directory replaced, and how many files it
-    /// analysed.
-    fn check(&self) -> (Vec<String>, usize) {
-        let (findings, analysed, _) = self.run();
-        (findings, analysed)
-    }
-
-    /// [`Self::check`], and what the run logged (`--verbose`).
-    fn run(&self) -> (Vec<String>, usize, String) {
-        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
-        let stdout = stdout.replace(self.0.to_str().expect("path"), "<ROOT>");
-        let report = parse_report(&stdout, &stderr);
-        let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
-        let analysed = stderr
-            .lines()
-            .find_map(|line| line.split("event=cache-run analyzed=").nth(1))
-            .and_then(|rest| rest.split_whitespace().next())
-            .and_then(|count| count.parse().ok())
-            .unwrap_or_else(|| panic!("no cache-run event: {stderr}"));
-        (findings, analysed, stderr)
-    }
-}
-
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
 }
 
 fn configuration(glob: &str, rules: &str) -> [(String, String); 2] {
@@ -797,6 +725,48 @@ fn swift_warm_and_cold_runs_agree_after_every_edit() {
 
 const TYPESCRIPT_WEB: &str = "import { run } from './shell';\n\nexport function handle(req) {\n  run(req.query.cmd);\n}\n";
 const TYPESCRIPT_BASE: &str = "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const line = command;\n  exec(line);\n}\n";
+
+const SWIFT_READER: &str = "import Foundation\n\nstruct Bag: Sequence, IteratorProtocol {\n    func next() -> Int? { nil }\n}\n\nlet numbers = [1, 2].map { $0 }\nlet kept = Bag().map { $0 }\n\nfunc list(tool: String) {\n    let process = Process()\n    process.launchPath = \"/bin/sh\"\n    process.arguments = [\"-c\", tool]\n    process.launch()\n}\n";
+const SWIFT_OTHER: &str = "struct Shelf {\n    func size() -> Int {\n        return 1\n    }\n}\n";
+
+/// #1361: what the type facts of a Swift file read of the others is part of the key of that file
+/// alone, so an edit analyses the edited file and the files that name a type it declares
+/// differently, and no other. The log names them.
+#[test]
+fn swift_edits_analyse_the_edited_file_and_the_readers_of_its_declarations() {
+    let project = Project::new(&[
+        ("Sources/App/Reader.swift", SWIFT_READER),
+        ("Sources/App/Other.swift", SWIFT_OTHER),
+        ("Sources/App/Plain.swift", "func plain() -> Int {\n    return 2\n}\n"),
+    ]);
+    for (path, text) in &configuration("**/*.swift", "swift.typesafe-array-init\", \"swift.command-injection\", \"swift.flag-parameter-only-selects-branch") {
+        project.write(path, text);
+    }
+    let (base, analysed, log) = project.run();
+    assert!(!base.is_empty() && analysed == 3, "{base:?}, {analysed} files analysed");
+    assert!(log.contains("event=swift-types files=3 parsed=3 cached=0"), "{log}");
+    assert!(!log.contains("event=files-analysed-again"), "a cold run analyses every file: {log}");
+    let (other, reader) = ("Sources/App/Other.swift", "Sources/App/Reader.swift");
+    let edited = |text: &str| SWIFT_OTHER.replace("struct Shelf", text);
+    for (step, text, analysed_again) in [
+        ("comment", SWIFT_OTHER.to_owned() + "// a comment\n", vec![other]),
+        ("body", SWIFT_OTHER.replace("return 1", "let count = 2\n        return count"), vec![other]),
+        ("a declaration no other file names", edited("class Crate {}\n\nstruct Shelf"), vec![other]),
+        ("a declaration another file names", edited("struct Bag {}\n\nstruct Shelf"), vec![other, reader]),
+        ("a comment by that declaration", edited("// a comment\nstruct Bag {}\n\nstruct Shelf"), vec![other]),
+        // The reader reads what it read at first, so its first outcome is still in the cache.
+        ("that declaration removed", SWIFT_OTHER.to_owned() + "// the end\n", vec![other]),
+    ] {
+        project.write(other, &text);
+        let (found, analysed, log) = project.run();
+        let (cold, _) = project.cold().check();
+        assert_eq!(found, cold, "{step}: warm and cold differ");
+        assert_eq!(found != base, step.contains("another file names") || step.contains("by that"), "{step}: {found:?}");
+        assert_eq!(analysed, analysed_again.len(), "{step}: {log}");
+        assert!(log.contains(&format!("event=files-analysed-again files={analysed} unnamed=0 paths={analysed_again:?}")), "{step}: {log}");
+        assert!(log.contains("event=swift-types files=3 parsed=1 cached=2"), "{step}: only the edited file is parsed for the types: {log}");
+    }
+}
 
 #[test]
 fn swift_flag_passed_in_another_file_is_part_of_the_cache_key() {

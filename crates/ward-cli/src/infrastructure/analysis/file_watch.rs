@@ -14,6 +14,8 @@ use ward_analysis_api::domain::port::{FilePhase, FileWork};
 const SLOW: Duration = Duration::from_secs(30);
 /// How often the progress line is written at most.
 const TICK: Duration = Duration::from_millis(500);
+/// How many files analysed again the log of a warm run names at most.
+const NAMED_AGAIN: usize = 50;
 
 /// A [`FileWork`] that warns about slow files and shows the files done.
 pub struct WatchedFiles {
@@ -26,6 +28,10 @@ pub struct WatchedFiles {
 struct State {
     total: usize,
     done: usize,
+    /// How many of the files done came from the cache.
+    cached: usize,
+    /// The first files that were analysed, in the order they were done.
+    analysed: Vec<String>,
     shown: Option<Instant>,
     running: HashMap<ThreadId, Running>,
     /// The files and rules already named, so each is named once.
@@ -51,6 +57,18 @@ impl WatchedFiles {
 
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The event that names the files a warm run analysed again, once every file is done; nothing
+    /// for a run that found no file in the cache, which analysed all of them.
+    fn analysed_again(state: &State) -> Option<String> {
+        let again = state.done - state.cached;
+        if state.done != state.total || state.cached == 0 || again == 0 {
+            return None;
+        }
+        let mut named: Vec<&str> = state.analysed.iter().map(String::as_str).collect();
+        named.sort_unstable();
+        Some(format!("event=files-analysed-again files={again} unnamed={} paths={named:?}", again - named.len()))
     }
 
     /// Names each running or just finished rule that has taken longer than the limit.
@@ -92,12 +110,22 @@ impl FileWork for WatchedFiles {
         let mut state = self.state();
         state.total = files;
         state.done = 0;
+        state.cached = 0;
+        state.analysed.clear();
         state.shown = None;
     }
 
-    fn done(&self, _path: &str, _started: Instant, _cached: bool) {
+    fn done(&self, path: &str, _started: Instant, cached: bool) {
         let mut state = self.state();
         state.done += 1;
+        if cached {
+            state.cached += 1;
+        } else if state.analysed.len() < NAMED_AGAIN {
+            state.analysed.push(path.to_owned());
+        }
+        if let Some(event) = Self::analysed_again(&state) {
+            log::debug!("{event}");
+        }
         self.name_slow(&mut state, None);
         if !self.progress {
             return;
@@ -147,5 +175,31 @@ mod tests {
             watched.done("Short.java", Instant::now(), true);
             assert!(watched.state().named.contains(&("Long.java".to_owned(), "parse".to_owned())));
         });
+    }
+
+    /// The event of a run of `analysed` files the cache did not have and `cached` it had.
+    fn event(analysed: &[String], cached: usize) -> Option<String> {
+        let watched = WatchedFiles::new(false);
+        watched.begin(analysed.len() + cached);
+        analysed.iter().for_each(|path| watched.done(path, Instant::now(), false));
+        (0..cached).for_each(|file| watched.done(&format!("Cached{file}.java"), Instant::now(), true));
+        let state = watched.state();
+        WatchedFiles::analysed_again(&state)
+    }
+
+    #[test]
+    fn a_warm_run_names_the_files_it_analysed_again_and_a_cold_or_unchanged_run_names_none() {
+        let edited = ["B.java".to_owned(), "A.java".to_owned()];
+        assert_eq!(event(&edited, 3).as_deref(), Some("event=files-analysed-again files=2 unnamed=0 paths=[\"A.java\", \"B.java\"]"));
+        assert_eq!(event(&edited, 0), None);
+        assert_eq!(event(&[], 3), None);
+    }
+
+    #[test]
+    fn a_warm_run_that_analyses_many_files_again_names_only_the_first() {
+        let edited: Vec<String> = (0..NAMED_AGAIN + 7).map(|file| format!("F{file}.java")).collect();
+        let event = event(&edited, 1).expect("an event");
+        assert!(event.contains(&format!("files={} unnamed=7 ", NAMED_AGAIN + 7)), "{event}");
+        assert_eq!(event.matches(".java").count(), NAMED_AGAIN);
     }
 }
