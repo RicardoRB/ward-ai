@@ -106,6 +106,12 @@ section as the GitHub release notes, followed by the list of merged pull request
    `Cargo.toml` version or `CHANGELOG.md` has no section for the tag. It publishes the archives
    that `rust-package.yml` builds for every platform, with their checksums.
 
+After it publishes, the workflow writes the new version to the Homebrew tap (`ward-ai-hq/homebrew-tap`)
+and the Scoop bucket (`ward-ai-hq/scoop-bucket`) from the templates under `packaging/`. It needs the
+secret `WARD_PACKAGES_TOKEN`, a token that can write the contents of those two repositories only; without
+it the job warns and does nothing. A failure there leaves the release as it is: fix the cause and run the
+failed job again, but only while that release is still the latest one.
+
 By contributing you agree that your work is licensed under the [Apache 2.0 License](LICENSE).
 Report vulnerabilities privately through
 [GitHub Security Advisories](https://github.com/RicardoRB/ward-ai/security/advisories/new), not in

@@ -8,8 +8,16 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [0.14.1] - Unreleased
 
+### Added
+
+- Ward can be installed and updated with Homebrew (`brew install ward-ai-hq/tap/ward`) and Scoop, and each release has
+  `.deb` and `.rpm` packages for Linux on x86_64 and ARM64 (#1405).
+
 ### Changed
 
+- `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
+  installations still get the install script (#1405).
+- The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
 - Swift files parse more than four times as fast, and a run keeps no syntax tree of the whole project in memory, so
   every run of a Swift project is faster and takes less memory (#1361).
 - A warm run of a Swift project reads what each unchanged file declares from the cache, and an edit analyses only the

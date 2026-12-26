@@ -125,6 +125,8 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
+Or use [Homebrew, Scoop, a `.deb` or an `.rpm`](https://ricardorb.github.io/ward-ai/getting-started/installation/#package-managers).
+
 **2. Set up your project.** The wizard asks for a preset, the checks, your coding agent, and the Git
 hooks:
 
@@ -235,7 +237,8 @@ Cline, Factory Droid, and Amp. See [integrations](https://ricardorb.github.io/wa
 (no JVM; when a JDK is installed, Ward reads its class files to give the Java and Kotlin rules the
 types of JDK classes). Releases ship archives for Linux x86_64 and aarch64 (statically linked), macOS Apple
 Silicon and Intel, and Windows x86_64 and ARM64 (`ward-<os>-<arch>.tar.gz`, or `.zip` on Windows, each with a
-`.sha256` checksum); the install scripts pick the right one. Only the latest release receives
+`.sha256` checksum); the install scripts pick the right one. From 0.14.1 they also ship `.deb` and `.rpm` packages, and
+Ward is in a Homebrew tap and a Scoop bucket. Only the latest release receives
 fixes. See
 [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
@@ -244,7 +247,7 @@ fixes. See
 - Support for more languages beyond Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust, C#, and Android
 - Shared Git hooks (for example through `core.hooksPath`), so teammates get the commit and push
   layers without a setup step
-- Homebrew tap, Scoop and winget packages, and container image
+- winget package and container image
 
 **Known limitations:** Ward never installs tools; a missing tool, such as a compiler or a test
 runner, is reported as `UNAVAILABLE`. The security rules follow data across files in Java and Kotlin, and inside

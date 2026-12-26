@@ -41,7 +41,8 @@ Compare the version with this skill's minimum, **0.6.0**, numerically. If `ward`
 older, stop. Point the user to the `ward-init` skill or the installer
 (`curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh`; on Windows
 PowerShell, `irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex`), and run
-the installer only after an explicit yes.
+the installer only after an explicit yes. Update a Ward that Homebrew, Scoop or a Linux package installed
+with that package manager instead.
 
 Read `ward.toml` as text. If it does not exist, stop and suggest `ward-init`.
 

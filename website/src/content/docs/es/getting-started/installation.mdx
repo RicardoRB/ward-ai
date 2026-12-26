@@ -1,6 +1,6 @@
 ---
 title: Instalación
-description: Instala el binario nativo de Ward o compílalo desde el código fuente.
+description: Instala Ward con un gestor de paquetes, con un script o a mano, o compílalo desde el código fuente.
 ---
 
 Ward es un único ejecutable nativo, `ward` (`ward.exe` en Windows). No necesita una JVM, Node.js ni
@@ -24,6 +24,72 @@ macOS, el que informa `/usr/libexec/java_home`. Ward solo lee ese archivo; nunca
   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
   allowfullscreen
 ></iframe>
+
+## Gestores de paquetes
+
+Desde la versión 0.14.1, Ward se puede instalar y actualizar con un gestor de paquetes. Los paquetes
+contienen los mismos binarios que la [versión de GitHub](https://github.com/RicardoRB/ward-ai/releases).
+Cuando hay una versión más nueva, [`ward doctor`](/commands/doctor/) y el
+[aviso de actualización](/reference/environment-variables/#update-check) muestran el comando del gestor
+de paquetes que instaló Ward.
+
+Si antes instalaste Ward con un script, [elimina esa copia](#eliminar-una-instalación-del-script)
+primero, para que solo haya un `ward` en tu `PATH`.
+
+### Homebrew (macOS y Linux)
+
+| | Comando |
+|---|---|
+| Instalar | `brew install ward-ai-hq/tap/ward` |
+| Actualizar | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Eliminar | `brew uninstall ward-ai-hq/tap/ward` |
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+| | Comando |
+|---|---|
+| Actualizar | `scoop update ward` |
+| Eliminar | `scoop uninstall ward` y después `scoop bucket rm ward` |
+
+Scoop instala el binario nativo en x86_64 y en ARM64.
+
+### Debian y Ubuntu (`.deb`)
+
+Descarga el paquete de tu arquitectura (`ward-linux-x86_64.deb` o `ward-linux-aarch64.deb`),
+compruébalo e instálalo con `apt`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb.sha256
+sha256sum -c ward-linux-x86_64.deb.sha256
+sudo apt install ./ward-linux-x86_64.deb
+```
+
+Para actualizar, ejecuta de nuevo los mismos comandos: no hay un repositorio de apt, así que
+`apt upgrade` no encuentra las versiones nuevas. Para eliminar Ward, ejecuta `sudo apt remove ward`.
+
+### Fedora y RHEL (`.rpm`)
+
+Descarga el paquete de tu arquitectura (`ward-linux-x86_64.rpm` o `ward-linux-aarch64.rpm`),
+compruébalo e instálalo con `dnf`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm.sha256
+sha256sum -c ward-linux-x86_64.rpm.sha256
+sudo dnf install ./ward-linux-x86_64.rpm
+```
+
+Para actualizar, ejecuta de nuevo los mismos comandos: no hay un repositorio de dnf, así que
+`dnf upgrade` no encuentra las versiones nuevas. Para eliminar Ward, ejecuta `sudo dnf remove ward`.
+
+Los dos paquetes de Linux instalan `/usr/bin/ward` y dejan `LICENSE`, `NOTICE` y `THIRD-PARTY-LICENSES`
+en `/usr/share/doc/ward`. Al eliminar el paquete se eliminan todos los archivos que instaló.
 
 ## Script de instalación (Linux y macOS)
 
@@ -89,6 +155,17 @@ Lee las mismas variables `WARD_VERSION`, `WARD_INSTALL_DIR`, `WARD_DOC_DIR` y `W
 $env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
+### Eliminar una instalación del script
+
+En Linux y macOS, borra el binario y sus archivos de licencia. Con los directorios por defecto:
+
+```bash
+rm ~/.local/bin/ward
+rm -r ~/.local/share/doc/ward
+```
+
+En Windows, borra `%LOCALAPPDATA%\Programs\ward` y quita su directorio `bin` del `PATH` de tu usuario.
+
 ## Descarga manual
 
 Cada [versión de GitHub](https://github.com/RicardoRB/ward-ai/releases) publica un archivo nativo
@@ -103,6 +180,9 @@ por plataforma, con un archivo de suma `.sha256`. Cada archivo contiene el binar
 | macOS Intel (desde 0.13.0) | `ward-macos-x86_64.tar.gz` |
 | Windows x86_64 | `ward-windows-x86_64.zip` |
 | Windows ARM64 (desde 0.13.0) | `ward-windows-aarch64.zip` |
+
+Desde la versión 0.14.1, cada versión incluye también los [paquetes](#gestores-de-paquetes) `.deb` y
+`.rpm`, con sus propios archivos `.sha256`.
 
 Cada versión también adjunta `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (los textos completos de las
 licencias de todas las dependencias incluidas) y `sbom.json` (una lista de materiales de software

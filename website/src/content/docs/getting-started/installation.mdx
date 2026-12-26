@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the Ward native binary or build it from source.
+description: Install Ward with a package manager, a script or by hand, or build it from source.
 ---
 
 Ward is one native executable, `ward` (`ward.exe` on Windows). It needs no JVM, Node.js, or Python
@@ -24,6 +24,72 @@ of an installed JDK: the one `JAVA_HOME` names, else the `java` on `PATH`, else 
   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
   allowfullscreen
 ></iframe>
+
+## Package managers
+
+From 0.14.1, Ward can be installed and updated with a package manager. The packages hold the same
+binaries as the [GitHub release](https://github.com/RicardoRB/ward-ai/releases). When a newer
+release exists, [`ward doctor`](/commands/doctor/) and the
+[update notice](/reference/environment-variables/#update-check) show the command of the package
+manager that installed Ward.
+
+If you installed Ward with a script before, [remove that copy](#remove-a-script-installation) first,
+so that only one `ward` is on your `PATH`.
+
+### Homebrew (macOS and Linux)
+
+| | Command |
+|---|---|
+| Install | `brew install ward-ai-hq/tap/ward` |
+| Update | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Remove | `brew uninstall ward-ai-hq/tap/ward` |
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+| | Command |
+|---|---|
+| Update | `scoop update ward` |
+| Remove | `scoop uninstall ward`, then `scoop bucket rm ward` |
+
+Scoop installs the native binary on x86_64 and ARM64.
+
+### Debian and Ubuntu (`.deb`)
+
+Download the package of your architecture (`ward-linux-x86_64.deb` or `ward-linux-aarch64.deb`),
+check it, and install it with `apt`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb.sha256
+sha256sum -c ward-linux-x86_64.deb.sha256
+sudo apt install ./ward-linux-x86_64.deb
+```
+
+To update, run the same commands again: there is no apt repository, so `apt upgrade` does not find new
+releases. To remove Ward, run `sudo apt remove ward`.
+
+### Fedora and RHEL (`.rpm`)
+
+Download the package of your architecture (`ward-linux-x86_64.rpm` or `ward-linux-aarch64.rpm`),
+check it, and install it with `dnf`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm.sha256
+sha256sum -c ward-linux-x86_64.rpm.sha256
+sudo dnf install ./ward-linux-x86_64.rpm
+```
+
+To update, run the same commands again: there is no dnf repository, so `dnf upgrade` does not find new
+releases. To remove Ward, run `sudo dnf remove ward`.
+
+Both Linux packages install `/usr/bin/ward` and put `LICENSE`, `NOTICE`, and `THIRD-PARTY-LICENSES` in
+`/usr/share/doc/ward`. Removing the package removes every file it installed.
 
 ## Install script (Linux and macOS)
 
@@ -87,6 +153,17 @@ variables; `WARD_DOC_DIR` defaults to the install directory's parent:
 $env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
+### Remove a script installation
+
+On Linux and macOS, delete the binary and its license files. With the default directories:
+
+```bash
+rm ~/.local/bin/ward
+rm -r ~/.local/share/doc/ward
+```
+
+On Windows, delete `%LOCALAPPDATA%\Programs\ward` and take its `bin` directory out of your user `PATH`.
+
 ## Manual download
 
 Each [GitHub release](https://github.com/RicardoRB/ward-ai/releases) publishes a native archive
@@ -101,6 +178,9 @@ per platform with a `.sha256` checksum file. Each archive contains the binary, `
 | macOS Intel (from 0.13.0) | `ward-macos-x86_64.tar.gz` |
 | Windows x86_64 | `ward-windows-x86_64.zip` |
 | Windows ARM64 (from 0.13.0) | `ward-windows-aarch64.zip` |
+
+From 0.14.1, each release also has the `.deb` and `.rpm` [packages](#package-managers), with their own
+`.sha256` files.
 
 `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (the full license texts of every shipped dependency), and
 `sbom.json` (a CycloneDX software bill of materials) are also attached to each release. Both are
