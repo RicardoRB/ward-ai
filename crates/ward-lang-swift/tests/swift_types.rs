@@ -1,11 +1,12 @@
 //! The native Swift type facts over small projects, the scenarios of `SwiftTypeFactsTest`.
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ParseResult, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, TypeKind, TypeRef, TypeShape};
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_swift::domain::dependency::{SwiftProjectLayout, SwiftTarget};
-use ward_lang_swift::domain::types::SwiftTypeFacts;
+use ward_lang_swift::application::types::SwiftTypeFacts;
 
 struct Project {
     units: BTreeMap<String, SourceUnit>,
@@ -26,7 +27,8 @@ fn project(sources: &[(&str, &str)]) -> Project {
         trees.insert((*path).to_owned(), SwiftFrontend.parse(&unit).tree);
         units.insert((*path).to_owned(), unit);
     }
-    let facts = SwiftTypeFacts::of(layout(), trees.clone());
+    let listed: Vec<SourceUnit> = units.values().cloned().collect();
+    let facts = SwiftTypeFacts::of(layout(), &listed, Arc::new(SwiftFrontend));
     Project { units, trees, facts }
 }
 
@@ -115,10 +117,101 @@ fn a_name_two_imported_modules_declare_and_a_local_type_resolve_to_nothing() {
     assert_eq!(binding(&project, "App/Use.swift", "local"), None);
 }
 
+/// The digest of what the facts of `path` read of the other files.
+fn digest(sources: &[(&str, &str)], path: &str) -> String {
+    let project = project(sources);
+    project.facts.unit_digest(&project.units[path])
+}
+
+const SCREEN: (&str, &str) = ("App/Screen.swift", "import Core\nlet user: User = User()\nfunc f() {\n  let kept = Kept()\n}\n");
+
 #[test]
-fn the_project_digest_is_the_same_for_the_same_files() {
-    let sources: Vec<(String, String)> = (0..40).map(|n| (format!("Core/T{n}.swift"), format!("class T{n} {{}}\nstruct S{n} {{}}\n"))).collect();
-    let borrowed: Vec<(&str, &str)> = sources.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
-    let digests: BTreeSet<String> = (0..4).map(|_| project(&borrowed).facts.project_digest()).collect();
-    assert_eq!(digests.len(), 1, "the digest is part of every cache key, so it must not change between runs");
+fn what_a_file_reads_of_the_others_is_the_same_for_the_same_files() {
+    let digests: BTreeSet<String> = (0..4).map(|_| digest(&[SCREEN, ("Core/User.swift", "class User: Base {}\nclass Base {}\n")], SCREEN.0)).collect();
+    assert_eq!(digests.len(), 1, "the digest is part of the cache key of the file, so it must not change between runs");
+}
+
+#[test]
+fn what_a_file_reads_changes_with_the_types_it_names_and_with_no_other() {
+    let base = digest(&[SCREEN, ("Core/User.swift", "struct User {}\n")], SCREEN.0);
+    let with = |text: &str| digest(&[SCREEN, ("Core/User.swift", text)], SCREEN.0);
+    for same in ["// a comment\nstruct User {}\n", "struct User {\n  func f() {\n    let a = 1\n    struct Local {}\n  }\n}\n", "import Util\nstruct User {}\nstruct Other {}\n"] {
+        assert_eq!(with(same), base, "{same}");
+    }
+    for changed in ["struct Person {}\n", "class User {}\n", "struct User<T> {}\n", "struct User: Base {}\nprotocol Base {}\n", "struct User {}\nstruct Kept {}\n", "struct User {}\nstruct User {}\n"] {
+        assert_ne!(with(changed), base, "{changed}");
+    }
+}
+
+#[test]
+fn an_extension_in_another_file_changes_what_the_declaring_file_reads() {
+    let repo = ("App/Repo.swift", "class Repo {}\n");
+    let store = ("App/Store.swift", "protocol Store {}\n");
+    let alone = digest(&[repo, store], repo.0);
+    assert_ne!(digest(&[repo, store, ("App/Ext.swift", "extension Repo: Store {}\n")], repo.0), alone);
+    assert_eq!(digest(&[repo, store, ("App/Ext.swift", "extension Repo {}\n")], repo.0), alone);
+}
+
+#[test]
+fn a_file_that_names_no_type_of_the_project_reads_nothing() {
+    assert_eq!(digest(&[("App/Use.swift", "let count: Int = 3\nprint(count)\n"), ("App/A.swift", "struct A {}\n")], "App/Use.swift"), "");
+}
+
+/// Counts the files it parses.
+#[derive(Default)]
+struct Counting(Mutex<Vec<String>>);
+
+impl LanguageFrontend for Counting {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        self.0.lock().expect("lock").push(unit.path().to_owned());
+        SwiftFrontend.parse(unit)
+    }
+}
+
+/// The entries written, in order.
+#[derive(Default)]
+struct Written(Mutex<Vec<(String, String)>>);
+
+impl AnalysisCache for Written {
+    fn read(&self, wanted: &str) -> Option<String> {
+        let entries = self.0.lock().expect("lock");
+        entries.iter().find(|(key, _)| key == wanted).map(|(_, value)| value.clone())
+    }
+
+    fn write(&self, key: &str, value: &str) {
+        self.0.lock().expect("lock").push((key.to_owned(), value.to_owned()));
+    }
+}
+
+/// The facts of `sources` through `cache`, and the files that were parsed for them.
+fn cached_facts(sources: &[(&str, &str)], cache: &Arc<Written>) -> (Arc<dyn TypeFacts>, Vec<SourceUnit>, Vec<String>) {
+    let units: Vec<SourceUnit> = sources.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Swift, *text).expect("unit")).collect();
+    let frontend = Arc::new(Counting::default());
+    let context = ProjectContext::new(units.clone(), BTreeMap::new(), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>, Arc::new(WorkLimit::serial()));
+    let facts = SwiftTypeFacts::new(Arc::new(|_| layout())).for_project(&context.with_cache(Arc::clone(cache) as Arc<dyn AnalysisCache>)).expect("facts");
+    let parsed = frontend.0.lock().expect("lock").clone();
+    (facts, units, parsed)
+}
+
+#[test]
+fn a_run_over_a_cache_parses_only_the_files_whose_text_changed() {
+    let cache = Arc::new(Written::default());
+    let user = |text: &'static str| [SCREEN, ("Core/User.swift", text)];
+    let (cold, units, parsed) = cached_facts(&user("struct User {}\n"), &cache);
+    assert_eq!(parsed, [SCREEN.0, "Core/User.swift"]);
+    let (warm, _, parsed) = cached_facts(&user("struct User {}\n"), &cache);
+    assert!(parsed.is_empty(), "{parsed:?}");
+    assert_eq!(warm.unit_digest(&units[0]), cold.unit_digest(&units[0]));
+    let (_, _, parsed) = cached_facts(&user("struct User {} // a comment\n"), &cache);
+    assert_eq!(parsed, ["Core/User.swift"]);
+}
+
+#[test]
+fn a_file_that_does_not_parse_is_not_kept() {
+    let cache = Arc::new(Written::default());
+    for _ in 0..2 {
+        let (_, _, parsed) = cached_facts(&[("App/Bad.swift", "struct {{{\n")], &cache);
+        assert_eq!(parsed, ["App/Bad.swift"]);
+    }
+    assert!(cache.0.lock().expect("lock").is_empty());
 }

@@ -8,6 +8,14 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [0.14.1] - Unreleased
 
+### Changed
+
+- Swift files parse more than four times as fast, and a run keeps no syntax tree of the whole project in memory, so
+  every run of a Swift project is faster and takes less memory (#1361).
+- A warm run of a Swift project reads what each unchanged file declares from the cache, and an edit analyses only the
+  edited file and the files that use a type whose declaration changed (#1361).
+- `ward check --verbose` names the files that a warm run analysed again (`event=files-analysed-again`) (#1361).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

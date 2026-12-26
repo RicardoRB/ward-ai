@@ -60,17 +60,19 @@ pub(super) fn binding_type(index: &Index, binding: &SyntaxNode, file: &str, scop
 
 /// The type a call of a non-generic, non-protocol type's initializer makes.
 pub(super) fn constructor_type(index: &Index, expression: &SyntaxNode, file: &str, scope: &str) -> Option<TypeRef> {
+    let decl = index.resolve(file, scope, &[constructed_name(expression)?])?;
+    let found = &index.decl(decl).ty;
+    (found.kind != TypeKind::Interface && !found.is_generic).then(|| index.plain_ref(decl))
+}
+
+/// The plain name that the call `expression` calls, which may be a type's initializer.
+pub(super) fn constructed_name(expression: &SyntaxNode) -> Option<String> {
     let mut node = expression;
     while matches!(node.kind.as_str(), "expression" | "prefix_expression") && node.children.len() == 1 {
         node = &node.children[0];
     }
     let call = node.kind == "postfix_expression" && node.children.len() == 2 && has_child(node, "function_call_argument_clause");
-    if !call {
-        return None;
-    }
-    let decl = index.resolve(file, scope, &[callee_name(&node.children[0])?])?;
-    let found = index.decl(decl);
-    (found.kind != TypeKind::Interface && !found.is_generic).then(|| index.plain_ref(decl))
+    if call { callee_name(&node.children[0]) } else { None }
 }
 
 fn callee_name(callee: &SyntaxNode) -> Option<String> {

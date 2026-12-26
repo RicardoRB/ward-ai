@@ -357,41 +357,71 @@ fn in_type(s: &Stream, p: usize, offset: usize) -> bool {
     }
 }
 
-/// The value of the predicate with source text `text` at position `p`, or `None` for a predicate
-/// this port does not know.
-pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
-    let first = || s.lt(p, 1).text.as_str();
-    Some(match text {
-        "SwiftLookahead.isStatementStart(_input)" => statement_start(s, p),
-        "SwiftLookahead.isOnSameLine(_input)" => !line_break_before(s, p),
-        "SwiftLookahead.isExpressionStatement(_input)" => expression_statement(s, p),
-        "SwiftLookahead.isPostfixDirective(_input)" => postfix_directive(s, p),
-        "!SwiftLookahead.isPostfixDirective(_input)" => !postfix_directive(s, p),
-        "SwiftLookahead.isAttached(_input)" => attached(s, p),
-        "SwiftLookahead.isConditionalMark(_input)" => conditional_mark(s, p),
-        "SwiftLookahead.isPlainTry(_input)" => plain_try(s, p),
-        "!SwiftLookahead.isLoneDot(_input)" => !lone_dot(s, p),
-        "SwiftPatternLookahead.isExpressionPattern(_input)" => expression_pattern(s, p),
-        "SwiftPatternLookahead.isLabeledSubscript(_input)" => labeled_subscript(s, p),
-        "SwiftContextualKeywords.isContextualTypeKeyword(_input)" => matches!(
-            first(),
-            "any" | "some" | "borrowing" | "consuming" | "sending" | "each" | "isolated"
-        ),
-        "SwiftContextualKeywords.isContextualOperator(_input)" => contextual_operator(s, p),
-        "SwiftSupport.isBinaryOp(_input)" => binary_op(s, p),
-        "SwiftSupport.isPrefixOp(_input)" => prefix_op(s, p),
-        "SwiftSupport.isPostfixOp(_input)" => postfix_op(s, p),
-        "SwiftSupport.isOperator(_input,\"&&\")" => operator(s, p, "&&"),
-        "SwiftSupport.isOperator(_input,\"||\")" => operator(s, p, "||"),
-        "SwiftSupport.isOperator(_input,\"->\")" => operator(s, p, "->"),
-        "SwiftSupport.isOperator(_input,\"...\")" => operator(s, p, "..."),
-        "SwiftSupport.isOperator(_input,\"==\")" => operator(s, p, "=="),
-        "_input.get(_input.index()-1).getType()!=WS" => {
-            s.previous(p).is_none_or(|t| !is_kind(t, "WS"))
+/// A semantic predicate of the grammar.
+#[derive(Debug, Clone)]
+pub(crate) enum Predicate {
+    /// A test of the stream at a position.
+    Test(fn(&Stream, usize) -> bool),
+    /// The next token has this text.
+    Next(String),
+    /// The operator at the position is this one.
+    Operator(&'static str),
+}
+
+impl Predicate {
+    /// The predicate with source text `text`, or `None` for one this port does not know.
+    pub(crate) fn read(text: &str) -> Option<Self> {
+        Some(Self::Test(match text {
+            "SwiftLookahead.isStatementStart(_input)" => statement_start,
+            "SwiftLookahead.isOnSameLine(_input)" => |s, p| !line_break_before(s, p),
+            "SwiftLookahead.isExpressionStatement(_input)" => expression_statement,
+            "SwiftLookahead.isPostfixDirective(_input)" => postfix_directive,
+            "!SwiftLookahead.isPostfixDirective(_input)" => |s, p| !postfix_directive(s, p),
+            "SwiftLookahead.isAttached(_input)" => attached,
+            "SwiftLookahead.isConditionalMark(_input)" => conditional_mark,
+            "SwiftLookahead.isPlainTry(_input)" => plain_try,
+            "!SwiftLookahead.isLoneDot(_input)" => |s, p| !lone_dot(s, p),
+            "SwiftPatternLookahead.isExpressionPattern(_input)" => expression_pattern,
+            "SwiftPatternLookahead.isLabeledSubscript(_input)" => labeled_subscript,
+            "SwiftContextualKeywords.isContextualTypeKeyword(_input)" => contextual_type_keyword,
+            "SwiftContextualKeywords.isContextualOperator(_input)" => contextual_operator,
+            "SwiftSupport.isBinaryOp(_input)" => binary_op,
+            "SwiftSupport.isPrefixOp(_input)" => prefix_op,
+            "SwiftSupport.isPostfixOp(_input)" => postfix_op,
+            "_input.get(_input.index()-1).getType()!=WS" => {
+                |s, p| s.previous(p).is_none_or(|t| !is_kind(t, "WS"))
+            }
+            _ => return Self::with_text(text),
+        }))
+    }
+
+    /// A predicate that names the text it wants.
+    fn with_text(text: &str) -> Option<Self> {
+        Some(match text {
+            "SwiftSupport.isOperator(_input,\"&&\")" => Self::Operator("&&"),
+            "SwiftSupport.isOperator(_input,\"||\")" => Self::Operator("||"),
+            "SwiftSupport.isOperator(_input,\"->\")" => Self::Operator("->"),
+            "SwiftSupport.isOperator(_input,\"...\")" => Self::Operator("..."),
+            "SwiftSupport.isOperator(_input,\"==\")" => Self::Operator("=="),
+            _ => Self::Next(
+                text.strip_prefix("_input.LT(1).getText().equals(\"")?.strip_suffix("\")")?.to_owned(),
+            ),
+        })
+    }
+
+    /// Whether it holds at position `p`.
+    pub(crate) fn holds(&self, s: &Stream, p: usize) -> bool {
+        match self {
+            Self::Test(test) => test(s, p),
+            Self::Next(word) => s.lt(p, 1).text == *word,
+            Self::Operator(op) => operator(s, p, op),
         }
-        _ => return text
-            .strip_prefix("_input.LT(1).getText().equals(\"")
-            .and_then(|rest| rest.strip_suffix("\")"))
-            .map(|word| first() == word),
-    })
+    }
+}
+
+fn contextual_type_keyword(s: &Stream, p: usize) -> bool {
+    matches!(
+        s.lt(p, 1).text.as_str(),
+        "any" | "some" | "borrowing" | "consuming" | "sending" | "each" | "isolated"
+    )
 }

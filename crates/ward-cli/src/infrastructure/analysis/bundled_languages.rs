@@ -62,7 +62,7 @@ use super::node_types::NodeTypeFactsAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
-use ward_lang_swift::domain::types::SwiftTypeFacts;
+use ward_lang_swift::application::types::SwiftTypeFacts;
 use super::rule_catalog;
 use super::rule_files_bundled::{ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SECRET_RULE_FILES, SWIFT_RULE_FILES};
 
