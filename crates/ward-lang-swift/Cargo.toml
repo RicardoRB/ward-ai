@@ -10,6 +10,7 @@ publish = false
 ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 ward-frontend = { path = "../ward-frontend" }
+log = "0.4"
 regex = "1"
 
 [dev-dependencies]

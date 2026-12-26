@@ -78,6 +78,7 @@ impl TypeFacts for SwiftTypeFacts {
             .filter(|unit| unit.language() == AnalysisLanguage::Swift)
             .map(|unit| (unit.path().to_owned(), project.frontend.parse(unit).tree))
             .collect();
+        log::debug!("event=swift-types files={} parsed={}", trees.len(), trees.len());
         Some(Arc::new(Self::of((self.layout_of)(&project.files), trees)))
     }
 
