@@ -50,6 +50,9 @@ pub struct FileSummary {
     pub base_types: BTreeSet<String>,
     /// The imports of the file that hold for every file of the project, for the same resolvers.
     pub global_imports: BTreeSet<String>,
+    /// A digest of what the type facts of other files read of the file, empty when the language
+    /// gives none.
+    pub types_digest: String,
 }
 
 impl FileSummary {
@@ -71,7 +74,15 @@ impl FileSummary {
             declared_types: BTreeSet::new(),
             base_types: BTreeSet::new(),
             global_imports: BTreeSet::new(),
+            types_digest: String::new(),
         }
+    }
+
+    /// The summary with the digest of what the type facts read of the file.
+    #[must_use]
+    pub fn with_types(mut self, digest: String) -> Self {
+        self.types_digest = digest;
+        self
     }
 }
 

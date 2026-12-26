@@ -97,7 +97,9 @@ impl RelatedFile {
             return tree;
         }
         log::debug!("event=related-tree-parsed file={}", self.unit.path());
-        let tree = Arc::new(self.frontend.parse(&self.unit).tree);
+        let mut parsed = self.frontend.parse(&self.unit).tree;
+        without_comments(&mut parsed);
+        let tree = Arc::new(parsed);
         *held = Arc::downgrade(&tree);
         tree
     }
@@ -109,11 +111,28 @@ impl std::fmt::Debug for RelatedFile {
     }
 }
 
+/// Whether `node` is a comment or text the lexer skipped.
+pub(crate) fn is_comment(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "comment" | "skipped")
+}
+
+/// Removes the comments at any depth under `node`. A related file is read without them, so that
+/// the key of the units that read it need not hold them.
+fn without_comments(node: &mut SyntaxNode) {
+    if node.children.iter().any(is_comment) {
+        node.children.change(|nodes| nodes.retain(|child| !is_comment(child)));
+    }
+    node.children.iter_mut().for_each(without_comments);
+}
+
 /// The files one unit depends on, in path order, holding each tree that the unit has read for as
 /// long as the views of the unit live.
 #[derive(Debug, Clone, Default)]
 pub struct RelatedFiles {
     files: Vec<ReadFile>,
+    /// Verify mode: the key of the unit does not hold the trees of these files.
+    #[cfg(any(test, feature = "verify-shared"))]
+    unkeyed: bool,
 }
 
 /// A related file and the tree that the unit holds of it, once read.
@@ -145,9 +164,12 @@ impl RelatedFiles {
     ///
     /// # Panics
     ///
-    /// When there is no file at `at`.
+    /// When there is no file at `at`, and in verify mode when the key of the unit does not hold
+    /// the trees of these files.
     #[must_use]
     pub fn tree(&self, at: usize) -> &SyntaxNode {
+        #[cfg(any(test, feature = "verify-shared"))]
+        assert!(!self.unkeyed, "read keys: a unit reads the tree of {} that its key does not hold", self.files[at].file.unit().path());
         let read = &self.files[at];
         read.tree.get_or_init(|| read.file.tree())
     }
@@ -155,7 +177,20 @@ impl RelatedFiles {
 
 impl FromIterator<Arc<RelatedFile>> for RelatedFiles {
     fn from_iter<I: IntoIterator<Item = Arc<RelatedFile>>>(files: I) -> Self {
-        Self { files: files.into_iter().map(|file| ReadFile { file, tree: OnceCell::new() }).collect() }
+        Self {
+            files: files.into_iter().map(|file| ReadFile { file, tree: OnceCell::new() }).collect(),
+            #[cfg(any(test, feature = "verify-shared"))]
+            unkeyed: false,
+        }
+    }
+}
+
+/// Verify mode: the files of a unit whose key holds their trees, or not.
+#[cfg(any(test, feature = "verify-shared"))]
+impl RelatedFiles {
+    pub(crate) fn keyed(mut self, holds_trees: bool) -> Self {
+        self.unkeyed = !holds_trees;
+        self
     }
 }
 
@@ -220,6 +255,12 @@ mod tests {
 
     fn view(file: &Arc<RelatedFile>) -> RelatedFiles {
         std::iter::once(file.clone()).collect()
+    }
+
+    #[test]
+    #[should_panic(expected = "its key does not hold")]
+    fn a_unit_whose_key_holds_no_trees_cannot_read_one() {
+        let _ = view(&related().1).keyed(false).tree(0);
     }
 
     #[test]

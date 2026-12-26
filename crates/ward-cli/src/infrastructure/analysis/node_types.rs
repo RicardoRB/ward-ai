@@ -4,12 +4,12 @@
 //! file are kept under `.ward/cache/types/node` by the hash of its package.
 //!
 //! The cache key of a unit holds what the facts read that no import of it shows: the `.d.ts` files
-//! of the project, the installed packages and the index option of its config.
+//! of the project and the files they reference, the installed packages and the index option of its config.
 
 use super::node_dependencies::layout;
 use crate::application::analysis::TypeFactsAdapters;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::fs;
 use std::hash::Hash;
@@ -24,7 +24,7 @@ use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFr
 use ward_lang_node::domain::dependency::{NodeProjectLayout, index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
-use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program};
+use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program, path_references};
 use ward_lang_node::infrastructure::builtins::NodeBuiltins;
 
 const CACHE_DIRECTORY: &str = ".ward/cache/types/node";
@@ -115,9 +115,7 @@ impl NodeProject {
 fn declarations_digest(root: &Path, project: &NodeProject) -> String {
     let files = ProjectDeclarationFiles::new(root.to_path_buf());
     let mut digest = DigestHasher::default();
-    for path in project.layout.files.iter().filter(|path| path.ends_with(".d.ts")) {
-        (path, files.read(path)).hash(&mut digest);
-    }
+    global_declarations(&files, &project.layout.files).hash(&mut digest);
     for record in project.modules.iter().flat_map(|modules| INSTALL_RECORDS.map(|name| format!("{modules}/{name}"))) {
         (&record, files.bytes(&record)).hash(&mut digest);
     }
@@ -126,6 +124,22 @@ fn declarations_digest(root: &Path, project: &NodeProject) -> String {
         (&package, files.read(&format!("{package}/{MANIFEST}")), linked).hash(&mut digest);
     }
     digest.hex()
+}
+
+/// The path and text of each `.d.ts` of the project and of each file that a reference of one
+/// names, directly or through others: the files whose globals every unit sees.
+fn global_declarations(files: &ProjectDeclarationFiles, sources: &BTreeSet<String>) -> BTreeMap<String, Option<String>> {
+    let mut pending: Vec<String> = sources.iter().filter(|path| path.ends_with(".d.ts")).cloned().collect();
+    let mut read = BTreeMap::new();
+    while let Some(path) = pending.pop() {
+        if read.contains_key(&path) {
+            continue;
+        }
+        let text = files.read(&path);
+        pending.extend(text.iter().flat_map(|text| path_references(&path, text)));
+        read.insert(path, text);
+    }
+    read
 }
 
 /// The directory of each package of the `node_modules` directory `modules`, those of a scope one

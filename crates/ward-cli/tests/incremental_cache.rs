@@ -1,8 +1,9 @@
 //! #1201: a warm run, which reads the cache, reports what a cold run reports after every edit of a
 //! sequence (a body edit that keeps the summaries, a summary change, a signature change, a file
 //! added, renamed and removed), in every language whose taint rules follow calls into other files.
-//! A body edit of a related file that changes no summary analyses only the edited file, except in
-//! TypeScript and JavaScript, whose units read the trees and types of the files around them.
+//! A body edit of a related file that changes no summary analyses only the edited file. TypeScript
+//! and JavaScript units also read the declarations of the files around them, and their trees when
+//! a markup rule runs (#1399; `support/typescript_reads.rs`).
 //!
 //! Each project also has a flow inside one file, so it finds something whatever crosses files. In
 //! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
@@ -15,6 +16,8 @@ mod copy_tree;
 mod edited_project;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_reads.rs"]
+mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]
 mod unnamed_functions;
 #[path = "support/ward_run.rs"]

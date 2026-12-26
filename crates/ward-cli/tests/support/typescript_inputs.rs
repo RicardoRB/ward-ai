@@ -62,6 +62,13 @@ fn typescript_global_declaration_that_no_file_imports_is_part_of_the_cache_key()
     }
 }
 
+/// #1399: a `/// <reference path>` of a `.d.ts` makes a script declare globals too.
+#[test]
+fn typescript_global_declaration_of_a_referenced_script_is_part_of_the_cache_key() {
+    let files = [SORT_LIBRARY, ("types/globals.d.ts", "/// <reference path=\"../src/helper.ts\" />\n"), ("src/helper.ts", "declare function load(): Uint8Array;\n"), ("src/use.ts", "load().sort();\n")];
+    typescript_edit_is_part_of_the_key(None, "typescript.require-array-sort-compare", &files, &[("src/helper.ts", "declare function load(): number[];\n")]);
+}
+
 /// #1399: an install changes the declarations and the version of a package.
 #[test]
 fn typescript_types_of_an_installed_package_are_part_of_the_cache_key() {

@@ -14,6 +14,7 @@ mod metadata;
 mod modifiers;
 mod prepared;
 mod project;
+mod read_keys;
 mod registry;
 mod related;
 mod related_size;

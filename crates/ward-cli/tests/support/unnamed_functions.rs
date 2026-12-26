@@ -13,7 +13,7 @@ const WEB_HELPER: &str = "export function size() {\n  return () => 1;\n}\n";
 fn a_comment_analyses_one_file(language: &str, extension: &str, files: &[(&'static str, &str)]) {
     let web = [("web/handler.js", WEB_HANDLER), ("web/size.js", WEB_HELPER)];
     let project = Project::new(&files.iter().map(|(path, text)| (*path, *text)).chain(web).collect::<Vec<_>>());
-    let rules = format!("{language}.command-injection\", \"javascript.command-injection");
+    let rules = if language == "javascript" { "javascript.command-injection".to_owned() } else { format!("{language}.command-injection\", \"javascript.command-injection") };
     for (path, text) in &configuration(&format!("**/*.{extension}\", \"**/*.js"), &rules) {
         project.write(path, text);
     }
@@ -70,5 +70,24 @@ fn a_comment_above_a_python_file_with_lambdas_analyses_it_alone() {
     a_comment_analyses_one_file("python", "py", &[
         ("shell.py", helper),
         ("main.py", "from shell import Shell\n\n\ndef open_it(name):\n    Shell().run(name)\n"),
+    ]);
+}
+
+const SCRIPT_SHELL: &str = "export function first(values) {\n  return values.map((value) => value);\n}\n\nexport function run(command) {\n  const same = function (value) { return value; };\n  require('child_process').exec(same(command));\n}\n";
+
+#[test]
+fn a_comment_above_a_typescript_file_with_arrow_functions_analyses_it_alone() {
+    let helper = "export function first(values: string[]) {\n  return values.map((value) => value);\n}\n\nexport function run(command: string) {\n  const same = function (value: string) { return value; };\n  require('child_process').exec(same(command));\n}\n";
+    a_comment_analyses_one_file("typescript", "ts", &[
+        ("src/shell.ts", helper),
+        ("src/main.ts", "import { run } from './shell';\n\nexport function open(name: string) {\n  run(name);\n}\n"),
+    ]);
+}
+
+#[test]
+fn a_comment_above_a_javascript_file_with_arrow_functions_analyses_it_alone() {
+    a_comment_analyses_one_file("javascript", "js", &[
+        ("src/shell.js", SCRIPT_SHELL),
+        ("src/main.js", "import { run } from './shell';\n\nexport function open(name) {\n  run(name);\n}\n"),
     ]);
 }

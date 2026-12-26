@@ -1,4 +1,5 @@
 //! A rule compiled once up front, with the languages it runs on.
+use super::body::RuleBody;
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{
@@ -13,6 +14,8 @@ pub(super) struct PreparedRule {
     pub(super) runnable: Vec<AnalysisLanguage>,
     /// What the rule reads from the type facts.
     pub(super) need: FactNeed,
+    /// Whether the rule may read the trees of the files around a unit.
+    pub(super) reads_trees: bool,
 }
 
 pub(super) type Support = BTreeMap<AnalysisLanguage, FrontendSupport>;
@@ -58,11 +61,20 @@ fn prepare(
             rule: None,
             runnable: Vec::new(),
             need: FactNeed::none(),
+            reads_trees: false,
         };
     }
     let rule = compile(definition, matcher, collector);
     let need = rule.as_ref().map_or_else(FactNeed::none, |rule| rule.needs());
-    PreparedRule { rule, runnable, need }
+    let reads_trees = rule.is_some() && reads_trees(definition);
+    PreparedRule { rule, runnable, need, reads_trees }
+}
+
+/// A taint rule whose check is not the taint analysis, which reads graphs only, asks for the files
+/// around a unit to read their trees, as a check of markup does.
+fn reads_trees(definition: &RuleDefinition) -> bool {
+    definition.capability() == RuleCapability::Taint
+        && RuleBody::parse(definition.body()).ok().and_then(|mut body| body.take_string("check")).as_deref() != Some("taint")
 }
 
 fn compile(

@@ -46,7 +46,7 @@ pub fn read(tree: &SyntaxNode, text: &str) -> FileDecls {
     FileDecls { is_module, imports, decls: sink.decls, exports: sink.exports, modules: sink.modules, references: references(text) }
 }
 
-fn references(text: &str) -> Vec<String> {
+pub(super) fn references(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut in_block = false;
     for line in text.split('\n') {
