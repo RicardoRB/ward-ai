@@ -1,0 +1,37 @@
+class Ward < Formula
+  desc "Quality gates for code written by coding agents"
+  homepage "https://github.com/RicardoRB/ward-ai"
+  version "@VERSION@"
+  license "Apache-2.0"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/RicardoRB/ward-ai/releases/download/v@VERSION@/ward-macos-aarch64.tar.gz"
+      sha256 "@SHA256_MACOS_AARCH64@"
+    end
+    on_intel do
+      url "https://github.com/RicardoRB/ward-ai/releases/download/v@VERSION@/ward-macos-x86_64.tar.gz"
+      sha256 "@SHA256_MACOS_X86_64@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/RicardoRB/ward-ai/releases/download/v@VERSION@/ward-linux-aarch64.tar.gz"
+      sha256 "@SHA256_LINUX_AARCH64@"
+    end
+    on_intel do
+      url "https://github.com/RicardoRB/ward-ai/releases/download/v@VERSION@/ward-linux-x86_64.tar.gz"
+      sha256 "@SHA256_LINUX_X86_64@"
+    end
+  end
+
+  def install
+    bin.install "ward"
+    prefix.install "LICENSE", "NOTICE", "THIRD-PARTY-LICENSES"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/ward --version")
+  end
+end
