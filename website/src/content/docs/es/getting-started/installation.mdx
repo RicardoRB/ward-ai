@@ -53,14 +53,14 @@ Después ejecuta `/ward-init` en tu agente de programación para configurar Ward
 
 | Variable | Valor por defecto | Para qué sirve |
 |---|---|---|
-| `WARD_VERSION` | `latest` | Etiqueta de la versión que se instala, por ejemplo `v0.13.1`. |
+| `WARD_VERSION` | `latest` | Etiqueta de la versión que se instala, por ejemplo `v0.14.0`. |
 | `WARD_INSTALL_DIR` | `~/.local/bin` | Directorio del binario `ward`. |
 | `WARD_DOC_DIR` | `<install dir parent>/share/doc/ward` | Directorio de `LICENSE` y `NOTICE`. |
 | `WARD_BASE_URL` | GitHub Releases | URL base de descarga, para réplicas. |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh \
-  | WARD_VERSION=v0.13.1 WARD_INSTALL_DIR=/usr/local/bin sh
+  | WARD_VERSION=v0.14.0 WARD_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Script de instalación (Windows)
@@ -86,7 +86,7 @@ Lee las mismas variables `WARD_VERSION`, `WARD_INSTALL_DIR`, `WARD_DOC_DIR` y `W
 `WARD_DOC_DIR` toma por defecto el directorio padre del de instalación:
 
 ```powershell
-$env:WARD_VERSION = 'v0.13.1'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
+$env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
 ## Descarga manual
