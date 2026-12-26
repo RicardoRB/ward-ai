@@ -90,7 +90,7 @@ pub(super) fn run_key(version: &str, rules: &str, extra: &str, units: &[SourceUn
     digest(&["run", version, rules, extra, &all])
 }
 
-/// The text of a run entry: the key of each unit, by path.
+/// The text of a run entry: the key each unit's outcome is under, by path.
 pub(super) fn encode_run(keys: &BTreeMap<&str, String>) -> String {
     Value::Object(keys.iter().map(|(path, key)| ((*path).to_owned(), Value::String(key.clone()))).collect()).to_string()
 }
@@ -106,6 +106,64 @@ pub(super) fn decode_run(text: &str, units: &[SourceUnit]) -> Option<Vec<String>
 /// The outcome cached under `key`; none when it is missing or does not parse.
 pub(super) fn read(cache: &dyn AnalysisCache, key: &str) -> Option<RuleRunCollector> {
     cache.read(key).and_then(|text| decode(&text))
+}
+
+/// The entry under the key of a unit whose checks read the trees of related files: its outcome
+/// is under [`trees_key`]. It holds no findings, so it never reads as an outcome.
+const READS_TREES: &str = r#"{"reads-trees":true}"#;
+
+/// The key of the outcome of a unit that reads trees: its key `unit` and the digest of the trees
+/// it may read. The entry under `unit` stays as it is, so the outcomes of earlier trees stay
+/// readable when an edit is undone.
+fn trees_key(unit: &str, trees: &str) -> String {
+    digest(&["reads-trees", unit, trees])
+}
+
+/// Whether `cache` has the outcome of the unit whose key is `key`; `trees` is the digest of the
+/// trees the unit may read, asked only when the unit reads them.
+pub(super) fn holds(cache: &dyn AnalysisCache, key: &str, trees: impl FnOnce() -> Option<String>) -> bool {
+    match cache.read(key) {
+        Some(entry) if entry == READS_TREES => trees().is_some_and(|trees| cache.contains(&trees_key(key, &trees))),
+        entry => entry.is_some(),
+    }
+}
+
+/// [`through`] for a unit, whose `analyse` also says whether it read the trees of related files;
+/// with the key the outcome is under: `key`, else [`trees_key`] of it and `trees`. Whether a unit
+/// asks for its first tree depends only on what `key` holds, so one `key` always leads to the
+/// same kind of entry.
+pub(super) fn through_unit(
+    cache: &dyn AnalysisCache,
+    key: &str,
+    trees: impl Fn() -> Option<String>,
+    analyse: impl FnOnce() -> (RuleRunCollector, bool),
+) -> ((RuleRunCollector, bool), String) {
+    let of_trees = || trees().map(|trees| trees_key(key, &trees));
+    let found = match cache.read(key) {
+        Some(entry) if entry == READS_TREES => of_trees().and_then(|at| read(cache, &at).map(|run| (run, at))),
+        entry => entry.and_then(|text| decode(&text)).map(|run| (run, key.to_owned())),
+    };
+    if let Some((run, at)) = found {
+        log::trace!("event=cache-hit");
+        return ((run, true), at);
+    }
+    log::trace!("event=cache-miss");
+    let (run, read_trees) = analyse();
+    let at = if read_trees { of_trees() } else { Some(key.to_owned()) };
+    // Tests and verify mode fail on a unit that read a tree which no entry can hold.
+    #[cfg(any(test, feature = "verify-shared"))]
+    assert!(at.is_some(), "read keys: a unit read a tree that its cache entry cannot hold");
+    let Some(at) = at else {
+        log::debug!("event=outcome-not-cached reason=unkeyed-trees");
+        return ((run, false), key.to_owned());
+    };
+    if let Some(text) = encode(&run) {
+        if read_trees {
+            cache.write(key, READS_TREES);
+        }
+        cache.write(&at, &text);
+    }
+    ((run, false), at)
 }
 
 /// The outcome for `key`: the cached one, else `analyse`, which is written for the next run.
@@ -296,6 +354,67 @@ mod tests {
         let (again, second) = through(&cache, "k", RuleRunCollector::default);
         assert_eq!((first, second), (false, true), "the second run reads the cache");
         assert_eq!(again.findings, [finding]);
+    }
+
+    fn finding_run(message: &str) -> RuleRunCollector {
+        let detail = FindingDetail { rule_id: "ward:typescript/dom-xss".to_owned(), severity: AnalysisSeverity::Error, message: message.to_owned() };
+        let mut run = RuleRunCollector::default();
+        run.findings.push(AnalysisFinding::new(detail, Some("page.ts".to_owned()), Some((1, 1))).expect("finding"));
+        run
+    }
+
+    /// Runs the unit keyed `k` over `cache`, with the trees `trees`, whose analysis would give
+    /// `message` and reads trees; the message of the outcome, whether it was cached, and its key.
+    fn unit_of(cache: &Memory, trees: &str, message: &str) -> (String, bool, String) {
+        let ((run, hit), at) = through_unit(cache, "k", || Some(trees.to_owned()), || (finding_run(message), true));
+        (run.findings[0].message().to_owned(), hit, at)
+    }
+
+    #[test]
+    fn the_outcome_of_a_unit_that_reads_trees_is_kept_for_each_digest_of_them() {
+        let cache = Memory::default();
+        let (_, first, one) = unit_of(&cache, "one", "first");
+        assert!(!first);
+        assert_ne!(one, "k");
+        assert_eq!(cache.read("k").as_deref(), Some(READS_TREES), "the key of the unit only says that it reads trees");
+        assert!(holds(&cache, "k", || Some("one".to_owned())));
+        assert!(!holds(&cache, "k", || Some("two".to_owned())), "the trees changed");
+        assert_eq!(unit_of(&cache, "two", "second").0, "second");
+        assert_eq!(unit_of(&cache, "one", "unused"), ("first".to_owned(), true, one), "an undone edit reads its outcome again");
+        assert_eq!(unit_of(&cache, "two", "unused").0, "second");
+    }
+
+    #[test]
+    fn a_unit_that_reads_no_tree_keeps_its_outcome_under_its_key_and_asks_for_no_digest() {
+        let cache = Memory::default();
+        let unasked = || -> Option<String> { panic!("no tree digest is needed") };
+        let (_, at) = through_unit(&cache, "k", unasked, || (finding_run("own"), false));
+        assert_eq!(at, "k");
+        let ((run, hit), at) = through_unit(&cache, "k", unasked, || panic!("cached"));
+        assert_eq!((run.findings[0].message(), hit, at.as_str()), ("own", true, "k"));
+        assert!(holds(&cache, "k", unasked));
+    }
+
+    #[test]
+    fn an_entry_that_is_no_outcome_and_no_mark_is_analysed_again() {
+        for entry in ["", "{}", "{\"reads-trees\":false}", "{\"findings\":[", "not json"] {
+            let cache = Memory::default();
+            cache.write("k", entry);
+            let ((run, hit), at) = through_unit(&cache, "k", || Some("one".to_owned()), || (finding_run("again"), false));
+            assert_eq!((run.findings[0].message(), hit, at.as_str()), ("again", false, "k"), "{entry:?}");
+        }
+        let cache = Memory::default();
+        cache.write("k", READS_TREES);
+        assert!(!holds(&cache, "k", || Some("one".to_owned())), "the outcome of these trees is missing");
+        assert!(!unit_of(&cache, "one", "analysed").1);
+        cache.write(&trees_key("k", "one"), "not json");
+        assert_eq!(unit_of(&cache, "one", "repaired").0, "repaired");
+    }
+
+    #[test]
+    #[should_panic(expected = "its cache entry cannot hold")]
+    fn an_outcome_that_read_a_tree_without_a_digest_is_refused() {
+        let _ = through_unit(&Memory::default(), "k", || None, || (RuleRunCollector::default(), true));
     }
 
     #[test]

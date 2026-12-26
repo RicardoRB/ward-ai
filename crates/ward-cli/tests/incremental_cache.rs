@@ -74,6 +74,7 @@ fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str
     assert_eq!(analysed, 0, "{step}: an unchanged run analyses nothing");
     assert!(log.contains("event=run-entry outcome=hit"), "{step}: the run entry is read: {log}");
     assert!(!log.contains("event=related-components"), "{step}: no graph of a related file is built: {log}");
+    assert!(!log.contains("event=related-tree-parsed") && !log.contains("event=facts_prefetch"), "{step}: no file is parsed and no facts work starts: {log}");
 }
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's

@@ -107,7 +107,7 @@ impl RuleEngine {
         let runs = phase(self.file_work.as_ref(), "rules", || {
             self.limit.map(units, |unit| {
                 let started = Instant::now();
-                let run = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+                let (run, _) = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
                 self.file_work.done(unit.path(), started, false);
                 run
             })
@@ -208,7 +208,7 @@ impl RuleEngine {
         outcomes
     }
 
-    /// The outcome of each unit of `run`, cached or analysed, and the key of each unit. The key
+    /// The outcome of each unit of `run`, cached or analysed, and the key each is stored under. The key
     /// covers what the unit reads from the files it follows calls into, so a dependency whose read
     /// surface changed is analysed again; building that surface parses every related file.
     fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, cache: &dyn AnalysisCache, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
@@ -225,16 +225,18 @@ impl RuleEngine {
                 })
                 .collect()
         });
-        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&keys, cache, run.support, run.rules, run.units));
+        let missed = |unit: &SourceUnit| !cache::holds(cache, &keys[unit.path()], || related.trees_digest(unit.path()));
+        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&missed, run.support, run.rules, run.units));
         self.file_work.begin(run.units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(run.units, |unit| {
             let started = Instant::now();
             let analyse = || analyze_unit(unit, run.support, run.prepared, self.file_work.as_ref(), &related);
-            let outcome = cache::through(cache, &keys[unit.path()], analyse);
+            let (outcome, at) = cache::through_unit(cache, &keys[unit.path()], || related.trees_digest(unit.path()), analyse);
             self.file_work.done(unit.path(), started, outcome.1);
-            outcome
+            (outcome, at)
         }));
-        (outcomes, keys)
+        let (outcomes, stored): (Vec<_>, Vec<String>) = outcomes.into_iter().unzip();
+        (outcomes, run.units.iter().map(SourceUnit::path).zip(stored).collect())
     }
 
     /// The read surface of every file, after the project summaries, which it holds; none when no
@@ -409,12 +411,12 @@ fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) 
     if typed { facts.map(|facts| facts.unit_digest(unit)).unwrap_or_default() } else { String::new() }
 }
 
-/// When some unit's key is not in the cache, tells the type facts of the languages whose rules read
+/// When the cache has no outcome for some unit (`missed`), tells the type facts of the languages whose rules read
 /// them to start the work every file shares, so it runs beside the rest of the run and not in the
 /// worker of the first file that needs it. A run that is all cache hits starts nothing.
-fn prefetch_facts(keys: &BTreeMap<&str, String>, cache: &dyn AnalysisCache, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
+fn prefetch_facts(missed: &dyn Fn(&SourceUnit) -> bool, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
     let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
-    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| typed(unit.language()) && !cache.contains(&keys[unit.path()])).collect();
+    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| typed(unit.language()) && missed(unit)).collect();
     let languages: std::collections::BTreeSet<_> = missed.iter().map(|unit| unit.language()).collect();
     if languages.is_empty() {
         return;
@@ -478,15 +480,6 @@ mod tests {
         }
     }
 
-    struct Empty;
-
-    impl AnalysisCache for Empty {
-        fn read(&self, _: &str) -> Option<String> {
-            None
-        }
-        fn write(&self, _: &str, _: &str) {}
-    }
-
     fn support(language: AnalysisLanguage, seen: &Arc<Mutex<Vec<String>>>) -> FrontendSupport {
         FrontendSupport::new(language, Arc::new(OneLeaf)).with_type_facts(Arc::new(Recording(Arc::clone(seen))))
     }
@@ -502,8 +495,7 @@ mod tests {
             SourceUnit::new("a.cs", AnalysisLanguage::CSharp, "class A {}").expect("unit"),
             SourceUnit::new("b.js", AnalysisLanguage::JavaScript, "let b;").expect("unit"),
         ];
-        let keys: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), unit.path().to_owned())).collect();
-        prefetch_facts(&keys, &Empty, &by_language(&frontends), rules, &units);
+        prefetch_facts(&|_| true, &by_language(&frontends), rules, &units);
         seen.lock().expect("lock").to_vec()
     }
 

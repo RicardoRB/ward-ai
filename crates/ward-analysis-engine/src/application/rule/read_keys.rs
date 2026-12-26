@@ -1,7 +1,8 @@
-//! What each unit reads from the files around it, for the key of its cached outcome: the read
+//! What each unit reads from the files around it, for the keys of its cached outcome: the read
 //! surfaces of the files it depends on, and, for a TypeScript or JavaScript unit, what the type
-//! facts and the markup checks read of those files and the files that their imports name. Neither
-//! a comment nor the place of a declaration is part of it.
+//! facts read of those files and the files that their imports name. A unit whose checks ask for
+//! the trees of those files, as a markup check does, is also keyed on them (see `trees_digest`).
+//! Neither a comment nor the place of a declaration is part of either.
 
 use super::prepared::PreparedRule;
 use super::related::Related;
@@ -21,8 +22,6 @@ pub(super) struct Surface {
     /// The digest of what the rules of the file's own language read about it from the whole
     /// project (see `RuleCheck::write_reads`); empty when none reads anything.
     pub(super) reads: String,
-    /// The reading languages whose digest holds the tree of the file.
-    pub(super) trees: Vec<AnalysisLanguage>,
 }
 
 impl Surface {
@@ -111,7 +110,6 @@ impl Related {
         if let Some(facts) = &self.facts[file] {
             facts.hash(&mut hasher);
         }
-        let mut trees = Vec::new();
         let digests = self
             .reader_languages(file)
             .into_iter()
@@ -120,14 +118,10 @@ impl Related {
                 for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
                     compiled.write_surface(&surface, &mut read);
                 }
-                if let Some(tree) = self.tree_digests[file].as_ref().filter(|_| reads_trees(rules, language)) {
-                    tree.hash(&mut read);
-                    trees.push(language);
-                }
                 (language, read.hex())
             })
             .collect();
-        Surface { digests, whole: surface.whole(), reads: self.reads_of(file, &surface, rules), trees }
+        Surface { digests, whole: surface.whole(), reads: self.reads_of(file, &surface, rules) }
     }
 
     /// What the rules of the language of the file numbered `file` read about it from the whole
@@ -156,7 +150,6 @@ impl Related {
 
     /// The read keys of the files whose surfaces are `surfaces`, by file number.
     pub(super) fn read_keys(&self, surfaces: Vec<Surface>) -> ReadKeys {
-        self.keyed_trees(surfaces.iter().flat_map(|surface| surface.trees.iter().copied()).collect());
         let components = self
             .components
             .iter()
@@ -182,7 +175,7 @@ impl Related {
     /// tainted fields it names), and the read surfaces of the files it depends on (a dependency
     /// component as one digest of its files), so an edit that changes no surface, such as a method
     /// body whose summaries stay the same, leaves the key as it was. The surfaces of TypeScript
-    /// and JavaScript files also hold what the type facts and the markup checks read of them.
+    /// and JavaScript files also hold what the type facts read of them.
     pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
         let key = self.read_key_of_files(keys, path);
         let reads = self.ids.get(path).and_then(|id| keys.surfaces.get(*id as usize)).map_or("", |surface| surface.reads.as_str());
@@ -237,9 +230,22 @@ impl Related {
     }
 }
 
-/// Whether a rule that runs on `language` may read the trees of the files around a unit.
-fn reads_trees(rules: &[PreparedRule], language: AnalysisLanguage) -> bool {
-    rules.iter().any(|rule| rule.reads_trees && rule.runnable.contains(&language))
+// The second key part of a unit that reads trees.
+impl Related {
+    /// The digest of the trees that the unit at `path` may read: the names and trees of the files
+    /// it depends on, and the files that their imports and its own name. None when one of those
+    /// trees has no digest, so that no entry can hold what the unit read.
+    pub(super) fn trees_digest(&self, path: &str) -> Option<String> {
+        let id = *self.ids.get(path)?;
+        let closure = self.closure[id as usize].ids();
+        let mut hasher = DigestHasher::default();
+        for &file in &closure {
+            if self.trees[file as usize].is_some() {
+                (&self.names[file as usize], self.tree_digests[file as usize].as_ref()?).hash(&mut hasher);
+            }
+        }
+        Some(self.with_imports(id, &closure, hasher.hex()))
+    }
 }
 
 /// The digest of the file each import of a TypeScript or JavaScript file of `edges` names, by the

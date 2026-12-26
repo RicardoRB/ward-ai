@@ -2,6 +2,7 @@
 use std::any::{Any, TypeId};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
@@ -130,9 +131,8 @@ fn without_comments(node: &mut SyntaxNode) {
 #[derive(Debug, Clone, Default)]
 pub struct RelatedFiles {
     files: Vec<ReadFile>,
-    /// Verify mode: the key of the unit does not hold the trees of these files.
-    #[cfg(any(test, feature = "verify-shared"))]
-    unkeyed: bool,
+    /// Whether a check has asked for a tree, shared by every copy of these files.
+    asked: Arc<AtomicBool>,
 }
 
 /// A related file and the tree that the unit holds of it, once read.
@@ -160,16 +160,15 @@ impl RelatedFiles {
         self.files.iter().map(|read| read.file.unit())
     }
 
-    /// The tree of the file at position `at`: the one way to a tree of a related file.
+    /// The tree of the file at position `at`: the one way to a tree of a related file, which
+    /// records that the unit reads trees, so that its outcome is cached under them too.
     ///
     /// # Panics
     ///
-    /// When there is no file at `at`, and in verify mode when the key of the unit does not hold
-    /// the trees of these files.
+    /// When there is no file at `at`.
     #[must_use]
     pub fn tree(&self, at: usize) -> &SyntaxNode {
-        #[cfg(any(test, feature = "verify-shared"))]
-        assert!(!self.unkeyed, "read keys: a unit reads the tree of {} that its key does not hold", self.files[at].file.unit().path());
+        self.asked.store(true, Ordering::Relaxed);
         let read = &self.files[at];
         read.tree.get_or_init(|| read.file.tree())
     }
@@ -179,18 +178,16 @@ impl FromIterator<Arc<RelatedFile>> for RelatedFiles {
     fn from_iter<I: IntoIterator<Item = Arc<RelatedFile>>>(files: I) -> Self {
         Self {
             files: files.into_iter().map(|file| ReadFile { file, tree: OnceCell::new() }).collect(),
-            #[cfg(any(test, feature = "verify-shared"))]
-            unkeyed: false,
+            asked: Arc::default(),
         }
     }
 }
 
-/// Verify mode: the files of a unit whose key holds their trees, or not.
-#[cfg(any(test, feature = "verify-shared"))]
 impl RelatedFiles {
-    pub(crate) fn keyed(mut self, holds_trees: bool) -> Self {
-        self.unkeyed = !holds_trees;
-        self
+    /// Whether a check has asked for the tree of one of these files.
+    #[must_use]
+    pub(crate) fn read_a_tree(&self) -> bool {
+        self.asked.load(Ordering::Relaxed)
     }
 }
 
@@ -258,9 +255,14 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "its key does not hold")]
-    fn a_unit_whose_key_holds_no_trees_cannot_read_one() {
-        let _ = view(&related().1).keyed(false).tree(0);
+    fn a_tree_that_one_copy_of_the_files_reads_is_recorded_for_all_of_them() {
+        let files = view(&related().1);
+        let copy = files.clone();
+        assert!(!files.read_a_tree(), "naming the files reads no tree");
+        assert_eq!(files.units().count(), 1);
+        assert!(!files.read_a_tree());
+        let _ = copy.tree(0);
+        assert!(files.read_a_tree());
     }
 
     #[test]

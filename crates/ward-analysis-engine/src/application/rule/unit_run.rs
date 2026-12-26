@@ -12,19 +12,20 @@ use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, 
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::port::{FilePhase, FileWork, time};
 
-/// Runs every rule that covers `unit`, in rule order, over one tree and one collector.
+/// Runs every rule that covers `unit`, in rule order, over one tree and one collector. The flag
+/// says whether a check read the tree of a file the unit depends on.
 pub(super) fn analyze_unit(
     unit: &SourceUnit,
     support: &Support,
     prepared: &[PreparedRule],
     file_work: &dyn FileWork,
     related: &Related,
-) -> RuleRunCollector {
+) -> (RuleRunCollector, bool) {
     let mut collector = RuleRunCollector::default();
     let mut tree = UnitTree::default();
     let mut views: Option<UnitViews> = None;
     let Some(frontend) = support.get(&unit.language()) else {
-        return collector;
+        return (collector, false);
     };
     let runs = || prepared.iter().filter(|p| p.rule.is_some() && p.runnable.contains(&unit.language()));
     let mut facts = UnitFacts::new(frontend.type_facts(), runs());
@@ -55,7 +56,8 @@ pub(super) fn analyze_unit(
             }
         });
     }
-    collector
+    let read_trees = views.and_then(|views| views.flow).is_some_and(|flow| flow.files.read_a_tree());
+    (collector, read_trees)
 }
 
 fn record(

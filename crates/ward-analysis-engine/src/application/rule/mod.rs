@@ -17,7 +17,6 @@ mod project;
 mod read_keys;
 mod registry;
 mod related;
-mod related_size;
 mod rule_file;
 mod stages;
 mod subtypes;

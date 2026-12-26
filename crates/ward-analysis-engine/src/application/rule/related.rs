@@ -39,7 +39,7 @@ pub(super) struct Related {
     full: Vec<Option<Vec<ControlFlowGraph>>>,
     /// The language of each file that is a unit.
     pub(super) languages: Vec<Option<AnalysisLanguage>>,
-    trees: Vec<Option<Arc<RelatedFile>>>,
+    pub(super) trees: Vec<Option<Arc<RelatedFile>>>,
     /// The digest of the text of each file that is a unit.
     pub(super) texts: Vec<Option<String>>,
     /// The digest of the file each import of a TypeScript or JavaScript file names; none for a
@@ -50,9 +50,6 @@ pub(super) struct Related {
     pub(super) facts: Vec<Option<String>>,
     /// The digest of the tree of each file whose tree other units may read.
     pub(super) tree_digests: Vec<Option<String>>,
-    /// The reading languages whose keys hold the trees, once the keys are built.
-    #[cfg(any(test, feature = "verify-shared"))]
-    keyed_trees: OnceLock<BTreeSet<AnalysisLanguage>>,
     /// The dependency component of each file that shares one with another file: the files whose
     /// closure with themselves is the same set.
     pub(super) component: Vec<Option<u32>>,
@@ -135,7 +132,6 @@ impl Related {
         let mut imports = imports_of(&found, &language);
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         let facts = names.iter().map(|name| facts_of(language.get(name.as_str()).copied(), summaries.get(name), texts.get(name.as_str()))).collect();
-        super::related_size::log(&graphs, std::iter::empty());
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         let sites = Arc::new(SitePostings::of(&graphs));
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
@@ -143,8 +139,6 @@ impl Related {
         Self {
             facts,
             tree_digests: names.iter().map(|name| tree_digests.remove(name)).collect(),
-            #[cfg(any(test, feature = "verify-shared"))]
-            keyed_trees: OnceLock::new(),
             catalog,
             sites,
             declarations,
@@ -193,25 +187,6 @@ impl Related {
     }
 }
 
-// Verify mode: the keys that hold the trees of related files.
-impl Related {
-    /// Records the reading languages whose keys hold the trees of the files a unit depends on.
-    pub(super) fn keyed_trees(&self, languages: BTreeSet<AnalysisLanguage>) {
-        #[cfg(any(test, feature = "verify-shared"))]
-        let _ = self.keyed_trees.set(languages);
-        #[cfg(not(any(test, feature = "verify-shared")))]
-        let _ = languages;
-    }
-
-    /// Verify mode: whether the key of the unit at `path` holds the trees it may read; a run that
-    /// builds no keys has nothing to hold them.
-    #[cfg(any(test, feature = "verify-shared"))]
-    fn trees_keyed(&self, path: &str) -> bool {
-        let language = self.ids.get(path).and_then(|id| self.languages[*id as usize]);
-        self.keyed_trees.get().is_none_or(|keyed| language.is_some_and(|language| keyed.contains(&language)))
-    }
-}
-
 // Closures, components and dependents.
 impl Related {
     /// The files that the unit at `path` depends on, in path order.
@@ -222,13 +197,7 @@ impl Related {
     /// The files that the unit at `path` depends on and that parsed, whose trees it may read, in
     /// path order.
     pub(super) fn files_of(&self, path: &str) -> RelatedFiles {
-        let files: RelatedFiles = self.closure_at(path)
-            .iter()
-            .filter_map(|other| self.trees[*other as usize].clone())
-            .collect();
-        #[cfg(any(test, feature = "verify-shared"))]
-        let files = files.keyed(self.trees_keyed(path));
-        files
+        self.closure_at(path).iter().filter_map(|other| self.trees[*other as usize].clone()).collect()
     }
 
     /// The graphs of the files that the unit at `path` depends on, in path order, and the parts
@@ -750,7 +719,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_surface_gives_the_digest_of_each_reading_language_and_none_for_another() {
-        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], reads: String::new(), whole: false, trees: Vec::new() };
+        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], reads: String::new(), whole: false };
         assert_eq!(surface.digest(AnalysisLanguage::Java), "j");
         assert_eq!(surface.digest(AnalysisLanguage::Kotlin), "k");
         assert_eq!(surface.digest(AnalysisLanguage::Python), "");
