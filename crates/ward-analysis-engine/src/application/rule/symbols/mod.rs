@@ -119,7 +119,7 @@ pub(in crate::application::rule) fn summaries(
 
 /// The summary of one unit: none when its language has no dependency support or it does not parse.
 /// This is the per-file work of the stage.
-pub(in crate::application::rule) fn summary_of(
+fn summary_of(
     unit: &SourceUnit,
     frontends: &[FrontendSupport],
     dependencies: &[DependencySupport],

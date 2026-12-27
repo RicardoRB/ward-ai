@@ -36,6 +36,13 @@ struct Side {
 }
 
 impl DerivedBase {
+    /// Verify mode: the keys and the entries with the method of each, as text.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn dump(&self) -> String {
+        let sides: Vec<_> = self.sides.iter().map(|side| (&side.entries, &side.ranks)).collect();
+        format!("{:?}{sides:?}", self.keys)
+    }
+
     /// The entries of the methods in `given`, by key, in ascending key order; a method that gives
     /// no entry is left out.
     pub(super) fn of(given: impl IntoIterator<Item = (String, Given)>) -> Self {

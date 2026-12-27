@@ -204,6 +204,13 @@ impl CompiledRule for CheckedRule {
         }
     }
 
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn assert_project_pass(&self, full: &[ControlFlowGraph]) {
+        let BuiltCheck::Unit(check) = &self.check else { return };
+        let difference = check.project_difference(full);
+        assert!(difference.is_none(), "the project pass of rule {} over slim graphs differs from that over full graphs: {difference:?}", self.definition().id());
+    }
+
     fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
         if let BuiltCheck::Unit(check) = &self.check {
             check.write_surface(surface, hasher);

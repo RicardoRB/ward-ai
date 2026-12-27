@@ -33,7 +33,7 @@ use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 
 /// The `name/arity` of every call of the graphs of a project: a method no call names is reached by
 /// no file, so no file reads its body.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct ProjectCalls(HashSet<String>);
 
 impl ProjectCalls {

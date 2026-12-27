@@ -5,6 +5,7 @@ use crate::domain::types::JvmLibrary;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::File;
+use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -51,6 +52,8 @@ pub struct JdkImage {
     index: Index,
     file: Mutex<File>,
     known: Mutex<HashMap<String, bool>>,
+    /// The digest of the `release` file of the JDK and of the size of the image.
+    digest: u64,
 }
 
 impl JdkImage {
@@ -82,7 +85,8 @@ impl JdkImage {
             strings: strings.to_vec(),
             content_at: (HEADER + size) as u64,
         };
-        Some(Self { index, file: Mutex::new(file), known: Mutex::new(HashMap::new()) })
+        let digest = stamp(path, &file);
+        Some(Self { index, file: Mutex::new(file), known: Mutex::new(HashMap::new()), digest })
     }
 
     /// The image of the JDK `JAVA_HOME` names, else of the `java` on the `PATH` (through its
@@ -124,7 +128,18 @@ impl JdkImage {
     }
 }
 
+/// What tells the JDK of the image at `path`, read from `file`, apart from another: the `release`
+/// file of its home, which names its version, and the size of the image.
+fn stamp(path: &Path, file: &File) -> u64 {
+    let release = path.parent().and_then(Path::parent).and_then(|home| std::fs::read(home.join("release")).ok());
+    BuildHasherDefault::<DefaultHasher>::default().hash_one((release, file.metadata().map(|found| found.len()).ok()))
+}
+
 impl JvmLibrary for JdkImage {
+    fn digest(&self) -> u64 {
+        self.digest
+    }
+
     fn class_bytes(&self, binary: &str) -> Option<Vec<u8>> {
         let (_, location) = self.resource_of(binary)?;
         if location.compressed != 0 {
@@ -284,6 +299,22 @@ mod tests {
 
     fn only(jdks: &'static [&str]) -> impl Fn(&Path) -> Option<PathBuf> {
         move |home| jdks.iter().any(|jdk| Path::new(jdk) == home).then(|| home.to_path_buf())
+    }
+
+    #[test]
+    fn the_stamp_of_an_image_changes_with_the_release_file_of_its_jdk() {
+        let home = std::env::temp_dir().join(format!("ward-jdk-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(home.join("lib")).expect("lib");
+        let image = home.join("lib").join("modules");
+        std::fs::write(&image, b"image").expect("image");
+        let of = |release: &str| {
+            std::fs::write(home.join("release"), release).expect("release");
+            stamp(&image, &File::open(&image).expect("open"))
+        };
+        let first = of("JAVA_VERSION=\"21\"");
+        assert_eq!(of("JAVA_VERSION=\"21\""), first);
+        assert_ne!(of("JAVA_VERSION=\"25\""), first);
+        std::fs::remove_dir_all(home).expect("the scratch folder is removed");
     }
 
     #[test]

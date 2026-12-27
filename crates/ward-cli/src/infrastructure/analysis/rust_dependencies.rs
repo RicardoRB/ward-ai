@@ -16,6 +16,10 @@ use ward_lang_rust::domain::dependency::{
 pub struct RustDependencyAdapters;
 
 impl DependencyAdapters for RustDependencyAdapters {
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["Cargo.toml"]
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         if units.iter().all(|unit| unit.language() != AnalysisLanguage::Rust) || !root.join(CARGO_MANIFEST).is_file() {
             return Vec::new();

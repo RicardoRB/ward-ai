@@ -54,6 +54,11 @@ receives the findings and can fix them in the same task; "you" means they only a
 | `cline` | The agent (`contextModification`) | None: Cline ignores turn-end hook output | `compatibility/cline` |
 | `windsurf` | You, in the Cascade UI | None: Cascade has no such hook output | `compatibility/windsurf` |
 
+The check after an edit analyses only the edited files. The
+[project rules](/commands/check/#rules-that-wait-for-the-full-check) wait for the check at the end of the turn,
+the Git hook and CI. OpenCode, Cline and Windsurf have no turn-end check, so there only the Git hook and CI
+show them.
+
 Each row is
 covered by the generated-artifact tests named in it, which run the real `ward` against the harness's
 documented contract. That proves the generated files are well formed and reach Ward; it does not

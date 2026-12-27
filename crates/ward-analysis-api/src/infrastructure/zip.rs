@@ -212,6 +212,11 @@ impl<R: Read + Seek> ZipReader<R> {
         self.entries.iter().map(|entry| entry.name.as_str())
     }
 
+    /// The name, CRC-32 and size of each entry, in order, as the central directory records them.
+    pub fn checksums(&self) -> impl Iterator<Item = (&str, u32, u64)> {
+        self.entries.iter().map(|entry| (entry.name.as_str(), entry.crc, entry.size))
+    }
+
     /// The bytes of entry `index`, checked against its size and CRC-32.
     pub fn contents(&mut self, index: usize) -> Result<Vec<u8>, ZipError> {
         let entry = self.entries.get(index).ok_or(ZipError("no such entry"))?;

@@ -355,6 +355,7 @@ fn equivalent_mutants(root: &Path) -> (BTreeMap<String, usize>, Vec<String>) {
 
 #[cfg(test)]
 mod tests {
+    use crate::domain::partial::Focus;
     use super::*;
     use crate::domain::process::CommandResult;
     use crate::domain::project::{Framework, Language};
@@ -411,7 +412,7 @@ mod tests {
     struct Scored;
 
     impl crate::application::gates::NativeGates for Scored {
-        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+        fn create(&self, check: &GateConfiguration, _: &Focus) -> Box<dyn QualityGate> {
             Box::new(MutationScoreGate::new(check.clone(), Rc::new(Exits(0))))
         }
     }

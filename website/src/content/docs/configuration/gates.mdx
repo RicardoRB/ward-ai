@@ -1561,9 +1561,11 @@ known. They appear in [JSON](/reference/json-output/) and SARIF output.
 ## Partial checks
 
 `ward init` writes a [`[checks.<name>.paths]` table](/configuration/ward-toml/#partial-checks)
-for `secrets`, `openapi-lint`, and
-`openapi-diff`. After an agent
-edit, and for the files a commit stages, a gate:
+for `ward-format`, `secrets`, `openapi-lint`, and
+`openapi-diff`. It writes none for `ward`, which needs none: after an edit it
+[analyses the edited files only](/commands/check/#the-ward-check-after-an-edit), and for a commit it runs on
+the whole project, with the project rules. After an agent
+edit, and for the files a commit stages, a gate with a table:
 
 - is skipped when no edited file is in its `match`;
 - runs in full when one of its `full` files was edited;
@@ -1581,8 +1583,8 @@ In a Turborepo workspace, the type-check and test gates have no table and always
 
 
 The forms above were verified against the real tools: a path format a tool does not understand
-analyzes no files and passes. The full check at the end of an agent turn, Git hooks, and CI always
-check the whole project.
+analyzes no files and passes. The full check at the end of an agent turn and CI check the whole
+project. Git hooks pass the changed files, so the tables apply to them too.
 
 ## Legacy identifiers
 

@@ -3,11 +3,14 @@
 use crate::domain::types::JvmLibrary;
 use std::collections::HashMap;
 use std::fs::{self, File};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::infrastructure::zip::ZipReader;
 
 const CLASS: &str = ".class";
+/// How deep the folders of a class directory are read for its digest, which ends a cycle of links.
+const MAX_DEPTH: usize = 64;
 
 /// The class file path of a binary name such as `java.util.Map$Entry`.
 fn resource(binary: &str) -> String {
@@ -37,6 +40,16 @@ impl Entry {
         }
     }
 
+    /// Hashes what the entry holds: the checksums of a jar, the class files of a directory.
+    fn hash_into(&self, hasher: &mut DefaultHasher) {
+        match self {
+            Entry::Directory(root) => hash_classes(root, MAX_DEPTH, hasher),
+            Entry::Jar { archive, .. } => {
+                archive.lock().unwrap_or_else(PoisonError::into_inner).checksums().for_each(|entry| entry.hash(hasher));
+            }
+        }
+    }
+
     fn bytes(&self, resource: &str) -> Option<Vec<u8>> {
         match self {
             Entry::Directory(root) => fs::read(root.join(resource)).ok(),
@@ -48,10 +61,29 @@ impl Entry {
     }
 }
 
+/// Hashes the name and the bytes of each class file under `folder`, in name order.
+fn hash_classes(folder: &Path, depth: usize, hasher: &mut DefaultHasher) {
+    let Ok(listed) = fs::read_dir(folder) else { return };
+    let mut paths: Vec<PathBuf> = listed.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            if let Some(deeper) = depth.checked_sub(1) {
+                path.file_name().hash(hasher);
+                hash_classes(&path, deeper, hasher);
+            }
+        } else if path.to_string_lossy().ends_with(CLASS) {
+            path.file_name().hash(hasher);
+            fs::read(&path).ok().hash(hasher);
+        }
+    }
+}
+
 /// The classes of `base` (the JDK) first, then those of each classpath entry in order.
 pub struct ClasspathLibrary {
     base: Arc<dyn JvmLibrary>,
     entries: Vec<Entry>,
+    digest: OnceLock<u64>,
 }
 
 impl ClasspathLibrary {
@@ -59,7 +91,7 @@ impl ClasspathLibrary {
     #[must_use]
     pub fn new(base: Arc<dyn JvmLibrary>, entries: &[PathBuf]) -> Self {
         let entries = entries.iter().filter_map(|path| Entry::open(path)).collect();
-        Self { base, entries }
+        Self { base, entries, digest: OnceLock::new() }
     }
 }
 
@@ -85,6 +117,15 @@ impl JvmLibrary for ClasspathLibrary {
             let resource = resource(binary);
             self.entries.iter().any(|entry| entry.holds(&resource))
         }
+    }
+
+    fn digest(&self) -> u64 {
+        *self.digest.get_or_init(|| {
+            let mut hasher = DefaultHasher::new();
+            self.base.digest().hash(&mut hasher);
+            self.entries.iter().for_each(|entry| entry.hash_into(&mut hasher));
+            hasher.finish()
+        })
     }
 }
 

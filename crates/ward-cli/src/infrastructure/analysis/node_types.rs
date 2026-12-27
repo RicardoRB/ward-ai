@@ -42,6 +42,11 @@ const EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".m
 pub struct NodeTypeFactsAdapters;
 
 impl TypeFactsAdapters for NodeTypeFactsAdapters {
+    /// The `.d.ts` files it reads are sources: an edit of one checks that file.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["package.json", "tsconfig.json", "tsconfig.*.json"]
+    }
+
     fn languages(&self) -> &'static [AnalysisLanguage] {
         &[AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
     }

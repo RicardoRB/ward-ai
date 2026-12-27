@@ -5,13 +5,17 @@
 //! supertype graphs of the lowering decide the dispatch.
 
 use crate::domain::regex::JavaRegex;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SourceUnit;
 
 const JAVA: &str = ".java";
 const CLAUSE: &str = r"\b(?:extends|implements)\s+([\w$.,\s<>?]+?)\s*(?:\{|\bimplements\b|\bpermits\b)";
 const BINDING: &str = r"@(?:RequestBody|ModelAttribute)\b(?:\([^)]*\))?\s+(?:(?:@[\w.]+(?:\([^)]*\))?|final)\s+)*([\w$]+)";
 const NAME: &str = r"([\w$]+)\s*(?:<[^>]*>)?\s*(?:,|$)";
+
+static PATTERNS: LazyLock<Option<Patterns>> = LazyLock::new(Patterns::new);
 
 /// The patterns of the index, compiled once.
 struct Patterns {
@@ -68,15 +72,25 @@ fn without_generics(text: &str) -> String {
     text
 }
 
-/// Maps each simple supertype name to the paths of the Java files that extend or implement it.
-pub(super) fn index(units: &[SourceUnit]) -> BTreeMap<String, BTreeSet<String>> {
-    let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let Some(patterns) = Patterns::new() else {
-        return found;
+/// The simple names of the types that a Java file extends, implements or binds; none for another
+/// file.
+pub(super) fn names_of(unit: &SourceUnit) -> BTreeSet<String> {
+    let Some(patterns) = PATTERNS.as_ref().filter(|_| unit.path().ends_with(JAVA)) else {
+        return BTreeSet::new();
     };
+    let mut names = patterns.names(unit.text());
+    names.extend(patterns.bound(unit.text()));
+    names
+}
+
+/// Maps each simple supertype name to the paths of the Java files that extend or implement it.
+/// `stored` gives the names of the files that have them already, by path (see [`names_of`]).
+pub(super) fn index(units: &[SourceUnit], stored: &BTreeMap<String, BTreeSet<String>>) -> BTreeMap<String, BTreeSet<String>> {
+    let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for unit in units.iter().filter(|unit| unit.path().ends_with(JAVA)) {
-        for name in patterns.names(unit.text()).into_iter().chain(patterns.bound(unit.text())) {
-            found.entry(name).or_default().insert(unit.path().to_owned());
+        let names = stored.get(unit.path()).map_or_else(|| Cow::Owned(names_of(unit)), Cow::Borrowed);
+        for name in names.iter() {
+            found.entry(name.clone()).or_default().insert(unit.path().to_owned());
         }
     }
     found

@@ -98,6 +98,7 @@ pub fn run_process() -> i32 {
         .with_file_work(Arc::clone(&timing));
     toolkit.caches = Box::new(FileAnalysisCaches::new(std::env::var("WARD_CACHE_DIR").ok()));
     let toolkit = Rc::new(toolkit);
+    let configuration_files = toolkit.configuration_files();
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
     let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(api_compat));
@@ -111,6 +112,7 @@ pub fn run_process() -> i32 {
         Box::new(FilePathExistence),
     )
     .with_run_mode(mode)
+    .with_configuration_files(configuration_files)
     .with_members(Rc::new(FileSystemProjectDiscovery))
     .with_preflight(Box::new(OpenApiPreflight::new(Rc::new(GitRevisionFiles::new(executor.clone())))));
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));

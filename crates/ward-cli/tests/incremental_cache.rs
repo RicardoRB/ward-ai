@@ -16,6 +16,12 @@ mod copy_tree;
 mod csharp_flag_summaries;
 #[path = "support/edited_project.rs"]
 mod edited_project;
+#[path = "support/flow_entries.rs"]
+mod flow_entries;
+#[path = "support/jvm_inputs.rs"]
+mod jvm_inputs;
+#[path = "support/mixed_languages.rs"]
+mod mixed_languages;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
 #[path = "support/typescript_reads.rs"]
@@ -268,6 +274,30 @@ fn java_sink_file_findings_follow_the_edits_of_its_callers() {
         if let Some(most) = analysed_at_most {
             assert!(analysed <= most, "{name}: {analysed} files analysed, at most {most} expected");
         }
+    }
+}
+
+const JAVA_RUNNER: &str = "package shop;\n\npublic interface Runner {\n    void run(String command) throws Exception;\n}\n";
+const JAVA_PAGE: &str = "package shop;\n\nimport javax.servlet.http.HttpServletRequest;\n\npublic class Page {\n    Runner runner;\n\n    public void handle(HttpServletRequest request) throws Exception {\n        runner.run(request.getParameter(\"cmd\"));\n    }\n}\n";
+const JAVA_EXECUTOR: &str = "package shop;\n\npublic class Executor implements Runner {\n    public void run(String command) throws Exception {\n        Runtime.getRuntime().exec(command);\n    }\n}\n";
+
+/// A call through an interface reaches the files that implement it, which the closure finds by the
+/// names of their `implements` clauses, stored with each file's entry.
+#[test]
+fn java_supertype_of_another_file_is_part_of_the_cache_key() {
+    let (runner, page, executor) = ("src/main/java/shop/Runner.java", "src/main/java/shop/Page.java", "src/main/java/shop/Executor.java");
+    let warm = Project::new(&[(runner, JAVA_RUNNER), (page, JAVA_PAGE), (executor, JAVA_EXECUTOR)]);
+    for (path, text) in &configuration("**/*.java", "java.command-injection") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(!base.is_empty(), "the sink of the implementor is reached");
+    let alone = JAVA_EXECUTOR.replace(" implements Runner", "");
+    for (name, text) in [("supertype removed", alone.as_str()), ("supertype again", JAVA_EXECUTOR)] {
+        warm.write(executor, text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "{name}: warm and cold differ");
+        assert_eq!(found == base, text == JAVA_EXECUTOR, "{name}: {found:?}");
     }
 }
 

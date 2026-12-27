@@ -16,6 +16,11 @@ use ward_lang_jvm::infrastructure::types::{jdk_for_release, ClasspathLibrary};
 pub struct JvmTypeFactsAdapters;
 
 impl TypeFactsAdapters for JvmTypeFactsAdapters {
+    /// Where the Java release of the project is read from.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["pom.xml", "build.gradle", "build.gradle.kts"]
+    }
+
     fn languages(&self) -> &'static [AnalysisLanguage] {
         &[AnalysisLanguage::Java, AnalysisLanguage::Kotlin]
     }

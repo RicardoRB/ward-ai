@@ -344,10 +344,12 @@ Tell the user:
    Mention any CI workflow or `AGENTS.md` section init wrote (`Wrote Ward section:` lines).
    Mention that Java and Kotlin projects get no separate style or bug-finding tool gate, and Python projects get no Ruff
    gate: init writes `ward-rules.toml`, which selects the Ward rules of the preset for the project's JVM languages and Python, and pins them with `preset-version` to the Ward release that wrote it, so a later release's new rules stay off until the version is raised. Mention that `ward.toml` has `paths` tables for ward-format and
-   `secrets` (when selected), and for the `ward` analysis
-   check: the check after each agent edit, and the pre-commit hook, skip gates the change does not affect
-   and narrow supported tools, and the `ward` analysis, to the edited or staged files. Claude Code and the
-   native harnesses still run the full `default` check when the turn ends. The pre-push hook checks the
+   `secrets` (when selected): the check after each agent edit, and the Git hooks, skip these gates when
+   the change does not affect them and narrow them to the changed files. The `ward` analysis check needs no
+   table: after an edit it analyses only the edited files, and the rules over the whole project wait for the
+   check at the end of the turn, the Git hook and CI. Claude Code and most native harnesses run the full
+   `default` check when the turn ends; OpenCode, Cline and Windsurf have no such check, so they show those
+   rules only in the Git hook and CI. The Git hooks run the `ward` check on the whole project. The pre-push hook checks the
    files changed since the branch's upstream, and runs in full without an upstream; CI always checks the
    whole project.
 2. Every manual step still open, taken from the output. For example: tools that are still

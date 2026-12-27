@@ -4,13 +4,20 @@ use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::project::Sources;
+use super::read_keys::Surface;
 use super::related::{ReadKeys, Related};
+use super::file_entry::Store;
 use super::stages::StageInputs;
-use super::unit_run::analyze_unit;
+use super::unit_run::Running;
+#[cfg(any(test, feature = "verify-shared"))]
+use crate::domain::flow::taint::ProjectCalls;
+#[cfg(any(test, feature = "verify-shared"))]
+use crate::domain::rule::CompiledRule;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{
     AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
@@ -79,6 +86,16 @@ impl RuleEngine {
         Arc::clone(&self.file_work)
     }
 
+    /// What builds the rules.
+    pub(super) fn matcher(&self) -> &dyn RuleMatcher {
+        self.matcher.as_ref()
+    }
+
+    /// The dependency analyses of the languages.
+    pub(super) fn dependencies(&self) -> &[DependencySupport] {
+        &self.dependencies
+    }
+
     /// The limit of the threads that analyse units.
     #[must_use]
     pub fn limit(&self) -> &Arc<WorkLimit> {
@@ -101,13 +118,14 @@ impl RuleEngine {
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
-        let related = self.related(units, frontends, rules);
+        let related = self.related(units, frontends, rules, None);
         self.prepare_project(&prepared, &related);
         self.file_work.begin(units.len());
+        let running = Running { support: &support, prepared: &prepared, file_work: self.file_work.as_ref(), related: &related };
         let runs = phase(self.file_work.as_ref(), "rules", || {
             self.limit.map(units, |unit| {
                 let started = Instant::now();
-                let (run, _) = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+                let (run, _) = running.unit(unit);
                 self.file_work.done(unit.path(), started, false);
                 run
             })
@@ -160,7 +178,7 @@ impl RuleEngine {
     /// project summaries or the read surfaces (#1300).
     #[must_use]
     pub fn run_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition]) -> CachedRun {
-        let StageInputs { cache, version, extra, units, frontends, .. } = *inputs;
+        let StageInputs { cache, version, release, extra, units, frontends } = *inputs;
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
@@ -169,8 +187,9 @@ impl RuleEngine {
         let run_key = phase(self.file_work.as_ref(), "run key", || cache::run_key(version, &rules_key, extra, units, &digests));
         let whole = phase(self.file_work.as_ref(), "whole run cache", || self.whole_run_from_cache(cache, &run_key, units));
         let outcomes = whole.unwrap_or_else(|| {
-            let run = UnitRun { units, frontends, rules, support: &support, prepared: &prepared };
-            let (outcomes, keys) = self.analysed_run(&run, cache, (version, &rules_key), &digests);
+            let targets: Vec<&SourceUnit> = units.iter().collect();
+            let run = UnitRun { units, targets: &targets, files: Read::All, frontends, rules, support: &support, prepared: &prepared };
+            let AnalysedRun { outcomes, keys, .. } = self.analysed_run(&run, Store { cache, release }, &rules_key, &digests);
             cache.write(&run_key, &cache::encode_run(&keys));
             outcomes
         });
@@ -184,6 +203,7 @@ impl RuleEngine {
             result: collector.result(),
             analyzed,
             cached,
+            waiting: BTreeSet::new(),
         }
     }
 
@@ -208,49 +228,80 @@ impl RuleEngine {
         outcomes
     }
 
-    /// The outcome of each unit of `run`, cached or analysed, and the key each is stored under. The key
+    /// The outcome of each target of `run`, cached or analysed, and the key each is stored under. The key
     /// covers what the unit reads from the files it follows calls into, so a dependency whose read
-    /// surface changed is analysed again; building that surface parses every related file.
-    fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, cache: &dyn AnalysisCache, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
-        let (version, rules_key) = keys;
-        let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules));
+    /// surface changed is analysed again; that surface is built from the stored entries of the files.
+    pub(super) fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, rules_key: &str, digests: &BTreeMap<&str, String>) -> AnalysedRun<'a> {
+        let cache = store.cache;
+        let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules, Some(store)));
         phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related));
-        let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related));
+        let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related, &run.files_read(&related)));
         let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
-            run.units
+            let versions = unit_versions(store.release, run.support);
+            run.targets
                 .iter()
                 .map(|unit| {
                     let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
-                    (unit.path(), cache::unit_key(version, rules_key, unit, &read))
+                    (unit.path(), cache::unit_key(versions.get(&unit.language()).map_or(store.release, String::as_str), rules_key, unit, &read))
                 })
                 .collect()
         });
         let missed = |unit: &SourceUnit| !cache::holds(cache, &keys[unit.path()], || related.trees_digest(unit.path()));
-        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&missed, run.support, run.rules, run.units));
-        self.file_work.begin(run.units.len());
-        let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(run.units, |unit| {
-            let started = Instant::now();
-            let analyse = || analyze_unit(unit, run.support, run.prepared, self.file_work.as_ref(), &related);
-            let (outcome, at) = cache::through_unit(cache, &keys[unit.path()], || related.trees_digest(unit.path()), analyse);
-            self.file_work.done(unit.path(), started, outcome.1);
-            (outcome, at)
-        }));
+        phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&missed, run.support, run.rules, run.targets));
+        self.file_work.begin(run.targets.len());
+        let running = Running { support: run.support, prepared: run.prepared, file_work: self.file_work.as_ref(), related: &related };
+        let outcomes = phase(self.file_work.as_ref(), "rules", || self.unit_outcomes(running, cache, run.targets, &keys));
         let (outcomes, stored): (Vec<_>, Vec<String>) = outcomes.into_iter().unzip();
-        (outcomes, run.units.iter().map(SourceUnit::path).zip(stored).collect())
+        let keys = run.targets.iter().map(|unit| unit.path()).zip(stored).collect();
+        AnalysedRun { outcomes, keys, related }
     }
 
-    /// The read surface of every file, after the project summaries, which it holds; none when no
-    /// taint rule reads other files.
-    fn read_keys(&self, prepared: &[PreparedRule], related: &Related) -> ReadKeys {
+    /// The read surface of each of `files`, after the project summaries, which it holds; none when
+    /// no taint rule reads other files. The surface of a file left out is empty, so `files` must
+    /// hold every file that a key asked for reads.
+    fn read_keys(&self, prepared: &[PreparedRule], related: &Related, files: &[u32]) -> ReadKeys {
         if related.is_empty() {
             return ReadKeys::default();
         }
         phase(self.file_work.as_ref(), "taint read keys", || {
             let calls = related.calls();
-            let files: Vec<usize> = (0..related.len()).collect();
-            let surfaces = self.limit.map(&files, |file| related.surface_of(*file, &calls, prepared));
+            let mut surfaces: Vec<Surface> = (0..related.len()).map(|_| Surface::default()).collect();
+            let computed = self.limit.map(files, |file| related.surface_of(*file as usize, &calls, prepared));
+            files.iter().zip(computed).for_each(|(file, surface)| surfaces[*file as usize] = surface);
             related.read_keys(surfaces)
         })
+    }
+}
+
+// The outcomes of the units of a cached run.
+impl RuleEngine {
+    /// The outcome of each of `targets`, with the flag that says the cache gave it and the key it
+    /// is stored under: read under its key of `keys`, else analysed by `running` and written.
+    fn unit_outcomes(&self, running: Running, cache: &dyn AnalysisCache, targets: &[&SourceUnit], keys: &BTreeMap<&str, String>) -> Vec<Outcome> {
+        let found = self.limit.map(targets, |unit| {
+            let started = Instant::now();
+            let found = cache::cached_unit(cache, &keys[unit.path()], || running.related.trees_digest(unit.path()));
+            found.map(|(run, at)| {
+                self.file_work.done(unit.path(), started, true);
+                ((run, true), at)
+            })
+        });
+        let missed: Vec<&SourceUnit> = targets.iter().zip(&found).filter(|(_, found)| found.is_none()).map(|(unit, _)| *unit).collect();
+        let store = |unit: &SourceUnit, started: Instant, analyse: &dyn Fn() -> (RuleRunCollector, bool)| {
+            let (outcome, at) = cache::through_unit(cache, &keys[unit.path()], || running.related.trees_digest(unit.path()), analyse);
+            self.file_work.done(unit.path(), started, outcome.1);
+            (outcome, at)
+        };
+        // With fewer files than threads, the rules of each file share the threads.
+        let analysed = if missed.len() < self.limit.threads() {
+            let started = Instant::now();
+            let ran = running.in_groups(&missed, &self.limit);
+            missed.iter().zip(ran).map(|(unit, ran)| store(unit, started, &|| ran.clone())).collect()
+        } else {
+            self.limit.map(&missed, |unit| store(unit, Instant::now(), &|| running.unit(unit)))
+        };
+        let mut analysed = analysed.into_iter();
+        found.into_iter().filter_map(|found| found.or_else(|| analysed.next())).collect()
     }
 }
 
@@ -258,7 +309,7 @@ impl RuleEngine {
 impl RuleEngine {
     /// Lets each taint rule read the graphs of every file of its languages before the units run,
     /// one rule per worker.
-    fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
+    pub(super) fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
         let taint: Vec<&PreparedRule> = prepared
             .iter()
             .filter(|rule| rule.rule.as_ref().is_some_and(|rule| rule.definition().capability() == crate::domain::rule::RuleCapability::Taint))
@@ -270,6 +321,8 @@ impl RuleEngine {
             self.limit.map(&taint, |rule| {
                 if let Some(compiled) = &rule.rule {
                     compiled.prepare_project(&related.graphs_in(&rule.runnable));
+                    #[cfg(any(test, feature = "verify-shared"))]
+                    verify_project(compiled.as_ref(), rule, related);
                 }
             })
         });
@@ -278,11 +331,12 @@ impl RuleEngine {
     /// The graphs of the related files, read only when a rule of `rules` reads what other files
     /// hold: a taint rule, or a TypeScript or JavaScript rule that reads types, whose facts come
     /// from the files a unit imports.
-    fn related(
+    pub(super) fn related(
         &self,
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         rules: &[RuleDefinition],
+        store: Option<Store>,
     ) -> Related {
         let imported = [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
         let crosses = rules.iter().any(|rule| {
@@ -291,7 +345,7 @@ impl RuleEngine {
         });
         if crosses {
             phase(self.file_work.as_ref(), "taint preparation", || {
-                Related::build(units, frontends, &self.dependencies, &self.limit)
+                Related::build(units, frontends, &self.dependencies, &self.limit, store)
             })
         } else {
             Related::default()
@@ -403,9 +457,29 @@ impl RuleEngine {
     }
 }
 
+/// Verify mode: panics, naming the rule and what differs, when the project-wide pass of `rule`
+/// gives over the slim graphs what it does not give over the full ones.
+#[cfg(any(test, feature = "verify-shared"))]
+fn verify_project(compiled: &dyn CompiledRule, rule: &PreparedRule, related: &Related) {
+    let id = compiled.definition().id();
+    let full = related.full_graphs_in(&rule.runnable);
+    assert!(ProjectCalls::of(related.graphs_in(&rule.runnable).iter()) == ProjectCalls::of(full.iter()), "the calls of the slim graphs differ from those of the full ones for rule {id}");
+    compiled.assert_project_pass(&full);
+}
+
+/// The version in the keys of the units of each language: the engine and the project digest of that
+/// language alone, so a declaration that its frontend does not read keeps their outcomes. What a
+/// unit reads of a file of another language is in its read key, or in that digest (the Java and
+/// Kotlin facts hold the classes of both, the TypeScript and JavaScript lowering the functions of
+/// both). The keys of the whole run and of the whole-project stages hold every digest.
+fn unit_versions(release: &str, support: &Support) -> BTreeMap<AnalysisLanguage, String> {
+    let version = |digest: &str| if digest.is_empty() { release.to_owned() } else { format!("{release}+{}", sha256(digest)) };
+    support.iter().map(|(language, frontend)| (*language, version(frontend.project_digest()))).collect()
+}
+
 /// What the type facts of `unit` read of other files, when a rule of the run reads type facts of
 /// its language: a run of rules that read none keeps its key when another file changes.
-fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) -> String {
+pub(super) fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) -> String {
     let typed = rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&unit.language()));
     let facts = support.get(&unit.language()).and_then(FrontendSupport::type_facts);
     if typed { facts.map(|facts| facts.unit_digest(unit)).unwrap_or_default() } else { String::new() }
@@ -414,9 +488,9 @@ fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) 
 /// When the cache has no outcome for some unit (`missed`), tells the type facts of the languages whose rules read
 /// them to start the work every file shares, so it runs beside the rest of the run and not in the
 /// worker of the first file that needs it. A run that is all cache hits starts nothing.
-fn prefetch_facts(missed: &dyn Fn(&SourceUnit) -> bool, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
+fn prefetch_facts(missed: &dyn Fn(&SourceUnit) -> bool, support: &Support, rules: &[RuleDefinition], units: &[&SourceUnit]) {
     let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
-    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| typed(unit.language()) && missed(unit)).collect();
+    let missed: Vec<&SourceUnit> = units.iter().copied().filter(|unit| typed(unit.language()) && missed(unit)).collect();
     let languages: std::collections::BTreeSet<_> = missed.iter().map(|unit| unit.language()).collect();
     if languages.is_empty() {
         return;
@@ -430,12 +504,52 @@ fn prefetch_facts(missed: &dyn Fn(&SourceUnit) -> bool, support: &Support, rules
 
 /// What a cached run analyses: the units, frontends and rules, the frontend of each language and
 /// the prepared rules.
-struct UnitRun<'a, 'b> {
+pub(super) struct UnitRun<'a, 'b> {
+    /// Every unit, which the other files are read from.
     units: &'a [SourceUnit],
+    /// The units whose outcomes are wanted, in the order of `units`.
+    targets: &'b [&'a SourceUnit],
+    files: Read,
     frontends: &'b [FrontendSupport],
     rules: &'b [RuleDefinition],
     support: &'b Support,
     prepared: &'b [PreparedRule],
+}
+
+/// The outcome of one unit, whether the cache gave it, and the key it is under.
+type Outcome = ((RuleRunCollector, bool), String);
+
+/// What a cached run gives for its targets, in order, the key each is stored under and the other
+/// files as it read them.
+pub(super) struct AnalysedRun<'a> {
+    pub(super) outcomes: Vec<(RuleRunCollector, bool)>,
+    pub(super) keys: BTreeMap<&'a str, String>,
+    pub(super) related: Related,
+}
+
+/// The files whose read surfaces the keys of a run need.
+#[derive(Clone, Copy)]
+enum Read {
+    All,
+    /// Each target and the files it depends on.
+    ByTargets,
+}
+
+impl<'a, 'b> UnitRun<'a, 'b> {
+    /// The run of `targets`, some of `inputs.units`: only their keys are made.
+    pub(super) fn of_targets(inputs: &StageInputs<'a>, targets: &'b [&'a SourceUnit], rules: &'b [RuleDefinition], support: &'b Support, prepared: &'b [PreparedRule]) -> Self
+    where
+        'a: 'b,
+    {
+        Self { units: inputs.units, targets, files: Read::ByTargets, frontends: inputs.frontends, rules, support, prepared }
+    }
+
+    fn files_read(&self, related: &Related) -> Vec<u32> {
+        match self.files {
+            Read::All => (0..).take(related.len()).collect(),
+            Read::ByTargets => related.read_by(self.targets.iter().map(|unit| unit.path())),
+        }
+    }
 }
 
 /// The languages as a comma-separated list, for a log event.
@@ -443,7 +557,7 @@ fn format_languages(languages: &std::collections::BTreeSet<AnalysisLanguage>) ->
     languages.iter().map(|language| format!("{language:?}")).collect::<Vec<_>>().join(",")
 }
 
-fn by_language(frontends: &[FrontendSupport]) -> Support {
+pub(super) fn by_language(frontends: &[FrontendSupport]) -> Support {
     frontends
         .iter()
         .map(|support| (support.language(), support.clone()))
@@ -495,7 +609,7 @@ mod tests {
             SourceUnit::new("a.cs", AnalysisLanguage::CSharp, "class A {}").expect("unit"),
             SourceUnit::new("b.js", AnalysisLanguage::JavaScript, "let b;").expect("unit"),
         ];
-        prefetch_facts(&|_| true, &by_language(&frontends), rules, &units);
+        prefetch_facts(&|_| true, &by_language(&frontends), rules, &units.iter().collect::<Vec<_>>());
         seen.lock().expect("lock").to_vec()
     }
 
@@ -518,7 +632,7 @@ mod tests {
         let units = [SourceUnit::new("a", language, "x").expect("unit")];
         let id = format!("ward:{}/r", format!("{language:?}").to_lowercase());
         let rule = RuleDefinition::new(&id, [language], capability, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
-        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule]).len() == units.len()
+        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule], None).len() == units.len()
     }
 
     use crate::domain::rule::CompiledRule;

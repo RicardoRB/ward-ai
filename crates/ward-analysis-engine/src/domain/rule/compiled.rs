@@ -94,6 +94,12 @@ pub trait CompiledRule: Send + Sync {
     /// languages, before any unit runs; nothing by default.
     fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
 
+    /// Verify mode: panics, naming the rule and what differs, when [`Self::prepare_project`] made
+    /// of the slim graphs what it does not make of `full`, the same graphs with all their nodes;
+    /// a rule that prepares nothing has nothing to compare.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn assert_project_pass(&self, _full: &[ControlFlowGraph]) {}
+
     /// Writes what the rule reads from the graphs of another file, `surface`, for the cache key of
     /// every unit that depends on it; nothing by default.
     fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
