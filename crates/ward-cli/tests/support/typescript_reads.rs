@@ -46,8 +46,8 @@ fn changes() -> Vec<Change> {
         library("constant written as markup", "'<b>x</b>';", "location.hash;", [1, 2]),
         library("later write of an object", "{ a: '<b>y</b>' };\n", "{ a: '<b>y</b>' };\nNAMES.a = location.hash;\n", [1, 2]),
         library("renamed export", "export function load", "export function fetchAll", [6, 6]),
-        Change { name: "added file", edit: Edit::Write("src/extra.ts", "export const extra = 2;\n"), analysed: [8, 8] },
-        Change { name: "removed file", edit: Edit::Remove("src/lib.ts"), analysed: [6, 6] },
+        Change { name: "added file", edit: Edit::Write("src/extra.ts", "export const extra = 2;\n"), analysed: [1, 1] },
+        Change { name: "removed file", edit: Edit::Remove("src/lib.ts"), analysed: [5, 5] },
     ]
 }
 

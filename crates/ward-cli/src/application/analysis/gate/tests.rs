@@ -598,3 +598,37 @@ fn a_java_classpath_builds_the_type_facts_of_every_language_whatever_the_rules_r
     assert_eq!(built.len(), 2);
     assert_eq!(built_counts(&csharp_built, &python_built), (1, 1));
 }
+
+/// Type facts that count how often they are given a project.
+struct Indexed(Arc<std::sync::atomic::AtomicUsize>);
+
+impl TypeFacts for Indexed {
+    fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+        Arc::default()
+    }
+
+    fn for_project(&self, _: &ward_analysis_api::domain::port::ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        None
+    }
+}
+
+/// How often the Java and the Kotlin facts are given the project of `files`.
+fn indexes_built(files: &[(&str, AnalysisLanguage)]) -> (usize, usize) {
+    let (java, kotlin) = (Arc::new(std::sync::atomic::AtomicUsize::default()), Arc::new(std::sync::atomic::AtomicUsize::default()));
+    let support = |language, built: &Arc<std::sync::atomic::AtomicUsize>| FrontendSupport::new(language, Arc::new(OneLeaf)).with_type_facts(Arc::new(Indexed(Arc::clone(built))));
+    let mut toolkit = Rc::try_unwrap(toolkit(&[])).ok().expect("one owner");
+    toolkit.frontends = vec![support(AnalysisLanguage::Java, &java), support(AnalysisLanguage::Kotlin, &kotlin)];
+    let typed = |id, language| RuleDefinition::new(id, [language], RuleCapability::Types, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+    toolkit.catalog = vec![typed("ward:java/t", AnalysisLanguage::Java), typed("ward:kotlin/t", AnalysisLanguage::Kotlin)];
+    let units = files.iter().map(|(path, language)| SourceUnit::new(*path, *language, "x").expect("unit")).collect();
+    let sources = (Rc::new(Sources(Ok(units))) as Rc<dyn SourceUnits>, no_files().1);
+    AnalysisGate::new("ward", settings(&[], &[]), &[], Rc::new(toolkit), sources).execute(&Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None));
+    (java.load(std::sync::atomic::Ordering::SeqCst), kotlin.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+#[test]
+fn a_language_without_files_is_not_indexed() {
+    assert_eq!(indexes_built(&[("A.java", AnalysisLanguage::Java)]), (1, 0));
+    assert_eq!(indexes_built(&[("A.java", AnalysisLanguage::Java), ("B.kt", AnalysisLanguage::Kotlin)]), (1, 1));
+}

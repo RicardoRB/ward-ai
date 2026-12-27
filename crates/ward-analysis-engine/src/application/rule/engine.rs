@@ -12,6 +12,7 @@ use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExec
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{
     AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
@@ -171,7 +172,7 @@ impl RuleEngine {
         let whole = phase(self.file_work.as_ref(), "whole run cache", || self.whole_run_from_cache(cache, &run_key, units));
         let outcomes = whole.unwrap_or_else(|| {
             let run = UnitRun { units, frontends, rules, support: &support, prepared: &prepared };
-            let (outcomes, keys) = self.analysed_run(&run, Store { cache, release }, (version, &rules_key), &digests);
+            let (outcomes, keys) = self.analysed_run(&run, Store { cache, release }, &rules_key, &digests);
             cache.write(&run_key, &cache::encode_run(&keys));
             outcomes
         });
@@ -211,19 +212,19 @@ impl RuleEngine {
 
     /// The outcome of each unit of `run`, cached or analysed, and the key each is stored under. The key
     /// covers what the unit reads from the files it follows calls into, so a dependency whose read
-    /// surface changed is analysed again; building that surface parses every related file.
-    fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
-        let (version, rules_key) = keys;
+    /// surface changed is analysed again; that surface is built from the stored entries of the files.
+    fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, rules_key: &str, digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
         let cache = store.cache;
         let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules, Some(store)));
         phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related));
         let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related));
         let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
+            let versions = unit_versions(store.release, run.support);
             run.units
                 .iter()
                 .map(|unit| {
                     let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
-                    (unit.path(), cache::unit_key(version, rules_key, unit, &read))
+                    (unit.path(), cache::unit_key(versions.get(&unit.language()).map_or(store.release, String::as_str), rules_key, unit, &read))
                 })
                 .collect()
         });
@@ -404,6 +405,16 @@ impl RuleEngine {
     ) -> Vec<AnalysisFinding> {
         super::duplicates::run(rules, units, frontends, &self.limit)
     }
+}
+
+/// The version in the keys of the units of each language: the engine and the project digest of that
+/// language alone, so a declaration that its frontend does not read keeps their outcomes. What a
+/// unit reads of a file of another language is in its read key, or in that digest (the Java and
+/// Kotlin facts hold the classes of both, the TypeScript and JavaScript lowering the functions of
+/// both). The keys of the whole run and of the whole-project stages hold every digest.
+fn unit_versions(release: &str, support: &Support) -> BTreeMap<AnalysisLanguage, String> {
+    let version = |digest: &str| if digest.is_empty() { release.to_owned() } else { format!("{release}+{}", sha256(digest)) };
+    support.iter().map(|(language, frontend)| (*language, version(frontend.project_digest()))).collect()
 }
 
 /// What the type facts of `unit` read of other files, when a rule of the run reads type facts of

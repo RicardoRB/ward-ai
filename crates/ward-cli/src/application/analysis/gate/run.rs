@@ -31,9 +31,15 @@ impl AnalysisGate {
             // Each language's analyses also know the classes and names the other files declare.
             let files = self.sources.manifests(root, &names);
             let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| {
-                let index = || with_types(support, typed).with_work(toolkit.engine.file_work()).with_cache(Arc::clone(&cache)).for_units(units, &files, toolkit.engine.limit());
-                // Every support is prepared; only those of a language with files are timed and logged (#1336).
-                if units.iter().any(|unit| unit.language() == support.language()) { toolkit.engine.phase(&format!("project index: {:?}", support.language()), index) } else { index() }
+                let typed = with_types(support, typed);
+                // A support's index is read only for the units of its own language: each parses what it needs of
+                // the others itself (the Java facts the Kotlin files and the reverse, the TypeScript and
+                // JavaScript lowering both). So a language without files is not indexed; its support keeps its
+                // capabilities, and only the indexes built are timed and logged (#1336).
+                if !units.iter().any(|unit| unit.language() == support.language()) {
+                    return typed;
+                }
+                toolkit.engine.phase(&format!("project index: {:?}", support.language()), || typed.with_work(toolkit.engine.file_work()).with_cache(Arc::clone(&cache)).for_units(units, &files, toolkit.engine.limit()))
             }).collect();
             let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
             (files, frontends, dependencies)
@@ -108,16 +114,10 @@ pub(super) fn with_types(support: &FrontendSupport, typed: &[LanguageTypeFacts])
     typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(Arc::clone(facts)))
 }
 
-/// The engine version joined with the project digest of each language, so a result is not reused
-/// after the classes or names the project declares change.
+/// The engine version joined with the project digest of each language, so a result of the whole
+/// project or run is not reused after the classes or names the project declares change. A unit is
+/// keyed on the digest of its own language alone.
 fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
-    let digest: Vec<String> = frontends
-        .iter()
-        .map(|support| {
-            let scopes = support.scopes().map(|scopes| scopes.project_digest()).unwrap_or_default();
-            let facts = support.type_facts().map(|facts| facts.project_digest()).unwrap_or_default();
-            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default() + &facts
-        })
-        .collect();
-    if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
+    let digest: Vec<&str> = frontends.iter().map(FrontendSupport::project_digest).collect();
+    if digest.iter().all(|digest| digest.is_empty()) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
 }
