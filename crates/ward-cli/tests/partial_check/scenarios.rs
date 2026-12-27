@@ -4,11 +4,15 @@ use crate::flows::{FLOWS, Flow};
 use crate::languages::{CSHARP, JAVA, JAVASCRIPT, KOTLIN, Language, PYTHON, RUST, SWIFT, TYPESCRIPT};
 use crate::project::{check, project, step};
 
-const STRICT: &str = "preset = \"strict\"";
+/// The `strict` rules of one language: a debug build of `ward` compiles the rules of every
+/// selected language on each run, so all languages at once make each run several times slower.
+fn strict(language: &str) -> String {
+    format!("preset = \"strict\"\nlanguages = [\"{language}\"]")
+}
 
 fn started(language: &Language, full: &str) -> Project {
     let files = [language.fixed, &[language.sink, language.caller, language.other]].concat();
-    let select = format!("{STRICT}\ninclude = [\"{}.{}\"]", language.name, language.injection);
+    let select = format!("{}\ninclude = [\"{}.{}\"]", strict(language.name), language.name, language.injection);
     project(language.glob, &select, full, &files)
 }
 
@@ -121,7 +125,7 @@ const PYTHON_FILES: [(&str, &str); 5] = [PYTHON.sink, PYTHON.caller, PYTHON.othe
 
 #[test]
 fn several_deleted_renamed_and_unused_files_agree_with_a_full_check() {
-    let warm = project(PYTHON.glob, STRICT, "", &PYTHON_FILES);
+    let warm = project(PYTHON.glob, &strict(PYTHON.name), "", &PYTHON_FILES);
     let (sink, caller) = (PYTHON.sink.0, PYTHON.caller.0);
     step(&warm, &[], &[sink], "first");
     let both = [Edit::Prepend(sink, PYTHON.comment), Edit::Prepend(caller, PYTHON.comment)];
@@ -138,7 +142,7 @@ fn several_deleted_renamed_and_unused_files_agree_with_a_full_check() {
 
 #[test]
 fn a_path_that_makes_the_check_full_runs_every_rule() {
-    let warm = project(PYTHON.glob, STRICT, "\"files.py\"", &PYTHON_FILES);
+    let warm = project(PYTHON.glob, &strict(PYTHON.name), "\"files.py\"", &PYTHON_FILES);
     let partial = check(&warm, &[PYTHON.sink.0]);
     let full = check(&warm.cold(), &[]);
     assert_eq!(partial.findings, full.findings);
@@ -149,7 +153,7 @@ fn a_path_that_makes_the_check_full_runs_every_rule() {
 /// gives a full check.
 #[test]
 fn a_broken_or_oversized_file_that_was_not_edited_is_as_in_a_full_check() {
-    let warm = project(PYTHON.glob, STRICT, "", &PYTHON_FILES);
+    let warm = project(PYTHON.glob, &strict(PYTHON.name), "", &PYTHON_FILES);
     step(&warm, &[], &[PYTHON.sink.0], "first");
     let large = "value = 1\n".repeat(600_000);
     for (what, path, text) in [("syntax error", "broken.py", "def broken(:\n"), ("oversized", "large.py", large.as_str())] {
