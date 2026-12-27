@@ -86,7 +86,7 @@ fn is_white(c: char) -> bool {
 }
 
 /// `LineTerminator` of the grammar.
-pub(super) fn is_line_terminator(c: char) -> bool {
+pub(in crate::infrastructure::typescript) fn is_line_terminator(c: char) -> bool {
     matches!(c, '\r' | '\n' | '\u{2028}' | '\u{2029}')
 }
 

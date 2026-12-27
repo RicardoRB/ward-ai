@@ -47,6 +47,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).
+- A file that joins several recent or rare forms of TypeScript, JavaScript, Vue, C#, Python, Java or Rust is read where
+  one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
+  Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that
+  ends in the word `case` is read, so `ward:java/final-local-variable` no longer reports that variable (#1398).
 - A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
   and class directories of `java-classpath` (#1406).
 

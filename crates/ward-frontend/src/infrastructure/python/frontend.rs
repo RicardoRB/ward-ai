@@ -6,7 +6,7 @@ use super::layout::{layout, leaves};
 use super::tree::convert;
 use crate::infrastructure::syntax_error::{parse_result, position};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
@@ -30,21 +30,8 @@ impl PythonFrontend {
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the
     /// builder stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-        let mut parser = Parser::new();
-        if parser
-            .set_language(&tree_sitter_python::LANGUAGE.into())
-            .is_err()
-        {
-            return Err((1, 1));
-        }
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-        let parsed = text.replace('\0', "\u{1}");
-        let Some(mut tree) = parser.parse(&parsed, None) else {
-            return Err((1, 1));
-        };
-        if tree.root_node().has_error() {
-            tree = defaults::reparse(&mut parser, &parsed, tree);
-        }
+        let tree = defaults::parse(text.replace('\0', "\u{1}")).ok_or((1, 1))?.tree;
         let root = tree.root_node();
         if root.has_error() {
             return Err(first_error(root, text));

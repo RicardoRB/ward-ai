@@ -6,8 +6,6 @@ ward:java/can-ignore-return-value-suggester
 ward:java/javadoc-link-first-occurrence
 ward:java/javadoc-see-tag-order
 ward:java/javadoc-throws-order
-# a null return after a call that always throws is reported, which the rule cannot see
-ward:java/return-missing-nullable
 # the formatter puts every annotation on its own line
 ward:java/annotation-on-same-line
 # declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -63,11 +61,17 @@ ward:java/statement-switch-to-expression-switch
 ward:java/traditional-javadoc-to-markdown
 ward:java/unnamed-variable
 ward:java/unnecessary-default-in-enum-switch
-# law-of-demeter also reports the tree and document lookups a library is made for, so its precision is below the minimum of a preset
+# fixable (#1375): a `return null` after a call that never returns is reported; skip it as return-nullable does (the call facts say which calls never return), also for a method of a final class; passing fixture needs: that return after a static, private or final project method that always throws, in this file and another, after `this.fail()`, in a switch case, and after such a method of a final class; in @NullMarked types return-nullable already reports the other cases; no labelled findings on the corpora
+ward:java/return-missing-nullable
+# blocked (#1375): needs a type fact that says the project itself declares a type, which the Java typer knows and does not record; every other part of the distance design of the issue has its facts, but its default limit of 2 stays silent on order.getCustomer().change(), the case it is for; the rule now reports value.call().next() and trusts getters: at most 65 % right on the corpora
 ward:java/law-of-demeter
-# below the minimum precision of a preset on the 0.14.0 corpora (#1375); the measured precision of each is in that issue
+# opt-in for good (#1375): it bans the call whether or not the program trusts the bytes, and a test reads back streams it forged; untrusted-deserialization follows outside data to the read; 1 of 8 labelled findings right
 ward:java/ban-serializable-read
-ward:java/byte-buffer-backing-array
+# opt-in for good (#1375) until a corpus shows findings: a parser given only text through a method is reported, and the bodies cannot prove that it opens nothing; streams and database resources are covered by preset rules; 1 of 9 labelled findings right before it was limited to production code, none left
 ward:java/close-resource
+# opt-in for good (#1375) until a corpus shows findings: a buffer that a read fills exactly is still reported; 0 of 2 labelled findings right before it was limited to production code, none left
+ward:java/byte-buffer-backing-array
+# opt-in for good (#1375) until a corpus shows findings: 0 of 1 labelled findings right before it was limited to production code, none left
 ward:java/dmi-collections-should-not-contain-themselves
+# opt-in for good (#1375) until a corpus shows findings: 0 of 3 labelled findings right before its last change, none left
 ward:java/lock-not-before-try

@@ -10,14 +10,13 @@ mod flow;
 mod frontend;
 mod functions;
 mod jsx;
-mod line_break_repairs;
-mod module_repairs;
 mod modules;
-mod names;
 mod node;
+mod repairs;
 mod statements;
 mod tagged_template;
 mod templates;
 mod types;
 
+pub(crate) use repairs::repair_examples;
 pub use frontend::{JavaScriptFrontend, TypeScriptFrontend};

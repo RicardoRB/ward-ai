@@ -1,74 +1,39 @@
-//! Signs that tree-sitter needs and the source leaves out. The parse text gets them, and the tree is
-//! then edited as if they were deleted again: each stays as an empty node, every other node has its
-//! offsets in the source.
+//! Signs that tree-sitter needs and the source leaves out. The parse text gets them as insertions,
+//! and the tree is edited as if they were deleted again: each stays as an empty node, every other
+//! node has its offsets in the source.
 
 use super::code::Code;
 use super::loose_names::RESERVED;
 use super::separators::default_export_end;
-use tree_sitter::{InputEdit, Parser, Point, Tree};
+use super::edits::insert;
+use super::view::View;
+use crate::infrastructure::repair::Edit;
 
-/// `text` goes before the byte `at` of the source.
-struct Addition {
-    at: usize,
-    text: &'static str,
+/// The `;` after `export default function () {}` when the next statement stands on its line.
+pub(super) fn default_export_semicolon(view: &View, at: usize) -> Vec<Edit> {
+    let code = &view.code;
+    if code.text(at) != "default" || names_its_export(code, at) {
+        return Vec::new();
+    }
+    let end = default_export_end(code, at).filter(|end| end + 1 < code.tokens.len());
+    let joined = end.filter(|end| !code.on_new_line(end + 1) && code.text(end + 1) != ";");
+    joined.map(|end| insert(view.end(end), ";")).into_iter().collect()
 }
 
-/// Parses `source` with the signs it leaves out: a `;` after `export default function () {}`, a
-/// member after a call that a `for` header assigns to (`for (f() in a)`), and the parentheses of
-/// `[(infer U) extends A ? B : C]`. `None` when it needs none.
-pub(in crate::infrastructure::typescript) fn parse_with_additions(parser: &mut Parser, source: &str) -> Option<Tree> {
-    let additions = additions(source);
-    if additions.is_empty() {
-        return None;
+/// A member after a call that a `for` header assigns to: `for (f() in a)`.
+pub(super) fn call_target_member(view: &View, at: usize) -> Vec<Edit> {
+    if matches!(view.code.text(at), "in" | "of") && follows_call_target(&view.code, at) {
+        return vec![insert(view.end(at - 1), "._ ")];
     }
-    let mut whole = String::with_capacity(source.len());
-    let mut from = 0;
-    for addition in &additions {
-        whole.push_str(&source[from..addition.at]);
-        whole.push_str(addition.text);
-        from = addition.at;
-    }
-    whole.push_str(&source[from..]);
-    let mut tree = parser.parse(&whole, None)?;
-    for addition in &additions {
-        // The builder reads byte offsets only, so the edit names no rows.
-        let point = Point::new(0, addition.at);
-        tree.edit(&InputEdit {
-            start_byte: addition.at,
-            old_end_byte: addition.at + addition.text.len(),
-            new_end_byte: addition.at,
-            start_position: point,
-            old_end_position: Point::new(0, addition.at + addition.text.len()),
-            new_end_position: point,
-        });
-    }
-    Some(tree)
+    Vec::new()
 }
 
-fn additions(source: &str) -> Vec<Addition> {
-    let code = Code::of(&source.chars().collect::<Vec<char>>());
-    let mut found: Vec<(usize, &'static str)> = Vec::new();
-    for at in 0..code.tokens.len() {
-        match code.text(at) {
-            "default" if !names_its_export(&code, at) => {
-                let end = default_export_end(&code, at).filter(|end| end + 1 < code.tokens.len());
-                let joined = end.filter(|end| !code.on_new_line(end + 1) && code.text(end + 1) != ";");
-                found.extend(joined.map(|end| (code.tokens[end].stop, ";")));
-            }
-            "in" | "of" if follows_call_target(&code, at) => found.push((code.tokens[at - 1].stop, "._ ")),
-            "infer" if is_checked_infer(&code, at) => {
-                found.push((code.tokens[at].start, "("));
-                found.push((code.tokens[at + 1].stop, ")"));
-            }
-            _ => {}
-        }
+/// The parentheses of `[(infer U) extends A ? B : C]`.
+pub(super) fn checked_infer(view: &View, at: usize) -> Vec<Edit> {
+    if view.code.text(at) == "infer" && is_checked_infer(&view.code, at) {
+        return vec![insert(view.range(at).start, "("), insert(view.end(at + 1), ")")];
     }
-    found.sort_unstable();
-    let mut bytes = source.char_indices().map(|(byte, _)| byte).chain([source.len()]).enumerate();
-    found
-        .into_iter()
-        .filter_map(|(char_index, text)| Some(Addition { at: bytes.find(|(index, _)| *index == char_index)?.1, text }))
-        .collect()
+    Vec::new()
 }
 
 /// Whether the function or class after `default` has a name: it is a declaration then, and a `;`
