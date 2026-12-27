@@ -9,8 +9,12 @@ mod copy_tree;
 mod edited_project;
 #[path = "support/ward_run.rs"]
 mod ward_run;
+#[path = "partial_check/defaults.rs"]
+mod defaults;
 #[path = "partial_check/flows.rs"]
 mod flows;
+#[path = "partial_check/initialised.rs"]
+mod initialised;
 #[path = "partial_check/languages.rs"]
 mod languages;
 #[path = "partial_check/project.rs"]

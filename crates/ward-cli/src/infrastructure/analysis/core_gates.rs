@@ -3,6 +3,7 @@
 
 use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::finding::{Finding, FindingSeverity, GateFindings, SuppressedFinding};
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
@@ -30,9 +31,9 @@ impl CoreNativeGates {
 }
 
 impl NativeGates for CoreNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         if check.gate_type == "secrets" {
-            return Box::new(SecretsQualityGate { check: check.clone(), focus: focus.to_vec(), executor: Rc::clone(&self.executor), configurations: Rc::clone(&self.configurations) });
+            return Box::new(SecretsQualityGate { check: check.clone(), focus: focus.paths().to_vec(), executor: Rc::clone(&self.executor), configurations: Rc::clone(&self.configurations) });
         }
         self.others.create(check, focus)
     }
@@ -157,13 +158,13 @@ mod tests {
         let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
         assert!(std::fs::write(dir.join("leak.txt"), format!("token = \"{token}\"\n")).is_ok());
         let check = GateConfiguration { gate_type: "secrets".to_owned(), ..GateConfiguration::simple("secrets", true, &[]) };
-        let found = gates().create(&check, &[]).execute(&project(dir.clone()));
+        let found = gates().create(&check, &Focus::Project).execute(&project(dir.clone()));
         assert_eq!(found.status, GateStatus::Failed);
         assert!(found.errors.is_some_and(|count| count >= 1));
         let excluded = GateConfiguration { exclude_paths: vec!["leak.txt".to_owned()], ..check.clone() };
-        assert_eq!(gates().create(&excluded, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
+        assert_eq!(gates().create(&excluded, &Focus::Project).execute(&project(dir.clone())).status, GateStatus::Passed);
         let bad = GateConfiguration { exclude_paths: vec!["[".to_owned()], ..check };
-        assert_eq!(gates().create(&bad, &[]).execute(&project(dir.clone())).status, GateStatus::ExecutionError);
+        assert_eq!(gates().create(&bad, &Focus::Project).execute(&project(dir.clone())).status, GateStatus::ExecutionError);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 
@@ -173,7 +174,7 @@ mod tests {
         let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
         assert!(std::fs::write(dir.join("leak.txt"), format!("token = \"{token}\"\n")).is_ok());
         let check = GateConfiguration { gate_type: "secrets".to_owned(), ..GateConfiguration::simple("secrets", true, &[]) };
-        let run = || gates().create(&check, &[]).execute(&project(dir.clone()));
+        let run = || gates().create(&check, &Focus::Project).execute(&project(dir.clone()));
         assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n[rules.secrets.github-pat]\nseverity = \"warning\"\nexclude-paths = [\"leak.txt\"]\n").is_ok());
         let tuned = run();
         assert!(tuned.errors.is_some_and(|count| count == 0 || count >= 1), "{tuned:?}");
@@ -198,15 +199,15 @@ mod tests {
         git(&dir, &["rm", "-q", "leak.txt"]);
         git(&dir, &["commit", "-qm", "remove"]);
         let check = GateConfiguration { gate_type: "secrets".to_owned(), ..GateConfiguration::simple("secrets", true, &[]) };
-        assert_eq!(gates().create(&check, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
+        assert_eq!(gates().create(&check, &Focus::Project).execute(&project(dir.clone())).status, GateStatus::Passed);
         let scanning = GateConfiguration { secrets: crate::domain::config::SecretsSettings { scan_history: true, ..Default::default() }, ..check };
-        let found = gates().create(&scanning, &[]).execute(&project(dir.clone()));
+        let found = gates().create(&scanning, &Focus::Project).execute(&project(dir.clone()));
         assert_eq!(found.status, GateStatus::Failed);
         let visible = found.findings.visible(crate::domain::finding::SeverityThreshold::Info);
         let finding = visible.items[0];
         assert!(finding.message.contains(" in commit "), "{}", finding.message);
         assert_eq!((finding.file.as_deref(), finding.line), (Some("leak.txt"), Some(1)));
-        let focused = gates().create(&scanning, &["leak.txt".to_owned()]).execute(&project(dir.clone()));
+        let focused = gates().create(&scanning, &Focus::Analyse(vec!["leak.txt".to_owned()])).execute(&project(dir.clone()));
         assert_eq!(focused.status, GateStatus::Passed);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
@@ -215,7 +216,7 @@ mod tests {
     fn other_native_types_still_go_to_the_gates_behind() {
         let check = GateConfiguration { gate_type: "coverage".to_owned(), ..GateConfiguration::simple("cov", true, &[]) };
         let dir = scratch("other");
-        assert_eq!(gates().create(&check, &[]).execute(&project(dir.clone())).status, GateStatus::Unavailable);
+        assert_eq!(gates().create(&check, &Focus::Project).execute(&project(dir.clone())).status, GateStatus::Unavailable);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 }

@@ -5,6 +5,7 @@ use super::function_measure::measure_functions;
 use crate::application::analysis::SourceUnits;
 use crate::application::command_gate::CommandQualityGate;
 use crate::application::gates::NativeGates;
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::minified;
@@ -186,7 +187,7 @@ impl CoverageNativeGates {
 }
 
 impl NativeGates for CoverageNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         if TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() == (check.gate_type == "coverage") {
             return Box::new(ReportGate { check: check.clone(), sources: Rc::clone(&self.sources), executor: Rc::clone(&self.executor) });
         }
@@ -379,17 +380,17 @@ mod tests {
         std::thread::sleep(Duration::from_millis(1100));
         assert!(std::fs::write(dir.join("coverage.lcov"), "SF:a.py\nDA:2,1\nDA:3,1\nDA:4,0\nDA:7,0\nend_of_record\n").is_ok());
         let coverage = GateConfiguration { gate_type: "coverage".to_owned(), minimum: Some(50), ..GateConfiguration::simple("coverage", true, &[]) };
-        let passed = gates().create(&coverage, &[]).execute(&project);
+        let passed = gates().create(&coverage, &Focus::Project).execute(&project);
         assert_eq!((passed.status, passed.summary.as_deref()), (GateStatus::Passed, Some("Line coverage 50% meets the minimum of 50%.")));
         let strict = GateConfiguration { minimum: Some(90), ..coverage };
-        assert_eq!(gates().create(&strict, &[]).execute(&project).status, GateStatus::Failed);
+        assert_eq!(gates().create(&strict, &Focus::Project).execute(&project).status, GateStatus::Failed);
         let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
         crap.coverage.crap_max = Some(10);
-        let scored = gates().create(&crap, &[]).execute(&project);
+        let scored = gates().create(&crap, &Focus::Project).execute(&project);
         assert_eq!(scored.status, GateStatus::Failed);
         assert_eq!(scored.summary.as_deref(), Some("3 function(s) scored, 1 above 10"));
         let (empty, empty_dir) = self::project("none");
-        assert_eq!(gates().create(&strict_none(), &[]).execute(&empty).status, GateStatus::ExecutionError);
+        assert_eq!(gates().create(&strict_none(), &Focus::Project).execute(&empty).status, GateStatus::ExecutionError);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&empty_dir));
     }
@@ -426,7 +427,7 @@ mod tests {
         assert!(std::fs::write(dir.join("coverage.lcov"), "SF:A.java\nDA:3,0\nDA:4,0\nend_of_record\n").is_ok());
         let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
         crap.coverage.crap_max = Some(5);
-        let scored = gates().create(&crap, &[]).execute(&project);
+        let scored = gates().create(&crap, &Focus::Project).execute(&project);
         assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("1 function(s) scored, 1 above 5")));
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
@@ -440,7 +441,7 @@ mod tests {
         assert!(std::fs::write(dir.join("coverage.lcov"), "SF:a.rs\nDA:2,0\nDA:3,0\nDA:4,0\nDA:8,1\nend_of_record\n").is_ok());
         let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
         crap.coverage.crap_max = Some(5);
-        let scored = gates().create(&crap, &[]).execute(&project);
+        let scored = gates().create(&crap, &Focus::Project).execute(&project);
         // risky: complexity 3, no covered line (3 * 3 + 3 = 12); line 2 belongs to the closure (score 2), and plain is covered.
         assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("3 function(s) scored, 1 above 5")));
         let found: Vec<_> = scored.findings.items().iter().map(|finding| (finding.file.as_deref(), finding.line, finding.message.as_str())).collect();
@@ -461,7 +462,7 @@ mod tests {
         let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
         crap.coverage.reports = vec!["coverage.cobertura.xml".to_owned()];
         crap.coverage.crap_max = Some(5);
-        let scored = gates().create(&crap, &[]).execute(&project);
+        let scored = gates().create(&crap, &Focus::Project).execute(&project);
         // Risky, the getter and the local function (complexity 2, no coverage: score 6) fail;
         // Outer has no covered lines of its own, and Simple is covered with complexity 1.
         assert_eq!(scored.status, GateStatus::Failed);
@@ -475,7 +476,7 @@ mod tests {
     fn a_crap_check_with_a_minimum_and_other_native_types_stay_with_the_gates_behind() {
         let (project, dir) = project("other");
         let odd = GateConfiguration { gate_type: "crap".to_owned(), minimum: Some(5), ..GateConfiguration::simple("crap", true, &[]) };
-        assert_eq!(gates().create(&odd, &[]).execute(&project).status, GateStatus::Unavailable);
+        assert_eq!(gates().create(&odd, &Focus::Project).execute(&project).status, GateStatus::Unavailable);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
     }
 }

@@ -54,6 +54,12 @@ pub trait SourceUnits {
         Ok(SourceFiles { units, too_large: large.iter().map(|unit| TooLarge { path: unit.path().to_owned(), bytes: unit.text().len() as u64 }).collect() })
     }
 
+    /// Whether `read_files` would read the file at `path`, by its name alone: a file that is gone
+    /// counts too.
+    fn is_source(&self, _root: &Path, _path: &str, _languages: &[AnalysisLanguage]) -> bool {
+        true
+    }
+
     /// The text of the files under `root` that `names` select (an exact file name, or `*` and a
     /// suffix), by root-relative path: the project files besides the sources, such as templates.
     fn manifests(&self, _root: &Path, _names: &BTreeSet<String>) -> BTreeMap<String, String> {
@@ -63,6 +69,12 @@ pub trait SourceUnits {
 
 /// The dependency analysis of one language for a project: how its files are summarised and linked.
 pub trait DependencyAdapters {
+    /// The names of the build and type configuration files that the analysis reads (exact, or `*`
+    /// and a suffix): an edit of one runs the whole check after it.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The support for the project at `root` made of `units`; empty when the language has none in
     /// `units`.
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
@@ -81,6 +93,11 @@ pub type LanguageTypeFacts = (AnalysisLanguage, Arc<dyn TypeFacts>);
 /// The native type facts of one or more languages for a project, as 0.12.x's
 /// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
 pub trait TypeFactsAdapters {
+    /// As [`DependencyAdapters::configuration_files`], for what the type facts read.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The languages `for_project` answers for, known without building the facts: a run builds the
     /// facts of an adapter only when a rule reads the types of one of them.
     fn languages(&self) -> &'static [AnalysisLanguage];
@@ -172,11 +189,23 @@ pub struct RuleToolkit {
     pub version: String,
     /// The language version each file targets, for the rules that depend on it.
     pub targets: Box<dyn TargetVersions>,
+    /// The manifests that only name what the project uses, such as templates: they configure
+    /// nothing, and only rules over the whole project read them.
+    pub naming_files: Vec<&'static str>,
 }
 
 impl RuleToolkit {
     pub fn languages(&self) -> Vec<AnalysisLanguage> {
         self.frontends.iter().map(FrontendSupport::language).collect()
+    }
+
+    /// The build and type configuration files that the analysis reads: the manifests of the
+    /// frontends that are configuration, and what the dependency and type adapters read.
+    pub fn configuration_files(&self) -> BTreeSet<String> {
+        let dependencies = self.dependencies.iter().flat_map(|adapters| adapters.configuration_files());
+        let types = self.type_facts.iter().flat_map(|adapters| adapters.configuration_files());
+        let read = dependencies.chain(types).map(|name| (*name).to_owned());
+        self.manifests().into_iter().filter(|name| !self.naming_files.contains(&name.as_str())).chain(read).collect()
     }
 
     /// The manifest names that the project checks of every frontend read.

@@ -13,6 +13,10 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::domain::rule::RuleCapability;
 
+/// The manifests of [`node_manifests`] that configure nothing: they only name files the project
+/// runs, so the rules over the whole project alone read them.
+pub const NAMING_FILES: [&str; 2] = ["README.md", "index.html"];
+
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
 /// config files of the implicit-use table, and the README files whose code blocks name the files a
 /// project runs.

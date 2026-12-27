@@ -1,7 +1,42 @@
 //! Deciding, for edited paths, which checks to skip, narrow or run in full (`PartialCheckPlan`).
 
-use crate::domain::config::{GateConfiguration, PartialGateConfiguration};
+use crate::domain::config::{AnalysisSettings, GateConfiguration, PartialGateConfiguration};
+use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+
+/// What asked for a partial run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartialRun<'a> {
+    /// The `edit` profile alone, the check after an edit: the `ward` check analyses the edited
+    /// files. `configuration_files` names the build and type configuration that its analysis
+    /// reads, as file names or `*` and a suffix.
+    AfterEdit { configuration_files: &'a BTreeSet<String> },
+    /// Any other profile, such as those of the Git hooks: the `ward` check analyses everything.
+    Profiles,
+}
+
+/// What a partial run narrows an in-process check to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Focus {
+    /// Nothing: the whole check.
+    #[default]
+    Project,
+    /// The whole check runs, and only the findings in these files are reported.
+    Report(Vec<String>),
+    /// Only these files are checked.
+    Analyse(Vec<String>),
+}
+
+impl Focus {
+    /// The root-relative paths the check narrows to; none for the whole check.
+    pub fn paths(&self) -> &[String] {
+        match self {
+            Focus::Project => &[],
+            Focus::Report(paths) | Focus::Analyse(paths) => paths,
+        }
+    }
+}
 
 /// How a partial check runs one gate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,18 +47,18 @@ pub enum Scope {
 }
 
 /// The decision for one gate: `args` are appended to its command when narrowed, and `focus`
-/// lists the root-relative paths an in-process gate narrows to.
+/// says how an in-process gate narrows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GatePlan {
     pub gate: String,
     pub scope: Scope,
     pub args: Vec<String>,
-    pub focus: Vec<String>,
+    pub focus: Focus,
 }
 
 impl GatePlan {
     fn of(gate: &str, scope: Scope) -> GatePlan {
-        GatePlan { gate: gate.to_owned(), scope, args: Vec::new(), focus: Vec::new() }
+        GatePlan { gate: gate.to_owned(), scope, args: Vec::new(), focus: Focus::Project }
     }
 }
 
@@ -46,6 +81,12 @@ struct EditedPath {
     exists: bool,
 }
 
+/// The check type whose rules over the whole project need every file.
+const WARD_TYPE: &str = "ward";
+
+/// The files that configure a `ward` check, besides its `rules-file`: an edit of one runs it in full.
+const WARD_FILES: [&str; 3] = ["ward.toml", "ward-rules.toml", "ward-architecture.toml"];
+
 /// The gates that run inside Ward narrow to the edited paths themselves, not to arguments.
 const IN_PROCESS_TYPES: [&str; 3] = ["ward", "ward-format", "secrets"];
 
@@ -55,11 +96,12 @@ impl PartialCheckPlan {
         configurations: &[GateConfiguration],
         edited: &[PathBuf],
         existence: &dyn PathExistence,
+        run: PartialRun<'_>,
     ) -> PartialCheckPlan {
         let paths = normalise(root, edited, existence);
         let gates = configurations
             .iter()
-            .map(|configuration| decide(configuration, &paths, edited.is_empty()))
+            .map(|configuration| decide(configuration, &paths, edited.is_empty(), run))
             .collect();
         PartialCheckPlan { gates }
     }
@@ -106,9 +148,35 @@ fn normalise(root: &Path, edited: &[PathBuf], existence: &dyn PathExistence) -> 
     paths
 }
 
-fn decide(configuration: &GateConfiguration, paths: &[EditedPath], no_paths: bool) -> GatePlan {
+/// The `paths` table of the check. After an edit, a `ward` check without one matches every file.
+fn table<'a>(configuration: &'a GateConfiguration, run: PartialRun<'_>) -> Option<Cow<'a, PartialGateConfiguration>> {
+    match (&configuration.partial, run) {
+        (Some(written), _) => Some(Cow::Borrowed(written)),
+        (None, PartialRun::AfterEdit { configuration_files }) if configuration.gate_type == WARD_TYPE => {
+            Some(Cow::Owned(after_edit_table(&configuration.analysis, configuration_files)))
+        }
+        (None, _) => None,
+    }
+}
+
+/// Every file is checked; an edit of a configuration file runs the whole check.
+fn after_edit_table(analysis: &AnalysisSettings, configuration_files: &BTreeSet<String>) -> PartialGateConfiguration {
+    let settings = [&analysis.rules_file, &analysis.architecture_file, &analysis.java_classpath];
+    let named = settings.into_iter().flatten().map(|file| file.trim_start_matches("./").replace('\\', "/"));
+    let anywhere = configuration_files.iter().map(|name| format!("**/{name}"));
+    PartialGateConfiguration {
+        matches: vec!["**".to_owned()],
+        full: WARD_FILES.iter().map(|file| (*file).to_owned()).chain(named).chain(anywhere).collect(),
+        args: Vec::new(),
+        item: String::new(),
+        separator: None,
+        command: Vec::new(),
+    }
+}
+
+fn decide(configuration: &GateConfiguration, paths: &[EditedPath], no_paths: bool, run: PartialRun<'_>) -> GatePlan {
     let name = configuration.name.as_str();
-    let Some(partial) = configuration.partial.as_ref().filter(|_| !no_paths) else {
+    let Some(partial) = table(configuration, run).filter(|_| !no_paths) else {
         return GatePlan::of(name, Scope::Full);
     };
     if paths.iter().any(|path| matches_any(&partial.full, &path.relative)) {
@@ -120,10 +188,20 @@ fn decide(configuration: &GateConfiguration, paths: &[EditedPath], no_paths: boo
         return GatePlan::of(name, Scope::Skip);
     }
     if IN_PROCESS_TYPES.contains(&configuration.gate_type.as_str()) {
-        let focus = relevant.iter().map(|path| path.relative.clone()).collect();
+        let focus = focus_of(&configuration.gate_type, relevant.iter().map(|path| path.relative.clone()).collect(), run);
         return GatePlan { focus, ..GatePlan::of(name, Scope::Narrow) };
     }
-    narrowed_by_arguments(name, partial, &relevant)
+    narrowed_by_arguments(name, &partial, &relevant)
+}
+
+/// Outside the check after an edit, a `ward` check analyses everything and only reports on `paths`:
+/// its rules over the whole project need every file, and no other run is sure to follow.
+fn focus_of(gate_type: &str, paths: Vec<String>, run: PartialRun<'_>) -> Focus {
+    if gate_type == WARD_TYPE && run == PartialRun::Profiles {
+        Focus::Report(paths)
+    } else {
+        Focus::Analyse(paths)
+    }
 }
 
 fn narrowed_by_arguments(name: &str, partial: &PartialGateConfiguration, relevant: &[&EditedPath]) -> GatePlan {
@@ -212,6 +290,7 @@ fn glob_from(pattern: &[char], name: &[char]) -> bool {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+    use std::sync::LazyLock;
 
     struct Files(HashSet<&'static str>);
 
@@ -242,7 +321,21 @@ mod tests {
 
     fn plan(gates: &[GateConfiguration], edited: &[&str], existing: &[&'static str]) -> PartialCheckPlan {
         let edited: Vec<PathBuf> = edited.iter().map(PathBuf::from).collect();
-        PartialCheckPlan::create(Path::new("/p"), gates, &edited, &Files(existing.iter().copied().collect()))
+        planned(gates, &edited, existing, after_edit())
+    }
+
+    fn after_edit() -> PartialRun<'static> {
+        static NAMES: LazyLock<BTreeSet<String>> = LazyLock::new(|| ["pom.xml", "*.csproj"].map(str::to_owned).into());
+        PartialRun::AfterEdit { configuration_files: &NAMES }
+    }
+
+    fn planned(gates: &[GateConfiguration], edited: &[PathBuf], existing: &[&'static str], run: PartialRun<'_>) -> PartialCheckPlan {
+        PartialCheckPlan::create(Path::new("/p"), gates, edited, &Files(existing.iter().copied().collect()), run)
+    }
+
+    fn scopes(gates: &[GateConfiguration], edited: &str, run: PartialRun<'_>) -> Vec<(Scope, Focus)> {
+        let planned = planned(gates, &[PathBuf::from(edited)], &[], run);
+        planned.gates.into_iter().map(|gate| (gate.scope, gate.focus)).collect()
     }
 
     #[test]
@@ -306,10 +399,68 @@ mod tests {
     fn in_process_gates_narrow_to_the_paths_themselves() {
         let gates = [gate("f", "ward-format", Some(partial(&["**/*.py"], &[], &[])))];
         let planned = plan(&gates, &["/p/a.py", "/p/b.md"], &["/p/a.py"]);
-        assert_eq!((planned.gates[0].scope, planned.gates[0].focus.clone()), (Scope::Narrow, vec!["a.py".to_owned()]));
+        assert_eq!((planned.gates[0].scope, planned.gates[0].focus.clone()), narrowed_to("a.py"));
         assert_eq!(planned.count(Scope::Narrow), 1);
         assert_eq!(planned.plan_of("f").map(|p| p.scope), Some(Scope::Narrow));
         assert!(planned.plan_of("zzz").is_none());
+    }
+
+    fn narrowed_to(path: &str) -> (Scope, Focus) {
+        (Scope::Narrow, Focus::Analyse(vec![path.to_owned()]))
+    }
+
+    fn unnarrowed(scope: Scope) -> (Scope, Focus) {
+        (scope, Focus::Project)
+    }
+
+    #[test]
+    fn after_an_edit_a_ward_check_without_a_paths_table_narrows_to_the_edited_files() {
+        let gates = [gate("w", "ward", None)];
+        assert_eq!(scopes(&gates, "/p/src/a.py", after_edit()), [narrowed_to("src/a.py")]);
+        assert_eq!(scopes(&gates, "/p/readme.md", after_edit()), [narrowed_to("readme.md")]);
+        assert_eq!(scopes(&gates, "/elsewhere/a.py", after_edit()), [unnarrowed(Scope::Skip)]);
+    }
+
+    #[test]
+    fn after_an_edit_of_a_configuration_file_a_ward_check_without_a_paths_table_runs_in_full() {
+        let mut ward = gate("w", "ward", None);
+        ward.analysis.rules_file = Some("./config/rules.toml".to_owned());
+        ward.analysis.architecture_file = Some("config/layers.toml".to_owned());
+        ward.analysis.java_classpath = Some("classpath.txt".to_owned());
+        let gates = [ward];
+        let files = ["ward.toml", "ward-rules.toml", "ward-architecture.toml", "config/rules.toml", "config/layers.toml", "classpath.txt", "pom.xml", "core/pom.xml", "src/App/App.csproj"];
+        for file in files {
+            assert_eq!(scopes(&gates, &format!("/p/{file}"), after_edit()), [unnarrowed(Scope::Full)], "{file}");
+        }
+    }
+
+    #[test]
+    fn after_an_edit_a_paths_table_that_the_project_wrote_is_used_as_written() {
+        let gates = [gate("w", "ward", Some(partial(&["src/**"], &["x.cfg"], &[])))];
+        assert_eq!(scopes(&gates, "/p/src/a.py", after_edit()), [narrowed_to("src/a.py")]);
+        assert_eq!(scopes(&gates, "/p/a.py", after_edit()), [unnarrowed(Scope::Skip)]);
+        assert_eq!(scopes(&gates, "/p/ward.toml", after_edit()), [unnarrowed(Scope::Skip)]);
+        assert_eq!(scopes(&gates, "/p/x.cfg", after_edit()), [unnarrowed(Scope::Full)]);
+    }
+
+    #[test]
+    fn a_run_of_other_profiles_analyses_the_whole_project_and_a_table_only_filters_the_report() {
+        let gates = [gate("w", "ward", None), gate("t", "ward", Some(partial(&["src/**"], &["x.cfg"], &[])))];
+        let whole = unnarrowed(Scope::Full);
+        let filtered = (Scope::Narrow, Focus::Report(vec!["src/a.py".to_owned()]));
+        assert_eq!(scopes(&gates, "/p/src/a.py", PartialRun::Profiles), [whole.clone(), filtered]);
+        assert_eq!(scopes(&gates, "/p/a.py", PartialRun::Profiles), [whole.clone(), unnarrowed(Scope::Skip)]);
+        assert_eq!(scopes(&gates, "/p/x.cfg", PartialRun::Profiles), [whole.clone(), whole]);
+    }
+
+    #[test]
+    fn only_the_ward_type_changes_with_the_kind_of_run() {
+        let table = || Some(partial(&["**"], &[], &[]));
+        let gates = [gate("s", "secrets", table()), gate("f", "ward-format", table()), gate("c", "command", None), gate("x", "secrets", None)];
+        for run in [after_edit(), PartialRun::Profiles] {
+            let full = unnarrowed(Scope::Full);
+            assert_eq!(scopes(&gates, "/p/a.py", run), [narrowed_to("a.py"), narrowed_to("a.py"), full.clone(), full]);
+        }
     }
 
     #[test]

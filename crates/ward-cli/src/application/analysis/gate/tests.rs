@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::partial::Focus;
 use super::selection::unknown;
 use super::run::{typed_by_rules, with_types};
 use super::skipped::known_verdict;
@@ -120,6 +121,7 @@ fn rule(id: &str) -> RuleDefinition {
 
 fn toolkit(errors: &[&str]) -> Rc<RuleToolkit> {
     Rc::new(RuleToolkit {
+        naming_files: Vec::new(),
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(CheckRegistry::empty()))),
         frontends: Vec::<FrontendSupport>::new(),
         catalog: vec![rule("ward:python/a"), rule("ward:python/b")],
@@ -135,7 +137,7 @@ fn toolkit(errors: &[&str]) -> Rc<RuleToolkit> {
 fn gate(settings: AnalysisSettings, errors: &[&str], units: Result<Vec<SourceUnit>, String>, file: Option<(&str, &str)>) -> GateResult {
     let configuration = file.map(|(name, text)| (name.to_owned(), text.to_owned()));
     let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(configuration)) as Rc<dyn RuleConfigurationFiles>);
-    let gate = AnalysisGate::new("ward", settings, &[], toolkit(errors), files);
+    let gate = AnalysisGate::new("ward", settings, &Focus::Project, toolkit(errors), files);
     assert_eq!(gate.name(), "ward");
     gate.execute(&Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None))
 }
@@ -211,14 +213,14 @@ fn no_files() -> (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>) {
 /// What `finding` leaves of a run once the project comments of `unit` are weighed under `settings`.
 fn honored(settings: AnalysisSettings, finding: &AnalysisFinding, unit: &SourceUnit) -> (RuleRunResult, Vec<crate::application::analysis::suppressed::Suppressed>) {
     let run = RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
-    AnalysisGate::new("ward", settings, &[], toolkit(&[]), no_files()).honoring(run, std::slice::from_ref(unit))
+    AnalysisGate::new("ward", settings, &Focus::Project, toolkit(&[]), no_files()).honoring(run, std::slice::from_ref(unit))
 }
 
 #[test]
 fn focus_keeps_only_the_findings_in_the_edited_files() {
     let finding = finding_in;
     let files = no_files();
-    let focused = AnalysisGate::new("ward", settings(&[], &[]), &["a.py".to_owned()], toolkit(&[]), files);
+    let focused = AnalysisGate::new("ward", settings(&[], &[]), &Focus::Analyse(vec!["a.py".to_owned()]), toolkit(&[]), files);
     let kept = focused.focused(vec![finding("a.py"), finding("b.py")]);
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].file(), Some("a.py"));
@@ -233,8 +235,7 @@ fn skipped_with(config: &str, focus: &[&str], units: &[(&str, AnalysisLanguage, 
     let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{config}")), &[], &[]);
     assert_eq!(set.problems(), Vec::<String>::new());
     let files = no_files();
-    let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
-    let gate = AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files);
+    let gate = AnalysisGate::new("ward", settings(&[], &[]), &focused_on(focus), toolkit(&[]), files);
     let units = units.iter().map(|(path, language, text)| SourceUnit::new(*path, *language, text.as_str()).expect("unit")).collect();
     let (kept, skipped) = gate.without_skipped(units, &set);
     (kept.iter().map(|unit| unit.path().to_owned()).collect(), skipped)
@@ -335,9 +336,9 @@ fn scope_production_leaves_out_the_findings_in_test_files() {
     let files = no_files;
     let production = AnalysisSettings { production_only: true, ..settings(&[], &[]) };
     let all = vec![finding("src/a.py"), finding("tests/test_a.py")];
-    let kept = AnalysisGate::new("ward", production, &[], toolkit(&[]), files()).in_scope(all.clone());
+    let kept = AnalysisGate::new("ward", production, &Focus::Project, toolkit(&[]), files()).in_scope(all.clone());
     assert_eq!(kept.iter().map(|f| f.file()).collect::<Vec<_>>(), [Some("src/a.py")]);
-    assert_eq!(AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).in_scope(all).len(), 2);
+    assert_eq!(AnalysisGate::new("ward", settings(&[], &[]), &Focus::Project, toolkit(&[]), files()).in_scope(all).len(), 2);
 }
 
 #[test]
@@ -346,10 +347,17 @@ fn a_minified_script_that_path_names_is_analysed() {
     assert_eq!((kept, skipped), (vec!["dist/app.js".to_owned()], Vec::new()));
 }
 
+fn focused_on(paths: &[&str]) -> Focus {
+    focused_on_owned(&paths.iter().map(|path| (*path).to_owned()).collect::<Vec<_>>())
+}
+
+fn focused_on_owned(paths: &[String]) -> Focus {
+    if paths.is_empty() { Focus::Project } else { Focus::Analyse(paths.to_vec()) }
+}
+
 fn gate_with_focus(focus: &[&str]) -> AnalysisGate {
     let files = no_files();
-    let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
-    AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files)
+    AnalysisGate::new("ward", settings(&[], &[]), &focused_on(focus), toolkit(&[]), files)
 }
 
 #[test]
@@ -410,10 +418,9 @@ fn dense_gate(focus: &[&str]) -> AnalysisGate {
 
 fn dense_gate_counting(focus: &[&str], parses: Arc<std::sync::atomic::AtomicUsize>) -> AnalysisGate {
     let files = no_files();
-    let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
     let mut toolkit = Rc::try_unwrap(toolkit(&[])).ok().expect("one owner");
     toolkit.frontends = vec![FrontendSupport::new(AnalysisLanguage::Python, Arc::new(OnePerByte(parses)))];
-    AnalysisGate::new("ward", settings(&[], &[]), &focus, Rc::new(toolkit), files)
+    AnalysisGate::new("ward", settings(&[], &[]), &focused_on(focus), Rc::new(toolkit), files)
 }
 
 fn two_files() -> Vec<SourceUnit> {
@@ -482,6 +489,7 @@ fn focused_manifest_gate(manifests: Rc<Manifests>, focus: &[String]) -> GateResu
     let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
     let rule = RuleDefinition::new("ward:python/each", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"each-manifest\"").expect("rule");
     let toolkit = Rc::new(RuleToolkit {
+        naming_files: Vec::new(),
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry))),
         frontends: vec![FrontendSupport::new(AnalysisLanguage::Python, frontend).with_manifests(["package.json".to_owned()])],
         catalog: vec![rule],
@@ -494,7 +502,7 @@ fn focused_manifest_gate(manifests: Rc<Manifests>, focus: &[String]) -> GateResu
     });
     let units = Ok(vec![SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]);
     let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    let gate = AnalysisGate::new("ward", settings(&[], &[]), focus, toolkit, files).with_manifests(manifests);
+    let gate = AnalysisGate::new("ward", settings(&[], &[]), &focused_on_owned(focus), toolkit, files).with_manifests(manifests);
     gate.execute(&Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None))
 }
 
@@ -579,6 +587,7 @@ impl crate::application::analysis::TypeFactsAdapters for CountingAdapters {
 fn counting_gate(settings: AnalysisSettings) -> (AnalysisGate, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicUsize>) {
     let (csharp_built, python_built) = (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
     let toolkit = Rc::new(RuleToolkit {
+        naming_files: Vec::new(),
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(CheckRegistry::empty()))),
         frontends: Vec::<FrontendSupport>::new(),
         catalog: Vec::new(),
@@ -590,7 +599,7 @@ fn counting_gate(settings: AnalysisSettings) -> (AnalysisGate, Arc<std::sync::at
         targets: Box::new(NoTargets),
     });
     let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    (AnalysisGate::new("ward", settings, &[], toolkit, files), csharp_built, python_built)
+    (AnalysisGate::new("ward", settings, &Focus::Project, toolkit, files), csharp_built, python_built)
 }
 
 fn built_counts(csharp: &std::sync::atomic::AtomicUsize, python: &std::sync::atomic::AtomicUsize) -> (usize, usize) {
@@ -648,7 +657,7 @@ fn indexes_built(files: &[(&str, AnalysisLanguage)]) -> (usize, usize) {
     toolkit.catalog = vec![typed("ward:java/t", AnalysisLanguage::Java), typed("ward:kotlin/t", AnalysisLanguage::Kotlin)];
     let units = files.iter().map(|(path, language)| SourceUnit::new(*path, *language, "x").expect("unit")).collect();
     let sources = (Rc::new(Sources(Ok(units))) as Rc<dyn SourceUnits>, no_files().1);
-    AnalysisGate::new("ward", settings(&[], &[]), &[], Rc::new(toolkit), sources).execute(&Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None));
+    AnalysisGate::new("ward", settings(&[], &[]), &Focus::Project, Rc::new(toolkit), sources).execute(&Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None));
     (java.load(std::sync::atomic::Ordering::SeqCst), kotlin.load(std::sync::atomic::Ordering::SeqCst))
 }
 
@@ -656,4 +665,27 @@ fn indexes_built(files: &[(&str, AnalysisLanguage)]) -> (usize, usize) {
 fn a_language_without_files_is_not_indexed() {
     assert_eq!(indexes_built(&[("A.java", AnalysisLanguage::Java)]), (1, 0));
     assert_eq!(indexes_built(&[("A.java", AnalysisLanguage::Java), ("B.kt", AnalysisLanguage::Kotlin)]), (1, 1));
+}
+
+/// Sources that read no file and fail when asked for one.
+struct NoSource;
+
+impl SourceUnits for NoSource {
+    fn read(&self, _: &Path, _: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError> {
+        Err(WardError("the project was read".to_owned()))
+    }
+
+    fn is_source(&self, _: &Path, _: &str, _: &[AnalysisLanguage]) -> bool {
+        false
+    }
+}
+
+#[test]
+fn a_check_after_an_edit_of_a_file_that_is_not_a_source_passes_without_reading_the_project() {
+    let files = || (Rc::new(NoSource) as Rc<dyn SourceUnits>, no_files().1);
+    let project = Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None);
+    let after = AnalysisGate::new("ward", settings(&[], &[]), &focused_on(&["README.md"]), toolkit(&[]), files()).execute(&project);
+    assert_eq!((after.status, after.summary.as_deref()), (GateStatus::Passed, Some("No edited file is a source file, 0 file(s) analysed, 0 read from the cache")));
+    let hook = AnalysisGate::new("ward", settings(&[], &[]), &Focus::Report(vec!["README.md".to_owned()]), toolkit(&[]), files()).execute(&project);
+    assert_eq!(hook.status, GateStatus::ExecutionError, "a run of another profile reads the project");
 }

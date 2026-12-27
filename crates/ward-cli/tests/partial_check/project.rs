@@ -52,20 +52,25 @@ pub fn project(glob: &str, select: &str, full: &str, files: &[(&str, &str)]) -> 
 
 /// The report of a check after an edit of `paths`, or of a full check when there is none.
 pub fn check(project: &Project, paths: &[&str]) -> Run {
+    check_of(project, (!paths.is_empty()).then_some("edit"), paths, &[])
+}
+
+/// The report of `ward check`, of `profile` and of `paths` as they are given.
+pub fn check_of(project: &Project, profile: Option<&str>, paths: &[&str], more: &[&str]) -> Run {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ward"));
-    command.args(["--verbose", "check", "--format", "json", "--max-findings", "0"]);
-    if !paths.is_empty() {
-        command.args(["--profile", "edit"]);
-        paths.iter().for_each(|path| {
-            command.args(["--path", path]);
-        });
-    }
+    command.args(["--verbose", "check", "--format", "json", "--max-findings", "0"]).args(more);
+    profile.iter().for_each(|profile| {
+        command.args(["--profile", profile]);
+    });
+    paths.iter().for_each(|path| {
+        command.args(["--path", path]);
+    });
     let out = command.current_dir(&project.0).env_remove("WARD_JOBS").env("WARD_NO_UPDATE_CHECK", "1").output().expect("run ward");
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     let root = project.0.to_str().expect("path");
     let stdout = String::from_utf8_lossy(&out.stdout).replace(root, "<ROOT>");
     let report = parse_report(&stdout, &stderr);
-    let gate = &report["checks"][0];
+    let gate = report["checks"].as_array().and_then(|checks| checks.iter().find(|check| check["name"] == "ward")).unwrap_or_else(|| panic!("no ward check: {report}"));
     Run {
         findings: gate["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).clone(),
         output: gate["output"].as_str().unwrap_or_default().to_owned(),

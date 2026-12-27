@@ -2,6 +2,7 @@
 //! files of `--focus` and the findings a project comment suppresses.
 use super::AnalysisGate;
 use crate::application::analysis::suppressed;
+use crate::domain::partial::Focus;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::check::Sources;
@@ -27,14 +28,15 @@ impl AnalysisGate {
         (RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec()), suppressed)
     }
 
-    /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
-    /// unanalysed code is never a pass: the run after an edit still fails for a file that was not
-    /// edited and cannot be parsed. Only a rule that fails on such a file waits for the full check.
+    /// With a focus, keeps the findings in its files. Execution errors and rules that did not run
+    /// stay, so unanalysed code is never a pass: the run after an edit still fails for a file that
+    /// was not edited and cannot be parsed. Only a rule that fails on such a file waits for the full
+    /// check.
     pub(super) fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
-        if self.focus.is_empty() {
+        if self.focus == Focus::Project {
             return findings;
         }
-        let paths: BTreeSet<&str> = self.focus.iter().map(String::as_str).collect();
+        let paths: BTreeSet<&str> = self.focus.paths().iter().map(String::as_str).collect();
         findings.into_iter().filter(|finding| finding.file().is_some_and(|file| paths.contains(file))).collect()
     }
 }

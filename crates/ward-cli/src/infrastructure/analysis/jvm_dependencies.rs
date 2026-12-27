@@ -23,6 +23,10 @@ const KOTLIN_TEST: &str = "src/test/kotlin";
 pub struct JvmDependencyAdapters;
 
 impl DependencyAdapters for JvmDependencyAdapters {
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         if !units.iter().any(|unit| matches!(unit.language(), AnalysisLanguage::Java | AnalysisLanguage::Kotlin)) {
             return Vec::new();

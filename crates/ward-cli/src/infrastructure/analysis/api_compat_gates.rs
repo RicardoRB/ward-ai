@@ -5,6 +5,7 @@
 use super::core_gates::into_result;
 use super::jdk_image::running_jdk;
 use crate::application::gates::NativeGates;
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, QualityGate};
 use crate::domain::project::{Language, Project};
@@ -35,7 +36,7 @@ impl ApiCompatNativeGates {
 }
 
 impl NativeGates for ApiCompatNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         if check.gate_type == "api-compat" && check.command.is_empty() {
             return Box::new(ApiCompatQualityGate { check: check.clone() });
         }
@@ -115,7 +116,7 @@ mod tests {
         let dir = scratch("nogit");
         let gates = ApiCompatNativeGates::new(Box::new(UnavailableNativeGates));
         let project = Project::new(dir.clone(), Language::Java, BuildTool::None, Framework::None);
-        let result = gates.create(&check(&[]), &[]).execute(&project);
+        let result = gates.create(&check(&[]), &Focus::Project).execute(&project);
         assert_eq!(result.status, GateStatus::ExecutionError);
         assert!(result.summary.is_some_and(|text| text.contains("Git repository")));
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&dir));
@@ -125,7 +126,7 @@ mod tests {
     fn a_check_with_a_command_goes_to_the_gates_behind() {
         let gates = ApiCompatNativeGates::new(Box::new(UnavailableNativeGates));
         let project = Project::new(PathBuf::from("/p"), Language::Java, BuildTool::None, Framework::None);
-        let result = gates.create(&check(&["japicmp"]), &[]).execute(&project);
+        let result = gates.create(&check(&["japicmp"]), &Focus::Project).execute(&project);
         assert_eq!(result.status, GateStatus::Unavailable);
     }
 
