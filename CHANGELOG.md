@@ -32,6 +32,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
   every file (#1395).
 - In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
+- A source file over the work limit of 1,000,000 syntax nodes adds little memory to a run: Ward counts it in pieces and
+  stops reading it once the limit is passed. A file that passes the limit before its first syntax error is now reported
+  as `too-complex`, not as a syntax error (#1299).
 - By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
   table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
   check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
@@ -51,6 +54,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
   Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that
   ends in the word `case` is read, so `ward:java/final-local-variable` no longer reports that variable (#1398).
+- A file over the work limit that is one long chain of operators no longer ends the run with a stack overflow, and a
+  dense Swift file over the limit is listed as `too-complex`, not reported as "syntax nests too deeply to parse" (#1299).
 - A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
   and class directories of `java-classpath` (#1406).
 
