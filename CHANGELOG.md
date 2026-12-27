@@ -41,6 +41,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
   limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
   is no longer indexed (#1406).
+- A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
+  enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
+  parses each file once in place of twice (#1406).
+- Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
+  `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
 
 ### Fixed
 

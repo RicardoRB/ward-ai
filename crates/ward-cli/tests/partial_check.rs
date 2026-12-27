@@ -19,5 +19,7 @@ mod initialised;
 mod languages;
 #[path = "partial_check/project.rs"]
 mod project;
+#[path = "partial_check/python_facts.rs"]
+mod python_facts;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;

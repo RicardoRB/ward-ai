@@ -6,7 +6,7 @@ use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
 use super::resolved_calls::Names;
 use super::helpers::{bare_name, binding_targets, decorator_names, of_kinds, unwrap_any};
-use super::shapes::statements;
+use super::shapes::{class_head, statements};
 use super::support::{FindBoxed, Hit};
 use crate::domain::syntax::is_identifier;
 use std::collections::{BTreeMap, BTreeSet};
@@ -59,7 +59,8 @@ fn context<'t>(ancestors: &[&'t SyntaxNode]) -> Context<'t> {
 
 /// Whether a class lists a base other than `object`.
 fn has_real_bases(class: &SyntaxNode) -> bool {
-    bases_of(&text(class)).iter().any(|base| base != "object")
+    // The bases are before the body, and each method of the class asks for them.
+    bases_of(&class_head(class)).iter().any(|base| base != "object")
 }
 
 fn plain_decorators(decorators: &[String]) -> bool {
