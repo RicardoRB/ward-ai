@@ -184,3 +184,6 @@ fn follow(shared: &ProjectShared, rounds: &Rounds<'_>, changed: &BTreeMap<usize,
     result.callers = callers::of(&own, &methods.methods, &by_key, &result.summaries, &run_spec, &fields);
     result.fields = fields;
 }
+
+#[cfg(test)]
+mod tests;
