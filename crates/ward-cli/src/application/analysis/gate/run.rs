@@ -18,7 +18,8 @@ use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefin
 impl AnalysisGate {
     /// What the check runs: the whole check, or with `focus`, after an edit, only the edited files
     /// (see [`Self::edited_run`]).
-    pub(super) fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts) {
+    /// Gives the run, the files counted and how many project rules wait for the full check.
+    pub(super) fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts, usize) {
         let (units, project) = sources;
         let (architecture, all_typed) = extras;
         let cache = self.toolkit.caches.open(root, &self.settings.cache);
@@ -26,10 +27,11 @@ impl AnalysisGate {
         let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
         let version = project_version(&self.toolkit.version, &index.frontends);
         let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
-        let (run, findings, counts) = if self.focus.is_empty() {
-            self.full_run(&engine, root, &inputs, &index, rules, (project, architecture))
+        let (run, findings, counts, waiting) = if self.focus.is_empty() {
+            let (run, findings, counts) = self.full_run(&engine, root, &inputs, &index, rules, (project, architecture));
+            (run, findings, counts, 0)
         } else {
-            self.edited_run(&engine, &inputs, rules)
+            self.edited_run(&engine, &inputs, rules, architecture)
         };
         engine.phase("cache write", || cache.finish());
         let mut findings = RuleEngine::without_declared(findings, units, &index.frontends);
@@ -37,7 +39,7 @@ impl AnalysisGate {
         findings.dedup();
         let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
         let errors = run.execution_errors().to_vec();
-        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), counts)
+        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), counts, waiting)
     }
 
     /// The manifests the project checks read, the frontends that know the project and the
@@ -93,13 +95,19 @@ impl AnalysisGate {
     }
 
     /// The per-unit rules over the edited files alone. No duplicate code and no rule over the whole
-    /// project runs: the full check runs them.
-    fn edited_run(&self, engine: &RuleEngine, inputs: &StageInputs, rules: &[RuleDefinition]) -> (RuleRunResult, Vec<AnalysisFinding>, FileCounts) {
+    /// project runs: the full check runs them, and the run says how many those are, the
+    /// architecture rules of the check included.
+    fn edited_run(&self, engine: &RuleEngine, inputs: &StageInputs, rules: &[RuleDefinition], architecture: &ArchitectureFile) -> (RuleRunResult, Vec<AnalysisFinding>, FileCounts, usize) {
         let cached = engine.phase("rule run", || engine.run_edited(inputs, rules, &self.focus));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let findings = cached.result.findings().to_vec();
         let counts = FileCounts { analysed: cached.analyzed, from_cache: cached.cached };
-        (cached.result, findings, counts)
+        let mut waiting = cached.waiting;
+        if cached.analyzed + cached.cached > 0 {
+            let own: Vec<RuleDefinition> = self.architecture_rules().into_iter().chain(general_rules(architecture)).collect();
+            waiting.extend(engine.waiting_rules(&own));
+        }
+        (cached.result, findings, counts, waiting.len())
     }
 
     /// The native type facts of the project; those of Java also read the classes of the check's

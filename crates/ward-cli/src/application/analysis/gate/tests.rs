@@ -513,6 +513,18 @@ fn a_check_after_an_edit_runs_no_rule_over_the_whole_project() {
     let manifests = Rc::new(Manifests(Ok(ProjectFiles::new(texts)), RefCell::new(Vec::new())));
     let result = focused_manifest_gate(manifests, &["a.py".to_owned()]);
     assert_eq!(result.status, GateStatus::Passed, "{result:?}");
+    assert_eq!(result.project_rules_not_run, 1);
+    assert_eq!(result.summary.as_deref(), Some("1 rule(s), 0 finding(s), 1 file(s) analysed, 0 read from the cache, 1 project rule(s) wait for the full check"));
+}
+
+#[test]
+fn a_whole_check_and_an_edit_of_a_file_it_does_not_analyse_name_no_waiting_rule() {
+    let manifests = || Rc::new(Manifests(Ok(ProjectFiles::empty()), RefCell::new(Vec::new())));
+    for focus in [Vec::new(), vec!["gone.py".to_owned()]] {
+        let result = focused_manifest_gate(manifests(), &focus);
+        assert_eq!(result.project_rules_not_run, 0);
+        assert!(!result.summary.unwrap_or_default().contains("wait for the full check"), "{focus:?}");
+    }
 }
 
 #[test]

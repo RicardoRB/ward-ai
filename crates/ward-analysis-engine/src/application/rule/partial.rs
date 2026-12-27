@@ -2,13 +2,15 @@
 use super::bits::Bits;
 use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
+use super::duplicates::is_duplicate_rule;
 use super::engine::{RuleEngine, UnitRun, by_language, facts_digest};
 use super::file_entry::{Entries, Store};
 use super::prepared::{PreparedRule, Support, is_served, prepare_all};
 use super::related::Related;
 use super::stages::StageInputs;
+use super::symbols::is_chosen;
 use super::trees::unparsed_error;
-use crate::domain::rule::{RuleDefinition, RuleExecutionError};
+use crate::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::phase;
@@ -36,7 +38,17 @@ impl RuleEngine {
         let analyzed = outcomes.len() - cached;
         log::debug!("event=edited-run units={} analyzed={analyzed} cached={cached}", targets.len());
         outcomes.into_iter().for_each(|(run, _)| collector.add_all(run));
-        CachedRun { result: collector.result(), analyzed, cached }
+        let waiting = prepared_waiting(&own, &prepared);
+        CachedRun { result: collector.result(), analyzed, cached, waiting }
+    }
+
+    /// The ids of the rules of `rules` that [`Self::run_edited`] leaves to the full check, since they
+    /// run only over the whole project: the duplicate-code rules, the rules of the project (project
+    /// checks) and those over the summaries of its files (unused definitions, cycles, architecture).
+    #[must_use]
+    pub fn waiting_rules(&self, rules: &[RuleDefinition]) -> BTreeSet<String> {
+        let waits = |rule: &&RuleDefinition| runs_over_the_project(rule) || self.matcher().compile(rule).is_ok_and(|compiled| compiled.is_project());
+        rules.iter().filter(waits).map(|rule| rule.id().to_owned()).collect()
     }
 
     /// The outcome of each of `targets` and the other files as their keys read them; the keys are
@@ -87,6 +99,19 @@ impl Related {
 
 fn store<'a>(inputs: &StageInputs<'a>) -> Store<'a> {
     Store { cache: inputs.cache, release: inputs.release }
+}
+
+/// Whether a stage over the whole project runs `rule`, whatever its compiled check says.
+fn runs_over_the_project(rule: &RuleDefinition) -> bool {
+    is_duplicate_rule(rule) || is_chosen(rule)
+}
+
+/// What [`RuleEngine::waiting_rules`] gives for `rules`, read from their `prepared` form, in the
+/// same order, without compiling them again.
+fn prepared_waiting(rules: &[RuleDefinition], prepared: &[PreparedRule]) -> BTreeSet<String> {
+    let prepared = rules.iter().filter(|rule| rule.capability() != RuleCapability::Text).zip(prepared);
+    let waits = |(rule, prepared): &(&RuleDefinition, &PreparedRule)| runs_over_the_project(rule) || prepared.rule.as_ref().is_some_and(|compiled| compiled.is_project());
+    prepared.filter(waits).map(|(rule, _)| rule.id().to_owned()).collect()
 }
 
 /// The rules that cover a language of one of `units`.

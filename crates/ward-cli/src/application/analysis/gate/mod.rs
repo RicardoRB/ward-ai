@@ -118,11 +118,11 @@ impl AnalysisGate {
             skipped.extend(complex);
             (units, skipped, unanalysed.into_iter().chain(too_complex).collect::<Vec<_>>())
         });
-        let (run, counts) = self.analyse(&project.root, (&units, manifests), rules, set, (architecture, typed));
+        let (run, counts, waiting) = self.analyse(&project.root, (&units, manifests), rules, set, (architecture, typed));
         let (run, suppressed) = self.honoring(results::with_errors(run, unanalysed), &units);
         let result = results::with_fail_on(results::result(&self.name, &run, rules), self.settings.fail_on);
         let result = results::with_suppressed(result, &suppressed);
-        results::with_files(result, counts, skipped)
+        results::with_waiting(results::with_files(result, counts, skipped), waiting)
     }
 }
 

@@ -34,6 +34,10 @@ impl CompiledRule for Fake {
         &self.0
     }
 
+    fn is_project(&self) -> bool {
+        self.0.body() == "project"
+    }
+
     fn matches(&self, _: &SyntaxNode, unit: &SourceUnit) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         if self.0.body() == "fails" && unit.text().contains("trouble") {
             return Err(AnalysisFailed::new("trouble"));
@@ -261,4 +265,21 @@ fn the_rules_of_a_file_give_the_same_outcome_in_groups_on_any_number_of_threads(
             }
         }
     }
+}
+
+#[test]
+fn an_edited_run_names_the_rules_of_its_languages_that_wait_for_the_full_run() {
+    let java = AnalysisLanguage::Java;
+    let mut all = rules();
+    all.push(rule("ward:java/whole", java, RuleCapability::Syntax, "project"));
+    all.push(rule("ward:java/duplicate-code", java, RuleCapability::Syntax, "once"));
+    all.push(rule("ward:python/unused-function", AnalysisLanguage::Python, RuleCapability::Syntax, "check = \"unused-definition\""));
+    all.push(rule("ward:python/whole", AnalysisLanguage::Python, RuleCapability::Syntax, "project"));
+    let project = Project::new();
+    let waiting = |run: CachedRun| run.waiting.into_iter().collect::<Vec<_>>();
+    assert_eq!(waiting(project.run(&BEFORE, &all, &["A.java"])), ["ward:java/duplicate-code", "ward:java/whole"]);
+    assert!(waiting(project.run(&BEFORE, &all, &["Gone.java"])).is_empty());
+    assert!(waiting(project.run(&BEFORE, &all, &[])).is_empty());
+    let every: Vec<String> = project.engine.waiting_rules(&all).into_iter().collect();
+    assert_eq!(every, ["ward:java/duplicate-code", "ward:java/whole", "ward:python/unused-function", "ward:python/whole"]);
 }

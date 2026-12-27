@@ -10,7 +10,7 @@ use super::file_entry::Store;
 use super::stages::StageInputs;
 use super::unit_run::Running;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
 use ward_analysis_api::application::sha256;
@@ -199,6 +199,7 @@ impl RuleEngine {
             result: collector.result(),
             analyzed,
             cached,
+            waiting: BTreeSet::new(),
         }
     }
 

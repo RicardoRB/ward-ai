@@ -2,7 +2,7 @@
 use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
@@ -16,6 +16,9 @@ pub struct CachedRun {
     pub analyzed: usize,
     /// The units whose outcome came from the cache.
     pub cached: usize,
+    /// The rules of the run that run only over the whole project and so wait for the full check,
+    /// by id; none in a full run.
+    pub waiting: BTreeSet<String>,
 }
 
 /// Joins `parts` so that no two lists of parts give the same text: each is preceded by its length.
