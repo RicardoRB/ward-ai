@@ -8,6 +8,9 @@ an empty cache, then again with one more file of about 1 MB in each of three sha
 table of the medians and exits 1 when a shape costs more than the limit over the small project, or when
 `ward` crashes on it. openapi and android are left out: their documents cannot reach the work limit.
 Unix only.
+
+On Linux the memory allocator may take huge pages of 2 MB, which moves the peak of a small project by 10 to 20 MB from
+one build to the next. Set MIMALLOC_ALLOW_THP=0 to compare builds without them.
 """
 import argparse
 import json
