@@ -14,6 +14,7 @@ mod generic;
 mod matcher;
 mod metadata;
 mod modifiers;
+mod partial;
 mod prepared;
 mod project;
 mod reach;

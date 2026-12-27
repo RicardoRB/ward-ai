@@ -5,51 +5,73 @@ use super::scope::excluded;
 use crate::application::analysis::{ArchitectureFile, LanguageTypeFacts};
 use crate::domain::config::WardError;
 use crate::domain::gate::FileCounts;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{finding_order, AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine, StageInputs};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
 impl AnalysisGate {
-    /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the
-    /// whole project (project rules, unused definitions and import cycles from the summaries,
-    /// duplicate code). The cache key of a unit holds the project's digest and what the unit
-    /// follows into other files.
+    /// What the check runs: the whole check, or with `focus`, after an edit, only the edited files
+    /// (see [`Self::edited_run`]).
     pub(super) fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts) {
         let (units, project) = sources;
         let (architecture, all_typed) = extras;
-        let typed = &typed_by_rules(all_typed, rules);
+        let cache = self.toolkit.caches.open(root, &self.settings.cache);
+        let index = self.toolkit.engine.phase("project index", || self.index(root, units, &typed_by_rules(all_typed, rules), &cache));
+        let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
+        let version = project_version(&self.toolkit.version, &index.frontends);
+        let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
+        let (run, findings, counts) = if self.focus.is_empty() {
+            self.full_run(&engine, root, &inputs, &index, rules, (project, architecture))
+        } else {
+            self.edited_run(&engine, &inputs, rules)
+        };
+        engine.phase("cache write", || cache.finish());
+        let mut findings = RuleEngine::without_declared(findings, units, &index.frontends);
+        findings.sort_by(finding_order);
+        findings.dedup();
+        let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
+        let errors = run.execution_errors().to_vec();
+        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), counts)
+    }
+
+    /// The manifests the project checks read, the frontends that know the project and the
+    /// dependency analyses of its languages.
+    fn index(&self, root: &Path, units: &[SourceUnit], typed: &[LanguageTypeFacts], cache: &Arc<dyn AnalysisCache>) -> Index {
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
-        let cache = toolkit.caches.open(root, &self.settings.cache);
-        let (files, frontends, dependencies) = toolkit.engine.phase("project index", || {
-            // Each language's analyses also know the classes and names the other files declare.
-            let files = self.sources.manifests(root, &names);
-            let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| {
-                let typed = with_types(support, typed);
-                // A support's index is read only for the units of its own language: each parses what it needs of
-                // the others itself (the Java facts the Kotlin files and the reverse, the TypeScript and
-                // JavaScript lowering both). So a language without files is not indexed; its support keeps its
-                // capabilities, and only the indexes built are timed and logged (#1336).
-                if !units.iter().any(|unit| unit.language() == support.language()) {
-                    return typed;
-                }
-                toolkit.engine.phase(&format!("project index: {:?}", support.language()), || typed.with_work(toolkit.engine.file_work()).with_cache(Arc::clone(&cache)).for_units(units, &files, toolkit.engine.limit()))
-            }).collect();
-            let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
-            (files, frontends, dependencies)
-        });
-        let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
-        let version = project_version(&toolkit.version, &frontends);
+        // Each language's analyses also know the classes and names the other files declare.
+        let files = self.sources.manifests(root, &names);
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| {
+            let typed = with_types(support, typed);
+            // A support's index is read only for the units of its own language: each parses what it needs of
+            // the others itself (the Java facts the Kotlin files and the reverse, the TypeScript and
+            // JavaScript lowering both). So a language without files is not indexed; its support keeps its
+            // capabilities, and only the indexes built are timed and logged (#1336).
+            if !units.iter().any(|unit| unit.language() == support.language()) {
+                return typed;
+            }
+            toolkit.engine.phase(&format!("project index: {:?}", support.language()), || typed.with_work(toolkit.engine.file_work()).with_cache(Arc::clone(cache)).for_units(units, &files, toolkit.engine.limit()))
+        }).collect();
+        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+        Index { files, frontends, dependencies }
+    }
+
+    /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the
+    /// whole project (project rules, unused definitions and import cycles from the summaries,
+    /// duplicate code). The cache key of a unit holds the project's digest and what the unit
+    /// follows into other files. Gives the run, every finding and the files counted.
+    fn full_run(&self, engine: &RuleEngine, root: &Path, inputs: &StageInputs, index: &Index, rules: &[RuleDefinition], project: (&ProjectFiles, &ArchitectureFile)) -> (RuleRunResult, Vec<AnalysisFinding>, FileCounts) {
+        let (manifests, architecture) = project;
         // What the run reads besides the units: manifests, project files and the layout each language resolves files with.
-        let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
-        let extra = sha256(&format!("{files:?}{project:?}{layout}"));
-        let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &toolkit.version, extra: &extra, units, frontends: &frontends };
+        let layout: String = self.toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, inputs.units)).collect();
+        let extra = sha256(&format!("{:?}{manifests:?}{layout}", index.files));
+        let inputs = StageInputs { extra: &extra, ..*inputs };
         // Before the per-file run: its tokens are freed before the compiler facts of the run fill the memory, so they add nothing to its peak.
         let duplicates = engine.phase("duplicate code", || engine.run_duplicates_cached(&inputs, rules));
         let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
@@ -59,19 +81,25 @@ impl AnalysisGate {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            findings.extend(engine.run_project_cached(&inputs, rules, project));
-            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
+            findings.extend(engine.run_project_cached(&inputs, rules, manifests));
+            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &index.dependencies, &symbols, &index.files);
             findings.extend(symbol_findings);
             findings.extend(duplicates);
             (findings, architecture_errors)
         });
-        engine.phase("cache write", || cache.finish());
-        let mut findings = RuleEngine::without_declared(findings, units, &frontends);
-        findings.sort_by(finding_order);
-        findings.dedup();
-        let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
         let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
-        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), FileCounts { analysed: cached.analyzed, from_cache: cached.cached })
+        let counts = FileCounts { analysed: cached.analyzed, from_cache: cached.cached };
+        (RuleRunResult::new(Vec::new(), errors, run.not_run().to_vec()), findings, counts)
+    }
+
+    /// The per-unit rules over the edited files alone. No duplicate code and no rule over the whole
+    /// project runs: the full check runs them.
+    fn edited_run(&self, engine: &RuleEngine, inputs: &StageInputs, rules: &[RuleDefinition]) -> (RuleRunResult, Vec<AnalysisFinding>, FileCounts) {
+        let cached = engine.phase("rule run", || engine.run_edited(inputs, rules, &self.focus));
+        log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
+        let findings = cached.result.findings().to_vec();
+        let counts = FileCounts { analysed: cached.analyzed, from_cache: cached.cached };
+        (cached.result, findings, counts)
     }
 
     /// The native type facts of the project; those of Java also read the classes of the check's
@@ -96,6 +124,13 @@ impl AnalysisGate {
     pub(super) fn project_files(&self, root: &Path) -> Result<ProjectFiles, WardError> {
         self.manifests.as_ref().map_or_else(|| Ok(ProjectFiles::empty()), |manifests| manifests.read(root, &self.toolkit.manifests()))
     }
+}
+
+/// What the gate reads of the project before it runs a rule.
+struct Index {
+    files: BTreeMap<String, String>,
+    frontends: Vec<FrontendSupport>,
+    dependencies: Vec<DependencySupport>,
 }
 
 /// Whether a rule of `rules` reads the types of one of `languages`.

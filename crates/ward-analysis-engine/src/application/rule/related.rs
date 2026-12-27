@@ -732,7 +732,7 @@ pub(super) mod tests {
 
     /// Lowers `<File>.java` holding `name callee...` into one graph `<File>#name(0)` that calls each
     /// callee with no argument; a callee `null` is a null check that a membership may vouch for.
-    struct Words;
+    pub(in crate::application::rule) struct Words;
 
     impl ward_analysis_api::domain::port::ControlFlowLowering for Words {
         fn lower(&self, unit: &SourceUnit, _: &SyntaxNode) -> ward_analysis_api::domain::port::ControlFlowResult {

@@ -28,7 +28,8 @@ impl AnalysisGate {
     }
 
     /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
-    /// unanalysed code is never a pass, even outside the edited files.
+    /// unanalysed code is never a pass: the run after an edit still fails for a file that was not
+    /// edited and cannot be parsed. Only a rule that fails on such a file waits for the full check.
     pub(super) fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
         if self.focus.is_empty() {
             return findings;

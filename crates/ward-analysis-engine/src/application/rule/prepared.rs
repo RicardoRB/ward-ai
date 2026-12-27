@@ -36,6 +36,12 @@ fn provides(support: Option<&FrontendSupport>, capability: RuleCapability) -> bo
     support.is_some_and(|support| capability == RuleCapability::Types || support.provides(capability))
 }
 
+/// Whether the frontends of `support` serve `definition` in every one of its languages, so that a
+/// run prepares it.
+pub(super) fn is_served(definition: &RuleDefinition, support: &Support) -> bool {
+    definition.capability() != RuleCapability::Text && definition.languages().iter().all(|language| provides(support.get(language), definition.capability()))
+}
+
 fn prepare(
     definition: &RuleDefinition,
     support: &Support,

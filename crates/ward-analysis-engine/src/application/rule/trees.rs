@@ -37,11 +37,7 @@ fn parse_once(
     collector: &mut RuleRunCollector,
 ) -> Option<SyntaxNode> {
     let Some(result) = support.parse(unit) else {
-        collector.record_error(RuleExecutionError {
-            rule_id: None,
-            path: Some(unit.path().to_owned()),
-            reason: "the unit could not be parsed".to_owned(),
-        });
+        collector.record_error(unparsed_error(unit.path()));
         return None;
     };
     match result.diagnostics.into_iter().next() {
@@ -52,4 +48,9 @@ fn parse_once(
         }
         None => Some(result.tree),
     }
+}
+
+/// The error of the file at `path` when its frontend panics on it.
+pub(super) fn unparsed_error(path: &str) -> RuleExecutionError {
+    RuleExecutionError { rule_id: None, path: Some(path.to_owned()), reason: "the unit could not be parsed".to_owned() }
 }

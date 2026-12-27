@@ -16,6 +16,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, Dependen
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
+#[derive(Default)]
 pub(super) struct Surface {
     pub(super) digests: Vec<(AnalysisLanguage, String)>,
     pub(super) whole: bool,

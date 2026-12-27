@@ -473,6 +473,11 @@ fn a_file_over_the_work_limit_that_path_names_is_an_analysis_error_never_a_pass(
 }
 
 fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {
+    focused_manifest_gate(manifests, &[])
+}
+
+/// The manifest gate over `a.py`, checking after an edit of the `focus` paths when there are any.
+fn focused_manifest_gate(manifests: Rc<Manifests>, focus: &[String]) -> GateResult {
     let registry = CheckRegistry::new(vec![Box::new(EachManifestProvider)]).expect("registry");
     let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
     let rule = RuleDefinition::new("ward:python/each", [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"each-manifest\"").expect("rule");
@@ -489,7 +494,7 @@ fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {
     });
     let units = Ok(vec![SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]);
     let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
-    let gate = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit, files).with_manifests(manifests);
+    let gate = AnalysisGate::new("ward", settings(&[], &[]), focus, toolkit, files).with_manifests(manifests);
     gate.execute(&Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None))
 }
 
@@ -500,6 +505,14 @@ fn project_rules_read_the_manifests_their_frontends_name() {
     let result = manifest_gate(Rc::clone(&manifests));
     assert_eq!(manifests.1.borrow().as_slice(), [BTreeSet::from(["package.json".to_owned()])]);
     assert_eq!(result.status, GateStatus::Failed, "{result:?}");
+}
+
+#[test]
+fn a_check_after_an_edit_runs_no_rule_over_the_whole_project() {
+    let texts = BTreeMap::from([("package.json".to_owned(), "{}".to_owned())]);
+    let manifests = Rc::new(Manifests(Ok(ProjectFiles::new(texts)), RefCell::new(Vec::new())));
+    let result = focused_manifest_gate(manifests, &["a.py".to_owned()]);
+    assert_eq!(result.status, GateStatus::Passed, "{result:?}");
 }
 
 #[test]

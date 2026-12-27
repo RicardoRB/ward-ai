@@ -88,6 +88,12 @@ fn summary_key(release: &str, unit: &SourceUnit) -> String {
     digest(&["summary-entry", FORMAT, release, &language, unit.path(), &sha256(unit.text())])
 }
 
+/// The key that says a file parses, for a file that has no entry.
+fn parsed_key(release: &str, unit: &SourceUnit) -> String {
+    let language = format!("{:?}", unit.language());
+    digest(&["parsed-entry", FORMAT, release, &language, unit.path(), &sha256(unit.text())])
+}
+
 impl<'a> Entries<'a> {
     /// Reads and writes the entries in `store`; without one, every file is built.
     pub(super) fn new(frontends: &'a [FrontendSupport], dependencies: &'a [DependencySupport], store: Option<Store<'a>>) -> Self {
@@ -160,6 +166,31 @@ impl<'a> Entries<'a> {
             store.cache.write(&summary_key(store.release, unit), &encode(entry));
         }
         Some((entry.and_then(|entry| entry.summary), true))
+    }
+}
+
+impl Entries<'_> {
+    /// Whether the files of `language` are read for the preparation, when it runs.
+    pub(super) fn reads(&self, language: AnalysisLanguage) -> bool {
+        self.readers(language).is_some()
+    }
+
+    /// Whether the frontend of `unit` panics on it. A stored entry of the file says that it parses;
+    /// a file without one is parsed, and only one that parses is remembered, so a file that fails
+    /// is tried again in every run.
+    pub(super) fn panics(&self, unit: &SourceUnit) -> bool {
+        let Some(support) = self.frontends.iter().find(|support| support.language() == unit.language()) else { return false };
+        let Some(store) = self.store else { return support.parse(unit).is_none() };
+        let entry = |key: &str| store.cache.read(key).and_then(|text| decode(&text)).is_some();
+        let parsed = parsed_key(store.release, unit);
+        if store.cache.contains(&parsed) || entry(&self.flow_key(store, unit)) || entry(&summary_key(store.release, unit)) {
+            return false;
+        }
+        let Some(result) = support.parse(unit) else { return true };
+        if result.diagnostics.is_empty() {
+            store.cache.write(&parsed, "parsed");
+        }
+        false
     }
 }
 
