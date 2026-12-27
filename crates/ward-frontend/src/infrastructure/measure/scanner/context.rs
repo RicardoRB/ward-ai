@@ -70,12 +70,20 @@ impl Scanner<'_> {
         for pair in self.levels.windows(2) {
             self.bracket_head(&pair[0], &pair[1], &mut head);
         }
-        let mut tail = String::new();
+        let mut tail = self.statement_end(rank);
         self.levels.windows(2).rev().for_each(|pair| self.closer(&pair[0], &pair[1], &mut tail));
         self.python_statement_end(&mut tail);
         self.blocks.tails(&mut tail);
         let filler = self.filler(rank);
         Context { head, lead, tail, filler }
+    }
+
+    /// What ends the statement that is cut between two of its operands.
+    fn statement_end(&self, rank: Rank) -> String {
+        let cut_short = matches!(rank, Rank::Operator | Rank::Member)
+            && self.syntax.layout == Layout::Terminated
+            && self.levels.last().is_some_and(|level| level.statements);
+        if cut_short { ";".to_owned() } else { String::new() }
     }
 
     /// What closes `level` inside `parent`. A block that is part of an assigned or returned

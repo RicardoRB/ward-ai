@@ -50,7 +50,7 @@ impl Scanner<'_> {
     pub(super) fn a_statement_follows(&self, closed: &Level) -> bool {
         let next = self.next_code(self.at);
         let first = self.text.as_bytes().get(next).copied();
-        let begins = first.is_none_or(|byte| super::tokens::is_name(byte) || b"@#}[".contains(&byte));
+        let begins = first.is_none_or(|byte| super::tokens::is_name(byte) || b"@#{}[".contains(&byte));
         begins && !self.continued_by_clause(Some(closed))
     }
 

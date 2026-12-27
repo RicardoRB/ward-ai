@@ -5,9 +5,10 @@
 /// skeleton cost little, small enough that the tree of one piece is a few megabytes.
 const TREE_SITTER_PIECE: usize = 16 * 1024;
 
-/// The piece size of Kotlin and Swift, whose parsers keep far more for each byte of the source
-/// (Kotlin about 2.5 KB), so that a piece stays at some tens of megabytes.
-const OWN_PARSER_PIECE: usize = 4 * 1024;
+/// The piece size of the languages that cost more for each byte of a piece: Kotlin and Swift,
+/// whose parsers keep far more (Kotlin about 2.5 KB a byte), so that a piece stays at some tens of
+/// megabytes, and C#, whose shaping takes quadratic time on a long chain of operators.
+const SMALL_PIECE: usize = 4 * 1024;
 
 /// Which comments, strings and character literals the language has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,12 +60,12 @@ impl Syntax {
 pub(crate) static JAVA: Syntax =
     Syntax::new(Literals::Java, Layout::Terminated, TREE_SITTER_PIECE).with_tails(C_TAILS);
 pub(crate) static CSHARP: Syntax =
-    Syntax::new(Literals::CSharp, Layout::Terminated, TREE_SITTER_PIECE).with_tails(C_TAILS);
+    Syntax::new(Literals::CSharp, Layout::Terminated, SMALL_PIECE).with_tails(C_TAILS);
 pub(crate) static ECMA: Syntax =
     Syntax::new(Literals::Ecma, Layout::Lines, TREE_SITTER_PIECE).with_tails(C_TAILS);
 pub(crate) static RUST: Syntax = Syntax::new(Literals::Rust, Layout::Terminated, TREE_SITTER_PIECE);
 pub(crate) static PYTHON: Syntax = Syntax::new(Literals::Python, Layout::Indented, TREE_SITTER_PIECE);
-pub(crate) static KOTLIN: Syntax = Syntax::new(Literals::Kotlin, Layout::Lines, OWN_PARSER_PIECE)
+pub(crate) static KOTLIN: Syntax = Syntax::new(Literals::Kotlin, Layout::Lines, SMALL_PIECE)
     .with_tails(&[("try", "finally{}"), ("do", "while(false)")]);
-pub(crate) static SWIFT: Syntax = Syntax::new(Literals::Swift, Layout::Lines, OWN_PARSER_PIECE)
+pub(crate) static SWIFT: Syntax = Syntax::new(Literals::Swift, Layout::Lines, SMALL_PIECE)
     .with_tails(&[("repeat", "while true")]);
