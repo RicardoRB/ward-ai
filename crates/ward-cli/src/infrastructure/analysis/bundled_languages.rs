@@ -149,16 +149,17 @@ fn rule_files() -> Vec<(&'static str, &'static str)> {
 /// A rule whose check is not ported yet stays in
 /// the catalog: choosing it ends in an execution error that names it, not in a silent pass.
 pub fn bundled_toolkit() -> RuleToolkit {
+    let version = cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok()));
     let (catalog, mut catalog_errors) = rule_catalog::load(&rule_files());
     let tables = modifiers(&mut catalog_errors);
     let registry = CheckRegistry::new(providers()).unwrap_or_else(|error| {
         catalog_errors.push(error.to_string());
         CheckRegistry::empty()
     });
-    toolkit(registry, tables, catalog, catalog_errors)
+    toolkit(registry, tables, catalog, catalog_errors, version)
 }
 
-fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
+fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>, version: String) -> RuleToolkit {
     let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
     RuleToolkit {
         naming_files: PYTHON_TEMPLATES.into_iter().chain(ward_lang_node::infrastructure::support::NAMING_FILES).collect(),
@@ -197,10 +198,10 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters::new(version.clone())), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches::new(None)),
         targets: Box::new(NodeTargetVersions),
-        version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
+        version,
     }
 }
 
