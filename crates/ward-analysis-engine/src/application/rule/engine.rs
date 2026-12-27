@@ -9,6 +9,10 @@ use super::related::{ReadKeys, Related};
 use super::file_entry::Store;
 use super::stages::StageInputs;
 use super::unit_run::Running;
+#[cfg(any(test, feature = "verify-shared"))]
+use crate::domain::flow::taint::ProjectCalls;
+#[cfg(any(test, feature = "verify-shared"))]
+use crate::domain::rule::CompiledRule;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -317,6 +321,8 @@ impl RuleEngine {
             self.limit.map(&taint, |rule| {
                 if let Some(compiled) = &rule.rule {
                     compiled.prepare_project(&related.graphs_in(&rule.runnable));
+                    #[cfg(any(test, feature = "verify-shared"))]
+                    verify_project(compiled.as_ref(), rule, related);
                 }
             })
         });
@@ -449,6 +455,16 @@ impl RuleEngine {
     ) -> Vec<AnalysisFinding> {
         super::duplicates::run(rules, units, frontends, &self.limit)
     }
+}
+
+/// Verify mode: panics, naming the rule and what differs, when the project-wide pass of `rule`
+/// gives over the slim graphs what it does not give over the full ones.
+#[cfg(any(test, feature = "verify-shared"))]
+fn verify_project(compiled: &dyn CompiledRule, rule: &PreparedRule, related: &Related) {
+    let id = compiled.definition().id();
+    let full = related.full_graphs_in(&rule.runnable);
+    assert!(related.calls() == ProjectCalls::of(full.iter()), "the calls of the slim graphs differ from those of the full ones for rule {id}");
+    compiled.assert_project_pass(&full);
 }
 
 /// The version in the keys of the units of each language: the engine and the project digest of that

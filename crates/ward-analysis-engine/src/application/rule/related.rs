@@ -177,6 +177,11 @@ impl Related {
     /// The graphs of every file of `languages` and of the files of other languages that they reach,
     /// such as the Java files a Kotlin file calls, in path order.
     pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
+        self.graphs_of(&self.files_in(languages))
+    }
+
+    /// The files of `languages` and the files that they reach, in path order.
+    fn files_in(&self, languages: &[AnalysisLanguage]) -> Vec<u32> {
         let mut read = Bits::new(self.names.len());
         for (file, language) in (0..).zip(&self.languages) {
             if language.is_some_and(|language| languages.contains(&language)) {
@@ -184,7 +189,13 @@ impl Related {
                 read.union(&self.closure[file as usize]);
             }
         }
-        self.graphs_of(&read.ids())
+        read.ids()
+    }
+
+    /// Verify mode: the graphs that `graphs_in` gives, with all their nodes.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn full_graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
+        self.files_in(languages).iter().flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize])).cloned().collect()
     }
 
     /// The calls of every graph, which decide the methods any unit can reach.
