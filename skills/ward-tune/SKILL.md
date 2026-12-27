@@ -90,7 +90,9 @@ Load only the references for the gates in scope.
 
 Also review each enabled gate's optional `[checks.<name>.paths]` table when tuning per-edit
 checks. `match` and `full` control relevance, while `args`, `item`, and `separator` control safe
-path narrowing. Narrowing `match` is a **weakening of the per-edit check only**; it does not weaken
+path narrowing. On the `ward` check, a `paths` table makes each check after an edit analyse only the
+edited files; duplicate code, project checks, unused definitions, cycles and architecture rules then wait
+for a full check. Narrowing `match` is a **weakening of the per-edit check only**; it does not weaken
 the full check or the turn-end check, so propose it separately with evidence and a reason. Verify
 custom path rendering against the real tool because an unsupported argument can falsely pass.
 

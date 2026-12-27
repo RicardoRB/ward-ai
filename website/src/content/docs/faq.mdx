@@ -48,8 +48,9 @@ second. It stays fast because of three choices:
 
 - The edit hook runs the `edit` profile, which holds only fast gates: formatting and Ward's rules. The
   compiler, tests and coverage run before a push and in CI.
-- It is a [partial check](/commands/check/#partial-checks): it analyzes the edited files, and the
-  `ward` check reuses its cache for the rest.
+- It is a [partial check](/commands/check/#partial-checks): gates that the edit cannot affect are
+  skipped, and the `ward` check reuses its cache for unchanged files. With a
+  [`paths` table](/configuration/ward-toml/#partial-checks) it analyses only the edited files.
 - A gate runs only where its `profiles` list says. Moving a slow gate out of `edit` keeps the loop
   fast, and moving a fast one in tightens it.
 
