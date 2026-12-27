@@ -48,7 +48,9 @@ class DenseFileMemoryTest(unittest.TestCase):
     shapes = {shape: (150.0, 0.5, "too-complex") for shape in d.SHAPES}
     row = d.table_row("java", (100.0, 0.25), shapes)
     self.assertEqual(row.count("|"), d.table_header().splitlines()[0].count("|"))
-    self.assertTrue(row.startswith("| java | 100.0 MB, 0.25 s | 150.0 MB (+50 %), 0.50 s, too-complex |"))
+    self.assertTrue(
+      row.startswith("| java | 100.0 MB, 0.25 s | 150.0 MB (+50 %), 0.50 s, too-complex |")
+    )
 
   def test_one_rule_is_file_length_except_for_python(self):
     self.assertIn('rules = ["ward:java/file-length"]', d.ward_toml("java", "one"))

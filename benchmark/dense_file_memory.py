@@ -21,7 +21,11 @@ from pathlib import Path
 
 LANGUAGES = ("java", "kotlin", "python", "typescript", "javascript", "csharp", "rust", "swift")
 SHAPES = ("flat", "declaration", "chain")
-SHAPE_TITLES = {"flat": "Flat statements", "declaration": "One huge declaration", "chain": "One operator chain"}
+SHAPE_TITLES = {
+  "flat": "Flat statements",
+  "declaration": "One huge declaration",
+  "chain": "One operator chain"
+}
 DENSE_BYTES = 1_000_000
 SMALL_FILES = 5
 SMALL_UNITS = 20
@@ -139,7 +143,9 @@ def write_project(root, language, rules):
   source.mkdir(parents=True)
   (root / "ward.toml").write_text(ward_toml(language, rules))
   if rules == "strict":
-    (root / "ward-rules.toml").write_text(f'version = 1\n[select]\npreset = "strict"\nlanguages = ["{language}"]\n')
+    (root / "ward-rules.toml").write_text(
+      f'version = 1\n[select]\npreset = "strict"\nlanguages = ["{language}"]\n'
+    )
   for i in range(SMALL_FILES):
     (source / f"S{i}.{extension}").write_text(numbered(unit, SMALL_UNITS))
   return source / f"Dense.{extension}"
@@ -199,10 +205,30 @@ def positive(text):
 def parse_args(argv):
   parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
   parser.add_argument("--ward", required=True, help="the ward binary to measure")
-  parser.add_argument("--runs", type=positive, default=3, help="runs of each measure; the median counts")
-  parser.add_argument("--languages", type=language_list, default=list(LANGUAGES), help="comma-separated")
-  parser.add_argument("--rules", choices=("one", "strict"), default="strict", help="one cheap rule or the strict preset")
-  parser.add_argument("--limit", type=float, default=LIMIT_PERCENT, help="percent over the base that fails")
+  parser.add_argument(
+    "--runs",
+    type=positive,
+    default=3,
+    help="runs of each measure; the median counts"
+  )
+  parser.add_argument(
+    "--languages",
+    type=language_list,
+    default=list(LANGUAGES),
+    help="comma-separated"
+  )
+  parser.add_argument(
+    "--rules",
+    choices=("one", "strict"),
+    default="strict",
+    help="one cheap rule or the strict preset"
+  )
+  parser.add_argument(
+    "--limit",
+    type=float,
+    default=LIMIT_PERCENT,
+    help="percent over the base that fails"
+  )
   return parser.parse_args(argv)
 
 def main(argv):
@@ -214,9 +240,19 @@ def main(argv):
   print(table_header(), flush=True)
   with tempfile.TemporaryDirectory() as temporary:
     for language in args.languages:
-      base, shapes = measure_language(str(ward), Path(temporary) / language, language, args.runs, args.rules)
+      base, shapes = measure_language(
+        str(ward),
+        Path(temporary) / language,
+        language,
+        args.runs,
+        args.rules
+      )
       print(table_row(language, base[:2], shapes), flush=True)
-      failed |= any(over_limit(base[0], mb, report, args.limit) for mb, _, report in shapes.values())
+      failed |= any(
+        over_limit(base[0], mb, report, args.limit) for mb,
+        _,
+        report in shapes.values()
+      )
   return 1 if failed else 0
 
 if __name__ == "__main__":

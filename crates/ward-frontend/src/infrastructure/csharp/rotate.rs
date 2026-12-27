@@ -199,11 +199,55 @@ fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::CSharpFrontend;
     use super::precedence;
+    use ward_analysis_api::domain::ir::SyntaxNode;
 
     #[test]
     fn a_binary_operator_binds_tighter_the_higher_its_precedence_and_unknown_ones_bind_last() {
         let levels = ["*", "/", "%", "+", "-", "<<", ">>>", "<=", "!=", "&", "^", "|", "&&", "||", "??"].map(precedence);
         assert_eq!(levels, [10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    }
+
+    /// The `+ a` steps of a long chain.
+    const STEPS: usize = 3_000;
+
+    /// A stack that holds the recursion down such a chain.
+    const STACK: usize = 256 << 20;
+
+    fn source_of_nodes<'t>(node: &SyntaxNode, text: &'t str, sources: &mut Vec<&'t str>) {
+        sources.extend(node.span.byte_range(text).map(|range| &text[range]));
+        node.children.iter().for_each(|child| source_of_nodes(child, text, sources));
+    }
+
+    /// Whether the value `value` is grouped with `s?.M` and what follows it as one operand of
+    /// `||`, and not with `q || s` as the receiver of the access.
+    fn assert_the_access_belongs_to_the_last_operand(value: &str, operand: &str) {
+        let text = format!("class A {{ void N() {{ var v = {value}; }} }}");
+        let tree = CSharpFrontend::shape_text(&text).expect("shapes");
+        let mut sources = Vec::new();
+        source_of_nodes(&tree, &text, &mut sources);
+        assert!(sources.contains(&operand), "the right operand of || is one node");
+        assert!(!sources.contains(&"q || s"), "q || s is no receiver");
+    }
+
+    fn on_a_large_stack(check: fn()) {
+        std::thread::Builder::new().stack_size(STACK).spawn(check).expect("thread").join().expect("check");
+    }
+
+    #[test]
+    fn a_binary_receiver_at_the_far_end_of_a_long_chain_is_regrouped() {
+        on_a_large_stack(|| {
+            let operand = format!("s?.M{}", " + a".repeat(STEPS));
+            assert_the_access_belongs_to_the_last_operand(&format!("q || {operand}"), &operand);
+        });
+    }
+
+    #[test]
+    fn a_binary_receiver_after_a_long_chain_is_regrouped() {
+        on_a_large_stack(|| {
+            let value = format!("a{} || q || s?.M == 1", " + a".repeat(STEPS));
+            assert_the_access_belongs_to_the_last_operand(&value, "s?.M == 1");
+        });
     }
 }
