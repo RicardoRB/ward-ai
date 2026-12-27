@@ -1,42 +1,30 @@
-//! Valid Rust that tree-sitter-rust 0.24 rejects, and where a file that does not parse breaks.
-//! What it reads wrongly without an error is rewritten before the first parse, by
-//! [`jumps`](super::readable::jumps).
+//! Valid Rust that tree-sitter-rust 0.24 rejects, as repairs of the shared loop
+//! ([`crate::infrastructure::repair`]), and where a file that does not parse breaks. What it
+//! reads wrongly without an error is rewritten before the first parse (see
+//! [`readable`](super::readable)).
 //!
 //! tree-sitter reads no tuple-struct field by its index in a struct pattern (`S { 0: x }`), so the
-//! first digit of such an index is written as a letter, which makes it a field name.
-//!
-//! tree-sitter has no place for an outer attribute on a struct-pattern field, a closure parameter
-//! or an expression outside a statement or a list, and it reads `dyn 'a + T` with a lifetime
-//! first as an error. When the plain parse fails, the text is rewritten at those places, without
-//! changing its length, so every byte offset stays valid, and parsed again. A rewrite stays only
-//! when the first place that does not parse moves later.
+//! first digit of such an index is written as a letter, which makes it a field name. It has no
+//! place for an outer attribute on a struct-pattern field, a closure parameter or an expression
+//! outside a statement or a list, it reads `dyn 'a + T` with a lifetime first as an error, and it
+//! does not know the `safe` qualifier of Rust 2024.
 
 use super::lexer::{Lexeme, lex};
-use super::readable::{extern_types, jumps, primitive_macros};
+use super::readable::{
+    break_value, extern_block_members, extern_type_visibility, may_jump, primitive_macro, return_value,
+};
+use crate::infrastructure::repair::{self, Edit, Failure, Grammar, Lists, Repair, RepairExample, Tokens};
 use std::ops::Range;
-use tree_sitter::{Node, Parser, Tree};
+use tree_sitter::{Language, Node, Parser, Tree};
 
 /// The qualifier of an extern block item that the parser does not know.
 const SAFE: &str = "safe";
-/// What a `safe` qualifier is read as: blanks of its length.
-const BLANKED_SAFE: &str = "    ";
-
-/// The most rounds of rewrites of one file.
-const MAX_ROUNDS: usize = 16;
-
-/// The most rewrites tried in one round, nearest to the failure first.
-const TRIES_PER_ROUND: usize = 3;
 
 /// The position that stands for a parse with no failure.
 const NO_FAILURE: usize = usize::MAX;
 
-/// How far a parse got: the start and the end of its first error node and the byte of the first
-/// token it does not accept. A rewrite that helps moves the first error later, or makes it longer
-/// where it starts at the same byte, or moves the token.
-type Reach = (usize, usize, usize);
-
-/// The reach of a parse with no error.
-const ALL: Reach = (NO_FAILURE, NO_FAILURE, NO_FAILURE);
+/// The name of the repair whose ranges are the hidden attributes.
+const OUTER_ATTRIBUTE: &str = "outer-attribute";
 
 /// The tree of a file and the outer attributes that tree-sitter does not see: their bytes are
 /// blank in the text it parsed.
@@ -47,146 +35,166 @@ pub(super) struct Parsed {
     pub(super) failure: usize,
 }
 
-/// One same-length rewrite of the text that tree-sitter reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Rewrite {
-    /// An outer attribute `#[..]`, blanked.
-    Attribute(Range<usize>),
-    /// The lifetime of `dyn 'a + T`, read as a type name (`'a` as `La`); the shape pass takes
-    /// the token from the original text.
-    DynLifetime(Range<usize>),
+/// What tree-sitter-rust reads wrongly without an error.
+const REWRITES: [Repair<View>; 2] = [
+    Repair {
+        name: "break-value",
+        example: "fn f(x: u8, y: u8) -> u8 { loop { break (x).min(y); } }",
+        edits: break_value,
+    },
+    Repair {
+        name: "return-value",
+        example: "fn f() -> impl Fn() -> u8 { return || 1; }",
+        edits: return_value,
+    },
+];
+
+/// What tree-sitter-rust rejects.
+const REPAIRS: [Repair<View>; 6] = [
+    Repair {
+        name: OUTER_ATTRIBUTE,
+        example: "fn f() { let c = |#[allow(unused)] a: u8| 0; }",
+        edits: outer_attribute,
+    },
+    Repair { name: "dyn-lifetime-first", example: "type A<'a> = Box<dyn 'a + Send>;", edits: dyn_lifetime },
+    Repair { name: "safe-item", example: "unsafe extern \"C\" { pub safe fn f(); }", edits: safe_item },
+    Repair { name: "index-field", example: "fn f(s: S) { let S { 0: x, .. } = s; }", edits: index_field },
+    Repair {
+        name: "extern-type-visibility",
+        example: "extern \"C\" { pub type T; }",
+        edits: extern_type_visibility,
+    },
+    Repair { name: "primitive-macro", example: "fn f() { let a = u8![1]; }", edits: primitive_macro },
+];
+
+/// The two lists of Rust.
+const LISTS: Lists<'static, View> = Lists { rewrites: &REWRITES, repairs: &REPAIRS };
+
+/// The tokens of a text, as the repairs read them.
+pub(super) struct View {
+    pub(super) text: String,
+    pub(super) tokens: Vec<Lexeme>,
+    /// For each token, whether it stands directly in an extern block.
+    externs: Vec<bool>,
 }
 
-impl Rewrite {
-    fn range(&self) -> &Range<usize> {
-        match self {
-            Self::Attribute(r) | Self::DynLifetime(r) => r,
-        }
+impl View {
+    pub(super) fn of(text: &str) -> Self {
+        let tokens = lex(text).tokens;
+        let externs = extern_block_members(&tokens);
+        Self { text: text.to_owned(), tokens, externs }
     }
 
-    fn apply(&self, text: &mut [u8]) {
-        match self {
-            Self::Attribute(r) => blank(&mut text[r.clone()]),
-            Self::DynLifetime(r) => text[r.start] = b'L',
-        }
+    /// Whether token `i` stands directly in an extern block.
+    pub(super) fn in_extern_block(&self, i: usize) -> bool {
+        self.externs[i]
+    }
+}
+
+impl Tokens for View {
+    fn count(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn start(&self, index: usize) -> usize {
+        self.tokens[index].start
+    }
+}
+
+/// Rust on the repair loop.
+struct Rust;
+
+impl Grammar for Rust {
+    type Tokens = View;
+
+    fn name(&self) -> &'static str {
+        "rust"
+    }
+
+    fn language(&self) -> Language {
+        tree_sitter_rust::LANGUAGE.into()
+    }
+
+    fn lex(&self, text: &str) -> View {
+        View::of(text)
+    }
+
+    fn may_rewrite(&self, text: &str) -> bool {
+        may_jump(text)
+    }
+
+    fn failure(&self, _: &mut Parser, tree: &Tree, tokens: &View, text: &str) -> Option<Failure> {
+        let root = tree.root_node();
+        let error = first_error(root)?;
+        let rejected = first_unaccepted(root, &tokens.tokens, text.as_bytes());
+        Some(Failure { start: error.start_byte(), end: error.end_byte(), rejected })
     }
 }
 
 /// The tree-sitter tree of `text`, rewritten where tree-sitter-rust cannot read valid Rust.
 pub(super) fn parse(text: &str) -> Option<Parsed> {
-    let mut parser = Parser::new();
-    parser.set_language(&tree_sitter_rust::LANGUAGE.into()).ok()?;
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let parsed = jumps(text.replace('\0', "\u{1}"));
-    let plain = parser.parse(&parsed, None)?;
-    if !plain.root_node().has_error() {
-        return Some(Parsed { tree: plain, hidden: Vec::new(), failure: NO_FAILURE });
-    }
-    let tokens = lex(text).tokens;
-    let named = name_index_fields(blank_safe(&parsed), &tokens);
-    let base = extern_types(primitive_macros(named, &tokens), &tokens);
-    let tree = if base == parsed { plain } else { parser.parse(&base, None)? };
-    if !tree.root_node().has_error() {
-        return Some(Parsed { tree, hidden: Vec::new(), failure: NO_FAILURE });
-    }
-    let rewrites = rewrites_of(&tokens);
-    if rewrites.is_empty() {
-        let failure = first_unaccepted(tree.root_node(), &tokens, base.as_bytes());
-        return Some(Parsed { tree, hidden: Vec::new(), failure });
-    }
-    Some(recover(&mut parser, base, tree, &tokens, &rewrites))
-}
-
-/// The text and tree of the best attempt so far.
-struct Attempt {
-    text: Vec<u8>,
-    tree: Tree,
-    reach: Reach,
-    applied: Vec<Rewrite>,
-}
-
-fn recover(
-    parser: &mut Parser,
-    text: String,
-    tree: Tree,
-    tokens: &[Lexeme],
-    rewrites: &[Rewrite],
-) -> Parsed {
-    let reach = reach_of(&tree, tokens, text.as_bytes());
-    let mut best = Attempt { text: text.into_bytes(), tree, reach, applied: Vec::new() };
-    for _ in 0..MAX_ROUNDS {
-        if best.reach == ALL {
-            break;
-        }
-        match advance(parser, &best, tokens, rewrites) {
-            Some(next) => best = next,
-            None => break,
-        }
-    }
-    let hidden: Vec<Range<usize>> = best
+    let repaired = repair::parse(&Rust, &LISTS, text.replace('\0', "\u{1}"))?;
+    let mut hidden: Vec<Range<usize>> = repaired
         .applied
-        .iter()
-        .filter(|r| matches!(r, Rewrite::Attribute(_)))
-        .map(|r| r.range().clone())
+        .into_iter()
+        .filter(|applied| applied.name == OUTER_ATTRIBUTE)
+        .flat_map(|applied| applied.edits.into_iter().map(|edit| edit.range))
         .collect();
-    let failure = best.reach.2;
-    log::debug!(
-        "event=rust_text_rewritten rewrites={} attributes={} parsed={}",
-        best.applied.len(),
-        hidden.len(),
-        failure == NO_FAILURE
-    );
-    Parsed { tree: best.tree, hidden, failure }
+    hidden.sort_by_key(|range| range.start);
+    let failure = repaired.failure.map_or(NO_FAILURE, |failure| failure.rejected);
+    Some(Parsed { tree: repaired.tree, hidden, failure })
 }
 
-/// The attempt that adds the nearest rewrite after the failure of `best` and moves the failure
-/// later.
-fn advance(
-    parser: &mut Parser,
-    best: &Attempt,
-    tokens: &[Lexeme],
-    rewrites: &[Rewrite],
-) -> Option<Attempt> {
-    let from = first_error(best.tree.root_node())?.start_byte();
-    rewrites
+/// The examples of the repairs of Rust.
+pub(crate) fn repair_examples() -> Vec<RepairExample> {
+    REWRITES
         .iter()
-        .filter(|r| r.range().end > from && !best.applied.contains(r))
-        .take(TRIES_PER_ROUND)
-        .find_map(|r| try_rewrite(parser, best, tokens, r))
+        .chain(&REPAIRS)
+        .map(|repair| RepairExample { language: Rust.name(), repair: repair.name, text: repair.example })
+        .collect()
 }
 
-fn try_rewrite(parser: &mut Parser, best: &Attempt, tokens: &[Lexeme], rewrite: &Rewrite) -> Option<Attempt> {
-    let mut text = best.text.clone();
-    rewrite.apply(&mut text);
-    let tree = parser.parse(&text, None)?;
-    let reach = reach_of(&tree, tokens, &text);
-    if reach <= best.reach {
-        return None;
+/// The outer attribute that opens at token `i`, blanked.
+fn outer_attribute(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens[i].kind != "'#'" {
+        return Vec::new();
     }
-    let mut applied = best.applied.clone();
-    applied.push(rewrite.clone());
-    Some(Attempt { text, tree, reach, applied })
+    attribute_at(&view.tokens, i).map(|range| blank_edit(&view.text, range)).into_iter().collect()
 }
 
-fn reach_of(tree: &Tree, tokens: &[Lexeme], text: &[u8]) -> Reach {
-    let root = tree.root_node();
-    first_error(root).map_or(ALL, |e| {
-        (e.start_byte(), e.end_byte(), first_unaccepted(root, tokens, text))
-    })
-}
-
-/// The rewrites of the tokens of a file in source order: each outer attribute and each lifetime
-/// that opens a `dyn` bound list.
-fn rewrites_of(tokens: &[Lexeme]) -> Vec<Rewrite> {
-    let mut out = Vec::new();
-    for (i, token) in tokens.iter().enumerate() {
-        match token.kind.as_str() {
-            "'#'" => out.extend(attribute_at(tokens, i).map(Rewrite::Attribute)),
-            "'dyn'" => out.extend(dyn_lifetime_at(tokens, i).map(Rewrite::DynLifetime)),
-            _ => {}
-        }
+/// The lifetime of `dyn 'a + T` at token `i`, read as a type name (`'a` as `La`); the shape pass
+/// takes the token from the original text.
+fn dyn_lifetime(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens[i].kind != "'dyn'" {
+        return Vec::new();
     }
-    out
+    dyn_lifetime_at(&view.tokens, i)
+        .map(|range| Edit { range: range.start..range.start + 1, replacement: "L".to_owned() })
+        .into_iter()
+        .collect()
+}
+
+/// The `safe` qualifier of an extern block item at token `i`, blanked.
+fn safe_item(view: &View, i: usize) -> Vec<Edit> {
+    let token = &view.tokens[i];
+    let item = view.tokens.get(i + 1).is_some_and(|t| matches!(t.kind.as_str(), "'fn'" | "'static'"));
+    if !item || &view.text[token.start..token.end] != SAFE {
+        return Vec::new();
+    }
+    vec![blank_edit(&view.text, token.start..token.end)]
+}
+
+/// The integer that names a field at token `i`, after `{`, `,` or an attribute and before `:`,
+/// written as a name of the same length. The shape pass takes the token from the original text.
+fn index_field(view: &View, i: usize) -> Vec<Edit> {
+    let kind = |at: usize| view.tokens.get(at).map(|t| t.kind.as_str());
+    let index = &view.tokens[i];
+    let named = i > 0 && kind(i - 1).is_some_and(|k| BEFORE_FIELD.contains(&k)) && kind(i + 1) == Some("':'");
+    if !named || index.kind != "INTEGER_LITERAL" {
+        return Vec::new();
+    }
+    vec![Edit { range: index.start..index.start + 1, replacement: "f".to_owned() }]
 }
 
 /// The bytes of the outer attribute that opens at token `i`.
@@ -218,12 +226,19 @@ fn dyn_lifetime_at(tokens: &[Lexeme], i: usize) -> Option<Range<usize>> {
 }
 
 /// Blanks bytes with spaces, keeping line breaks.
-pub(super) fn blank(bytes: &mut [u8]) {
+fn blank(bytes: &mut [u8]) {
     for b in bytes {
         if *b != b'\n' && *b != b'\r' {
             *b = b' ';
         }
     }
+}
+
+/// The bytes of `range` blanked, keeping line breaks.
+pub(super) fn blank_edit(text: &str, range: Range<usize>) -> Edit {
+    let mut bytes = text.as_bytes()[range.clone()].to_vec();
+    blank(&mut bytes);
+    Edit { range, replacement: String::from_utf8(bytes).unwrap_or_default() }
 }
 
 /// `text` with only the bytes of `keep` left, every other byte blank: the attribute alone, at
@@ -245,38 +260,6 @@ pub(super) fn attribute_tree(text: &str, range: &Range<usize>) -> Option<Tree> {
 
 /// The kinds of the tokens that can stand before the name of a struct field.
 const BEFORE_FIELD: [&str; 3] = ["'{'", "','", "']'"];
-
-/// `text` with each integer that names a field, after `{`, `,` or an attribute and before `:`,
-/// written as a name of the same length. The shape pass takes the token from the original text.
-fn name_index_fields(text: String, tokens: &[Lexeme]) -> String {
-    let mut bytes = text.into_bytes();
-    for (at, index) in tokens.iter().enumerate().skip(1) {
-        let named = BEFORE_FIELD.contains(&tokens[at - 1].kind.as_str()) && tokens.get(at + 1).is_some_and(|next| next.kind == "':'");
-        if named && index.kind == "INTEGER_LITERAL" {
-            bytes[index.start] = b'f';
-        }
-    }
-    String::from_utf8(bytes).unwrap_or_default()
-}
-
-/// A `safe` item qualifier of an extern block (Rust 2024), which tree-sitter-rust 0.24 does not
-/// know, read as blank.
-fn blank_safe(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find(SAFE) {
-        let before = rest[..at].chars().next_back();
-        let after = rest[at + SAFE.len()..].trim_start();
-        let word = before.is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
-            && rest[at + SAFE.len()..].starts_with(char::is_whitespace)
-            && (after.starts_with("fn ") || after.starts_with("static "));
-        out.push_str(&rest[..at]);
-        out.push_str(if word { BLANKED_SAFE } else { SAFE });
-        rest = &rest[at + SAFE.len()..];
-    }
-    out.push_str(rest);
-    out
-}
 
 /// The first `ERROR` or `MISSING` node of a tree.
 pub(super) fn first_error(node: Node) -> Option<Node> {
@@ -342,5 +325,48 @@ fn first_leaf(node: Node) -> Option<Node> {
     match first {
         Some(child) => first_leaf(child),
         None => Some(node),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infrastructure::repair::checks::{Read, faults, outline};
+
+    fn read(text: &str, lists: &Lists<View>) -> Read {
+        let repaired = repair::parse(&Rust, lists, text.to_owned()).expect("parses");
+        Read {
+            tree: outline(repaired.tree.root_node()),
+            failed: repaired.failure.is_some(),
+            applied: repaired.applied.iter().map(|applied| applied.name).collect(),
+        }
+    }
+
+    #[test]
+    fn every_repair_of_rust_has_an_example_that_needs_it() {
+        assert_eq!(faults(Rust.name(), &LISTS, read), Vec::<String>::new());
+    }
+
+    #[test]
+    fn many_places_of_every_repair_are_read_in_one_file() {
+        let item = |n: usize| {
+            format!(
+                "fn a{n}() {{ let c = |#[x] a: u8| 0; let b = u8![1]; let S {{ 0: y, .. }} = s; }}\n\
+                 type A{n}<'a> = Box<dyn 'a + Send>;\n\
+                 unsafe extern \"C\" {{ pub safe fn f{n}(); pub type T{n}; }}\n"
+            )
+        };
+        let text: String = (0..60).map(item).collect();
+        let parsed = parse(&text).expect("parses");
+        assert_eq!(parsed.failure, NO_FAILURE);
+        assert_eq!(parsed.hidden.len(), 60);
+    }
+
+    #[test]
+    fn a_broken_file_reports_the_error_and_not_a_form_before_it() {
+        let (form, broken) = ("fn f() { let c = |#[x] a: u8| 0; }\n", "fn g() { let = ; }\n");
+        let alone = parse(broken).expect("parses").failure;
+        let parsed = parse(&format!("{form}{broken}")).expect("parses");
+        assert_eq!(parsed.failure, form.len() + alone);
     }
 }

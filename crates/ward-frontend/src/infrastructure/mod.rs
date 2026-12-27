@@ -8,6 +8,8 @@ pub mod swift;
 pub mod vue;
 pub mod rust;
 pub(crate) mod rebuilt;
+pub(crate) mod repair;
+pub mod repair_examples;
 mod source;
 pub(crate) mod syntax_error;
 pub mod typescript;
