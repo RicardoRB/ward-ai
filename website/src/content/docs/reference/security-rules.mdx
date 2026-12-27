@@ -184,11 +184,14 @@ Python rules match the call or assignment as written.
 The Swift weakness rules read the source lines and report the line. A name that holds a literal and
 says token, secret or password is reported even when the literal is only a label.
 
-The three injection rules are taint rules: a value read from a URL query (`URLComponents.queryItems`
+The injection rules are taint rules: a value read from a URL query (`URLComponents.queryItems`
 and `query`, `URL.query`, `NSUserActivity.webpageURL`, `UIPasteboard.string`) or from a server request
 (`req.query`, `req.parameters`, `req.content`, `req.body`, `req.headers`, `req.cookies` and the same
 on `request`) reaches a sensitive call in the same function, or through the functions of the same
-file. A receiver is typed when its source says so: a type name, a shared instance such as
+file or of another. A call into another file is followed when it names a method of a type, such as
+`Shell.start(x)`, `Shell().launch(x)` or a method on a local of a stated or created type, both for a value
+the method returns and for a sink it holds. The other file must belong to a module of a `Package.swift`
+or Xcode project: the same module as the caller, or one the caller imports. A receiver is typed when its source says so: a type name, a shared instance such as
 `FileManager.default`, a creation such as `Process()`, and a local or parameter with a type
 annotation or a creation. A number conversion (`Int(x)`, `Double(x)`, `UUID(uuidString:)`) cleans a
 value, and for paths so does `lastPathComponent`.
@@ -274,6 +277,10 @@ The injection rules are taint rules. Their sources are the request data of axum,
 handler parameter that is an extractor (`Query`, `Path`, `Json`, `Form`, `HeaderMap`, `TypedHeader`,
 `RawQuery`, `RawForm`, `Multipart`), a text or byte body, a route parameter, and the query string, route
 values, headers and address read from an `HttpRequest`.
+
+The rules follow data into other files of the project: a value that a function of another file returns, and
+a sink that it holds, when the call names it through its type (`Shell::start(x)`) and the files are linked by
+`use` or `mod`.
 
 Some rules, such as `command-injection` and `sql-injection`, also read the command line and the environment
 (`std::env::args`, `args_os`, `var`, `var_os`). For `path-injection` those are only a `possible` flow, shown with
