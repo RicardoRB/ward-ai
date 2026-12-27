@@ -4,19 +4,29 @@
 ward:kotlin/use-let
 ward:kotlin/multiline-raw-string-indentation
 ward:kotlin/no-array-trailing-comma
-# Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
-ward:kotlin/class-data-abstraction-coupling
-ward:kotlin/double-mutability-for-collection
-ward:kotlin/illegal-block-tag
-ward:kotlin/k-doc-references-non-public-property
-ward:kotlin/kdoc
-ward:kotlin/method-overloading
-ward:kotlin/type-name
-ward:kotlin/function-name
-ward:kotlin/google-method-name
-ward:kotlin/annotation-on-same-line
-ward:kotlin/array-trailing-comma
 # asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
 ward:kotlin/import-order
 # comment-over-private-property forbids the KDoc this rule asks for on a private property; undocumented-public-property covers the public ones
 ward:kotlin/javadoc-variable
+# fixable (#1375): counts an imported capitalized function as a constructed class; count a call as certain only for a class the file declares or the type facts resolve; passing fixture needs: more than 7 imported platform or factory functions with capitalized names. 16 of 17 labelled findings right, 3 of the 17 certain
+ward:kotlin/class-data-abstraction-coupling
+# fixable (#1375): reports a val declared as List that starts as mutableListOf() and a member of a private object; pass a read-only declared type and a private outer object; passing fixture needs: those two. 2 of 12 labelled findings right before its last change, which passes 5 of the 10 wrong ones; the other 5 are in generated files, which the skip-generated flag would leave out: whether ADR 0001 allows that is to be decided
+ward:kotlin/double-mutability-for-collection
+# fixable (#1375): reads tags in a KDoc that documents no declaration, which a build plugin reads; check only a KDoc before a declaration (precedes_declaration); passing fixture needs: @response and @path in a KDoc before a call in a function body. 0 of 11 labelled findings right
+ward:kotlin/illegal-block-tag
+# fixable (#1375): a link that also names a public function of the class may mean the function; skip such a name; passing fixture needs: a private property and a public function of one name. 0 of 1 labelled findings right
+ward:kotlin/k-doc-references-non-public-property
+# fixable (#1375): counts extension functions of different receivers as overloads of one name; count by receiver and name; passing fixture needs: more than 6 extensions of one name on different receivers. 3 of 11 labelled findings right before its last change, which passes 7 of the 8 wrong ones
+ward:kotlin/method-overloading
+# fixable (#1375): reports underscore names of @Test functions and a factory that returns the object it is named after; pass both; passing fixture needs: a @Test fun a_b and fun Name(): Type = Name. 20 of 20 labelled findings right before its last change (external and actual names now pass), with these two shapes counted as right
+ward:kotlin/function-name
+# blocked (#1375): needs the Gradle plugins of the module that owns the file; an OpenAPI build plugin reads a KDoc before a route call, which is misplaced without the plugin. 17 of 20 labelled findings right
+ward:kotlin/kdoc
+# opt-in for good (#1375): a name a library or a code generator looks up is fixed, and no fact shows it; 2 of 3 labelled findings right, too few to show a precision
+ward:kotlin/type-name
+# opt-in for good (#1375): the casing of acronyms is a naming convention with no defect behind it; 19 of 20 labelled findings right before its last change, which passes the wrong one
+ward:kotlin/google-method-name
+# opt-in for good (#1375): the opposite of annotation-location, which the strict preset enables (rule-conflicts.txt); no labelled findings on the corpora
+ward:kotlin/annotation-on-same-line
+# opt-in for good (#1375): a trailing comma is a style choice, and this is the opposite of the opt-in no-array-trailing-comma; no labelled findings on the corpora
+ward:kotlin/array-trailing-comma
