@@ -1,7 +1,7 @@
 //! The loop with a small language on tree-sitter-rust, whose forms are words of the text.
 
 use super::checks::{Read, faults, outline};
-use super::{Edit, Failure, Grammar, Lists, Repair, Repaired, Tokens, parse};
+use super::{Edit, Failure, Grammar, Lists, ParseText, Repair, Repaired, Tokens, parse};
 use std::cell::Cell;
 use tree_sitter::{Language, Node, Parser, Tree};
 
@@ -29,6 +29,10 @@ impl Tokens for Words {
 
     fn start(&self, index: usize) -> usize {
         self.at[index].0
+    }
+
+    fn sign(&self, index: usize) -> u64 {
+        self.word(index).bytes().fold(0, |sum, byte| sum.wrapping_mul(31).wrapping_add(u64::from(byte)))
     }
 }
 
@@ -65,7 +69,7 @@ impl Grammar for Toy {
         true
     }
 
-    fn failure(&self, _: &mut Parser, tree: &Tree, _: &Words, _: &str) -> Option<Failure> {
+    fn failure(&self, _: &mut Parser, tree: &Tree, _: &Words, _: &ParseText) -> Option<Failure> {
         self.judged.set(self.judged.get() + 1);
         let error = error_node(tree.root_node())?;
         let (start, end) = (error.start_byte(), error.end_byte());
@@ -234,4 +238,69 @@ fn the_checks_name_the_language_and_the_repair_of_each_fault() {
     ] {
         assert!(found.iter().any(|fault| fault == expected), "no `{expected}` in {found:?}");
     }
+}
+
+/// `one @ 2` is written `one + 2`; before an odd number the edit helps nothing.
+fn at_sign_before_an_even_number(words: &Words, i: usize) -> Vec<Edit> {
+    if words.word(i) != "@" {
+        return Vec::new();
+    }
+    let even = words.word(i + 1).parse::<u32>().is_ok_and(|number| number % 2 == 0);
+    words.overwrite(i, if even { "+" } else { "#" })
+}
+
+const EVEN: Repair<Words> = Repair { name: "even", example: "fn f() { a @ 2; }", edits: at_sign_before_an_even_number };
+
+#[test]
+fn many_insertions_are_read_with_a_few_parses_and_move_no_node() {
+    let toy = Toy::default();
+    let text = "fn f() {\n    let x = 1 2;\n}\n".repeat(400);
+    let lists = Lists { rewrites: &[], repairs: &[SEMICOLON] };
+    let out = parse(&toy, &lists, text.clone()).expect("parses");
+    assert_eq!(out.failure, None);
+    assert_eq!(out.text, text);
+    assert_eq!(out.applied.len(), 400);
+    assert!(toy.judged.get() <= 8, "judged {} parses", toy.judged.get());
+    let last = out.tree.root_node().named_child(399).expect("the last function");
+    assert_eq!(last.start_byte(), text.rfind("fn f").expect("f"));
+    assert_eq!(last.start_position().row, 399 * 3);
+    assert_eq!(last.end_byte(), text.len() - 1);
+}
+
+#[test]
+fn a_batch_with_a_place_that_does_not_help_is_not_kept() {
+    let text = "fn f() { a @ 2; }\nfn g() { a @ 4; }\nfn h() { a @ 3; }\n";
+    let out = repaired(&[EVEN], text);
+    assert!(out.failure.is_some());
+    assert_eq!(out.applied.len(), 2);
+    assert_eq!(out.text, text.replace("@ 2", "+ 2").replace("@ 4", "+ 4"));
+}
+
+#[test]
+fn a_look_alike_in_valid_code_after_a_repaired_error_is_not_edited() {
+    let text = "fn f() { a @ b; }\nfn g() { a @ b; }\nfn h() { m!(a @ b); }\n";
+    let out = repaired(&[AT_SIGN], text);
+    assert_eq!(out.failure, None);
+    assert_eq!(out.text, "fn f() { a + b; }\nfn g() { a + b; }\nfn h() { m!(a @ b); }\n");
+    assert_eq!(names(&out), ["at-sign", "at-sign"]);
+}
+
+#[test]
+fn a_look_alike_whose_edit_breaks_valid_code_is_taken_back() {
+    let text = "fn f() { unless x {} }\nfn g() { unless y {} }\nfn h() { let unless = 1; }\n";
+    let out = repaired(&[UNLESS], text);
+    assert_eq!(out.failure, None);
+    assert_eq!(out.text, text.replace("unless x", "while  x").replace("unless y", "while  y"));
+    assert_eq!(out.applied.len(), 2);
+}
+
+#[test]
+fn two_forms_that_alternate_are_read_with_a_few_parses() {
+    let toy = Toy::default();
+    let text = "fn f() { a @ b; }\nfn g() { unless x {} }\n".repeat(200);
+    let lists = Lists { rewrites: &[], repairs: &[AT_SIGN, UNLESS] };
+    let out = parse(&toy, &lists, text).expect("parses");
+    assert_eq!(out.failure, None);
+    assert_eq!(out.applied.len(), 400);
+    assert!(toy.judged.get() <= 16, "judged {} parses", toy.judged.get());
 }

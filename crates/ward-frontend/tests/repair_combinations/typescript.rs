@@ -1,28 +1,10 @@
 //! TypeScript, TSX and JavaScript.
 
-use crate::support::Forms;
+use crate::support::{Forms, examples_of};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
-pub const TYPESCRIPT_REPAIRED: &[&str] = &[
-    "const loaded = await load<typeof import('m')>();",
-    "type Loaded = import('m').Shape<string>;",
-    "export type * from 'm';",
-    "interface Box<in out T> { a: T }",
-    "import type from from 'm';",
-    "import { type as } from 'm';",
-    "import type short = b.c;",
-    "abstract = 1;",
-    "let using = 1; using = 2;",
-    "type Pair = [string: A, number?: B];",
-    "if (n < never.length) { a(); }",
-    "class Keyed { static [key: string]: number; }",
-    GENERIC_SIGNATURE,
-    CAST_BEFORE_TEMPLATE,
-    "declare const minus: 1\n-1;",
-    DEFAULT_ABSTRACT,
-    CHECKED_INFER,
-    JOINED_EXPORT,
-];
+/// Forms beside the examples of the parser's repairs that need one of them.
+const TYPESCRIPT_EXTRA: &[&str] = &[CAST_BEFORE_TEMPLATE];
 
 pub const TYPESCRIPT_USUAL: &[&str] = &[
     "const kinds = ['a', 'b'] as const satisfies readonly Kind[];",
@@ -49,20 +31,12 @@ pub const TYPESCRIPT_USUAL: &[&str] = &[
     "function overload(a: string): void;\nfunction overload(a: number): void;\nfunction overload(a: any) {}",
 ];
 
-pub const JAVASCRIPT_REPAIRED: &[&str] = &[
-    "[(a)] = b;",
+/// Forms beside the examples of the parser's repairs that need one of them.
+const JAVASCRIPT_EXTRA: &[&str] = &[
     "let\nif (a) {}",
-    "while (a) { if (b) break\n/c/.test(d) }",
     "import \"m\" with { type: \"json\" }\n[0];",
     "class Fields {\n  get\n  *a() {}\n}",
-    "for (f() in a);",
-    "for (using of of);",
-    "f() = 1;",
-    "export default function () {} function after() {}",
-    "export * as function from \"m\";",
-    "var html = 1 <!-- b c\n;",
     "undefined = 1;",
-    "function named(yield) { return yield; }",
     "a /*\n*/ b;",
 ];
 
@@ -84,69 +58,60 @@ pub const JAVASCRIPT_USUAL: &[&str] = &[
     "try { a(); } catch { b(); } finally { c(); }",
 ];
 
-const GENERIC_SIGNATURE: &str = "interface Calls {\n  a: B\n  <T>(a: T): T\n}";
 const CAST_BEFORE_TEMPLATE: &str = "let cast = b as T\n`c`;";
-const CHECKED_INFER: &str = "type Inner<T> = T extends [infer U extends string ? 1 : 2] ? U : 0;";
-const JOINED_EXPORT: &str = "export default function () {} function after() {}";
-
-/// Pairs of rare forms that are still a syntax error (#1398).
-pub const NOT_READ: &[(&str, &str)] =
-    &[(GENERIC_SIGNATURE, CHECKED_INFER), (GENERIC_SIGNATURE, JOINED_EXPORT), (CAST_BEFORE_TEMPLATE, CAST_BEFORE_TEMPLATE)];
-
 const TEMPLATE_WITH_CAST: &str = "const text = `${a as string} satisfies ${b}`;";
-const DEFAULT_ABSTRACT: &str = "export default abstract class { a = 1; }";
-
-/// Forms that read in pairs but not in one file (#1398).
-pub const NOT_READ_TOGETHER: &[&[&str]] = &[&[CAST_BEFORE_TEMPLATE, DEFAULT_ABSTRACT, TEMPLATE_WITH_CAST]];
 
 const CONTAINERS: &[&str] = &["program", "sourceElements"];
 
-pub const TYPESCRIPT: Forms = Forms {
-    repaired: TYPESCRIPT_REPAIRED,
-    usual: TYPESCRIPT_USUAL,
-    headers: &[],
-    not_read: NOT_READ,
-    other_tree: &[],
-    not_read_together: NOT_READ_TOGETHER,
-    containers: CONTAINERS,
-};
+/// The repaired forms of TypeScript; `tsx` adds those of `.tsx` files only.
+pub fn typescript_repaired(tsx: bool) -> Vec<&'static str> {
+    let only_tsx = if tsx { examples_of("tsx") } else { Vec::new() };
+    [examples_of("typescript"), only_tsx, TYPESCRIPT_EXTRA.to_vec()].concat()
+}
 
-pub const JAVASCRIPT: Forms = Forms {
-    repaired: JAVASCRIPT_REPAIRED,
-    usual: JAVASCRIPT_USUAL,
-    headers: &[],
-    not_read: &[],
-    other_tree: &[],
-    not_read_together: &[],
-    containers: CONTAINERS,
-};
+/// The repaired forms of JavaScript.
+pub fn javascript_repaired() -> Vec<&'static str> {
+    [examples_of("javascript"), JAVASCRIPT_EXTRA.to_vec()].concat()
+}
+
+pub fn typescript_forms<'a>(repaired: &'a [&'a str]) -> Forms<'a> {
+    forms(repaired, TYPESCRIPT_USUAL)
+}
+
+pub fn javascript_forms<'a>(repaired: &'a [&'a str]) -> Forms<'a> {
+    forms(repaired, JAVASCRIPT_USUAL)
+}
+
+fn forms<'a>(repaired: &'a [&'a str], usual: &'a [&'a str]) -> Forms<'a> {
+    Forms { repaired, usual, headers: &[], not_read: &[], other_tree: &[], not_read_together: &[], containers: CONTAINERS }
+}
 
 #[test]
 fn a_typescript_repair_changes_only_its_own_form() {
-    TYPESCRIPT.assert_pairs(&|text| TypeScriptFrontend::shape_text(text, false));
+    typescript_forms(&typescript_repaired(false)).assert_pairs(&|text| TypeScriptFrontend::shape_text(text, false));
 }
 
 #[test]
 fn a_tsx_repair_changes_only_its_own_form() {
-    TYPESCRIPT.assert_pairs(&|text| TypeScriptFrontend::shape_text(text, true));
+    typescript_forms(&typescript_repaired(true)).assert_pairs(&|text| TypeScriptFrontend::shape_text(text, true));
 }
 
 #[test]
 fn a_javascript_repair_changes_only_its_own_form() {
-    JAVASCRIPT.assert_pairs(&JavaScriptFrontend::shape_text);
+    javascript_forms(&javascript_repaired()).assert_pairs(&JavaScriptFrontend::shape_text);
 }
 
 #[test]
 fn every_typescript_form_together_reads_as_each_alone() {
-    TYPESCRIPT.assert_together(&|text| TypeScriptFrontend::shape_text(text, false));
+    typescript_forms(&typescript_repaired(false)).assert_together(&|text| TypeScriptFrontend::shape_text(text, false));
 }
 
 #[test]
 fn every_tsx_form_together_reads_as_each_alone() {
-    TYPESCRIPT.assert_together(&|text| TypeScriptFrontend::shape_text(text, true));
+    typescript_forms(&typescript_repaired(true)).assert_together(&|text| TypeScriptFrontend::shape_text(text, true));
 }
 
 #[test]
 fn every_javascript_form_together_reads_as_each_alone() {
-    JAVASCRIPT.assert_together(&JavaScriptFrontend::shape_text);
+    javascript_forms(&javascript_repaired()).assert_together(&JavaScriptFrontend::shape_text);
 }

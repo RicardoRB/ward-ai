@@ -6,16 +6,24 @@
 //! without an error: it is applied before the first parse, at every place the form stands. A
 //! *repair* is for a form the grammar rejects: it is tried only near the first error, and its edits
 //! stay only when the error is gone or further on.
+//!
+//! A file with many places of one form would take one parse for each, so a kept repair is also
+//! written at the later tokens that look alike (`batch`). Such a place is not at its own error, so
+//! it is undone when the parse fails near it, and in a file that is read it stays only when the
+//! file cannot be read without it (`need`).
 
 mod attempt;
 mod batch;
 #[cfg(test)]
 pub(crate) mod checks;
+mod need;
+mod rejected;
 mod search;
 #[cfg(test)]
 mod tests;
 
 use attempt::Attempt;
+pub(crate) use rejected::rejected_at;
 use std::ops::Range;
 use tree_sitter::{Language, Parser, Tree};
 
@@ -52,6 +60,9 @@ pub(crate) trait Tokens {
     fn count(&self) -> usize;
     /// The byte where token `index` starts; the starts grow with the index.
     fn start(&self, index: usize) -> usize;
+    /// What token `index` and its neighbours look like, whatever values they hold: a repair kept at
+    /// one token is tried at once at every later token with its sign.
+    fn sign(&self, index: usize) -> u64;
 }
 
 /// One form that needs a change of the parse text.
@@ -76,7 +87,8 @@ pub(crate) struct Lists<'a, T> {
 /// error starts later, or is longer where it starts at the same byte, or the rejected token moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Failure {
-    /// The byte where the first error that counts starts.
+    /// The byte where the first error that counts starts, or, for a grammar whose error nodes can
+    /// start anywhere before the mistake, the byte of the token it rejected.
     pub(crate) start: usize,
     /// The byte where it ends.
     pub(crate) end: usize,
@@ -98,8 +110,39 @@ pub(crate) trait Grammar {
     /// Whether a rewrite can stand in `text`: a cheap look that spares lexing most files.
     fn may_rewrite(&self, text: &str) -> bool;
     /// The first error of `tree` that counts, none when the file is read. The `parser` is for a
-    /// language that reads the place from the parse log.
-    fn failure(&self, parser: &mut Parser, tree: &Tree, tokens: &Self::Tokens, text: &str) -> Option<Failure>;
+    /// language that reads the place from the parse log of `parsed`.
+    fn failure(&self, parser: &mut Parser, tree: &Tree, tokens: &Self::Tokens, parsed: &ParseText) -> Option<Failure>;
+}
+
+/// The texts of a tree.
+pub(crate) struct ParseText<'a> {
+    /// The parse text without its insertions: as long as the source, at its offsets.
+    pub(crate) text: &'a str,
+    /// The text the parser read: `text` with the insertions.
+    pub(crate) whole: &'a str,
+    /// The tree of `whole`.
+    pub(crate) tree: &'a Tree,
+    /// The insertions, at offsets of the source, in order.
+    inserted: &'a [Edit],
+}
+
+impl ParseText<'_> {
+    /// The offset of the source of an offset of `whole`; one inside an insertion is where it stands.
+    pub(crate) fn in_source(&self, at: usize) -> usize {
+        let mut added = 0;
+        for insertion in self.inserted {
+            let start = insertion.range.start + added;
+            if at < start {
+                break;
+            }
+            let length = insertion.replacement.len();
+            if at < start + length {
+                return insertion.range.start;
+            }
+            added += length;
+        }
+        at - added
+    }
 }
 
 /// The edits of one repair that were kept.
@@ -133,7 +176,7 @@ pub(crate) fn parse<G: Grammar>(grammar: &G, lists: &Lists<G::Tokens>, text: Str
     }
     let tokens = grammar.lex(&text);
     let mut attempt = Attempt::of(text, tree);
-    attempt.failure = grammar.failure(&mut parser, &attempt.tree, &tokens, &attempt.text);
+    attempt.judge(grammar, &mut parser, &tokens);
     if attempt.failure.is_none() || lists.repairs.is_empty() {
         return Some(attempt.into_repaired(Vec::new()));
     }

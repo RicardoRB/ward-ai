@@ -3,7 +3,7 @@
 
 /// One token type of `JavaScriptLexer.g4`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Kind {
+pub(in crate::infrastructure::typescript) enum Kind {
     HashBangLine,
     MultiLineComment,
     SingleLineComment,
@@ -209,7 +209,7 @@ const STRICT_WORDS: &[(&str, Kind)] = &[
 ];
 
 /// The type of a word: a keyword, a strict-mode word or `Identifier`.
-pub(super) fn word_kind(text: &str, strict: bool) -> Kind {
+pub(in crate::infrastructure::typescript) fn word_kind(text: &str, strict: bool) -> Kind {
     if text == "let" {
         return if strict {
             Kind::StrictLet

@@ -45,6 +45,15 @@ fn declarations(node: &SyntaxNode, containers: &[&str], out: &mut Vec<String>) {
     }
 }
 
+/// The example of every repair and rewrite of `language`, as its parser lists them.
+pub fn examples_of(language: &str) -> Vec<&'static str> {
+    ward_frontend::infrastructure::repair_examples::examples()
+        .iter()
+        .filter(|example| example.language == language)
+        .map(|example| example.text)
+        .collect()
+}
+
 type Shape<'a> = dyn Fn(&str) -> Result<SyntaxNode, (usize, usize)> + 'a;
 
 impl Forms<'_> {

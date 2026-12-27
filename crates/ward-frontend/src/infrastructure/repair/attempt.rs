@@ -1,7 +1,8 @@
 //! One state of the parse text and its tree, and the edits that make the next one.
 
-use super::{Applied, Edit, Failure, Repaired, overwrite};
-use tree_sitter::{InputEdit, Parser, Point, Tree};
+use super::{Applied, Edit, Failure, Grammar, ParseText, Repaired, overwrite};
+use std::ops::{ControlFlow, Range};
+use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Point, Tree};
 
 /// A parse text, the signs inserted in it, and the tree of both.
 #[derive(Clone)]
@@ -27,6 +28,12 @@ impl Attempt {
         Self { text, inserted: Vec::new(), whole, parsed, tree, failure: None }
     }
 
+    /// Reads where the tree fails, as the grammar says.
+    pub(super) fn judge<G: Grammar>(&mut self, grammar: &G, parser: &mut Parser, tokens: &G::Tokens) {
+        let parsed = ParseText { text: &self.text, whole: &self.whole, tree: &self.parsed, inserted: &self.inserted };
+        self.failure = grammar.failure(parser, &self.tree, tokens, &parsed);
+    }
+
     /// Whether the text already holds what `edit` would write.
     pub(super) fn holds(&self, edit: &Edit) -> bool {
         if edit.inserts() {
@@ -38,12 +45,98 @@ impl Attempt {
     /// The text with `edits`, parsed from this tree; the failure is left to the caller.
     pub(super) fn with(&self, parser: &mut Parser, edits: &[Edit]) -> Option<Self> {
         let mut next = self.clone();
-        for edit in edits {
-            next.write(edit);
+        let mut cursor = Cursor::default();
+        for edit in ordered(edits) {
+            // Two places can share an edit, and an insertion must not be written twice.
+            if !next.holds(edit) {
+                next.write(edit, &mut cursor);
+            }
         }
-        next.parsed = parser.parse(&next.whole, Some(&next.parsed))?;
-        next.tree = next.without_insertions();
+        next.parse_from_edited(parser)?;
         Some(next)
+    }
+
+    /// The text with `edits` undone, `original` being the text before any repair; parsed from this
+    /// tree, the failure left to the caller.
+    pub(super) fn without(&self, parser: &mut Parser, edits: &[Edit], original: &str) -> Option<Self> {
+        let mut next = self.clone();
+        next.undo(edits, original);
+        next.parse_from_edited(parser)?;
+        Some(next)
+    }
+
+    /// Takes `edits` out of the texts and marks the tree as edited, without parsing.
+    pub(super) fn undo(&mut self, edits: &[Edit], original: &str) {
+        let mut cursor = Cursor::default();
+        for edit in ordered(edits) {
+            self.unwrite(edit, original, &mut cursor);
+        }
+    }
+
+    /// The pieces `ranges` of the source, in order, with what was written and inserted in them,
+    /// and the same text with `edits`, which stand in them, undone.
+    pub(super) fn slice(&self, ranges: &[Range<usize>], edits: &[Edit], original: &str) -> Option<(String, String)> {
+        let mut written = String::new();
+        // For each piece, where it starts in `whole` and in `written`.
+        let mut starts = Vec::new();
+        for range in ranges {
+            let start = self.in_whole(range.start) - self.inserted_at(range.start);
+            starts.push((range.start, start, written.len()));
+            written.push_str(self.whole.get(start..self.in_whole(range.end).max(start))?);
+        }
+        let mut undone = written.clone();
+        for edit in ordered(edits).into_iter().rev() {
+            let piece = starts.partition_point(|piece| piece.0 <= edit.range.start).checked_sub(1)?;
+            let (_, in_whole, in_written) = starts[piece];
+            let at = self.in_whole(edit.range.start).checked_sub(in_whole)? + in_written;
+            let (bytes, old) = if edit.inserts() {
+                let at = at.checked_sub(edit.replacement.len())?;
+                (at..at + edit.replacement.len(), "")
+            } else {
+                (at..at + edit.range.len(), original.get(edit.range.clone())?)
+            };
+            undone.get(bytes.clone())?;
+            undone.replace_range(bytes, old);
+        }
+        Some((written, undone))
+    }
+
+    /// The bytes that are inserted before the byte `at` of the source.
+    fn inserted_at(&self, at: usize) -> usize {
+        self.inserted.iter().filter(|i| i.range.start == at).map(|i| i.replacement.len()).sum()
+    }
+
+    /// Whether the last parse had no error at all, tolerated ones included.
+    pub(super) fn has_no_error(&self) -> bool {
+        !self.tree.root_node().has_error()
+    }
+
+    /// Parses the edited text, stopping at the first error; the tree is taken only when it has
+    /// none.
+    pub(super) fn parse_clean(&mut self, parser: &mut Parser) -> bool {
+        let bytes = self.whole.as_bytes();
+        let mut read = |at: usize, _: Point| bytes.get(at..).unwrap_or_default();
+        let mut progress = |state: &ParseState| {
+            if state.has_error() { ControlFlow::Break(()) } else { ControlFlow::Continue(()) }
+        };
+        let options = ParseOptions::new().progress_callback(&mut progress);
+        let tree = parser.parse_with_options(&mut read, Some(&self.parsed), Some(options));
+        if tree.is_none() {
+            // The next parse must not resume the one that was stopped.
+            parser.reset();
+        }
+        let Some(tree) = tree.filter(|tree| !tree.root_node().has_error()) else {
+            return false;
+        };
+        self.parsed = tree;
+        true
+    }
+
+    /// Parses the edited text from the tree of the last one.
+    pub(super) fn parse_from_edited(&mut self, parser: &mut Parser) -> Option<()> {
+        self.parsed = parser.parse(&self.whole, Some(&self.parsed))?;
+        self.tree = self.without_insertions();
+        Some(())
     }
 
     /// The same text parsed from nothing, as a parse of an edited tree can differ around errors.
@@ -57,26 +150,51 @@ impl Attempt {
         Repaired { tree: self.tree, text: self.text, applied, failure: self.failure }
     }
 
-    fn write(&mut self, edit: &Edit) {
+    /// Writes `edit`.
+    fn write(&mut self, edit: &Edit, cursor: &mut Cursor) {
         let start = self.in_whole(edit.range.start);
-        let old_end = start + edit.range.len();
-        let old_end_position = point(&self.whole, old_end);
         if edit.inserts() {
-            self.whole.insert_str(start, &edit.replacement);
             let after = self.inserted.partition_point(|i| i.range.start <= edit.range.start);
             self.inserted.insert(after, edit.clone());
         } else {
-            overwrite(&mut self.whole, &Edit { range: start..old_end, replacement: edit.replacement.clone() });
             overwrite(&mut self.text, edit);
         }
-        let new_end = start + edit.replacement.len();
+        self.splice(start..start + edit.range.len(), &edit.replacement, cursor);
+    }
+
+    /// Takes back `edit`, which was written.
+    fn unwrite(&mut self, edit: &Edit, original: &str, cursor: &mut Cursor) {
+        if edit.inserts() {
+            let Some(index) = self.inserted.iter().position(|i| i == edit) else {
+                return;
+            };
+            let added: usize = self.inserted[..index].iter().map(|i| i.replacement.len()).sum();
+            let start = edit.range.start + added;
+            self.inserted.remove(index);
+            self.splice(start..start + edit.replacement.len(), "", cursor);
+            return;
+        }
+        let Some(old) = original.get(edit.range.clone()) else {
+            return;
+        };
+        overwrite(&mut self.text, &Edit { range: edit.range.clone(), replacement: old.to_owned() });
+        let start = self.in_whole(edit.range.start);
+        self.splice(start..start + edit.range.len(), old, cursor);
+    }
+
+    /// Puts `new` where `range` of `whole` stands, and tells the tree.
+    fn splice(&mut self, range: Range<usize>, new: &str, cursor: &mut Cursor) {
+        let start_position = cursor.to(&self.whole, range.start);
+        let old_end_position = { *cursor }.to(&self.whole, range.end);
+        self.whole.replace_range(range.clone(), new);
+        let new_end = range.start + new.len();
         self.parsed.edit(&InputEdit {
-            start_byte: start,
-            old_end_byte: old_end,
+            start_byte: range.start,
+            old_end_byte: range.end,
             new_end_byte: new_end,
-            start_position: point(&self.whole, start),
+            start_position,
             old_end_position,
-            new_end_position: point(&self.whole, new_end),
+            new_end_position: { *cursor }.to(&self.whole, new_end),
         });
     }
 
@@ -90,10 +208,12 @@ impl Attempt {
     /// other node has its offsets in the source.
     fn without_insertions(&self) -> Tree {
         let mut tree = self.parsed.clone();
+        let mut cursor = Cursor::default();
         for insertion in &self.inserted {
             let start = insertion.range.start;
             let end = start + insertion.replacement.len();
-            let start_position = point(&self.text, start);
+            // The insertions before this one are deleted again, so `start` is its place.
+            let start_position = cursor.to(&self.text, start);
             tree.edit(&InputEdit {
                 start_byte: start,
                 old_end_byte: end,
@@ -107,9 +227,35 @@ impl Attempt {
     }
 }
 
-/// The row and byte column of a byte of `text`.
-fn point(text: &str, at: usize) -> Point {
-    let before = &text.as_bytes()[..at];
-    let line = before.iter().rposition(|&b| b == b'\n').map_or(0, |n| n + 1);
-    Point::new(before.iter().filter(|&&b| b == b'\n').count(), at - line)
+/// The edits in the order of the text.
+fn ordered(edits: &[Edit]) -> Vec<&Edit> {
+    let mut ordered: Vec<&Edit> = edits.iter().collect();
+    ordered.sort_by_key(|edit| edit.range.start);
+    ordered
+}
+
+/// A place of a text that moves forward, so that the rows and columns of many places cost one
+/// read of the text.
+#[derive(Clone, Copy, Default)]
+struct Cursor {
+    at: usize,
+    row: usize,
+    line_start: usize,
+}
+
+impl Cursor {
+    /// The row and byte column of the byte `at` of `text`. A place before the last one asked for
+    /// is read from the start.
+    fn to(&mut self, text: &str, at: usize) -> Point {
+        if at < self.at {
+            *self = Self::default();
+        }
+        let passed = &text.as_bytes()[self.at..at];
+        if let Some(newline) = passed.iter().rposition(|&b| b == b'\n') {
+            self.row += passed.iter().filter(|&&b| b == b'\n').count();
+            self.line_start = self.at + newline + 1;
+        }
+        self.at = at;
+        Point::new(self.row, at - self.line_start)
+    }
 }

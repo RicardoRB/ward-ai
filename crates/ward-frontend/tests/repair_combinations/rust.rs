@@ -1,9 +1,10 @@
 //! Rust: each form is a whole item.
 
-use crate::support::Forms;
+use crate::support::{Forms, examples_of};
 use ward_frontend::infrastructure::rust::RustFrontend;
 
-const REPAIRED: &[&str] = &[
+/// Forms beside the examples of the parser's repairs that need one of them.
+const EXTRA: &[&str] = &[
     // `break` and `return` before what also continues an expression.
     "fn broken() -> u8 { loop { break (x).min(y); } }",
     "fn labelled() { 'a: loop { break 'a [1, 2]; } }",
@@ -51,22 +52,28 @@ const USUAL: &[&str] = &[
     "fn lets() { let Some(x) = y else { return; }; let c = -x * !x; if let Some(a) = b && a > 0 {} }",
 ];
 
-const FORMS: Forms = Forms {
-    repaired: REPAIRED,
-    usual: USUAL,
-    headers: &[],
-    not_read: &[],
-    other_tree: &[],
-    not_read_together: &[],
-    containers: &["crate"],
-};
+fn forms<'a>(repaired: &'a [&'a str]) -> Forms<'a> {
+    Forms {
+        repaired,
+        usual: USUAL,
+        headers: &[],
+        not_read: &[],
+        other_tree: &[],
+        not_read_together: &[],
+        containers: &["crate"],
+    }
+}
+
+fn repaired() -> Vec<&'static str> {
+    [examples_of("rust"), EXTRA.to_vec()].concat()
+}
 
 #[test]
 fn a_rust_repair_changes_only_its_own_form() {
-    FORMS.assert_pairs(&RustFrontend::shape_text);
+    forms(&repaired()).assert_pairs(&RustFrontend::shape_text);
 }
 
 #[test]
 fn every_rust_form_together_reads_as_each_alone() {
-    FORMS.assert_together(&RustFrontend::shape_text);
+    forms(&repaired()).assert_together(&RustFrontend::shape_text);
 }

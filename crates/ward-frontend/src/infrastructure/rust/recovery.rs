@@ -13,7 +13,8 @@ use super::lexer::{Lexeme, lex};
 use super::readable::{
     break_value, extern_block_members, extern_type_visibility, may_jump, primitive_macro, return_value,
 };
-use crate::infrastructure::repair::{self, Edit, Failure, Grammar, Lists, Repair, RepairExample, Tokens};
+use crate::infrastructure::repair::{self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Tokens};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use tree_sitter::{Language, Node, Parser, Tree};
 
@@ -25,6 +26,9 @@ const NO_FAILURE: usize = usize::MAX;
 
 /// The name of the repair whose ranges are the hidden attributes.
 const OUTER_ATTRIBUTE: &str = "outer-attribute";
+
+/// The tokens before and after a token that its sign holds.
+const SIGN_AROUND: usize = 2;
 
 /// The tree of a file and the outer attributes that tree-sitter does not see: their bytes are
 /// blank in the text it parsed.
@@ -99,6 +103,18 @@ impl Tokens for View {
     fn start(&self, index: usize) -> usize {
         self.tokens[index].start
     }
+
+    /// The kind of the token and of its neighbours, and its word when it is a name, as `safe` is.
+    fn sign(&self, index: usize) -> u64 {
+        let mut hash = DefaultHasher::new();
+        let token = &self.tokens[index];
+        (token.kind == "IDENTIFIER").then(|| &self.text[token.start..token.end]).hash(&mut hash);
+        let from = index.saturating_sub(SIGN_AROUND);
+        for neighbour in self.tokens.iter().take(index + SIGN_AROUND + 1).skip(from) {
+            neighbour.kind.hash(&mut hash);
+        }
+        hash.finish()
+    }
 }
 
 /// Rust on the repair loop.
@@ -123,10 +139,10 @@ impl Grammar for Rust {
         may_jump(text)
     }
 
-    fn failure(&self, _: &mut Parser, tree: &Tree, tokens: &View, text: &str) -> Option<Failure> {
+    fn failure(&self, _: &mut Parser, tree: &Tree, tokens: &View, parsed: &ParseText) -> Option<Failure> {
         let root = tree.root_node();
         let error = first_error(root)?;
-        let rejected = first_unaccepted(root, &tokens.tokens, text.as_bytes());
+        let rejected = first_unaccepted(root, &tokens.tokens, parsed.text.as_bytes());
         Some(Failure { start: error.start_byte(), end: error.end_byte(), rejected })
     }
 }

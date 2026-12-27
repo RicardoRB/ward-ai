@@ -3,9 +3,12 @@
 //! every offset stays, and the builder reads the code and the comments from the original text.
 
 use super::code::Code;
-use super::kind::Kind;
-use super::lexer::{Raw, lex};
-use super::lexer_default::is_line_terminator;
+use super::lines::plain_line_ends;
+use super::view::View;
+use crate::infrastructure::repair::Edit;
+use crate::infrastructure::typescript::flow::kind::Kind;
+use crate::infrastructure::typescript::flow::lexer::{Raw, lex};
+use crate::infrastructure::typescript::flow::lexer_default::is_line_terminator;
 use std::ops::Range;
 
 const HTML_OPEN: [char; 4] = ['<', '!', '-', '-'];
@@ -22,6 +25,10 @@ const HTML_COMMENT_PASSES: usize = 8;
 /// comment, and a line break before each block comment that holds one.
 pub(super) fn normalize_line_breaks(text: &[char]) -> Vec<char> {
     let mut out: Vec<char> = text.to_vec();
+    let holds = |sign: &[char]| text.windows(sign.len()).any(|window| window == sign);
+    if !(holds(&['\r']) || holds(&HTML_OPEN) || holds(&HTML_CLOSE) || holds(&['/', '*'])) {
+        return out;
+    }
     for at in 0..out.len() {
         if out[at] == '\r' && out.get(at + 1) != Some(&'\n') {
             out[at] = '\n';
@@ -89,20 +96,57 @@ fn break_line_before(out: &mut [char], before: Option<&Raw>, comment: &Raw) {
     }
 }
 
-/// Puts a `;` after each statement or class field that ends at a line break and that
-/// tree-sitter-javascript joins to the next line. Joins the lines of a `let` and its pattern, of a
-/// method name and its parameters, and of a modifier and its member.
-pub(super) fn separate(code: &Code, out: &mut [char]) {
-    for at in 0..code.tokens.len().saturating_sub(1) {
-        let gap = code.tokens[at].stop..code.tokens[at + 1].start;
-        if code.on_new_line(at + 1) && code.text(at + 1) != ";" && (ends_at_line_break(code, at) || is_field_name(code, at)) {
-            end_statement(&mut out[gap.clone()]);
-        }
-        let pattern = code.text(at) == "let" && matches!(code.text(at + 1), "{" | "[");
-        if pattern || is_method_name(code, at) || is_modifier(code, at) {
-            join_lines(&mut out[gap]);
-        }
+/// The line breaks of the text before token `i` and after the last one, as tree-sitter reads them:
+/// lone carriage returns, HTML comments and line breaks in block comments.
+pub(super) fn line_breaks(view: &View, i: usize) -> Vec<Edit> {
+    let last = i + 1 == view.code.tokens.len();
+    let from = i.checked_sub(1).map_or(0, |before| view.code.tokens[before].stop);
+    let to = if last { view.chars.len() } else { view.code.tokens[i].stop };
+    let lexed: String = view.gap(from, to).iter().collect();
+    let range = view.byte(from)..view.byte(to);
+    if lexed.len() != range.len() || lexed == view.text[range.clone()] {
+        return Vec::new();
     }
+    // A blank outside ASCII before the new line break would hide it, so both change together.
+    view.change(range, plain_line_ends(&lexed).as_bytes())
+}
+
+/// A `;` after a statement or class field that ends at a line break and that tree-sitter-javascript
+/// joins to the next line.
+pub(super) fn statement_end(view: &View, at: usize) -> Vec<Edit> {
+    let code = &view.code;
+    let ends = at + 1 < code.tokens.len()
+        && code.on_new_line(at + 1)
+        && code.text(at + 1) != ";"
+        && (ends_at_line_break(code, at) || is_field_name(code, at));
+    if !ends {
+        return Vec::new();
+    }
+    let gap = view.end(at)..view.range(at + 1).start;
+    let mut chars = view.gap(code.tokens[at].stop, code.tokens[at + 1].start);
+    end_statement(&mut chars);
+    view.change(gap, chars.iter().collect::<String>().as_bytes())
+}
+
+/// The lines of a `let` and its pattern, of a method name and its parameters, or of a modifier and
+/// its member, joined.
+pub(super) fn joined_lines(view: &View, at: usize) -> Vec<Edit> {
+    let code = &view.code;
+    if at + 1 >= code.tokens.len() {
+        return Vec::new();
+    }
+    let pattern = code.text(at) == "let" && matches!(code.text(at + 1), "{" | "[");
+    if !(pattern || is_method_name(code, at) || is_modifier(code, at)) {
+        return Vec::new();
+    }
+    let gap = view.end(at)..view.range(at + 1).start;
+    let mut chars = view.gap(code.tokens[at].stop, code.tokens[at + 1].start);
+    join_lines(&mut chars);
+    let joined: String = chars.iter().collect();
+    if joined.len() != gap.len() {
+        return Vec::new();
+    }
+    view.change(gap, joined.as_bytes())
 }
 
 /// Puts a `;` at the start of `gap`, or at its end after a comment.

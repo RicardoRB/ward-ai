@@ -2,8 +2,11 @@
 
 pub use crate::infrastructure::repair::RepairExample;
 
-/// The examples of the rewrites and repairs of each language on the loop, so far Rust.
+/// The examples of the rewrites and repairs of each language on the loop, so far Rust,
+/// TypeScript (`tsx` for what only a `.tsx` file has) and JavaScript.
 #[must_use]
 pub fn examples() -> Vec<RepairExample> {
-    crate::infrastructure::rust::repair_examples()
+    let mut examples = crate::infrastructure::rust::repair_examples();
+    examples.extend(crate::infrastructure::typescript::repair_examples());
+    examples
 }
