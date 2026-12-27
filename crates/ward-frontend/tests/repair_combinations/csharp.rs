@@ -1,26 +1,16 @@
 //! C#: each form is a whole declaration.
 
-use crate::support::Forms;
+use crate::support::{Forms, examples_of};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
 const DECLARED_NAMES: &str = "class Declared { void M(int[] xs) { foreach (var with in xs) { var and = with; F(out var or, and); } } }";
-const UNION: &str = "public union Pet(Cat, Dog);";
-const GENERIC_UNION: &str = "union Named<T>(T, System.Collections.Generic.List<T>?) : IShape where T : class;";
 const UNION_WITH_BODY: &str = "public partial union Shape(Circle, Square) { public int Sides() => 0; }";
 
-/// A union after names that need renaming is still a syntax error (#1398).
-const NOT_READ: &[(&str, &str)] = &[(DECLARED_NAMES, GENERIC_UNION)];
-
-/// A union after names that need renaming is read as a local function (#1398).
-const OTHER_TREE: &[(&str, &str)] = &[(DECLARED_NAMES, UNION), (DECLARED_NAMES, UNION_WITH_BODY)];
-
+/// The forms that need a repair and no example of one covers.
 const REPAIRED: &[&str] = &[
     // `allows ref struct`.
-    "class Ref<T> where T : allows ref struct { }",
     "interface IRef<T> where T : IDisposable, allows ref struct { void M(); }",
     // Unions, which are a method or an error to the grammar.
-    UNION,
-    GENERIC_UNION,
     UNION_WITH_BODY,
     // Arrays of tuple types.
     "class Tuples { (int, string)[] F(object o) => o as (int, string)[]; }",
@@ -32,7 +22,6 @@ const REPAIRED: &[&str] = &[
     DECLARED_NAMES,
     "class Asyncs { bool M(bool async) { if (async) { return !async; } return async; } }",
     "class Awaits { void M() { int await = 1; await = 2; F(await); } }",
-    "class Discards { object Q(int[] xs) => from _ in xs select 1; }",
     // Directives.
     "#if NEVER\nclass Off { void M( }\n#else\nclass On { }\n#endif",
     "#region kept\nclass Region { }\n#endregion",
@@ -65,22 +54,25 @@ const USUAL: &[&str] = &[
     "class Discard { void M() { _ = F(out _); } }",
 ];
 
-const FORMS: Forms = Forms {
-    repaired: REPAIRED,
-    usual: USUAL,
-    headers: &[],
-    not_read: NOT_READ,
-    other_tree: OTHER_TREE,
-    not_read_together: &[],
-    containers: &["prog", "compilation_unit"],
-};
+fn assert_on_every_form(assert: fn(&Forms)) {
+    let repaired = [examples_of("csharp"), REPAIRED.to_vec()].concat();
+    assert(&Forms {
+        repaired: &repaired,
+        usual: USUAL,
+        headers: &[],
+        not_read: &[],
+        other_tree: &[],
+        not_read_together: &[],
+        containers: &["prog", "compilation_unit"],
+    });
+}
 
 #[test]
 fn a_csharp_repair_changes_only_its_own_form() {
-    FORMS.assert_pairs(&CSharpFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_pairs(&CSharpFrontend::shape_text));
 }
 
 #[test]
 fn every_csharp_form_together_reads_as_each_alone() {
-    FORMS.assert_together(&CSharpFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_together(&CSharpFrontend::shape_text));
 }

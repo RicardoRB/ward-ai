@@ -1,8 +1,9 @@
-//! Qualified record pattern types (`o instanceof Outer.Some(int n)`, JLS 14.30.1 takes any type).
-//! tree-sitter-java 0.23.5 takes only a simple or a generic name there, so the qualifier is blanked
-//! before the parse and put back on the type by the shape pass. Where a pattern stands is decided
-//! on the tokens alone: after `instanceof` or `case`, as a component of a record pattern, and after
-//! a `,` that follows a pattern of a `case` label.
+//! Where record patterns stand, decided on the tokens alone: after `instanceof` or `case`, as a
+//! component of a record pattern, and after a `,` that follows a pattern of a `case` label.
+//!
+//! tree-sitter-java 0.23.5 takes only a simple or a generic name as the type of one (`o instanceof
+//! Outer.Some(int n)`, JLS 14.30.1 takes any type) and no `final` on its components, so the parse
+//! text has both blanked and the shape pass puts them back.
 
 use std::cell::Cell;
 
@@ -22,23 +23,9 @@ pub(super) struct Qualifier {
     pub(super) restored: Cell<bool>,
 }
 
-/// `text` with the qualifier of every record pattern type blanked, byte for byte, and what was
-/// blanked. Comments and line breaks between the parts stay.
-pub(super) fn blank_qualifiers(text: &str) -> (String, Vec<Qualifier>) {
-    let mut blanked = text.to_owned();
-    if !text.contains("instanceof") && !text.contains("case") {
-        return (blanked, Vec::new());
-    }
-    let qualifiers = Scanner { text, tokens: tokens(text) }.qualifiers();
-    for &(from, to) in qualifiers.iter().flat_map(|qualifier| &qualifier.parts) {
-        blanked.replace_range(from..to, &" ".repeat(to - from));
-    }
-    (blanked, qualifiers)
-}
-
 /// The byte ranges of the tokens: identifiers, literals and single punctuation characters.
 /// Comments and white space are left out.
-fn tokens(text: &str) -> Vec<Range> {
+pub(super) fn tokens(text: &str) -> Vec<Range> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(first) = text[at..].chars().next() {
@@ -98,28 +85,102 @@ struct Head {
     plain: bool,
 }
 
-struct Scanner<'a> {
-    text: &'a str,
-    tokens: Vec<Range>,
+pub(super) struct Scanner<'a> {
+    pub(super) text: &'a str,
+    pub(super) tokens: &'a [Range],
 }
 
 // Where patterns stand.
 impl Scanner<'_> {
-    fn qualifiers(&self) -> Vec<Qualifier> {
+    /// The qualifiers of every record pattern of the text.
+    pub(super) fn qualifiers(&self) -> Vec<Qualifier> {
+        (0..self.tokens.len()).flat_map(|at| self.qualifiers_at(at)).collect()
+    }
+
+    /// The qualifiers of the patterns that follow token `at`, none when it is neither
+    /// `instanceof` nor `case`.
+    pub(super) fn qualifiers_at(&self, at: usize) -> Vec<Qualifier> {
         let mut found = Vec::new();
-        for at in 0..self.tokens.len() {
-            match self.word(at) {
-                "instanceof" => {
-                    self.pattern(at + 1, 0, &mut found);
-                }
-                "case" => self.case_patterns(at + 1, &mut found),
-                _ => {}
+        match self.word(at) {
+            "instanceof" => {
+                self.pattern(at + 1, 0, &mut found);
             }
+            "case" => self.case_patterns(at + 1, &mut found),
+            _ => {}
         }
         found
     }
 
-    fn word(&self, at: usize) -> &str {
+    /// The qualifiers of a `case` label at token `at` whose patterns bind nothing, which the
+    /// grammar reads without an error, as method calls.
+    pub(super) fn qualifiers_read_as_calls(&self, at: usize) -> Vec<Qualifier> {
+        if self.word(at) == "case" && self.calls(at + 1) {
+            self.qualifiers_at(at)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Whether every pattern of the label at token `at` is written as a call is.
+    fn calls(&self, mut at: usize) -> bool {
+        while let Some(end) = self.call(at, 0) {
+            if self.word(end) != "," {
+                return true;
+            }
+            at = end + 1;
+        }
+        false
+    }
+
+    /// The token after the record pattern without a binding at `at`.
+    fn call(&self, mut at: usize, depth: usize) -> Option<usize> {
+        while self.is_name(at) && self.word(at + 1) == "." {
+            at += 2;
+        }
+        if !self.is_name(at) || self.word(at + 1) != "(" || depth == MAX_DEPTH {
+            return None;
+        }
+        at += 2;
+        while self.word(at) != ")" {
+            at = if self.word(at) == "_" { at + 1 } else { self.call(at, depth + 1)? };
+            match self.word(at) {
+                "," => at += 1,
+                ")" => {}
+                _ => return None,
+            }
+        }
+        Some(at + 1)
+    }
+
+    /// The `final`s on the components of the record patterns that follow token `at`, none when it
+    /// is neither `instanceof` nor `case`.
+    pub(super) fn component_finals_at(&self, at: usize) -> Vec<Range> {
+        let mut found = Vec::new();
+        if !matches!(self.word(at), "instanceof" | "case") {
+            return found;
+        }
+        let mut next = at + 1;
+        while let Some((_, end)) = self.head(next) {
+            next = if self.word(end) == "(" {
+                let Some(after) = self.closed(end, "(", ")") else { break };
+                found.extend((end + 1..after).filter(|&i| self.is_component_final(i)).map(|i| self.tokens[i]));
+                after
+            } else {
+                end + usize::from(self.is_name(end))
+            };
+            if self.word(next) != "," {
+                break;
+            }
+            next += 1;
+        }
+        found
+    }
+
+    fn is_component_final(&self, at: usize) -> bool {
+        self.word(at) == "final" && matches!(self.word(at - 1), "(" | ",")
+    }
+
+    pub(super) fn word(&self, at: usize) -> &str {
         self.tokens.get(at).map_or("", |&(from, to)| &self.text[from..to])
     }
 
@@ -274,7 +335,39 @@ mod tests {
     use super::*;
 
     fn blanked(text: &str) -> String {
-        blank_qualifiers(text).0
+        let tokens = tokens(text);
+        let mut blanked = text.to_owned();
+        let qualifiers = Scanner { text, tokens: &tokens }.qualifiers();
+        for (from, to) in qualifiers.into_iter().flat_map(|q| q.parts) {
+            blanked.replace_range(from..to, &" ".repeat(to - from));
+        }
+        blanked
+    }
+
+    fn labels(text: &str, read: impl Fn(&Scanner, usize) -> usize) -> usize {
+        let tokens = tokens(text);
+        let scanner = Scanner { text, tokens: &tokens };
+        (0..tokens.len()).map(|at| read(&scanner, at)).sum()
+    }
+
+    #[test]
+    fn only_a_case_label_that_binds_nothing_is_read_as_calls() {
+        let calls = |text| labels(text, |s, at| s.qualifiers_read_as_calls(at).len());
+        for text in ["case a.B() ->", "case a.B(_), c.D() when x ->", "case P(a.B(_)):"] {
+            assert!(calls(text) > 0, "{text}");
+        }
+        for text in ["case a.B(var x) ->", "case a.B(), c.D(int y) ->", "o instanceof a.B()", "case a.B, c ->"] {
+            assert_eq!(calls(text), 0, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_finals_of_components_are_those_after_a_parenthesis_or_a_comma() {
+        let finals = |text| labels(text, |s, at| s.component_finals_at(at).len());
+        assert_eq!(finals("o instanceof A(B(final int s), final C c)"), 2);
+        assert_eq!(finals("case a.P(final int x), Q(final var y) ->"), 2);
+        assert_eq!(finals("o instanceof final String s && f((final int a) -> a)"), 0);
+        assert_eq!(finals("case final String s -> g(final)"), 0);
     }
 
     #[test]

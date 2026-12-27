@@ -108,24 +108,33 @@ fn around(attempt: &Attempt, edits: &[Edit], original: &str) -> Option<(String, 
 /// The child of `parent` that holds the bytes `start..end`, if one does. When `parent` is the file
 /// or a body in braces, the children that are far from that one are added to `far`.
 fn list_step<'t>(parent: Node<'t>, start: usize, end: usize, far: &mut Vec<Range<usize>>) -> Option<Node<'t>> {
-    let mut cursor = parent.walk();
-    let children: Vec<Node> = parent.children(&mut cursor).filter(|c| c.start_byte() < c.end_byte()).collect();
-    let after = children.partition_point(|c| c.end_byte() < end);
-    let holds = children.get(after).filter(|c| c.start_byte() <= start);
-    let braced = children.first().is_some_and(|c| c.kind() == "{");
+    // Children are found by index: a file holds thousands of them, and reading them all for each
+    // place would take quadratic time.
+    let count = usize::try_from(parent.child_count()).unwrap_or(usize::MAX);
+    let found = parent.walk().goto_first_child_for_byte(start);
+    let holds = found.and_then(|at| child(parent, at)).filter(|c| c.start_byte() <= start && end <= c.end_byte());
+    let braced = child(parent, 0).is_some_and(|c| c.kind() == "{");
     if parent.parent().is_none() || braced {
         // The braces themselves stay.
-        let inside = usize::from(braced)..children.len().saturating_sub(usize::from(braced));
+        let inside = usize::from(braced)..count.saturating_sub(usize::from(braced));
+        let after = found.unwrap_or(count);
         // One range before the neighbours and one after them.
-        let before = &children[inside.start..after.saturating_sub(NEIGHBOURS).clamp(inside.start, inside.end)];
-        let behind = &children[(after + NEIGHBOURS + 1).clamp(inside.start, inside.end)..inside.end];
+        let before = inside.start..after.saturating_sub(NEIGHBOURS).clamp(inside.start, inside.end);
+        let behind = (after + NEIGHBOURS + 1).clamp(inside.start, inside.end)..inside.end;
         for run in [before, behind] {
-            if let (Some(first), Some(last)) = (run.first(), run.last()) {
+            if !run.is_empty()
+                && let (Some(first), Some(last)) = (child(parent, run.start), child(parent, run.end - 1))
+            {
                 far.push(first.start_byte()..last.end_byte());
             }
         }
     }
-    holds.copied()
+    holds
+}
+
+/// The child `index` of `node`.
+fn child(node: Node, index: usize) -> Option<Node> {
+    u32::try_from(index).ok().and_then(|index| node.child(index))
 }
 
 /// Whether the edited text of `trial` is still read. A tree with no tolerated error is parsed only

@@ -9,6 +9,7 @@ mod expressions;
 mod frontend;
 mod members;
 mod record_types;
+mod recovery;
 pub(crate) mod node;
 mod statements;
 mod switch;
@@ -18,3 +19,4 @@ mod units;
 mod variables;
 
 pub use frontend::JavaFrontend;
+pub(crate) use recovery::repair_examples;

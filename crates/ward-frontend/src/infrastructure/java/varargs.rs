@@ -1,8 +1,10 @@
 //! Annotated varargs. Java writes `String @Nullable ... values`; tree-sitter-java 0.23.5 only
-//! accepts the annotations after the ellipsis and reports a syntax error otherwise. A source that
-//! fails to parse is parsed again with each `@A ...` rewritten as `... @A` (the same length), and
-//! the spans of the rebuilt tree are put back where the source has them.
+//! accepts the annotations after the ellipsis and reports a syntax error otherwise. Such a `@A ...`
+//! is parsed as `... @A` (the same length), and the spans of the rebuilt tree are put back where
+//! the source has them.
 
+use crate::infrastructure::repair::Edit;
+use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The quotes that open and close a text block.
@@ -37,6 +39,12 @@ impl Segment {
         }
     }
 
+    /// The group behind the ellipsis, as the parse text has it.
+    fn moved(&self, chars: &[char]) -> String {
+        let gap = self.start + self.annotations;
+        ELLIPSIS.iter().chain(&chars[gap..gap + self.gap]).chain(&chars[self.start..gap]).collect()
+    }
+
     fn contains(&self, span: &Span) -> bool {
         span.start_offset() >= self.start && span.end_offset() <= self.start + self.len()
     }
@@ -48,24 +56,43 @@ pub(super) struct Swapped {
     segments: Vec<Segment>,
 }
 
-/// Rewrites every annotation group before an ellipsis, or returns none when there is none.
-pub(super) fn swap(source: &str) -> Option<Swapped> {
+/// The edit that moves each annotation group of `source` behind its ellipsis, by the byte where
+/// the group starts.
+pub(super) fn moves(source: &str) -> HashMap<usize, Edit> {
+    if !source.contains("...") {
+        return HashMap::new();
+    }
     let chars: Vec<char> = source.chars().collect();
-    let segments = find(&chars);
-    if segments.is_empty() {
+    let bytes: Vec<usize> = source.char_indices().map(|(at, _)| at).chain([source.len()]).collect();
+    find(&chars)
+        .iter()
+        .map(|segment| {
+            let range = bytes[segment.start]..bytes[segment.start + segment.len()];
+            (range.start, Edit { range, replacement: segment.moved(&chars) })
+        })
+        .collect()
+}
+
+/// The source with the groups that start at the bytes `moved` says rewritten, or none when it
+/// says none.
+pub(super) fn swap(source: &str, moved: impl Fn(&Edit) -> bool) -> Option<Swapped> {
+    let mut applied: Vec<Edit> = moves(source).into_values().filter(|edit| moved(edit)).collect();
+    if applied.is_empty() {
         return None;
     }
-    let mut text = String::with_capacity(source.len());
-    let mut at = 0;
-    for segment in &segments {
-        text.extend(&chars[at..segment.start]);
-        text.extend(ELLIPSIS);
-        let gap_start = segment.start + segment.annotations;
-        text.extend(&chars[gap_start..gap_start + segment.gap]);
-        text.extend(&chars[segment.start..gap_start]);
-        at = segment.start + segment.len();
+    applied.sort_by_key(|edit| edit.range.start);
+    let chars: Vec<char> = source.chars().collect();
+    let segments = find(&chars)
+        .into_iter()
+        .filter(|segment| {
+            let start = source.char_indices().nth(segment.start).map_or(0, |(at, _)| at);
+            applied.binary_search_by_key(&start, |edit| edit.range.start).is_ok()
+        })
+        .collect();
+    let mut text = source.to_owned();
+    for edit in &applied {
+        text.replace_range(edit.range.clone(), &edit.replacement);
     }
-    text.extend(&chars[at..]);
     Some(Swapped { text, segments })
 }
 
@@ -285,14 +312,14 @@ mod tests {
     #[test]
     fn an_annotation_before_an_ellipsis_moves_after_it_with_the_same_length() {
         let source = "void f(String @A(1) @B  ... v) {}";
-        let swapped = swap(source).map(|s| s.text);
+        let swapped = swap(source, |_| true).map(|s| s.text);
         assert_eq!(swapped.as_deref(), Some("void f(String ...  @A(1) @B v) {}"));
     }
 
     #[test]
     fn comments_strings_and_other_annotations_are_left_alone() {
         for source in ["// @A ...\nclass C {}", "String s = \"@A ...\";", "@Deprecated class C {}"] {
-            assert!(swap(source).is_none(), "{source}");
+            assert!(moves(source).is_empty(), "{source}");
         }
     }
 }

@@ -23,9 +23,36 @@ mod search;
 mod tests;
 
 use attempt::Attempt;
-pub(crate) use rejected::rejected_at;
+pub(crate) use rejected::{rejected_at, skip_trivia};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use tree_sitter::{Language, Parser, Tree};
+
+/// The tokens on each side of a token that [`sign_of`] reads.
+const SIGN_AROUND: usize = 2;
+
+/// The [`Tokens::sign`] of token `index` of a lexer that gives only the words of its `count`
+/// tokens: the token itself, unless it is a literal or a number, and the kind of its neighbours.
+pub(crate) fn sign_of<'t>(word: impl Fn(usize) -> &'t str, count: usize, index: usize) -> u64 {
+    let mut hash = DefaultHasher::new();
+    let token = word(index);
+    let kind = kind_of(token);
+    (!matches!(kind, "0" | "\"")).then_some(token).hash(&mut hash);
+    for neighbour in index.saturating_sub(SIGN_AROUND)..count.min(index + SIGN_AROUND + 1) {
+        kind_of(word(neighbour)).hash(&mut hash);
+    }
+    hash.finish()
+}
+
+/// `a` for a name, `0` for a number, `"` for a literal, and a sign itself.
+fn kind_of(word: &str) -> &str {
+    match word.chars().next() {
+        _ if word.contains(['"', '\'']) => "\"",
+        Some(first) if first.is_ascii_digit() => "0",
+        Some(first) if first.is_alphabetic() || first == '_' || !first.is_ascii() => "a",
+        _ => word,
+    }
+}
 
 /// One change of the parse text, in the byte offsets of the source.
 #[derive(Clone, Debug, PartialEq, Eq)]

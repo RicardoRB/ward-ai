@@ -1,24 +1,21 @@
 //! Java: each form is a whole type declaration, but for the `import` forms.
 
-use crate::support::Forms;
+use crate::support::{Forms, examples_of};
 use ward_frontend::infrastructure::java::JavaFrontend;
 
 /// The one known gap that stands only before the types.
 const HEADERS: &[&str] = &["import module java.base;"];
 
+/// The forms that need a repair and no example of one covers.
 const REPAIRED: &[&str] = &[
     // Qualified record patterns.
-    "class Qualified { void m(Object o) { if (o instanceof J.Some(int n)) { use(n); } } }",
     "class QualifiedCase { int m(Object o) { return switch (o) { case a.b.Some(var x) when x.y(1) -> 1; default -> 0; }; } }",
     "class QualifiedList { void m(Object o) { switch (o) { case J.Some(_), J.Empty() -> use(0); default -> use(1); } } }",
     "class Nested { boolean m(Object o) { return o instanceof Pair(J.Some(var a), J . /* c */ Deep.Some(var b)); } }",
     // `final` after `case` and on components.
-    "class CaseFinal { void m(Object o) { switch (o) { case final String s -> use(s); default -> use(0); } } }",
     "class ColonFinal { void m(Object o) { switch (o) { case final Integer i: break; default: break; } } }",
-    "class Component { void m(Object o) { if (o instanceof Point(final int x, final int y)) { use(x); } } }",
     "class CaseComponent { void m(Object o) { switch (o) { case Point(final int x, var y) -> use(x); default -> use(0); } } }",
     // Annotated varargs.
-    "class Varargs { void m(String @Nullable ... values) { } }",
     "class VarargsTwo { <T> void m(T @A(\"a\") @b.C\n    ... values) { use(values); } }",
     // The gaps of the grammar.
     "class Flexible { Flexible(int x) { check(x); super(x); } }",
@@ -46,22 +43,25 @@ const USUAL: &[&str] = &[
     "class Tries { void m() { try (var a = open(); b) { } catch (A | B e) { throw e; } finally { done(); } } }",
 ];
 
-const FORMS: Forms = Forms {
-    repaired: REPAIRED,
-    usual: USUAL,
-    headers: HEADERS,
-    not_read: &[],
-    other_tree: &[],
-    not_read_together: &[],
-    containers: &["compilationunit"],
-};
+fn assert_on_every_form(assert: fn(&Forms)) {
+    let repaired = [examples_of("java"), REPAIRED.to_vec()].concat();
+    assert(&Forms {
+        repaired: &repaired,
+        usual: USUAL,
+        headers: HEADERS,
+        not_read: &[],
+        other_tree: &[],
+        not_read_together: &[],
+        containers: &["compilationunit"],
+    });
+}
 
 #[test]
 fn a_java_repair_changes_only_its_own_form() {
-    FORMS.assert_pairs(&JavaFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_pairs(&JavaFrontend::shape_text));
 }
 
 #[test]
 fn every_java_form_together_reads_as_each_alone() {
-    FORMS.assert_together(&JavaFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_together(&JavaFrontend::shape_text));
 }

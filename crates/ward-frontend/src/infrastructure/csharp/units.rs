@@ -1,9 +1,9 @@
 //! The compilation unit: using directives, namespaces, attributes and type declarations.
 
 use crate::infrastructure::source::Src;
+use crate::infrastructure::repair::skip_trivia;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::preprocess::prepare;
-use super::rejected::skip_trivia;
 use super::node::{J, r};
 use tree_sitter::Node;
 

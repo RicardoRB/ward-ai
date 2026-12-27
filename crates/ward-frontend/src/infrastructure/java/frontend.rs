@@ -2,12 +2,12 @@
 
 use super::builder::B;
 use super::node::{Comment, convert, place};
-use super::record_types::{Qualifier, blank_qualifiers};
-use super::switch::{blank_case_finals, blank_component_finals};
-use super::varargs;
+use super::record_types::Qualifier;
+use super::recovery::{self, Changes};
+use crate::infrastructure::repair::Repaired;
 use crate::infrastructure::syntax_error::{parse_result, position, position_at};
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
@@ -31,64 +31,42 @@ impl JavaFrontend {
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
     /// stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-        match shape_source(text, max_nodes, counting) {
-            Ok(tree) => Ok(tree),
-            Err(error) => {
-                let Some(swapped) = varargs::swap(text) else {
-                    return Err(error);
-                };
-                let mut shaped = shape_source(&swapped.text, max_nodes, counting).map_err(|_| error)?;
-                if let Some(tree) = shaped.0.as_mut() {
-                    swapped.restore(tree, text);
-                }
-                Ok(shaped)
-            }
+        // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
+        let parsed = text.replace('\0', "\u{1}");
+        let repaired = recovery::parse(parsed.clone()).ok_or((1, 1))?;
+        if repaired.failure.is_some() {
+            return Err(error_place(parsed, text, &repaired));
         }
+        let Changes { qualifiers, finals, swapped } = recovery::changes(text, &repaired.text);
+        let source = swapped.as_ref().map_or(text, |swapped| swapped.text.as_str());
+        let src = Src::within(source, Budget::of(max_nodes, counting));
+        let shaped = shape(repaired.tree.root_node(), &src, finals, &qualifiers);
+        drop(repaired);
+        if counting || src.budget.exceeded() {
+            return Ok((None, src.budget.made()));
+        }
+        // A qualifier the shape pass did not put back would be code lost from the tree, which
+        // rules and the formatter read: refuse the file instead.
+        if let Some(lost) = qualifiers.iter().find(|qualifier| !qualifier.restored.get()) {
+            return Err(position_at(source, lost.name));
+        }
+        let mut tree = convert(&shaped, &src);
+        if let Some(swapped) = &swapped {
+            swapped.restore(&mut tree, text);
+        }
+        Ok((Some(tree), src.budget.made()))
     }
 }
 
-/// The shaped tree of `text`.
-fn shape_source(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-    let mut parser = Parser::new();
-    if parser
-        .set_language(&tree_sitter_java::LANGUAGE.into())
-        .is_err()
-    {
-        return Err((1, 1));
-    }
-    // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let (unqualified, qualifiers) = blank_qualifiers(&text.replace('\0', "\u{1}"));
-    let (mut parsed, mut case_finals) = blank_case_finals(&unqualified);
-    let Some(mut tree) = parser.parse(&parsed, None) else {
-        return Err((1, 1));
-    };
-    // `final` on a record pattern component is a syntax error to this grammar: clear it and parse
-    // again, until the errors name no more.
-    while tree.root_node().has_error() {
-        let (cleared, finals) = blank_component_finals(&parsed, tree.root_node());
-        if finals.is_empty() {
-            break;
-        }
-        parsed = cleared;
-        case_finals.extend(finals);
-        tree = parser.parse(&parsed, None).ok_or((1, 1))?;
-    }
-    let root = tree.root_node();
-    if let Some(error) = first_error(root) {
-        return Err(position(error, text));
-    }
-    let src = Src::within(text, Budget::of(max_nodes, counting));
-    let shaped = shape(root, &src, case_finals, &qualifiers);
-    drop(tree);
-    if counting || src.budget.exceeded() {
-        return Ok((None, src.budget.made()));
-    }
-    // A qualifier the shape pass did not put back would be code lost from the tree, which rules
-    // and the formatter read: refuse the file instead.
-    if let Some(lost) = qualifiers.iter().find(|qualifier| !qualifier.restored.get()) {
-        return Err(position_at(text, lost.name));
-    }
-    Ok((Some(convert(&shaped, &src)), src.budget.made()))
+/// The place of the first error of `text`, whose parse text `parsed` was not read; `repaired` is
+/// what the loop made of it.
+fn error_place(parsed: String, text: &str, repaired: &Repaired) -> (usize, usize) {
+    let named = recovery::tree_of_the_error(parsed);
+    named
+        .as_ref()
+        .and_then(|tree| first_error(tree.root_node()))
+        .or_else(|| first_error(repaired.tree.root_node()))
+        .map_or((1, 1), |error| position(error, text))
 }
 
 fn shape(
@@ -136,7 +114,7 @@ fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usi
 /// tree-sitter-java 0.23.5 predates two newer constructs and reports an `ERROR` for each, which the
 /// shape pass reads: `super(x);` after other statements of a constructor (JEP 513),
 /// `import module m;`, and several patterns in one `case` label (`case A _, B _ ->`, Java 22).
-fn first_error(node: Node) -> Option<Node> {
+pub(super) fn first_error(node: Node) -> Option<Node> {
     if !node.has_error() {
         return None;
     }

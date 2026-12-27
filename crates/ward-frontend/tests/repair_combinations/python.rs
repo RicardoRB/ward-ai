@@ -1,11 +1,11 @@
 //! Python: top-level statements.
 
-use crate::support::Forms;
+use crate::support::{Forms, examples_of};
 use ward_frontend::infrastructure::python::PythonFrontend;
 
+/// The forms that need a repair and no example of one covers.
 const REPAIRED: &[&str] = &[
     // Type parameter defaults.
-    "class Box[T = int]:\n    pass",
     "def pick[T: int = bool, **P = [int, str]](a: T) -> T:\n    return a",
     "type Alias[T = list[int]] = dict[str, T]",
     "class Star[*Ts = *tuple[int, str]]:\n    pass",
@@ -38,22 +38,25 @@ const USUAL: &[&str] = &[
     "if (n := len(a)) > 10:\n    del a[1:n]",
 ];
 
-const FORMS: Forms = Forms {
-    repaired: REPAIRED,
-    usual: USUAL,
-    headers: &[],
-    not_read: &[],
-    other_tree: &[],
-    not_read_together: &[],
-    containers: &["file_input"],
-};
+fn assert_on_every_form(assert: fn(&Forms)) {
+    let repaired = [examples_of("python"), REPAIRED.to_vec()].concat();
+    assert(&Forms {
+        repaired: &repaired,
+        usual: USUAL,
+        headers: &[],
+        not_read: &[],
+        other_tree: &[],
+        not_read_together: &[],
+        containers: &["file_input"],
+    });
+}
 
 #[test]
 fn a_python_repair_changes_only_its_own_form() {
-    FORMS.assert_pairs(&PythonFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_pairs(&PythonFrontend::shape_text));
 }
 
 #[test]
 fn every_python_form_together_reads_as_each_alone() {
-    FORMS.assert_together(&PythonFrontend::shape_text);
+    assert_on_every_form(|forms| forms.assert_together(&PythonFrontend::shape_text));
 }

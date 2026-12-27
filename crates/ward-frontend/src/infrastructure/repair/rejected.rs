@@ -7,7 +7,7 @@
 use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Point, Tree};
+use tree_sitter::{InputEdit, Node, ParseOptions, ParseState, Parser, Point, Tree};
 
 #[derive(Default)]
 struct Trace {
@@ -60,19 +60,29 @@ fn errors_changed(tree: &Tree) -> Tree {
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
         if node.is_error() || node.is_missing() {
-            changed.edit(&InputEdit {
-                start_byte: node.start_byte(),
-                old_end_byte: node.end_byte(),
-                new_end_byte: node.end_byte(),
-                start_position: node.start_position(),
-                old_end_position: node.end_position(),
-                new_end_position: node.end_position(),
-            });
+            mark(&mut changed, node);
         } else if node.has_error() {
+            let first = pending.len();
             pending.extend(node.children(&mut cursor));
+            // A token that is missing inside a node can have no node of its own.
+            if !pending[first..].iter().any(Node::has_error) {
+                mark(&mut changed, node);
+            }
         }
     }
     changed
+}
+
+/// Marks the bytes of `node` as changed.
+fn mark(tree: &mut Tree, node: Node) {
+    tree.edit(&InputEdit {
+        start_byte: node.start_byte(),
+        old_end_byte: node.end_byte(),
+        new_end_byte: node.end_byte(),
+        start_position: node.start_position(),
+        old_end_position: node.end_position(),
+        new_end_position: node.end_position(),
+    });
 }
 
 /// Parses `text` until `stop` is set.
@@ -87,7 +97,7 @@ fn parse_until(parser: &mut Parser, text: &str, tree: &Tree, stop: &AtomicBool) 
 }
 
 /// The first byte from `at` that is neither white space nor part of a comment.
-fn skip_trivia(text: &str, mut at: usize) -> usize {
+pub(crate) fn skip_trivia(text: &str, mut at: usize) -> usize {
     loop {
         let rest = text.get(at..).unwrap_or_default();
         let trimmed = rest.trim_start();
