@@ -4,9 +4,6 @@ use super::builder::{B, CONTEXTUAL, ch};
 use super::node::{J, r};
 use tree_sitter::Node;
 
-/// The modifier that a misread record component keeps.
-const FINAL: &str = "final";
-
 /// True for the `ERROR` that tree-sitter-java 0.23.5 makes of `case A _, B _ ->` (Java 22): it
 /// allows one pattern per label, so it wraps every pattern but the last, each with its comma, in
 /// an `ERROR` that the last pattern follows.
@@ -34,62 +31,6 @@ fn case_patterns<'t>(k: &[Node<'t>]) -> Option<Vec<Node<'t>>> {
         }
         _ => None,
     }
-}
-
-fn word_at(bytes: &[u8], at: usize, word: &str) -> bool {
-    let end = at + word.len();
-    let boundary = |i: usize| !bytes.get(i).is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'$');
-    bytes.get(at..end) == Some(word.as_bytes()) && (at == 0 || boundary(at - 1)) && boundary(end)
-}
-
-/// `text` with each `final` that directly follows a `case` blanked to spaces, and the byte range of
-/// each. tree-sitter-java 0.23.5 has no `final` in a `case` pattern (javac accepts it, JLS 14.30.1)
-/// and recovers into a tree with no pattern, so the shape pass reads the cleared text and puts the
-/// modifier back on the pattern it precedes.
-pub(super) fn blank_case_finals(text: &str) -> (String, Vec<(usize, usize)>) {
-    let bytes = text.as_bytes();
-    let mut blanked = text.to_owned();
-    let mut finals = Vec::new();
-    for at in text.match_indices("case").map(|(at, _)| at).filter(|&at| word_at(bytes, at, "case")) {
-        let after = at + "case".len();
-        let start = after + bytes[after..].iter().take_while(|b| b.is_ascii_whitespace()).count();
-        if start > after && word_at(bytes, start, "final") {
-            let end = start + "final".len();
-            blanked.replace_range(start..end, "     ");
-            finals.push((start, end));
-        }
-    }
-    (blanked, finals)
-}
-
-/// `text` with each `final` that stands after a `(` or `,` where the grammar went wrong in a record
-/// pattern blanked, and the byte range of each. The grammar has no `final` on a record pattern
-/// component (`Point(final int x)`, JLS 14.30.1): the recovery leaves an `ERROR`, an error in the
-/// record pattern body, or reads the pattern as a lambda inside a `case` label.
-pub(super) fn blank_component_finals(text: &str, root: Node) -> (String, Vec<(usize, usize)>) {
-    let bytes = text.as_bytes();
-    let mut blanked = text.to_owned();
-    let mut finals = Vec::new();
-    for at in text.match_indices(FINAL).map(|(at, _)| at).filter(|&at| word_at(bytes, at, FINAL)) {
-        let before = bytes[..at].iter().rposition(|b| !b.is_ascii_whitespace());
-        let after_open = before.is_some_and(|i| matches!(bytes[i], b'(' | b','));
-        if after_open && root.descendant_for_byte_range(at, at + FINAL.len()).is_some_and(misread_component) {
-            blanked.replace_range(at..at + FINAL.len(), &" ".repeat(FINAL.len()));
-            finals.push((at, at + FINAL.len()));
-        }
-    }
-    (blanked, finals)
-}
-
-/// Whether `node` sits in a place where the grammar misread a record pattern component.
-fn misread_component(node: Node) -> bool {
-    let mut up = std::iter::successors(Some(node), |n| n.parent());
-    up.any(|n| {
-        n.is_error()
-            || (n.kind() == "record_pattern_body" && n.has_error())
-            || (n.kind() == "lambda_expression"
-                && std::iter::successors(n.parent(), |p| p.parent()).any(|p| p.kind() == "switch_label"))
-    })
 }
 
 /// `typeType(classOrInterfaceType(classType(..)))` with `prefix` before the parts of the class type.

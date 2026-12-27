@@ -1,9 +1,9 @@
 //! The tokens of a JavaScript file with their brackets and line breaks, for the repairs that need
 //! to know what surrounds a word.
 
-use super::kind::Kind;
-use super::lexer::lex;
-use super::lexer_default::is_line_terminator;
+use crate::infrastructure::typescript::flow::kind::Kind;
+use crate::infrastructure::typescript::flow::lexer::Raw;
+use crate::infrastructure::typescript::flow::lexer_default::is_line_terminator;
 
 /// One token on the default channel, `chars[start..stop]`.
 pub(super) struct Token {
@@ -24,10 +24,11 @@ pub(super) struct Code {
 }
 
 impl Code {
-    pub(super) fn of(chars: &[char]) -> Self {
+    /// The tokens on the default channel of what the lexer read from `chars`.
+    pub(super) fn from_raws(chars: &[char], raws: &[Raw]) -> Self {
         let mut tokens: Vec<Token> = Vec::new();
         let mut open: Vec<usize> = Vec::new();
-        for raw in lex(chars, false).into_iter().filter(|raw| raw.default) {
+        for raw in raws.iter().copied().filter(|raw| raw.default) {
             let text: String = chars[raw.start..raw.stop].iter().collect();
             let before = tokens.last().map_or(0, |token| token.stop);
             let at = tokens.len();

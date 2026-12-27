@@ -1,82 +1,82 @@
-//! Repairs for valid TypeScript that tree-sitter-typescript 0.23 rejects: keywords used as names
-//! and generic call signatures that follow a member with no separator. Each repair changes single
-//! bytes, so every offset stays, and the builder reads the words from the original text.
+//! Repairs for valid TypeScript and JavaScript that tree-sitter rejects because it reads a name as
+//! a keyword. Each writes the last byte of the word as `_`, so every offset stays, and the builder
+//! reads the words from the original text.
 
-use tree_sitter::{Language, Node, Parser};
+use super::edits::write;
+use super::view::View;
+use crate::infrastructure::repair::Edit;
 
 /// Whether the text before and after a word puts it in a place where it is a name.
 type IsName = fn(&str, &str) -> bool;
 
-/// The words that tree-sitter reads as keywords although they are names, with the place of each.
-const NAMES: &[(&[&str], IsName)] = &[
-    (
-        &[
-            "abstract", "any", "await", "boolean", "delete", "infer", "keyof", "never", "new", "number", "object",
-            "readonly", "string", "symbol", "type", "typeof", "undefined", "unique", "unknown", "void", "yield",
-        ],
-        tuple_label,
-    ),
-    (&["abstract", "infer", "keyof", "never", "readonly", "unique", "unknown"], compared),
-    (&["abstract", "accessor"], member_name),
-    (&["in", "instanceof"], member_on_new_line),
-    (&["using"], not_a_using_declaration),
-    (&["type"], listed_name),
-    (&["as", "satisfies"], as_name),
-    (&["as"], type_only_as),
-    (&["from"], type_only_from),
-    (&["abstract"], statement_name),
-    (
-        &[
-            "break", "case", "catch", "class", "const", "continue", "debugger", "delete", "do", "else", "enum", "export",
-            "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return",
-            "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
-        ],
-        listed_keyword,
-    ),
+/// The word of token `i` written as a name, when it is one of `words` and `is_name` says that the
+/// code around it makes it a name.
+fn name(view: &View, i: usize, words: &[&str], is_name: IsName) -> Vec<Edit> {
+    let word = view.code.text(i).trim_end_matches('*');
+    if !words.contains(&word) {
+        return Vec::new();
+    }
+    let at = view.range(i).start;
+    let (before, after) = (view.head(at), view.rest(at + word.len()));
+    let whole = !before.ends_with(is_word) && !after.starts_with(is_word);
+    if whole && is_name(before, after) { vec![write(at + word.len() - 1, "_")] } else { Vec::new() }
+}
+
+/// The keywords that can label a tuple element or name a variable that is compared.
+const TYPE_WORDS: [&str; 21] = [
+    "abstract", "any", "await", "boolean", "delete", "infer", "keyof", "never", "new", "number", "object", "readonly",
+    "string", "symbol", "type", "typeof", "undefined", "unique", "unknown", "void", "yield",
 ];
 
-/// Returns `text` with the contents of its comments, strings, regexes and JSX text overwritten by
-/// spaces, so a repair reads only code. Line breaks and every byte offset stay.
-pub(super) fn code_view(text: &str, language: &Language) -> String {
-    let mut parser = Parser::new();
-    let tree = parser.set_language(language).ok().and_then(|()| parser.parse(text, None));
-    let mut out = text.as_bytes().to_vec();
-    if let Some(tree) = tree {
-        blank(tree.root_node(), &mut out);
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+/// The reserved words that an import or export list can name.
+const LISTED: [&str; 35] = [
+    "break", "case", "catch", "class", "const", "continue", "debugger", "delete", "do", "else", "enum", "export",
+    "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return",
+    "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
+];
+
+pub(super) fn tuple_label_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &TYPE_WORDS, tuple_label)
 }
 
-fn blank(node: Node, out: &mut [u8]) {
-    if matches!(node.kind(), "comment" | "string_fragment" | "escape_sequence" | "regex_pattern" | "jsx_text") {
-        for byte in &mut out[node.byte_range()] {
-            if *byte != b'\n' {
-                *byte = b' ';
-            }
-        }
-        return;
-    }
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        blank(child, out);
-    }
+pub(super) fn compared_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["abstract", "infer", "keyof", "never", "readonly", "unique", "unknown"], compared)
 }
 
-/// Returns `text` with the last byte of each word of `NAMES` that is a name in `code`, its
-/// `code_view`, overwritten by `_`.
-pub(super) fn mask_names(text: &str, code: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    for (words, is_name) in NAMES {
-        for word in *words {
-            for (at, _) in code.match_indices(word) {
-                let (before, after) = (&code[..at], &code[at + word.len()..]);
-                if !before.ends_with(is_word) && !after.starts_with(is_word) && is_name(before, after) {
-                    out[at + word.len() - 1] = b'_';
-                }
-            }
-        }
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+pub(super) fn member_keyword_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["abstract", "accessor"], member_name)
+}
+
+pub(super) fn member_operator_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["in", "instanceof"], member_on_new_line)
+}
+
+pub(super) fn using_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["using"], not_a_using_declaration)
+}
+
+pub(super) fn listed_type_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["type"], listed_name)
+}
+
+pub(super) fn operator_as_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["as", "satisfies"], as_name)
+}
+
+pub(super) fn type_only_as_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["as"], type_only_as)
+}
+
+pub(super) fn type_only_from_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["from"], type_only_from)
+}
+
+pub(super) fn abstract_statement_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &["abstract"], statement_name)
+}
+
+pub(super) fn listed_keyword_name(view: &View, i: usize) -> Vec<Edit> {
+    name(view, i, &LISTED, listed_keyword)
 }
 
 fn is_word(c: char) -> bool {
@@ -227,23 +227,6 @@ fn statement_name(before: &str, after: &str) -> bool {
     starts && (rest.starts_with(';') || rest.starts_with('=') && !rest.starts_with("=="))
 }
 
-/// Returns `text` with the `static` of each static index signature, as in `static [key: string]: T`,
-/// overwritten by spaces; the builder reads it from the original text. `code` is the `code_view` of
-/// `text`.
-pub(super) fn hide_static_index(text: &str, code: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    for (at, word) in code.match_indices("static") {
-        let after = &code[at + word.len()..];
-        let rest = after.trim_start();
-        let rest = rest.strip_prefix("readonly").map_or(rest, str::trim_start);
-        let index = rest.strip_prefix('[').map(|key| key.trim_start().trim_start_matches(is_word).trim_start());
-        if !code[..at].ends_with(is_word) && !after.starts_with(is_word) && index.is_some_and(|key| key.starts_with(':')) {
-            out[at..at + word.len()].fill(b' ');
-        }
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
-}
-
 /// A `using` that no name follows on its line: a `using` declaration is `using` and a name.
 fn not_a_using_declaration(_: &str, after: &str) -> bool {
     let rest = after.trim_start_matches([' ', '\t']);
@@ -251,43 +234,6 @@ fn not_a_using_declaration(_: &str, after: &str) -> bool {
         .iter()
         .any(|w| rest.strip_prefix(w).is_some_and(|tail| !tail.starts_with(is_word)));
     operator || !rest.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$')
-}
-
-/// Returns `text` with a `;` at the first indent byte of each line whose code is a generic call
-/// signature that follows a member with no separator (`<T>(x: T): T` after `(): Foo` in an
-/// interface): tree-sitter reads the `<` as the start of an operator, while TypeScript inserts the
-/// `;`. The builder drops it (see `is_semicolon`). `code` is the `code_view` of `text`. After `=>`
-/// the line is the body of an arrow, a generic arrow function.
-pub(super) fn separate_generic_signature(text: &str, code: &str) -> String {
-    let mut out = text.as_bytes().to_vec();
-    let mut offset = 0;
-    let mut previous = "";
-    for line in code.split_inclusive('\n') {
-        let body = line.trim();
-        let indented = out.get(offset).is_some_and(|c| *c == b' ' || *c == b'\t');
-        let separated = previous.ends_with("=>") || previous.ends_with(|c| "{;,(=&|?:+-*%!<[".contains(c));
-        if indented && body.starts_with('<') && !previous.is_empty() && !separated && opens_signature(code[offset..].trim_start()) {
-            out[offset] = b';';
-        }
-        if !body.is_empty() {
-            previous = body;
-        }
-        offset += line.len();
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
-}
-
-/// Whether `code` starts with `<…>(…)` and then a return type or the end of the member. A JSX
-/// element is followed by other code.
-fn opens_signature(code: &str) -> bool {
-    let parameters = code.strip_prefix('<').and_then(|_| after_closing(code, '<', '>'));
-    let Some(arguments) = parameters.map(str::trim_start).filter(|rest| rest.starts_with('(')) else {
-        return false;
-    };
-    after_closing(arguments, '(', ')').is_some_and(|rest| {
-        let rest = rest.trim_start_matches([' ', '\t', '\r']);
-        rest.is_empty() || rest.starts_with([':', ';', ',', '}', '\n'])
-    })
 }
 
 /// What follows the `close` that matches the `open` at the start of `code`. The `>` of an arrow
