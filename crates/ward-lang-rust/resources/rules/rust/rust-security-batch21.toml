@@ -40,7 +40,7 @@ message = "the parser is given a resolver for external entities, so a document c
 [[rules]]
 id = "ward:rust/html-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -55,7 +55,7 @@ message = "untrusted data from {source} is part of the HTML that {sink} sends or
 [[rules]]
 id = "ward:rust/log-forging"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = []
@@ -70,7 +70,7 @@ message = "untrusted data from {source} is written to the log by {sink}; escape 
 [[rules]]
 id = "ward:rust/nosql-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -85,7 +85,7 @@ message = "untrusted data from {source} is the query that {sink} sends, so the s
 [[rules]]
 id = "ward:rust/xml-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]

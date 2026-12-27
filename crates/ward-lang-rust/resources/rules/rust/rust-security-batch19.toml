@@ -152,7 +152,7 @@ message = "the call turns off the escaping of template values, so text that reac
 [[rules]]
 id = "ward:rust/ldap-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -167,7 +167,7 @@ message = "untrusted data from {source} is part of the filter that {sink} sends,
 [[rules]]
 id = "ward:rust/xpath-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -182,7 +182,7 @@ message = "untrusted data from {source} is part of the expression that {sink} ev
 [[rules]]
 id = "ward:rust/environment-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -197,7 +197,7 @@ message = "untrusted data from {source} names or fills an environment variable t
 [[rules]]
 id = "ward:rust/code-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -212,7 +212,7 @@ message = "untrusted data from {source} is the script that {sink} runs, so the s
 [[rules]]
 id = "ward:rust/expression-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]

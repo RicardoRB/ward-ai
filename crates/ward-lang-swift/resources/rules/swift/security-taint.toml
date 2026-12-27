@@ -5,7 +5,7 @@
 [[rules]]
 id = "ward:swift/command-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -20,7 +20,7 @@ message = "untrusted data from {source} reaches {sink}, which decides the progra
 [[rules]]
 id = "ward:swift/sql-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -35,7 +35,7 @@ message = "untrusted data from {source} is part of the SQL text that {sink} prep
 [[rules]]
 id = "ward:swift/path-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -50,7 +50,7 @@ message = "untrusted data from {source} is part of the file path that {sink} ope
 [[rules]]
 id = "ward:swift/server-side-request-forgery"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -65,7 +65,7 @@ message = "untrusted data from {source} decides the address that {sink} requests
 [[rules]]
 id = "ward:swift/regex-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -80,7 +80,7 @@ message = "untrusted data from {source} is part of the pattern that {sink} compi
 [[rules]]
 id = "ward:swift/header-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -95,7 +95,7 @@ message = "untrusted data from {source} is the name or the value of a header tha
 [[rules]]
 id = "ward:swift/untrusted-redirect"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -110,7 +110,7 @@ message = "untrusted data from {source} decides where {sink} sends the client; r
 [[rules]]
 id = "ward:swift/environment-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -125,7 +125,7 @@ message = "untrusted data from {source} reaches {sink}, which changes the enviro
 [[rules]]
 id = "ward:swift/log-forging"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["strict"]
@@ -140,7 +140,7 @@ message = "untrusted data from {source} is written to the log by {sink}; remove 
 [[rules]]
 id = "ward:swift/xpath-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -155,7 +155,7 @@ message = "untrusted data from {source} is part of the query that {sink} evaluat
 [[rules]]
 id = "ward:swift/xml-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -170,7 +170,7 @@ message = "untrusted data from {source} is part of the XML text that {sink} pars
 [[rules]]
 id = "ward:swift/html-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -185,7 +185,7 @@ message = "untrusted data from {source} is part of the HTML that {sink} renders,
 [[rules]]
 id = "ward:swift/template-injection"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -200,7 +200,7 @@ message = "untrusted data from {source} is compiled as a template by {sink}; loa
 [[rules]]
 id = "ward:swift/sql-built-from-parameter"
 language = "swift"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["strict"]
