@@ -8,11 +8,13 @@ use crate::domain::rule::{
     CompiledRule, FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleConfigurationError,
     RuleDefinition, RuleMatch, RuleMatcher,
 };
-use crate::domain::flow::taint::FileSurface;
+use crate::domain::flow::taint::{FileSurface, ProjectShared};
 use std::collections::BTreeMap;
 use std::hash::Hasher;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -198,9 +200,9 @@ impl CompiledRule for CheckedRule {
         })
     }
 
-    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+    fn prepare_project(&self, shared: &ProjectShared) {
         if let BuiltCheck::Unit(check) = &self.check {
-            check.prepare_project(graphs);
+            check.prepare_project(shared);
         }
     }
 

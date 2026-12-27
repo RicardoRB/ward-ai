@@ -1,10 +1,12 @@
 //! A rule ready to run, and the port that builds it.
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
-use crate::domain::flow::taint::FileSurface;
+use crate::domain::flow::taint::{FileSurface, ProjectShared};
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -92,7 +94,7 @@ pub trait CompiledRule: Send + Sync {
 
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
-    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
+    fn prepare_project(&self, _shared: &ProjectShared) {}
 
     /// Verify mode: panics, naming the rule and what differs, when [`Self::prepare_project`] made
     /// of the slim graphs what it does not make of `full`, the same graphs with all their nodes;

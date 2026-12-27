@@ -6,11 +6,13 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_viewed};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, ProjectSummaries, TaintSpec, run_viewed};
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
-use ward_analysis_api::domain::ir::{Certainty, Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{Certainty, Confidence, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
@@ -91,12 +93,12 @@ fn is_browser_file(root: &SyntaxNode) -> bool {
 impl RuleCheck for TaintCheck {
     /// The summaries of the methods of the project, which every unit then reads instead of
     /// computing them again.
-    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+    fn prepare_project(&self, shared: &ProjectShared) {
         self.project.get_or_init(|| {
             self.passes
                 .iter()
                 .map(|spec| {
-                    let summaries = ProjectSummaries::following(graphs, spec, self.project_flows);
+                    let summaries = ProjectSummaries::shared(shared, spec, self.project_flows);
                     log::debug!("event=taint-project-summaries methods={}", summaries.len());
                     summaries
                 })
@@ -108,7 +110,7 @@ impl RuleCheck for TaintCheck {
     fn project_difference(&self, full: &[ControlFlowGraph]) -> Option<String> {
         let kept = self.project.get()?;
         self.passes.iter().zip(kept).enumerate().find_map(|(at, (spec, kept))| {
-            let found = ProjectSummaries::following(full, spec, self.project_flows);
+            let found = ProjectSummaries::alone(full, spec, self.project_flows);
             kept.difference(&found).map(|part| format!("pass {at}: {part}"))
         })
     }
@@ -224,7 +226,7 @@ mod tests {
         let spec = TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new());
         let full = returning_a_source();
         let kept = TaintCheck::new(&spec, "flow", Confidence::Proven);
-        kept.prepare_project(&slim(&full));
+        kept.prepare_project(&ProjectShared::of(slim(&full)));
         assert_eq!(kept.project_difference(&full), None, "slim graphs keep what the summaries read");
         let without_nodes: Vec<ControlFlowGraph> = full
             .iter()
@@ -234,7 +236,7 @@ mod tests {
             })
             .collect();
         let dropped = TaintCheck::new(&spec, "flow", Confidence::Proven);
-        dropped.prepare_project(&without_nodes);
+        dropped.prepare_project(&ProjectShared::of(without_nodes));
         assert_eq!(dropped.project_difference(&full), Some("pass 0: summary of lib#given/0".to_owned()));
     }
 

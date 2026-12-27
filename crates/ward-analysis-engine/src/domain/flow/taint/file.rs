@@ -4,11 +4,16 @@ use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
 use super::member_lookup;
-use super::shared::{ExternalIndex, Externals, FileShared, Reached, Reused};
+#[cfg(any(test, feature = "verify-shared"))]
+use super::shared::ExternalIndex;
+use super::shared::{Externals, FileShared, Reached, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::catalog::{GraphCatalog, Quick};
-use super::summary::{MethodSummary, ProjectSummaries, derived, summarized, summarized_shared};
+use super::summary::{MethodBody, MethodSummary, ProjectSummaries, summarized, summarized_shared};
+#[cfg(any(test, feature = "verify-shared"))]
+use super::summary::{History, Rounds, Users, computed_after, computed_project, derived, derived_base};
+use super::overlay::DerivedBase;
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
@@ -16,6 +21,7 @@ use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, BTreeMap, BTreeSet};
 use std::ops::Range;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
 };
@@ -381,7 +387,11 @@ fn prepare_alone(
 /// What the project knows of its methods: the summary of each, and with `flows` the fields that
 /// its classes store tainted values into and what callers pass to each method.
 pub(super) struct ProjectAnalysis {
-    pub(super) methods: BTreeMap<String, (LocalMethod, Option<MethodSummary>)>,
+    /// Where the body of each method is, by key.
+    pub(super) bodies: Arc<HashMap<String, MethodBody>>,
+    pub(super) summaries: BTreeMap<String, MethodSummary>,
+    /// The entries that the summaries give.
+    pub(super) derived: DerivedBase,
     pub(super) fields: Fields,
     /// The names of the methods that read a field that is tainted in their class.
     pub(super) readers: BTreeSet<String>,
@@ -390,9 +400,12 @@ pub(super) struct ProjectAnalysis {
     pub(super) ambiguous: HashSet<String>,
 }
 
-/// The summaries of every method of `graphs` that a call reaches, all of them taken as methods of
-/// related files with no file of their own around them, for the project-wide summaries of `declared`.
-/// With `flows` every graph is marked as well, for the fields and callers (see `callers`).
+/// Verify mode: the summaries of every method of `graphs` that a call reaches, all of them taken as
+/// methods of related files with no file of their own around them, for the project-wide summaries
+/// of `declared`, with nothing shared with another specification (see `project_rule`, which gives
+/// the same from the shared pass). With `flows` every graph is marked as well, for the fields and
+/// callers (see `callers`).
+#[cfg(any(test, feature = "verify-shared"))]
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec, flows: bool) -> ProjectAnalysis {
     let bound = bound_getters::types_of(graphs.iter());
     let spec = &bound_getters::extended(declared, || &bound);
@@ -402,40 +415,35 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
     let related = RelatedGraphs::new(graphs.to_vec());
     let every: &[ControlFlowGraph] = if flows { graphs } else { &[] };
     let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
+    let rounds = Rounds::picking(&methods, None, |_| true);
+    let mut history = History::new();
+    let mut summaries = computed_project(spec, &rounds, None, Some(&mut history));
     let mut fields = Fields::new();
-    let (mut summaries, history) = super::summary::computed_recorded(spec, &methods, &fields);
     let mut callers = Callers::new();
     let mut readers = BTreeSet::new();
     if flows {
         fields = fields::seeded(&own, &derived(spec, &methods, &summaries), Fields::new(), true);
         if methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
-            summaries = super::summary::computed_after(spec, &methods, &fields, &history);
-            #[cfg(any(test, feature = "verify-shared"))]
+            summaries = computed_after(spec, &rounds, &Users::of(&rounds), &fields, &history);
             assert!(
                 summaries == super::summary::computed(spec, &methods, None, None, &fields),
                 "the summaries that start from the rounds without fields differ from those made again"
             );
             fields = fields::seeded(&own, &derived(spec, &methods, &summaries), fields, true);
         }
-        drop(history);
         readers = methods.values().filter(|method| fields::method_reads_tainted(method, &fields)).map(|method| method.name.clone()).collect();
         let effective = derived(spec, &methods, &summaries);
         let run_spec = if fields.is_empty() { effective } else { let widened = fields::with_statics(&effective, &fields); drop(effective); widened };
-        callers = callers::of(&own, &methods, &summaries, &run_spec, &fields);
+        let own: Vec<&ControlFlowGraph> = own.iter().collect();
+        callers = callers::of(&own, &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
     }
-    let methods = methods
-        .into_iter()
-        .map(|(key, method)| {
-            let summary = summaries.get(&key).cloned();
-            (key, (method, summary))
-        })
-        .collect();
-    ProjectAnalysis { methods, fields, readers, callers, ambiguous }
+    let derived = derived_base(&methods, &summaries);
+    ProjectAnalysis { bodies: MethodBody::of_all(&methods), summaries, derived, fields, readers, callers, ambiguous }
 }
 
-/// The graphs of the file and the methods that `analysed` names with their calls marked: guarded
-/// and typed calls, member lookups (with `members`) and unfollowed calls.
-fn marked(
+/// The graphs of the file and the methods that `analysed` names with their calls marked (see
+/// `Marker`).
+pub(super) fn marked(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
     declared: &Declared,
@@ -446,39 +454,15 @@ fn marked(
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
     let reused = reading.reused();
     let unfollowed = Unfollowed::of(declared, &methods, spec, reused);
-    let lookups = Lookups::over(&methods, graphs, related, spec);
-    let typing = typed_calls::typing(&methods, reused);
-    let checking = guarded_calls::checking(&methods, reused);
-    let marks = |graph: &ControlFlowGraph| {
-        let checked = guarded_calls::apply(graph, &checking);
-        let typed = typed_calls::apply(&checked, &typing);
-        if members { unfollowed.apply(&lookups.apply(&typed)) } else { unfollowed.apply(&typed) }
-    };
+    let marker = Marker::new(unfollowed, &methods, reused, members.then(|| Lookups::over(&methods, graphs, related, spec)));
     // Every rewrite reads the methods as they were, so the marked graphs are made first and
     // swapped in afterwards, without a copy of the methods.
     let marked: Vec<Option<ControlFlowGraph>> = methods
         .iter()
-        .map(|(key, method)| reading.analysed(key, method).then(|| marks(&method.graph)))
+        .map(|(key, method)| reading.analysed(key, method).then(|| marker.mark(&method.graph)))
         .collect();
-    // In the project every graph is marked and nearly each is the body of a method marked above,
-    // so it takes that method's marked graph; a file's few graphs are marked as they are.
-    let mut at: HashMap<&str, Vec<usize>> = HashMap::new();
-    let mut listed: Vec<&LocalMethod> = Vec::new();
-    if matches!(reading, Reading::Project) {
-        listed = methods.values().collect();
-        for (index, method) in methods.values().enumerate() {
-            at.entry(method.graph.body()).or_default().push(index);
-        }
-    }
-    let own: Vec<ControlFlowGraph> = graphs
-        .iter()
-        .map(|graph| {
-            let same = at.get(graph.body()).and_then(|found| found.iter().copied().find(|index| listed[*index].graph == *graph));
-            same.and_then(|index| marked[index].clone()).unwrap_or_else(|| marks(graph))
-        })
-        .collect();
-    drop(lookups);
-    drop(unfollowed);
+    let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| marker.mark(graph)).collect();
+    drop(marker);
     let methods: BTreeMap<String, LocalMethod> = methods
         .into_iter()
         .zip(marked)
@@ -492,10 +476,34 @@ fn marked(
     (own, methods)
 }
 
+/// What marks the calls of a graph: guarded and typed calls, member lookups (when it has them) and
+/// unfollowed calls, read from the methods around it.
+pub(super) struct Marker<'a> {
+    unfollowed: Unfollowed<'a>,
+    lookups: Option<Lookups<'a>>,
+    typing: Vec<typed_calls::Typing<'a>>,
+    checking: Vec<guarded_calls::Checking<'a>>,
+}
+
+impl<'a> Marker<'a> {
+    pub(super) fn new(unfollowed: Unfollowed<'a>, methods: &'a BTreeMap<String, LocalMethod>, reused: Option<&'a Reused<'a>>, lookups: Option<Lookups<'a>>) -> Self {
+        Self { unfollowed, lookups, typing: typed_calls::typing(methods, reused), checking: guarded_calls::checking(methods, reused) }
+    }
+
+    pub(super) fn mark(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+        let checked = guarded_calls::apply(graph, &self.checking);
+        let typed = typed_calls::apply(&checked, &self.typing);
+        match &self.lookups {
+            Some(lookups) => self.unfollowed.apply(&lookups.apply(&typed)),
+            None => self.unfollowed.apply(&typed),
+        }
+    }
+}
+
 /// How `marked` reads the methods: for the project, every method is analysed and nothing is
 /// reused; for a file, the reached methods' facts come from `reused`, and a method whose summary
 /// the project gives is read, never analysed, so not marked.
-enum Reading<'r> {
+pub(super) enum Reading<'r> {
     Project,
     File { reused: &'r Reused<'r>, project: Option<&'r ProjectSummaries> },
 }
