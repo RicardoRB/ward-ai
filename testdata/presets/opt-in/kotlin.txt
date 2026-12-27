@@ -10,7 +10,7 @@ ward:kotlin/import-order
 ward:kotlin/javadoc-variable
 # fixable (#1375): counts an imported capitalized function as a constructed class; count a call as certain only for a class the file declares or the type facts resolve; passing fixture needs: more than 7 imported platform or factory functions with capitalized names. 16 of 17 labelled findings right, 3 of the 17 certain
 ward:kotlin/class-data-abstraction-coupling
-# fixable (#1375): reports a val declared as List that starts as mutableListOf() and a member of a private object; pass a read-only declared type and a private outer object; passing fixture needs: those two. 2 of 12 labelled findings right before its last change, which passes 5 of the 10 wrong ones; the other 5 are in generated files, which the skip-generated flag would leave out: whether ADR 0001 allows that is to be decided
+# fixable (#1375): reports a val declared as List that starts as mutableListOf() and a member of a private object; pass a read-only declared type and a private outer object; passing fixture needs: those two. 2 of 12 labelled findings right before its last change, which passes 5 of the 10 wrong ones; the other 5 are in generated files and stay, since leaving those files out would be an exclusion (ADR 0001)
 ward:kotlin/double-mutability-for-collection
 # fixable (#1375): reads tags in a KDoc that documents no declaration, which a build plugin reads; check only a KDoc before a declaration (precedes_declaration); passing fixture needs: @response and @path in a KDoc before a call in a function body. 0 of 11 labelled findings right
 ward:kotlin/illegal-block-tag
