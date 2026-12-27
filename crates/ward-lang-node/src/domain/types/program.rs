@@ -4,7 +4,7 @@
 
 use super::codec;
 use super::files::{DeclarationCache, DeclarationFiles};
-use super::locator::{bare, directory_of, installed, normalize, package_directory, relative, string_field, types_name};
+use super::locator::{bare, directory_of, installed, normalize, package_directory, path_target, relative, string_field, types_name};
 use super::model::{Decl, DeclKind, Export, FileDecls, Header, TsType};
 use super::read::{self, GLOBAL};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -419,7 +419,7 @@ fn reference_target(files: &dyn DeclarationFiles, from: &str, reference: &str) -
     let (kind, value) = reference.split_once(':')?;
     let candidate = match kind {
         "lib" => format!("{TYPESCRIPT_LIB}lib.{value}.d.ts"),
-        "path" => normalize(&format!("{}{value}", directory_of(from))),
+        "path" => path_target(from, value),
         _ => types_entry(files, &format!("{TYPES_ROOT}/{}", types_name(value))),
     };
     files.exists(&candidate).then_some(candidate)

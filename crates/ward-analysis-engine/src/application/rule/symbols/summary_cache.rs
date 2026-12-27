@@ -104,6 +104,7 @@ fn decode(text: &str) -> Option<Entry> {
         declared_types: BTreeSet::new(),
         base_types: BTreeSet::new(),
         global_imports: BTreeSet::new(),
+        types_digest: String::new(),
     })))
 }
 
@@ -165,6 +166,7 @@ mod tests {
             declared_types: BTreeSet::new(),
             base_types: BTreeSet::new(),
             global_imports: BTreeSet::new(),
+            types_digest: String::new(),
         }
     }
 

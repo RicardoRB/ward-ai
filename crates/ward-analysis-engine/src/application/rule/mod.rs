@@ -1,4 +1,5 @@
 //! Loading rules and running them over units.
+mod bits;
 mod body;
 mod cache;
 mod catalog;
@@ -13,6 +14,7 @@ mod metadata;
 mod modifiers;
 mod prepared;
 mod project;
+mod read_keys;
 mod registry;
 mod related;
 mod rule_file;

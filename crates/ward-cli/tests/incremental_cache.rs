@@ -1,8 +1,9 @@
 //! #1201: a warm run, which reads the cache, reports what a cold run reports after every edit of a
 //! sequence (a body edit that keeps the summaries, a summary change, a signature change, a file
 //! added, renamed and removed), in every language whose taint rules follow calls into other files.
-//! A body edit of a related file that changes no summary analyses only the edited file, except in
-//! TypeScript and JavaScript, whose units read the trees and types of the files around them.
+//! A body edit of a related file that changes no summary analyses only the edited file. TypeScript
+//! and JavaScript units also read the declarations of the files around them, and their trees when
+//! a markup rule runs (#1399; `support/typescript_reads.rs`).
 //!
 //! Each project also has a flow inside one file, so it finds something whatever crosses files. In
 //! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
@@ -15,6 +16,12 @@ mod copy_tree;
 mod csharp_flag_summaries;
 #[path = "support/edited_project.rs"]
 mod edited_project;
+#[path = "support/typescript_inputs.rs"]
+mod typescript_inputs;
+#[path = "support/typescript_reads.rs"]
+mod typescript_reads;
+#[path = "support/unnamed_functions.rs"]
+mod unnamed_functions;
 #[path = "support/ward_run.rs"]
 mod ward_run;
 use copy_tree::copy_tree;
@@ -67,17 +74,21 @@ fn unchanged_run_builds_nothing(project: &Project, before: &[String], step: &str
     assert_eq!(analysed, 0, "{step}: an unchanged run analyses nothing");
     assert!(log.contains("event=run-entry outcome=hit"), "{step}: the run entry is read: {log}");
     assert!(!log.contains("event=related-components"), "{step}: no graph of a related file is built: {log}");
+    assert!(!log.contains("event=related-tree-parsed") && !log.contains("event=facts_prefetch"), "{step}: no file is parsed and no facts work starts: {log}");
 }
 
 /// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's
 /// text for each step: a body edit that keeps the summaries, a summary change, the base again, a
-/// renamed method, then a file added, the helper renamed and removed.
+/// comment above it (#1395: it moves every place and analyses what a body edit does), a renamed
+/// method, then a file added, the helper renamed and removed.
 fn steps(helper: &'static str, renamed: &'static str, texts: [&'static str; 4], added: (&'static str, &'static str), body_analyses: Option<usize>) -> Vec<Step> {
     let [body, summary, base, signature] = texts;
+    let comment = if helper.ends_with(".py") { "# a note\n" } else { "// a note\n" };
     vec![
         Step { name: "body", edits: vec![Edit::Write(helper, body)], analysed: body_analyses },
         Step { name: "summary", edits: vec![Edit::Write(helper, summary)], analysed: None },
         Step { name: "base", edits: vec![Edit::Write(helper, base)], analysed: None },
+        Step { name: "comment", edits: vec![Edit::Prepend(helper, comment)], analysed: body_analyses },
         Step { name: "signature", edits: vec![Edit::Write(helper, signature)], analysed: None },
         Step { name: "add", edits: vec![Edit::Write(helper, base), Edit::Write(added.0, added.1)], analysed: None },
         Step { name: "rename", edits: vec![Edit::Rename(helper, renamed)], analysed: None },
@@ -902,32 +913,6 @@ fn csharp_declarations_that_a_call_of_another_file_reads_are_part_of_the_cache_k
         let (cold, _) = warm.cold().check();
         assert_eq!(found, cold, "{case} {to}: warm and cold differ");
         assert_ne!(found, base, "{case} {to}: the edit changes what is found");
-    }
-}
-
-/// #1341, #1309: the typed rules of a file read a return type, a type alias and a type predicate
-/// that another file declares, so an edit of that file is part of the cache key.
-#[test]
-fn typescript_types_declared_in_another_file_are_part_of_the_cache_key() {
-    let guards = "export interface Stream { on(name: string): void }\nexport type Bytes = Uint8Array;\nexport function makeBytes(): Bytes { return new Uint8Array(1); }\nexport function isStream(value: unknown): value is Stream { return typeof value === 'object'; }\n";
-    let changed = guards.replace("type Bytes = Uint8Array", "type Bytes = number[]").replace("value is Stream {", "boolean {");
-    assert_ne!(changed, guards);
-    let main = "import { isStream, makeBytes, type Stream } from './guards.js';\n\nexport function destroy(body: unknown): void {\n  makeBytes().sort();\n  if (isStream(body)) {\n    (body as Stream & { destroy(): void }).destroy();\n  }\n}\n\nexport function raw(body: unknown): string {\n  return body as string;\n}\n";
-    let library = "interface Uint8Array { sort(): this }\ninterface Array<T> { sort(): this; length: number; [n: number]: T }\n";
-    let files = [("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"), ("node_modules/typescript/lib/lib.esnext.full.d.ts", library), ("src/main.ts", main), ("src/guards.ts", guards)];
-    for rules in ["typescript.no-unsafe-type-assertion", "typescript.no-unsafe-type-assertion\", \"typescript.require-array-sort-compare"] {
-        let warm = Project::new(&files);
-        for (path, text) in &configuration("src/**/*.ts", rules) {
-            warm.write(path, text);
-        }
-        let (base, _) = warm.check();
-        assert_eq!(base.len(), 2, "the assertion after the predicate and the one of an unknown value: {base:?}");
-        for text in [changed.as_str(), guards] {
-            warm.write("src/guards.ts", text);
-            let (found, _) = warm.check();
-            assert_eq!(found, warm.cold().check().0, "{rules}: warm and cold differ");
-            assert_eq!(found == base, text == guards, "{rules}: {found:?}");
-        }
     }
 }
 

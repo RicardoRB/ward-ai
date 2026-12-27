@@ -26,6 +26,18 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run after an edit parses only the edited C# files for `ward:csharp/flag-parameter-only-selects-branch`, so it is
   faster, and a first run of a C# project takes less memory, because it no longer keeps the type facts of every file
   (#1362).
+- A run after an edit of a TypeScript, JavaScript or Vue file analyses again only the files that read what the edit
+  changed. A comment, an indentation or a function body that no other file reads no longer analyses every file that
+  depends on the edited one (#1399).
+- A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
+  every file (#1395).
+- In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
+
+### Fixed
+
+- A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
+  file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
+  path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).
 
 ## [0.14.0] - 2026-12-26
 

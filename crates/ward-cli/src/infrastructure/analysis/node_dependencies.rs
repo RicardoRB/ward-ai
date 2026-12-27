@@ -12,7 +12,8 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_lang_node::domain::dependency::{ExportEntry, NodeFileSummarizer, NodePackage, NodeProjectLayout, NodeResolver, NodeTsConfig};
+use ward_lang_node::domain::summary::KeyedNodeSummarizer;
+use ward_lang_node::domain::dependency::{ExportEntry, NodePackage, NodeProjectLayout, NodeResolver, NodeTsConfig};
 
 const PACKAGE_JSON: &str = "package.json";
 const TSCONFIG: &str = "tsconfig.json";
@@ -29,7 +30,7 @@ impl DependencyAdapters for NodeDependencyAdapters {
             return Vec::new();
         }
         let resolver = Arc::new(NodeResolver::new(layout(root, files)));
-        let summarizer = Arc::new(NodeFileSummarizer);
+        let summarizer = Arc::new(KeyedNodeSummarizer);
         [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
             .into_iter()
             .map(|language| DependencySupport { language, summarizer: summarizer.clone(), resolver: resolver.clone() })

@@ -76,6 +76,11 @@ fn is_script(path: &str) -> bool {
     matches!(extension, "js" | "jsx" | "ts" | "tsx") && !path.ends_with('.')
 }
 
+/// The file that a `/// <reference path="value">` of `from` names.
+pub fn path_target(from: &str, value: &str) -> String {
+    normalize(&format!("{}{value}", directory_of(from)))
+}
+
 /// The first existing file of `base` as a script, or with one of the declaration suffixes.
 pub fn first_existing(files: &dyn DeclarationFiles, base: &str) -> Option<String> {
     if files.exists(base) && is_script(base) {

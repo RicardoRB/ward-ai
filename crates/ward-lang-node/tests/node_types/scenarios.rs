@@ -38,6 +38,13 @@ pub struct MemoryFiles {
     lookups: AtomicUsize,
 }
 
+impl MemoryFiles {
+    /// The files of `files`, by path.
+    pub fn of(files: BTreeMap<String, String>) -> Self {
+        Self { files, ..Self::default() }
+    }
+}
+
 impl DeclarationFiles for MemoryFiles {
     fn read(&self, path: &str) -> Option<String> {
         self.reads.fetch_add(1, Ordering::Relaxed);
