@@ -7,7 +7,8 @@ use super::node::Comment;
 use super::repairs::{self, Flavor};
 use crate::infrastructure::rebuilt::{at_start, finished, place_comments};
 use crate::infrastructure::syntax_error::parse_result;
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::measure::{ECMA, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::Node;
@@ -208,9 +209,31 @@ fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> Pars
     parse_result(unit.path(), "program", shaped)
 }
 
+impl TypeScriptFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, jsx: bool, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &ECMA, |piece, max| Self::shape_within(piece, jsx, max, true))
+    }
+}
+
+impl JavaScriptFrontend {
+    /// The node count of `text`, read piece by piece: a piece of a file marked `@flow` is read
+    /// without its type syntax, as the file is.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        let marked = flow::marked(text);
+        measure(text, max_nodes, &ECMA, |piece, max| {
+            if marked {
+                shape_with(&flow::strip_always(piece), Flavor::JavaScript, max, true)
+            } else {
+                Self::shape_within(piece, max, true)
+            }
+        })
+    }
+}
+
 impl LanguageFrontend for TypeScriptFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), unit.path().ends_with(".tsx"), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), unit.path().ends_with(".tsx"), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -221,7 +244,7 @@ impl LanguageFrontend for TypeScriptFrontend {
 
 impl LanguageFrontend for JavaScriptFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

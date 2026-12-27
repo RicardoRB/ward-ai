@@ -292,6 +292,44 @@ fn a_source_file_over_the_work_limit_that_path_names_fails_the_gate() {
     assert!(json.contains("EXECUTION_ERROR") && json.contains("dense.py: not analysed: over the limit of 1000000 syntax nodes"), "{json}");
 }
 
+/// Source files under the size limit and over the work limit, by name: one long chain of operators
+/// in each language, and for Swift also many short statements and one long list.
+const DENSE_SOURCES: [(&str, &str, &str, &str); 11] = [
+    ("Chain.java", "class Chain { int x = 0\n", "+ a[1] * b\n", ";}\n"),
+    ("Chain.kt", "val x = 0 +\n", "a[1] * b +\n", "0\n"),
+    ("chain.py", "x = (0\n", "+ a[1] * b\n", ")\n"),
+    ("chain.ts", "const x = 0\n", "+ a[1] * b\n", ";\n"),
+    ("chain.js", "const x = 0\n", "+ a[1] * b\n", ";\n"),
+    ("Chain.cs", "class Chain { int x = 0\n", "+ a[1] * b\n", ";}\n"),
+    ("chain.rs", "const X: i32 = 0\n", "+ a[1] * B\n", ";\n"),
+    ("chain.swift", "let x = 0\n", "+ a[1] * b\n", ""),
+    ("flat.swift", "", "let y = [1, 2]\n", ""),
+    ("list.swift", "let x = [\n", "f(1, g(2)),\n", "0]\n"),
+    ("broken.py", "", "x=[1,2]\n", "def (:\n"),
+];
+
+#[test]
+fn every_dense_source_file_is_listed_as_too_complex_and_fails_the_gate_that_names_it() {
+    let repository = Repository::new(".");
+    let rules = ["java/file-length", "kotlin/file-length", "python/print-empty-string", "typescript/file-length"];
+    let more = ["javascript/file-length", "csharp/file-length", "rust/file-length", "swift/file-length"];
+    let ids: Vec<String> = rules.iter().chain(&more).map(|id| format!("\"ward:{id}\"")).collect();
+    let checks = format!("version = 2\n\n[checks.ward]\nuses = \"ward\"\nrules = [{}]\n", ids.join(", "));
+    fs::write(repository.0.join("ward.toml"), checks).expect("ward.toml");
+    for (name, head, body, tail) in DENSE_SOURCES {
+        let text = [head, &body.repeat(700_000 / body.len()), tail].concat();
+        fs::write(repository.0.join(name), text).expect(name);
+    }
+    let json = String::from_utf8_lossy(&repository.ward(&["check", "--format", "json"], "").stdout).into_owned();
+    for (name, ..) in DENSE_SOURCES {
+        assert!(json.contains(&format!("{{\"file\":\"{name}\",\"reason\":\"too-complex\",\"limit\":1000000}}")), "{name}: {json}");
+        let out = repository.ward(&["check", "--gate", "ward", "--path", name, "--format", "json"], "");
+        let named = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert_ne!(out.status.code(), Some(0), "{name}: {named}");
+        assert!(named.contains(&format!("{name}: not analysed: over the limit of 1000000 syntax nodes")), "{name}: {named}");
+    }
+}
+
 /// A JavaScript project with one script that ends in a source map comment, one hand-written script
 /// with a single long string, and one plain script.
 fn build_output_project() -> Repository {
