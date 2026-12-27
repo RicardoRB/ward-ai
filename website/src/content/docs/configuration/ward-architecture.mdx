@@ -65,9 +65,9 @@ process and reads no other file. A hostile file can add or hide architecture fin
 else. `ward.toml` does not accept these rules: an `architecture` table under the `ward` check is an
 unknown key.
 
-A [check after an edit](/commands/check/#partial-checks) does not run these rules when the `ward` check
-has a `paths` table, unless its `full` list names the edited file. Run `ward check` after you change
-this file.
+A [check after an edit](/commands/check/#partial-checks) does not run these rules. They wait for the check
+at the end of the agent's turn, the Git hook and CI. An edit of this file runs the whole check, unless a
+`paths` table of your own leaves it out of `full`.
 
 ## What ward init writes
 

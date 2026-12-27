@@ -235,16 +235,21 @@ An optional `[checks.<name>.paths]` table controls how a check responds to an ed
 | `command` | Optional. The base command a narrowed check runs, with `args` appended, instead of the check's `command`. Use it when the full command ends with a target that would still be analyzed, such as `mypy .`. |
 | `separator` | Optional. Joins the rendered paths into one argument. |
 
-An analysis check (`uses = "ward"`) needs no `args`. When an edited path matches its `match` patterns, the
-check analyses the edited files only and reads the rest of the project from its cache. The rules that need
-the whole project [wait for the full check](/commands/check/#rules-that-wait-for-the-full-check). When an edited path matches
-`full`, the whole check runs. `ward init` writes no table for this check; to add one:
+An analysis check (`uses = "ward"`) needs no `args` and no table. After an edit it
+[analyses the edited files only](/commands/check/#the-ward-check-after-an-edit) and reads the rest of the
+project from its cache. The rules that need the whole project
+[wait for the full check](/commands/check/#rules-that-wait-for-the-full-check). A table replaces these
+defaults: when an edited path matches `full`, the whole check runs, and when none matches `match`, the check
+is skipped. For example, to analyse only the sources under `src/`:
 
 ```toml
 [checks.ward.paths]
-match = ["**"]
-full = ["ward.toml", "ward-rules.toml", "ward-architecture.toml"]
+match = ["src/**"]
+full = ["ward.toml", "ward-rules.toml", "ward-architecture.toml", "pom.xml"]
 ```
+
+In a run of another profile with `--path`, such as a Git hook, the check analyses the whole project and the
+table only limits the findings to the edited files.
 
 ```toml
 [checks.scan.paths]

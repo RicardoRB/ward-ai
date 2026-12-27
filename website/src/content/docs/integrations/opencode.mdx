@@ -36,9 +36,9 @@ from:
 - `args.path` for the newer `patch` tool.
 
 Each path is passed to the check as `--path` with `--profile edit`, so it is a [partial check](/commands/check/): checks the
-edit does not affect are skipped, and supported tools analyze only the edited files. A `ward` check with a
-`paths` table leaves the [rules over the whole project](/commands/check/#rules-that-wait-for-the-full-check) out.
-OpenCode has no turn-end check, so they run in CI and when you run `ward check` yourself.
+edit does not affect are skipped, and supported tools analyze only the edited files, the `ward` check included.
+The [project rules](/commands/check/#rules-that-wait-for-the-full-check) wait for the Git hook and CI:
+OpenCode has no turn-end check.
 
 - A tool call that reports no path runs every gate in full.
 - Files changed by shell commands are not quality-checked until the Git hooks or CI run.

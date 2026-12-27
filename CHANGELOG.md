@@ -32,9 +32,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
   every file (#1395).
 - In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
-- A check after an edit (`ward check --path`) of a `ward` check with a `paths` table analyses only the edited files.
-  Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full check;
-  the summary and the JSON field `projectRulesNotRun` count them (#1406).
+- By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
+  table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
+  check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
+  whole check, and an edit of a file that no rule reads passes (#1406).
+- The Git hooks run the `ward` check in full, with the project rules; with a `paths` table they report the findings
+  of the changed files (#1406).
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
   limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
   is no longer indexed (#1406).

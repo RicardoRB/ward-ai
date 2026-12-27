@@ -108,8 +108,9 @@ error.
 
 ## Partial checks
 
-The `ward`, type-check and test gates get no `paths` table and always run in full; you can
-[add one to the `ward` check](/configuration/ward-toml/#partial-checks). A turbo gate with a table
+The `ward`, type-check and test gates get no `paths` table. The type-check and test gates run in full.
+The `ward` check [analyses only the edited files](/commands/check/#the-ward-check-after-an-edit) after an
+edit; its project rules wait for the check at the end of the turn, the Git hook and CI. A turbo gate with a table
 narrows through turbo's filter for the packages that contain the edited files and their dependents. See
 [partial checks](/configuration/gates/#partial-checks).
 
