@@ -44,6 +44,12 @@ impl SourceUnits for FileSystemSourceUnits {
         Ok(found)
     }
 
+    fn is_source(&self, _root: &Path, path: &str, languages: &[AnalysisLanguage]) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let source = language_at(name, path).is_some_and(|language| languages.contains(&language) && !jvm_resource(language, path));
+        source || (name.to_lowercase().ends_with(".vue") && languages.iter().any(|language| is_script(*language)))
+    }
+
     fn manifests(&self, root: &Path, names: &BTreeSet<String>) -> BTreeMap<String, String> {
         let mut texts = BTreeMap::new();
         if !names.is_empty() {
@@ -191,6 +197,15 @@ fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
 mod tests {
     use super::*;
     use crate::domain::process::CommandResult;
+
+    #[test]
+    fn a_path_is_a_source_by_its_name_whether_or_not_the_file_is_there() {
+        let sources = FileSystemSourceUnits::new(Rc::new(NoGit));
+        let languages = [AnalysisLanguage::Python, AnalysisLanguage::TypeScript];
+        let is_source = |path: &str| sources.is_source(Path::new("/nowhere"), path, &languages);
+        assert!(["a.py", "src/b.ts", "types/c.d.ts", "App.vue"].into_iter().all(is_source));
+        assert!(!["README.md", "logo.png", "pom.xml", "A.java"].into_iter().any(is_source));
+    }
 
     struct NoGit;
 

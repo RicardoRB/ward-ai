@@ -109,7 +109,7 @@ impl AnalysisGate {
     }
 
     pub(super) fn named(&self, path: &str) -> bool {
-        self.focus.iter().chain(&self.settings.named).any(|named| named == path)
+        self.focus.paths().iter().chain(&self.settings.named).any(|named| named == path)
     }
 }
 

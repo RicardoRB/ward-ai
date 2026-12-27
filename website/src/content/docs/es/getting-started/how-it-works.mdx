@@ -27,7 +27,8 @@ para poder ejecutarse constantemente; las exteriores son más estrictas y más l
 Después de que el agente edita o escribe un archivo, su hook ejecuta `ward check` sobre los archivos
 editados y devuelve el resultado al agente. Un fallo incluye el archivo, la línea y la regla, así que
 el agente puede corregirlo en el mismo turno sin que le expliques la regla. Aquí solo caben las
-comprobaciones rápidas, como el formato y las reglas de Ward. Consulta [Claude Code](/integrations/claude-code/),
+comprobaciones rápidas, como el formato y las reglas de Ward. Las reglas que necesitan todo el proyecto, como la de código duplicado,
+esperan a la comprobación completa: al final del turno, en el hook de Git y en CI. Consulta [Claude Code](/integrations/claude-code/),
 [OpenCode](/integrations/opencode/) y [otros agentes](/integrations/native-harnesses/).
 
 ### 2. Commit

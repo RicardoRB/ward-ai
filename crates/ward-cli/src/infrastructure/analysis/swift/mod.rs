@@ -22,6 +22,10 @@ const GENERATED_FOLDERS: [&str; 5] = [".build", ".ward", "DerivedData", "Pods", 
 pub struct SwiftDependencyAdapters;
 
 impl DependencyAdapters for SwiftDependencyAdapters {
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &LAYOUT_FILES
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         if units.iter().all(|unit| unit.language() != AnalysisLanguage::Swift) || !is_swift_project(root) {
             return Vec::new();

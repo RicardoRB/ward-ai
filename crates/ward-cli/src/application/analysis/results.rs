@@ -69,6 +69,16 @@ pub fn with_files(result: GateResult, counts: FileCounts, skipped: Vec<SkippedFi
     GateResult { summary, skipped_files: skipped, files: Some(counts), ..result }
 }
 
+/// `result` of a check after an edit, saying how many rules over the whole project wait for the
+/// full check, if any.
+pub fn with_waiting(result: GateResult, waiting: usize) -> GateResult {
+    if waiting == 0 {
+        return result;
+    }
+    let summary = result.summary.map(|summary| format!("{summary}, {waiting} project rule(s) wait for the full check"));
+    GateResult { summary, project_rules_not_run: waiting, ..result }
+}
+
 /// `result` with the findings the project suppressed itself, which stay out of its counts and
 /// status and are listed apart.
 pub fn with_suppressed(result: GateResult, suppressed: &[Suppressed]) -> GateResult {

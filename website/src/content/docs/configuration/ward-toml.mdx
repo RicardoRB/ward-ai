@@ -201,6 +201,9 @@ max-size-mib = 2048            # default: 2048; 0 keeps every entry
 | `directory` | The cache folder, absolute or relative to the folder of the `ward.toml` that holds the table. The environment variable `WARD_CACHE_DIR` overrides it. The members of a Turborepo use the table of the repository's root `ward.toml`, so they share one folder. The entries are under `analysis/` in it. |
 | `max-size-mib` | At the end of a run Ward removes the least recently used entries (by modification time, which a cache hit refreshes) until the entries fit this size. `0` turns pruning off. |
 
+Besides the results, the cache keeps one entry for each file, with what the
+[check after an edit](#partial-checks) reads of a file it does not analyse. These entries count toward the size limit.
+
 A cache key holds the Ward build, the rules, the project-relative path and the text of each file and of
 what it reads from other files, never where the checkout is, so two checkouts with the same files read
 each other's results and a file that differs is analysed again. Entries are written to a temporary file
@@ -232,9 +235,21 @@ An optional `[checks.<name>.paths]` table controls how a check responds to an ed
 | `command` | Optional. The base command a narrowed check runs, with `args` appended, instead of the check's `command`. Use it when the full command ends with a target that would still be analyzed, such as `mypy .`. |
 | `separator` | Optional. Joins the rendered paths into one argument. |
 
-An analysis check (`uses = "ward"`) needs no `args`. When an edited path matches its `match` patterns, the
-check runs narrowed to that path: it reports the findings of the edited files and of the files that depend on
-them, and keeps its cache for the rest of the project. `full` still runs the whole check.
+An analysis check (`uses = "ward"`) needs no `args` and no table. After an edit it
+[analyses the edited files only](/commands/check/#the-ward-check-after-an-edit) and reads the rest of the
+project from its cache. The rules that need the whole project
+[wait for the full check](/commands/check/#rules-that-wait-for-the-full-check). A table replaces these
+defaults: when an edited path matches `full`, the whole check runs, and when none matches `match`, the check
+is skipped. For example, to analyse only the sources under `src/`:
+
+```toml
+[checks.ward.paths]
+match = ["src/**"]
+full = ["ward.toml", "ward-rules.toml", "ward-architecture.toml", "pom.xml"]
+```
+
+In a run of another profile with `--path`, such as a Git hook, the check analyses the whole project and the
+table only limits the findings to the edited files.
 
 ```toml
 [checks.scan.paths]

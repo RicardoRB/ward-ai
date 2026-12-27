@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use crate::domain::checks::modules_by_directory;
 use walk::Walk;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{ClassScopes, ScopeBuilder, UnitScopes};
 
@@ -56,7 +56,7 @@ impl ScopeAnalysis for PythonScopes {
         Some(Arc::new(Self {
             builtins: Arc::clone(&self.builtins),
             classes: Arc::new(project::exceptions(project)),
-            modules: Arc::new(modules_by_directory(project.units.iter().map(SourceUnit::path))),
+            modules: Arc::new(modules_by_directory(project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Python).map(SourceUnit::path))),
         }))
     }
 

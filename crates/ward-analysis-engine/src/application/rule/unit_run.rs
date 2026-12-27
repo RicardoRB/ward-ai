@@ -1,63 +1,178 @@
-//! Runs the prepared rules over one unit.
+//! Runs the prepared rules over one unit, one after another or in groups on the workers.
 use super::collector::RuleRunCollector;
+use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support};
 use super::related::Related;
 use super::trees::UnitTree;
 use super::unit_facts::UnitFacts;
 use crate::domain::check::{FlowView, ScopeView, SharedWork, UnitViews};
+use crate::domain::flow::RelatedGraphs;
+use crate::domain::flow::taint::FileShared;
 use crate::domain::rule::{
     CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
 };
-use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::AnalysisFailed;
-use ward_analysis_api::domain::port::{FilePhase, FileWork, time};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisFinding, ControlFlowGraph, FindingDetail, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::{AnalysisFailed, FilePhase, FileWork, ScopeAnalysis, WorkLimit, time};
+use ward_analysis_api::domain::scope::UnitScopes;
 
-/// Runs every rule that covers `unit`, in rule order, over one tree and one collector. The flag
-/// says whether a check read the tree of a file the unit depends on.
-pub(super) fn analyze_unit(
-    unit: &SourceUnit,
-    support: &Support,
-    prepared: &[PreparedRule],
-    file_work: &dyn FileWork,
-    related: &Related,
-) -> (RuleRunCollector, bool) {
-    let mut collector = RuleRunCollector::default();
-    let mut tree = UnitTree::default();
-    let mut views: Option<UnitViews> = None;
-    let Some(frontend) = support.get(&unit.language()) else {
-        return (collector, false);
-    };
-    let runs = || prepared.iter().filter(|p| p.rule.is_some() && p.runnable.contains(&unit.language()));
-    let mut facts = UnitFacts::new(frontend.type_facts(), runs());
-    for rule in runs() {
-        let Some(compiled) = &rule.rule else { continue };
-        let id = compiled.definition().id();
-        if !tree.is_parsed() {
-            time(file_work, unit.path(), FilePhase::Parse, "parse", || {
-                tree.get(unit, frontend, &mut collector);
-            });
+/// How many groups of the rules of one file each thread gets, so that a thread that finishes its
+/// group early takes another.
+const GROUPS_PER_THREAD: usize = 4;
+
+/// What the rules run with, whatever the unit.
+#[derive(Clone, Copy)]
+pub(super) struct Running<'a> {
+    pub(super) support: &'a Support,
+    pub(super) prepared: &'a [PreparedRule],
+    pub(super) file_work: &'a dyn FileWork,
+    pub(super) related: &'a Related,
+}
+
+/// The scopes and graphs of a unit, built once for every group of its rules.
+#[derive(Clone)]
+struct Built {
+    scopes: Option<(Arc<UnitScopes>, Arc<dyn ScopeAnalysis>)>,
+    flow: Option<(Vec<ControlFlowGraph>, RelatedGraphs, Arc<FileShared>)>,
+}
+
+/// A unit ready for the groups of its rules: the error or syntax finding of its parse, and, when it
+/// parsed, its tree and, when a rule reads them, its scopes and graphs.
+struct Ready<'a> {
+    collector: RuleRunCollector,
+    rules: Vec<&'a PreparedRule>,
+    frontend: Option<&'a FrontendSupport>,
+    root: Option<SyntaxNode>,
+    built: Option<Built>,
+}
+
+impl<'a> Running<'a> {
+    /// Runs every rule that covers `unit`, in rule order, over one tree and one collector. The flag
+    /// says whether a check read the tree of a file the unit depends on.
+    pub(super) fn unit(self, unit: &SourceUnit) -> (RuleRunCollector, bool) {
+        let mut collector = RuleRunCollector::default();
+        let Some(frontend) = self.support.get(&unit.language()) else {
+            return (collector, false);
+        };
+        let rules = self.rules_of(unit);
+        if rules.is_empty() {
+            return (collector, false);
         }
-        time(file_work, unit.path(), FilePhase::Analysis, id, || {
-            if let Some(root) = tree.get(unit, frontend, &mut collector) {
-                let wants = reads_views(compiled.definition().capability());
+        let mut tree = UnitTree::default();
+        let Some(root) = self.parse(unit, frontend, &mut tree, &mut collector) else {
+            return (collector, false);
+        };
+        let views = || self.views(unit, self.build(unit, root, frontend));
+        let read = self.run((unit, root, frontend), (&rules, &rules), &views, &mut collector);
+        (collector, read)
+    }
+
+    /// The outcome of each of `units`, in order, as [`Self::unit`] gives it, with the rules of each
+    /// unit run in groups on the workers of `limit`. Each unit is parsed and lowered once; each
+    /// group has its own shared work, related trees and type facts.
+    pub(super) fn in_groups(self, units: &[&SourceUnit], limit: &WorkLimit) -> Vec<(RuleRunCollector, bool)> {
+        let ready = limit.map(units, |unit| self.ready(unit));
+        let groups: Vec<(usize, &[&PreparedRule])> = ready
+            .iter()
+            .enumerate()
+            .filter(|(_, ready)| ready.root.is_some())
+            .flat_map(|(at, ready)| ready.rules.chunks(group_size(ready.rules.len(), limit.threads())).map(move |group| (at, group)))
+            .collect();
+        log::debug!("event=rule-groups units={} groups={}", units.len(), groups.len());
+        let ran = limit.map(&groups, |(at, group)| self.group(units[*at], &ready[*at], group));
+        let at: Vec<usize> = groups.iter().map(|(at, _)| *at).collect();
+        let mut outcomes: Vec<(RuleRunCollector, bool)> = ready.into_iter().map(|ready| (ready.collector, false)).collect();
+        for (at, (collector, read)) in at.into_iter().zip(ran) {
+            outcomes[at].0.add_all(collector);
+            outcomes[at].1 |= read;
+        }
+        outcomes
+    }
+
+    /// The rules that cover `unit`, in rule order.
+    fn rules_of(self, unit: &SourceUnit) -> Vec<&'a PreparedRule> {
+        self.prepared.iter().filter(|rule| rule.rule.is_some() && rule.runnable.contains(&unit.language())).collect()
+    }
+
+    fn parse<'t>(self, unit: &SourceUnit, frontend: &FrontendSupport, tree: &'t mut UnitTree, collector: &mut RuleRunCollector) -> Option<&'t SyntaxNode> {
+        time(self.file_work, unit.path(), FilePhase::Parse, "parse", || {
+            tree.get(unit, frontend, collector);
+        });
+        tree.get(unit, frontend, collector)
+    }
+
+    /// Parses `unit` and builds what its groups share, when a rule covers it.
+    fn ready(self, unit: &SourceUnit) -> Ready<'a> {
+        let mut ready = Ready { collector: RuleRunCollector::default(), rules: self.rules_of(unit), frontend: self.support.get(&unit.language()), root: None, built: None };
+        let Some(frontend) = ready.frontend.filter(|_| !ready.rules.is_empty()) else { return ready };
+        let mut tree = UnitTree::default();
+        self.parse(unit, frontend, &mut tree, &mut ready.collector);
+        ready.root = tree.into_tree();
+        let read = ready.rules.iter().any(|rule| rule.rule.as_ref().is_some_and(|rule| reads_views(rule.definition().capability())));
+        ready.built = ready.root.as_ref().filter(|_| read).map(|root| self.build(unit, root, frontend));
+        ready
+    }
+
+    /// The outcome of `group`, some of the rules of the unit that `ready` holds.
+    fn group(self, unit: &SourceUnit, ready: &Ready, group: &[&PreparedRule]) -> (RuleRunCollector, bool) {
+        let mut collector = RuleRunCollector::default();
+        let (Some(frontend), Some(root)) = (ready.frontend, ready.root.as_ref()) else { return (collector, false) };
+        let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone()));
+        let read = self.run((unit, root, frontend), (group, &ready.rules), &views, &mut collector);
+        (collector, read)
+    }
+
+    /// Runs the rules of `group` over the parsed unit; `all` are every rule of the unit, whose type
+    /// facts are asked together. `views` is asked for by the first rule that reads them. The flag
+    /// says whether a check read the tree of a related file.
+    fn run(self, parsed: (&SourceUnit, &SyntaxNode, &FrontendSupport), rules: (&[&'a PreparedRule], &[&'a PreparedRule]), views: &dyn Fn() -> UnitViews, collector: &mut RuleRunCollector) -> bool {
+        let (unit, root, frontend) = parsed;
+        let (group, all) = rules;
+        let mut seen: Option<UnitViews> = None;
+        let mut facts = UnitFacts::new(frontend.type_facts(), all.iter().copied());
+        for rule in group {
+            let Some(compiled) = &rule.rule else { continue };
+            let id = compiled.definition().id();
+            time(self.file_work, unit.path(), FilePhase::Analysis, id, || {
                 let none = UnitViews::default();
-                let seen = if wants {
-                    views.get_or_insert_with(|| views_of(unit, root, frontend, related))
-                } else {
-                    &none
-                };
+                let seen = if reads_views(compiled.definition().capability()) { seen.get_or_insert_with(views) } else { &none };
                 // A place whose type is unknown gives no finding: partial type facts stay silent.
                 let matches = if rule.need.is_none() {
                     compiled.matches_viewed(root, unit, seen)
                 } else {
                     compiled.matches_typed_viewed(root, unit, &facts.of(unit, root, &rule.need), seen)
                 };
-                record(compiled.as_ref(), unit, root, matches, frontend, &mut collector);
-            }
-        });
+                record(compiled.as_ref(), unit, root, matches, frontend, collector);
+            });
+        }
+        seen.and_then(|views| views.flow).is_some_and(|flow| flow.files.read_a_tree())
     }
-    let read_trees = views.and_then(|views| views.flow).is_some_and(|flow| flow.files.read_a_tree());
-    (collector, read_trees)
+
+    /// The scopes and graphs of `unit` that its frontend provides.
+    fn build(self, unit: &SourceUnit, root: &SyntaxNode, frontend: &FrontendSupport) -> Built {
+        Built {
+            scopes: frontend.scopes().map(|analysis| (analysis.analyze(unit, root), analysis.clone())),
+            flow: frontend.flow().map(|lowering| {
+                let graphs = lowering.lower(unit, root).graphs;
+                let (around, taint) = self.related.of(unit.path(), &graphs);
+                (graphs, around, Arc::new(taint))
+            }),
+        }
+    }
+
+    /// Views over `built`, with no related tree read and no work shared yet.
+    fn views(self, unit: &SourceUnit, built: Built) -> UnitViews {
+        UnitViews {
+            scopes: built.scopes.map(|(scopes, analysis)| ScopeView::new(scopes, analysis)),
+            flow: built.flow.map(|(graphs, related, taint)| FlowView { graphs, related, files: self.related.files_of(unit.path()), taint }),
+            work: SharedWork::default(),
+        }
+    }
+}
+
+/// How many of `rules` rules go in one group on `threads` threads.
+fn group_size(rules: usize, threads: usize) -> usize {
+    rules.div_ceil(threads * GROUPS_PER_THREAD).max(1)
 }
 
 fn record(
@@ -147,31 +262,6 @@ fn reads_views(capability: RuleCapability) -> bool {
     )
 }
 
-/// The scopes and graphs of `unit` that its frontend provides, built once for all rules.
-fn views_of(
-    unit: &SourceUnit,
-    root: &SyntaxNode,
-    frontend: &super::frontend::FrontendSupport,
-    related: &Related,
-) -> UnitViews {
-    UnitViews {
-        scopes: frontend
-            .scopes()
-            .map(|analysis| ScopeView::new(analysis.analyze(unit, root), analysis.clone())),
-        flow: frontend.flow().map(|lowering| {
-            let graphs = lowering.lower(unit, root).graphs;
-            let (around, taint) = related.of(unit.path(), &graphs);
-            FlowView {
-                related: around,
-                graphs,
-                files: related.files_of(unit.path()),
-                taint: std::sync::Arc::new(taint),
-            }
-        }),
-        work: SharedWork::default(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,5 +272,13 @@ mod tests {
             assert!(reads_views(capability), "{capability:?}");
         }
         assert!(!reads_views(RuleCapability::Syntax));
+    }
+
+    #[test]
+    fn the_rules_of_a_file_are_split_into_a_few_groups_for_each_thread() {
+        assert_eq!(group_size(0, 4), 1);
+        assert_eq!(group_size(5, 4), 1);
+        assert_eq!(group_size(1455, 4), 91);
+        assert_eq!(1455_usize.div_ceil(group_size(1455, 4)), 16);
     }
 }

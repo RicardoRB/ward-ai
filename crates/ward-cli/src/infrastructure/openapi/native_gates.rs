@@ -4,6 +4,7 @@ use super::{FileSystemProjectFiles, GitRevisionFiles, SystemClock};
 use crate::application::analysis::{RuleConfigurationFiles, RuleToolkit};
 use crate::application::gates::NativeGates;
 use crate::application::openapi::{BaselineKind, Clock, DiffPorts, OpenApiDiffGate, OpenApiLintGate, ProjectFiles, RevisionFiles};
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
@@ -34,7 +35,7 @@ impl OpenApiNativeGates {
 }
 
 impl NativeGates for OpenApiNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         let kind = check.gate_type.as_str();
         if !matches!(kind, "openapi-lint" | "openapi-diff" | "openapi-compat") {
             return self.others.create(check, focus);
@@ -88,7 +89,7 @@ mod tests {
     struct Unreachable;
 
     impl NativeGates for Unreachable {
-        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+        fn create(&self, check: &GateConfiguration, _: &Focus) -> Box<dyn QualityGate> {
             Box::new(Refused { name: check.name.clone(), message: "other".to_owned() })
         }
     }
@@ -111,7 +112,7 @@ mod tests {
         );
         let mut check = GateConfiguration { gate_type: "openapi-lint".to_owned(), ..GateConfiguration::simple("lint", true, &[]) };
         check.openapi = Some(OpenApiSettings { spec: spec.to_owned(), base: "origin/main".to_owned(), rules_file: rules_file.map(str::to_owned) });
-        gates.create(&check, &[]).execute(project)
+        gates.create(&check, &Focus::Project).execute(project)
     }
 
     #[test]
@@ -188,7 +189,7 @@ mod tests {
             Rc::new(crate::infrastructure::process::ProcessCommandExecutor),
             Box::new(Unreachable),
         );
-        let result = gates.create(&GateConfiguration { gate_type: "openapi-lint".to_owned(), ..GateConfiguration::simple("lint", true, &[]) }, &[]).execute(&project("none", &[]));
+        let result = gates.create(&GateConfiguration { gate_type: "openapi-lint".to_owned(), ..GateConfiguration::simple("lint", true, &[]) }, &Focus::Project).execute(&project("none", &[]));
         assert_eq!(result.status, GateStatus::ExecutionError);
     }
 }

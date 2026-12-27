@@ -32,6 +32,15 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
   every file (#1395).
 - In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
+- By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
+  table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
+  check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
+  whole check, and an edit of a file that no rule reads passes (#1406).
+- The Git hooks run the `ward` check in full, with the project rules; with a `paths` table they report the findings
+  of the changed files (#1406).
+- A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
+  limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
+  is no longer indexed (#1406).
 
 ### Fixed
 
@@ -42,6 +51,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
   Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that
   ends in the word `case` is read, so `ward:java/final-local-variable` no longer reports that variable (#1398).
+- A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
+  and class directories of `java-classpath` (#1406).
 
 ## [0.14.0] - 2026-12-26
 

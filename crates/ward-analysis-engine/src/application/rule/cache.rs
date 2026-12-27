@@ -2,7 +2,7 @@
 use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
@@ -16,6 +16,9 @@ pub struct CachedRun {
     pub analyzed: usize,
     /// The units whose outcome came from the cache.
     pub cached: usize,
+    /// The rules of the run that run only over the whole project and so wait for the full check,
+    /// by id; none in a full run.
+    pub waiting: BTreeSet<String>,
 }
 
 /// Joins `parts` so that no two lists of parts give the same text: each is preceded by its length.
@@ -128,6 +131,19 @@ pub(super) fn holds(cache: &dyn AnalysisCache, key: &str, trees: impl FnOnce() -
     }
 }
 
+/// The cached outcome of the unit whose key is `key`, with the key it is under: `key`, else
+/// [`trees_key`] of it and the digest `trees` gives.
+pub(super) fn cached_unit(cache: &dyn AnalysisCache, key: &str, trees: impl FnOnce() -> Option<String>) -> Option<(RuleRunCollector, String)> {
+    let found = match cache.read(key) {
+        Some(entry) if entry == READS_TREES => trees().map(|trees| trees_key(key, &trees)).and_then(|at| read(cache, &at).map(|run| (run, at))),
+        entry => entry.and_then(|text| decode(&text)).map(|run| (run, key.to_owned())),
+    };
+    if found.is_some() {
+        log::trace!("event=cache-hit");
+    }
+    found
+}
+
 /// [`through`] for a unit, whose `analyse` also says whether it read the trees of related files;
 /// with the key the outcome is under: `key`, else [`trees_key`] of it and `trees`. Whether a unit
 /// asks for its first tree depends only on what `key` holds, so one `key` always leads to the
@@ -139,12 +155,7 @@ pub(super) fn through_unit(
     analyse: impl FnOnce() -> (RuleRunCollector, bool),
 ) -> ((RuleRunCollector, bool), String) {
     let of_trees = || trees().map(|trees| trees_key(key, &trees));
-    let found = match cache.read(key) {
-        Some(entry) if entry == READS_TREES => of_trees().and_then(|at| read(cache, &at).map(|run| (run, at))),
-        entry => entry.and_then(|text| decode(&text)).map(|run| (run, key.to_owned())),
-    };
-    if let Some((run, at)) = found {
-        log::trace!("event=cache-hit");
+    if let Some((run, at)) = cached_unit(cache, key, &trees) {
         return ((run, true), at);
     }
     log::trace!("event=cache-miss");

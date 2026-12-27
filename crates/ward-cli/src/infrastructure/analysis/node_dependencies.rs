@@ -24,6 +24,11 @@ const MAX_EXTENDS_DEPTH: usize = 10;
 pub struct NodeDependencyAdapters;
 
 impl DependencyAdapters for NodeDependencyAdapters {
+    /// What the layout reads; an `extends` base under another name is not one of them.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &[PACKAGE_JSON, TSCONFIG, "tsconfig.*.json", "pnpm-workspace.yaml"]
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         let files = node_files(units);
         if files.is_empty() {

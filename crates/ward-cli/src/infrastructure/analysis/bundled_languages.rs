@@ -161,6 +161,7 @@ pub fn bundled_toolkit() -> RuleToolkit {
 fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
     let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
     RuleToolkit {
+        naming_files: PYTHON_TEMPLATES.into_iter().chain(ward_lang_node::infrastructure::support::NAMING_FILES).collect(),
         engine: RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))))),
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
@@ -221,6 +222,25 @@ fn cache_version(build_id: Option<&str>, binary: Option<std::fs::Metadata>) -> S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_kind_of_build_and_type_configuration_runs_the_check_after_an_edit_in_full() {
+        let files = bundled_toolkit().configuration_files();
+        let kinds = [
+            ["pom.xml", "build.gradle.kts", "settings.gradle"].as_slice(),
+            &["package.json", "tsconfig.json", "tsconfig.*.json"],
+            &["pyproject.toml", "setup.cfg"],
+            &["Cargo.toml"],
+            &["*.csproj", "Directory.Build.props"],
+            &["Package.swift", "project.pbxproj"],
+        ];
+        for name in kinds.concat() {
+            assert!(files.contains(name), "{name}: {files:?}");
+        }
+        for name in ["README.md", "index.html", "*.html", "*.txt", "*.jinja"] {
+            assert!(!files.contains(name), "{name} configures nothing");
+        }
+    }
 
     #[test]
     fn the_cache_version_names_the_binary_so_a_rebuild_of_the_same_version_misses_the_cache() {

@@ -160,6 +160,9 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> CheckParts<'_> {
     if let Some(files) = result.files {
         map.insert("files".to_owned(), files_json(files, &result.skipped_files));
     }
+    if result.project_rules_not_run > 0 {
+        map.insert("projectRulesNotRun".to_owned(), json!(result.project_rules_not_run));
+    }
     map.insert("findingsLow".to_owned(), json!(visible.low.len()));
     if !result.skipped_files.is_empty() {
         let skipped: Vec<Value> = result.skipped_files.iter().map(skipped_json).collect();
@@ -425,6 +428,16 @@ mod tests {
 
     /// #1300: the report written as it is built is the compact text of the document it parses
     /// back to, field order included, with every optional part present.
+    #[test]
+    fn a_check_after_an_edit_says_how_many_project_rules_wait_and_any_other_check_says_nothing() {
+        let rendered = |waiting| {
+            let result = GateResult { project_rules_not_run: waiting, ..GateResult::new("ward", GateStatus::Passed) };
+            render(&report(vec![result]), false, false, SeverityThreshold::Warning, None)
+        };
+        assert!(rendered(3).contains("\"projectRulesNotRun\":3,"), "{}", rendered(3));
+        assert!(!rendered(0).contains("projectRulesNotRun"));
+    }
+
     #[test]
     fn the_written_report_is_the_compact_text_of_its_own_document() {
         use crate::domain::finding::GateFindings;

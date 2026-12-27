@@ -14,6 +14,11 @@ use ward_lang_csharp::domain::types::CSharpTypeFacts;
 pub struct CSharpTypeFactsAdapters;
 
 impl TypeFactsAdapters for CSharpTypeFactsAdapters {
+    /// What the project settings are read from.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["*.csproj", "Directory.Build.props"]
+    }
+
     fn languages(&self) -> &'static [AnalysisLanguage] {
         &[AnalysisLanguage::CSharp]
     }

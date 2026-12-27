@@ -60,6 +60,13 @@ pub trait RuleCheck: Send + Sync {
     /// languages, before any unit runs; nothing by default.
     fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
 
+    /// Verify mode: what [`Self::prepare_project`] made of the slim graphs that differs from what
+    /// it makes of `full`, the same graphs with all their nodes; nothing by default.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn project_difference(&self, _full: &[ControlFlowGraph]) -> Option<String> {
+        None
+    }
+
     /// Writes what the check of a unit reads from the graphs of another file, `surface`, after
     /// [`Self::prepare_project`]; a check that reads no other file writes nothing.
     fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}

@@ -17,6 +17,10 @@ impl Bits {
         missing
     }
 
+    pub(super) fn remove(&mut self, file: u32) {
+        self.0[file as usize / 64] &= !(1_u64 << (file % 64));
+    }
+
     pub(super) fn union(&mut self, other: &Self) {
         self.0.iter_mut().zip(&other.0).for_each(|(word, more)| *word |= more);
     }

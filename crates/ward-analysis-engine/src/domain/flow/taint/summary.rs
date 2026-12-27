@@ -183,10 +183,34 @@ impl ProjectSummaries {
     }
 }
 
+// Verify mode: the summaries of the slim graphs against those of the full ones.
+#[cfg(any(test, feature = "verify-shared"))]
+impl ProjectSummaries {
+    /// The first part of these summaries that differs from `other`, with the method it is of.
+    #[must_use]
+    pub(crate) fn difference(&self, other: &Self) -> Option<String> {
+        differing("summary of", &self.found, &other.found)
+            .or_else(|| differing("callers of", &self.callers, &other.callers))
+            .or_else(|| (self.derived.dump() != other.derived.dump()).then(|| "derived entries".to_owned()))
+            .or_else(|| (self.fields != other.fields).then(|| "tainted fields".to_owned()))
+            .or_else(|| (self.readers != other.readers).then(|| "methods that read a tainted field".to_owned()))
+            .or_else(|| (self.ambiguous != other.ambiguous).then(|| "ambiguous methods".to_owned()))
+            .or_else(|| (self.source_calls != other.source_calls).then(|| "calls that are sources".to_owned()))
+            .or_else(|| (self.sink_calls != other.sink_calls).then(|| "calls that are sinks".to_owned()))
+    }
+}
+
+/// `part` and the first key, in order, whose value differs between `one` and `other`.
+#[cfg(any(test, feature = "verify-shared"))]
+fn differing<V: PartialEq>(part: &str, one: &HashMap<String, V>, other: &HashMap<String, V>) -> Option<String> {
+    let keys: BTreeSet<&String> = one.keys().chain(other.keys()).collect();
+    keys.into_iter().find(|key| one.get(*key) != other.get(*key)).map(|key| format!("{part} {key}"))
+}
+
 /// Where the body of a method of the project is. Its key (`owner#name/arity`) names it, since no two
 /// related methods share one (see `ExternalIndex`), and a file's method of that key is the project's
 /// when its body is the same: same name and same place.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 struct MethodBody {
     body: String,
     span: ward_analysis_api::domain::ir::Span,
