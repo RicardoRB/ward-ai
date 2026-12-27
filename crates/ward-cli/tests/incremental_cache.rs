@@ -22,6 +22,8 @@ mod flow_entries;
 mod jvm_inputs;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
+#[path = "support/python_facts.rs"]
+mod python_facts;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
 #[path = "support/typescript_reads.rs"]
