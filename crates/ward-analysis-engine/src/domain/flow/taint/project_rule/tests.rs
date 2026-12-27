@@ -190,7 +190,7 @@ fn agree(graphs: &[ControlFlowGraph], spec: &TaintSpec, flows: bool) -> ProjectS
 fn summary<'p>(project: &'p ProjectSummaries, graphs: &[ControlFlowGraph], key: &str) -> Option<&'p MethodSummary> {
     let name = key.rsplit_once('/').map_or(key, |(name, _)| name);
     let graph = graphs.iter().find(|graph| graph.body().rsplit_once('(').is_some_and(|(found, _)| found == name)).expect("method");
-    project.summary_of(key, graph).expect("known")
+    project.summary_of(key, graph).expect("known").as_ref()
 }
 
 fn returns_taint(project: &ProjectSummaries, graphs: &[ControlFlowGraph], key: &str) -> bool {

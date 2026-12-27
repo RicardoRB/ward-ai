@@ -24,6 +24,17 @@ use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 /// The parts of the project-wide pass over one set of graphs.
 #[derive(Debug)]
 pub struct ProjectShared {
+    parts: GraphParts,
+    methods: OnceLock<MarkedMethods>,
+    every: OnceLock<EveryGraph>,
+    writers: OnceLock<Writers>,
+    /// Without and with the source that marks every parameter.
+    histories: [OnceLock<History>; 2],
+}
+
+/// The graphs and what they say before any mark.
+#[derive(Debug)]
+pub(super) struct GraphParts {
     graphs: Arc<[ControlFlowGraph]>,
     catalog: Arc<GraphCatalog>,
     index: OnceLock<ExternalIndex>,
@@ -32,11 +43,6 @@ pub struct ProjectShared {
     bodies: OnceLock<Arc<HashMap<String, MethodBody>>>,
     bound: OnceLock<BTreeMap<String, BTreeSet<String>>>,
     declared: OnceLock<Declared>,
-    methods: OnceLock<MarkedMethods>,
-    every: OnceLock<EveryGraph>,
-    writers: OnceLock<Writers>,
-    /// Without and with the source that marks every parameter.
-    histories: [OnceLock<History>; 2],
 }
 
 /// The reached methods with their graphs marked for no rule.
@@ -133,36 +139,13 @@ impl Places {
     }
 }
 
-impl ProjectShared {
-    /// The shared parts of `graphs`, whose facts `catalog` holds.
-    #[must_use]
-    pub fn new(graphs: Arc<[ControlFlowGraph]>, catalog: Arc<GraphCatalog>) -> Self {
-        Self {
-            graphs,
-            catalog,
-            index: OnceLock::new(),
-            reach: OnceLock::new(),
-            facts: OnceLock::new(),
-            bodies: OnceLock::new(),
-            bound: OnceLock::new(),
-            declared: OnceLock::new(),
-            methods: OnceLock::new(),
-            every: OnceLock::new(),
-            writers: OnceLock::new(),
-            histories: [OnceLock::new(), OnceLock::new()],
-        }
-    }
-
-    /// The shared parts of `graphs`, with a catalog of their own.
-    #[must_use]
-    pub fn of(graphs: Vec<ControlFlowGraph>) -> Self {
-        let catalog = Arc::new(GraphCatalog::of(&graphs));
-        Self::new(graphs.into(), catalog)
+impl GraphParts {
+    fn new(graphs: Arc<[ControlFlowGraph]>, catalog: Arc<GraphCatalog>) -> Self {
+        Self { graphs, catalog, index: OnceLock::new(), reach: OnceLock::new(), facts: OnceLock::new(), bodies: OnceLock::new(), bound: OnceLock::new(), declared: OnceLock::new() }
     }
 
     /// The graphs these parts are of.
-    #[must_use]
-    pub fn graphs(&self) -> &[ControlFlowGraph] {
+    pub(super) fn graphs(&self) -> &[ControlFlowGraph] {
         &self.graphs
     }
 
@@ -202,24 +185,45 @@ impl ProjectShared {
     pub(super) fn related(&self) -> RelatedGraphs {
         RelatedGraphs::around(Arc::clone(&self.graphs), 0..0)
     }
+}
+
+impl ProjectShared {
+    /// The shared parts of `graphs`, whose facts `catalog` holds.
+    #[must_use]
+    pub fn new(graphs: Arc<[ControlFlowGraph]>, catalog: Arc<GraphCatalog>) -> Self {
+        Self { parts: GraphParts::new(graphs, catalog), methods: OnceLock::new(), every: OnceLock::new(), writers: OnceLock::new(), histories: [OnceLock::new(), OnceLock::new()] }
+    }
+
+    /// The shared parts of `graphs`, with a catalog of their own.
+    #[must_use]
+    pub fn of(graphs: Vec<ControlFlowGraph>) -> Self {
+        let catalog = Arc::new(GraphCatalog::of(&graphs));
+        Self::new(graphs.into(), catalog)
+    }
+
+    /// What the graphs say before any mark.
+    pub(super) fn parts(&self) -> &GraphParts {
+        &self.parts
+    }
 
     /// The reached methods marked for no rule.
     pub(super) fn methods(&self) -> &MarkedMethods {
         self.methods.get_or_init(|| {
-            let (_, methods) = marked(&[], &self.related(), self.declared(), self.reach().clone(), &baseline(false), true, &Reading::Project);
+            let parts = &self.parts;
+            let (_, methods) = marked(&[], &parts.related(), parts.declared(), parts.reach().clone(), &baseline(false), true, &Reading::Project);
             let graphs: Vec<ControlFlowGraph> = methods.values().map(|method| method.graph.clone()).collect();
-            let positions: Vec<usize> = methods.keys().filter_map(|key| self.index().unique(key, &(0..0))).collect();
-            let mut facts = ReachFacts { named: self.facts().named.clone(), sites: self.facts().sites.clone(), ..ReachFacts::default() };
+            let positions: Vec<usize> = methods.keys().filter_map(|key| parts.index().unique(key, &(0..0))).collect();
+            let mut facts = ReachFacts { named: parts.facts().named.clone(), sites: parts.facts().sites.clone(), ..ReachFacts::default() };
             for (at, graph) in graphs.iter().enumerate() {
                 if facts.sites[at] != site_count(graph) {
                     facts.sites[at] = site_count(graph);
                     facts.named[at] = Arc::new(named(graph).into_iter().map(str::to_owned).collect());
                 }
             }
-            let places = Places::of(graphs.iter().zip(positions.iter().map(|at| &self.graphs[*at])));
+            let places = Places::of(graphs.iter().zip(positions.iter().map(|at| &parts.graphs[*at])));
             let reused = Reused { facts: &facts, at: (0..positions.len()).map(Some).collect(), cleaning: true };
             let users = Users::of(&Rounds::picking(&methods, Some(&reused), |_| true));
-            log::debug!("event=taint-project-shared graphs={} methods={}", self.graphs.len(), methods.len());
+            log::debug!("event=taint-project-shared graphs={} methods={}", parts.graphs.len(), methods.len());
             MarkedMethods { methods, graphs, positions, facts, places, users }
         })
     }
@@ -227,13 +231,14 @@ impl ProjectShared {
     /// Every graph marked for no rule.
     pub(super) fn every(&self) -> &EveryGraph {
         self.every.get_or_init(|| {
+            let parts = &self.parts;
             let methods = self.methods();
-            let mut marked: Vec<Option<ControlFlowGraph>> = vec![None; self.graphs.len()];
+            let mut marked: Vec<Option<ControlFlowGraph>> = vec![None; parts.graphs.len()];
             methods.positions.iter().zip(&methods.graphs).for_each(|(at, graph)| marked[*at] = Some(graph.clone()));
             let rest: Vec<usize> = (0..marked.len()).filter(|at| marked[*at].is_none()).collect();
-            marking(self, &baseline(false), true, |marker| rest.iter().for_each(|at| marked[*at] = Some(marker.mark(&self.graphs[*at]))));
-            let marked: Vec<ControlFlowGraph> = marked.into_iter().zip(self.graphs.iter()).map(|(marked, graph)| marked.unwrap_or_else(|| graph.clone())).collect();
-            let places = Places::of(rest.iter().map(|at| (&marked[*at], &self.graphs[*at])));
+            marking(parts, &baseline(false), true, |marker| rest.iter().for_each(|at| marked[*at] = Some(marker.mark(&parts.graphs[*at]))));
+            let marked: Vec<ControlFlowGraph> = marked.into_iter().zip(parts.graphs.iter()).map(|(marked, graph)| marked.unwrap_or_else(|| graph.clone())).collect();
+            let places = Places::of(rest.iter().map(|at| (&marked[*at], &parts.graphs[*at])));
             EveryGraph { marked, rest, places }
         })
     }

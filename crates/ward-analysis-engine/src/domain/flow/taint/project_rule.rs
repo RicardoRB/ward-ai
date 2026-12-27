@@ -10,7 +10,7 @@ use super::fields::{self, Fields};
 use super::file::{Marker, ProjectAnalysis};
 use super::local::LocalMethod;
 use super::member_lookups::Lookups;
-use super::project_shared::{Place, Places, ProjectShared};
+use super::project_shared::{GraphParts, Place, Places, ProjectShared};
 use super::shared::Reused;
 use super::spec::TaintSpec;
 use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived, derived_base};
@@ -44,9 +44,9 @@ fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places:
         found.units.extend(&places.validating);
     }
     if !places.checked.is_empty() {
-        marking(shared, spec, flows, |marker| {
+        marking(shared.parts(), spec, flows, |marker| {
             for &unit in &places.checked {
-                let marked = marker.mark(&shared.graphs()[position(unit)]);
+                let marked = marker.mark(&shared.parts().graphs()[position(unit)]);
                 if marked == *shared_at(unit) {
                     found.marked.remove(&unit);
                 } else {
@@ -61,7 +61,7 @@ fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places:
 
 /// Reads the marks of `spec` over the graphs of `shared`, as they are for that specification; with
 /// `flows`, every graph is a graph of the project's own for them.
-pub(super) fn marking<T>(shared: &ProjectShared, spec: &TaintSpec, flows: bool, read: impl FnOnce(&Marker<'_>) -> T) -> T {
+pub(super) fn marking<T>(shared: &GraphParts, spec: &TaintSpec, flows: bool, read: impl FnOnce(&Marker<'_>) -> T) -> T {
     let (reach, related) = (shared.reach(), shared.related());
     let reused = Reused { facts: shared.facts(), at: (0..reach.len()).map(Some).collect(), cleaning: true };
     let own: &[ControlFlowGraph] = if flows { shared.graphs() } else { &[] };
@@ -136,7 +136,7 @@ struct Summarized<'a> {
 /// The project-wide pass of `declared` over the graphs of `shared`; with `flows`, also the fields
 /// and callers (see `callers`).
 pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool) -> ProjectAnalysis {
-    let spec = &bound_getters::extended(declared, || shared.bound());
+    let spec = &bound_getters::extended(declared, || shared.parts().bound());
     let methods = shared.methods();
     let found = touched(shared, spec, flows, &methods.places, |unit| &methods.graphs[unit], |unit| methods.positions[unit]);
     let changed: BTreeMap<usize, LocalMethod> = methods
@@ -158,7 +158,7 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
     }
     let derived = derived_base(&methods.methods, &result.summaries);
     let Summarized { summaries, fields, readers, callers, .. } = result;
-    ProjectAnalysis { bodies: shared.bodies(), summaries, derived, fields, readers, callers, ambiguous: shared.ambiguous() }
+    ProjectAnalysis { bodies: shared.parts().bodies(), summaries, derived, fields, readers, callers, ambiguous: shared.parts().ambiguous() }
 }
 
 /// The fields that the project's classes store tainted values into, the summaries again with them,

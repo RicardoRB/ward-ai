@@ -52,8 +52,8 @@ pub(super) struct MethodSummary {
 pub struct ProjectSummaries {
     /// Where the body of each method is; the rules of one project share it.
     bodies: Arc<HashMap<String, MethodBody>>,
-    /// The summary of each method that has one.
-    found: BTreeMap<String, MethodSummary>,
+    /// The summary of each method that has one; no entry holds `None`.
+    found: BTreeMap<String, Option<MethodSummary>>,
     /// The entries that the summaries give, for the files to read the ones of their methods.
     derived: Arc<DerivedBase>,
     /// The fields that a method of the project stores a tainted value into, by class (see
@@ -112,7 +112,7 @@ impl ProjectSummaries {
             })
             .collect();
         let (source_calls, sink_calls) = (derived.names(Entries::Sources), derived.names(Entries::Sinks));
-        Self { source_calls, sink_calls, bodies, found: summaries, derived: Arc::new(derived), fields, readers, callers, flows, ambiguous }
+        Self { source_calls, sink_calls, bodies, found: summaries.into_iter().map(|(key, summary)| (key, Some(summary))).collect(), derived: Arc::new(derived), fields, readers, callers, flows, ambiguous }
     }
 
     /// Whether a file whose sites are `index` may read a source that only the project gives it: a
@@ -181,14 +181,14 @@ impl ProjectSummaries {
         method.external && self.get(key, method).is_some()
     }
 
-    fn get(&self, key: &str, method: &LocalMethod) -> Option<Option<&MethodSummary>> {
+    fn get(&self, key: &str, method: &LocalMethod) -> Option<&Option<MethodSummary>> {
         self.summary_of(key, &method.graph)
     }
 
     /// The project's summary of the method of `key` whose body is `graph`: `Some(None)` when the
     /// project knows it has none, `None` when the project does not know the method.
-    pub(super) fn summary_of(&self, key: &str, graph: &ControlFlowGraph) -> Option<Option<&MethodSummary>> {
-        self.bodies.get(key).filter(|body| body.is(graph)).map(|_| self.found.get(key))
+    pub(super) fn summary_of(&self, key: &str, graph: &ControlFlowGraph) -> Option<&Option<MethodSummary>> {
+        self.bodies.get(key).filter(|body| body.is(graph)).map(|_| self.found.get(key).unwrap_or(&None))
     }
 }
 
