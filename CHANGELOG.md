@@ -41,6 +41,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
   limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
   is no longer indexed (#1406).
+- To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
+  name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
+  languages reads each file once for the two, and a run takes less memory (#1406).
 
 ### Fixed
 

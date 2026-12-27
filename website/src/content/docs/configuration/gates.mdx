@@ -999,6 +999,11 @@ files, a file is analyzed again only when something it reads from another file c
 signature, a type or where a value goes; a comment, an indentation or a function body that no other
 file reads analyzes only the edited file. Deleting `.ward/cache/` still forces a full run.
 
+For Java and Kotlin it also holds the classes each file declares. A run reads them for the unchanged
+files and parses only the edited ones to know the types of the project, plus the files that name a
+class that an edit added or removed. `--verbose` prints `event=jvm-types files=<count>
+parsed=<count> cached=<count> entries_ms=<time>`.
+
 The project-wide rules (the rules over all files at once, the architecture tables and
 `ward-architecture.toml`, unused definitions, import cycles, and duplicate code) are cached in the
 same directory, one entry for each stage and, for the project rules and duplicate code, each group of rules that read the same languages. An
