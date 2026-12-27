@@ -47,6 +47,7 @@ impl CSharpFrontend {
             leaves,
             split: std::cell::RefCell::default(),
             spliced: std::cell::RefCell::default(),
+            unbroken: std::cell::RefCell::default(),
         };
         let mut hidden: Vec<Comment> = comments
             .iter()

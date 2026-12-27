@@ -1,6 +1,35 @@
 //! One open bracket or `#if`, or the file itself, and what its current statement has shown so far: enough
 //! to write the statement's head again around a piece that is cut from inside the bracket.
 
+/// What the block of a level holds, where that changes its head.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Block {
+    #[default]
+    Plain,
+    /// The cases of a `switch`.
+    Switch,
+    /// The constants of an `enum`, and whether the `;` that ends them has been read.
+    Enum { members: bool },
+}
+
+impl Block {
+    /// The block that opens after `keyword`.
+    pub(super) fn after(keyword: Option<&str>) -> Self {
+        match keyword {
+            Some("switch") => Self::Switch,
+            Some("enum") => Self::Enum { members: false },
+            _ => Self::Plain,
+        }
+    }
+
+    /// A `;` was read in the block.
+    pub(super) fn statement_ended(&mut self) {
+        if let Self::Enum { members } = self {
+            *members = true;
+        }
+    }
+}
+
 /// One level of bracket nesting.
 #[derive(Debug, Default)]
 pub(super) struct Level {
@@ -29,12 +58,8 @@ pub(super) struct Level {
     pub(super) keyword: Option<&'static str>,
     /// Whether the current statement is a function or a condition, whose `(` needs a block.
     pub(super) bodied: bool,
-    /// Whether the level is the block of a `switch`.
-    pub(super) cases: bool,
-    /// Whether the level is the block of an `enum`.
-    pub(super) enumeration: bool,
-    /// Whether the `;` that ends an enum's constants has been read.
-    pub(super) members: bool,
+    /// What the block of the level holds.
+    pub(super) block: Block,
     /// What the block needs after its closing bracket to stand alone.
     pub(super) tail: &'static str,
 }

@@ -77,6 +77,3 @@ where
     log::debug!("event=nodes-counted-whole bytes={} read_in_pieces={read}", text.len());
     Measured { count: counted(parse(text, max), max), read: read + text.len() }
 }
-
-#[cfg(test)]
-mod tests;

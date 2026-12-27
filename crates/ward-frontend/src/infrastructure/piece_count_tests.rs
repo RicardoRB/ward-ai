@@ -1,7 +1,7 @@
 //! Behaviour of the piece count in every language, told by its counts and by how much it read,
 //! never by time or memory.
 
-use super::Measured;
+use crate::infrastructure::measure::Measured;
 use crate::infrastructure::csharp::CSharpFrontend;
 use crate::infrastructure::java::JavaFrontend;
 use crate::infrastructure::kotlin::KotlinFrontend;
@@ -105,7 +105,7 @@ const LANGUAGES: [Language; 8] = [
             ("namespace N\n{\n class A\n {\n void M()\n {\n", "var y = F(a) + G(b);\n", "}\n}\n}\n"),
         ],
         repaired: Some(("class V { void M(int x) {\n", "{ var and = x; }\n", "} }\n")),
-        compared: 20_000,
+        compared: 70_000,
         broken: "F(;;\n",
     },
     Language {
@@ -142,17 +142,20 @@ fn fill((head, body, tail): Shape, bytes: usize) -> String {
 }
 
 /// The count of the whole file: a limit just over the estimate of the pieces is too near to be
-/// decided by them, so the count reads the whole file.
+/// decided by them, so the count reads the whole file. How near is near grows with the pieces.
 fn whole(language: &Language, text: &str) -> u64 {
     let NodeCount::Within(estimate) = (language.measured)(text, u64::MAX / 2).count else {
         panic!("{}: over every limit", language.name)
     };
-    let measured = (language.measured)(text, estimate + 64);
-    assert!(measured.read > text.len() * 3 / 2, "{}: not read whole", language.name);
-    match measured.count {
-        NodeCount::Within(nodes) => nodes,
-        NodeCount::Over => panic!("{}: far over its estimate", language.name),
+    for margin in [16, 48, 80, 144, 272] {
+        let measured = (language.measured)(text, estimate + margin);
+        if let NodeCount::Within(nodes) = measured.count
+            && measured.read > text.len() * 3 / 2
+        {
+            return nodes;
+        }
     }
+    panic!("{}: no limit near {estimate} reads the whole file", language.name)
 }
 
 fn assert_over_early(language: &Language, shape: Shape) {

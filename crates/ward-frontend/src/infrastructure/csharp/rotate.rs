@@ -25,13 +25,43 @@ enum Item<'t> {
 impl B<'_, '_> {
     /// `n` regrouped, when an access in it took a binary receiver.
     pub(super) fn regroup(&self, n: Node) -> Option<(J, Lv)> {
-        if !broken(n) {
+        if !self.broken(n) {
             return None;
         }
         let mut items = Vec::new();
         flatten(n, &mut items);
         let mut items = items.into_iter().peekable();
         Some(self.climb(&mut items, 0))
+    }
+
+    /// Whether an access chain in the operands of `n` has a binary receiver.
+    fn broken(&self, n: Node) -> bool {
+        if swallowing(n).is_some() {
+            return true;
+        }
+        if n.kind() == "binary_expression" {
+            return self.broken_binary(n);
+        }
+        if !is_chain(n.kind()) {
+            return false;
+        }
+        let mut ops = Vec::new();
+        let base = unroll(n, &mut ops);
+        base.kind() == "binary_expression"
+    }
+
+    fn broken_binary(&self, n: Node) -> bool {
+        if self.unbroken.borrow().contains(&n.id()) {
+            return false;
+        }
+        let broken = [field(n, "left"), field(n, "right")]
+            .into_iter()
+            .flatten()
+            .any(|operand| self.broken(operand));
+        if !broken {
+            self.unbroken.borrow_mut().insert(n.id());
+        }
+        broken
     }
 
     /// A chain whose receiver tree-sitter took as a unary expression: `await a?.b` comes as
@@ -125,25 +155,6 @@ fn precedence(op: &str) -> u8 {
         "||" => LOGICAL_OR,
         _ => 0,
     }
-}
-
-/// Whether an access chain in the operands of `n` has a binary receiver.
-fn broken(n: Node) -> bool {
-    if swallowing(n).is_some() {
-        return true;
-    }
-    if n.kind() == "binary_expression" {
-        return [field(n, "left"), field(n, "right")]
-            .into_iter()
-            .flatten()
-            .any(broken);
-    }
-    if !is_chain(n.kind()) {
-        return false;
-    }
-    let mut ops = Vec::new();
-    let base = unroll(n, &mut ops);
-    base.kind() == "binary_expression"
 }
 
 fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {

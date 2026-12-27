@@ -135,12 +135,8 @@ impl Reader<'_> {
         if first == b'\\' {
             return self.quoted(at + 1, Body::line(b'\''), 0);
         }
-        let width = match first {
-            0xF0.. => 4,
-            0xE0.. => 3,
-            0xC0.. => 2,
-            _ => 1,
-        };
+        // The leading one bits of a UTF-8 lead byte count its bytes; an ASCII byte has none.
+        let width = first.leading_ones().max(1) as usize;
         (self.text.get(at + 1 + width) == Some(&b'\'')).then_some(at + width + 2)
     }
 
