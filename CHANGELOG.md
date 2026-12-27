@@ -41,6 +41,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
   limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
   is no longer indexed (#1406).
+- The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
+  less processor time (#1406).
 
 ### Fixed
 
