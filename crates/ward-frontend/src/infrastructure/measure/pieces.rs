@@ -148,22 +148,16 @@ where
             .or_else(|| self.nodes(&context.filled_skeleton()?, u64::MAX))
     }
 
-    /// Where the search for a better cut ends, when the best one so far is or is not at an
-    /// operator.
-    fn end_of_search(&self, to: usize, operator: bool) -> usize {
-        if operator { to + self.syntax.piece } else { to }
-    }
-
     /// The best cut that ends between `from` and `to`, or the first after `to` when there is none
     /// there: separators before operators, then the least nested, the strongest and the earliest.
-    /// A cut at an operator is the riskiest, so a separator is looked for one piece further.
+    /// The scanner reads no further than `to`, so the next piece can be of the same size.
     fn choose(&mut self, from: usize, to: usize) -> Option<(Cut, Context)> {
         let mut best: Option<((bool, usize, Rank), Cut, Context)> = None;
         while let Some(cut) = self.scanner.next_cut() {
             if cut.end < from {
                 continue;
             }
-            if best.as_ref().is_some_and(|(found, ..)| cut.end > self.end_of_search(to, found.0)) {
+            if best.is_some() && cut.end > to {
                 break;
             }
             let depth = self.scanner.depth();
@@ -172,7 +166,7 @@ where
             if better && depth <= DEEPEST_CUT && self.scanner.head_bytes() <= self.syntax.piece / HEAD_SHARE {
                 best = Some((key, cut, self.scanner.context(cut.rank)));
             }
-            if best.as_ref().is_some_and(|(found, ..)| cut.end >= self.end_of_search(to, found.0)) {
+            if best.is_some() && cut.end >= to {
                 break;
             }
         }
