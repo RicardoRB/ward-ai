@@ -2,6 +2,7 @@
 //! group of rules that read the same languages, over the units of those languages only, so an edit
 //! to a file of one language reads the cached results of the groups that do not read it.
 use super::engine::RuleEngine;
+use super::file_entry::Store;
 use super::frontend::FrontendSupport;
 use super::symbols::{self, summary_cache};
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError};
@@ -46,7 +47,7 @@ impl RuleEngine {
     /// The findings and architecture errors of the symbols rules among `rules`. They read the
     /// summaries of every unit of every language, as a run without the cache does (an
     /// unused-definition rule counts a name spelled in any file), so one entry holds them all and
-    /// an edit to any unit runs the join again; each file's summary is cached by its content, so
+    /// an edit to any unit runs the join again; each file's summary is in its stored entry, so
     /// that run summarizes only the edited files.
     #[must_use]
     pub fn run_symbols_cached(&self, inputs: &StageInputs, dependencies: &[DependencySupport], rules: &[RuleDefinition], files: &BTreeMap<String, String>) -> Outcome {
@@ -57,7 +58,7 @@ impl RuleEngine {
         let everything: Languages = inputs.units.iter().map(SourceUnit::language).collect();
         self.group(inputs, "symbols", &everything, &own, || {
             // A miss summarizes only the files whose content changed; the join below is the rest.
-            let (summaries, _) = summary_cache::summaries(inputs.cache, (inputs.version, inputs.extra), inputs.units, inputs.frontends, dependencies);
+            let (summaries, _) = summary_cache::summaries(Store { cache: inputs.cache, release: inputs.release }, inputs.units, inputs.frontends, dependencies);
             symbols::run_over(inputs.units, dependencies, &own, files, &summaries)
         })
     }

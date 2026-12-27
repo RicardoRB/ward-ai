@@ -5,6 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::project::Sources;
 use super::related::{ReadKeys, Related};
+use super::file_entry::Store;
 use super::stages::StageInputs;
 use super::unit_run::analyze_unit;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
@@ -101,7 +102,7 @@ impl RuleEngine {
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
-        let related = self.related(units, frontends, rules);
+        let related = self.related(units, frontends, rules, None);
         self.prepare_project(&prepared, &related);
         self.file_work.begin(units.len());
         let runs = phase(self.file_work.as_ref(), "rules", || {
@@ -160,7 +161,7 @@ impl RuleEngine {
     /// project summaries or the read surfaces (#1300).
     #[must_use]
     pub fn run_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition]) -> CachedRun {
-        let StageInputs { cache, version, extra, units, frontends, .. } = *inputs;
+        let StageInputs { cache, version, release, extra, units, frontends } = *inputs;
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
@@ -170,7 +171,7 @@ impl RuleEngine {
         let whole = phase(self.file_work.as_ref(), "whole run cache", || self.whole_run_from_cache(cache, &run_key, units));
         let outcomes = whole.unwrap_or_else(|| {
             let run = UnitRun { units, frontends, rules, support: &support, prepared: &prepared };
-            let (outcomes, keys) = self.analysed_run(&run, cache, (version, &rules_key), &digests);
+            let (outcomes, keys) = self.analysed_run(&run, Store { cache, release }, (version, &rules_key), &digests);
             cache.write(&run_key, &cache::encode_run(&keys));
             outcomes
         });
@@ -211,9 +212,10 @@ impl RuleEngine {
     /// The outcome of each unit of `run`, cached or analysed, and the key each is stored under. The key
     /// covers what the unit reads from the files it follows calls into, so a dependency whose read
     /// surface changed is analysed again; building that surface parses every related file.
-    fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, cache: &dyn AnalysisCache, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
+    fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, keys: (&str, &str), digests: &BTreeMap<&str, String>) -> (Vec<(RuleRunCollector, bool)>, BTreeMap<&'a str, String>) {
         let (version, rules_key) = keys;
-        let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules));
+        let cache = store.cache;
+        let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules, Some(store)));
         phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related));
         let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related));
         let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
@@ -283,6 +285,7 @@ impl RuleEngine {
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         rules: &[RuleDefinition],
+        store: Option<Store>,
     ) -> Related {
         let imported = [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
         let crosses = rules.iter().any(|rule| {
@@ -291,7 +294,7 @@ impl RuleEngine {
         });
         if crosses {
             phase(self.file_work.as_ref(), "taint preparation", || {
-                Related::build(units, frontends, &self.dependencies, &self.limit)
+                Related::build(units, frontends, &self.dependencies, &self.limit, store)
             })
         } else {
             Related::default()
@@ -518,7 +521,7 @@ mod tests {
         let units = [SourceUnit::new("a", language, "x").expect("unit")];
         let id = format!("ward:{}/r", format!("{language:?}").to_lowercase());
         let rule = RuleDefinition::new(&id, [language], capability, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
-        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule]).len() == units.len()
+        engine.related(&units, &[FrontendSupport::new(language, Arc::new(OneLeaf))], &[rule], None).len() == units.len()
     }
 
     use crate::domain::rule::CompiledRule;
