@@ -1,24 +1,9 @@
 use super::*;
 use crate::application::rule::related::Related;
-use crate::application::rule::related::tests::{DeclaresItsFile, Edges};
-use std::collections::BTreeMap;
-use std::sync::Mutex;
+use crate::application::rule::related::tests::{DeclaresItsFile, Edges, Kept};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_analysis_api::domain::ir::{AnalysisSeverity, AnalysisFinding, BasicBlock, FindingDetail, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowResult, LanguageFrontend, ParseResult, WorkLimit};
-
-#[derive(Default)]
-struct Kept(Mutex<BTreeMap<String, String>>);
-
-impl AnalysisCache for Kept {
-    fn read(&self, key: &str) -> Option<String> {
-        self.0.lock().expect("lock").get(key).cloned()
-    }
-
-    fn write(&self, key: &str, value: &str) {
-        self.0.lock().expect("lock").insert(key.to_owned(), value.to_owned());
-    }
-}
 
 impl Kept {
     fn len(&self) -> usize {

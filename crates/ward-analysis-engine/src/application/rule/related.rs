@@ -477,7 +477,7 @@ pub(super) mod tests {
     use crate::application::rule::read_keys::Surface;
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, Reference, Span, SyntaxNode, Symbol};
-    use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
+    use ward_analysis_api::domain::port::{AnalysisCache, DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
 
     /// Parses every file into one leaf, which is all the lowering of a test needs.
     pub(in crate::application::rule) struct OneLeaf;
@@ -485,6 +485,20 @@ pub(super) mod tests {
     impl LanguageFrontend for OneLeaf {
         fn parse(&self, _: &SourceUnit) -> ParseResult {
             ParseResult { tree: SyntaxNode::leaf("x", span()), diagnostics: Vec::new() }
+        }
+    }
+
+    /// A cache in memory.
+    #[derive(Default)]
+    pub(in crate::application::rule) struct Kept(pub(in crate::application::rule) std::sync::Mutex<BTreeMap<String, String>>);
+
+    impl AnalysisCache for Kept {
+        fn read(&self, key: &str) -> Option<String> {
+            self.0.lock().expect("lock").get(key).cloned()
+        }
+
+        fn write(&self, key: &str, value: &str) {
+            self.0.lock().expect("lock").insert(key.to_owned(), value.to_owned());
         }
     }
 

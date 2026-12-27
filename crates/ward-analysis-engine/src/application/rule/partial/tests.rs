@@ -1,25 +1,12 @@
 use super::*;
-use crate::application::rule::related::tests::{DeclaresItsFile, Edges, Words};
+use crate::application::rule::related::tests::{DeclaresItsFile, Edges, Kept, Words};
 use crate::application::rule::{CachedRun, FrontendSupport};
 use crate::domain::rule::{CompiledRule, RuleCapability, RuleMatch, RuleMatcher};
 use crate::domain::views::UnitViews;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, FindingDetail, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{AnalysisCache, AnalysisFailed, DependencySupport, LanguageFrontend, ParseResult};
-
-#[derive(Default)]
-struct Kept(Mutex<BTreeMap<String, String>>);
-
-impl AnalysisCache for Kept {
-    fn read(&self, key: &str) -> Option<String> {
-        self.0.lock().expect("lock").get(key).cloned()
-    }
-
-    fn write(&self, key: &str, value: &str) {
-        self.0.lock().expect("lock").insert(key.to_owned(), value.to_owned());
-    }
-}
+use ward_analysis_api::domain::port::{AnalysisFailed, DependencySupport, LanguageFrontend, ParseResult};
 
 fn span() -> Span {
     Span::new(1, 1, 1, 2, 0, 1).expect("span")
