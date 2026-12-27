@@ -10,6 +10,7 @@ pub mod rust;
 pub(crate) mod rebuilt;
 pub(crate) mod repair;
 pub mod repair_examples;
+pub(crate) mod measure;
 mod source;
 pub(crate) mod syntax_error;
 pub mod typescript;

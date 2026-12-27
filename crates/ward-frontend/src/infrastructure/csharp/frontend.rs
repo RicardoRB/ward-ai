@@ -10,7 +10,8 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
 use crate::infrastructure::syntax_error::{parse_result, position_at};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::measure::{CSHARP, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 
 /// Parses C# with tree-sitter-c-sharp and rebuilds the `CSharpParser.g4` tree.
 ///
@@ -98,9 +99,16 @@ fn line_end(text: &str, start: usize, end: usize) -> usize {
     }
 }
 
+impl CSharpFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &CSHARP, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for CSharpFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
