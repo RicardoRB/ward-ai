@@ -463,7 +463,7 @@ impl RuleEngine {
 fn verify_project(compiled: &dyn CompiledRule, rule: &PreparedRule, related: &Related) {
     let id = compiled.definition().id();
     let full = related.full_graphs_in(&rule.runnable);
-    assert!(related.calls() == ProjectCalls::of(full.iter()), "the calls of the slim graphs differ from those of the full ones for rule {id}");
+    assert!(ProjectCalls::of(related.graphs_in(&rule.runnable).iter()) == ProjectCalls::of(full.iter()), "the calls of the slim graphs differ from those of the full ones for rule {id}");
     compiled.assert_project_pass(&full);
 }
 
