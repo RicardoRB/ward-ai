@@ -1,21 +1,20 @@
-//! For each language that follows data into another file by itself, a source function in one file
-//! and a sink in another that calls it. Swift and Rust follow data across files only when the taint
-//! rules of another language are selected too, so they have none here.
+//! For each language that follows data into another file, two files: the edited one, where the
+//! finding is, and another that holds what the finding needs.
 
 pub struct Flow {
     pub name: &'static str,
     pub glob: &'static str,
     pub injection: &'static str,
     pub fixed: &'static [(&'static str, &'static str)],
-    /// The file that returns the data.
+    /// The other file: it returns the data, or holds the sink that the edited file passes data to.
     pub source: (&'static str, &'static str),
-    /// What the source file returns, as written.
+    /// Text of the other file without which there is no flow; a constant takes its place.
     pub data: &'static str,
     /// The edited file.
     pub sink: (&'static str, &'static str),
 }
 
-pub const FLOWS: [Flow; 6] = [
+pub const FLOWS: [Flow; 10] = [
     Flow {
         name: "python",
         glob: "**/*.py",
@@ -69,5 +68,41 @@ pub const FLOWS: [Flow; 6] = [
         source: ("src/web.js", "export function wanted(req) {\n  return req.query.cmd;\n}\n"),
         data: "req.query.cmd",
         sink: ("src/shell.js", "import { exec } from 'child_process';\nimport { wanted } from './web';\n\nexport function handle(req) {\n  exec(wanted(req));\n}\n"),
+    },
+    Flow {
+        name: "rust",
+        glob: "**/*.rs",
+        injection: "command-injection",
+        fixed: &[("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"), ("src/main.rs", "mod shell;\nmod web;\n\nfn main() {}\n")],
+        source: ("src/web.rs", "pub struct Web;\n\nimpl Web {\n    pub fn wanted() -> String {\n        std::env::var(\"CMD\").unwrap()\n    }\n}\n"),
+        data: "std::env::var(\"CMD\").unwrap()",
+        sink: ("src/shell.rs", "use crate::web::Web;\nuse std::process::Command;\n\npub fn run() {\n    Command::new(Web::wanted()).status().unwrap();\n}\n"),
+    },
+    Flow {
+        name: "rust",
+        glob: "**/*.rs",
+        injection: "command-injection",
+        fixed: &[("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"), ("src/main.rs", "mod shell;\nmod web;\n\nfn main() {}\n")],
+        source: ("src/shell.rs", "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn start(line: String) {\n        let program: String = line.into();\n        Command::new(program).status().unwrap();\n    }\n}\n"),
+        data: "line.into()",
+        sink: ("src/web.rs", "use crate::shell::Shell;\n\npub fn run() {\n    Shell::start(std::env::var(\"CMD\").unwrap());\n}\n"),
+    },
+    Flow {
+        name: "swift",
+        glob: "**/*.swift",
+        injection: "command-injection",
+        fixed: &[("Package.swift", "let package = Package(name: \"Shop\", targets: [.target(name: \"Core\")])\n")],
+        source: ("Sources/Core/Web.swift", "import Foundation\n\nstruct Web {\n    static func wanted(_ url: URL) -> String {\n        return url.query ?? \"\"\n    }\n}\n"),
+        data: "url.query ?? \"\"",
+        sink: ("Sources/Core/Shell.swift", "import Foundation\n\nfunc run(_ url: URL) {\n    system(Web.wanted(url))\n}\n"),
+    },
+    Flow {
+        name: "swift",
+        glob: "**/*.swift",
+        injection: "command-injection",
+        fixed: &[("Package.swift", "let package = Package(name: \"Shop\", targets: [.target(name: \"Core\")])\n")],
+        source: ("Sources/Core/Shell.swift", "import Foundation\n\nstruct Shell {\n    static func start(_ line: String) {\n        let program = String(line)\n        system(program)\n    }\n}\n"),
+        data: "String(line)",
+        sink: ("Sources/Core/Web.swift", "import Foundation\n\nfunc open(_ url: URL) {\n    Shell.start(url.query ?? \"\")\n}\n"),
     },
 ];
