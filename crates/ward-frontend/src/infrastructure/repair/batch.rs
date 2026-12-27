@@ -31,7 +31,7 @@ pub(super) fn others<G: Grammar>(
         .filter(|&token| !undone.contains(&token) && tokens.sign(token) == sign)
         .filter_map(|token| {
             let edits = (repair.edits)(tokens, token);
-            let new = !edits.iter().all(|edit| after.holds(edit));
+            let new = !edits.iter().all(|edit| after.edited.holds(edit));
             new.then_some(Place { name: repair.name, token, edits, batched: true })
         })
         .collect();

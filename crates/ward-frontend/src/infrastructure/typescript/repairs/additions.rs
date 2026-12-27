@@ -5,7 +5,8 @@
 use super::code::Code;
 use super::loose_names::RESERVED;
 use super::separators::default_export_end;
-use super::view::{View, insert};
+use super::edits::insert;
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 
 /// The `;` after `export default function () {}` when the next statement stands on its line.

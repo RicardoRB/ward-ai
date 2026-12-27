@@ -5,7 +5,8 @@
 
 use super::code::Code;
 use super::functions::Functions;
-use super::view::{View, write};
+use super::edits::write;
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
 

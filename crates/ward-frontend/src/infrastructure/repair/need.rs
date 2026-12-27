@@ -38,7 +38,7 @@ pub(super) fn prune<G: Grammar>(
             continue;
         }
         let mut trial = kept.clone();
-        trial.undo(&edits, original);
+        trial.edited.undo(&edits, original);
         if still_read(grammar, parser, tokens, &mut trial) {
             kept = trial;
             unneeded.push(index);
@@ -102,7 +102,7 @@ fn around(attempt: &Attempt, edits: &[Edit], original: &str) -> Option<(String, 
         from = from.max(range.end);
     }
     kept.push(from..original.len());
-    attempt.slice(&kept, edits, original)
+    attempt.edited.slice(&kept, edits, original)
 }
 
 /// The child of `parent` that holds the bytes `start..end`, if one does. When `parent` is the file

@@ -46,6 +46,14 @@ struct Progress {
     failed: usize,
 }
 
+/// What one step of the loop gives.
+enum Step<T> {
+    /// What moves the failure later.
+    To(T),
+    /// Nothing does.
+    Stuck,
+}
+
 /// An attempt with a repair that helped, the repair and its place.
 type Found<'r, T> = (Attempt, &'r Repair<T>, Place);
 
@@ -66,12 +74,12 @@ pub(super) fn run<G: Grammar>(
     tokens: &G::Tokens,
     mut attempt: Attempt,
 ) -> Option<Repaired> {
-    let search = Search { grammar, repairs, tokens, original: attempt.text.clone() };
+    let search = Search { grammar, repairs, tokens, original: attempt.edited.text.clone() };
     let mut progress = Progress::default();
     // Whether the tree of `attempt` came from a parse of an edited tree.
     let mut reused = false;
     loop {
-        while let Some(next) = search.step(parser, &attempt, &mut progress)? {
+        while let Step::To(next) = search.step(parser, &attempt, &mut progress)? {
             attempt = next;
             reused = true;
         }
@@ -101,30 +109,30 @@ pub(super) fn run<G: Grammar>(
 
 impl<G: Grammar> Search<'_, G> {
     /// The next attempt: a batched place near the failure taken back, or a repair near it with its
-    /// batch. The inner value is none when nothing moves the failure later.
-    fn step(&self, parser: &mut Parser, attempt: &Attempt, progress: &mut Progress) -> Option<Option<Attempt>> {
+    /// batch. None when the parser gives no tree.
+    fn step(&self, parser: &mut Parser, attempt: &Attempt, progress: &mut Progress) -> Option<Step<Attempt>> {
         let Some(failure) = attempt.failure else {
-            return Some(None);
+            return Some(Step::Stuck);
         };
         // A place next to the failure can be what breaks it, so it is taken back before any repair
         // is tried. Those further away are judged only when no repair helps: most are needed, and
         // each try costs a parse.
         let start = first_at(self.tokens, failure.start);
         let close = (start.saturating_sub(CLOSE_BEHIND), start + CLOSE_AHEAD);
-        if let Some(next) = self.take_back(parser, attempt, failure, close, progress)? {
-            return Some(Some(next));
+        if let Step::To(next) = self.take_back(parser, attempt, failure, close, progress)? {
+            return Some(Step::To(next));
         }
-        let Some((next, repair, place)) = self.advance(parser, attempt, failure, progress)? else {
+        let Step::To((next, repair, place)) = self.advance(parser, attempt, failure, progress)? else {
             return self.take_back(parser, attempt, failure, window(self.tokens, failure), progress);
         };
         let kept = (repair, place.token);
         progress.places.push(place);
         let batch = batch::others(self.grammar, parser, self.tokens, kept, &next, &progress.undone);
         let Some((all, places)) = batch else {
-            return Some(Some(next));
+            return Some(Step::To(next));
         };
         progress.places.extend(places);
-        Some(Some(all))
+        Some(Step::To(all))
     }
 
     /// The attempt without one of the batched places of the tokens `from..to`, when that moves the failure later or
@@ -136,7 +144,7 @@ impl<G: Grammar> Search<'_, G> {
         failure: Failure,
         (from, to): (usize, usize),
         progress: &mut Progress,
-    ) -> Option<Option<Attempt>> {
+    ) -> Option<Step<Attempt>> {
         let start = first_at(self.tokens, failure.start);
         let mut near: Vec<usize> = (0..progress.places.len())
             .filter(|&i| progress.places[i].batched && (from..to).contains(&progress.places[i].token))
@@ -154,10 +162,10 @@ impl<G: Grammar> Search<'_, G> {
             if idle || helps(&edits, failure, next.failure) {
                 let place = progress.places.remove(index);
                 progress.undone.insert(place.token);
-                return Some(Some(next));
+                return Some(Step::To(next));
             }
         }
-        Some(None)
+        Some(Step::Stuck)
     }
 
     /// The attempt with the first repair near `failure` that moves it later.
@@ -167,28 +175,28 @@ impl<G: Grammar> Search<'_, G> {
         attempt: &Attempt,
         failure: Failure,
         progress: &mut Progress,
-    ) -> Option<Option<Found<'_, G::Tokens>>> {
+    ) -> Option<Step<Found<'_, G::Tokens>>> {
         let mut failed_here = 0;
         for index in nearest(self.tokens, failure) {
             for repair in self.repairs {
                 let edits = (repair.edits)(self.tokens, index);
-                if edits.iter().all(|edit| attempt.holds(edit)) {
+                if edits.iter().all(|edit| attempt.edited.holds(edit)) {
                     continue;
                 }
                 if failed_here == FAILED_PER_ROUND || progress.failed >= FAILED_PER_FILE + progress.places.len() {
-                    return Some(None);
+                    return Some(Step::Stuck);
                 }
                 let mut next = attempt.with(parser, &edits)?;
                 next.judge(self.grammar, parser, self.tokens);
                 if helps(&edits, failure, next.failure) {
                     let place = Place { name: repair.name, token: index, edits, batched: false };
-                    return Some(Some((next, repair, place)));
+                    return Some(Step::To((next, repair, place)));
                 }
                 failed_here += 1;
                 progress.failed += 1;
             }
         }
-        Some(None)
+        Some(Step::Stuck)
     }
 }
 

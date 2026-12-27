@@ -4,7 +4,8 @@
 //! Both repairs keep every byte offset: the parse text hides the words, the builder reads them
 //! from the original text.
 
-use super::view::{View, write};
+use super::edits::{change, write};
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
 use crate::infrastructure::typescript::tagged_template::with_type_arguments;
@@ -34,7 +35,7 @@ pub(super) fn template_type_arguments(view: &View, i: usize) -> Vec<Edit> {
         return Vec::new();
     }
     let hidden: Vec<u8> = text.as_bytes()[lt..=gt].iter().map(|&b| if b.is_ascii_whitespace() { b } else { b' ' }).collect();
-    view.change(lt..gt + 1, &hidden)
+    change(&view.text, lt..gt + 1, &hidden)
 }
 
 /// Whether a `>` and a template can stand in `text`: a cheap look that spares lexing most files.

@@ -2,7 +2,8 @@
 //! a keyword. Each writes the last byte of the word as `_`, so every offset stays, and the builder
 //! reads the words from the original text.
 
-use super::view::{View, write};
+use super::edits::write;
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 
 /// Whether the text before and after a word puts it in a place where it is a name.

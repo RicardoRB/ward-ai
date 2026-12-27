@@ -5,7 +5,8 @@
 
 use super::modules::{is_word, strip_word, words};
 use super::names::after_closing;
-use super::view::{View, write};
+use super::edits::{change, write};
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 
 /// The characters that make tree-sitter join a line to the one before, whatever that one ends with.
@@ -26,7 +27,7 @@ pub(super) fn plain_blanks(view: &View, i: usize) -> Vec<Edit> {
             // The character after the gap says whether a line break or a comment follows it.
             let next = view.text[gap.end..].chars().next().map_or(0, char::len_utf8);
             let plain = plain_line_ends(&view.text[gap.start..gap.end + next]);
-            edits.extend(view.change(gap.clone(), &plain.as_bytes()[..gap.len()]));
+            edits.extend(change(&view.text, gap.clone(), &plain.as_bytes()[..gap.len()]));
         }
     }
     edits

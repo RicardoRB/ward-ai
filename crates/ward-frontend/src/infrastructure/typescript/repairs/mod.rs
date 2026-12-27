@@ -4,7 +4,9 @@
 //! the builder reads the words from the original text.
 
 mod additions;
+mod blanking;
 mod code;
+mod edits;
 mod functions;
 mod jsx;
 mod lines;

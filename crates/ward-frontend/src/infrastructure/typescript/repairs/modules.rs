@@ -3,6 +3,7 @@
 //! `export` and `default`. The builder reads the hidden words and comments from the original text
 //! (see `hidden_attributes` and `hidden_word`).
 
+use super::edits::change;
 use super::view::View;
 use crate::infrastructure::repair::Edit;
 use std::ops::Range;
@@ -47,7 +48,7 @@ pub(super) fn joined_default_export(view: &View, i: usize) -> Vec<Edit> {
     };
     let mut joined = view.text.as_bytes()[gap.clone()].to_vec();
     join_lines(&mut joined);
-    view.change(gap, &joined)
+    change(&view.text, gap, &joined)
 }
 
 pub(super) fn is_word(c: char) -> bool {
@@ -115,7 +116,7 @@ fn hide(view: &View, start: usize, end: usize) -> Vec<Edit> {
             _ => {}
         }
     }
-    view.change(start..end, &out)
+    change(&view.text, start..end, &out)
 }
 
 /// Whether an `export` of `text` has a line break before its `default`: a cheap look that spares

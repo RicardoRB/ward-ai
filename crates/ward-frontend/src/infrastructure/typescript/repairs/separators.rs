@@ -4,6 +4,7 @@
 
 use super::code::Code;
 use super::lines::plain_line_ends;
+use super::edits::change;
 use super::view::View;
 use crate::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
@@ -108,7 +109,7 @@ pub(super) fn line_breaks(view: &View, i: usize) -> Vec<Edit> {
         return Vec::new();
     }
     // A blank outside ASCII before the new line break would hide it, so both change together.
-    view.change(range, plain_line_ends(&lexed).as_bytes())
+    change(&view.text, range, plain_line_ends(&lexed).as_bytes())
 }
 
 /// A `;` after a statement or class field that ends at a line break and that tree-sitter-javascript
@@ -125,7 +126,7 @@ pub(super) fn statement_end(view: &View, at: usize) -> Vec<Edit> {
     let gap = view.end(at)..view.range(at + 1).start;
     let mut chars = view.gap(code.tokens[at].stop, code.tokens[at + 1].start);
     end_statement(&mut chars);
-    view.change(gap, chars.iter().collect::<String>().as_bytes())
+    change(&view.text, gap, chars.iter().collect::<String>().as_bytes())
 }
 
 /// The lines of a `let` and its pattern, of a method name and its parameters, or of a modifier and
@@ -146,7 +147,7 @@ pub(super) fn joined_lines(view: &View, at: usize) -> Vec<Edit> {
     if joined.len() != gap.len() {
         return Vec::new();
     }
-    view.change(gap, joined.as_bytes())
+    change(&view.text, gap, joined.as_bytes())
 }
 
 /// Puts a `;` at the start of `gap`, or at its end after a comment.

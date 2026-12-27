@@ -2,7 +2,8 @@
 //! as text or reads as a name, Flow hook declarations and TypeScript modifiers before a class
 //! member. The builder reads all of it from the original text.
 
-use super::view::{View, write};
+use super::edits::write;
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::{self, Kind};
 

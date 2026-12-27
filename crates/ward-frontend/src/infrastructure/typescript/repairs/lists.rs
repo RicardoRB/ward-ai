@@ -11,72 +11,50 @@ const TYPESCRIPT_REWRITES: [Repair<View>; 2] = [
     Repair { name: "joined-default-export", example: "export\ndefault a;", edits: modules::joined_default_export },
 ];
 
+/// What tree-sitter-typescript rejects, with the repairs that only a `.tsx` file has before the
+/// last one, the statement-fragment repair.
+macro_rules! typescript_repairs {
+    ($($tsx_only:expr)?) => {
+        [
+            Repair { name: "variance-modifier", example: "interface Box<in out T> { a: T }", edits: types::variance_modifiers },
+            Repair { name: "export-type-star", example: "export type * from 'm';", edits: types::export_type_star },
+            Repair { name: "typeof-import", example: "const loaded = await load<typeof import('m')>();", edits: types::type_query_import },
+            Repair { name: "generic-import-type", example: "type Loaded = import('m').Shape<string>;", edits: types::generic_import_type },
+            Repair { name: "template-escape", example: "let path = String.raw`C:\\users`;", edits: templates::template_escapes },
+            Repair { name: "import-type-alias", example: "import type short = b.c;", edits: types::import_type_alias },
+            Repair { name: "unnamed-abstract-class", example: "export default abstract class { a = 1; }", edits: types::unnamed_abstract_class },
+            Repair { name: "bigint-comparison", example: "let less = a as bigint < b;", edits: types::bigint_comparison },
+            Repair { name: "static-index-signature", example: "class Keyed { static [key: string]: number; }", edits: types::static_index },
+            Repair { name: "tuple-label-name", example: "type Pair = [string: A, number?: B];", edits: names::tuple_label_name },
+            Repair { name: "compared-name", example: "if (n < never.length) { a(); }", edits: names::compared_name },
+            Repair { name: "member-keyword-name", example: "class A { abstract(): void {} }", edits: names::member_keyword_name },
+            Repair { name: "member-operator-name", example: "interface A {\n  a(): B\n  in(): C\n}", edits: names::member_operator_name },
+            Repair { name: "using-name", example: "let using = 1; using = 2;", edits: names::using_name },
+            Repair { name: "listed-type-name", example: "export { type, a } from 'm';", edits: names::listed_type_name },
+            Repair { name: "operator-as-name", example: "let as = 1;", edits: names::operator_as_name },
+            Repair { name: "type-only-as-name", example: "import { type as } from 'm';", edits: names::type_only_as_name },
+            Repair { name: "type-only-from-name", example: "import type from from 'm';", edits: names::type_only_from_name },
+            Repair { name: "abstract-statement-name", example: "abstract = 1;", edits: names::abstract_statement_name },
+            Repair { name: "listed-keyword-name", example: "import { typeof as a } from 'm';", edits: names::listed_keyword_name },
+            Repair { name: "import-attributes", example: "export { a } from \"m\" with { type: \"json\" };", edits: modules::import_attributes },
+            Repair { name: "import-phase", example: "import defer * as ns from \"m\";", edits: modules::import_phase },
+            Repair { name: "non-ascii-blank", example: "a = 1\u{a0}\nb = 2;", edits: lines::plain_blanks },
+            Repair { name: "line-semicolon", example: "declare const minus: 1\n-1;", edits: lines::line_semicolon },
+            Repair { name: "signature-semicolon", example: "interface Calls {\n  a: B\n  <T>(a: T): T\n}", edits: lines::signature_semicolon },
+            Repair { name: "default-export-semicolon", example: "export default function () {} function after() {}", edits: additions::default_export_semicolon },
+            Repair { name: "for-call-target", example: "for (f() in a);", edits: additions::call_target_member },
+            Repair { name: "checked-infer", example: "type Inner<T> = T extends [infer U extends string ? 1 : 2] ? U : 0;", edits: additions::checked_infer },
+            $($tsx_only,)? Repair { name: "call-before-block", example: "call (a) {\n}", edits: lines::call_before_block },
+        ]
+    };
+}
+
 /// What tree-sitter-typescript rejects.
-const TYPESCRIPT_REPAIRS: [Repair<View>; 29] = [
-    Repair { name: "variance-modifier", example: "interface Box<in out T> { a: T }", edits: types::variance_modifiers },
-    Repair { name: "export-type-star", example: "export type * from 'm';", edits: types::export_type_star },
-    Repair { name: "typeof-import", example: "const loaded = await load<typeof import('m')>();", edits: types::type_query_import },
-    Repair { name: "generic-import-type", example: "type Loaded = import('m').Shape<string>;", edits: types::generic_import_type },
-    Repair { name: "template-escape", example: "let path = String.raw`C:\\users`;", edits: templates::template_escapes },
-    Repair { name: "import-type-alias", example: "import type short = b.c;", edits: types::import_type_alias },
-    Repair { name: "unnamed-abstract-class", example: "export default abstract class { a = 1; }", edits: types::unnamed_abstract_class },
-    Repair { name: "bigint-comparison", example: "let less = a as bigint < b;", edits: types::bigint_comparison },
-    Repair { name: "static-index-signature", example: "class Keyed { static [key: string]: number; }", edits: types::static_index },
-    Repair { name: "tuple-label-name", example: "type Pair = [string: A, number?: B];", edits: names::tuple_label_name },
-    Repair { name: "compared-name", example: "if (n < never.length) { a(); }", edits: names::compared_name },
-    Repair { name: "member-keyword-name", example: "class A { abstract(): void {} }", edits: names::member_keyword_name },
-    Repair { name: "member-operator-name", example: "interface A {\n  a(): B\n  in(): C\n}", edits: names::member_operator_name },
-    Repair { name: "using-name", example: "let using = 1; using = 2;", edits: names::using_name },
-    Repair { name: "listed-type-name", example: "export { type, a } from 'm';", edits: names::listed_type_name },
-    Repair { name: "operator-as-name", example: "let as = 1;", edits: names::operator_as_name },
-    Repair { name: "type-only-as-name", example: "import { type as } from 'm';", edits: names::type_only_as_name },
-    Repair { name: "type-only-from-name", example: "import type from from 'm';", edits: names::type_only_from_name },
-    Repair { name: "abstract-statement-name", example: "abstract = 1;", edits: names::abstract_statement_name },
-    Repair { name: "listed-keyword-name", example: "import { typeof as a } from 'm';", edits: names::listed_keyword_name },
-    Repair { name: "import-attributes", example: "export { a } from \"m\" with { type: \"json\" };", edits: modules::import_attributes },
-    Repair { name: "import-phase", example: "import defer * as ns from \"m\";", edits: modules::import_phase },
-    Repair { name: "non-ascii-blank", example: "a = 1\u{a0}\nb = 2;", edits: lines::plain_blanks },
-    Repair { name: "line-semicolon", example: "declare const minus: 1\n-1;", edits: lines::line_semicolon },
-    Repair { name: "signature-semicolon", example: "interface Calls {\n  a: B\n  <T>(a: T): T\n}", edits: lines::signature_semicolon },
-    Repair { name: "default-export-semicolon", example: "export default function () {} function after() {}", edits: additions::default_export_semicolon },
-    Repair { name: "for-call-target", example: "for (f() in a);", edits: additions::call_target_member },
-    Repair { name: "checked-infer", example: "type Inner<T> = T extends [infer U extends string ? 1 : 2] ? U : 0;", edits: additions::checked_infer },
-    Repair { name: "call-before-block", example: "call (a) {\n}", edits: lines::call_before_block },
-];
+const TYPESCRIPT_REPAIRS: [Repair<View>; 29] = typescript_repairs!();
 
 /// What tree-sitter-typescript rejects in a `.tsx` file.
-const TSX_REPAIRS: [Repair<View>; 30] = [
-    Repair { name: "variance-modifier", example: "interface Box<in out T> { a: T }", edits: types::variance_modifiers },
-    Repair { name: "export-type-star", example: "export type * from 'm';", edits: types::export_type_star },
-    Repair { name: "typeof-import", example: "const loaded = await load<typeof import('m')>();", edits: types::type_query_import },
-    Repair { name: "generic-import-type", example: "type Loaded = import('m').Shape<string>;", edits: types::generic_import_type },
-    Repair { name: "template-escape", example: "let path = String.raw`C:\\users`;", edits: templates::template_escapes },
-    Repair { name: "import-type-alias", example: "import type short = b.c;", edits: types::import_type_alias },
-    Repair { name: "unnamed-abstract-class", example: "export default abstract class { a = 1; }", edits: types::unnamed_abstract_class },
-    Repair { name: "bigint-comparison", example: "let less = a as bigint < b;", edits: types::bigint_comparison },
-    Repair { name: "static-index-signature", example: "class Keyed { static [key: string]: number; }", edits: types::static_index },
-    Repair { name: "tuple-label-name", example: "type Pair = [string: A, number?: B];", edits: names::tuple_label_name },
-    Repair { name: "compared-name", example: "if (n < never.length) { a(); }", edits: names::compared_name },
-    Repair { name: "member-keyword-name", example: "class A { abstract(): void {} }", edits: names::member_keyword_name },
-    Repair { name: "member-operator-name", example: "interface A {\n  a(): B\n  in(): C\n}", edits: names::member_operator_name },
-    Repair { name: "using-name", example: "let using = 1; using = 2;", edits: names::using_name },
-    Repair { name: "listed-type-name", example: "export { type, a } from 'm';", edits: names::listed_type_name },
-    Repair { name: "operator-as-name", example: "let as = 1;", edits: names::operator_as_name },
-    Repair { name: "type-only-as-name", example: "import { type as } from 'm';", edits: names::type_only_as_name },
-    Repair { name: "type-only-from-name", example: "import type from from 'm';", edits: names::type_only_from_name },
-    Repair { name: "abstract-statement-name", example: "abstract = 1;", edits: names::abstract_statement_name },
-    Repair { name: "listed-keyword-name", example: "import { typeof as a } from 'm';", edits: names::listed_keyword_name },
-    Repair { name: "import-attributes", example: "export { a } from \"m\" with { type: \"json\" };", edits: modules::import_attributes },
-    Repair { name: "import-phase", example: "import defer * as ns from \"m\";", edits: modules::import_phase },
-    Repair { name: "non-ascii-blank", example: "a = 1\u{a0}\nb = 2;", edits: lines::plain_blanks },
-    Repair { name: "line-semicolon", example: "declare const minus: 1\n-1;", edits: lines::line_semicolon },
-    Repair { name: "signature-semicolon", example: "interface Calls {\n  a: B\n  <T>(a: T): T\n}", edits: lines::signature_semicolon },
-    Repair { name: "default-export-semicolon", example: "export default function () {} function after() {}", edits: additions::default_export_semicolon },
-    Repair { name: "for-call-target", example: "for (f() in a);", edits: additions::call_target_member },
-    Repair { name: "checked-infer", example: "type Inner<T> = T extends [infer U extends string ? 1 : 2] ? U : 0;", edits: additions::checked_infer },
-    Repair { name: "bare-ampersand", example: "let a = <p>&#128276;</p>;", edits: jsx::bare_ampersands },
-    Repair { name: "call-before-block", example: "call (a) {\n}", edits: lines::call_before_block },
-];
+const TSX_REPAIRS: [Repair<View>; 30] =
+    typescript_repairs!(Repair { name: "bare-ampersand", example: "let a = <p>&#128276;</p>;", edits: jsx::bare_ampersands });
 
 /// What tree-sitter-javascript rejects.
 const JAVASCRIPT_REPAIRS: [Repair<View>; 29] = [

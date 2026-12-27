@@ -3,7 +3,8 @@
 //! original text.
 
 use super::modules::{is_word, strip_word};
-use super::view::{View, write};
+use super::edits::{blank, write};
+use super::view::View;
 use crate::infrastructure::repair::Edit;
 
 /// The `type` of `export type *`, and the variance modifiers of a type parameter.
@@ -21,7 +22,7 @@ pub(super) fn variance_modifiers(view: &View, i: usize) -> Vec<Edit> {
     }
     (i..view.code.tokens.len())
         .take_while(|&at| is_variance_modifier(view, at))
-        .map(|at| view.blank(view.range(at)))
+        .map(|at| blank(&view.text, view.range(at)))
         .collect()
 }
 
@@ -68,7 +69,7 @@ pub(super) fn export_type_star(view: &View, i: usize) -> Vec<Edit> {
         return Vec::new();
     };
     let exported = view.code.before(i, 1) == "export" && view.code.text(i + 1).starts_with('*');
-    if exported && view.head(at).ends_with(|c: char| c.is_whitespace()) { vec![view.blank(view.range(i))] } else { Vec::new() }
+    if exported && view.head(at).ends_with(|c: char| c.is_whitespace()) { vec![blank(&view.text, view.range(i))] } else { Vec::new() }
 }
 
 /// The `type` of `import type a = b.c` at token `i`, blanked.
@@ -81,7 +82,7 @@ pub(super) fn import_type_alias(view: &View, i: usize) -> Vec<Edit> {
     let named = !after.trim_start().starts_with('=');
     let value = alias.strip_prefix('=').map(str::trim_start);
     let imported = strip_word(view.head(at).trim_end(), "import").is_some();
-    if imported && named && value.is_some_and(|name| !name.starts_with("require")) { vec![view.blank(view.range(i))] } else { Vec::new() }
+    if imported && named && value.is_some_and(|name| !name.starts_with("require")) { vec![blank(&view.text, view.range(i))] } else { Vec::new() }
 }
 
 /// The `abstract` of `export default abstract class {` at token `i`, blanked.
@@ -92,7 +93,7 @@ pub(super) fn unnamed_abstract_class(view: &View, i: usize) -> Vec<Edit> {
     let after = view.rest(view.end(i)).trim_start().strip_prefix("class").map(str::trim_start);
     let unnamed = after.is_some_and(|rest| rest.starts_with('{') || rest.starts_with("extends ") || rest.starts_with("implements "));
     let exported = strip_word(view.head(at).trim_end(), "default").is_some();
-    if unnamed && exported { vec![view.blank(view.range(i))] } else { Vec::new() }
+    if unnamed && exported { vec![blank(&view.text, view.range(i))] } else { Vec::new() }
 }
 
 /// The `<` or `<<` of `a as bigint < b` at token `i`, the `bigint`, written as `>`.
@@ -119,7 +120,7 @@ pub(super) fn static_index(view: &View, i: usize) -> Vec<Edit> {
     let rest = view.rest(view.end(i)).trim_start();
     let rest = rest.strip_prefix("readonly").map_or(rest, str::trim_start);
     let index = rest.strip_prefix('[').map(|key| key.trim_start().trim_start_matches(is_word).trim_start());
-    if index.is_some_and(|key| key.starts_with(':')) { vec![view.blank(view.range(i))] } else { Vec::new() }
+    if index.is_some_and(|key| key.starts_with(':')) { vec![blank(&view.text, view.range(i))] } else { Vec::new() }
 }
 
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.
@@ -198,4 +199,3 @@ fn is_array_suffix(rest: &str) -> bool {
 fn starts_type_operator(rest: &str) -> bool {
     ['|', '&'].iter().any(|&sign| rest.strip_prefix(sign).is_some_and(|tail| !tail.starts_with(sign)))
 }
-

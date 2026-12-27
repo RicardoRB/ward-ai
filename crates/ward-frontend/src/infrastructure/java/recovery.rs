@@ -5,6 +5,7 @@
 //! [`first_error`](super::frontend::first_error)).
 
 use super::frontend::first_error;
+use super::record_patterns::{CallPatterns, ComponentFinals, RecordPatterns};
 use super::record_types::{Qualifier, Range, Scanner, tokens};
 use super::varargs::{self, Swapped};
 use crate::infrastructure::repair::{
@@ -120,7 +121,7 @@ pub(super) fn parse(text: String) -> Option<Repaired> {
 pub(super) fn tree_of_the_error(text: String) -> Option<Tree> {
     let view = View::of(&text);
     let mut parsed = text;
-    for qualifier in view.scanner().qualifiers() {
+    for qualifier in RecordPatterns(view.scanner()).qualifiers() {
         for edit in blank_qualifiers(vec![qualifier]) {
             repair::overwrite(&mut parsed, &edit);
         }
@@ -186,7 +187,7 @@ pub(super) fn changes(source: &str, parsed: &str) -> Changes {
     let found = tokens(source);
     let scanner = Scanner { text: source, tokens: &found };
     let blank = |&(from, to): &Range| parsed.get(from..to).is_some_and(|text| text.trim().is_empty());
-    let mut qualifiers = scanner.qualifiers();
+    let mut qualifiers = RecordPatterns(scanner).qualifiers();
     qualifiers.retain(|qualifier| qualifier.parts.iter().all(blank));
     let finals = (0..found.len()).filter(|&at| scanner.word(at) == "final").map(|at| found[at]).filter(blank).collect();
     let swapped = varargs::swap(source, |edit| parsed.get(edit.range.clone()) == Some(edit.replacement.as_str()));
@@ -212,11 +213,11 @@ fn blank((from, to): Range) -> Edit {
 }
 
 fn call_like_qualifiers(view: &View, i: usize) -> Vec<Edit> {
-    blank_qualifiers(view.scanner().qualifiers_read_as_calls(i))
+    blank_qualifiers(CallPatterns(view.scanner()).qualifiers_read_as_calls(i))
 }
 
 fn record_qualifiers(view: &View, i: usize) -> Vec<Edit> {
-    blank_qualifiers(view.scanner().qualifiers_at(i))
+    blank_qualifiers(RecordPatterns(view.scanner()).qualifiers_at(i))
 }
 
 /// The `final` at token `i` that follows a `case` with only white space between: the grammar has
@@ -232,7 +233,7 @@ fn case_final(view: &View, i: usize) -> Vec<Edit> {
 }
 
 fn component_finals(view: &View, i: usize) -> Vec<Edit> {
-    view.scanner().component_finals_at(i).into_iter().map(blank).collect()
+    ComponentFinals(view.scanner()).at(i).into_iter().map(blank).collect()
 }
 
 fn annotated_varargs(view: &View, i: usize) -> Vec<Edit> {

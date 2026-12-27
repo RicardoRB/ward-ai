@@ -16,6 +16,9 @@ mod attempt;
 mod batch;
 #[cfg(test)]
 pub(crate) mod checks;
+mod cursor;
+mod edited;
+mod insertions;
 mod need;
 mod rejected;
 mod search;

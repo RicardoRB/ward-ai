@@ -5,6 +5,9 @@
 /// The deepest nesting of interpolated strings whose holes are read.
 const MAX_HOLES: usize = 16;
 
+/// The length of a quote that is written three times.
+const TRIPLE_QUOTE_LENGTH: usize = 3;
+
 /// The prefixes of a string literal, in lower case.
 const PREFIXES: [&str; 11] = ["r", "b", "u", "f", "t", "br", "rb", "fr", "rf", "tr", "rt"];
 
@@ -87,7 +90,7 @@ struct Literal<'a> {
 fn literal_end(text: &str, at: usize, interpolated: bool, holes: usize) -> usize {
     let one = &text[at..at + 1];
     let triple = text[at + 1..].starts_with(one) && text[at + 2..].starts_with(one);
-    let quote = &text[at..at + if triple { 3 } else { 1 }];
+    let quote = &text[at..at + if triple { TRIPLE_QUOTE_LENGTH } else { 1 }];
     let literal = Literal { text, quote, interpolated: interpolated && holes < MAX_HOLES, holes };
     literal.end(at + quote.len())
 }
