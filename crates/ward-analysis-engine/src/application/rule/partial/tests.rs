@@ -4,6 +4,7 @@ use crate::application::rule::{CachedRun, FrontendSupport};
 use crate::domain::rule::{CompiledRule, RuleCapability, RuleMatch, RuleMatcher};
 use crate::domain::views::UnitViews;
 use std::sync::{Arc, Mutex};
+use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, FindingDetail, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, AnalysisFailed, DependencySupport, LanguageFrontend, ParseResult};
 
@@ -37,8 +38,8 @@ impl LanguageFrontend for Parser {
 }
 
 /// A rule whose body says what it does: `broken` does not compile; a taint rule reports the calls of
-/// the files its unit depends on; `fails` cannot run on a file that calls `trouble`; any other
-/// reports its id once.
+/// the files its unit depends on; `fails` cannot run on a file that calls `trouble`; `tree` reports
+/// the kind of the tree of the first of those files; any other reports its id once.
 struct Fake(RuleDefinition);
 
 impl CompiledRule for Fake {
@@ -55,6 +56,9 @@ impl CompiledRule for Fake {
 
     fn matches_viewed(&self, root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         let Some(flow) = views.flow.as_ref().filter(|_| self.0.capability() == RuleCapability::Taint) else { return self.matches(root, unit) };
+        if self.0.body() == "tree" {
+            return Ok((!flow.files.is_empty()).then(|| RuleMatch::at(span(), format!("{} sees {}", self.0.id(), flow.files.tree(0).kind))).into_iter().collect());
+        }
         let calls = flow.related.iter().flat_map(|graph| graph.blocks()).flat_map(|block| &block.sites);
         Ok(calls.map(|site| RuleMatch::at(span(), format!("{} reads {}", self.0.id(), site.name))).collect())
     }
@@ -223,4 +227,51 @@ fn a_rule_that_fails_on_a_file_that_was_not_edited_waits_for_the_full_run() {
     assert!(!failed(&project.run(&files, &rules(), &["A.java"])));
     assert!(failed(&project.run(&files, &rules(), &["E.java"])));
     assert!(failed(&project.run(&files, &rules(), &[])));
+}
+
+/// Sixty Java or TypeScript rules of every shape: ones that report, follow calls, fail, read the
+/// tree of a related file, do not compile and are not run.
+fn many(language: AnalysisLanguage) -> Vec<RuleDefinition> {
+    let shapes = [(RuleCapability::Taint, "reads"), (RuleCapability::Syntax, "once"), (RuleCapability::Syntax, "fails"), (RuleCapability::Syntax, "broken"), (RuleCapability::Dataflow, "once"), (RuleCapability::Taint, "tree")];
+    let name = format!("{language:?}").to_lowercase();
+    (0..60).map(|at| {
+        let (capability, body) = shapes[at % shapes.len()];
+        let body = if body == "tree" && language == AnalysisLanguage::Java { "reads" } else { body };
+        rule(&format!("ward:{name}/r{at:02}"), language, capability, body)
+    }).collect()
+}
+
+/// What a run of `edited` over `files` on `threads` threads gives, and what it leaves in the cache.
+fn on_threads(threads: usize, language: AnalysisLanguage, files: &[(&str, &str)], edited: &[&str]) -> (CachedRun, BTreeMap<String, String>) {
+    let limit = Arc::new(WorkLimit::new(threads).expect("limit"));
+    let dependencies = DependencySupport { language, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) };
+    let engine = RuleEngine::new(Arc::new(Matcher)).with_work_limit(limit).with_dependencies(vec![dependencies]);
+    let parser = Arc::new(Parser) as Arc<dyn LanguageFrontend>;
+    let frontends = [FrontendSupport::new(language, parser).with_flow(Arc::new(Words)).with_capabilities([RuleCapability::Taint])];
+    let units: Vec<SourceUnit> = files.iter().map(|(path, text)| SourceUnit::new(*path, language, *text).expect("unit")).collect();
+    let cache = Kept::default();
+    let inputs = StageInputs { cache: &cache, version: "1", release: "1", extra: "", units: &units, frontends: &frontends };
+    let rules = many(language);
+    let edited: Vec<String> = edited.iter().map(|path| (*path).to_owned()).collect();
+    let run = if edited.is_empty() { engine.run_cached(&inputs, &rules) } else { engine.run_edited(&inputs, &rules, &edited) };
+    (run, cache.0.into_inner().expect("lock"))
+}
+
+#[test]
+fn the_rules_of_a_file_give_the_same_outcome_in_groups_on_any_number_of_threads() {
+    let files = [("A.java", "main run trouble"), ("B.java", "run load"), ("C.java", "other broken"), ("D.java", "other panic")];
+    for language in [AnalysisLanguage::Java, AnalysisLanguage::TypeScript] {
+        for edited in [&["A.java"][..], &["A.java", "C.java", "D.java"], &[]] {
+            let (alone, entries) = on_threads(1, language, &files, edited);
+            assert!(alone.result.execution_errors().len() > 10, "rules fail and do not compile");
+            assert!(!alone.result.not_run().is_empty());
+            assert_eq!(entries.values().any(|entry| entry == r#"{"reads-trees":true}"#), language == AnalysisLanguage::TypeScript, "{language:?}");
+            for threads in [2, 4, 8] {
+                let (shared, stored) = on_threads(threads, language, &files, edited);
+                assert_eq!((shared.analyzed, shared.cached), (alone.analyzed, alone.cached));
+                assert_eq!(shared.result, alone.result, "{language:?} {edited:?} on {threads}");
+                assert_eq!(stored, entries, "the same entries, in the same order: {language:?} {edited:?} on {threads}");
+            }
+        }
+    }
 }

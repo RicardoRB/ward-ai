@@ -14,9 +14,9 @@ pub(super) struct UnitTree {
 }
 
 impl UnitTree {
-    /// Whether the unit was parsed already, well or not.
-    pub(super) fn is_parsed(&self) -> bool {
-        self.parsed.get().is_some()
+    /// The tree, when the unit was parsed and did not fail.
+    pub(super) fn into_tree(self) -> Option<SyntaxNode> {
+        self.parsed.into_inner().flatten()
     }
 
     pub(super) fn get(

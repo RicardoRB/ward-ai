@@ -128,6 +128,19 @@ pub(super) fn holds(cache: &dyn AnalysisCache, key: &str, trees: impl FnOnce() -
     }
 }
 
+/// The cached outcome of the unit whose key is `key`, with the key it is under: `key`, else
+/// [`trees_key`] of it and the digest `trees` gives.
+pub(super) fn cached_unit(cache: &dyn AnalysisCache, key: &str, trees: impl FnOnce() -> Option<String>) -> Option<(RuleRunCollector, String)> {
+    let found = match cache.read(key) {
+        Some(entry) if entry == READS_TREES => trees().map(|trees| trees_key(key, &trees)).and_then(|at| read(cache, &at).map(|run| (run, at))),
+        entry => entry.and_then(|text| decode(&text)).map(|run| (run, key.to_owned())),
+    };
+    if found.is_some() {
+        log::trace!("event=cache-hit");
+    }
+    found
+}
+
 /// [`through`] for a unit, whose `analyse` also says whether it read the trees of related files;
 /// with the key the outcome is under: `key`, else [`trees_key`] of it and `trees`. Whether a unit
 /// asks for its first tree depends only on what `key` holds, so one `key` always leads to the
@@ -139,12 +152,7 @@ pub(super) fn through_unit(
     analyse: impl FnOnce() -> (RuleRunCollector, bool),
 ) -> ((RuleRunCollector, bool), String) {
     let of_trees = || trees().map(|trees| trees_key(key, &trees));
-    let found = match cache.read(key) {
-        Some(entry) if entry == READS_TREES => of_trees().and_then(|at| read(cache, &at).map(|run| (run, at))),
-        entry => entry.and_then(|text| decode(&text)).map(|run| (run, key.to_owned())),
-    };
-    if let Some((run, at)) = found {
-        log::trace!("event=cache-hit");
+    if let Some((run, at)) = cached_unit(cache, key, &trees) {
         return ((run, true), at);
     }
     log::trace!("event=cache-miss");

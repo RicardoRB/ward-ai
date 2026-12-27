@@ -8,7 +8,7 @@ use super::read_keys::Surface;
 use super::related::{ReadKeys, Related};
 use super::file_entry::Store;
 use super::stages::StageInputs;
-use super::unit_run::analyze_unit;
+use super::unit_run::Running;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -117,10 +117,11 @@ impl RuleEngine {
         let related = self.related(units, frontends, rules, None);
         self.prepare_project(&prepared, &related);
         self.file_work.begin(units.len());
+        let running = Running { support: &support, prepared: &prepared, file_work: self.file_work.as_ref(), related: &related };
         let runs = phase(self.file_work.as_ref(), "rules", || {
             self.limit.map(units, |unit| {
                 let started = Instant::now();
-                let (run, _) = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+                let (run, _) = running.unit(unit);
                 self.file_work.done(unit.path(), started, false);
                 run
             })
@@ -243,13 +244,8 @@ impl RuleEngine {
         let missed = |unit: &SourceUnit| !cache::holds(cache, &keys[unit.path()], || related.trees_digest(unit.path()));
         phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&missed, run.support, run.rules, run.targets));
         self.file_work.begin(run.targets.len());
-        let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(run.targets, |unit| {
-            let started = Instant::now();
-            let analyse = || analyze_unit(unit, run.support, run.prepared, self.file_work.as_ref(), &related);
-            let (outcome, at) = cache::through_unit(cache, &keys[unit.path()], || related.trees_digest(unit.path()), analyse);
-            self.file_work.done(unit.path(), started, outcome.1);
-            (outcome, at)
-        }));
+        let running = Running { support: run.support, prepared: run.prepared, file_work: self.file_work.as_ref(), related: &related };
+        let outcomes = phase(self.file_work.as_ref(), "rules", || self.unit_outcomes(running, cache, run.targets, &keys));
         let (outcomes, stored): (Vec<_>, Vec<String>) = outcomes.into_iter().unzip();
         let keys = run.targets.iter().map(|unit| unit.path()).zip(stored).collect();
         AnalysedRun { outcomes, keys, related }
@@ -269,6 +265,38 @@ impl RuleEngine {
             files.iter().zip(computed).for_each(|(file, surface)| surfaces[*file as usize] = surface);
             related.read_keys(surfaces)
         })
+    }
+}
+
+// The outcomes of the units of a cached run.
+impl RuleEngine {
+    /// The outcome of each of `targets`, with the flag that says the cache gave it and the key it
+    /// is stored under: read under its key of `keys`, else analysed by `running` and written.
+    fn unit_outcomes(&self, running: Running, cache: &dyn AnalysisCache, targets: &[&SourceUnit], keys: &BTreeMap<&str, String>) -> Vec<Outcome> {
+        let found = self.limit.map(targets, |unit| {
+            let started = Instant::now();
+            let found = cache::cached_unit(cache, &keys[unit.path()], || running.related.trees_digest(unit.path()));
+            found.map(|(run, at)| {
+                self.file_work.done(unit.path(), started, true);
+                ((run, true), at)
+            })
+        });
+        let missed: Vec<&SourceUnit> = targets.iter().zip(&found).filter(|(_, found)| found.is_none()).map(|(unit, _)| *unit).collect();
+        let store = |unit: &SourceUnit, started: Instant, analyse: &dyn Fn() -> (RuleRunCollector, bool)| {
+            let (outcome, at) = cache::through_unit(cache, &keys[unit.path()], || running.related.trees_digest(unit.path()), analyse);
+            self.file_work.done(unit.path(), started, outcome.1);
+            (outcome, at)
+        };
+        // With fewer files than threads, the rules of each file share the threads.
+        let analysed = if missed.len() < self.limit.threads() {
+            let started = Instant::now();
+            let ran = running.in_groups(&missed, &self.limit);
+            missed.iter().zip(ran).map(|(unit, ran)| store(unit, started, &|| ran.clone())).collect()
+        } else {
+            self.limit.map(&missed, |unit| store(unit, Instant::now(), &|| running.unit(unit)))
+        };
+        let mut analysed = analysed.into_iter();
+        found.into_iter().filter_map(|found| found.or_else(|| analysed.next())).collect()
     }
 }
 
@@ -470,6 +498,9 @@ pub(super) struct UnitRun<'a, 'b> {
     support: &'b Support,
     prepared: &'b [PreparedRule],
 }
+
+/// The outcome of one unit, whether the cache gave it, and the key it is under.
+type Outcome = ((RuleRunCollector, bool), String);
 
 /// What a cached run gives for its targets, in order, the key each is stored under and the other
 /// files as it read them.
