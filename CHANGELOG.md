@@ -38,6 +38,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).
+- A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
+  and class directories of `java-classpath` (#1406).
 
 ## [0.14.0] - 2026-12-26
 

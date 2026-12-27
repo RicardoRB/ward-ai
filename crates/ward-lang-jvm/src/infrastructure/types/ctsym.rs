@@ -11,6 +11,7 @@ use super::jimage::JdkImage;
 use crate::domain::types::JvmLibrary;
 use std::collections::HashMap;
 use std::fs::File;
+use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::infrastructure::zip::ZipReader;
@@ -23,6 +24,8 @@ pub struct ReleaseLibrary {
     image: Arc<dyn JvmLibrary>,
     archive: Mutex<ZipReader<File>>,
     signatures: HashMap<String, usize>,
+    /// The digest of the image and of the signatures of the release.
+    digest: u64,
 }
 
 impl ReleaseLibrary {
@@ -42,8 +45,17 @@ impl ReleaseLibrary {
                 releases.contains(letter).then(|| (class.replace('/', "."), index))
             })
             .collect();
-        (!signatures.is_empty()).then(|| Self { image, archive: Mutex::new(archive), signatures })
+        let digest = signature_digest(image.digest(), &archive, &signatures);
+        (!signatures.is_empty()).then(|| Self { image, archive: Mutex::new(archive), signatures, digest })
     }
+}
+
+/// The digest of `image` and of the checksums of the `signatures` that `archive` holds.
+fn signature_digest(image: u64, archive: &ZipReader<File>, signatures: &HashMap<String, usize>) -> u64 {
+    let checksums: Vec<(u32, u64)> = archive.checksums().map(|(_, crc, size)| (crc, size)).collect();
+    let mut classes: Vec<(&String, Option<&(u32, u64)>)> = signatures.iter().map(|(class, index)| (class, checksums.get(*index))).collect();
+    classes.sort();
+    BuildHasherDefault::<DefaultHasher>::default().hash_one((image, classes))
 }
 
 impl JvmLibrary for ReleaseLibrary {
@@ -60,6 +72,10 @@ impl JvmLibrary for ReleaseLibrary {
 
     fn exists(&self, binary: &str) -> bool {
         self.signatures.contains_key(binary) || self.image.exists(binary)
+    }
+
+    fn digest(&self) -> u64 {
+        self.digest
     }
 }
 

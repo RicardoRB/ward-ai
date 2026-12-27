@@ -19,6 +19,12 @@ pub trait JvmLibrary: Send + Sync {
 
     /// Whether the library holds a class of this binary name.
     fn exists(&self, binary: &str) -> bool;
+
+    /// A digest of what the classes are read from, which the cached result of a file typed against
+    /// them depends on; the same for a library that cannot change.
+    fn digest(&self) -> u64 {
+        0
+    }
 }
 
 type Cache = Mutex<HashMap<String, Option<Arc<JvmClass>>>>;
@@ -83,12 +89,14 @@ impl Classes {
     }
 
     /// The digest of the project classes as the files that use them read them: names, kinds,
-    /// supertypes, members with their types, constants and annotations. A file's cached facts
-    /// depend on it, and an edit of a method body leaves it as it was.
+    /// supertypes, members with their types, constants and annotations; and of what the library
+    /// is read from (the JDK, its release and the classpath). A file's cached facts depend on it,
+    /// and an edit of a method body leaves it as it was.
     pub(super) fn project_digest(&self) -> String {
         let mut names: Vec<&String> = self.project.keys().collect();
         names.sort();
         let mut hasher = DefaultHasher::new();
+        self.library.digest().hash(&mut hasher);
         for name in names {
             (name, format!("{:?}", self.project[name])).hash(&mut hasher);
         }

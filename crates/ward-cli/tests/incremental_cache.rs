@@ -18,6 +18,8 @@ mod csharp_flag_summaries;
 mod edited_project;
 #[path = "support/flow_entries.rs"]
 mod flow_entries;
+#[path = "support/jvm_inputs.rs"]
+mod jvm_inputs;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
 #[path = "support/typescript_inputs.rs"]
