@@ -5,31 +5,36 @@
 //! written as the difference from the span written before it. Anything that does not decode exactly
 //! is no entry.
 
+mod wire;
+
 use super::cache::{decode_summary, encode_summary};
 use super::file_entry::FileEntry;
 use std::collections::{BTreeSet, HashMap};
+use wire::{number_to, Cursor, Decoded, NotAnEntry};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FileSummary, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, KindNames, Reference, Span, Symbol,
     SyntaxNode, VariableAccess,
 };
 
-const ACCESS_KINDS: [AccessKind; 5] = [AccessKind::Declare, AccessKind::Write, AccessKind::Parameter, AccessKind::Read, AccessKind::Capture];
-const SITE_KINDS: [FlowSiteKind; 9] = [
-    FlowSiteKind::Call,
-    FlowSiteKind::MemberRead,
-    FlowSiteKind::MemberWrite,
-    FlowSiteKind::Parameter,
-    FlowSiteKind::StringBuild,
-    FlowSiteKind::Literal,
-    FlowSiteKind::QueryPart,
-    FlowSiteKind::ContentType,
-    FlowSiteKind::Validated,
-];
-const EDGE_KINDS: [FlowEdgeKind; 4] = [FlowEdgeKind::Normal, FlowEdgeKind::True, FlowEdgeKind::False, FlowEdgeKind::Exception];
+/// The kinds of an enum in the order of their codes, written once: the table the reader indexes, and the match the writer numbers a kind with, which does not compile while a variant is missing.
+macro_rules! numbered_kinds {
+    ($kind:ident, $table:ident, $code:ident: $($variant:ident),+) => {
+        const $table: &[$kind] = &[$($kind::$variant),+];
 
-const DATA_BITS: u32 = 6;
-const DATA: u64 = 0x3f;
-const MORE: u8 = 0x40;
+        fn $code(kind: $kind) -> usize {
+            enum Code {
+                $($variant),+
+            }
+            match kind {
+                $($kind::$variant => Code::$variant as usize),+
+            }
+        }
+    };
+}
+
+numbered_kinds!(AccessKind, ACCESS_KINDS, access_code: Declare, Write, Parameter, Read, Capture);
+numbered_kinds!(FlowSiteKind, SITE_KINDS, site_code: Call, MemberRead, MemberWrite, Parameter, StringBuild, Literal, QueryPart, ContentType, Validated);
+numbered_kinds!(FlowEdgeKind, EDGE_KINDS, edge_code: Normal, True, False, Exception);
 
 /// The text of `entry`.
 pub(super) fn encode(entry: &FileEntry) -> String {
@@ -49,21 +54,17 @@ pub(super) fn decode(text: &str) -> Option<FileEntry> {
 
 /// [`decode`] of the text after its digest line.
 fn decode_body(body: &[u8]) -> Option<FileEntry> {
-    let mut reader = Reader { body, at: 0, strings: Vec::new(), names: KindNames::default(), offset: 0, line: 0 };
-    reader.strings = reader.list(Reader::text)?;
+    read_entry(body).ok()
+}
+
+fn read_entry(body: &[u8]) -> Decoded<FileEntry> {
+    let mut reader = Reader { cursor: Cursor::new(body), strings: Vec::new(), names: KindNames::default(), offset: 0, line: 0 };
+    reader.strings = reader.list(|reader| reader.cursor.text())?;
     let summary = reader.option(Reader::summary)?;
     let graphs = reader.option(|reader| reader.list(Reader::graph))?;
     let tree_digest = reader.option(Reader::string)?;
     let subtype_names = reader.set()?;
-    (reader.at == body.len()).then_some(FileEntry { summary, graphs, tree_digest, subtype_names })
-}
-
-fn number_to(out: &mut String, mut value: u64) {
-    while value > DATA {
-        out.push(char::from((value & DATA) as u8 | MORE));
-        value >>= DATA_BITS;
-    }
-    out.push(char::from(value as u8));
+    reader.cursor.at_end().then_some(FileEntry { summary, graphs, tree_digest, subtype_names }).ok_or(NotAnEntry)
 }
 
 #[derive(Default)]
@@ -204,41 +205,20 @@ impl<'a> Writer<'a> {
     fn edge(&mut self, edge: &'a FlowEdge) {
         let FlowEdge { target, kind } = edge;
         self.number(*target);
-        self.number(match kind {
-            FlowEdgeKind::Normal => 0,
-            FlowEdgeKind::True => 1,
-            FlowEdgeKind::False => 2,
-            FlowEdgeKind::Exception => 3,
-        });
+        self.number(edge_code(*kind));
     }
 
     fn access(&mut self, access: &'a VariableAccess) {
         let VariableAccess { name, kind, span, declaration } = access;
         self.string(name);
-        self.number(match kind {
-            AccessKind::Declare => 0,
-            AccessKind::Write => 1,
-            AccessKind::Parameter => 2,
-            AccessKind::Read => 3,
-            AccessKind::Capture => 4,
-        });
+        self.number(access_code(*kind));
         self.span(*span);
         self.span(*declaration);
     }
 
     fn site(&mut self, site: &'a FlowSite) {
         let FlowSite { kind, name, qualifier, receiver_type, annotations, arguments, span } = site;
-        self.number(match kind {
-            FlowSiteKind::Call => 0,
-            FlowSiteKind::MemberRead => 1,
-            FlowSiteKind::MemberWrite => 2,
-            FlowSiteKind::Parameter => 3,
-            FlowSiteKind::StringBuild => 4,
-            FlowSiteKind::Literal => 5,
-            FlowSiteKind::QueryPart => 6,
-            FlowSiteKind::ContentType => 7,
-            FlowSiteKind::Validated => 8,
-        });
+        self.number(site_code(*kind));
         self.string(name);
         self.string(qualifier);
         self.option(receiver_type.as_ref(), |writer, receiver| writer.string(receiver));
@@ -249,106 +229,55 @@ impl<'a> Writer<'a> {
 }
 
 struct Reader<'a> {
-    body: &'a [u8],
-    at: usize,
+    cursor: Cursor<'a>,
     strings: Vec<&'a str>,
     names: KindNames,
     offset: usize,
     line: usize,
 }
 
-// The numbers, strings and lists of an entry.
+// The strings, lists and spans of an entry.
 impl<'a> Reader<'a> {
-    fn wide(&mut self) -> Option<u64> {
-        let (mut value, mut shift) = (0_u64, 0_u32);
-        loop {
-            let byte = *self.body.get(self.at)?;
-            self.at += 1;
-            let bits = u64::from(byte) & DATA;
-            if byte >= 0x80 || shift >= u64::BITS || (bits << shift) >> shift != bits {
-                return None;
-            }
-            value |= bits << shift;
-            if byte & MORE == 0 {
-                return Some(value);
-            }
-            shift += DATA_BITS;
-        }
+    fn name(&mut self) -> Decoded<&'a str> {
+        let place = self.cursor.number()?;
+        self.strings.get(place).copied().ok_or(NotAnEntry)
     }
 
-    fn number(&mut self) -> Option<usize> {
-        usize::try_from(self.wide()?).ok()
-    }
-
-    /// `before` moved by the next difference.
-    fn moved(&mut self, before: usize) -> Option<usize> {
-        let coded = self.wide()?;
-        let difference = (coded >> 1) as i64 ^ -((coded & 1) as i64);
-        usize::try_from(i64::try_from(before).ok()?.checked_add(difference)?).ok()
-    }
-
-    /// An entry of the string table.
-    fn text(&mut self) -> Option<&'a str> {
-        let length = self.number()?;
-        let end = self.at.checked_add(length)?;
-        let text = std::str::from_utf8(self.body.get(self.at..end)?).ok()?;
-        self.at = end;
-        Some(text)
-    }
-
-    fn name(&mut self) -> Option<&'a str> {
-        let place = self.number()?;
-        self.strings.get(place).copied()
-    }
-
-    fn string(&mut self) -> Option<String> {
+    fn string(&mut self) -> Decoded<String> {
         self.name().map(str::to_owned)
-    }
-
-    fn flag(&mut self) -> Option<bool> {
-        match self.number()? {
-            0 => Some(false),
-            1 => Some(true),
-            _ => None,
-        }
-    }
-
-    fn one_of<T: Copy>(&mut self, kinds: &[T]) -> Option<T> {
-        let place = self.number()?;
-        kinds.get(place).copied()
     }
 
     /// A count and as many items. Every item takes at least a byte, so a count beyond the text ends
     /// at its end, and nothing is allocated for it.
-    fn list<T>(&mut self, mut read: impl FnMut(&mut Self) -> Option<T>) -> Option<Vec<T>> {
-        let count = self.number()?;
+    fn list<T>(&mut self, mut read: impl FnMut(&mut Self) -> Decoded<T>) -> Decoded<Vec<T>> {
+        let count = self.cursor.number()?;
         (0..count).map(|_| read(self)).collect()
     }
 
-    fn option<T>(&mut self, read: impl FnOnce(&mut Self) -> Option<T>) -> Option<Option<T>> {
-        if self.flag()? { read(self).map(Some) } else { Some(None) }
+    fn option<T>(&mut self, read: impl FnOnce(&mut Self) -> Decoded<T>) -> Decoded<Option<T>> {
+        if self.cursor.flag()? { read(self).map(Some) } else { Ok(None) }
     }
 
-    fn set(&mut self) -> Option<BTreeSet<String>> {
-        let count = self.number()?;
+    fn set(&mut self) -> Decoded<BTreeSet<String>> {
+        let count = self.cursor.number()?;
         (0..count).map(|_| self.string()).collect()
     }
 
-    fn span(&mut self) -> Option<Span> {
-        let start = self.moved(self.offset)?;
-        let end = start.checked_add(self.number()?)?;
-        let start_line = self.moved(self.line)?;
-        let end_line = start_line.checked_add(self.number()?)?;
-        let (start_column, end_column) = (self.number()?, self.number()?);
+    fn span(&mut self) -> Decoded<Span> {
+        let start = self.cursor.moved(self.offset)?;
+        let end = start.checked_add(self.cursor.number()?).ok_or(NotAnEntry)?;
+        let start_line = self.cursor.moved(self.line)?;
+        let end_line = start_line.checked_add(self.cursor.number()?).ok_or(NotAnEntry)?;
+        let (start_column, end_column) = (self.cursor.number()?, self.cursor.number()?);
         (self.offset, self.line) = (start, start_line);
-        Span::new(start_line, start_column, end_line, end_column, start, end).ok()
+        Span::new(start_line, start_column, end_line, end_column, start, end).map_err(|_| NotAnEntry)
     }
 }
 
 // The summary and the graphs.
 impl Reader<'_> {
-    fn summary(&mut self) -> Option<FileSummary> {
-        Some(FileSummary {
+    fn summary(&mut self) -> Decoded<FileSummary> {
+        Ok(FileSummary {
             path: self.string()?,
             exports: self.list(Self::symbol)?,
             imports: self.list(Self::reference)?,
@@ -362,25 +291,25 @@ impl Reader<'_> {
         })
     }
 
-    fn symbol(&mut self) -> Option<Symbol> {
-        Some(Symbol { name: self.string()?, span: self.span()?, kind: self.string()?, detail: self.string()? })
+    fn symbol(&mut self) -> Decoded<Symbol> {
+        Ok(Symbol { name: self.string()?, span: self.span()?, kind: self.string()?, detail: self.string()? })
     }
 
-    fn reference(&mut self) -> Option<Reference> {
-        Some(Reference { specifier: self.string()?, span: self.span()?, deferred: self.flag()? })
+    fn reference(&mut self) -> Decoded<Reference> {
+        Ok(Reference { specifier: self.string()?, span: self.span()?, deferred: self.cursor.flag()? })
     }
 
-    fn graph(&mut self) -> Option<ControlFlowGraph> {
+    fn graph(&mut self) -> Decoded<ControlFlowGraph> {
         let body = self.name()?;
         let span = self.span()?;
-        let (entry, exit) = (self.number()?, self.number()?);
+        let (entry, exit) = (self.cursor.number()?, self.cursor.number()?);
         let blocks = self.list(Self::block)?;
-        ControlFlowGraph::new(body, span, blocks, entry, exit).ok()
+        ControlFlowGraph::new(body, span, blocks, entry, exit).map_err(|_| NotAnEntry)
     }
 
-    fn block(&mut self) -> Option<BasicBlock> {
-        Some(BasicBlock {
-            id: self.number()?,
+    fn block(&mut self) -> Decoded<BasicBlock> {
+        Ok(BasicBlock {
+            id: self.cursor.number()?,
             nodes: self.list(Self::node)?.into(),
             successors: self.list(Self::edge)?,
             accesses: self.list(Self::access)?,
@@ -389,7 +318,7 @@ impl Reader<'_> {
     }
 
     /// The tree written by `Writer::node`, built with its own stack.
-    fn node(&mut self) -> Option<SyntaxNode> {
+    fn node(&mut self) -> Decoded<SyntaxNode> {
         // Each open node with the children it still misses.
         let mut open: Vec<(SyntaxNode, usize, Vec<SyntaxNode>)> = Vec::new();
         loop {
@@ -400,43 +329,43 @@ impl Reader<'_> {
             }
             let mut done = node;
             loop {
-                let Some((parent, missing, children)) = open.last_mut() else { return Some(done) };
+                let Some((parent, missing, children)) = open.last_mut() else { return Ok(done) };
                 children.push(done);
                 *missing -= 1;
                 if *missing > 0 {
                     break;
                 }
                 parent.children = std::mem::take(children).into();
-                done = open.pop()?.0;
+                done = open.pop().ok_or(NotAnEntry)?.0;
             }
         }
     }
 
     /// A node without its children, and how many it has.
-    fn one_node(&mut self) -> Option<(SyntaxNode, usize)> {
+    fn one_node(&mut self) -> Decoded<(SyntaxNode, usize)> {
         let kind = self.name()?;
         let kind = self.names.kind(kind);
         let mut node = SyntaxNode::leaf(kind, self.span()?);
-        for _ in 0..self.number()? {
+        for _ in 0..self.cursor.number()? {
             let name = self.name()?;
             let name = self.names.kind(name);
             node.fields.insert(name, self.string()?);
         }
-        let children = self.number()?;
-        Some((node, children))
+        let children = self.cursor.number()?;
+        Ok((node, children))
     }
 
-    fn edge(&mut self) -> Option<FlowEdge> {
-        Some(FlowEdge { target: self.number()?, kind: self.one_of(&EDGE_KINDS)? })
+    fn edge(&mut self) -> Decoded<FlowEdge> {
+        Ok(FlowEdge { target: self.cursor.number()?, kind: self.cursor.one_of(EDGE_KINDS)? })
     }
 
-    fn access(&mut self) -> Option<VariableAccess> {
-        Some(VariableAccess { name: self.string()?, kind: self.one_of(&ACCESS_KINDS)?, span: self.span()?, declaration: self.span()? })
+    fn access(&mut self) -> Decoded<VariableAccess> {
+        Ok(VariableAccess { name: self.string()?, kind: self.cursor.one_of(ACCESS_KINDS)?, span: self.span()?, declaration: self.span()? })
     }
 
-    fn site(&mut self) -> Option<FlowSite> {
-        Some(FlowSite {
-            kind: self.one_of(&SITE_KINDS)?,
+    fn site(&mut self) -> Decoded<FlowSite> {
+        Ok(FlowSite {
+            kind: self.cursor.one_of(SITE_KINDS)?,
             name: self.string()?,
             qualifier: self.string()?,
             receiver_type: self.option(Self::string)?,

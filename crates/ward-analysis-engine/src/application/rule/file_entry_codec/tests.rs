@@ -119,3 +119,8 @@ fn bytes_after_the_entry_and_numbers_out_of_range_are_no_entry() {
     number_to(&mut many, u64::MAX);
     assert_eq!(decode_body(many.as_bytes()), None, "a count beyond the text");
 }
+
+#[test]
+fn an_entry_with_every_kind_keeps_the_bytes_of_format_1() {
+    assert_eq!(encode(&entry()).lines().next(), Some("026c2b88209baa29ed8154b3078642bf92dd0e26331eaa698aba7ade0c8ca148"), "raise FORMAT in file_entry.rs when the bytes change");
+}

@@ -115,9 +115,7 @@ impl Related {
 
     /// The closures, the digests and the postings over what each file gave.
     fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed) -> Self {
-        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, .. } = read;
-        #[cfg(any(test, feature = "verify-shared"))]
-        let mut full = read.full;
+        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
         let Links { names, ids, next, previous } = Links::of(units, &found);
         let declared = declared_of(&names, &ids, subtypes::index(units, &subtype_names), &summaries);

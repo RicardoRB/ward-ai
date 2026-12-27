@@ -227,7 +227,8 @@ fn build(unit: &SourceUnit, readers: Readers) -> (Loaded, bool) {
 fn verify(unit: &SourceUnit, readers: Readers, entry: &FileEntry) -> Option<Vec<ControlFlowGraph>> {
     let (fresh, _) = build(unit, readers);
     let path = unit.path();
-    let Some(built) = fresh.entry else { panic!("{path} has a stored entry and does not parse") };
+    assert!(fresh.entry.is_some(), "{path} has a stored entry and does not parse");
+    let built = fresh.entry?;
     let FileEntry { summary, graphs, tree_digest, subtype_names } = &built;
     assert!(*summary == entry.summary, "the stored summary of {path} differs");
     assert!(*graphs == entry.graphs, "the stored slim graphs of {path} differ");
