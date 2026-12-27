@@ -1,0 +1,19 @@
+//! #1406: the check after an edit (`ward check --profile edit --path <p>`) reports for the edited
+//! files what a full check reports for them, apart from the rules over the whole project, which
+//! wait; and what it leaves in the cache is what a full check would write.
+#![forbid(unsafe_code)]
+
+#[path = "support/copy_tree.rs"]
+mod copy_tree;
+#[path = "support/edited_project.rs"]
+mod edited_project;
+#[path = "support/ward_run.rs"]
+mod ward_run;
+#[path = "partial_check/flows.rs"]
+mod flows;
+#[path = "partial_check/languages.rs"]
+mod languages;
+#[path = "partial_check/project.rs"]
+mod project;
+#[path = "partial_check/scenarios.rs"]
+mod scenarios;
