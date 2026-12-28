@@ -9,6 +9,7 @@ use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::domain::checks::nullness::{finder, names, plain};
+use ward_lang_jvm::domain::checks::nullness_markers::return_missing_nullable;
 
 fn tree(text: &str) -> SyntaxNode {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
@@ -253,11 +254,12 @@ fn expression_spans(node: &SyntaxNode, out: &mut Vec<Span>) {
     node.children.iter().for_each(|child| expression_spans(child, out));
 }
 
-/// What `return-nullable` reports for a method that returns null after `Check.stop()`, whose
-/// declaration in another file is `stop`.
-fn returned_after_a_call(stop: &str) -> Vec<String> {
-    let caller = "package shop;\n@NullMarked class Cart {\n  String first() {\n    Check.stop();\n    return null;\n  }\n}\n";
-    let callee = format!("package shop;\nfinal class Check {{\n  {stop}\n}}\n");
+/// What `rule` reports for a method that returns null after `Check.stop()`, or `check.stop()` on a
+/// parameter, when `check` in another file declares `Check`.
+fn returned_after_a_call(rule: &str, check: &str, call: &str) -> Vec<String> {
+    let caller = format!("package shop;\nimport org.jspecify.annotations.NullMarked;\n@NullMarked class Cart {{\n  String first(Check check) {{\n    {call};\n    return null;\n  }}\n}}\n");
+    let caller = caller.as_str();
+    let callee = format!("package shop;\n{check}\n");
     let trees = BTreeMap::from([
         ("src/shop/Cart.java".to_owned(), tree(caller)),
         ("src/shop/Check.java".to_owned(), tree(&callee)),
@@ -268,26 +270,27 @@ fn returned_after_a_call(stop: &str) -> Vec<String> {
     let mut spans = Vec::new();
     expression_spans(&parsed, &mut spans);
     let types = facts.facts_of(&unit, &spans, &BTreeSet::from([FactKind::Call]));
-    finder("return-nullable").expect("rule")(&parsed, &types)
-        .into_iter()
-        .map(|hit| hit.value)
-        .collect()
+    if rule == "return-nullable" {
+        return finder(rule).expect("rule")(&parsed, &types).into_iter().map(|hit| hit.value).collect();
+    }
+    return_missing_nullable()(&parsed, &types).into_iter().map(|_| "null".to_owned()).collect()
 }
 
 #[test]
 fn a_return_after_a_method_of_another_file_that_always_throws_is_unreachable() {
-    assert!(returned_after_a_call("static void stop() { throw new IllegalStateException(); }").is_empty());
-    assert_eq!(
-        returned_after_a_call("static void stop() { if (bad()) { throw new IllegalStateException(); } }"),
-        vec!["null"]
-    );
-    assert_eq!(
-        returned_after_a_call("static void stop() { if (bad()) { return; } throw new IllegalStateException(); }"),
-        vec!["null"]
-    );
-    assert_eq!(
-        returned_after_a_call("void stop() { throw new IllegalStateException(); }"),
-        vec!["null"],
-        "a subclass of the declaring type could override it"
-    );
+    const THROWS: &str = "{ throw new IllegalStateException(); }";
+    for rule in ["return-nullable", "return-missing-nullable"] {
+        let after = |check: &str, call: &str| returned_after_a_call(rule, check, call);
+        let in_class = |class: &str, stop: &str| after(&format!("{class} Check {{ {stop} }}"), "Check.stop()");
+        assert!(in_class("class", &format!("static void stop() {THROWS}")).is_empty(), "{rule}");
+        assert!(after(&format!("class Check {{ final void stop() {THROWS} }}"), "check.stop()").is_empty(), "{rule}");
+        assert!(after(&format!("final class Check {{ void stop() {THROWS} }}"), "check.stop()").is_empty(), "{rule}");
+        assert_eq!(in_class("class", "static void stop() { if (bad()) { throw new IllegalStateException(); } }"), ["null"]);
+        assert_eq!(in_class("class", "static void stop() { if (bad()) { return; } throw new IllegalStateException(); }"), ["null"]);
+        assert_eq!(
+            after(&format!("class Check {{ void stop() {THROWS} }}"), "check.stop()"),
+            ["null"],
+            "a subclass of the declaring type could override it"
+        );
+    }
 }

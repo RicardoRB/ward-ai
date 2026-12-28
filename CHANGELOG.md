@@ -60,6 +60,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:java/return-missing-nullable` skips a `return null` after a call that never returns, and reads type facts for
+  it. A method of a `final` class that always throws counts as never returning, also for `ward:java/return-nullable`
+  (#1375).
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).

@@ -119,6 +119,8 @@ pub(super) struct MemberReader<'a> {
     pub exists: Exists<'a>,
     pub owner: &'a str,
     pub kind: Kind,
+    /// Whether the type is `final`, so no subclass overrides a method of it.
+    pub final_type: bool,
 }
 
 impl MemberReader<'_> {
@@ -213,7 +215,7 @@ impl MemberReader<'_> {
         if varargs {
             flags |= VARARGS;
         }
-        if closed(self.kind, flags) && body.is_some_and(always_throws) {
+        if (self.final_type || closed(self.kind, flags)) && body.is_some_and(always_throws) {
             flags |= NEVER_RETURNS;
         }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();

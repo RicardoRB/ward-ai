@@ -86,17 +86,17 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
     let kind = kind_of(declaration);
     let written = Written { scope: &scope, exists };
     let (superclass, interfaces) = supers(declaration, kind, &binary, &written);
-    let reader = MemberReader { scope: &scope, exists, owner: &binary, kind };
+    let mut flags = modifiers::flags(&entry.modifiers);
+    if kind == Kind::Record {
+        flags |= FINAL;
+    }
+    let reader = MemberReader { scope: &scope, exists, owner: &binary, kind, final_type: flags & FINAL != 0 };
     let members = reader.read(declaration);
     let nested: Vec<ClassDecl<'a>> = body_entries(declaration)
         .iter()
         .filter(|inner| is_type(inner.declaration))
         .map(|inner| read_class(inner, &format!("{binary}$"), &scope, exists))
         .collect();
-    let mut flags = modifiers::flags(&entry.modifiers);
-    if kind == Kind::Record {
-        flags |= FINAL;
-    }
     let class = JvmClass {
         name: binary.clone(),
         kind,
