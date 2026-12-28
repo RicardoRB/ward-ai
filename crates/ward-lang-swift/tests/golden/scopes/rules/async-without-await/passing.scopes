@@ -7,6 +7,16 @@ module
   class Session @17:13
   class OpenThing @22:8
   function background @27:18
+  class Generate @30:8
+  class Build @33:8
+  function byName @36:6
+  function labelled @37:6
+  function start @38:6
+  class Jobs @42:8
+  function hand @63:6
+  class Parent @66:7
+  class Child @69:13
+  class Options @74:8
   function @1:1
     block @1:26
   class @4:1 open
@@ -41,5 +51,91 @@ module
       block @24:54
   function @27:1
     block @27:44
+  class @30:1 open
+    function performCommand @31:10
+    function @31:5
+      parameter context @31:25
+      parameter arguments @31:49
+      block @31:83
+  class @33:1 open
+    function createBuildCommands @34:10
+    function @34:5
+      parameter context @34:30
+      parameter target @34:54
+      block @34:96
+  function @36:1
+    block @36:21
+  function @37:1
+    parameter value @37:15
+    block @37:33
+  function @38:1
+    block @38:14
+      constant handler @40:9
+  class @42:1
+    function bare @43:10
+    function own @44:10
+    function shared @45:17
+    function member @46:10
+    function returned @47:10
+    function listed @48:10
+    function schedule @49:10
+    function make @54:10
+    function @43:5
+      block @43:23
+    function @44:5
+      block @44:22
+    function @45:5
+      block @45:32
+    function @46:5
+      block @46:25
+    function @47:5
+      block @47:27
+    function @48:5
+      block @48:25
+    function @49:5
+      block @49:21
+    function @54:5
+      block @54:37
+  class @58:1 open
+    function all @59:10
+    function @59:5
+      block @59:16
+        constant both @60:13
+  function @63:1
+    parameter jobs @63:11
+    block @63:23
+  class @66:1
+    function inherited @67:10
+    function @67:5
+      block @67:28
+  class @69:1 open
+    function start @70:10
+    function @70:5
+      block @70:18
+  class @74:1
+    function complete @75:27
+    function suggest @76:17
+    variable first @78:9
+    variable second @80:9
+    function @75:5
+      block @75:56
+    function @76:5
+      block @76:45
 references
   2:18 fetch read -> unresolved
+  39:5 run read -> unresolved
+  39:9 byName read -> module function byName @36:6
+  40:9 handler write -> block constant handler @40:9
+  40:19 labelled read -> module function labelled @37:6
+  50:9 run read -> unresolved
+  50:13 bare read -> class function bare @43:10
+  51:9 run read -> unresolved
+  52:9 run read -> unresolved
+  52:13 Jobs read -> module class Jobs @42:8
+  55:9 returned read -> class function returned @47:10
+  60:13 both write -> block constant both @60:13
+  60:21 listed read -> unresolved open
+  64:5 run read -> unresolved
+  64:9 jobs read -> function parameter jobs @63:11
+  71:9 run read -> unresolved open
+  71:13 inherited read -> unresolved open

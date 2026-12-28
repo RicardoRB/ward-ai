@@ -1,23 +1,16 @@
 //! `swift-async-without-await`, as `SwiftAsyncWithoutAwaitCheck` finds it over the whole project:
 //! an `async` function with no `await` that witnesses no `async` requirement of a protocol its type
-//! conforms to, in the project or in the SDK table.
+//! conforms to, in the project or in the SDK table, and that the project never uses as a value,
+//! which would fix its type.
+use super::function_values::ValueUses;
+use super::inheritance::{Supertypes, lineage, supertypes, type_declarations, type_name};
 use super::trees::{child, compact, descendants, has_token, token};
-use super::types::{declared_name, inherited};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::ProjectMatch;
 
 const SDK: &str = include_str!("../../../../../crates/ward-lang-swift/resources/dev/ward/analysis/lang/swift/sdk/async-requirements.txt");
-const TYPES: [&str; 6] = [
-    "class_declaration",
-    "struct_declaration",
-    "enum_declaration",
-    "actor_declaration",
-    "extension_declaration",
-    "protocol_declaration",
-];
-
 type Table = HashMap<String, HashSet<String>>;
 
 /// The project check of the rule.
@@ -28,27 +21,33 @@ pub struct AsyncWithoutAwait {
 
 impl ProjectCheck for AsyncWithoutAwait {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let witnessed = witnessed_keys(trees);
+        let supertypes = supertypes(trees);
+        let project = Kept { witnessed: witnessed_keys(trees, &supertypes), values: ValueUses::collect(trees, &supertypes) };
         let mut found = Vec::new();
         for (path, tree) in trees {
-            self.scan(tree, None, &witnessed, path, &mut found);
+            self.scan(tree, None, &project, path, &mut found);
         }
         found
     }
 }
 
+/// What keeps a function `async` that awaits nothing.
+struct Kept {
+    /// The `async` requirements of each type.
+    witnessed: Table,
+    values: ValueUses,
+}
+
 impl AsyncWithoutAwait {
-    fn scan(&self, node: &SyntaxNode, type_: Option<&str>, witnessed: &Table, path: &str, found: &mut Vec<ProjectMatch>) {
-        if node.kind == "function_declaration" && reportable(node, type_, witnessed) {
+    fn scan(&self, node: &SyntaxNode, type_: Option<&str>, project: &Kept, path: &str, found: &mut Vec<ProjectMatch>) {
+        if node.kind == "function_declaration" && reportable(node, type_, project) {
             found.push(ProjectMatch { path: path.to_owned(), span: Some(node.span), message: self.message.clone() });
         }
-        let named = TYPES.contains(&node.kind.as_str()).then(|| declared_name(node));
-        let inner = match named {
-            _ if matches!(node.kind.as_str(), "function_declaration" | "closure_expression") => None,
-            Some(name) => name,
-            None => type_.map(str::to_owned),
+        let inner = match node.kind.as_str() {
+            "function_declaration" | "closure_expression" => None,
+            _ => type_name(node).or_else(|| type_.map(str::to_owned)),
         };
-        node.children.iter().for_each(|child| self.scan(child, inner.as_deref(), witnessed, path, found));
+        node.children.iter().for_each(|child| self.scan(child, inner.as_deref(), project, path, found));
     }
 }
 
@@ -63,51 +62,30 @@ fn sdk_requirements() -> Table {
     table
 }
 
-fn witnessed_keys(trees: &BTreeMap<String, SyntaxNode>) -> Table {
+fn witnessed_keys(trees: &BTreeMap<String, SyntaxNode>, supertypes: &Supertypes) -> Table {
     let mut requirements = sdk_requirements();
-    let mut inherits = Table::new();
-    for tree in trees.values() {
-        for kind in TYPES {
-            for declaration in descendants(tree, kind) {
-                record(declaration, &mut requirements, &mut inherits);
-            }
-        }
-    }
-    inherits.keys().map(|type_| (type_.clone(), closure(type_, &requirements, &inherits))).collect()
-}
-
-fn record(declaration: &SyntaxNode, requirements: &mut Table, inherits: &mut Table) {
-    let Some(name) = declared_name(declaration) else {
-        return;
-    };
-    inherits.entry(name.clone()).or_default().extend(inherited(declaration));
-    if declaration.kind == "protocol_declaration" {
-        for method in descendants(declaration, "protocol_method_declaration").into_iter().filter(|m| is_async(m)) {
+    for protocol in trees.values().flat_map(type_declarations).filter(|d| d.kind == "protocol_declaration") {
+        let Some(name) = type_name(protocol) else {
+            continue;
+        };
+        for method in descendants(protocol, "protocol_method_declaration").into_iter().filter(|m| is_async(m)) {
             requirements.entry(name.clone()).or_default().insert(key(method));
         }
     }
+    let keys = |type_: &String| lineage(type_, supertypes).iter().filter_map(|t| requirements.get(t)).flatten().cloned().collect();
+    supertypes.keys().map(|type_| (type_.clone(), keys(type_))).collect()
 }
 
-fn closure(type_: &str, requirements: &Table, inherits: &Table) -> HashSet<String> {
-    let mut keys = HashSet::new();
-    let mut seen = HashSet::new();
-    let mut pending = vec![type_.to_owned()];
-    while let Some(next) = pending.pop() {
-        if seen.insert(next.clone()) {
-            keys.extend(requirements.get(&next).into_iter().flatten().cloned());
-            pending.extend(inherits.get(&next).into_iter().flatten().cloned());
-        }
-    }
-    keys
-}
-
-fn reportable(function: &SyntaxNode, type_: Option<&str>, witnessed: &Table) -> bool {
+fn reportable(function: &SyntaxNode, type_: Option<&str>, project: &Kept) -> bool {
+    let key = key(function);
+    let name = key.split('(').next().unwrap_or_default();
     is_async(function)
         && !has_token(function, "await")
         && !carries(function, "override")
         // `@concurrent` is only valid on an async function, so it cannot be dropped.
         &&!carries(function, "concurrent")
-        && !type_.and_then(|type_| witnessed.get(type_)).is_some_and(|keys| keys.contains(&key(function)))
+        && !type_.and_then(|type_| project.witnessed.get(type_)).is_some_and(|keys| keys.contains(&key))
+        && !project.values.contains(type_, name, &key)
 }
 
 /// Whether the modifiers or attributes of the function hold `word`. An `override` has the

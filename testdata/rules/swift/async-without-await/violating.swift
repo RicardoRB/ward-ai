@@ -25,3 +25,26 @@ struct NotAnIntent {
     func perform() async throws {}
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse) async -> Int { 1 }
 }
+struct NotAPlugin {
+    func performCommand(context: PluginContext, arguments: [String]) async throws {}
+}
+func called() async {}
+func shadowed() async {}
+func labelledOnly(value: Int) async {}
+func start(shadowed: Int) async {
+    await called()
+    run(shadowed)
+    run(labelledOnly(value: 1), value: \.called)
+}
+struct First {
+    func twin() async {}
+    func kept() async {}
+}
+struct Second {
+    var kept = 0
+    func twin() async {}
+    func go(other: Second) {
+        run(First.twin)
+        log(other.kept)
+    }
+}
