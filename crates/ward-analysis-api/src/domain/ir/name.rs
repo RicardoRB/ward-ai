@@ -189,7 +189,9 @@ mod tests {
         assert_eq!(format!("{name:?} {name}"), "\"run\" run");
         let owned = "run".to_owned();
         assert!(name == "run" && "run" == name && name == owned && owned == name);
-        assert!(FlowName::from("a") < FlowName::from("b"));
+        let mut unsorted = [FlowName::from("b"), FlowName::from("a")];
+        unsorted.sort();
+        assert_eq!(unsorted.map(|name| name.to_string()), ["a", "b"]);
         assert_eq!(FlowName::default(), "");
         assert_eq!((std::mem::size_of::<FlowName>(), std::mem::size_of::<Option<FlowName>>()), (8, 8));
     }
