@@ -1,5 +1,5 @@
 //! The calls of a file whose callee the file's imports resolve to a dotted name.
-use super::batch14::{Call, is_keyword, is_splat, parse_call, rebound, resolve};
+use super::batch14::{Call, callee_path, is_keyword, is_splat, parse_call, rebound, resolve};
 use super::helpers::{module_definitions, of_kinds};
 use super::support::Hit;
 use crate::domain::flow::{Aliases, import_aliases};
@@ -41,8 +41,9 @@ pub(super) fn calls_in<'t>(
     of_kinds(root, &["atom_expr"])
         .into_iter()
         .filter(|v: &Visit<'t>| {
-            parse_call(v.node).is_some_and(|call| {
-                names.resolve(&call.path).is_some_and(|name| !rebound(v, &call.path) && keep(v, &call, &name))
+            // the callee first: most calls resolve to nothing, and `rebound` reads whole functions
+            callee_path(v.node).and_then(|path| names.resolve(&path)).is_some_and(|name| {
+                parse_call(v.node).is_some_and(|call| keep(v, &call, &name) && !rebound(v, &call.path))
             })
         })
         .map(|v| Hit::at(v.node.span))

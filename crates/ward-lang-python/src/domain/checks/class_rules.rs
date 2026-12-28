@@ -1,7 +1,7 @@
 //! Calls of this module's functions, and methods against the classes they override.
 use super::bodies::child;
 use super::class_index::{assignments_by_class, bases_of};
-use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
+use super::helpers::{Param, decorator_names_near, of_kinds, split_list, spells, values_of};
 use crate::domain::summary::origins::Origins;
 use super::shapes::{class_head, class_name, class_name_of};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
@@ -77,7 +77,7 @@ fn function_name(function: &SyntaxNode) -> String {
     function
         .children
         .windows(2)
-        .find(|pair| text(&pair[0]) == "def")
+        .find(|pair| spells(&pair[0], "def"))
         .map(|pair| text(&pair[1]))
         .unwrap_or_default()
 }

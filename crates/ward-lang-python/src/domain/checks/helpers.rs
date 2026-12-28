@@ -5,7 +5,7 @@ use super::support::{Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::check::{COMMENT_KIND, Visit, leaf_text, text, visits};
 
 /// The nodes of the given kinds, each with its ancestors.
 #[must_use]
@@ -23,10 +23,40 @@ pub fn unwrap_any(node: &SyntaxNode) -> &SyntaxNode {
     current
 }
 
+/// Whether `text(node)` is `word`, told without building the text.
+#[must_use]
+pub fn spells(node: &SyntaxNode, word: &str) -> bool {
+    after_text(node, word).is_some_and(str::is_empty)
+}
+
+/// What is left of `word` after the text of `node`, or `None` when the word does not start with it.
+fn after_text<'w>(node: &SyntaxNode, word: &'w str) -> Option<&'w str> {
+    if node.children.is_empty() {
+        let token = node.kind != COMMENT_KIND;
+        return if token { word.strip_prefix(leaf_text(node)) } else { Some(word) };
+    }
+    node.children.iter().try_fold(word, |rest, child| after_text(child, rest))
+}
+
 /// Whether `node` is a token whose text is `word`.
 #[must_use]
 pub fn is_token(node: &SyntaxNode, word: &str) -> bool {
-    node.children.is_empty() && text(node) == word
+    node.children.is_empty() && spells(node, word)
+}
+
+/// The token leaves below `node`, like `leaves`, one at a time.
+pub(super) fn token_leaves(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    let mut pending = vec![node];
+    std::iter::from_fn(move || {
+        while let Some(next) = pending.pop() {
+            if !next.children.is_empty() {
+                pending.extend(next.children.iter().rev());
+            } else if next.fields.contains_key("text") && next.kind != COMMENT_KIND {
+                return Some(next);
+            }
+        }
+        None
+    })
 }
 
 // ---- module definitions ----
@@ -34,26 +64,29 @@ pub fn is_token(node: &SyntaxNode, word: &str) -> bool {
 /// The functions and classes defined once at module level, by name.
 #[must_use]
 pub fn module_definitions(root: &SyntaxNode) -> HashMap<String, &SyntaxNode> {
-    const WRAPPERS: [&str; 3] = ["file_input", "stmt", "compound_stmt"];
-    let mut found: HashMap<String, &SyntaxNode> = HashMap::new();
+    let mut found = HashMap::new();
     let mut repeated = HashSet::new();
-    for visit in of_kinds(root, &["funcdef", "classdef"]) {
-        let Some(name) = defined_name(visit.node) else {
-            continue;
-        };
-        if visit
-            .ancestors
-            .iter()
-            .all(|a| WRAPPERS.contains(&a.kind.as_str()))
-            && found.insert(name.clone(), visit.node).is_some()
-        {
-            repeated.insert(name);
-        }
-    }
+    add_definitions(root, &mut found, &mut repeated);
     repeated.iter().for_each(|name| {
         found.remove(name);
     });
     found
+}
+
+/// The definitions that stand under module level statements only.
+fn add_definitions<'t>(node: &'t SyntaxNode, found: &mut HashMap<String, &'t SyntaxNode>, repeated: &mut HashSet<String>) {
+    const WRAPPERS: [&str; 3] = ["file_input", "stmt", "compound_stmt"];
+    if matches!(node.kind.as_str(), "funcdef" | "classdef") {
+        if let Some(name) = defined_name(node)
+            && found.insert(name.clone(), node).is_some()
+        {
+            repeated.insert(name);
+        }
+    } else if WRAPPERS.contains(&node.kind.as_str()) {
+        for child in &node.children {
+            add_definitions(child, found, repeated);
+        }
+    }
 }
 
 /// The text of the `name` child of a definition.
@@ -65,7 +98,7 @@ pub fn defined_name(definition: &SyntaxNode) -> Option<String> {
 /// Whether a class definition has a base list.
 #[must_use]
 pub fn has_bases(class: &SyntaxNode) -> bool {
-    class.children.iter().any(|c| text(c) == "(")
+    class.children.iter().any(|c| spells(c, "("))
 }
 
 static IDENTIFIER: Pattern = Pattern::new(|| java_pattern("[A-Za-z_]\\w*"));
@@ -74,7 +107,7 @@ static IDENTIFIER: Pattern = Pattern::new(|| java_pattern("[A-Za-z_]\\w*"));
 #[must_use]
 pub fn single_base(class: &SyntaxNode) -> Option<String> {
     let parts = &class.children;
-    let open = (0..parts.len().saturating_sub(1)).find(|&index| text(&parts[index]) == "(")?;
+    let open = (0..parts.len().saturating_sub(1)).find(|&index| spells(&parts[index], "("))?;
     let inside = text(&parts[open + 1]);
     IDENTIFIER.is_whole_match(&inside).then_some(inside)
 }
