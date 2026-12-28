@@ -1,5 +1,6 @@
 //! What each file of a project declares, taken from the cache of the run where an earlier run kept
-//! it, else read from its tree (#1406). The files are parsed and read on the threads of the run.
+//! it, else read from its tree (#1406). Entries are looked up and files are parsed on the threads of the
+//! run; entries are decoded on the calling thread.
 
 use super::codec;
 use super::read::FileDeclarations;
@@ -27,10 +28,10 @@ pub(super) struct Store<'p> {
 }
 
 impl Store<'_> {
-    /// What the entry under `key` holds; none when there is none that can be read.
-    fn read(self, key: &str) -> Option<FileDeclarations> {
+    /// The body of the entry under `key`; none when there is no entry with its digest.
+    fn read(self, key: &str) -> Option<String> {
         let entry = self.cache.read(key)?;
-        codec::decode(self.entries.open(&entry)?)
+        self.entries.open(&entry).map(str::to_owned)
     }
 
     /// Writes the entry of `found` under `key` and gives its size; nothing is written for what
@@ -77,10 +78,14 @@ impl Totals {
 /// A file that fails to parse is never stored, so that every run parses it again. What was loaded
 /// is added to `totals`.
 pub(super) fn load(files: &[&SourceUnit], frontend: &dyn LanguageFrontend, limit: &WorkLimit, store: Option<Store<'_>>, totals: &mut Totals) -> Vec<FileDeclarations> {
-    let looked_up: Vec<Result<FileDeclarations, Option<String>>> = limit.map(files, |unit| {
+    let bodies = limit.map(files, |unit| {
         let key = store.map(|store| store.entries.key(unit.path(), unit.text()));
-        store.zip(key.as_deref()).and_then(|(store, key)| store.read(key)).ok_or(key)
+        let body = store.zip(key.as_deref()).and_then(|(store, key)| store.read(key));
+        (key, body)
     });
+    // Decoded here, not on the threads: what is decoded is held until the run ends, and memory
+    // that a thread allocates and another keeps is memory the allocator reuses badly.
+    let looked_up: Vec<Result<FileDeclarations, Option<String>>> = bodies.into_iter().map(|(key, body)| body.and_then(|body| codec::decode(&body)).ok_or(key)).collect();
     let missing: Vec<(&SourceUnit, Option<&str>)> = files.iter().zip(&looked_up).filter_map(|(unit, found)| found.as_ref().err().map(|key| (*unit, key.as_deref()))).collect();
     // A tree lives only while its file is read, so no more trees are held than there are threads.
     let parsed = limit.map(&missing, |&(unit, key)| parse(unit, frontend, store.zip(key)));

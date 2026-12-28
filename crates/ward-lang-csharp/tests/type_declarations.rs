@@ -10,7 +10,7 @@ use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ParseResu
 use ward_analysis_api::domain::types::{FactKind, ProjectProperties, UnitTypeFacts};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::type_declarations::StoredDeclarations;
-use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags, ProjectSettings};
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, DeclarationEntries, ProjectFlag, ProjectFlags, ProjectSettings};
 
 #[derive(Default)]
 struct MemoryCache(Mutex<BTreeMap<String, String>>);
@@ -253,7 +253,9 @@ fn a_damaged_entry_is_built_and_written_again() {
     let entries = project.cache.entries();
     let (key, text) = entries.iter().next().expect("one entry");
     assert_eq!(entries.len(), 1);
-    for damaged in ["", &text[..text.len() / 2], &format!("{text}0;"), &text.replacen("Order", "Other", 1)] {
+    // The last one has the digest of its body, which is no declarations.
+    let sealed = StoredDeclarations::new("1").seal("no declarations");
+    for damaged in ["", &text[..text.len() / 2], &format!("{text}0;"), &text.replacen("Order", "Other", 1), &sealed] {
         project.cache.write(key, damaged);
         assert_eq!(project.run().1, once(&["Order.cs"]), "{damaged}");
         assert_eq!(project.cache.entries(), entries);
