@@ -1,14 +1,18 @@
 //! The finders that count what a class reaches: the types it names, the types it declares, the
 //! types it instantiates, and the paths through a function.
-use super::{Options, child, declared, imported, operand};
+use super::{Options, child, declared, has_modifier, has_token, imported, operand};
+use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 /// The largest path count kept; a product above it is cut so it cannot overflow.
 const PATH_COUNT_CAP: u64 = 1_000_000_000;
 
+/// The name the type facts give a constructor.
+const CONSTRUCTOR: &str = "<init>";
 const POSTFIX: &str = "postfixUnaryExpression";
 const OPERATION: &str = "postfixUnaryOperation";
 const TYPES: [&str; 3] = ["classDeclaration", "objectDeclaration", "typeAlias"];
@@ -111,31 +115,76 @@ pub fn class_fan_out_complexity(root: &SyntaxNode, options: &Options) -> Vec<Rul
     classes(root, options, true)
 }
 
-/// A class that instantiates more than `max` types. Kotlin writes a constructor call as a plain
-/// call, so a capitalized call counts as one; it is certain for a class the file declares or
-/// imports, and low otherwise.
-#[must_use]
-pub fn class_data_abstraction_coupling(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
-    visits(root, &|kind| matches!(kind, "classDeclaration" | "objectDeclaration"))
+/// The modifiers of a class that no call of its name instantiates.
+const NOT_INSTANTIATED: [&str; 4] = ["abstract", "sealed", "enum", "annotation"];
+
+/// The classes the file declares that a call of their name instantiates.
+fn concrete_classes(root: &SyntaxNode) -> BTreeSet<String> {
+    visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
-        .filter_map(|visit| {
-            let mut found = Reach::default();
-            reach(visit.node, &mut found, false);
-            let out = excluded(visit.node);
-            let known = declared(root, &TYPES);
-            let imports: BTreeSet<String> = imported(root).iter().filter_map(|p| p.rsplit('.').next().map(str::to_owned)).collect();
-            let created: Vec<&String> = found.calls.iter().filter(|n| !out.contains(*n)).collect();
-            let certain = created.iter().filter(|n| known.contains(**n) || imports.contains(**n)).count();
-            let (value, certainty) = if certain > options.max {
-                (certain, Certainty::High)
-            } else if created.len() > options.max {
-                (created.len(), Certainty::Low)
-            } else {
-                return None;
-            };
-            Some(RuleMatch::at(visit.node.span, options.say(&value.to_string())).with_certainty(certainty))
-        })
+        .map(|visit| visit.node)
+        .filter(|class| !has_token(class, "interface") && !NOT_INSTANTIATED.iter().any(|word| has_modifier(class, word)))
+        .filter_map(|class| child(class, "simpleIdentifier").map(text))
         .collect()
+}
+
+/// Each call of a capitalized name below `node`, outside nested types.
+fn capitalized_calls<'a>(node: &'a SyntaxNode, found: &mut Vec<(String, &'a SyntaxNode)>) {
+    for part in &node.children {
+        if matches!(part.kind.as_str(), "classDeclaration" | "objectDeclaration") {
+            continue;
+        }
+        if part.kind == POSTFIX {
+            found.extend(called_name(part).filter(|name| name.starts_with(char::is_uppercase)).map(|name| (name, part)));
+        }
+        capitalized_calls(part, found);
+    }
+}
+
+/// The name a postfix expression calls first, as `Name(...)` does.
+fn called_name(postfix: &SyntaxNode) -> Option<String> {
+    let head = postfix.children.first().map(operand).filter(|head| head.kind == "simpleIdentifier")?;
+    child(postfix, OPERATION).and_then(|operation| child(operation, "callSuffix"))?;
+    Some(text(head))
+}
+
+/// Whether the type facts resolve the call to a constructor of a class of that name.
+fn constructs(types: &UnitTypeFacts, call: &SyntaxNode, name: &str) -> bool {
+    types.call_target(&call.span).is_some_and(|target| {
+        let declared = target.declaring_type.as_ref().and_then(|owner| owner.name.rsplit('.').next());
+        target.name == CONSTRUCTOR && declared == Some(name)
+    })
+}
+
+/// The names of the classes that `class` instantiates.
+fn instantiated(class: &SyntaxNode, known: &BTreeSet<String>, types: &UnitTypeFacts) -> BTreeSet<String> {
+    let out = excluded(class);
+    let mut calls = Vec::new();
+    capitalized_calls(class, &mut calls);
+    calls
+        .into_iter()
+        .filter(|(name, call)| !out.contains(name) && (known.contains(name) || constructs(types, call, name)))
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// A class that instantiates more than `max` types. Kotlin writes a constructor call as a plain
+/// call, so a capitalized call counts only for a concrete class the file declares, or when the type
+/// facts resolve it to a constructor: a factory function or an unknown name is not counted.
+#[must_use]
+pub fn class_data_abstraction_coupling(max: usize, message: String) -> TypedHitCheck {
+    let need = FactNeed::of(&[POSTFIX], &[FactKind::Call]);
+    let find: TypedHitFind = Box::new(move |root, types| {
+        let known = concrete_classes(root);
+        visits(root, &|kind| matches!(kind, "classDeclaration" | "objectDeclaration"))
+            .into_iter()
+            .filter_map(|visit| {
+                let count = instantiated(visit.node, &known, types).len();
+                (count > max).then(|| Hit::with(visit.node.span, count.to_string()))
+            })
+            .collect()
+    });
+    TypedHitCheck::new(message.replace("{max}", &max.to_string()), need, find)
 }
 
 /// A class whose declarations, the types of its properties, parameters, locals and results, name

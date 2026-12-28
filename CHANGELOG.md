@@ -60,6 +60,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
+  type facts resolve to a constructor, so an imported function with a capitalized name is not counted, and it reports
+  no `low` findings (#1375).
 - `ward:kotlin/function-name` allows underscores in the name of a test function, and a factory that returns the object
   or a subtype declared in its file of its name, and is now in the `strict` preset (#1375).
 - `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different

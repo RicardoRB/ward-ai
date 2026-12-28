@@ -8,7 +8,7 @@ ward:kotlin/no-array-trailing-comma
 ward:kotlin/import-order
 # comment-over-private-property forbids the KDoc this rule asks for on a private property; undocumented-public-property covers the public ones
 ward:kotlin/javadoc-variable
-# fixable (#1375): counts an imported capitalized function as a constructed class; count a call as certain only for a class the file declares or the type facts resolve; passing fixture needs: more than 7 imported platform or factory functions with capitalized names. 16 of 17 labelled findings right, 3 of the 17 certain
+# opt-in (#1375) until a corpus shows enough findings: only a concrete class of the file, or a constructor the type facts resolve, is counted now; 4 of 4 labelled findings right on the Kotlin corpus, which is no proof of a precision, and the facts miss a constructor when they cannot choose it from the arguments
 ward:kotlin/class-data-abstraction-coupling
 # fixable (#1375): reports a val declared as List that starts as mutableListOf() and a member of a private object; pass a read-only declared type and a private outer object; passing fixture needs: those two. 2 of 12 labelled findings right before its last change, which passes 5 of the 10 wrong ones; the other 5 are in generated files and stay, since leaving those files out would be an exclusion (ADR 0001)
 ward:kotlin/double-mutability-for-collection
