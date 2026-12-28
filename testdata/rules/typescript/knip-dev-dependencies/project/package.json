@@ -8,6 +8,8 @@
     "@typescript/native-preview": "^7.0.0",
     "runtime-kit": "^1.0.0",
     "lint-things": "^1.0.0",
-    "@acme/start-kit": "^1.0.0"
+    "@acme/start-kit": "^1.0.0",
+    "seed-db": "^1.0.0",
+    "@acme/migrate-db": "^1.0.0"
   }
 }

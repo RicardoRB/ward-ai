@@ -78,8 +78,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
   that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
   tsconfig, for every rule that reads entry files (#1375).
-- The unused dependency rules count the commands of the `lint-staged` key and the installed package of a command that
-  a source file starts with `child_process`, `execa` or `cross-spawn` (#1375).
+- The unused dependency rules count the commands of the `lint-staged` key, and a command that a source file starts
+  with `child_process`, `execa` or `cross-spawn` as they count a command of a script (#1375).
 - `ward:typescript/no-extend-native` and `ward:javascript/no-extend-native` no longer report a write of a saved
   original back to its native prototype (#1375).
 - `ward:typescript/use-expect` and `ward:javascript/use-expect` count `expect` and `assert` members such as `t.assert`,

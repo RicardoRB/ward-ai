@@ -47,7 +47,7 @@ ward:javascript/no-ternary
 ward:javascript/no-undefined
 ward:javascript/sort-keys
 ward:javascript/use-exports-last
-# fixable (#1375): the check reads only JavaScript files, so a dependency that only a TypeScript file imports is reported; read the TypeScript files too, one report when both rules run; passing fixture needs: a dependency imported only from .ts or .tsx, also as a type; no labelled findings on the corpora
+# blocked (#1375): the rule reads only JavaScript files, so a dependency that only a TypeScript file imports is reported; a project rule cannot name a further language to read, which the engine has to allow; no labelled findings
 ward:javascript/knip-dependencies
 # blocked (#1375): needs which packages a tool or framework loads by a name in a string, such as a view engine; 1 of 10 labelled findings right before later changes, so reading TypeScript imports, a nested tsconfig extends and eslint rule namespaces does not show a precision
 ward:javascript/knip-dev-dependencies

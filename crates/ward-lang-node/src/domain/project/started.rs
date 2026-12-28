@@ -1,7 +1,7 @@
-//! The commands that a file starts as processes: the words of the first argument of a call of
+//! The command lines that a file starts as processes: the first argument of a call of
 //! `child_process`, `execa` or `cross-spawn`, resolved by the import or `require()` that binds the
 //! function, never by its name alone. `promisify` of such a function starts processes too. The
-//! words of the argument list are read only after a command that runs another package, such as
+//! argument list is part of the line only after a command that runs another package, such as
 //! `npx`.
 //!
 //! shortcut: a command held in a variable or joined from parts is not read, and a binding counts in
@@ -25,6 +25,12 @@ const BIN_FOLDER: &str = "node_modules/.bin/";
 const PROMISIFY: &str = "promisify";
 const TEMPLATE_ATOM: &str = "TemplateStringAtom";
 const BACKTICK: &str = "`";
+/// The tokens of `object . member` up to what follows it.
+const MEMBER_TOKENS: isize = 3;
+/// The tokens of `member : local` in the braces of a binding, with the comma before them.
+const RENAMED_TOKENS: isize = 3;
+/// The tokens of `command , [` before the first item of an argument list.
+const LIST_OPENING_TOKENS: isize = 3;
 
 /// The names that a file binds to the process modules.
 #[derive(Default)]
@@ -46,7 +52,7 @@ impl Bindings {
     }
 }
 
-/// The words of the commands that the file of `tree` starts. `specifiers` are the modules it names,
+/// The command lines that the file of `tree` starts. `specifiers` are the modules it names,
 /// so a file that names no process module is not walked.
 #[must_use]
 pub fn started_commands<'s>(
@@ -54,9 +60,9 @@ pub fn started_commands<'s>(
     imports: &[ImportedName],
     mut specifiers: impl Iterator<Item = &'s str>,
 ) -> BTreeSet<String> {
-    let mut words = BTreeSet::new();
+    let mut lines = BTreeSet::new();
     if !specifiers.any(|specifier| MODULES.contains(&specifier)) {
-        return words;
+        return lines;
     }
     let tokens = Tokens::of(tree);
     let mut bindings = Bindings::default();
@@ -76,10 +82,10 @@ pub fn started_commands<'s>(
     }
     for i in 0..size {
         if let Some(argument) = argument_of_start(&tokens, i, &bindings) {
-            add_command(&tokens, argument, &mut words);
+            lines.extend(command_at(&tokens, argument));
         }
     }
-    words
+    lines
 }
 
 /// The process module that the `require(..)` or `import(..)` starting at `i` names.
@@ -107,34 +113,40 @@ fn bind_required(tokens: &Tokens<'_>, i: isize, module: &str, bindings: &mut Bin
         let renamed = tokens.text(at - 1) == ":";
         let member = if renamed { tokens.text(at - 2) } else { tokens.text(at) };
         bindings.add(member, tokens.text(at), module);
-        at -= if renamed { 3 } else { 1 };
+        at -= if renamed { RENAMED_TOKENS } else { 1 };
     }
+}
+
+/// The index after the name or the `require()` of a process module that starts at token `i`.
+fn after_callee(tokens: &Tokens<'_>, i: isize, bindings: &Bindings) -> Option<isize> {
+    let name = tokens.text(i);
+    let property = tokens.text(i - 1) == ".";
+    if !property && bindings.functions.contains(name) {
+        return Some(i + 1);
+    }
+    if !property && bindings.modules.contains(name) && is_function_member(tokens, i + 1) {
+        return Some(i + MEMBER_TOKENS);
+    }
+    // `require('child_process').execSync(..)`, and `require('cross-spawn')(..)`
+    let module = required_module(tokens, i)?;
+    let close = tokens.call_paren(i)? + 2;
+    if is_function_member(tokens, close + 1) {
+        return Some(close + MEMBER_TOKENS);
+    }
+    CALLABLE_MODULES.contains(&module.as_str()).then_some(close + 1)
+}
+
+/// Whether the tokens from `dot` are `.` and the name of a function that starts a process.
+fn is_function_member(tokens: &Tokens<'_>, dot: isize) -> bool {
+    tokens.text(dot) == "." && FUNCTIONS.contains(&tokens.text(dot + 1))
 }
 
 /// The index of the first argument, or of the template, of the call that token `i` starts, when it
 /// starts a process; a `promisify` of such a function binds a new one and starts none.
 fn argument_of_start(tokens: &Tokens<'_>, i: isize, bindings: &Bindings) -> Option<isize> {
-    let name = tokens.text(i);
-    let property = tokens.text(i - 1) == ".";
-    let after = if !property && bindings.functions.contains(name) {
-        i + 1
-    } else if !property && bindings.modules.contains(name) && tokens.text(i + 1) == "." && FUNCTIONS.contains(&tokens.text(i + 2)) {
-        i + 3
-    } else if let Some(module) = required_module(tokens, i) {
-        // `require('child_process').execSync(..)`, and `require('cross-spawn')(..)`
-        let close = tokens.call_paren(i)? + 2;
-        if tokens.text(close + 1) == "." && FUNCTIONS.contains(&tokens.text(close + 2)) {
-            close + 3
-        } else if CALLABLE_MODULES.contains(&module.as_str()) {
-            close + 1
-        } else {
-            return None;
-        }
-    } else {
-        return None;
-    };
+    let after = after_callee(tokens, i, bindings)?;
     // `execa.sync(..)` and `execa.$`
-    let after = if tokens.text(after) == "." && FUNCTIONS.contains(&tokens.text(after + 1)) { after + 2 } else { after };
+    let after = if is_function_member(tokens, after) { after + 2 } else { after };
     match tokens.text(after) {
         "(" => Some(after + 1),
         BACKTICK => Some(after),
@@ -151,34 +163,31 @@ fn promisified<'t>(tokens: &Tokens<'t>, i: isize, bindings: &Bindings) -> Option
         return None;
     }
     // `util.promisify` starts two tokens earlier
-    let before = if tokens.text(i - 1) == "." { i - 3 } else { i - 1 };
+    let before = if tokens.text(i - 1) == "." { i - MEMBER_TOKENS } else { i - 1 };
     (tokens.text(before) == "=" && tokens.kind(before - 1) == IDENTIFIER).then(|| tokens.text(before - 1))
 }
 
-/// The words of the command at `at`: of a string or the start of a template, and of the argument
-/// list after a runner.
-fn add_command(tokens: &Tokens<'_>, at: isize, words: &mut BTreeSet<String>) {
-    let line = if tokens.kind(at) == STRING {
+/// The command line of the call at `at`: a string or the start of a template, with the argument
+/// list after a runner. The program that a `node_modules/.bin` path starts is read by its name.
+fn command_at(tokens: &Tokens<'_>, at: isize) -> Option<String> {
+    let mut line = if tokens.kind(at) == STRING {
         unquote(tokens.text(at))
     } else if tokens.text(at) == BACKTICK {
         (at + 1..).take_while(|i| tokens.kind(*i) == TEMPLATE_ATOM).map(|i| tokens.text(i)).collect()
     } else {
-        return;
+        return None;
     };
-    add_words(&line, words);
-    if line.split_whitespace().next().is_some_and(|first| RUNNERS.contains(&first)) && tokens.text(at + 1) == "," && tokens.text(at + 2) == "[" {
-        (at + 3..)
-            .take_while(|i| !matches!(tokens.text(*i), "]" | ""))
-            .filter(|i| tokens.kind(*i) == STRING)
-            .for_each(|i| add_words(&unquote(tokens.text(i)), words));
+    if let Some((_, command)) = line.rsplit_once(BIN_FOLDER) {
+        line = command.to_owned();
     }
-}
-
-fn add_words(line: &str, words: &mut BTreeSet<String>) {
-    let parts = line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | ';' | '&' | '|' | '(' | ')'));
-    words.extend(
-        parts
-            .filter(|word| !word.is_empty())
-            .map(|word| word.rsplit_once(BIN_FOLDER).map_or(word, |(_, command)| command).to_owned()),
-    );
+    if line.split_whitespace().next().is_some_and(|first| RUNNERS.contains(&first)) && tokens.text(at + 1) == "," && tokens.text(at + 2) == "[" {
+        let arguments = (at + LIST_OPENING_TOKENS..)
+            .take_while(|i| !matches!(tokens.text(*i), "]" | ""))
+            .filter(|i| tokens.kind(*i) == STRING);
+        for argument in arguments {
+            line.push(' ');
+            line.push_str(&unquote(tokens.text(argument)));
+        }
+    }
+    Some(line)
 }

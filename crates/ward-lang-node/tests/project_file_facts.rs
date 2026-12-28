@@ -118,11 +118,8 @@ other.execFileSync("./node_modules/.bin/eleven");
 require("child_process").fork("twelve");
 require("child_process").execSync("thirteen");
 "#;
-    let found = started(source);
-    for command in ["one", "two", "three", "npx", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "thirteen"] {
-        assert!(found.iter().any(|word| word == command), "{command} in {found:?}");
-    }
-    assert!(!found.iter().any(|word| word == "ignored" || word == "twelve"), "{found:?}");
+    let lines = ["eight ", "eleven", "five", "nine && ten", "npx four --x", "one", "seven", "six", "thirteen", "three", "two --flag "];
+    assert_eq!(started(source), lines);
 }
 
 #[test]

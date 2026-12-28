@@ -14,6 +14,14 @@ const KNOWN_BINARIES: [(&str, &str); 5] = [
     ("stryker", "@stryker-mutator/core"),
 ];
 
+/// The words of a command line. A word ends at a space, a quote, the `=` of `--reporter=pkg` and
+/// at the shell operators, so a command inside a quoted argument or a value after `=` is a word of
+/// its own.
+pub fn words_of(line: &str) -> impl Iterator<Item = &str> {
+    let separates = |c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '\\' | '`' | '=' | ';' | '&' | '|' | '(' | ')' | ',');
+    line.split(separates).filter(|word| !word.is_empty())
+}
+
 /// The packages a command line names: each token that is an installed command's package or a known
 /// binary, and the packages a gate command implies.
 #[must_use]
