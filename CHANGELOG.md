@@ -79,6 +79,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   the whole project (#1395).
 - An edit inside a Rust method no longer analyses every Rust file again, only the edited file and the files that read
   what the edit changes (#1406).
+- A check after editing a Rust file takes less CPU and time: the rules that ask for the compiler's facts of one file
+  at the same moment now work them out once (#1406).
 
 ### Fixed
 
