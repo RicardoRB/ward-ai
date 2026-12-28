@@ -7,6 +7,9 @@
 
 mod assembly;
 mod bcl;
+mod body;
+mod codec;
+mod declarations;
 mod expr;
 mod consts;
 mod conversions;
@@ -22,8 +25,10 @@ mod typer;
 mod usage;
 
 pub use bcl::Framework;
+pub use declarations::DeclarationEntries;
 pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
+use declarations::{Store, Totals};
 use read::Declared;
 use recent::Recent;
 use resolve::Index;
@@ -34,9 +39,9 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 
-/// How many files are parsed before their declarations are read, so that a large project does not
-/// hold every tree at once.
-const PARSED_AT_ONCE: usize = 256;
+/// How many files are loaded before what they declare is joined, so that what a large project's
+/// files declare on their own is not all held beside the joined declarations.
+const LOADED_AT_ONCE: usize = 256;
 
 type Table = Arc<HashMap<String, SpanFacts>>;
 
@@ -55,6 +60,8 @@ pub struct CSharpTypeFacts {
     project: Option<Project>,
     /// The assembly attributes each project lacks, by the path of the file that reports them.
     assembly: BTreeMap<String, Vec<String>>,
+    /// How what a file declares is kept in the cache of a run; none keeps nothing.
+    entries: Option<Arc<dyn DeclarationEntries>>,
 }
 
 impl CSharpTypeFacts {
@@ -67,7 +74,15 @@ impl CSharpTypeFacts {
     /// Facts that know no file yet, for the projects `settings` describe.
     #[must_use]
     pub fn with_settings(settings: Vec<ProjectSettings>) -> Self {
-        Self { settings, project: None, assembly: BTreeMap::new() }
+        Self { settings, ..Self::default() }
+    }
+
+    /// The same facts, keeping what each file declares in the cache of the run as `entries` says,
+    /// so that a later run parses only the files that changed.
+    #[must_use]
+    pub fn with_declaration_entries(mut self, entries: Arc<dyn DeclarationEntries>) -> Self {
+        self.entries = Some(entries);
+        self
     }
 
     /// The facts of the C# files among `units`, which `frontend` parses, for no known project file.
@@ -81,23 +96,50 @@ impl CSharpTypeFacts {
     /// the lowest framework the projects target. The files are parsed on the threads of `limit`.
     #[must_use]
     pub fn of_with(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>, settings: Vec<ProjectSettings>, limit: &WorkLimit) -> Self {
+        Self::build(units, frontend, settings, limit, None)
+    }
+
+    fn build(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>, settings: Vec<ProjectSettings>, limit: &WorkLimit, store: Option<Store<'_>>) -> Self {
         let mut declared = Declared::default();
         let mut frameworks = Vec::new();
         let mut sources = Vec::new();
         let files: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp).collect();
-        for group in files.chunks(PARSED_AT_ONCE) {
-            let trees = limit.map(group, |unit| frontend.parse(unit).tree);
-            for (unit, tree) in group.iter().zip(trees) {
+        let mut totals = Totals::default();
+        for group in files.chunks(LOADED_AT_ONCE) {
+            for (unit, found) in group.iter().zip(declarations::load(group, frontend.as_ref(), limit, store, &mut totals)) {
                 let owner = settings::owner(&settings, unit.path());
                 frameworks.push(owner.map(ProjectSettings::framework));
-                sources.push(assembly::Source { path: unit.path().to_owned(), attributes: assembly::written(&tree, unit.text()) });
-                declared.read_file(unit.path(), &tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+                let attributes = declared.add(unit.path(), found, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+                sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
             }
         }
+        totals.log();
         declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);
-        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly }
+        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly, entries: None }
+    }
+
+    /// Logs what the index holds. Counting the references resolves each of them, which takes long
+    /// in a large project, so only a run that traces does it.
+    fn log_held(&self) {
+        let Some(project) = &self.project else { return };
+        if log::log_enabled!(log::Level::Debug) {
+            let held = project.index.sizes();
+            log::debug!(
+                "event=csharp-types projects={} files={} types={} library_types={} parts={} unresolved_bases={}",
+                self.settings.len(),
+                held.files,
+                held.types,
+                held.library_types,
+                held.parts,
+                held.unresolved_bases
+            );
+        }
+        if log::log_enabled!(log::Level::Trace) {
+            let (resolved, unresolved) = project.index.references();
+            log::trace!("event=csharp-type-references resolved={resolved} unresolved={unresolved}");
+        }
     }
 }
 
@@ -157,22 +199,10 @@ impl TypeFacts for CSharpTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let known = Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone(), &project.limit);
-        // Counting the references resolves each of them, so only a run that logs it does.
-        if log::log_enabled!(log::Level::Debug) {
-            let held = known.holds().unwrap_or_default();
-            log::debug!(
-                "event=csharp-types projects={} files={} types={} library_types={} parts={} unresolved_bases={} references_resolved={} references_unresolved={}",
-                known.settings.len(),
-                held.files,
-                held.types,
-                held.library_types,
-                held.parts,
-                held.unresolved_bases,
-                held.resolved_references,
-                held.unresolved_references
-            );
-        }
+        let store = project.cache.as_deref().zip(self.entries.as_deref()).map(|(cache, entries)| Store { cache, entries });
+        let mut known = Self::build(&project.units, Arc::clone(&project.frontend), self.settings.clone(), &project.limit, store);
+        known.entries.clone_from(&self.entries);
+        known.log_held();
         Some(Arc::new(known))
     }
 
