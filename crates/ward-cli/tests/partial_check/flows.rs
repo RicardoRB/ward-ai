@@ -14,7 +14,7 @@ pub struct Flow {
     pub sink: (&'static str, &'static str),
 }
 
-pub const FLOWS: [Flow; 10] = [
+pub const FLOWS: [Flow; 12] = [
     Flow {
         name: "python",
         glob: "**/*.py",
@@ -104,5 +104,23 @@ pub const FLOWS: [Flow; 10] = [
         source: ("Sources/Core/Shell.swift", "import Foundation\n\nstruct Shell {\n    static func start(_ line: String) {\n        let program = String(line)\n        system(program)\n    }\n}\n"),
         data: "String(line)",
         sink: ("Sources/Core/Web.swift", "import Foundation\n\nfunc open(_ url: URL) {\n    Shell.start(url.query ?? \"\")\n}\n"),
+    },
+    Flow {
+        name: "rust",
+        glob: "**/*.rs",
+        injection: "command-injection",
+        fixed: &[("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"), ("src/main.rs", "mod shell;\nmod web;\n\nfn main() {}\n")],
+        source: ("src/shell.rs", "use std::process::Command;\n\npub fn start(line: String) {\n    let program: String = line.into();\n    Command::new(program).status().unwrap();\n}\n"),
+        data: "line.into()",
+        sink: ("src/web.rs", "use crate::shell::start;\n\npub fn run() {\n    start(std::env::var(\"CMD\").unwrap());\n}\n"),
+    },
+    Flow {
+        name: "swift",
+        glob: "**/*.swift",
+        injection: "command-injection",
+        fixed: &[("Package.swift", "let package = Package(name: \"Shop\", targets: [.target(name: \"Core\")])\n")],
+        source: ("Sources/Core/Web.swift", "import Foundation\n\nfunc wanted(_ url: URL) -> String {\n    return url.query ?? \"\"\n}\n"),
+        data: "url.query ?? \"\"",
+        sink: ("Sources/Core/Shell.swift", "import Foundation\n\nfunc run(_ url: URL) {\n    system(wanted(url))\n}\n"),
     },
 ];

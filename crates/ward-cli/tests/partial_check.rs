@@ -15,6 +15,8 @@ mod ward_run;
 mod defaults;
 #[path = "partial_check/flows.rs"]
 mod flows;
+#[path = "partial_check/free_functions.rs"]
+mod free_functions;
 #[path = "partial_check/initialised.rs"]
 mod initialised;
 #[path = "partial_check/languages.rs"]
