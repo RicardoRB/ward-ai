@@ -425,7 +425,10 @@ mod tests {
 
     #[test]
     fn a_cut_body_and_a_body_with_more_after_it_are_no_entry() {
-        let body = encode(&declarations()).expect("encoded");
+        // One type holds every form of a member and of a part, and each cut decodes what is before it.
+        let mut file = declarations();
+        file.types.truncate(1);
+        let body = encode(&file).expect("encoded");
         for (at, _) in body.char_indices() {
             assert_eq!(decode(&body[..at]), None, "cut at {at}");
         }
