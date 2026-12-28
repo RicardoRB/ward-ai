@@ -5,7 +5,8 @@ use super::defaults;
 use super::layout::{layout, leaves};
 use super::tree::convert;
 use crate::infrastructure::syntax_error::{parse_result, position};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::measure::{PYTHON, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
@@ -71,9 +72,16 @@ pub(super) fn first_error_node(node: Node) -> Node {
     node
 }
 
+impl PythonFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &PYTHON, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for PythonFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

@@ -6,7 +6,8 @@ use super::record_types::Qualifier;
 use super::recovery::{self, Changes};
 use crate::infrastructure::repair::Repaired;
 use crate::infrastructure::syntax_error::{parse_result, position, position_at};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::measure::{JAVA, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
@@ -156,9 +157,16 @@ fn module_import_gap(error: Node) -> bool {
         .is_some_and(|only| only.kind() == "identifier")
 }
 
+impl JavaFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &JAVA, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for JavaFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
