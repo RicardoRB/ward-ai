@@ -6,10 +6,9 @@ use crate::domain::checks::{canonical_duration, class_contracts, package_locatio
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
-const PLAIN: [Plain; 19] = [
+const PLAIN: [Plain; 18] = [
     ("nullable-constructor", nullness_markers::nullable_constructor),
     ("nullable-primitive-array", nullness_markers::nullable_primitive_array),
-    ("return-missing-nullable", nullness_markers::return_missing_nullable),
     ("equals-missing-nullable", nullness_markers::equals_missing_nullable),
     ("parameter-missing-nullable", nullness_markers::parameter_missing_nullable),
     ("field-missing-nullable", nullness_markers::field_missing_nullable),
@@ -39,5 +38,6 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
     all.insert("null-optional".to_owned(), typed(typed_arguments::null_optional));
     all.insert("stream-to-iterable".to_owned(), typed(typed_arguments::stream_to_iterable));
+    all.insert("return-missing-nullable".to_owned(), typed(nullness_markers::return_missing_nullable));
     all
 }

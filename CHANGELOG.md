@@ -39,6 +39,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
   check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
   whole check, and an edit of a file that no rule reads passes (#1406).
+- `ward:java/law-of-demeter`, still in no preset, now measures how far a value is: it reports a method call or a field
+  read on a value more than `limit` (new option, default 2) getters or fields of other objects of the project away,
+  once, where the chain first goes over the limit. It leaves test code out (#1375).
 - The Git hooks run the `ward` check in full, with the project rules; with a `paths` table they report the findings
   of the changed files (#1406).
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
@@ -47,11 +50,16 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
   enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
   parses each file once in place of twice (#1406).
+- A run of a C# project reads from the cache what each unchanged file declares (types, their members, global
+  usings), and an edit parses only the edited file for it (#1406, #1362).
 - A run of a TypeScript project reads from the cache which functions of each unchanged file never return. An edit parses
   only the edited file for it, a first run parses on all its threads, and no file is parsed a second time with the
   JavaScript parser for it (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- `ward:rust/borrow-interior-mutable-const` and `ward:rust/manual-noop-waker` search a file once in place of once for
+  each match, and `ward:rust/nonsensical-open-options` no longer slows down on a long chain of calls, so both the first
+  run and the run after an edit of a Rust project are faster, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
   less processor time (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
@@ -66,6 +74,22 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
   library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
   its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
+- A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
+  line end hid the star and the import resolved nothing (#1375).
+- `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
+  type facts resolve to a constructor, so an imported function with a capitalized name is not counted, and it reports
+  no `low` findings (#1375).
+- `ward:kotlin/function-name` allows underscores in the name of a test function, and a factory that returns the object
+  or a subtype declared in its file of its name, and is now in the `strict` preset (#1375).
+- `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different
+  types are not overloads of each other (#1375).
+- `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
+  the class (#1375).
+- `ward:kotlin/illegal-block-tag` reads the tags only of a KDoc that documents a declaration, so a KDoc that a build
+  plugin reads before a call is left alone. A KDoc before a `companion object` counts as one of a declaration (#1375).
+- `ward:java/return-missing-nullable` skips a `return null` after a call that never returns, and reads type facts for
+  it. A method of a `final` class that always throws counts as never returning, also for `ward:java/return-nullable`
+  (#1375).
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).

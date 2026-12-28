@@ -8,7 +8,7 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, Find); 47] = [
+const FINDERS: [(&str, Find); 46] = [
     ("kotlin-annotation-location", rows::annotation_location),
     ("kotlin-annotation-on-same-line", rows::annotation_on_same_line),
     ("kotlin-array-trailing-comma", rows::array_trailing_comma),
@@ -42,7 +42,6 @@ const FINDERS: [(&str, Find); 47] = [
     ("kotlin-simplify-boolean-return", rows::simplify_boolean_return),
     ("kotlin-string-literal-equality", rows::string_literal_equality),
     ("kotlin-trailing-comment", rows::trailing_comment),
-    ("kotlin-class-data-abstraction-coupling", rows::class_data_abstraction_coupling),
     ("kotlin-class-fan-out", rows::class_fan_out_complexity),
     ("kotlin-could-be-sequence", rows::could_be_sequence),
     ("kotlin-coupling-between-objects", rows::coupling_between_objects),
@@ -75,10 +74,18 @@ fn build(body: &RuleBody, find: Find) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(SyntaxRowCheck::new(options, find))))
 }
 
+/// The one row that reads the type facts: which calls construct a class.
+fn data_abstraction_coupling(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let max = body.integer_or("max", 0)?;
+    let check = rows::class_data_abstraction_coupling(max, body.required("message")?);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 /// The checks of this family, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
     FINDERS
         .iter()
         .map(|&(name, find)| (name.to_owned(), CheckFactory::new(move |body| build(body, find))))
+        .chain([("kotlin-class-data-abstraction-coupling".to_owned(), CheckFactory::new(data_abstraction_coupling))])
         .collect()
 }

@@ -170,7 +170,6 @@ impl Writer {
 
     fn method(&mut self, method: &JvmMethod) {
         let JvmMethod {
-            hands_out_own,
             name,
             access,
             type_params,
@@ -185,7 +184,6 @@ impl Writer {
             equals,
             holds,
         } = method;
-        self.flag(*hands_out_own);
         self.string(name);
         self.number(usize::from(*access));
         self.list(type_params, Writer::type_param);
