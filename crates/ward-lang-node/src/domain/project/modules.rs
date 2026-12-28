@@ -44,6 +44,9 @@ pub(crate) const DECLARATIONS: [&str; 9] = [
     "namespace",
 ];
 
+/// The kinds of a [`ModuleSpecifier`].
+pub const SPECIFIER_KINDS: [&str; 4] = [STATIC, TYPE, REQUIRE, DYNAMIC];
+
 /// A name a file declares or exports, and where it is written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Symbol {

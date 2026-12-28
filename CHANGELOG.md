@@ -57,6 +57,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).
+- The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
+  summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
+  the whole project (#1406).
 
 ### Fixed
 

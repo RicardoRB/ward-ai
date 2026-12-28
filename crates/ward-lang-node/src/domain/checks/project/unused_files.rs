@@ -7,15 +7,15 @@
 //! shortcut: reaches files through relative specifiers only, and treats built output (for example
 //! `dist`) as no entry; upgrade by mapping build output to its source and reading framework plugins.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use crate::domain::project::dynamic_paths::loadable;
 use crate::domain::project::entries::entry_paths;
 use crate::domain::project::frameworks::is_framework_workspace;
 use crate::domain::project::manifests::{Manifest, by_directory, nearest};
-use crate::domain::project::modules::scan;
 use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::ProjectCheck;
+use ward_analysis_api::domain::ir::Span;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 /// The check; the message is reported at the start of each unused file.
@@ -27,25 +27,17 @@ pub struct UnusedFileCheck {
 impl UnusedFileCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
-impl ProjectCheck for UnusedFileCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
-        let reached = reached(trees, files);
+impl FactsCheck for UnusedFileCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let reached = reached(facts, files);
         let manifests = by_directory(files);
         let start = Span::new(1, 1, 1, 1, 0, 0).ok();
-        trees
+        facts
             .keys()
             .filter(|path| !reached.contains(*path) && !in_framework_workspace(path, &manifests))
             .map(|path| ProjectMatch {
@@ -63,8 +55,8 @@ fn in_framework_workspace(path: &str, manifests: &BTreeMap<String, Manifest>) ->
 }
 
 /// The files the entry points reach through relative and tsconfig imports, the entries included.
-fn reached(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeSet<String> {
-    let paths: BTreeSet<String> = trees.keys().cloned().collect();
+fn reached(facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> BTreeSet<String> {
+    let paths: BTreeSet<String> = facts.keys().cloned().collect();
     let mut queue: VecDeque<String> = entry_paths(files, &paths).into_iter().collect();
     let resolver = ModuleResolver::of_project(paths.clone(), files);
     let mut reached = BTreeSet::new();
@@ -72,13 +64,13 @@ fn reached(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeS
         if !reached.insert(path.clone()) {
             continue;
         }
-        let Some(tree) = trees.get(&path) else {
+        let Some(file) = facts.get(&path) else {
             continue;
         };
-        for module in scan(tree).specifiers {
+        for module in &file.modules.specifiers {
             queue.extend(resolver.resolve(&path, &module.specifier));
         }
-        queue.extend(loadable(tree, &path, &paths));
+        queue.extend(loadable(&file.templates, &path, &paths));
     }
     reached
 }

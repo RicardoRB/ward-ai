@@ -7,12 +7,12 @@
 //! shortcut: resolves specifiers the way `unresolved` does (relative paths and tsconfig aliases);
 //! upgrade by resolving package exports.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::dependency::ModuleResolver;
-use crate::domain::project::modules::scan;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::ProjectCheck;
+use ward_analysis_api::domain::ir::Span;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 /// The check; `{value}` of the message is the specifier of the import that closes the cycle.
@@ -24,8 +24,8 @@ pub struct ImportCycleCheck {
 impl ImportCycleCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
@@ -37,21 +37,22 @@ struct Edge {
 }
 
 /// The imports of each file that resolve to another file of the project.
-fn graph(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeMap<String, Vec<Edge>> {
-    let paths: BTreeSet<String> = trees.keys().cloned().collect();
+fn graph(facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> BTreeMap<String, Vec<Edge>> {
+    let paths: BTreeSet<String> = facts.keys().cloned().collect();
     let resolver = ModuleResolver::of_project(paths, files);
-    trees
+    facts
         .iter()
-        .map(|(path, tree)| {
-            let edges = scan(tree)
+        .map(|(path, file)| {
+            let edges = file
+                .modules
                 .specifiers
-                .into_iter()
+                .iter()
                 .filter(|module| matches!(module.kind, "static" | "require"))
                 .filter_map(|module| {
                     let target = resolver.resolve(path, &module.specifier)?;
-                    (trees.contains_key(&target) && target != *path).then_some(Edge {
+                    (facts.contains_key(&target) && target != *path).then_some(Edge {
                         target,
-                        specifier: module.specifier,
+                        specifier: module.specifier.clone(),
                         span: module.span,
                     })
                 })
@@ -138,17 +139,9 @@ impl<'a> Walk<'a> {
     }
 }
 
-impl ProjectCheck for ImportCycleCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
-        let graph = graph(trees, files);
+impl FactsCheck for ImportCycleCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let graph = graph(facts, files);
         let components = cyclic(&graph);
         graph
             .iter()

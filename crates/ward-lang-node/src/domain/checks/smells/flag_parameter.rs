@@ -1,10 +1,12 @@
 //! The check of a boolean parameter that only picks a branch and that callers pass as a literal.
 
-use super::flag_callers::{Calls, passes_literal};
+use super::flag_callers::{Calls, literal_positions};
 use super::tree::{child, children_of, words};
-use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{ProjectCheck, leaf_text, leaves, visits};
+use crate::domain::checks::project::facts::{FileFacts, Flag};
+use crate::domain::checks::project::over_facts::{FactsCheck, OverFacts};
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 pub(super) const EXPRESSION: &str = "singleExpression";
@@ -25,8 +27,8 @@ pub struct FlagParameterCheck {
 impl FlagParameterCheck {
     /// The check; `{value}` of the message is the name of the parameter.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
@@ -271,13 +273,25 @@ fn tested_here(ancestors: &[&SyntaxNode]) -> bool {
     shaped && is_test(expression, rest)
 }
 
-/// Whether a call of the candidate in its own file is made by its name, dotted for a method.
-fn calls_here(call: &SyntaxNode, candidate: &Candidate<'_>, index: usize) -> bool {
-    let Some(callee) = call.children.first().filter(|node| node.kind == EXPRESSION) else { return false };
-    let named = child(callee, "identifierName").is_some_and(|name| words(name) == [candidate.name.as_str()]);
-    let bare = child(callee, "identifier").is_some_and(|name| words(name) == [candidate.name.as_str()]);
-    let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
-    (named || bare) && dotted == candidate.method && passes_literal(call, index)
+/// The positions at which the calls of the file pass a literal, by the name called and whether
+/// the call is dotted.
+fn calls_here(root: &SyntaxNode) -> BTreeMap<(String, bool), BTreeSet<usize>> {
+    let mut found: BTreeMap<(String, bool), BTreeSet<usize>> = BTreeMap::new();
+    for visit in visits(root, &|kind| kind == EXPRESSION) {
+        let Some(callee) = visit.node.children.first().filter(|node| node.kind == EXPRESSION) else { continue };
+        let positions = literal_positions(visit.node);
+        if positions.is_empty() {
+            continue;
+        }
+        let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
+        let names = ["identifierName", "identifier"].into_iter().filter_map(|kind| child(callee, kind)).map(words);
+        for name in names {
+            if let [name] = name.as_slice() {
+                found.entry(((*name).to_owned(), dotted)).or_default().extend(&positions);
+            }
+        }
+    }
+    found
 }
 
 /// The names of the signatures in the file that have no body: overloads, abstract methods and
@@ -290,39 +304,51 @@ fn bodiless_names(root: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-/// The finding of a candidate whose one boolean parameter only picks a branch and is passed as a
-/// literal by a call of its file or of a file that imports it.
-fn flagged(path: &str, here: &[&SyntaxNode], calls: &Calls<'_>, candidate: &Candidate<'_>) -> Option<(String, Span)> {
+/// The flag of a candidate whose one boolean parameter only picks a branch, when a call of its
+/// file passes a literal for it or other files can import it.
+fn flag(candidate: &Candidate<'_>, here: &BTreeMap<(String, bool), BTreeSet<usize>>) -> Option<Flag> {
     let (index, name) = the_flag(&candidate.parameters)?;
     let mut ancestors = Vec::new();
     if only_tested(candidate.body, leaf_text(name), &mut ancestors) != Some(true) {
         return None;
     }
-    let method = candidate.method.then_some(candidate.name.as_str());
-    let passed = here.iter().any(|call| calls_here(call, candidate, index)) || calls.pass_literal(path, &candidate.exports, method, index);
-    passed.then(|| (leaf_text(name).to_owned(), name.span))
+    let called = here.get(&(candidate.name.clone(), candidate.method)).is_some_and(|positions| positions.contains(&index));
+    (called || !candidate.exports.is_empty()).then(|| Flag {
+        name: leaf_text(name).to_owned(),
+        span: name.span,
+        index,
+        exports: candidate.exports.clone(),
+        method: candidate.method.then(|| candidate.name.clone()),
+        here: called,
+    })
 }
 
-impl FlagParameterCheck {
-    fn file(&self, path: &str, root: &SyntaxNode, calls: &Calls<'_>) -> Vec<ProjectMatch> {
-        let without_body = bodiless_names(root);
-        let here: Vec<&SyntaxNode> = visits(root, &|kind| kind == EXPRESSION).iter().map(|visit| visit.node).collect();
-        candidates(root)
-            .iter()
-            .filter(|candidate| !without_body.contains(&candidate.name))
-            .filter_map(|candidate| flagged(path, &here, calls, candidate))
-            .map(|(value, span)| ProjectMatch { path: path.to_owned(), span: Some(span), message: self.message.replace("{value}", &value) })
+/// The boolean parameters of the file that a call may flag.
+pub(crate) fn flags(root: &SyntaxNode) -> Vec<Flag> {
+    let found = candidates(root);
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let without_body = bodiless_names(root);
+    let here = calls_here(root);
+    found
+        .iter()
+        .filter(|candidate| !without_body.contains(&candidate.name))
+        .filter_map(|candidate| flag(candidate, &here))
+        .collect()
+}
+
+impl FactsCheck for FlagParameterCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let calls = Calls::of(facts, files);
+        let flagged = facts.iter().flat_map(|(path, file)| {
+            file.flags
+                .iter()
+                .filter(|flag| flag.here || calls.pass_literal(path, &flag.exports, flag.method.as_deref(), flag.index))
+                .map(move |flag| (path, flag))
+        });
+        flagged
+            .map(|(path, flag)| ProjectMatch { path: path.clone(), span: Some(flag.span), message: self.message.replace("{value}", &flag.name) })
             .collect()
-    }
-}
-
-impl ProjectCheck for FlagParameterCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(&self, trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let calls = Calls::of(trees, files);
-        trees.iter().flat_map(|(path, root)| self.file(path, root, &calls)).collect()
     }
 }

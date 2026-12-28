@@ -11,16 +11,14 @@
 //! `exports`), writes `export =`, documents a `@typedef` or `@callback` (which export a type to
 //! TypeScript importers), or star-re-exports a module that is not a file of the project.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use super::symbols::Project;
-use crate::domain::project::modules::{STAR_EXPORT, scan};
-use crate::domain::project::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
+use crate::domain::project::modules::STAR_EXPORT;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
-const OPAQUE_TAGS: [&str; 2] = ["@typedef", "@callback"];
 /// The extension of a JavaScript file and that of the declaration file that describes it.
 const DECLARATION_FILES: [(&str, &str); 4] =
     [(".js", ".d.ts"), (".jsx", ".d.ts"), (".mjs", ".d.mts"), (".cjs", ".d.cts")];
@@ -34,20 +32,16 @@ pub struct UnresolvedNameCheck {
 impl UnresolvedNameCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
-impl ProjectCheck for UnresolvedNameCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(&self, trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let project = Project::new(trees, files);
+impl FactsCheck for UnresolvedNameCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let project = Project::new(facts, files);
         let mut found = Vec::new();
-        for from in trees.keys() {
+        for from in facts.keys() {
             for import in project.named_imports(from) {
                 let mut seen = BTreeSet::new();
                 if Provides::of(&project, import.target, &import.name.member, &mut seen) == Provides::No {
@@ -80,12 +74,12 @@ impl Provides {
 
     /// What the file itself, with its star re-exports, can export.
     fn of_file<'t>(project: &Project<'t>, path: &'t str, name: &str, seen: &mut BTreeSet<&'t str>) -> Self {
-        let tree = &project.trees[path];
-        if writes(tree, name) || is_opaque(tree) {
+        let file = &project.files[path];
+        if file.writes(name) || file.opaque {
             log::debug!("event=export_assumed_present file={path} name={name}");
             return Self::Maybe;
         }
-        for export in scan(tree).exports {
+        for export in &file.modules.exports {
             let Some(source) = export.name.strip_prefix(STAR_EXPORT) else { continue };
             match project.target(path, source) {
                 Some(next) if Self::of(project, next, name, seen) == Self::No => {}
@@ -96,34 +90,10 @@ impl Provides {
     }
 }
 
-/// The parsed declaration file beside a JavaScript file.
+/// The declaration file beside a JavaScript file.
 fn declaration_beside<'t>(project: &Project<'t>, path: &str) -> Option<&'t str> {
     DECLARATION_FILES.iter().find_map(|(script, declaration)| {
         let beside = format!("{}{declaration}", path.strip_suffix(script)?);
-        project.trees.get_key_value(&beside).map(|(key, _)| key.as_str())
+        project.files.get_key_value(&beside).map(|(key, _)| key.as_str())
     })
-}
-
-/// Whether the file writes `name` as a word or a string literal.
-fn writes(tree: &SyntaxNode, name: &str) -> bool {
-    let tokens = Tokens::of(tree);
-    (0..signed(tokens.len())).any(|i| {
-        // a keyword such as `infer` or `type` can be an exported name, so any token of that text counts
-        (tokens.kind(i) != STRING && tokens.text(i) == name) || (tokens.kind(i) == STRING && unquote(tokens.text(i)) == name)
-    })
-}
-
-/// Whether the file's exports cannot be read from its names alone.
-fn is_opaque(tree: &SyntaxNode) -> bool {
-    let tokens = Tokens::of(tree);
-    let commonjs = (0..signed(tokens.len()))
-        .any(|i| tokens.kind(i) == IDENTIFIER && matches!(tokens.text(i), "module" | "exports"));
-    let assigned = (0..signed(tokens.len())).any(|i| tokens.is_keyword(i, "export") && tokens.text(i + 1) == "=");
-    commonjs || assigned || documents_types(tree)
-}
-
-fn documents_types(node: &SyntaxNode) -> bool {
-    (node.kind == "comment"
-        && node.fields.get("text").is_some_and(|text| OPAQUE_TAGS.iter().any(|tag| text.contains(tag))))
-        || node.children.iter().any(documents_types)
 }

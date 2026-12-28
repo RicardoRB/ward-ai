@@ -30,16 +30,6 @@ pub fn imported_names(tree: &SyntaxNode) -> Vec<ImportedName> {
     found
 }
 
-/// The member names `tree` imports: the exported name, `default` for a default import, or `*` for a
-/// namespace import.
-#[must_use]
-pub fn imported_members(tree: &SyntaxNode) -> Vec<String> {
-    imported_names(tree)
-        .into_iter()
-        .map(|name| name.member)
-        .collect()
-}
-
 fn collect(node: &SyntaxNode, found: &mut Vec<ImportedName>) {
     match node.kind.as_str() {
         "importStatement" => import_statement(node, found),
