@@ -63,5 +63,12 @@ impl Taint {
 
 /// The best of `taints`, as `Taint::better` folds them.
 pub(super) fn best(taints: impl IntoIterator<Item = Taint>) -> Option<Taint> {
-    taints.into_iter().reduce(Taint::better)
+    let mut taints = taints.into_iter();
+    let mut chosen = taints.next()?;
+    // nothing replaces a proven taint, so the rest of a long list is not copied
+    while !chosen.proven() {
+        let Some(next) = taints.next() else { break };
+        chosen = Taint::better(chosen, next);
+    }
+    Some(chosen)
 }

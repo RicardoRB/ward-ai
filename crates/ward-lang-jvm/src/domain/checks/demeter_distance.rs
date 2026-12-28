@@ -126,7 +126,7 @@ impl<'a> Distances<'a> {
         match self.locals.reaching(&written, &identifier.span, &self.sources) {
             Some(writes) => {
                 let held = self.written.borrow();
-                let paths = writes.iter().filter_map(|write| held.get(&write.access.span.start_offset()));
+                let paths = writes.filter_map(|write| held.get(&write.access.span.start_offset()));
                 paths.max_by_key(|path| path.len()).cloned().unwrap_or_default()
             }
             None => self.sources.pattern(&written, expression.span.start_offset()).map_or_else(Path::new, |tested| self.path(tested)),
@@ -294,7 +294,12 @@ impl<'a> Locals<'a> {
     /// The writes that may reach the read of the local `name` at `span`, none when `name` is no
     /// local: the read is one of its own body or one that a lambda or class body around it
     /// captures.
-    fn reaching(&self, name: &str, span: &Span, sources: &Sources<'_>) -> Option<Vec<AccessSite>> {
+    fn reaching(
+        &self,
+        name: &str,
+        span: &Span,
+        sources: &Sources<'_>,
+    ) -> Option<impl Iterator<Item = &AccessSite>> {
         let own = self.reads.get(&span.start_offset()).filter(|(_, site)| site.access.name == name);
         let found = own.or_else(|| {
             sources
@@ -304,6 +309,6 @@ impl<'a> Locals<'a> {
         let (graph, site) = found?;
         // the guards of the lowering narrow a value without giving it another one
         let solved = self.solved[*graph].get_or_init(|| ReachingDefinitions::observed(&self.graphs[*graph]));
-        Some(solved.reaching(site).to_vec())
+        Some(solved.reaching(site))
     }
 }

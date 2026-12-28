@@ -120,11 +120,11 @@ fn from_source(block: &BasicBlock, value: Span, other: &BasicBlock, flow: &Flow)
 
 fn from_read(block: &BasicBlock, value: Span, other: &BasicBlock, flow: &Flow) -> Option<Taint> {
     flow.reaching
-        .uses()
+        .uses_in(other.id)
         .iter()
-        .filter(|use_| use_.block == other.id && use_.access.kind == AccessKind::Read)
+        .filter(|use_| use_.access.kind == AccessKind::Read)
         .filter(|use_| in_operand(block, value, use_.access.span))
         .filter(|use_| !sanitized(other, use_.access.span, flow.spec))
-        .flat_map(|use_| flow.reaching.reaching(use_).iter())
+        .flat_map(|use_| flow.reaching.reaching(use_))
         .find_map(|definition| flow.origins.get(&definition.key()).cloned())
 }

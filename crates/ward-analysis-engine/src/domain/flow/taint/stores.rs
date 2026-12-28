@@ -93,9 +93,8 @@ fn container_reads(
         return Vec::new();
     };
     let reads: Vec<&AccessSite> = reaching
-        .uses()
+        .uses_in(block.id)
         .iter()
-        .filter(|use_| use_.block == block.id)
         .filter(|use_| use_.access.kind == AccessKind::Read)
         .filter(|use_| use_.access.name == site.qualifier)
         .filter(|use_| contains(statement.span, use_.access.span))

@@ -33,6 +33,11 @@ pub(super) fn arguments(block: &BasicBlock, spec: &TaintSpec) -> Vec<Span> {
         .collect()
 }
 
+/// Whether `block` holds a split value.
+pub(super) fn splits(block: &BasicBlock) -> bool {
+    block.sites.iter().any(|site| site.name == SPLIT)
+}
+
 /// Whether a split value of `block` covers `span`.
 pub(super) fn split_covers(block: &BasicBlock, span: Span) -> bool {
     block

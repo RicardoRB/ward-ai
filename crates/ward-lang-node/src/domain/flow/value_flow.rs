@@ -1,26 +1,18 @@
 //! Whether every assignment that reaches a read of a variable gives a value that passes a test, as
-//! `NodeValueFlow` and the engine's `ReachingDefinitions` decide it.
+//! `NodeValueFlow` decides it over the engine's `ReachingDefinitions`.
 
 use crate::domain::syntax::{parts, text};
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
-};
+use ward_analysis_api::domain::ir::{AccessKind, ControlFlowGraph, Span, SyntaxNode};
+use ward_analysis_engine::domain::flow::{AccessSite, ReachingDefinitions};
 use super::BINARY_PARTS;
 
 /// The compound assignments whose result is a number.
 const NUMERIC_ASSIGNMENTS: [&str; 11] = [
     "-=", "*=", "/=", "%=", "**=", "&=", "|=", "^=", "<<=", ">>=", ">>>=",
 ];
-
-/// An access of a block: the block and the index of the access in it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct Site {
-    block: usize,
-    index: usize,
-}
 
 /// The writes being followed, so that a cycle of assignments holds.
 pub(super) type Visiting = HashSet<(usize, usize, Span)>;
@@ -31,7 +23,32 @@ pub(super) type ValueTest<'a> = &'a dyn Fn(&SyntaxNode, &mut Visiting, usize) ->
 /// The value flow of the graphs of one unit.
 pub(super) struct NodeValueFlow<'g> {
     graphs: &'g [ControlFlowGraph],
-    reaching: RefCell<HashMap<usize, Rc<ReachingDefinitions>>>,
+    reaching: RefCell<HashMap<usize, Rc<Definitions>>>,
+}
+
+/// The reaching definitions of one graph, and its reads by where they start.
+struct Definitions {
+    reaching: ReachingDefinitions,
+    /// The number of the first read that starts at each offset.
+    reads: HashMap<usize, usize>,
+}
+
+impl Definitions {
+    fn of(graph: &ControlFlowGraph) -> Self {
+        let reaching = ReachingDefinitions::of(graph);
+        let mut reads = HashMap::new();
+        for (number, site) in reaching.uses().iter().enumerate() {
+            if site.access.kind == AccessKind::Read {
+                reads.entry(site.access.span.start_offset()).or_insert(number);
+            }
+        }
+        Self { reaching, reads }
+    }
+
+    /// The first read the definitions record at the start of `span`.
+    fn read_at(&self, span: Span) -> Option<&AccessSite> {
+        self.reads.get(&span.start_offset()).map(|number| &self.reaching.uses()[*number])
+    }
 }
 
 /// What a read of a variable depends on: where the variable is declared and which writes reach it.
@@ -43,7 +60,7 @@ pub(super) struct ReadFacts {
 /// What one question reads: the graph, its definitions, the test and whether numbers hold.
 struct Context<'c, 'g> {
     graph: &'g ControlFlowGraph,
-    definitions: &'c ReachingDefinitions,
+    definitions: &'c Definitions,
     test: ValueTest<'c>,
     numbers: bool,
 }
@@ -72,7 +89,7 @@ impl<'g> NodeValueFlow<'g> {
         };
         let graph = &self.graphs[index];
         let definitions = self.definitions(index, graph);
-        let Some(used) = read_at(&definitions, graph, read.span) else {
+        let Some(used) = definitions.read_at(read.span) else {
             return false;
         };
         let context = Context {
@@ -81,11 +98,8 @@ impl<'g> NodeValueFlow<'g> {
             test,
             numbers,
         };
-        let reaching = definitions.reaching(used);
-        !reaching.is_empty()
-            && reaching
-                .iter()
-                .all(|definition| holds(&context, visiting, *definition, depth))
+        let mut reaching = definitions.reaching.reaching(used).peekable();
+        reaching.peek().is_some() && reaching.all(|definition| holds(&context, visiting, definition, depth))
     }
 
     /// The declaration of the variable `read` reads and the spans of the writes that reach it.
@@ -93,24 +107,20 @@ impl<'g> NodeValueFlow<'g> {
         let index = self.graph_of(read.span)?;
         let graph = &self.graphs[index];
         let definitions = self.definitions(index, graph);
-        let used = read_at(&definitions, graph, read.span)?;
-        let writes = definitions
-            .reaching(used)
-            .into_iter()
-            .map(|site| access(graph, site).span)
-            .collect();
+        let used = definitions.read_at(read.span)?;
+        let writes = definitions.reaching.reaching(used).map(|site| site.access.span).collect();
         Some(ReadFacts {
-            declaration: access(graph, used).declaration,
+            declaration: used.access.declaration,
             writes,
         })
     }
 
-    fn definitions(&self, index: usize, graph: &ControlFlowGraph) -> Rc<ReachingDefinitions> {
+    fn definitions(&self, index: usize, graph: &ControlFlowGraph) -> Rc<Definitions> {
         Rc::clone(
             self.reaching
                 .borrow_mut()
                 .entry(index)
-                .or_insert_with(|| Rc::new(ReachingDefinitions::of(graph))),
+                .or_insert_with(|| Rc::new(Definitions::of(graph))),
         )
     }
 
@@ -127,17 +137,13 @@ impl<'g> NodeValueFlow<'g> {
     }
 }
 
-fn access(graph: &ControlFlowGraph, site: Site) -> &VariableAccess {
-    &graph.blocks()[site.block].accesses[site.index]
-}
-
 fn holds(
     context: &Context<'_, '_>,
     visiting: &mut Visiting,
-    definition: Site,
+    definition: &AccessSite,
     depth: usize,
 ) -> bool {
-    let written = access(context.graph, definition);
+    let written = &definition.access;
     if written.kind != AccessKind::Write {
         return false;
     }
@@ -153,11 +159,11 @@ fn holds(
 fn write_holds(
     context: &Context<'_, '_>,
     visiting: &mut Visiting,
-    definition: Site,
+    definition: &AccessSite,
     depth: usize,
 ) -> bool {
     let block = &context.graph.blocks()[definition.block];
-    let written = access(context.graph, definition);
+    let written = &definition.access;
     for statement in block.nodes.iter() {
         if contains(statement.span, written.span) {
             return assigned(statement, &written.name, written.span)
@@ -176,7 +182,7 @@ struct Assigned<'t> {
 fn value_holds(
     context: &Context<'_, '_>,
     visiting: &mut Visiting,
-    definition: Site,
+    definition: &AccessSite,
     assigned: &Assigned<'_>,
     depth: usize,
 ) -> bool {
@@ -189,25 +195,12 @@ fn value_holds(
     if assigned.operator != "+=" {
         return assigned.operator == "=";
     }
-    let span = access(context.graph, definition).span;
-    read_at(context.definitions, context.graph, span).is_some_and(|previous| {
-        context
-            .definitions
+    let definitions = context.definitions;
+    definitions.read_at(definition.access.span).is_some_and(|previous| {
+        definitions
+            .reaching
             .reaching(previous)
-            .iter()
-            .all(|earlier| holds(context, visiting, *earlier, depth + 1))
-    })
-}
-
-/// The first read the definitions record at the start of `span`.
-fn read_at(
-    definitions: &ReachingDefinitions,
-    graph: &ControlFlowGraph,
-    span: Span,
-) -> Option<Site> {
-    definitions.uses.iter().copied().find(|site| {
-        let used = access(graph, *site);
-        used.kind == AccessKind::Read && used.span.start_offset() == span.start_offset()
+            .all(|earlier| holds(context, visiting, earlier, depth + 1))
     })
 }
 
@@ -243,168 +236,4 @@ fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assig
 
 fn contains(outer: Span, inner: Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
-/// The writes that reach each read and write of a graph, found at a fixed point over its blocks.
-struct ReachingDefinitions {
-    uses: Vec<Site>,
-    reaching: HashMap<Site, Vec<Site>>,
-}
-
-impl ReachingDefinitions {
-    fn of(graph: &ControlFlowGraph) -> Self {
-        let writes = Writes::of(graph);
-        let entry = entry_states(graph, &writes);
-        let mut uses = Vec::new();
-        let mut reaching = HashMap::new();
-        for block in graph.blocks() {
-            sweep(block, &entry[block.id], &writes, &mut uses, &mut reaching);
-        }
-        Self { uses, reaching }
-    }
-
-    fn reaching(&self, site: Site) -> Vec<Site> {
-        self.reaching.get(&site).cloned().unwrap_or_default()
-    }
-}
-
-fn sweep(
-    block: &BasicBlock,
-    entry: &BTreeSet<usize>,
-    writes: &Writes,
-    uses: &mut Vec<Site>,
-    reaching: &mut HashMap<Site, Vec<Site>>,
-) {
-    let mut current = entry.clone();
-    for (index, found) in block.accesses.iter().enumerate() {
-        let site = Site {
-            block: block.id,
-            index,
-        };
-        if is_write(found) {
-            reaching.insert(site, writes.reaching(&current, found));
-            writes.apply(&mut current, site, found);
-        } else if is_read(found) {
-            uses.push(site);
-            reaching.insert(site, writes.reaching(&current, found));
-        }
-    }
-}
-
-fn is_write(access: &VariableAccess) -> bool {
-    matches!(access.kind, AccessKind::Write | AccessKind::Parameter)
-}
-
-fn is_read(access: &VariableAccess) -> bool {
-    matches!(access.kind, AccessKind::Read | AccessKind::Capture)
-}
-
-/// The numbered writes of a graph, and the numbers of the writes of each variable.
-struct Writes {
-    sites: Vec<Site>,
-    of_variable: HashMap<(String, Span), BTreeSet<usize>>,
-    numbers: HashMap<Site, usize>,
-}
-
-impl Writes {
-    fn of(graph: &ControlFlowGraph) -> Self {
-        let mut writes = Self {
-            sites: Vec::new(),
-            of_variable: HashMap::new(),
-            numbers: HashMap::new(),
-        };
-        for block in graph.blocks() {
-            for (index, found) in block.accesses.iter().enumerate() {
-                if is_write(found) {
-                    writes.add(
-                        Site {
-                            block: block.id,
-                            index,
-                        },
-                        found,
-                    );
-                }
-            }
-        }
-        writes
-    }
-
-    fn add(&mut self, site: Site, access: &VariableAccess) {
-        let number = self.sites.len();
-        self.sites.push(site);
-        self.numbers.insert(site, number);
-        self.of_variable
-            .entry(variable(access))
-            .or_default()
-            .insert(number);
-    }
-
-    fn apply(&self, current: &mut BTreeSet<usize>, site: Site, access: &VariableAccess) {
-        if let Some(of_variable) = self.of_variable.get(&variable(access)) {
-            current.retain(|number| !of_variable.contains(number));
-        }
-        current.insert(self.numbers[&site]);
-    }
-
-    fn reaching(&self, current: &BTreeSet<usize>, access: &VariableAccess) -> Vec<Site> {
-        self.of_variable
-            .get(&variable(access))
-            .map_or_else(Vec::new, |of_variable| {
-                current
-                    .intersection(of_variable)
-                    .map(|number| self.sites[*number])
-                    .collect()
-            })
-    }
-}
-
-fn variable(access: &VariableAccess) -> (String, Span) {
-    (access.name.clone(), access.declaration)
-}
-
-/// The writes that reach the entry of each block, iterated until no block's exit state changes.
-fn entry_states(graph: &ControlFlowGraph, writes: &Writes) -> Vec<BTreeSet<usize>> {
-    let count = graph.blocks().len();
-    let mut predecessors = vec![Vec::new(); count];
-    for block in graph.blocks() {
-        for edge in &block.successors {
-            predecessors[edge.target].push(block.id);
-        }
-    }
-    let mut entry = vec![BTreeSet::new(); count];
-    let mut exit = vec![BTreeSet::new(); count];
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for block in graph.blocks() {
-            let id = block.id;
-            entry[id] = predecessors[id]
-                .iter()
-                .flat_map(|predecessor| exit[*predecessor].iter().copied())
-                .collect();
-            let result = transfer(block, &entry[id], writes);
-            if result != exit[id] {
-                exit[id] = result;
-                changed = true;
-            }
-        }
-    }
-    entry
-}
-
-fn transfer(block: &BasicBlock, entry: &BTreeSet<usize>, writes: &Writes) -> BTreeSet<usize> {
-    let mut result = entry.clone();
-    for (index, found) in block.accesses.iter().enumerate() {
-        if is_write(found) {
-            writes.apply(
-                &mut result,
-                Site {
-                    block: block.id,
-                    index,
-                },
-                found,
-            );
-        }
-    }
-    result
 }

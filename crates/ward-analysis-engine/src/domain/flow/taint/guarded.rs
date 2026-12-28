@@ -152,12 +152,11 @@ impl<'a> GuardedArgument<'a> {
     ) -> Option<Taint> {
         best(
             reaching
-                .uses()
+                .uses_in(self.block.id)
                 .iter()
                 .filter(|use_| {
                     let read = use_.access.span;
-                    use_.block == self.block.id
-                        && use_.access.kind == AccessKind::Read
+                    use_.access.kind == AccessKind::Read
                         && !self.is_clean(read)
                         && contains(self.span, read)
                         && !cleaned(read)
@@ -167,7 +166,6 @@ impl<'a> GuardedArgument<'a> {
                     best(
                         reaching
                             .reaching(use_)
-                            .iter()
                             .filter_map(|definition| origins.get(&definition.key()).cloned()),
                     )
                     .map(|found| {
