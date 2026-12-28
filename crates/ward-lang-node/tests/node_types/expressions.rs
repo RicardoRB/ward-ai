@@ -192,7 +192,7 @@ class Impl extends Base implements Named {
     let supertypes: Vec<String> = facts.shape_of(&span(unit, implementation)).unwrap().supertypes.iter().map(|ty| ty.display()).collect();
     assert_eq!(supertypes, ["Base", "Named"]);
     assert_eq!(facts.shape_of(&span(unit, named)).unwrap().kind, TypeKind::Interface);
-    let overrides: Vec<String> = facts.at(&span(unit, run)).overrides.iter().map(|target| format!("{}.{}", target.declaring_type.as_ref().unwrap().name, target.name)).collect();
+    let overrides: Vec<String> = facts.at(&span(unit, run)).more.overrides.iter().map(|target| format!("{}.{}", target.declaring_type.as_ref().unwrap().name, target.name)).collect();
     assert_eq!(overrides, ["Base.run"]);
 }
 

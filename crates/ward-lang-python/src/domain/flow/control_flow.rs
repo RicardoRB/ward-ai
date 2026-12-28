@@ -194,7 +194,7 @@ fn definition(definition: &SyntaxNode, facts: &FileFacts, decorators: &[&SyntaxN
     let parameters = Parameters::of(definition, decorators, &facts.enums);
     let mut usable = facts.collections.clone();
     for access in &parameters.accesses {
-        usable.remove(&access.name);
+        usable.remove(access.name.as_str());
     }
     let aliases = inner_aliases(definition, &facts.aliases);
     let name = first_of_kind(definition, "name")

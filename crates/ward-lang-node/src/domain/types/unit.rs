@@ -3,11 +3,11 @@
 
 use super::program::Module;
 use super::tree::{child, find, text, variable_name};
+use super::uses::{BindingUses, Uses};
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, UnitScopes};
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 const PARAMETER_KINDS: [&str; 5] = ["requiredParameter", "optionalParameter", "restParameter", "formalParameterArg", "lastFormalParameterArg"];
 
@@ -33,53 +33,89 @@ pub fn id(node: &SyntaxNode) -> usize {
     std::ptr::from_ref(node) as usize
 }
 
+/// The lines and columns of a span, which is what `UnitTypeFacts::key` prints: two spans are one
+/// here exactly when their keys are one. A number instead of the text, for the millions of nodes.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+struct SpanKey([u32; 4]);
+
+impl SpanKey {
+    fn of(span: &Span) -> Self {
+        // a span keeps 32 bits for each of these, so none is cut
+        let part = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
+        Self([span.start_line(), span.start_column(), span.end_line(), span.end_column()].map(part))
+    }
+}
+
+/// The nodes of a tree by span: two arrays in key order, so the nodes of one span lie together in
+/// the order of the tree.
+struct NodesBySpan<'t> {
+    keys: Vec<SpanKey>,
+    nodes: Vec<&'t SyntaxNode>,
+}
+
+impl<'t> NodesBySpan<'t> {
+    fn new(mut found: Vec<(SpanKey, &'t SyntaxNode)>) -> Self {
+        found.sort_by_key(|(key, _)| *key);
+        Self { keys: found.iter().map(|(key, _)| *key).collect(), nodes: found.iter().map(|(_, node)| *node).collect() }
+    }
+
+    fn at(&self, key: SpanKey) -> &[&'t SyntaxNode] {
+        let first = self.keys.partition_point(|other| *other < key);
+        let count = self.keys[first..].iter().take_while(|other| **other == key).count();
+        &self.nodes[first..first + count]
+    }
+}
+
 /// A unit with its tree, scopes and module.
 pub struct UnitModel<'t> {
     pub module: Arc<Module>,
     scopes: &'t UnitScopes,
-    references: HashMap<String, usize>,
-    sites: HashMap<String, Site<'t>>,
-    nodes: HashMap<String, Vec<&'t SyntaxNode>>,
+    references: HashMap<SpanKey, usize>,
+    uses: BindingUses<'t>,
+    sites: HashMap<SpanKey, Site<'t>>,
+    nodes: NodesBySpan<'t>,
     parents: HashMap<usize, &'t SyntaxNode>,
 }
 
 impl<'t> UnitModel<'t> {
     pub fn new(tree: &'t SyntaxNode, scopes: &'t UnitScopes, module: Arc<Module>) -> Self {
-        let references = scopes.references().iter().enumerate().map(|(index, reference)| (UnitTypeFacts::key(&reference.span), index)).collect();
-        let mut model = Self { module, scopes, references, sites: HashMap::new(), nodes: HashMap::new(), parents: HashMap::new() };
-        model.index(tree, None);
+        let references = scopes.references().iter().enumerate().map(|(index, reference)| (SpanKey::of(&reference.span), index)).collect();
+        let mut model = Self { module, scopes, references, uses: BindingUses::new(scopes), sites: HashMap::new(), nodes: NodesBySpan::new(Vec::new()), parents: HashMap::new() };
+        let mut found = Vec::new();
+        model.index(tree, None, &mut found);
+        model.nodes = NodesBySpan::new(found);
         model
     }
 
     pub fn reference(&self, span: &Span) -> Option<&'t NameReference> {
-        self.references.get(&UnitTypeFacts::key(span)).map(|index| &self.scopes.references()[*index])
+        self.references.get(&SpanKey::of(span)).map(|index| &self.scopes.references()[*index])
     }
 
     /// The references that resolve to `binding`.
-    pub fn references_to<'b>(&'b self, binding: &'b Binding) -> impl Iterator<Item = &'t NameReference> + 'b {
-        self.scopes.references().iter().filter(move |reference| reference.resolved.as_ref() == Some(binding))
+    pub fn uses_of(&self, binding: &Binding) -> &Uses<'t> {
+        self.uses.of(binding)
     }
 
     pub fn site(&self, span: &Span) -> Option<Site<'t>> {
-        self.sites.get(&UnitTypeFacts::key(span)).copied()
+        self.sites.get(&SpanKey::of(span)).copied()
     }
 
-    pub fn nodes_at(&self, span: &Span) -> Vec<&'t SyntaxNode> {
-        self.nodes.get(&UnitTypeFacts::key(span)).cloned().unwrap_or_default()
+    pub fn nodes_at(&self, span: &Span) -> &[&'t SyntaxNode] {
+        self.nodes.at(SpanKey::of(span))
     }
 
     pub fn parent(&self, node: &SyntaxNode) -> Option<&'t SyntaxNode> {
         self.parents.get(&id(node)).copied()
     }
 
-    fn index(&mut self, node: &'t SyntaxNode, parent: Option<&'t SyntaxNode>) {
+    fn index(&mut self, node: &'t SyntaxNode, parent: Option<&'t SyntaxNode>, found: &mut Vec<(SpanKey, &'t SyntaxNode)>) {
         if let Some(parent) = parent {
             self.parents.insert(id(node), parent);
         }
-        self.nodes.entry(UnitTypeFacts::key(&node.span)).or_default().push(node);
+        found.push((SpanKey::of(&node.span), node));
         self.declare(node);
         for child in &node.children {
-            self.index(child, Some(node));
+            self.index(child, Some(node), found);
         }
     }
 
@@ -109,7 +145,7 @@ impl<'t> UnitModel<'t> {
         }
         let identifier = name.and_then(|name| if name.kind == "identifier" { Some(name) } else { find(name, "identifier") });
         if let Some(identifier) = identifier {
-            self.sites.insert(UnitTypeFacts::key(&identifier.span), Site { kind, node, is_const });
+            self.sites.insert(SpanKey::of(&identifier.span), Site { kind, node, is_const });
         }
     }
 }
@@ -123,4 +159,21 @@ fn declares_pattern(node: &SyntaxNode) -> bool {
 
 fn declares_const(node: Option<&SyntaxNode>) -> bool {
     node.and_then(|node| child(node, "varModifier")).is_some_and(|modifier| text(modifier) == "const")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_nodes_of_one_span_come_in_the_order_of_the_tree() {
+        let text = "a b";
+        let span = |from: usize| Span::from_byte_range(text, from..from + 1).expect("span");
+        let (outer, inner, other) = (SyntaxNode::leaf("outer", span(2)), SyntaxNode::leaf("inner", span(2)), SyntaxNode::leaf("other", span(0)));
+        let nodes = NodesBySpan::new([&outer, &inner, &other].into_iter().map(|node| (SpanKey::of(&node.span), node)).collect());
+        let kinds = |at: usize| nodes.at(SpanKey::of(&span(at))).iter().map(|node| node.kind.as_str()).collect::<Vec<_>>();
+        assert_eq!(kinds(2), ["outer", "inner"]);
+        assert_eq!(kinds(0), ["other"]);
+        assert!(kinds(1).is_empty());
+    }
 }

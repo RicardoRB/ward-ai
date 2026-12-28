@@ -25,7 +25,8 @@ pub(super) fn run_project(
 ) -> Vec<AnalysisFinding> {
     let support = sources.support;
     let mut collector = RuleRunCollector::default();
-    let prepared = prepare_all(rules, support, matcher, &mut collector);
+    // only the checks of the project run here, so no other rule is held
+    let prepared = prepare_all(rules, &[], support, matcher, &mut collector);
     let checks: Vec<(&PreparedRule, BTreeSet<AnalysisLanguage>)> = prepared
         .iter()
         .filter(|item| item.rule.as_ref().is_some_and(|rule| rule.is_project() && !covered_by_another(rule.definition(), &prepared, support)))

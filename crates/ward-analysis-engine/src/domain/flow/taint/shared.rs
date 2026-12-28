@@ -531,11 +531,11 @@ impl SiteIndex {
             .flat_map(|block| block.sites.iter());
         for site in sites {
             let names = index.names.entry(site.kind).or_default();
-            if !names.contains(&site.name) {
-                names.insert(site.name.clone());
+            if !names.contains(site.name.as_str()) {
+                names.insert(site.name.to_string());
             }
             if site.kind == FlowSiteKind::Parameter {
-                index.annotations.extend(site.annotations.iter().cloned());
+                index.annotations.extend(site.annotations.iter().map(ToString::to_string));
             }
         }
         index
@@ -586,11 +586,11 @@ mod tests {
     fn call(name: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: String::new(),
+            name: name.into(),
+            qualifier: Default::default(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -644,9 +644,9 @@ mod tests {
     fn parameter(annotation: &str, type_name: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Parameter,
-            name: "p".to_owned(),
-            receiver_type: Some(type_name.to_owned()),
-            annotations: vec![annotation.to_owned()],
+            name: "p".into(),
+            receiver_type: Some(type_name.into()),
+            annotations: vec![annotation.to_owned()].into(),
             ..call("p")
         }
     }

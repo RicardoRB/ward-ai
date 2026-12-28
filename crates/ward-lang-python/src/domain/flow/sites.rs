@@ -148,14 +148,14 @@ impl Sites {
         };
         let Some(imported) = imported else {
             return FlowSite {
-                receiver_type: self.validated.receiver_of(&callee.qualifier),
+                receiver_type: self.validated.receiver_of(&callee.qualifier).map(Into::into),
                 ..call_site(&callee.name, &callee.qualifier, None, span, arguments)
             };
         };
         let dot = imported.rfind('.');
         let module = &imported[..dot.unwrap_or(0)];
         FlowSite {
-            receiver_type: (!module.is_empty()).then(|| module.to_owned()),
+            receiver_type: (!module.is_empty()).then(|| module.into()),
             ..call_site(
                 &imported[dot.map_or(0, |at| at + 1)..],
                 "",
@@ -198,11 +198,11 @@ impl Sites {
             .map_or_else(|| DYNAMIC.to_owned(), |found| found[2].to_owned());
         Some(FlowSite {
             kind: FlowSiteKind::MemberWrite,
-            name,
-            receiver_type: self.validated.receiver_of(&chain.path),
-            qualifier: chain.path,
-            annotations: Vec::new(),
-            arguments: vec![parts[2].span, key.span],
+            name: name.into(),
+            receiver_type: self.validated.receiver_of(&chain.path).map(Into::into),
+            qualifier: chain.path.into(),
+            annotations: Default::default(),
+            arguments: vec![parts[2].span, key.span].into(),
             span: node.span,
         })
     }
@@ -286,11 +286,11 @@ impl Sites {
     fn read(&self, chain: &Chain) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::MemberRead,
-            name: chain.name.clone(),
-            qualifier: chain.qualifier.clone(),
-            receiver_type: self.validated.receiver_of(&chain.qualifier),
-            annotations: Vec::new(),
-            arguments: Vec::new(),
+            name: chain.name.clone().into(),
+            qualifier: chain.qualifier.clone().into(),
+            receiver_type: self.validated.receiver_of(&chain.qualifier).map(Into::into),
+            annotations: Default::default(),
+            arguments: Default::default(),
             span: chain.span(),
         }
     }
@@ -383,11 +383,11 @@ fn encoded_field_receiver(call: &FCall, characters: &[char], token: &Span) -> Op
 fn encoded(receiver: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Validated,
-        name: "encoded-receiver".to_owned(),
-        qualifier: String::new(),
+        name: "encoded-receiver".into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: vec![receiver],
+        annotations: Default::default(),
+        arguments: vec![receiver].into(),
         span: receiver,
     }
 }

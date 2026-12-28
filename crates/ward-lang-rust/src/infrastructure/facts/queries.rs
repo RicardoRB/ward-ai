@@ -49,7 +49,7 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
         let mut mark = |range: TextRange, fact: Resolved| {
             let bytes = usize::from(range.start())..usize::from(range.end());
             if let Ok(span) = lines.span(bytes) {
-                facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).resolved.push(fact);
+                facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).more.add_resolved(fact);
             }
         };
         for node in tree.syntax().descendants() {

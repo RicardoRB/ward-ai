@@ -9,8 +9,7 @@ use super::spec::TaintSpec;
 use crate::domain::flow::ReachingDefinitions;
 use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::{
-    BasicBlock, ControlFlowGraph, ERROR_VALUE, FlowSite, RESULT_TAKEN, RESULT_VALUE, SUCCESS_VALUE, Span,
-};
+    BasicBlock, ControlFlowGraph, ERROR_VALUE, FlowSite, RESULT_TAKEN, RESULT_VALUE, SUCCESS_VALUE, Span, FlowName};
 
 /// Which halves of the values that `graph` gives back are tainted; both when the frontend does not
 /// say where they come from.
@@ -42,7 +41,7 @@ pub(super) fn of(graph: &ControlFlowGraph, spec: &TaintSpec, reaching: &OnceCell
 fn taking(graph: &ControlFlowGraph, marks: &[&FlowSite]) -> ControlFlowGraph {
     let mut blocks: Vec<BasicBlock> = graph.blocks().to_vec();
     for site in blocks.iter_mut().flat_map(|block| block.sites.iter_mut()) {
-        let taken: Vec<&String> = marks
+        let taken: Vec<&FlowName> = marks
             .iter()
             .filter(|mark| mark.span == site.span)
             .filter_map(|mark| mark.annotations.first())

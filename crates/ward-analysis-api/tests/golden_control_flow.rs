@@ -52,13 +52,13 @@ fn site_kind(word: &str) -> FlowSiteKind {
 fn site(w: &[&str]) -> FlowSite {
     FlowSite {
         kind: site_kind(w[1]),
-        name: w[2].to_owned(),
-        qualifier: label(w[3]).unwrap_or_default().to_owned(),
-        receiver_type: label(w[4]).map(str::to_owned),
+        name: w[2].into(),
+        qualifier: label(w[3]).unwrap_or_default().into(),
+        receiver_type: label(w[4]).map(Into::into),
         annotations: label(w[6])
-            .map(|list| list.split(',').map(str::to_owned).collect())
+            .map(|list| list.split(',').map(Into::into).collect())
             .unwrap_or_default(),
-        arguments: vec![span(1); w[5].parse().unwrap()],
+        arguments: vec![span(1); w[5].parse().unwrap()].into(),
         span: span(1),
     }
 }
@@ -131,7 +131,7 @@ impl Script {
             }
             "access" => {
                 let access = VariableAccess {
-                    name: w[2].to_owned(),
+                    name: w[2].into(),
                     kind: access_kind(w[1]),
                     span: span(1),
                     declaration: span(1),

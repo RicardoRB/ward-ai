@@ -172,7 +172,7 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
         type_params: Vec::new(),
         fields,
         methods,
-        unresolved_methods: 0,
+        unresolved: Vec::new(),
         annotations: Vec::new(),
         annotation_values: AnnotationValues::new(),
         member_classes: Vec::new(),

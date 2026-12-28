@@ -83,11 +83,11 @@ pub(super) fn called_name(call: &SyntaxNode) -> String {
 pub(super) fn synthetic(name: &str, qualifier: &str, arguments: Vec<Span>, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: qualifier.to_owned(),
+        name: name.into(),
+        qualifier: qualifier.into(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments,
+        annotations: Default::default(),
+        arguments: arguments.into(),
         span,
     }
 }
@@ -109,11 +109,11 @@ pub(super) fn creation_site(
     let written = text(created);
     Some(FlowSite {
         kind: FlowSiteKind::Call,
-        name: "<init>".to_owned(),
-        qualifier: written.clone(),
-        receiver_type: types.resolve(&written),
-        annotations: Vec::new(),
-        arguments: spans_of(&arguments_of(rest)),
+        name: "<init>".into(),
+        qualifier: written.clone().into(),
+        receiver_type: types.resolve(&written).map(Into::into),
+        annotations: Default::default(),
+        arguments: spans_of(&arguments_of(rest)).into(),
         span: expression.span,
     })
 }

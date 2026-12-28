@@ -7,5 +7,5 @@ mod related;
 pub mod taint;
 
 pub use accesses::ScopedAccesses;
-pub use reaching::{AccessSite, ReachingDefinitions};
+pub use reaching::{AccessSite, DefinitionSet, ReachingDefinitions};
 pub use related::RelatedGraphs;

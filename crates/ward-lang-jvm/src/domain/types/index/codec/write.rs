@@ -4,7 +4,7 @@ use super::super::entry::{FileEntry, PackageInfo, StoredClass};
 use super::super::wire::{number_to, text_to};
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::model::{AnnotationValues, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam};
+use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use ward_analysis_api::domain::types::ConstantValue;
 
 /// The body of `entry`.
@@ -91,7 +91,7 @@ impl Writer {
             type_params,
             fields,
             methods,
-            unresolved_methods,
+            unresolved,
             annotations,
             annotation_values,
             member_classes,
@@ -106,7 +106,7 @@ impl Writer {
         self.list(type_params, Writer::type_param);
         self.list(fields, Writer::field);
         self.list(methods, Writer::method);
-        self.number(*unresolved_methods);
+        self.list(unresolved, write_unresolved);
         self.strings_of(annotations);
         self.values(annotation_values);
         self.strings_of(member_classes);
@@ -287,4 +287,11 @@ impl Writer {
         self.value(value);
         self.option(ty.as_ref(), Writer::ty);
     }
+}
+
+fn write_unresolved(writer: &mut Writer, method: &Unresolved) {
+    let Unresolved { name, arity: Arity { least, most } } = method;
+    writer.string(name);
+    writer.number(*least);
+    writer.option(most.as_ref(), |each, count| each.number(*count));
 }

@@ -135,7 +135,7 @@ impl TaintEntry {
     /// Whether the call at `site` is one of the calls that make an argument safe.
     pub(super) fn exempts(&self, site: &FlowSite) -> bool {
         let call = if site.qualifier.is_empty() {
-            site.name.clone()
+            site.name.to_string()
         } else {
             format!("{}.{}", site.qualifier, site.name)
         };
@@ -154,7 +154,7 @@ impl TaintEntry {
         match self.kind {
             FlowSiteKind::StringBuild => self.pattern_found(&site.name, false),
             FlowSiteKind::Literal => self.pattern_found(&site.name, true),
-            FlowSiteKind::Parameter => site.annotations.contains(&self.name),
+            FlowSiteKind::Parameter => site.annotations.iter().any(|annotation| *annotation == self.name),
             _ => self.name_matches(site) && self.receiver_matches(site),
         }
     }

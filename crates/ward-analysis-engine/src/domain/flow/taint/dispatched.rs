@@ -16,7 +16,7 @@ use super::local::LocalMethod;
 use super::spec::{Entries, TaintSpec};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind, FlowName};
 
 const CREATED_AS: &str = "ward:created-as:";
 const MARK: &str = "#ward:";
@@ -151,8 +151,8 @@ fn renamed_to(site: &mut FlowSite, caller: &str, known: &Known, spec: &TaintSpec
         match member_lookup::target(site, caller, known) {
             Some(Target::Class(owner)) => owner,
             Some(Target::Extension(owner, receiver)) => {
-                site.arguments.insert(0, receiver);
-                site.receiver_type = Some(owner.clone());
+                site.arguments = std::iter::once(receiver).chain(site.arguments.iter().copied()).collect();
+                site.receiver_type = Some(FlowName::from(&owner));
                 owner
             }
             None => return false,
@@ -165,6 +165,7 @@ fn renamed_to(site: &mut FlowSite, caller: &str, known: &Known, spec: &TaintSpec
     };
     // A summary of the class's method names the class as its receiver, which the declared type of
     // an interface or a base class is not.
+    let owner = FlowName::from(owner);
     site.receiver_type = site.receiver_type.as_ref().map(|_| owner.clone());
     site.qualifier = owner;
     true
@@ -179,7 +180,8 @@ fn owner_of(site: &FlowSite, known: &Known) -> Option<String> {
     if site.qualifier.is_empty() {
         return site
             .receiver_type
-            .clone()
+            .as_deref()
+            .map(str::to_owned)
             .filter(|kind| known.declares(&format!("{kind}#{key}")));
     }
     direct_owner(site, known, &key).or_else(|| site.receiver_type.as_deref().and_then(|declared| only_implementor(known, declared, &key)))
@@ -206,7 +208,7 @@ fn direct_owner(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
         .annotations
         .iter()
         .find_map(|annotation| annotation.strip_prefix(CREATED_AS).map(str::to_owned));
-    let full = created.or_else(|| site.receiver_type.clone())?;
+    let full = created.or_else(|| site.receiver_type.as_deref().map(str::to_owned))?;
     if known.declares(&format!("{full}#{key}")) {
         return Some(full);
     }
@@ -240,11 +242,11 @@ mod tests {
     fn call(qualifier: &str, receiver_type: Option<&str>) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: "byName".to_owned(),
-            qualifier: qualifier.to_owned(),
-            receiver_type: receiver_type.map(str::to_owned),
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            name: "byName".into(),
+            qualifier: qualifier.into(),
+            receiver_type: receiver_type.map(Into::into),
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -253,7 +255,7 @@ mod tests {
         let mut all = vec![graph("Caller#run(0)", vec![site])];
         all.extend_from_slice(others);
         let renamed = apply(&all, &known(all.iter(), None), &TaintSpec::default());
-        renamed[0].blocks()[0].sites[0].qualifier.clone()
+        renamed[0].blocks()[0].sites[0].qualifier.to_string()
     }
 
     #[test]
@@ -268,9 +270,9 @@ mod tests {
         let users = graph("Users#check(1)", Vec::new());
         let validated = |notes: &[&str]| FlowSite {
             kind: FlowSiteKind::Validated,
-            name: "path:check@0".to_owned(),
-            annotations: notes.iter().map(|note| (*note).to_owned()).collect(),
-            arguments: Vec::new(),
+            name: "path:check@0".into(),
+            annotations: notes.iter().map(|note| (*note).into()).collect(),
+            arguments: Default::default(),
             ..call("users", Some("Users"))
         };
         let found = std::slice::from_ref(&users);

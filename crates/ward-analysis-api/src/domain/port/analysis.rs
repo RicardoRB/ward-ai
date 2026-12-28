@@ -292,13 +292,16 @@ pub trait TypeResolver: Send + Sync {
 
 /// Answers type facts for the spans of a file.
 pub trait TypeFacts: Send + Sync {
-    /// The facts of `kinds` for `spans` of `unit`.
-    fn facts_of(
-        &self,
-        unit: &SourceUnit,
-        spans: &[Span],
-        kinds: &BTreeSet<FactKind>,
-    ) -> Arc<UnitTypeFacts>;
+    /// The facts of `kinds` for `spans` of `unit`, for a caller that holds no tree of it.
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    /// [`Self::facts_of`] for a caller that may hold `tree`, which is what the frontend of the
+    /// unit's language gives for its text and reported no diagnostic for. Facts that would parse
+    /// the unit read `tree` instead, so no second tree is held; with none they parse it, and the
+    /// answer is the same. Facts implement this one, so a type that wraps facts passes the tree on.
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts>;
 
     /// Whether the facts of a span are the same whatever other spans are asked about in the same
     /// call. Then the spans of several rules are asked about at once, and each rule is shown its

@@ -20,7 +20,7 @@ use super::{bound_getters, validating};
 use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowName, FlowSiteKind};
 
 /// The parts of the project-wide pass over one set of graphs.
 #[derive(Debug)]
@@ -69,13 +69,14 @@ impl MarkedMethods {
     }
 }
 
-/// Every graph of the project marked for no rule, for the rules that follow flows.
+/// The graphs that are no reached method's, for the rules that follow flows. Their forms marked for
+/// no rule are not held: that is a second copy of nearly every graph of a project (#1395), so a rule
+/// marks each where it reads it.
 #[derive(Debug)]
 pub(super) struct EveryGraph {
-    pub(super) marked: Vec<ControlFlowGraph>,
     /// The places of the graphs that are no reached method's.
     pub(super) rest: Vec<usize>,
-    /// The places of the sites of the graphs of `rest`, by their place in it.
+    /// The places of the sites of the marked graphs of `rest`, by their place in it.
     pub(super) places: Places,
 }
 
@@ -118,21 +119,21 @@ impl Places {
         if member_lookups::reads_whole_bodies(std::slice::from_ref(marked)) {
             self.checked.push(unit);
         }
-        let marks = |annotations: &[String]| annotations.iter().any(|note| note == unfollowed::MARK);
+        let marks = |annotations: &[FlowName]| annotations.iter().any(|note| note == unfollowed::MARK);
         for (block, content) in marked.blocks().iter().enumerate() {
             for (site, found) in content.sites.iter().enumerate() {
                 let before = original.blocks().get(block).and_then(|content| content.sites.get(site));
                 let unfollowed = marks(&found.annotations) && !before.is_some_and(|before| marks(&before.annotations));
                 let place = Place { unit, block, site, unfollowed };
                 let names = self.named.entry(found.kind).or_default();
-                match names.get_mut(&found.name) {
+                match names.get_mut(found.name.as_str()) {
                     Some(places) => places.push(place),
                     None => {
-                        names.insert(found.name.clone(), vec![place]);
+                        names.insert(found.name.to_string(), vec![place]);
                     }
                 }
                 if found.kind == FlowSiteKind::Parameter {
-                    found.annotations.iter().for_each(|annotation| self.annotated.entry(annotation.clone()).or_default().push(place));
+                    found.annotations.iter().for_each(|annotation| self.annotated.entry(annotation.to_string()).or_default().push(place));
                 }
                 if found.name == validating::RETURN && self.validating.last() != Some(&unit) {
                     self.validating.push(unit);
@@ -235,24 +236,26 @@ impl ProjectShared {
         })
     }
 
-    /// Every graph marked for no rule.
+    /// The graphs that are no reached method's, with the places of their sites.
     pub(super) fn every(&self) -> &EveryGraph {
         self.every.get_or_init(|| {
             let parts = &self.parts;
-            let methods = self.methods();
-            let mut marked: Vec<Option<ControlFlowGraph>> = vec![None; parts.graphs.len()];
-            methods.positions.iter().zip(&methods.graphs).for_each(|(at, graph)| marked[*at] = Some(graph.clone()));
-            let rest: Vec<usize> = (0..marked.len()).filter(|at| marked[*at].is_none()).collect();
-            marking(parts, &baseline(false), true, |marker| rest.iter().for_each(|at| marked[*at] = Some(marker.mark(&parts.graphs[*at]))));
-            let marked: Vec<ControlFlowGraph> = marked.into_iter().zip(parts.graphs.iter()).map(|(marked, graph)| marked.unwrap_or_else(|| graph.clone())).collect();
-            let places = Places::of(rest.iter().map(|at| (&marked[*at], &parts.graphs[*at])));
-            EveryGraph { marked, rest, places }
+            let mut of_method = vec![false; parts.graphs.len()];
+            self.methods().positions.iter().for_each(|at| of_method[*at] = true);
+            let rest: Vec<usize> = (0..of_method.len()).filter(|at| !of_method[*at]).collect();
+            let mut places = Places::default();
+            marking(parts, &baseline(false), true, |marker| {
+                for (unit, at) in rest.iter().enumerate() {
+                    places.add(unit, &marker.mark(&parts.graphs[*at]), &parts.graphs[*at]);
+                }
+            });
+            EveryGraph { rest, places }
         })
     }
 
-    /// The graphs that write a field.
+    /// The graphs that write a field; a mark adds and removes no field write.
     pub(super) fn writers(&self) -> &Writers {
-        self.writers.get_or_init(|| Writers::of(&self.every().marked, true))
+        self.writers.get_or_init(|| Writers::of(&self.parts.graphs, true))
     }
 
     /// The summaries after each round of the reached methods with no entry but, with `parameters`,

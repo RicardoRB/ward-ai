@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 use syntax::{Visit, is_chained, is_type_declaration, name_of, qualify};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, TypeShape, UnitTypeFacts};
 
@@ -84,23 +84,25 @@ fn stored_key(unit: &SourceUnit) -> String {
 }
 
 impl TypeFacts for SwiftTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(project) = &self.project else {
-            return Arc::new(UnitTypeFacts::default());
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let Some(project) = self.project.as_ref().filter(|project| !spans.is_empty() && project.index.has(unit.path())) else { return Arc::default() };
+        let parsed;
+        let tree = match tree {
+            Some(tree) => tree,
+            None => {
+                parsed = project.frontend.parse(unit).tree;
+                &parsed
+            }
         };
-        if spans.is_empty() || !project.index.has(unit.path()) {
-            return Arc::new(UnitTypeFacts::default());
-        }
-        let tree = project.frontend.parse(unit).tree;
         let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
         let mut answers: HashMap<String, SpanFacts> = HashMap::new();
-        for visit in syntax::visits(&tree) {
+        for visit in syntax::visits(tree) {
             let key = UnitTypeFacts::key(&visit.node.span);
             if wanted.contains(&key) && !visit.in_extension && !answers.contains_key(&key) {
                 let ty = if kinds.contains(&FactKind::Type) { type_at(&project.index, unit.path(), &visit) } else { None };
                 let shape = if kinds.contains(&FactKind::Shape) { shape_at(&project.index, unit.path(), &visit) } else { None };
                 if ty.is_some() || shape.is_some() {
-                    answers.insert(key, SpanFacts { ty, shape, ..SpanFacts::default() });
+                    answers.insert(key, SpanFacts { ty, shape: shape.map(Box::new), ..SpanFacts::default() });
                 }
             }
         }

@@ -6,8 +6,8 @@
 //! of a namespace named `JSX` are not reported either: the TypeScript compiler looks that namespace
 //! up by name, and a package that ships it offers its members to every consumer.
 //!
-//! shortcut: follows named imports that resolve to the declaring file, and `export * from` chains
-//! of entry files, not named re-exports (`export { a } from`); upgrade by following those too.
+//! shortcut: a namespace re-export (`export * as ns from`) is not followed; upgrade by following
+//! `ns.object.member` in its importers.
 
 use super::facts::FileFacts;
 use super::over_facts::{FactsCheck, OverFacts};
@@ -44,16 +44,18 @@ impl UnusedMemberCheck {
         file.modules.kinds.iter().filter(|(_, kind)| *kind == self.keyword).map(|(name, _)| name.as_str())
     }
 
-    /// Whether `name`, declared in `path`, is a namespace whose members are public: the one the
-    /// TypeScript compiler reads for JSX typing, or one that an entry file exports.
-    fn is_public_namespace(&self, path: &str, name: &str, project: &Project<'_>) -> bool {
-        self.keyword == NAMESPACE && (name == JSX_NAMESPACE || project.public.contains(path))
+    /// Whether the members of the object `offered` are public: the namespace the TypeScript
+    /// compiler reads for JSX typing, or one that an entry file exports.
+    fn is_public(&self, name: &str, offered: &Offered, project: &Project<'_>) -> bool {
+        (self.keyword == NAMESPACE && name == JSX_NAMESPACE)
+            || offered.iter().any(|(path, _)| project.public.contains(path))
     }
 
     /// The members of `name` in `path` that nothing in the project reaches.
     fn unused_members(&self, path: &str, name: &str, project: &Project<'_>) -> Vec<ProjectMatch> {
-        let usage = project.usage(path, name);
-        if usage.escaped || self.is_public_namespace(path, name, project) {
+        let offered = project.offered(path, name);
+        let usage = project.usage(path, name, &offered);
+        if usage.escaped || self.is_public(name, &offered, project) {
             return Vec::new();
         }
         project.files[path]
@@ -73,7 +75,8 @@ impl FactsCheck for UnusedMemberCheck {
         let resolver = ModuleResolver::of_project(paths.clone(), files);
         let public = public_files(facts, &resolver, entry_paths(files, &paths));
         let importers = importers_of(facts, &resolver);
-        let project = Project { files: facts, public, importers };
+        let passed = passed_on_from(facts, &resolver);
+        let project = Project { files: facts, public, importers, passed };
         facts
             .iter()
             .flat_map(|(path, file)| {
@@ -93,6 +96,29 @@ struct Project<'t> {
     /// For each file, the imports of the other files that resolve to it, with the file that writes
     /// each, in path order.
     importers: Importers<'t>,
+    /// For each file, what other files pass on from it.
+    passed: PassedOn<'t>,
+}
+
+/// The files and names under which an object can be imported.
+type Offered = BTreeSet<(String, String)>;
+
+/// By the file passed on from: the file that passes on, with the name it takes and the name it
+/// offers, or none for `export * from`, which keeps every name.
+type PassedOn<'t> = BTreeMap<String, Vec<(&'t str, Option<(&'t str, &'t str)>)>>;
+
+fn passed_on_from<'t>(facts: &'t BTreeMap<String, FileFacts>, resolver: &ModuleResolver) -> PassedOn<'t> {
+    let mut passed: PassedOn<'t> = BTreeMap::new();
+    for (from, file) in facts {
+        let named = file.passed.named.iter().map(|(offered, member, specifier)| (specifier, Some((member.as_str(), offered.as_str()))));
+        let stars = file.passed.stars.iter().map(|specifier| (specifier, None));
+        for (specifier, renamed) in named.chain(stars) {
+            if let Some(target) = resolver.resolve(from, specifier) {
+                passed.entry(target).or_default().push((from, renamed));
+            }
+        }
+    }
+    passed
 }
 
 type Importers<'t> = BTreeMap<String, Vec<(&'t FileFacts, &'t ImportedName)>>;
@@ -133,12 +159,34 @@ pub(super) fn public_files(
 }
 
 impl Project<'_> {
-    /// The combined use of `name`, declared in `path`, by the file and by its importers.
-    fn usage(&self, path: &str, name: &str) -> MemberUsage {
+    /// Every file and name that offers `name`, declared in `path`.
+    fn offered(&self, path: &str, name: &str) -> Offered {
+        let mut offered = Offered::new();
+        let mut queue = vec![(path.to_owned(), name.to_owned())];
+        while let Some((path, name)) = queue.pop() {
+            if !offered.insert((path.clone(), name.clone())) {
+                continue;
+            }
+            for (from, renamed) in self.passed.get(&path).into_iter().flatten() {
+                match renamed {
+                    Some((member, as_name)) if *member == name => queue.push(((*from).to_owned(), (*as_name).to_owned())),
+                    Some(_) => {}
+                    None => queue.push(((*from).to_owned(), name.clone())),
+                }
+            }
+        }
+        offered
+    }
+
+    /// The combined use of `name`, declared in `path`, by the file and by the importers of every
+    /// module that offers it.
+    fn usage(&self, path: &str, name: &str, offered: &Offered) -> MemberUsage {
         let mut usage = self.files[path].usage.get(name).cloned().unwrap_or_default();
-        for (file, imported) in self.importers.get(path).into_iter().flatten() {
-            if let Some(reached) = reached_by(file, imported, name) {
-                usage.absorb(reached);
+        for (module, as_name) in offered {
+            for (file, imported) in self.importers.get(module).into_iter().flatten() {
+                if let Some(reached) = reached_by(file, imported, as_name) {
+                    usage.absorb(reached);
+                }
             }
         }
         usage

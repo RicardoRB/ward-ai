@@ -545,7 +545,7 @@ fn manifests_that_cannot_be_read_are_an_execution_error() {
 struct NoFacts;
 
 impl TypeFacts for NoFacts {
-    fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+    fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
         Arc::default()
     }
 }
@@ -637,7 +637,7 @@ fn a_java_classpath_builds_the_type_facts_of_every_language_whatever_the_rules_r
 struct Indexed(Arc<std::sync::atomic::AtomicUsize>);
 
 impl TypeFacts for Indexed {
-    fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+    fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
         Arc::default()
     }
 

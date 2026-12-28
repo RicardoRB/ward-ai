@@ -159,7 +159,7 @@ fn neutral_site(site: &FlowSite, spec: &TaintSpec, span: Span) -> FlowSite {
         return site.clone();
     }
     FlowSite {
-        name: NEUTRAL.to_owned(),
+        name: NEUTRAL.into(),
         receiver_type: None,
         ..site.clone()
     }

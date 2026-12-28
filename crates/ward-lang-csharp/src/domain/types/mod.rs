@@ -35,9 +35,9 @@ use resolve::Index;
 pub use resolve::IndexCounts;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 
 /// How many files are loaded before what they declare is joined, so that what a large project's
 /// files declare on their own is not all held beside the joined declarations.
@@ -154,7 +154,8 @@ impl CSharpTypeFacts {
 }
 
 impl Project {
-    fn table(&self, unit: &SourceUnit) -> Option<Table> {
+    /// The table of `unit`, built from `tree` or, without one, from a parse of the unit.
+    fn table(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>) -> Option<Table> {
         let path = unit.path();
         if !self.index.has_file(path) {
             return None;
@@ -162,15 +163,16 @@ impl Project {
         if let Some(known) = self.tables.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
             return Some(known);
         }
-        let built: Table = Arc::new(typer::facts_of_file(&self.index, path, &self.frontend.parse(unit).tree));
+        let facts = |tree: &SyntaxNode| typer::facts_of_file(&self.index, path, tree);
+        let built: Table = Arc::new(tree.map_or_else(|| facts(&self.frontend.parse(unit).tree), facts));
         self.tables.lock().unwrap_or_else(PoisonError::into_inner).insert(path, Arc::clone(&built));
         Some(built)
     }
 }
 
 impl TypeFacts for CSharpTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(table) = self.project.as_ref().and_then(|project| project.table(unit)) else {
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let Some(table) = self.project.as_ref().and_then(|project| project.table(unit, tree)) else {
             return Arc::new(UnitTypeFacts::default());
         };
         let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
@@ -184,8 +186,12 @@ impl TypeFacts for CSharpTypeFacts {
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
                     constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
-                    reach: known.reach.filter(|_| kinds.contains(&FactKind::Members)),
-                    hidden_cast: known.hidden_cast && kinds.contains(&FactKind::Type),
+                    more: MoreFacts {
+                        reach: known.more.reach.filter(|_| kinds.contains(&FactKind::Members)),
+                        hidden_cast: known.more.hidden_cast && kinds.contains(&FactKind::Type),
+                        ..MoreFacts::default()
+                    }
+                    .into(),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))

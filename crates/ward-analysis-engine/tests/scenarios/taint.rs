@@ -37,7 +37,7 @@ fn token(text: &str, span: Span) -> SyntaxNode {
 
 fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
     VariableAccess {
-        name: name.to_owned(),
+        name: name.into(),
         kind,
         span,
         declaration,
@@ -47,11 +47,11 @@ fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> Variab
 fn call(name: &str, span: Span, arguments: Vec<Span>) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: String::new(),
+        name: name.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments,
+        annotations: Default::default(),
+        arguments: arguments.into(),
         span,
     }
 }
@@ -304,7 +304,7 @@ fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
     let put = put_in_lib();
     let src = "x = src()\nput(x)\n";
     let mut imported = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
-    imported.receiver_type = Some("lib".to_owned());
+    imported.receiver_type = Some("lib".into());
     let caller = tainted_put_caller("app#caller(0)", src, imported);
     let found = run(std::slice::from_ref(&caller), &put, &spec());
     assert!(
@@ -352,7 +352,7 @@ fn returning(body: &str, callee: &str, typed: bool) -> ControlFlowGraph {
     let text = format!("{callee}()");
     let mut site = call(callee, whole(&src, &text), vec![]);
     if typed {
-        site.receiver_type = Some("lib".to_owned());
+        site.receiver_type = Some("lib".into());
     }
     graph(
         body,
@@ -389,7 +389,7 @@ fn a_source_returned_three_typed_calls_deep_is_found_in_the_caller() {
 fn calling_top(own_deep: bool) -> Vec<ControlFlowGraph> {
     let src = "sink(top())\nsrc()\ndeep()\n";
     let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
+    top.receiver_type = Some("lib".into());
     let mut sites = vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])];
     sites.push(if own_deep { call("deep", at(src, "\ndeep()", "deep()"), vec![]) } else { call("src", at(src, "\nsrc()", "src()"), vec![]) });
     let caller = graph(
@@ -482,7 +482,7 @@ fn lib(deep: ControlFlowGraph, middle_calls: &str, top: &str) -> Vec<ControlFlow
 fn caller_of_top() -> Vec<ControlFlowGraph> {
     let src = "sink(top())\n";
     let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
+    top.receiver_type = Some("lib".into());
     vec![graph(
         "app#caller(0)",
         src,
@@ -616,7 +616,7 @@ fn caller_of_put(name: &str, tainted: bool) -> Vec<ControlFlowGraph> {
     let (src, first) = if tainted { ("x = src()\nput(x)\n", "x = src()") } else { ("x = 1\nput(x)\n", "x = 1") };
     let target = at(src, "x = ", "x");
     let mut put = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
-    put.receiver_type = Some("lib".to_owned());
+    put.receiver_type = Some("lib".into());
     let mut sites = vec![put];
     if tainted {
         sites.push(call("src", whole(src, "src()"), vec![]));

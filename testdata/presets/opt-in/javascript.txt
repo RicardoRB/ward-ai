@@ -47,7 +47,7 @@ ward:javascript/no-ternary
 ward:javascript/no-undefined
 ward:javascript/sort-keys
 ward:javascript/use-exports-last
-# fixable (#1375): the check reads only JavaScript files, so a dependency that only a TypeScript file imports is reported; read the TypeScript files too, one report when both rules run; passing fixture needs: a dependency imported only from .ts or .tsx, also as a type; no labelled findings on the corpora
+# blocked (#1375): the rule reads only JavaScript files, so a dependency that only a TypeScript file imports is reported; a project rule cannot name a further language to read, which the engine has to allow; no labelled findings
 ward:javascript/knip-dependencies
 # blocked (#1375): needs which packages a tool or framework loads by a name in a string, such as a view engine; 1 of 10 labelled findings right before later changes, so reading TypeScript imports, a nested tsconfig extends and eslint rule namespaces does not show a precision
 ward:javascript/knip-dev-dependencies
@@ -57,9 +57,9 @@ ward:javascript/knip-files
 ward:javascript/no-invalid-this
 # opt-in for good (#1375): the two labelled findings are in a generated file and in a string kept to probe what the engine can parse; leaving generated files out would be an exclusion, and the probe is intent; 0 of 2 labelled findings right, too few to show a precision
 ward:javascript/prefer-regex-literals
-# fixable (#1375): only plain names that start with expect or assert count; count assert and expect members (t.assert, a request .expect), names imported from node:assert and a helper of the file that asserts; passing fixture needs: each of those; 0 of 3 labelled findings right
+# corrected (#1375): expect and assert members, node:assert names and asserting functions of the file now count; no findings left on the corpora (3 before), which proves no precision
 ward:javascript/use-expect
-# fixable (#1375): the Tailwind version is not read and size- needs 3.4; report only where package.json declares 3.4 or later, and never w-screen h-screen, which differ; passing fixture needs: an older or no Tailwind, w-screen h-screen; no labelled findings on the corpora
+# corrected (#1375): reported only where package.json declares tailwindcss 3.4 or later, and not w-screen h-screen; no findings on the corpora
 ward:javascript/use-tailwind-shorthand-classes
 # opt-in for good (#1375): a choice of module system, not a defect; a project that names the rule wants to leave CommonJS, so it keeps reporting CommonJS packages: 20 of 20 labelled findings right, and ADR 0001 silences no right finding
 ward:javascript/no-common-js

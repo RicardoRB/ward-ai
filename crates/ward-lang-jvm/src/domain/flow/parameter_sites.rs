@@ -35,11 +35,11 @@ impl JavaSites {
         if !annotations.is_empty() {
             found.push(FlowSite {
                 kind: FlowSiteKind::Parameter,
-                name,
-                qualifier: String::new(),
-                receiver_type: ty.and_then(|t| self.types.resolve(&text(t))),
-                annotations,
-                arguments: Vec::new(),
+                name: name.into(),
+                qualifier: Default::default(),
+                receiver_type: ty.and_then(|t| self.types.resolve(&text(t))).map(Into::into),
+                annotations: annotations.into(),
+                arguments: Default::default(),
                 span: formal.span,
             });
         }

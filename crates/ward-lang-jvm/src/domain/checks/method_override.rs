@@ -40,7 +40,7 @@ pub fn finder(criteria: Criteria) -> TypedFind {
 
 fn reported(criteria: &Criteria, method: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let facts = types.at(&method.span);
-    let annotated = facts.overrides.iter().any(|target| {
+    let annotated = facts.more.overrides.iter().any(|target| {
         target
             .annotations
             .iter()
@@ -72,7 +72,7 @@ pub fn varargs_mismatch() -> TypedFind {
             .iter()
             .filter(|visit| {
                 let own = declares_varargs(visit.node);
-                types.at(&visit.node.span).overrides.iter().any(|target| target.is_varargs != own)
+                types.at(&visit.node.span).more.overrides.iter().any(|target| target.is_varargs != own)
             })
             .map(|visit| visit.node.span)
             .collect()

@@ -90,7 +90,7 @@ impl Accesses {
         [AccessKind::Write, AccessKind::Read]
             .into_iter()
             .map(|kind| VariableAccess {
-                name: name.to_owned(),
+                name: name.into(),
                 kind,
                 span,
                 declaration,
@@ -106,7 +106,7 @@ impl Accesses {
             .last_mut()
             .map(|scope| scope.insert(written.clone(), name.span));
         VariableAccess {
-            name: written,
+            name: written.into(),
             kind,
             span: name.span,
             declaration: name.span,
@@ -136,7 +136,7 @@ impl Accesses {
         let written = text(name);
         if let Some(declaration) = self.locals.borrow().resolve(&written) {
             found.push(VariableAccess {
-                name: written,
+                name: written.into(),
                 kind,
                 span,
                 declaration,
@@ -255,7 +255,7 @@ impl Accesses {
             };
             if captured.insert((declaration.start_offset(), declaration.end_offset())) {
                 found.push(VariableAccess {
-                    name: written,
+                    name: written.into(),
                     kind: AccessKind::Capture,
                     span: node.span,
                     declaration,

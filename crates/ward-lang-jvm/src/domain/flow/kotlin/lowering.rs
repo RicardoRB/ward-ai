@@ -325,7 +325,7 @@ impl Lowering {
 /// when it names none.
 fn lambda_parameters(split: &Split<'_>, part: Span) -> Vec<VariableAccess> {
     let write = |name: String, declaration: Span| VariableAccess {
-        name,
+        name: name.into(),
         kind: AccessKind::Write,
         span: start_of(part),
         declaration,

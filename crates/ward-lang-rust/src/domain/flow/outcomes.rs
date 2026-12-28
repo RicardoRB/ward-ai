@@ -25,7 +25,7 @@ pub(super) fn mark_taken_values(node: &SyntaxNode, stored: &[(Span, &'static str
     for site in sites.iter_mut().filter(|s| s.kind == FlowSiteKind::Call) {
         for (span, half) in spans.iter().chain(stored) {
             if *span == site.span && !site.annotations.iter().any(|a| a == half) {
-                site.annotations.push((*half).to_owned());
+                site.annotations.push((*half).into());
             }
         }
     }

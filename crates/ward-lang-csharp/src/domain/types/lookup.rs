@@ -198,6 +198,20 @@ impl Index {
     }
 }
 
+/// The operators of a project type.
+impl Index {
+    /// The class or struct that declares the `==` a comparison of a value of the type `key` calls:
+    /// the type itself or the nearest base class the project declares. A base that is not the
+    /// project's is not looked at.
+    pub fn equality_operator(&self, key: &str) -> Option<TypeRef> {
+        std::iter::once(key.to_owned())
+            .chain(self.ancestors(key))
+            .filter_map(|key| self.types.get(&key))
+            .find(|decl| decl.kind != TypeKind::Interface && decl.parts.iter().any(|part| part.equates))
+            .map(|decl| named(&decl.name))
+    }
+}
+
 /// Looking methods up in a type chain.
 impl Index {
     /// The methods called `name` in `chain`, nearest first, with those another one hides left out.

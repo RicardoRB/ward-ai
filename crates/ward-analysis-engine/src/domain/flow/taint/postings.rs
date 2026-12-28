@@ -390,11 +390,11 @@ mod tests {
     fn site(kind: FlowSiteKind, name: &str, annotations: &[&str]) -> FlowSite {
         FlowSite {
             kind,
-            name: name.to_owned(),
-            qualifier: String::new(),
+            name: name.into(),
+            qualifier: Default::default(),
             receiver_type: None,
-            annotations: annotations.iter().map(|note| (*note).to_owned()).collect(),
-            arguments: vec![Span::NOWHERE],
+            annotations: annotations.iter().map(|note| (*note).into()).collect(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }

@@ -20,7 +20,7 @@ use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, VariableAccess};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, VariableAccess, FlowName};
 
 /// The name of the site that marks a return of a body.
 pub(super) const RETURNED: &str = "<returned>";
@@ -76,7 +76,7 @@ impl<'a> Lookups<'a> {
             let write = match site.name.as_str() {
                 NULL_CHECKED => clean(graph, site, self.methods, |method| self.proves(method)),
                 LENGTH_CHECKED => {
-                    let list = site.annotations.get(2).map_or("", String::as_str);
+                    let list = site.annotations.get(2).map_or("", FlowName::as_str);
                     clean(graph, site, self.methods, |method| vouches(method, list))
                 }
                 _ => None,
@@ -127,7 +127,7 @@ fn vouches(method: &LocalMethod, list: &str) -> bool {
         && method.graph.blocks().iter().flat_map(|block| block.sites.iter()).any(|site| {
             site.name == PREFIX_LISTING
                 && site.annotations.iter().any(|annotation| annotation == list)
-                && parameters.contains(&site.qualifier)
+                && parameters.iter().any(|parameter| *parameter == site.qualifier)
                 && assignments(&method.graph, &site.qualifier) == 1
         })
 }

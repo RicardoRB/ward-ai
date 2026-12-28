@@ -230,8 +230,8 @@ impl Reader<'_> {
     /// The function a call reaches, or the constructor a path names.
     fn reached(&self, expr: &ast::Expr, facts: &mut SpanFacts) {
         match expr {
-            ast::Expr::CallExpr(call) => facts.call = self.called(call),
-            ast::Expr::MethodCallExpr(call) => facts.call = self.sema.resolve_method_call(call).map(|function| target(self.db, function, false)),
+            ast::Expr::CallExpr(call) => facts.call = self.called(call).map(Box::new),
+            ast::Expr::MethodCallExpr(call) => facts.call = self.sema.resolve_method_call(call).map(|function| target(self.db, function, false)).map(Box::new),
             ast::Expr::PathExpr(path) => facts.annotations.extend(self.tuple_variant(path)),
             _ => {}
         }

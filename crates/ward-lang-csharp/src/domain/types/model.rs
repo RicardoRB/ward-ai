@@ -118,6 +118,8 @@ pub(super) struct Part {
     pub converts: bool,
     /// The conversion operators the part declares.
     pub conversions: Vec<Conversion>,
+    /// Whether the part declares `operator ==`.
+    pub equates: bool,
 }
 
 /// A declared type, all its parts merged.

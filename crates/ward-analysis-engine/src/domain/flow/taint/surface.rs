@@ -187,7 +187,7 @@ mod tests {
 
     fn site(kind: FlowSiteKind, name: &str, receiver: &str) -> FlowSite {
         let receiver_type = (!receiver.is_empty()).then(|| receiver.to_owned());
-        FlowSite { kind, name: name.to_owned(), qualifier: String::new(), receiver_type, annotations: Vec::new(), arguments: Vec::new(), span: span() }
+        FlowSite { kind, name: name.into(), qualifier: Default::default(), receiver_type: receiver_type.map(Into::into), annotations: Default::default(), arguments: Default::default(), span: span() }
     }
 
     /// A graph of body name `body` whose first block holds `sites`.
@@ -225,7 +225,7 @@ mod tests {
 
     #[test]
     fn the_calls_of_a_method_a_call_of_the_project_reaches_are_read() {
-        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()], ..site(FlowSiteKind::Call, "run", "") }])];
+        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()].into(), ..site(FlowSiteKind::Call, "run", "") }])];
         assert_ne!(written(&run("String", "save", "Store"), &caller), written(&run("String", "load", "Store"), &caller));
     }
 
@@ -233,7 +233,7 @@ mod tests {
     /// above it. Such a name is no signature, so nothing reads it here.
     #[test]
     fn a_place_in_a_name_is_not_read() {
-        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()], ..site(FlowSiteKind::Call, "run", "") }])];
+        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()].into(), ..site(FlowSiteKind::Call, "run", "") }])];
         for (name, moved) in [("<anonymous>@3:7", "<anonymous>@4:9"), ("<lambda>@3:7", "<lambda>@4:9"), ("Shell#closure@120(0)", "Shell#closure@129(0)")] {
             let of = |body: &str| written(&[graph(body, Vec::new())], &caller);
             assert_eq!(of(name), of(moved), "{name}");
@@ -255,7 +255,7 @@ mod tests {
 
     #[test]
     fn a_method_that_a_call_reaches_as_an_extension_is_read() {
-        let extended = FlowSite { annotations: vec!["ward:receiver:1,1,1,2,0,1".to_owned()], ..site(FlowSiteKind::Call, "run", "") };
+        let extended = FlowSite { annotations: vec!["ward:receiver:1,1,1,2,0,1".to_owned()].into(), ..site(FlowSiteKind::Call, "run", "") };
         let caller = [graph("app#main(0)", vec![extended])];
         assert_ne!(written(&run("String", "save", "Store"), &caller), written(&run("String", "load", "Store"), &caller));
     }

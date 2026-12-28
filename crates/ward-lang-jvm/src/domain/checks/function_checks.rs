@@ -64,7 +64,7 @@ fn illegal_arguments(node: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     if !types.thrown_complete(&stubbed.span) {
         return Vec::new();
     }
-    let declared: Vec<&str> = types.at(&stubbed.span).thrown.iter().map(|t| t.name.as_str()).collect();
+    let declared: Vec<&str> = types.at(&stubbed.span).more.thrown.iter().map(|t| t.name.as_str()).collect();
     call_arguments(thrower)
         .into_iter()
         .filter(|argument| thrown_type(argument, types).is_some_and(|ancestry| illegal(&ancestry, &declared)))

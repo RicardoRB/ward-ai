@@ -30,6 +30,23 @@ pub fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
     std::iter::once(base.clone()).chain(nullable).collect()
 }
 
+/// The rules that report only where the project has the version with what they suggest. One .NET 8
+/// project for every file would answer that for them, so they read what the real project files say.
+const DECIDED_BY_PROJECT: [&str; 3] = ["ward:csharp/null-guard-throw-helper", "ward:csharp/primary-constructor-preferred", "ward:csharp/unbound-generic-in-nameof"];
+
+/// The frameworks and the `LangVersion` that the check of `ward check` reads for each corpus: every
+/// library of Newtonsoft.Json sets its frameworks under a condition, which is not read, and C# 9;
+/// Clean Architecture builds `net11.0` with `latest`, which names no version.
+fn real_settings(corpus: &str) -> Vec<ProjectSettings> {
+    let (frameworks, lang): (&[&str], Option<&str>) = match corpus {
+        "newtonsoft-json" => (&[], Some("9.0")),
+        "eshop" => (&["net11.0"], None),
+        "clean-architecture" => (&["net11.0"], Some("latest")),
+        _ => (&["net8.0"], None),
+    };
+    corpus_settings(corpus).into_iter().map(|project| ProjectSettings { target_frameworks: frameworks.iter().map(|f| (*f).to_owned()).collect(), lang_version: lang.map(str::to_owned), ..project }).collect()
+}
+
 /// The `.cs` files below `root`, as units named `<corpus>/<path from root>`.
 pub fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
     let mut files = Vec::new();
@@ -82,18 +99,24 @@ pub fn the_corpora_give_the_committed_counts() {
     ];
     let engine = engine();
     let rules = limit(rules());
+    let (decided, others): (Vec<_>, Vec<_>) = rules.iter().cloned().partition(|rule| DECIDED_BY_PROJECT.contains(&rule.id()));
     let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut lines = Vec::new();
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
         let supports = with_project_types(&engine.1, &units, corpus_settings(name));
-        let result = engine.0.run(&units, &supports, &rules);
+        let result = engine.0.run(&units, &supports, &others);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let mut found = result.findings().to_vec();
-        found.extend(engine.0.run_project(&units, &supports, &rules));
+        found.extend(engine.0.run_project(&units, &supports, &others));
+        let real = with_project_types(&engine.1, &units, real_settings(name));
+        let by_project = engine.0.run(&units, &real, &decided);
+        assert!(by_project.execution_errors().is_empty(), "{name}: {:?}", by_project.execution_errors());
+        assert!(by_project.not_run().is_empty(), "{name}: {:?}", by_project.not_run());
+        found.extend(by_project.findings().iter().filter(|f| f.rule_id() != "syntax").cloned());
         let syntax = found.iter().filter(|f| f.rule_id() == "syntax").count();
         lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
         let gated = target_gate::gated(found, &rules, vec![(format!("{name}/"), repository().join("target/corpus/out/csharp").join(folder))]);

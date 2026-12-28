@@ -154,7 +154,7 @@ pub fn function_bindings(function: &SyntaxNode) -> HashSet<String> {
         .map(|block| scope_bindings(block).into_keys().collect())
         .unwrap_or_default();
     let parameters = Parameters::of(function, &[], &HashSet::new());
-    names.extend(parameters.accesses.into_iter().map(|access| access.name));
+    names.extend(parameters.accesses.into_iter().map(|access| access.name.into()));
     names
 }
 

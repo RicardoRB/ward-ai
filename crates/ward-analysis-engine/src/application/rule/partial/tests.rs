@@ -309,3 +309,15 @@ fn an_edited_file_is_parsed_once_for_the_preparation_and_its_rules() {
     let parsed = counted.0.lock().expect("lock");
     assert_eq!(parsed.iter().filter(|path| *path == "A.java").count(), 1, "{parsed:?}");
 }
+
+#[test]
+fn a_rule_of_a_language_without_files_is_compiled_for_its_errors_and_not_held() {
+    let java = AnalysisLanguage::Java;
+    let rules = [rule("ward:java/shape", java, RuleCapability::Syntax, "once"), rule("ward:java/all", java, RuleCapability::Syntax, "project"), rule("ward:java/bad", java, RuleCapability::Syntax, "broken")];
+    let parser = Arc::new(Parser) as Arc<dyn LanguageFrontend>;
+    let support = crate::application::rule::engine::by_language(&[FrontendSupport::new(java, parser)]);
+    let mut collector = crate::application::rule::collector::RuleRunCollector::default();
+    let prepared = crate::application::rule::prepared::prepare_all(&rules, &[], &support, &Matcher, &mut collector);
+    assert_eq!(prepared.iter().map(|rule| rule.rule.is_some()).collect::<Vec<_>>(), [false, true, false], "only the check of the project is held");
+    assert_eq!(collector.result().execution_errors().len(), 1, "a rule that does not compile is still an error");
+}

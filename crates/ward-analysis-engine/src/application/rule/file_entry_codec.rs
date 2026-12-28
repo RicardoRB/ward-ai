@@ -12,7 +12,7 @@ use super::file_entry::FileEntry;
 use std::collections::{BTreeSet, HashMap};
 use wire::{number_to, Cursor, Decoded, NotAnEntry};
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FileSummary, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, KindNames, Reference, Span, Symbol,
+    AccessKind, BasicBlock, ControlFlowGraph, FileSummary, FlowEdge, FlowEdgeKind, FlowName, FlowNames, FlowSite, FlowSiteKind, KindNames, Reference, Span, Symbol,
     SyntaxNode, VariableAccess,
 };
 
@@ -58,7 +58,7 @@ fn decode_body(body: &[u8]) -> Option<FileEntry> {
 }
 
 fn read_entry(body: &[u8]) -> Decoded<FileEntry> {
-    let mut reader = Reader { cursor: Cursor::new(body), strings: Vec::new(), names: KindNames::default(), offset: 0, line: 0 };
+    let mut reader = Reader { cursor: Cursor::new(body), strings: Vec::new(), names: KindNames::default(), flow_names: FlowNames::default(), offset: 0, line: 0 };
     reader.strings = reader.list(|reader| reader.cursor.text())?;
     let summary = reader.option(Reader::summary)?;
     let graphs = reader.option(|reader| reader.list(Reader::graph))?;
@@ -232,6 +232,8 @@ struct Reader<'a> {
     cursor: Cursor<'a>,
     strings: Vec<&'a str>,
     names: KindNames,
+    /// The names of the graphs of this file, so that equal ones share one text.
+    flow_names: FlowNames,
     offset: usize,
     line: usize,
 }
@@ -247,11 +249,19 @@ impl<'a> Reader<'a> {
         self.name().map(str::to_owned)
     }
 
+    fn flow_name(&mut self) -> Decoded<FlowName> {
+        let text = self.name()?;
+        Ok(self.flow_names.name(text))
+    }
+
     /// A count and as many items. Every item takes at least a byte, so a count beyond the text ends
     /// at its end, and nothing is allocated for it.
     fn list<T>(&mut self, mut read: impl FnMut(&mut Self) -> Decoded<T>) -> Decoded<Vec<T>> {
         let count = self.cursor.number()?;
-        (0..count).map(|_| read(self)).collect()
+        let mut items: Vec<T> = (0..count).map(|_| read(self)).collect::<Decoded<_>>()?;
+        // a list collected from results grows by doubling, and the graphs of every file keep it (#1395)
+        items.shrink_to_fit();
+        Ok(items)
     }
 
     fn option<T>(&mut self, read: impl FnOnce(&mut Self) -> Decoded<T>) -> Decoded<Option<T>> {
@@ -360,17 +370,17 @@ impl Reader<'_> {
     }
 
     fn access(&mut self) -> Decoded<VariableAccess> {
-        Ok(VariableAccess { name: self.string()?, kind: self.cursor.one_of(ACCESS_KINDS)?, span: self.span()?, declaration: self.span()? })
+        Ok(VariableAccess { name: self.flow_name()?, kind: self.cursor.one_of(ACCESS_KINDS)?, span: self.span()?, declaration: self.span()? })
     }
 
     fn site(&mut self) -> Decoded<FlowSite> {
         Ok(FlowSite {
             kind: self.cursor.one_of(SITE_KINDS)?,
-            name: self.string()?,
-            qualifier: self.string()?,
-            receiver_type: self.option(Self::string)?,
-            annotations: self.list(Self::string)?,
-            arguments: self.list(Self::span)?,
+            name: self.flow_name()?,
+            qualifier: self.flow_name()?,
+            receiver_type: self.option(Self::flow_name)?,
+            annotations: self.list(Self::flow_name)?.into(),
+            arguments: self.list(Self::span)?.into(),
             span: self.span()?,
         })
     }

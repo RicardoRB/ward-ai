@@ -31,7 +31,7 @@ fn vec_of(element: TypeRef) -> TypeRef {
 /// A call whose parameters have the types and whose target has the notes.
 fn target(parameters: Vec<TypeRef>, notes: &[&str]) -> SpanFacts {
     let annotations = notes.iter().map(|note| (*note).to_owned()).collect();
-    SpanFacts { call: Some(CallTarget { parameters, annotations, ..CallTarget::default() }), ..SpanFacts::default() }
+    SpanFacts { call: Some(Box::new(CallTarget { parameters, annotations, ..CallTarget::default() })), ..SpanFacts::default() }
 }
 
 /// The conversion `s{row}.{method}` of a value of the type `held` into the type `made`, as facts.

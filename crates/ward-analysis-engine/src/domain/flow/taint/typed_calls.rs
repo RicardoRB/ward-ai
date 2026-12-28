@@ -10,7 +10,7 @@ use super::local::LocalMethod;
 use super::shared::Reused;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, ThinList};
 
 /// A method with the content type kinds it sets on each argument position.
 pub(super) struct Typing<'a> {
@@ -68,11 +68,11 @@ fn typed(block: &BasicBlock, call: &FlowSite, candidate: &Typing<'_>) -> Vec<Flo
         };
         added.extend(kinds.iter().map(|kind| FlowSite {
             kind: FlowSiteKind::ContentType,
-            name: kind.clone(),
-            qualifier: name.to_owned(),
+            name: kind.as_str().into(),
+            qualifier: name.into(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments: Vec::new(),
+            annotations: ThinList::default(),
+            arguments: Box::default(),
             span: call.span,
         }));
     }
@@ -117,6 +117,6 @@ fn kinds(graph: &ControlFlowGraph, parameter: &str) -> BTreeSet<String> {
         .filter(|block| !guarded_calls::returns_around(graph, block.id))
         .flat_map(|block| block.sites.iter())
         .filter(|site| site.kind == FlowSiteKind::ContentType && site.qualifier == parameter)
-        .map(|site| site.name.clone())
+        .map(|site| site.name.to_string())
         .collect()
 }

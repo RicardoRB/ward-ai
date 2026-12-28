@@ -29,9 +29,9 @@ pub(super) fn types_of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -
         };
         for annotation in &site.annotations {
             found
-                .entry(annotation.clone())
+                .entry(annotation.to_string())
                 .or_default()
-                .insert(type_name.clone());
+                .insert(type_name.to_string());
         }
     }
     found
