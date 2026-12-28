@@ -49,8 +49,8 @@ impl TypeFacts for Parsing {
         self.recorded.facts_of(unit, spans, kinds)
     }
 
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        assert_eq!(tree.children.len(), 3, "the tree of the unit");
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        assert_eq!(tree.map(|tree| tree.children.len()), Some(3), "the tree of the unit");
         self.recorded.facts_of(unit, spans, kinds)
     }
 }

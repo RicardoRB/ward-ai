@@ -86,7 +86,7 @@ impl TypeFacts for NodeTypes {
         self.opened().facts_of(unit, spans, kinds)
     }
 
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         self.opened().facts_in(unit, tree, spans, kinds)
     }
 
@@ -405,7 +405,7 @@ mod tests {
         let facts = adapters[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("string"));
         let kinds = BTreeSet::from([FactKind::Type]);
-        let given = |tree: &SyntaxNode| adapters[0].1.facts_in(&unit, tree, std::slice::from_ref(&span), &kinds).type_of(&span).map(|ty| ty.display());
+        let given = |tree: &SyntaxNode| adapters[0].1.facts_in(&unit, Some(tree), std::slice::from_ref(&span), &kinds).type_of(&span).map(|ty| ty.display());
         assert_eq!(given(&TypeScriptFrontend.parse(&unit).tree).as_deref(), Some("string"));
         assert_eq!(given(&SyntaxNode::leaf("program", Span::NOWHERE)), None, "the adapter reads the tree it is given");
         let hash = files.package_hash("node_modules/pkg").unwrap();

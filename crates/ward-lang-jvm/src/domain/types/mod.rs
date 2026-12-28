@@ -110,25 +110,18 @@ fn asks(spans: &[Span], kinds: &BTreeSet<FactKind>) -> bool {
     !spans.is_empty() && !kinds.is_empty()
 }
 
-impl JavaTypeFacts {
-    /// The facts of `kinds` for `spans` of `unit`, whose tree is `tree` when the caller has it.
-    fn answer(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+impl TypeFacts for JavaTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
         let file = project.index.file(unit.path(), Dialect::Java).filter(|_| asks(spans, kinds));
         let Some(file) = file else { return Arc::new(UnitTypeFacts::default()) };
         let typed = self.typed(project, unit, &file, tree);
         let Some(typed) = typed.as_ref() else { return Arc::new(UnitTypeFacts::default()) };
         Arc::new(FactTable { unit: typed, class_declaration_types: true }.answer(spans, kinds))
-    }
-}
-
-impl TypeFacts for JavaTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, None, spans, kinds)
-    }
-
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, Some(tree), spans, kinds)
     }
 
     fn answers_spans_alone(&self) -> bool {

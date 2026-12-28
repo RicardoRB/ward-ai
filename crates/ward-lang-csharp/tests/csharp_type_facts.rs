@@ -918,7 +918,7 @@ fn facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
         let facts = CSharpTypeFacts::of_with(std::slice::from_ref(&unit), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>, Vec::new(), &WorkLimit::serial());
         let before = frontend.parses.load(std::sync::atomic::Ordering::SeqCst);
         let tree = CSharpFrontend.parse(&unit).tree;
-        let found = if given { facts.facts_in(&unit, &tree, &[span], &kinds) } else { facts.facts_of(&unit, &[span], &kinds) };
+        let found = if given { facts.facts_in(&unit, Some(&tree), &[span], &kinds) } else { facts.facts_of(&unit, &[span], &kinds) };
         (found.at(&span).clone(), frontend.parses.load(std::sync::atomic::Ordering::SeqCst) - before)
     };
     let (given, parsed) = ask(true);

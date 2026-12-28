@@ -30,7 +30,7 @@ fn facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
     let tree = NodeFrontend.parse(&unit).tree;
     let spans = [span(text, "load(1)")];
     let kinds = BTreeSet::from([FactKind::Type, FactKind::Call]);
-    let given = facts.facts_in(&unit, &tree, &spans, &kinds);
+    let given = facts.facts_in(&unit, Some(&tree), &spans, &kinds);
     assert_eq!(frontend.parses.load(Ordering::SeqCst), 0);
     assert_eq!(given.type_of(&spans[0]).map(|ty| ty.display()).as_deref(), Some("string"));
     assert_eq!(given.at(&spans[0]), facts.facts_of(&unit, &spans, &kinds).at(&spans[0]));

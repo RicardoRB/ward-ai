@@ -89,9 +89,12 @@ pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool)
     model::read_unit(tree, exists).declared()
 }
 
-impl KotlinTypeFacts {
-    /// The facts of `kinds` for `spans` of `unit`, whose tree is `tree` when the caller has it.
-    fn answer(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+impl TypeFacts for KotlinTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
         let file = project.index.file(unit.path(), Dialect::Kotlin).filter(|_| super::asks(spans, kinds));
         let Some(file) = file else { return Arc::new(UnitTypeFacts::default()) };
@@ -99,16 +102,6 @@ impl KotlinTypeFacts {
         let Some(typed) = typed.as_ref() else { return Arc::new(UnitTypeFacts::default()) };
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
         Arc::new(FactTable { unit: typed, class_declaration_types: false }.answer(spans, kinds))
-    }
-}
-
-impl TypeFacts for KotlinTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, None, spans, kinds)
-    }
-
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, Some(tree), spans, kinds)
     }
 
     fn answers_spans_alone(&self) -> bool {

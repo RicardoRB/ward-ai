@@ -170,9 +170,12 @@ impl Project {
     }
 }
 
-impl CSharpTypeFacts {
-    /// The facts of `kinds` for `spans` of `unit`, whose tree is `tree` when the caller has it.
-    fn answer(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+impl TypeFacts for CSharpTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(table) = self.project.as_ref().and_then(|project| project.table(unit, tree)) else {
             return Arc::new(UnitTypeFacts::default());
         };
@@ -199,16 +202,6 @@ impl CSharpTypeFacts {
             })
             .collect();
         Arc::new(UnitTypeFacts::new(answers))
-    }
-}
-
-impl TypeFacts for CSharpTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, None, spans, kinds)
-    }
-
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.answer(unit, Some(tree), spans, kinds)
     }
 
     fn answers_spans_alone(&self) -> bool {

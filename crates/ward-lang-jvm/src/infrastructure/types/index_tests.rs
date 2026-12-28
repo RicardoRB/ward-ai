@@ -375,7 +375,7 @@ fn java_and_kotlin_facts_over_a_given_tree_parse_nothing_and_answer_as_facts_tha
         let _kept = facts();
         let cached = facts();
         world.parsed();
-        let given = cached.facts_in(&unit(path, text), &tree, &[span], &kinds);
+        let given = cached.facts_in(&unit(path, text), Some(&tree), &[span], &kinds);
         assert_eq!(world.parsed(), Vec::<String>::new(), "{path}");
         let parsing = facts();
         assert_eq!(given.type_of(&span).map(|ty| ty.name.as_str()), Some("b.Widget"), "{path}");

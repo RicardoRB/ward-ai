@@ -83,14 +83,21 @@ fn stored_key(unit: &SourceUnit) -> String {
     sha256(&format!("swift-declarations;{};{}", env!("CARGO_PKG_VERSION"), unit.text()))
 }
 
-impl SwiftTypeFacts {
-    /// The project, when there is anything to work out for `unit`.
-    fn asked(&self, unit: &SourceUnit, spans: &[Span]) -> Option<&Project> {
-        self.project.as_ref().filter(|project| !spans.is_empty() && project.index.has(unit.path()))
+impl TypeFacts for SwiftTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
     }
 
-    /// The facts of `kinds` for `spans` of `unit`, read from its `tree`.
-    fn read_tree(project: &Project, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let Some(project) = self.project.as_ref().filter(|project| !spans.is_empty() && project.index.has(unit.path())) else { return Arc::default() };
+        let parsed;
+        let tree = match tree {
+            Some(tree) => tree,
+            None => {
+                parsed = project.frontend.parse(unit).tree;
+                &parsed
+            }
+        };
         let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
         let mut answers: HashMap<String, SpanFacts> = HashMap::new();
         for visit in syntax::visits(tree) {
@@ -104,18 +111,6 @@ impl SwiftTypeFacts {
             }
         }
         Arc::new(UnitTypeFacts::new(answers.into_iter().collect()))
-    }
-}
-
-impl TypeFacts for SwiftTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(project) = self.asked(unit, spans) else { return Arc::default() };
-        Self::read_tree(project, unit, &project.frontend.parse(unit).tree, spans, kinds)
-    }
-
-    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(project) = self.asked(unit, spans) else { return Arc::default() };
-        Self::read_tree(project, unit, tree, spans, kinds)
     }
 
     fn answers_spans_alone(&self) -> bool {

@@ -226,7 +226,7 @@ fn facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
     let facts = SwiftTypeFacts::of(layout(), std::slice::from_ref(&unit), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
     let parses = || frontend.0.lock().expect("lock").len();
     let before = parses();
-    let given = facts.facts_in(&unit, &tree, &[span], &kinds);
+    let given = facts.facts_in(&unit, Some(&tree), &[span], &kinds);
     assert_eq!(parses(), before);
     assert_eq!(given.type_of(&span).map(|ty| ty.name.as_str()), Some("App.A"));
     assert_eq!(given.at(&span), facts.facts_of(&unit, &[span], &kinds).at(&span));
