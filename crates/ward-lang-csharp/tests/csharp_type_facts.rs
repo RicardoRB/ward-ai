@@ -905,3 +905,24 @@ fn the_facts_of_a_file_are_built_once_in_a_row_and_again_after_many_other_files(
     assert_eq!(asked("A0.cs"), first, "the answer is the same");
     assert_eq!(parses(), before + 1, "a table that was dropped is built again");
 }
+
+#[test]
+fn facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
+    use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts, WorkLimit};
+    let text = "namespace N { class A { } class B { A a; } }";
+    let unit = SourceUnit::new("a.cs", AnalysisLanguage::CSharp, text).expect("unit");
+    let span = ward_analysis_api::domain::ir::Span::from_byte_range(text, 36..37).expect("span");
+    let kinds = BTreeSet::from([FactKind::Type]);
+    let ask = |given: bool| {
+        let frontend = Arc::new(Counting::default());
+        let facts = CSharpTypeFacts::of_with(std::slice::from_ref(&unit), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>, Vec::new(), &WorkLimit::serial());
+        let before = frontend.parses.load(std::sync::atomic::Ordering::SeqCst);
+        let tree = CSharpFrontend.parse(&unit).tree;
+        let found = if given { facts.facts_in(&unit, &tree, &[span], &kinds) } else { facts.facts_of(&unit, &[span], &kinds) };
+        (found.at(&span).clone(), frontend.parses.load(std::sync::atomic::Ordering::SeqCst) - before)
+    };
+    let (given, parsed) = ask(true);
+    assert_eq!(parsed, 0);
+    assert_eq!(given.ty.as_ref().map(|ty| ty.name.as_str()), Some("N.A"));
+    assert_eq!(ask(false), (given, 1));
+}
