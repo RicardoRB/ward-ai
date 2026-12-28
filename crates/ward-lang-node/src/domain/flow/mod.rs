@@ -20,6 +20,7 @@ mod never;
 mod null_checks;
 mod params;
 mod program;
+pub mod project;
 mod references;
 mod rewritten;
 mod shapes;

@@ -34,6 +34,8 @@ mod mixed_languages;
 mod python_facts;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_never.rs"]
+mod typescript_never;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

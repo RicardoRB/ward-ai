@@ -66,24 +66,25 @@ pub fn node_manifests() -> BTreeSet<String> {
 /// The support of the TypeScript frontend; its project checks also read the JavaScript files.
 #[must_use]
 pub fn typescript_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    support(AnalysisLanguage::TypeScript, frontend, NodeBuiltins::typescript())
+    support(AnalysisLanguage::TypeScript, frontend, NodeBuiltins::typescript(), NodeControlFlow::new())
         .with_project_languages([AnalysisLanguage::JavaScript])
 }
 
 /// The support of the JavaScript frontend.
 #[must_use]
 pub fn javascript_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    support(AnalysisLanguage::JavaScript, frontend, NodeBuiltins::javascript())
+    support(AnalysisLanguage::JavaScript, frontend, NodeBuiltins::javascript(), NodeControlFlow::without_project())
 }
 
 fn support(
     language: AnalysisLanguage,
     frontend: Arc<dyn LanguageFrontend>,
     builtins: NodeBuiltins,
+    flow: NodeControlFlow,
 ) -> FrontendSupport {
     FrontendSupport::new(language, frontend)
         .with_scopes(Arc::new(NodeScopes::new(Arc::new(builtins))))
-        .with_flow(Arc::new(NodeControlFlow::new()))
+        .with_flow(Arc::new(flow))
         .with_capabilities([
             RuleCapability::Symbols,
             RuleCapability::Cfg,
