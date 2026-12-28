@@ -16,7 +16,7 @@ use std::hash::Hash;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::application::{CachedTypeFacts, DigestHasher};
+use ward_analysis_api::application::DigestHasher;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -68,7 +68,7 @@ struct NodeTypes {
     project: OnceLock<NodeProject>,
     /// The digest of the declarations that every unit may read.
     installed: OnceLock<String>,
-    facts: OnceLock<CachedTypeFacts>,
+    facts: OnceLock<NativeNodeTypeFacts>,
 }
 
 impl NodeTypes {
@@ -158,7 +158,7 @@ fn packages_in(files: &ProjectDeclarationFiles, modules: &str) -> Vec<String> {
     entries(modules).into_iter().flat_map(scoped).collect()
 }
 
-fn open(root: &Path, project: &NodeProject) -> CachedTypeFacts {
+fn open(root: &Path, project: &NodeProject) -> NativeNodeTypeFacts {
     let layout = Arc::clone(&project.layout);
     log::debug!("event=native-node-types-opened files={}", layout.files.len());
     let options = Arc::clone(&layout);
@@ -169,8 +169,7 @@ fn open(root: &Path, project: &NodeProject) -> CachedTypeFacts {
     let cache = Arc::new(DiskDeclarationCache::under(root));
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
-    let facts = NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)));
-    CachedTypeFacts::new(Arc::new(facts), "")
+    NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)))
 }
 
 /// Parses a file with the frontend of its language, as 0.12.x's shared frontend does.
