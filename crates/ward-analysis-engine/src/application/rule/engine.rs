@@ -485,11 +485,6 @@ fn verify_project(compiled: &dyn CompiledRule, rule: &PreparedRule, related: &Re
     compiled.assert_project_pass(&full);
 }
 
-/// The version in the keys of the units of each language: the engine and the project digest of that
-/// language alone, so a declaration that its frontend does not read keeps their outcomes. What a
-/// unit reads of a file of another language is in its read key, or in that digest (the Java and
-/// Kotlin facts hold the classes of both, the TypeScript and JavaScript lowering the functions of
-/// both). The keys of the whole run and of the whole-project stages hold every digest.
 /// Where the project-wide pass of the taint rules keeps its rounds in a cached run (see `RoundStore`): a full run
 /// writes them, and a run of the edited files reads them.
 #[derive(Clone, Copy)]
@@ -509,6 +504,11 @@ impl<'a> Rounds<'a> {
     }
 }
 
+/// The version in the keys of the units of each language: the engine and the project digest of that
+/// language alone, so a declaration that its frontend does not read keeps their outcomes. What a
+/// unit reads of a file of another language is in its read key, or in that digest (the Java and
+/// Kotlin facts hold the classes of both, the TypeScript and JavaScript lowering the functions of
+/// both). The keys of the whole run and of the whole-project stages hold every digest.
 fn unit_versions(release: &str, support: &Support) -> BTreeMap<AnalysisLanguage, String> {
     let version = |digest: &str| if digest.is_empty() { release.to_owned() } else { format!("{release}+{}", sha256(digest)) };
     support.iter().map(|(language, frontend)| (*language, version(frontend.project_digest()))).collect()

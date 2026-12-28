@@ -187,7 +187,7 @@ impl Pass<'_, '_> {
         }
         let changed_digests: BTreeMap<usize, String> = changed.iter().map(|(at, method)| (*at, digest_method(method, self.store.digest_of))).collect();
         let mut touched: BTreeSet<usize> = (0..before.len()).filter(|at| before[*at] != Some(changed_digests.get(at).unwrap_or(&current.digests[*at]).as_str())).collect();
-        for name in changed_names(&table, methods) {
+        for name in changed_names(&table, methods.methods.iter().map(|(key, method)| (key.as_str(), kind_of(method)))) {
             touched.extend(methods.users.of_name(&name));
         }
         let history = history_of(rounds, &table, &places)?;
@@ -207,9 +207,9 @@ impl Table {
 
 /// The names whose methods are not the ones they were: one was added, removed or is another kind of method. A method
 /// that names one reads another set of entries, whatever its summaries are.
-fn changed_names(table: &Table, methods: &MarkedMethods) -> BTreeSet<String> {
+fn changed_names<'a>(table: &'a Table, methods: impl Iterator<Item = (&'a str, u8)>) -> BTreeSet<String> {
     let before: BTreeSet<(&str, u8)> = table.keys.iter().map(String::as_str).zip(table.kinds.iter().copied()).collect();
-    let now: BTreeSet<(&str, u8)> = methods.methods.iter().map(|(key, method)| (key.as_str(), kind_of(method))).collect();
+    let now: BTreeSet<(&str, u8)> = methods.collect();
     before.symmetric_difference(&now).map(|(key, _)| name_of(key).to_owned()).collect()
 }
 
@@ -302,7 +302,7 @@ impl ProjectShared {
 
 #[cfg(test)]
 mod tests {
-    use super::{name_of, read_summary, written};
+    use super::{Table, changed_names, name_of, read_summary, written};
     use crate::domain::flow::taint::entry::Halves;
     use crate::domain::flow::taint::summary::MethodSummary;
 
@@ -326,5 +326,15 @@ mod tests {
         };
         assert_eq!(read_summary(&written(&summary)), Some(summary));
         assert_eq!(read_summary(&serde_json::json!([true])), None);
+    }
+
+    #[test]
+    fn a_name_changes_when_a_method_of_it_is_added_removed_or_becomes_another_kind() {
+        let keys = ["A#kept/1", "A#removed/1", "A#turned/0", "B#kept/1"];
+        let table = Table { keys: keys.map(str::to_owned).into(), kinds: vec![1; 4], digests: vec![String::new(); 4] };
+        let now = [("A#kept/1", 1), ("A#turned/0", 3), ("B#kept/1", 1), ("C#added/2", 1)];
+        let changed = changed_names(&table, now.into_iter());
+        assert_eq!(changed.iter().map(String::as_str).collect::<Vec<_>>(), ["added", "removed", "turned"]);
+        assert!(changed_names(&table, keys.into_iter().map(|key| (key, 1))).is_empty());
     }
 }
