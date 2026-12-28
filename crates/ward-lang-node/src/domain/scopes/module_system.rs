@@ -138,7 +138,8 @@ fn config_file(files: &BTreeMap<String, String>, folder: &str, name: &str) -> Op
     if files.contains_key(&exact) {
         return Some(exact);
     }
-    Some(format!("{exact}{JSON_SUFFIX}")).filter(|path| files.contains_key(path))
+    let suffixed = format!("{exact}{JSON_SUFFIX}");
+    files.contains_key(&suffixed).then_some(suffixed)
 }
 
 #[cfg(test)]

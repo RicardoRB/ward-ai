@@ -17,7 +17,7 @@ const MEMBERS: [&str; 2] = ["expect", "assert"];
 const NAMES: [&str; 4] = ["expect", "assert", "expectTypeOf", "assertType"];
 /// The modules whose every export asserts.
 const ASSERTIONS: [&str; 4] = ["assert", "node:assert", "assert/strict", "node:assert/strict"];
-/// The type assertions that check nothing.
+/// The types that `satisfies` checks nothing against.
 const UNCHECKED: [&str; 3] = ["any", "unknown", "const"];
 const DIRECTIVE: &str = "@ts-expect-error";
 
@@ -131,24 +131,22 @@ fn declared_function<'t>(node: &'t SyntaxNode, declaration: &Span) -> Option<&'t
     }
 }
 
-/// Whether `node` holds a check of a type: a `@ts-expect-error` comment, or a type assertion.
+/// Whether `node` holds a check of a type: a `@ts-expect-error` comment, or `satisfies`. A cast
+/// with `as` or `<T>` checks nothing: it only tells the compiler what to take the value for.
 fn checks_a_type(node: &SyntaxNode) -> bool {
     if node.kind == "comment" {
         return node.fields.get("text").is_some_and(|comment| comment.trim_start_matches(['/', '*']).trim_start().starts_with(DIRECTIVE));
     }
-    is_type_assertion(node) || node.children.iter().any(checks_a_type)
+    is_satisfies(node) || node.children.iter().any(checks_a_type)
 }
 
-/// `value as T`, `value satisfies T` and `<T>value`, where `T` is a type that the compiler checks.
-fn is_type_assertion(node: &SyntaxNode) -> bool {
-    let parts = code(node);
-    let asserted = match parts.as_slice() {
-        [_, keyword, asserted] if keyword.kind == "'as'" => Some(text(asserted)),
-        [_, clause] if clause.kind == "satisfiesClause" => code(clause).last().map(|asserted| text(asserted)),
-        [arguments, _] if arguments.kind == "typeArguments" => Some(text(arguments).trim_matches(['<', '>']).to_owned()),
+/// `value satisfies T`, where `T` is a type that the compiler checks.
+fn is_satisfies(node: &SyntaxNode) -> bool {
+    let checked = match code(node).as_slice() {
+        [_, clause] if clause.kind == "satisfiesClause" => code(clause).last().map(|checked| text(checked)),
         _ => None,
     };
-    node.kind == SINGLE && asserted.is_some_and(|asserted| !UNCHECKED.contains(&asserted.as_str()))
+    node.kind == SINGLE && checked.is_some_and(|checked| !UNCHECKED.contains(&checked.as_str()))
 }
 
 impl ViewedCheck for UseExpectCheck {

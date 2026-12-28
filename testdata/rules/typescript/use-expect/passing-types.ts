@@ -5,10 +5,6 @@ it('rejects a number', () => {
   greet(1);
 });
 
-it('gives a string', () => {
-  const name = load() as string;
-});
-
 it('gives settings', () => {
   load() satisfies Settings;
 });

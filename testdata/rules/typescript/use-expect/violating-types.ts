@@ -17,3 +17,8 @@ it('only mentions the directive', () => {
 it('has a directive above it', () => {
   greet(1);
 });
+
+it('casts a value to use it', () => {
+  greet((load() as Settings).name);
+  greet((<Settings>load()).name);
+});
