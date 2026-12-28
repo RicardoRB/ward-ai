@@ -14,7 +14,7 @@ ward:kotlin/class-data-abstraction-coupling
 ward:kotlin/double-mutability-for-collection
 # opt-in (#1375) until a corpus shows findings: only the KDoc of a declaration is read now; 0 of 11 labelled findings right before that, all tags a build plugin reads, none left
 ward:kotlin/illegal-block-tag
-# fixable (#1375): a link that also names a public function of the class may mean the function; skip such a name; passing fixture needs: a private property and a public function of one name. 0 of 1 labelled findings right
+# opt-in (#1375) until a corpus shows findings: a name that a public member has too is skipped now; 0 of 1 labelled finding right before that, none left
 ward:kotlin/k-doc-references-non-public-property
 # fixable (#1375): counts extension functions of different receivers as overloads of one name; count by receiver and name; passing fixture needs: more than 6 extensions of one name on different receivers. 3 of 11 labelled findings right before its last change, which passes 7 of the 8 wrong ones
 ward:kotlin/method-overloading

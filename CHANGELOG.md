@@ -60,6 +60,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
+  the class (#1375).
 - `ward:kotlin/illegal-block-tag` reads the tags only of a KDoc that documents a declaration, so a KDoc that a build
   plugin reads before a call is left alone. A KDoc before a `companion object` counts as one of a declaration (#1375).
 - `ward:java/return-missing-nullable` skips a `return null` after a call that never returns, and reads type facts for
