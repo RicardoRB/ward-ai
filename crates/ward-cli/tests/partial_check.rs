@@ -7,6 +7,8 @@
 mod copy_tree;
 #[path = "support/edited_project.rs"]
 mod edited_project;
+#[path = "support/method_edits.rs"]
+mod method_edits;
 #[path = "support/ward_run.rs"]
 mod ward_run;
 #[path = "partial_check/defaults.rs"]
@@ -15,8 +17,14 @@ mod defaults;
 mod flows;
 #[path = "partial_check/initialised.rs"]
 mod initialised;
+#[path = "support/jvm_index_cases.rs"]
+mod jvm_index_cases;
+#[path = "partial_check/jvm_index.rs"]
+mod jvm_index;
 #[path = "partial_check/languages.rs"]
 mod languages;
+#[path = "partial_check/methods.rs"]
+mod methods;
 #[path = "partial_check/project.rs"]
 mod project;
 #[path = "partial_check/python_facts.rs"]

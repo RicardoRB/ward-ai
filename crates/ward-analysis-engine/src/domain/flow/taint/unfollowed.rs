@@ -6,7 +6,7 @@ use super::postings::ClosureDeclarations;
 use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
 use super::spans::contains;
-use super::spec::{Entries, TaintSpec};
+use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
@@ -123,6 +123,12 @@ impl<'a> Unfollowed<'a> {
         Self { declared, followed, reached: reused.map(|reused| &reused.facts.followed), spec }
     }
 
+    /// The marks for graphs that declare `declared`, whose read methods have the qualifiers
+    /// `followed`, by `name/arity`.
+    pub(super) fn over(declared: &'a Declared, followed: &'a BTreeMap<String, BTreeSet<String>>, spec: &'a TaintSpec) -> Self {
+        Self { declared, followed: BTreeMap::new(), reached: Some(followed), spec }
+    }
+
     /// The graph with each unfollowed call marked.
     pub(super) fn apply(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
         // a graph with no call to mark is shared, not copied
@@ -177,9 +183,7 @@ impl<'a> Unfollowed<'a> {
     }
 
     fn matched(&self, site: &FlowSite) -> bool {
-        [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]
-            .into_iter()
-            .any(|entries| self.spec.first(entries, site).is_some())
+        self.spec.matches_any(site)
     }
 
     fn is_project_type(&self, type_: &str) -> bool {

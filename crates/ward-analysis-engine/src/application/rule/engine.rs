@@ -11,6 +11,7 @@ use super::stages::StageInputs;
 use super::unit_run::Running;
 #[cfg(any(test, feature = "verify-shared"))]
 use crate::domain::flow::taint::ProjectCalls;
+use crate::domain::flow::taint::ProjectShared;
 #[cfg(any(test, feature = "verify-shared"))]
 use crate::domain::rule::CompiledRule;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
@@ -308,7 +309,8 @@ impl RuleEngine {
 // Running the stages that read the whole project.
 impl RuleEngine {
     /// Lets each taint rule read the graphs of every file of its languages before the units run,
-    /// one rule per worker.
+    /// one rule per worker; the rules that read the same files share what no specification changes
+    /// (see `ProjectShared`), which is dropped with the stage.
     pub(super) fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
         let taint: Vec<&PreparedRule> = prepared
             .iter()
@@ -318,12 +320,20 @@ impl RuleEngine {
             return;
         }
         phase(self.file_work.as_ref(), "taint summaries", || {
-            self.limit.map(&taint, |rule| {
-                if let Some(compiled) = &rule.rule {
-                    compiled.prepare_project(&related.graphs_in(&rule.runnable));
-                    #[cfg(any(test, feature = "verify-shared"))]
-                    verify_project(compiled.as_ref(), rule, related);
-                }
+            let mut shared: BTreeMap<Vec<u32>, Arc<ProjectShared>> = BTreeMap::new();
+            let rules: Vec<_> = taint
+                .iter()
+                .filter_map(|rule| {
+                    let compiled = rule.rule.as_ref()?;
+                    let files = related.files_in(&rule.runnable);
+                    let parts = shared.entry(files).or_insert_with_key(|files| Arc::new(related.project_shared(files)));
+                    Some((*rule, compiled, Arc::clone(parts)))
+                })
+                .collect();
+            self.limit.map(&rules, |(_rule, compiled, parts)| {
+                compiled.prepare_project(parts);
+                #[cfg(any(test, feature = "verify-shared"))]
+                verify_project(compiled.as_ref(), _rule, related);
             })
         });
     }

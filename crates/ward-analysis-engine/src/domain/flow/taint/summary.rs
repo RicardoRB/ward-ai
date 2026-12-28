@@ -9,10 +9,12 @@ use super::analysis;
 use super::callers::{Caller, key_of};
 use super::entry::{Halves, TaintEntry};
 use super::fields::{self, Fields};
+use super::file::ProjectAnalysis;
 use super::local::{LocalMethod, MARK};
 use super::overlay::{DerivedBase, Given, Members, Overlay};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
+use super::project_shared::ProjectShared;
 use super::shared::{Reused, SiteIndex, SiteNames, site_count};
 use super::bound_getters;
 use super::spec::{Entries, TaintSpec};
@@ -48,7 +50,10 @@ pub(super) struct MethodSummary {
 /// a call in a related method that the file's own methods would answer is not followed into them.
 #[derive(Debug, Default)]
 pub struct ProjectSummaries {
-    found: HashMap<String, (MethodBody, Option<MethodSummary>)>,
+    /// Where the body of each method is; the rules of one project share it.
+    bodies: Arc<HashMap<String, MethodBody>>,
+    /// The summary of each method that has one; no entry holds `None`.
+    found: BTreeMap<String, Option<MethodSummary>>,
     /// The entries that the summaries give, for the files to read the ones of their methods.
     derived: Arc<DerivedBase>,
     /// The fields that a method of the project stores a tainted value into, by class (see
@@ -82,28 +87,32 @@ impl ProjectSummaries {
     /// method that reaches a sink reports the sink too.
     #[must_use]
     pub fn following(graphs: &[ControlFlowGraph], spec: &TaintSpec, flows: bool) -> Self {
-        let analysed = super::file::project_summaries(graphs, spec, flows);
-        let derived = DerivedBase::of(
-            analysed
-                .methods
-                .iter()
-                .filter_map(|(key, (method, summary))| summary.as_ref().map(|summary| (key.clone(), entries_of(method, summary)))),
-        );
-        let callers = analysed
-            .callers
+        Self::shared(&ProjectShared::of(graphs.to_vec()), spec, flows)
+    }
+
+    /// Like `following` over the graphs of `shared`, reading what no specification changes from it.
+    #[must_use]
+    pub fn shared(shared: &ProjectShared, spec: &TaintSpec, flows: bool) -> Self {
+        Self::from_analysis(super::project_rule::analysis(shared, spec, flows), flows)
+    }
+
+    /// Verify mode: `following` with nothing shared, every method marked and analysed for `spec`.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(crate) fn alone(graphs: &[ControlFlowGraph], spec: &TaintSpec, flows: bool) -> Self {
+        Self::from_analysis(super::file::project_summaries(graphs, spec, flows), flows)
+    }
+
+    fn from_analysis(analysed: ProjectAnalysis, flows: bool) -> Self {
+        let ProjectAnalysis { bodies, summaries, derived, fields, readers, callers, ambiguous } = analysed;
+        let callers = callers
             .into_iter()
             .filter_map(|(key, parameters)| {
-                let body = MethodBody::of(&analysed.methods.get(&key)?.0);
+                let body = bodies.get(&key)?.clone();
                 Some((key, (body, parameters)))
             })
             .collect();
-        let found = analysed
-            .methods
-            .into_iter()
-            .map(|(key, (method, summary))| (key, (MethodBody::of(&method), summary)))
-            .collect();
         let (source_calls, sink_calls) = (derived.names(Entries::Sources), derived.names(Entries::Sinks));
-        Self { source_calls, sink_calls, found, derived: Arc::new(derived), fields: analysed.fields, readers: analysed.readers, callers, flows, ambiguous: analysed.ambiguous }
+        Self { source_calls, sink_calls, bodies, found: summaries.into_iter().map(|(key, summary)| (key, Some(summary))).collect(), derived: Arc::new(derived), fields, readers, callers, flows, ambiguous }
     }
 
     /// Whether a file whose sites are `index` may read a source that only the project gives it: a
@@ -158,13 +167,13 @@ impl ProjectSummaries {
     /// How many methods have a summary or are known to have none.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.found.len()
+        self.bodies.len()
     }
 
     /// Whether the project has no method.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.found.is_empty()
+        self.bodies.is_empty()
     }
 
     /// Whether the project has the summary of the method of a related file.
@@ -179,7 +188,7 @@ impl ProjectSummaries {
     /// The project's summary of the method of `key` whose body is `graph`: `Some(None)` when the
     /// project knows it has none, `None` when the project does not know the method.
     pub(super) fn summary_of(&self, key: &str, graph: &ControlFlowGraph) -> Option<&Option<MethodSummary>> {
-        self.found.get(key).filter(|(body, _)| body.is(graph)).map(|(_, summary)| summary)
+        self.bodies.get(key).filter(|body| body.is(graph)).map(|_| self.found.get(key).unwrap_or(&None))
     }
 }
 
@@ -189,7 +198,8 @@ impl ProjectSummaries {
     /// The first part of these summaries that differs from `other`, with the method it is of.
     #[must_use]
     pub(crate) fn difference(&self, other: &Self) -> Option<String> {
-        differing("summary of", &self.found, &other.found)
+        differing("summary of", &*self.bodies, &*other.bodies)
+            .or_else(|| differing("summary of", &self.found, &other.found))
             .or_else(|| differing("callers of", &self.callers, &other.callers))
             .or_else(|| (self.derived.dump() != other.derived.dump()).then(|| "derived entries".to_owned()))
             .or_else(|| (self.fields != other.fields).then(|| "tainted fields".to_owned()))
@@ -202,21 +212,30 @@ impl ProjectSummaries {
 
 /// `part` and the first key, in order, whose value differs between `one` and `other`.
 #[cfg(any(test, feature = "verify-shared"))]
-fn differing<V: PartialEq>(part: &str, one: &HashMap<String, V>, other: &HashMap<String, V>) -> Option<String> {
-    let keys: BTreeSet<&String> = one.keys().chain(other.keys()).collect();
-    keys.into_iter().find(|key| one.get(*key) != other.get(*key)).map(|key| format!("{part} {key}"))
+fn differing<'m, V: PartialEq + 'm, M>(part: &str, one: &'m M, other: &'m M) -> Option<String>
+where
+    &'m M: IntoIterator<Item = (&'m String, &'m V)>,
+{
+    let (one, other): (BTreeMap<&String, &V>, BTreeMap<&String, &V>) = (one.into_iter().collect(), other.into_iter().collect());
+    let keys: BTreeSet<&String> = one.keys().chain(other.keys()).copied().collect();
+    keys.into_iter().find(|key| one.get(key) != other.get(key)).map(|key| format!("{part} {key}"))
 }
 
 /// Where the body of a method of the project is. Its key (`owner#name/arity`) names it, since no two
 /// related methods share one (see `ExternalIndex`), and a file's method of that key is the project's
 /// when its body is the same: same name and same place.
-#[derive(Debug, PartialEq)]
-struct MethodBody {
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct MethodBody {
     body: String,
     span: ward_analysis_api::domain::ir::Span,
 }
 
 impl MethodBody {
+    /// The bodies of `methods`, by key.
+    pub(super) fn of_all(methods: &BTreeMap<String, LocalMethod>) -> Arc<HashMap<String, Self>> {
+        Arc::new(methods.iter().map(|(key, method)| (key.clone(), Self::of(method))).collect())
+    }
+
     fn of(method: &LocalMethod) -> Self {
         Self { body: method.graph.body().to_owned(), span: method.graph.span() }
     }
@@ -308,36 +327,6 @@ pub(super) fn computed(
     reused: Option<&Reused<'_>>,
     fields: &Fields,
 ) -> BTreeMap<String, MethodSummary> {
-    rounds_of(spec, methods, project, reused, fields, None, None)
-}
-
-/// What the rounds of a run of `computed_recorded` left, one entry per round that changed the
-/// summaries.
-pub(super) type History = Vec<BTreeMap<String, MethodSummary>>;
-
-/// Like `computed` for the project, and the summaries after each round.
-pub(super) fn computed_recorded(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, fields: &Fields) -> (BTreeMap<String, MethodSummary>, History) {
-    let mut history = History::new();
-    let known = rounds_of(spec, methods, None, None, fields, None, Some(&mut history));
-    (known, history)
-}
-
-/// The summaries `computed` gives for `fields`, given the rounds `before` of a run of the same
-/// methods for fewer fields. A method that reads none of the fields and names no method whose
-/// summary differs from the run before in the round before takes that run's summary of the round.
-pub(super) fn computed_after(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, fields: &Fields, before: &History) -> BTreeMap<String, MethodSummary> {
-    rounds_of(spec, methods, None, None, fields, Some(before), None)
-}
-
-fn rounds_of(
-    spec: &TaintSpec,
-    methods: &BTreeMap<String, LocalMethod>,
-    project: Option<&ProjectSummaries>,
-    reused: Option<&Reused<'_>>,
-    fields: &Fields,
-    before: Option<&History>,
-    mut record: Option<&mut History>,
-) -> BTreeMap<String, MethodSummary> {
     let fixed = project.map_or_else(|| vec![Fixed::Computed; methods.len()], |project| fixed(methods, project));
     let rounds = Rounds::picking(methods, reused, |index| matches!(fixed[index], Fixed::Computed));
     let given: BTreeMap<String, MethodSummary> = methods
@@ -348,19 +337,76 @@ fn rounds_of(
             Fixed::Computed | Fixed::Empty => None,
         })
         .collect();
+    rounds_of(spec, &rounds, &given, fields, None, None)
+}
+
+/// What the rounds of a run left, one entry per round that changed the summaries.
+pub(super) type History = Vec<BTreeMap<String, MethodSummary>>;
+
+/// The methods of the rounds that name each name in a site, by their place among them.
+#[derive(Debug, Default)]
+pub(super) struct Users(HashMap<String, Vec<usize>>);
+
+impl Users {
+    pub(super) fn of(rounds: &Rounds<'_>) -> Self {
+        let mut users: HashMap<String, Vec<usize>> = HashMap::new();
+        for (at, pick) in rounds.picked.iter().enumerate() {
+            pick.named.each(|name| match users.get_mut(name) {
+                Some(places) => places.push(at),
+                None => {
+                    users.insert(name.to_owned(), vec![at]);
+                }
+            });
+        }
+        Self(users)
+    }
+}
+
+/// The rounds of an earlier run of the same methods, whose summaries a method takes unless it can
+/// differ: it is in `touched` (by its place among the rounds), or it names a method whose summary
+/// differed from the earlier run's in the round before.
+pub(super) struct Before<'b> {
+    pub history: &'b History,
+    pub touched: &'b [usize],
+    pub users: &'b Users,
+}
+
+/// The summaries of the rounds of `spec` over all the methods of `rounds`, starting from `before`
+/// where one is given; `record` takes the summaries after each round.
+pub(super) fn computed_project(spec: &TaintSpec, rounds: &Rounds<'_>, before: Option<&Before<'_>>, record: Option<&mut History>) -> BTreeMap<String, MethodSummary> {
+    rounds_of(spec, rounds, &BTreeMap::new(), &Fields::new(), before, record)
+}
+
+/// The summaries `computed` gives for `fields`, given the rounds `history` of a run of the same
+/// methods for fewer fields: only a method that reads one of the fields, or names a method whose
+/// summary differs from that run's in the round before, is analysed again.
+pub(super) fn computed_after(spec: &TaintSpec, rounds: &Rounds<'_>, users: &Users, fields: &Fields, history: &History) -> BTreeMap<String, MethodSummary> {
+    let touched: Vec<usize> = rounds.picked.iter().enumerate().filter(|(_, pick)| fields::method_reads_tainted(pick.method, fields)).map(|(at, _)| at).collect();
+    rounds_of(spec, rounds, &BTreeMap::new(), fields, Some(&Before { history, touched: &touched, users }), None)
+}
+
+fn rounds_of(
+    spec: &TaintSpec,
+    rounds: &Rounds<'_>,
+    given: &BTreeMap<String, MethodSummary>,
+    fields: &Fields,
+    before: Option<&Before<'_>>,
+    mut record: Option<&mut History>,
+) -> BTreeMap<String, MethodSummary> {
+    let methods = rounds.methods;
     let nothing = BTreeMap::new();
     let mut moved = BTreeSet::new();
     let mut known = BTreeMap::new();
     let mut changed = None;
     for round in 0..MAX_ROUNDS {
-        let earlier = before.map(|before| Earlier { summaries: before.get(round).or_else(|| before.last()).unwrap_or(&nothing), moved: &moved });
-        let mut next = summarize(&derived(spec, methods, &known), &rounds, &known, changed.as_ref(), &BTreeMap::new(), fields, earlier.as_ref());
+        let earlier = before.map(|before| Earlier { summaries: before.history.get(round).or_else(|| before.history.last()).unwrap_or(&nothing), moved: &moved, before });
+        let mut next = summarize(&derived(spec, methods, &known), rounds, &known, changed.as_ref(), &BTreeMap::new(), fields, earlier.as_ref());
         next.extend(given.iter().map(|(key, summary)| (key.clone(), summary.clone())));
         if next == known {
             break;
         }
         if let Some(earlier) = &earlier {
-            moved = methods.iter().filter(|(key, _)| next.get(*key) != earlier.summaries.get(*key)).map(|(_, method)| method.name.clone()).collect();
+            moved = Changed::of_all(methods, earlier.summaries, &next).names;
         }
         changed = Some(Changed::of_all(methods, &known, &next));
         known = next;
@@ -376,6 +422,15 @@ fn rounds_of(
 struct Earlier<'e> {
     summaries: &'e BTreeMap<String, MethodSummary>,
     moved: &'e BTreeSet<String>,
+    before: &'e Before<'e>,
+}
+
+impl Earlier<'_> {
+    /// The places of the methods whose summary of this round can differ from the earlier run's.
+    fn running(&self) -> BTreeSet<usize> {
+        let users = self.moved.iter().filter_map(|name| self.before.users.0.get(name)).flatten();
+        self.before.touched.iter().chain(users).copied().collect()
+    }
 }
 
 /// What the project says of a method of the file.
@@ -458,10 +513,12 @@ struct Changed<'h> {
 impl<'h> Changed<'h> {
     /// The names of the methods whose summary differs between two rounds.
     fn of_all(methods: &BTreeMap<String, LocalMethod>, before: &BTreeMap<String, MethodSummary>, after: &BTreeMap<String, MethodSummary>) -> Self {
-        let names = methods
-            .iter()
-            .filter(|(key, _)| before.get(*key) != after.get(*key))
-            .map(|(_, method)| method.name.clone())
+        let names = before
+            .keys()
+            .chain(after.keys())
+            .filter(|key| before.get(*key) != after.get(*key))
+            .filter_map(|key| methods.get(key))
+            .map(|method| method.name.clone())
             .collect();
         Self { names, held: None }
     }
@@ -482,7 +539,7 @@ impl<'h> Changed<'h> {
 /// What every round of one file reads about its methods: the reaching definitions of each graph,
 /// built once and shared by the rounds and by the graph with a tainted parameter (which has the
 /// same accesses), and the method names each graph names in a site.
-struct Rounds<'m> {
+pub(super) struct Rounds<'m> {
     methods: &'m BTreeMap<String, LocalMethod>,
     /// The methods that the rounds analyse.
     picked: Vec<Pick<'m>>,
@@ -501,7 +558,7 @@ impl<'m> Rounds<'m> {
     /// The rounds over the methods at the places `keep` accepts. A reached method whose marked graph
     /// has as many sites as its graph had names what it named before, since a mark adds sites and
     /// renames none; its names are read from `reused`.
-    fn picking(methods: &'m BTreeMap<String, LocalMethod>, reused: Option<&'m Reused<'_>>, keep: impl Fn(usize) -> bool) -> Self {
+    pub(super) fn picking(methods: &'m BTreeMap<String, LocalMethod>, reused: Option<&'m Reused<'_>>, keep: impl Fn(usize) -> bool) -> Self {
         let picked = methods
             .iter()
             .enumerate()
@@ -517,6 +574,17 @@ impl<'m> Rounds<'m> {
             .collect();
         Self { methods, picked, cleaning: reused.is_none_or(|reused| reused.cleaning) }
     }
+
+    /// Reads the graph of `method` for the method at each of these places, which names what the
+    /// method it replaces names.
+    pub(super) fn replace(&mut self, changed: &'m BTreeMap<usize, LocalMethod>) {
+        for (at, method) in changed {
+            if let Some(pick) = self.picked.get_mut(*at) {
+                pick.method = method;
+                pick.reaching = OnceCell::new();
+            }
+        }
+    }
 }
 
 /// The names a graph names in a site, read from its own graph or from the facts of a reached method.
@@ -526,10 +594,10 @@ enum Names<'m> {
 }
 
 impl Names<'_> {
-    fn any_named(&self, names: &BTreeSet<String>) -> bool {
+    fn each(&self, mut read: impl FnMut(&str)) {
         match self {
-            Self::Own(own) => own.iter().any(|name| names.contains(*name)),
-            Self::Reached(reached) => reached.iter().any(|name| names.contains(name)),
+            Self::Own(own) => own.iter().for_each(|name| read(name)),
+            Self::Reached(reached) => reached.iter().for_each(|name| read(name)),
         }
     }
 
@@ -560,7 +628,8 @@ pub(super) fn named(graph: &ControlFlowGraph) -> BTreeSet<&str> {
 /// The summaries of a round of the picked methods. A method none of whose sites names a method
 /// whose summary changed in the round before (`changed`, every method in the first round) reads the
 /// same entries as in that round, so it keeps its summary. `fixed` is what the methods the project
-/// gives a summary to validate, which `previous` does not hold.
+/// gives a summary to validate, which `previous` does not hold. With `earlier`, only the methods
+/// that can differ from that run are read at all; the others keep its summaries.
 fn summarize(
     spec: &TaintSpec,
     rounds: &Rounds<'_>,
@@ -583,28 +652,30 @@ fn summarize(
             .chain(fixed.iter().map(|(key, validated)| (key.clone(), validated.clone())))
             .collect()
     };
-    rounds
-        .picked
-        .iter()
-        .filter_map(|pick| {
-            let same = changed.is_some_and(|names| !pick.named.any_in(names));
-            if same {
-                return previous.get(pick.key).map(|summary| (pick.key.clone(), summary.clone()));
-            }
-            if let Some(earlier) = earlier.filter(|earlier| !fields::method_reads_tainted(pick.method, fields) && !pick.named.any_named(earlier.moved)) {
-                return earlier.summaries.get(pick.key).map(|summary| (pick.key.clone(), summary.clone()));
-            }
-            let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
-            let summary = if fields::method_reads_tainted(pick.method, fields) {
-                let widened = fields::spec_for(&pick.method.graph, spec, fields);
-                let own = fields::spec_for(&pick.method.graph, own, fields);
-                of(&own, &with_parameter_source(&widened), validated, pick, rounds.cleaning)
-            } else {
-                of(own, &seeded, validated, pick, rounds.cleaning)
-            };
-            summary.map(|summary| (pick.key.clone(), summary))
-        })
-        .collect()
+    let read = |pick: &Pick<'_>| {
+        if changed.is_some_and(|names| !pick.named.any_in(names)) {
+            return previous.get(pick.key).cloned();
+        }
+        let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
+        if fields::method_reads_tainted(pick.method, fields) {
+            let widened = fields::spec_for(&pick.method.graph, spec, fields);
+            let own = fields::spec_for(&pick.method.graph, own, fields);
+            of(&own, &with_parameter_source(&widened), validated, pick, rounds.cleaning)
+        } else {
+            of(own, &seeded, validated, pick, rounds.cleaning)
+        }
+    };
+    let Some(earlier) = earlier else {
+        return rounds.picked.iter().filter_map(|pick| read(pick).map(|summary| (pick.key.clone(), summary))).collect();
+    };
+    let mut next = earlier.summaries.clone();
+    for pick in earlier.running().into_iter().filter_map(|at| rounds.picked.get(at)) {
+        match read(pick) {
+            Some(summary) => next.insert(pick.key.clone(), summary),
+            None => next.remove(pick.key),
+        };
+    }
+    next
 }
 
 /// The summary of one method. `own` has no source that marks every parameter, `seeded` marks each.
@@ -695,8 +766,7 @@ pub(super) fn derived(
     if summaries.is_empty() {
         return spec.clone();
     }
-    let given = methods.iter().filter_map(|(key, method)| Some((key.clone(), entries_of(method, summaries.get(key)?))));
-    spec.with_overlay(Overlay::whole(DerivedBase::of(given)))
+    spec.with_overlay(Overlay::whole(derived_base(methods, summaries)))
 }
 
 /// The sink entries that the calls of `method` match, one for each qualifier, when parameters of
@@ -704,6 +774,11 @@ pub(super) fn derived(
 pub(super) fn sink_entries(method: &LocalMethod, summary: &MethodSummary) -> Vec<TaintEntry> {
     let [_, sinks, _] = entries_of(method, summary);
     sinks
+}
+
+/// The entries of the summaries of `methods`, for the files of a project to share.
+pub(super) fn derived_base(methods: &BTreeMap<String, LocalMethod>, summaries: &BTreeMap<String, MethodSummary>) -> DerivedBase {
+    DerivedBase::of(methods.iter().filter_map(|(key, method)| Some((key.clone(), entries_of(method, summaries.get(key)?)))))
 }
 
 /// The source, sink and sanitizer entries that the summary of a method gives, per qualifier.

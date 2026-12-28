@@ -203,7 +203,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters::new(version.clone())), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches::new(None)),
         targets: Box::new(NodeTargetVersions),
         version,
