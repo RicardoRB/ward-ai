@@ -352,3 +352,34 @@ fn facts_say_nothing_of_a_text_the_index_did_not_read() {
     assert_eq!(held(facts.as_ref(), USE_JAVA.0, &other), None);
     assert_eq!(held(facts.as_ref(), "src/a/Unknown.java", USE_JAVA.1), None);
 }
+
+#[test]
+fn java_and_kotlin_facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
+    let cases = [([USE_JAVA, WIDGET_JAVA], USE_JAVA, "held", false), ([USE_KOTLIN, WIDGET_KOTLIN], USE_KOTLIN, "w", true)];
+    for (files, unit_file, name, kotlin) in cases {
+        let world = World::new();
+        let (path, text) = unit_file;
+        let at = text.rfind(name).expect("use of the name");
+        let span = Span::from_byte_range(text, at..at + name.len()).expect("span");
+        let kinds = BTreeSet::from([FactKind::Type]);
+        // The second index is read from the cache, so it keeps no tree.
+        let facts = || {
+            let index = Arc::new(JvmIndex::new(world.library(), "1"));
+            if kotlin {
+                KotlinTypeFacts::sharing(index, Arc::clone(&world.java)).for_project(&world.context(&files, &world.kotlin)).expect("kotlin")
+            } else {
+                JavaTypeFacts::sharing(index, Arc::clone(&world.kotlin)).for_project(&world.context(&files, &world.java)).expect("java")
+            }
+        };
+        let tree = if kotlin { KotlinFrontend.parse(&unit(path, text)).tree } else { JavaFrontend.parse(&unit(path, text)).tree };
+        let _kept = facts();
+        let cached = facts();
+        world.parsed();
+        let given = cached.facts_in(&unit(path, text), &tree, &[span], &kinds);
+        assert_eq!(world.parsed(), Vec::<String>::new(), "{path}");
+        let parsing = facts();
+        assert_eq!(given.type_of(&span).map(|ty| ty.name.as_str()), Some("b.Widget"), "{path}");
+        assert_eq!(given.at(&span), parsing.facts_of(&unit(path, text), &[span], &kinds).at(&span), "{path}");
+        assert_eq!(world.parsed(), [path]);
+    }
+}
