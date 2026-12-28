@@ -8,14 +8,16 @@
 //!    the text of each file with the bodies of its functions left out, those of an `impl` or a
 //!    `trait` included, hashed once for the project ([`Surfaces::global`]); a body edit leaves it
 //!    as it was.
-//! 2. the uses: whether another file spells a name that this file declares or imports. That is,
-//!    for each such name, the files that spell it ([`Surfaces::of`]); the file itself is among them,
-//!    which changes nothing, since an edit of its own text changes its key anyway. A spelling is any identifier
-//!    token, in a body or in a macro, so it includes every use the analyzer could find, and whether the file
-//!    mentions the name other than by calling it.
+//! 2. the uses: whether and how another file writes a name that this file declares or imports.
+//!    That is, for each such name, the files that spell it ([`Surfaces::of`]), each with the ways
+//!    its left-out bodies write it ([`written`](super::written)): the paths, the calls, the
+//!    bindings and local `use`s that decide what it means there. The file itself is among them,
+//!    which changes nothing, since an edit of its own text changes its key anyway. A spelling is any
+//!    identifier token, in a body or in a macro, or a capture of a format string, so it includes
+//!    every use the analyzer could find.
 //!
-//! A file's key is the declarations digest with its own uses, so an edit that adds or removes the
-//! last use of an item of this file in another file changes this file's key and no other.
+//! A file's key is the declarations digest with its own uses, so an edit that adds, removes or
+//! redirects a use of an item of this file in another file changes this file's key and no other.
 //!
 //! Some of what is written in a function body is still seen by the other files, so its text is part
 //! of the declarations:
@@ -38,6 +40,8 @@
 //! (`coroutine_hidden_types` of `ra_ap_hir_ty`). An analyzer that fills that list makes the body
 //! readable: `an_async_body_edit_that_no_other_file_reads` of `partial_check` then fails.
 use super::attribute_names;
+use super::usage::captured_names;
+use super::written::Written;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,8 +57,8 @@ pub(super) struct Read {
     opaque_alias: bool,
     own: BTreeSet<String>,
     spelled: BTreeSet<String>,
-    /// The spelled names that some mention does not directly call: a function pointer, a path, a field.
-    named: BTreeSet<String>,
+    /// The digest of the ways the left-out bodies write each name.
+    written: BTreeMap<String, u64>,
 }
 
 /// The keys of every file of a project.
@@ -86,8 +90,9 @@ impl Surfaces {
             hash.feed(path);
             hash.number(if opaque_alias { read.whole } else { read.declarations });
             for name in &read.spelled {
-                let how = if read.named.contains(name) { 1 << 32 } else { 0 };
-                spelling.entry(name.clone()).or_default().number(index as u64 | how);
+                let digest = spelling.entry(name.clone()).or_default();
+                digest.number(index as u64);
+                digest.number(read.written.get(name).copied().unwrap_or_default());
                 spellers.entry(name.clone()).or_default().push(index as u32);
             }
         }
@@ -124,7 +129,7 @@ impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
         let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
-        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "n": self.named }).to_string()
+        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written }).to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
@@ -133,7 +138,8 @@ impl Read {
         let names = |key: &str| -> Option<BTreeSet<String>> { value.get(key)?.as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect() };
         let digest = |key: &str| -> Option<u64> { value.get(key)?.as_str()?.parse().ok() };
         let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
-        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, named: names("n")? })
+        let written = value.get("m")?.as_object()?.iter().map(|(name, ways)| ways.as_u64().map(|ways| (name.clone(), ways))).collect::<Option<_>>()?;
+        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written })
     }
 }
 
@@ -159,7 +165,7 @@ struct Walk {
     whole: Fnv,
     opaque_alias: bool,
     spelled: BTreeSet<String>,
-    named: BTreeSet<String>,
+    written: Written,
     own: BTreeSet<String>,
     /// For each body left out, `impl` and macro definition around the walk, whether it is kept.
     around: Vec<bool>,
@@ -176,10 +182,12 @@ impl Walk {
         }
         self.opaque_alias |= is_opaque_alias(node);
         declared_name(node, &mut self.own);
-        spell_attribute_names(node, &mut self.spelled, &mut self.named);
+        spell_attribute_names(node, &mut self.spelled);
+        self.written.enter(node);
     }
 
     fn leave(&mut self, node: &SyntaxNode) {
+        self.written.leave(node);
         if decides(node).is_some() {
             self.around.pop();
         }
@@ -187,8 +195,10 @@ impl Walk {
 
     fn token(&mut self, token: &SyntaxToken) {
         let kind = token.kind();
-        if kind == SyntaxKind::IDENT {
-            spell(token, &mut self.spelled, &mut self.named);
+        match kind {
+            SyntaxKind::IDENT => self.identifier(token),
+            SyntaxKind::STRING if token.parent().is_some_and(|holder| holder.kind() == SyntaxKind::TOKEN_TREE) => self.captures(token.text()),
+            _ => {}
         }
         if is_comment(kind) {
             return;
@@ -199,35 +209,40 @@ impl Walk {
         }
     }
 
+    fn identifier(&mut self, token: &SyntaxToken) {
+        self.spelled.insert(token.text().to_owned());
+        if self.left_out() {
+            self.written.identifier(token);
+        }
+    }
+
+    fn captures(&mut self, literal: &str) {
+        for name in captured_names(literal) {
+            if self.left_out() {
+                self.written.capture(&name);
+            }
+            self.spelled.insert(name);
+        }
+    }
+
     fn finish(self) -> Read {
-        let Self { declarations, whole, opaque_alias, spelled, named, own, .. } = self;
-        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, named }
+        let Self { declarations, whole, opaque_alias, spelled, written, own, .. } = self;
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish() }
     }
 }
 
-/// A function that a `serde` attribute names in a string is mentioned, not called.
-fn spell_attribute_names(node: &SyntaxNode, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
-    if node.kind() != SyntaxKind::ATTR {
-        return;
-    }
-    for name in attribute_names::of(node) {
-        spelled.insert(name.clone());
-        named.insert(name);
-    }
-}
-
-/// Records a name a token spells, and whether the mention is not a call.
-fn spell(token: &SyntaxToken, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
-    spelled.insert(token.text().to_owned());
-    if !is_called(token) {
-        named.insert(token.text().to_owned());
+/// A function that a `serde` attribute names in a string is mentioned: an attribute is part of the
+/// declarations.
+fn spell_attribute_names(node: &SyntaxNode, spelled: &mut BTreeSet<String>) {
+    if node.kind() == SyntaxKind::ATTR {
+        spelled.extend(attribute_names::of(node));
     }
 }
 
 /// Whether the next token after `token` that is not trivia is `(`: the name is called there. A
 /// function that is mentioned without a call, as a pointer, keeps its signature, which the notes
 /// of the functions read through the key.
-fn is_called(token: &SyntaxToken) -> bool {
+pub(super) fn is_called(token: &SyntaxToken) -> bool {
     let mut next = token.next_token();
     while let Some(candidate) = next.clone().filter(|candidate| is_comment(candidate.kind())) {
         next = candidate.next_token();
@@ -236,7 +251,7 @@ fn is_called(token: &SyntaxToken) -> bool {
 }
 
 /// Whitespace and every kind of comment; a doc comment says nothing the facts read.
-fn is_comment(kind: SyntaxKind) -> bool {
+pub(super) fn is_comment(kind: SyntaxKind) -> bool {
     kind.is_trivia() || matches!(kind, SyntaxKind::OUTER_DOC_COMMENT | SyntaxKind::INNER_DOC_COMMENT)
 }
 
@@ -316,7 +331,7 @@ fn at_module_level(node: &SyntaxNode) -> bool {
 }
 
 /// A 64-bit FNV-1a hash of what is fed to it; it keys a cache, so it only needs to tell inputs apart.
-struct Fnv {
+pub(super) struct Fnv {
     value: u64,
 }
 
@@ -327,17 +342,21 @@ impl Default for Fnv {
 }
 
 impl Fnv {
-    fn byte(&mut self, byte: u8) {
+    pub(super) fn value(&self) -> u64 {
+        self.value
+    }
+
+    pub(super) fn byte(&mut self, byte: u8) {
         self.value = (self.value ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
     }
 
     /// Text followed by a separator, so that two lists of texts do not hash alike.
-    fn feed(&mut self, text: &str) {
+    pub(super) fn feed(&mut self, text: &str) {
         text.bytes().for_each(|byte| self.byte(byte));
         self.byte(0);
     }
 
-    fn number(&mut self, number: u64) {
+    pub(super) fn number(&mut self, number: u64) {
         number.to_le_bytes().into_iter().for_each(|byte| self.byte(byte));
     }
 
@@ -516,23 +535,52 @@ mod tests {
         assert_eq!(files.spelling("missing").count(), 0);
     }
 
-    fn named_by(text: &str) -> Vec<String> {
-        read(text).named.into_iter().collect()
+    /// Whether the two bodies write `helper` in the same ways.
+    fn written_alike(before: &str, after: &str) -> bool {
+        let of = |body: &str| read(&format!("fn go() {{\n    {body}\n}}\n")).written.get("helper").copied();
+        assert!(of(before).is_some() && of(after).is_some(), "{before} / {after}");
+        of(before) == of(after)
     }
 
     #[test]
-    fn a_function_mentioned_without_a_call_is_a_named_name_and_a_called_one_is_not() {
-        assert_eq!(named_by("fn go() {\n    let f = helper;\n}\n"), ["f", "helper"]);
-        assert_eq!(named_by("fn go() {\n    helper();\n}\n"), Vec::<String>::new());
-        assert_eq!(read("fn go() {\n    helper();\n}\n").spelled.into_iter().collect::<Vec<_>>(), ["go", "helper"]);
+    fn a_name_written_once_more_as_before_or_next_to_other_code_is_written_alike() {
+        for (before, after) in [
+            ("helper();", "let _ = 1;\n    helper();"),
+            ("helper();", "helper();\n    helper();"),
+            ("helper();", "{\n        helper();\n    }"),
+            ("helper();", "helper /* x */ ();"),
+            ("helper();", "helper // x\n    ();"),
+            ("helper();", "println!(\"{}\", 2);\n    helper();"),
+            ("x.helper();", "y.z().helper();"),
+        ] {
+            assert!(written_alike(before, after), "{before} / {after}");
+        }
     }
 
     #[test]
-    fn trivia_and_comments_between_a_name_and_its_parenthesis_still_make_a_call() {
-        assert_eq!(named_by("fn go() {\n    helper /* x */ ();\n}\n"), Vec::<String>::new());
-        assert_eq!(named_by("fn go() {\n    helper // x\n    ();\n}\n"), Vec::<String>::new());
-        assert_eq!(named_by("fn go() {\n    helper\n    /// doc\n    ();\n}\n"), Vec::<String>::new());
-        assert_eq!(named_by("fn go() {\n    helper /* x */ ;\n}\n"), ["helper"]);
+    fn a_name_that_can_mean_something_else_is_written_another_way() {
+        for (before, after) in [
+            ("helper();", "let _f = helper;"),
+            ("a::helper();", "b::helper();"),
+            ("use a::*;\n    helper();", "use b::*;\n    helper();"),
+            ("use a::*;\n    helper();", "{\n        use a::*;\n    }\n    helper();"),
+            ("helper();\n    let helper = 1;", "let helper = 1;\n    helper();"),
+            ("if let Some(helper) = x {\n        helper();\n    }", "if let Some(helper) = x {\n    } else {\n        helper();\n    }"),
+            ("struct S;\n    S::helper();", "type S = T;\n    S::helper();"),
+            ("bind!(helper);\n    helper();", "helper();\n    bind!(helper);"),
+            ("vec![helper];", "unknown![helper];"),
+            ("Hooks { helper };", "Hooks { open: helper };"),
+            ("let helper = 1;\n    fn inner() {\n        let _f = helper;\n    }", "let helper = 1;\n    fn inner() {}\n    let _f = helper;"),
+            ("let helper = 1;\n    const F: () = {\n        let _f = helper;\n    };", "let helper = 1;\n    const F: () = {};\n    let _f = helper;"),
+        ] {
+            assert!(!written_alike(before, after), "{before} / {after}");
+        }
+    }
+
+    #[test]
+    fn a_format_capture_spells_its_name() {
+        assert!(read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("helper"));
+        assert!(!read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("other"));
     }
 
     #[test]

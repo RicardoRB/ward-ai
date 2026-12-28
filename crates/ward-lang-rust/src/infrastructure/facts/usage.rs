@@ -75,6 +75,26 @@ pub(super) fn captured_in_text(node: &SyntaxNode, name: &str) -> bool {
     node.descendants_with_tokens().filter_map(|element| element.into_token()).any(|token| token.kind() == SyntaxKind::STRING && opens.iter().any(|open| token.text().contains(open.as_str())))
 }
 
+/// The names `{name}`, `{name:?}` and the like that a format string captures.
+pub(super) fn captured_names(literal: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = literal;
+    while let Some(open) = rest.find('{') {
+        let after = &rest[open + 1..];
+        if let Some(escaped) = after.strip_prefix('{') {
+            rest = escaped;
+            continue;
+        }
+        let length = after.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(after.len());
+        let name = &after[..length];
+        if name.starts_with(|c: char| c.is_alphabetic() || c == '_') && after[length..].starts_with(['}', ':']) {
+            found.push(name.to_owned());
+        }
+        rest = after;
+    }
+    found
+}
+
 /// The path expression a token is the only segment of, such as the `x` of `x.len()`.
 pub(super) fn local_path(token: &SyntaxToken) -> Option<ast::PathExpr> {
     let name_ref = ast::NameRef::cast(token.parent()?)?;

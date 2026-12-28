@@ -5,7 +5,7 @@
 //! a note on the place the rule reports, left out whenever the analyzer does not know every type
 //! the answer rests on.
 use super::{Reader, is_library};
-use crate::infrastructure::facts::{expression_types, usage};
+use crate::infrastructure::facts::{expression_types, usage, usage::captured_names};
 use ra_ap_hir::{self as hir, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList as _, ast::HasName as _};
@@ -290,24 +290,4 @@ fn outer_place(path: &ast::PathExpr) -> SyntaxNode {
         place = parent;
     }
     place
-}
-
-/// The names `{name}`, `{name:?}` and the like that a format string captures.
-fn captured_names(literal: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut rest = literal;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
-        if let Some(escaped) = after.strip_prefix('{') {
-            rest = escaped;
-            continue;
-        }
-        let length = after.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(after.len());
-        let name = &after[..length];
-        if name.starts_with(|c: char| c.is_alphabetic() || c == '_') && after[length..].starts_with(['}', ':']) {
-            found.push(name.to_owned());
-        }
-        rest = after;
-    }
-    found
 }

@@ -87,6 +87,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Rust injection rules no longer take a `Query` or another generic type of an extractor's name for request data
   when it has two or more type arguments, or when the file takes it from a crate that is no web framework, such as the
   `Query` of an entity component system (#1406).
+- An edit inside a Rust function that only changes what a name means there, such as another local `use`, a binding
+  that shadows it or another path in front of it, or that adds its use as a capture of a format string, no longer
+  leaves the findings of the file that declares or imports the name as they were before the edit (#1406).
 - The Swift and Rust injection rules follow data into other files also when no rule of another language is
   selected, and also through a free function of another file, called by a path or an imported name in Rust and
   by its name in Swift (#1406).
