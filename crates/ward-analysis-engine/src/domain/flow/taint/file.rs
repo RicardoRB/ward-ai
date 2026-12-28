@@ -559,14 +559,14 @@ pub(super) fn reach_through<'g>(
             };
             let held = catalog.and_then(|catalog| catalog.get(graph));
             let method = match held {
-                Some(held) => held.method.as_ref().map(Cow::Borrowed),
+                Some(held) => held.method.as_deref().map(Cow::Borrowed),
                 None => LocalMethod::parse(graph).map(|method| Cow::Owned(method.into_external(false))),
             };
             let Some(method) = method else {
                 continue;
             };
             match held {
-                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(call.as_str()))),
+                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(&**call))),
                 None => pending.extend(call_keys(std::slice::from_ref(graph)).into_iter().map(Cow::Owned)),
             }
             found.push((&**key, method));
