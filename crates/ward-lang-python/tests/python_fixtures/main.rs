@@ -29,4 +29,5 @@ mod partner_guards;
 mod path_guards;
 mod rule_contract;
 mod scenarios;
+mod shared_work;
 mod signature_decorators;

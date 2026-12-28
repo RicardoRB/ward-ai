@@ -8,6 +8,7 @@ use super::bodies::{child, own};
 use super::helpers::{bare_name, decorator_names_near, is_token, of_kinds, unwrap_any};
 use crate::domain::summary::origins::Origins;
 use super::support::Hit;
+use crate::domain::places::Places;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
@@ -43,6 +44,11 @@ fn backslash_continuation(gap: &str) -> Option<usize> {
 /// A backslash that continues a line inside brackets, which continue it already.
 #[must_use]
 pub fn redundant_backslash(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    redundant_backslashes(root, unit, &Places::new(unit.text()))
+}
+
+/// The finder with the places of the file.
+pub fn redundant_backslashes(root: &SyntaxNode, unit: &SourceUnit, places: &Places<'_>) -> Vec<Hit> {
     let source = unit.text();
     let mut depth = 0_usize;
     let mut found = Vec::new();
@@ -55,7 +61,7 @@ pub fn redundant_backslash(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
         let (from, to) = (pair[0].span.end_offset(), pair[1].span.start_offset());
         let Some(gap) = source.get(from..to).filter(|_| depth > 0) else { continue };
         if let Some(at) = backslash_continuation(gap)
-            && let Ok(span) = Span::from_byte_range(source, from + at..from + at + 1)
+            && let Some(span) = places.span(from + at..from + at + 1)
         {
             found.push(Hit::at(span));
         }

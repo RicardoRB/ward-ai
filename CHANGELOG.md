@@ -57,6 +57,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   JavaScript parser for it (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- Python rules that placed each finding by counting from the start of the file, and `ward:python/redefined-while-unused`,
+  no longer take four times as long on a file twice as long, and the three rules about variables read before they are
+  assigned share one pass. The findings are the same (#1406).
 - `ward:rust/borrow-interior-mutable-const` and `ward:rust/manual-noop-waker` search a file once in place of once for
   each match, and `ward:rust/nonsensical-open-options` no longer slows down on a long chain of calls, so both the first
   run and the run after an edit of a Rust project are faster, with the same findings (#1406).
@@ -116,6 +119,16 @@ still change behavior. Breaking changes are called out under **Changed**.
   dense Swift file over the limit is listed as `too-complex`, not reported as "syntax nests too deeply to parse" (#1299).
 - A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
   and class directories of `java-classpath` (#1406).
+- `ward:python/html-injection` treats `urlencode()` with no argument as encoding the object it is called on, so a
+  copied `request.GET` encoded and marked safe is not reported (#1375).
+- `ward:python/zip-without-explicit-strict` reports only from Python 3.10, and not `zip` over `itertools.count`,
+  `cycle` or `repeat` without `times`. A project that declares no Python version gets no findings (#1375).
+- `ward:python/try-except-in-loop` reports only when every handler ends in `break`, `return` or `raise`, and only up
+  to Python 3.10. A project that declares no Python version gets no findings (#1375).
+- `ward:python/private-member-access` accepts an object of the enclosing class and `_get_current_object` (#1375).
+- `ward:python/misplaced-bare-raise` accepts a bare `raise` under a test of `sys.exc_info()` (#1375).
+- `ward:python/first-word-uncapitalized` accepts a docstring that opens with an assignment (#1375).
+- `ward:python/type-check-without-type-error` accepts a test for a sentinel of the file (#1375).
 
 ## [0.14.0] - 2026-12-26
 

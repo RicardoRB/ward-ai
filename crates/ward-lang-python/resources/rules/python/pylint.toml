@@ -198,12 +198,7 @@ severity = "error"
 category = "correctness"
 presets = []
 body = '''
-check = "ancestor-check"
-kinds = ["raise_stmt"]
-allowed = ["try_stmt"]
-stop = ["funcdef", "classdef"]
-mode = "outside"
-text = "^raise$"
+check = "python-misplaced-bare-raise"
 message = "bare raise statement is not inside an exception handler"
 '''
 
