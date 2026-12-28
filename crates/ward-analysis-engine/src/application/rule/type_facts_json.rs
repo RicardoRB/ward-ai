@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, MoreFacts, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -100,21 +100,26 @@ fn many<T>(value: Option<&Value>, read: impl Fn(&Value) -> Parsed<T>) -> Parsed<
 fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
     Ok(SpanFacts {
         ty: optional(fact, "type", type_ref)?,
-        shape: optional(fact, "shape", shape)?,
-        call: optional(fact, "call", call)?,
+        shape: optional(fact, "shape", shape)?.map(Box::new),
+        call: optional(fact, "call", call)?.map(Box::new),
         annotations: strings(fact.get("annotations"))?,
-        resolved: Vec::new(),
+        constant: fact.get("constant").map(constant).transpose()?,
+        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+        more: more_facts(fact)?.into(),
+    })
+}
+
+/// The facts that few spans have.
+fn more_facts(fact: &Map<String, Value>) -> Parsed<MoreFacts> {
+    Ok(MoreFacts {
         scopes: strings(fact.get("scopes"))?,
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
-        constant: fact.get("constant").map(constant).transpose()?,
-        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
         field: optional(fact, "field", field)?,
-        reach: None,
         function_result: optional(fact, "functionResult", type_ref)?,
         thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
-        hidden_cast: false,
         varargs_array_needed: flag(fact.get("varargsArrayNeeded")),
+        ..MoreFacts::default()
     })
 }
 

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
 use ward_analysis_api::domain::ir::{AnalysisSeverity, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, SpanFacts, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, RuleBody, RuleEngine,
 };
@@ -27,7 +27,7 @@ impl TypeFacts for Recording {
         self.calls.lock().expect("calls").push((spans.to_vec(), kinds.clone()));
         let known = |span: &Span| {
             let ty = kinds.contains(&FactKind::Type).then(|| TypeRef::of("T").expect("type"));
-            (UnitTypeFacts::key(span), SpanFacts { ty, thrown_complete: true, ..SpanFacts::default() })
+            (UnitTypeFacts::key(span), SpanFacts { ty, more: MoreFacts { thrown_complete: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() })
         };
         Arc::new(UnitTypeFacts::new(spans.iter().map(known).collect()))
     }

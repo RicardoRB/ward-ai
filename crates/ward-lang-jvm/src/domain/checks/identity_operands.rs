@@ -331,7 +331,7 @@ fn handles(method: &SyntaxNode, above: &[&SyntaxNode], types: &UnitTypeFacts) ->
     if name(method) != INVOKE {
         return false;
     }
-    let overrides = types.at(&method.span).overrides.iter().any(|target| {
+    let overrides = types.at(&method.span).more.overrides.iter().any(|target| {
         target.declaring_type.as_ref().is_some_and(|t| t.name == HANDLER)
     });
     overrides

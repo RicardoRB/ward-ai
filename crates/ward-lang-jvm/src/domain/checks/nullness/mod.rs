@@ -124,7 +124,7 @@ fn package_marked(root: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
     visits(root, &|kind| syntax::TYPES.contains(&kind))
         .first()
         .is_some_and(|visit| {
-            let scopes = &facts.at(&visit.node.span).scopes;
+            let scopes = &facts.at(&visit.node.span).more.scopes;
             scopes.iter().any(|scope| scope == MARKED) && !scopes.iter().any(|scope| scope == UNMARKED)
         })
 }

@@ -74,7 +74,7 @@ fn find_spelled<'a>(node: &'a SyntaxNode, kind: &str, wanted: &str, found: &mut 
 
 fn noted_target(name: &str, returns: Option<TypeRef>, notes: &[&str]) -> SpanFacts {
     let target = CallTarget { name: name.to_owned(), return_type: returns, annotations: notes.iter().map(|note| (*note).to_owned()).collect(), ..CallTarget::default() };
-    SpanFacts { call: Some(target), ..SpanFacts::default() }
+    SpanFacts { call: Some(Box::new(target)), ..SpanFacts::default() }
 }
 
 fn result_of(inner: TypeRef) -> TypeRef {
@@ -418,7 +418,7 @@ fn a_peek_of_a_peekable_of_by_ref_is_reported_only_for_a_receiver_noted_as_an_it
 
 fn takes(parameters: &[&str]) -> SpanFacts {
     let target = CallTarget { parameters: parameters.iter().map(|name| ty(name)).collect(), ..CallTarget::default() };
-    SpanFacts { call: Some(target), ..SpanFacts::default() }
+    SpanFacts { call: Some(Box::new(target)), ..SpanFacts::default() }
 }
 
 #[test]

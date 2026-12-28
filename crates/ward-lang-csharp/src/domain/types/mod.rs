@@ -37,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 
 /// How many files are loaded before what they declare is joined, so that what a large project's
 /// files declare on their own is not all held beside the joined declarations.
@@ -184,8 +184,12 @@ impl TypeFacts for CSharpTypeFacts {
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
                     constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
-                    reach: known.reach.filter(|_| kinds.contains(&FactKind::Members)),
-                    hidden_cast: known.hidden_cast && kinds.contains(&FactKind::Type),
+                    more: MoreFacts {
+                        reach: known.more.reach.filter(|_| kinds.contains(&FactKind::Members)),
+                        hidden_cast: known.more.hidden_cast && kinds.contains(&FactKind::Type),
+                        ..MoreFacts::default()
+                    }
+                    .into(),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))

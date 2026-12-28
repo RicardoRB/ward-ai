@@ -39,7 +39,7 @@ use session::Session;
 use surface::Surfaces;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{AnalysisCache, FileWork, ProjectContext, TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, SpanFacts, UnitTypeFacts};
 
 /// The version of the analyzer crates that work the facts out, which is part of the key of a result.
 const ANALYZER: &str = "ra_ap-0.0.370";
@@ -170,7 +170,7 @@ fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSe
             }
             let Some(known) = merged.get_mut(key) else { continue };
             match part {
-                Part::Resolution => known.resolved.clone_from(&facts.resolved),
+                Part::Resolution => known.more = MoreFacts { resolved: facts.more.resolved.clone(), ..MoreFacts::default() }.into(),
                 Part::Typed => keep_asked(known, facts, kinds),
             }
         }

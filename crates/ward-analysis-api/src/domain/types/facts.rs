@@ -300,16 +300,30 @@ impl TypeComponent {
 }
 
 /// Every fact known about one span; an unknown one is empty.
+///
+/// A long file holds one of these for each of its hundred thousand spans, once for each set of
+/// kinds its rules ask, and most hold only a type: the large and the rare facts lie elsewhere.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SpanFacts {
     /// The type of the expression.
     pub ty: Option<TypeRef>,
     /// The shape of the type.
-    pub shape: Option<TypeShape>,
+    pub shape: Option<Box<TypeShape>>,
     /// The call target.
-    pub call: Option<CallTarget>,
+    pub call: Option<Box<CallTarget>>,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// The constant value.
+    pub constant: Option<ConstantValue>,
+    /// The members of the type, shared by every span of that type.
+    pub members: Option<Arc<TypeMembers>>,
+    /// The facts that few spans have.
+    pub more: More,
+}
+
+/// The facts that few spans have.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MoreFacts {
     /// What the compiler's resolution says about the span.
     pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
@@ -318,10 +332,6 @@ pub struct SpanFacts {
     pub overrides: Vec<CallTarget>,
     /// The exceptions thrown.
     pub thrown: Vec<TypeRef>,
-    /// The constant value.
-    pub constant: Option<ConstantValue>,
-    /// The members of the type, shared by every span of that type.
-    pub members: Option<Arc<TypeMembers>>,
     /// The field that a name or a field access reads.
     pub field: Option<FieldRef>,
     /// What the whole project shows of the type declared here, for a type the project declares.
@@ -338,4 +348,62 @@ pub struct SpanFacts {
     /// the elements out instead would not reach the same method the same way, because the call would
     /// be ambiguous, pick another overload, or take a `null` or an array element as the whole array.
     pub varargs_array_needed: bool,
+}
+
+/// The [`MoreFacts`] of a span, which takes the room of a pointer while there are none. Read its
+/// facts through it; it is made from a whole [`MoreFacts`], so that none is stored as nothing and
+/// two spans without rare facts are equal.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct More(Option<Box<MoreFacts>>);
+
+static NONE: MoreFacts = MoreFacts {
+    resolved: Vec::new(),
+    scopes: Vec::new(),
+    overrides: Vec::new(),
+    thrown: Vec::new(),
+    field: None,
+    reach: None,
+    function_result: None,
+    thrown_complete: false,
+    hidden_cast: false,
+    varargs_array_needed: false,
+};
+
+impl More {
+    /// No rare facts.
+    pub const EMPTY: Self = Self(None);
+
+    /// Adds what the compiler's resolution says.
+    pub fn add_resolved(&mut self, resolved: Resolved) {
+        self.0.get_or_insert_default().resolved.push(resolved);
+    }
+}
+
+impl From<MoreFacts> for More {
+    fn from(facts: MoreFacts) -> Self {
+        Self((facts != NONE).then(|| Box::new(facts)))
+    }
+}
+
+impl std::ops::Deref for More {
+    type Target = MoreFacts;
+
+    fn deref(&self) -> &MoreFacts {
+        self.0.as_deref().unwrap_or(&NONE)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_facts_of_a_span_are_small_and_hold_no_rare_fact_that_is_empty() {
+        assert!(size_of::<SpanFacts>() <= 152, "{}", size_of::<SpanFacts>());
+        assert_eq!(More::from(MoreFacts::default()), More::EMPTY);
+        let mut more = More::EMPTY;
+        more.add_resolved(Resolved::UnusedItem);
+        assert_eq!(more.resolved, [Resolved::UnusedItem]);
+        assert!(more.scopes.is_empty());
+    }
 }

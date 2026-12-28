@@ -203,7 +203,7 @@ fn an_enum_is_large_when_its_two_largest_variants_differ_by_the_limit_or_more() 
 }
 
 fn with_call(target: Option<CallTarget>) -> SpanFacts {
-    SpanFacts { call: target, ..SpanFacts::default() }
+    SpanFacts { call: target.map(Box::new), ..SpanFacts::default() }
 }
 
 fn target(declaring: Option<&str>, notes: &[&str]) -> CallTarget {

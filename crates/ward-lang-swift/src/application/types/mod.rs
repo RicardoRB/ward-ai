@@ -100,7 +100,7 @@ impl TypeFacts for SwiftTypeFacts {
                 let ty = if kinds.contains(&FactKind::Type) { type_at(&project.index, unit.path(), &visit) } else { None };
                 let shape = if kinds.contains(&FactKind::Shape) { shape_at(&project.index, unit.path(), &visit) } else { None };
                 if ty.is_some() || shape.is_some() {
-                    answers.insert(key, SpanFacts { ty, shape, ..SpanFacts::default() });
+                    answers.insert(key, SpanFacts { ty, shape: shape.map(Box::new), ..SpanFacts::default() });
                 }
             }
         }

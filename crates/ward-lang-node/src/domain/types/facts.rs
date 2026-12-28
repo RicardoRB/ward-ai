@@ -11,7 +11,7 @@ use super::tree::{child, has_token, parts, text, variable_name};
 use super::typer::{Call, Typer};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, FactKind, SpanFacts, TypeShape};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeShape};
 
 const CLASS: &str = "classDeclaration";
 const CLASS_ELEMENT: &str = "classElement";
@@ -56,7 +56,8 @@ impl<'t> FactBuilder<'t> {
         if none && annotations.is_empty() {
             return None;
         }
-        Some(SpanFacts { ty, shape, call, annotations, resolved: Vec::new(), scopes, overrides, thrown: Vec::new(), constant: constant_value, reach: None, field: None, function_result: None, thrown_complete: false, hidden_cast: false, varargs_array_needed: false, members: members.map(std::sync::Arc::new) })
+        let more = MoreFacts { scopes, overrides, ..MoreFacts::default() }.into();
+        Some(SpanFacts { ty, shape: shape.map(Box::new), call: call.map(Box::new), annotations, constant: constant_value, members: members.map(std::sync::Arc::new), more })
     }
 
     fn expression(&self, node: &'t SyntaxNode) -> Option<TsType> {

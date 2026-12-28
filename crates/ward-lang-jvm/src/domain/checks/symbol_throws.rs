@@ -36,7 +36,7 @@ fn throws_nothing_checked(block: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         let at = types.at(&v.node.span);
         // an incomplete list holds a type variable or a wildcard, which may stand for a checked
         // exception, or a class Ward cannot find
-        at.call.as_ref().is_some_and(|c| c.declaring_type.is_some()) && at.thrown.is_empty() && at.thrown_complete
+        at.call.as_ref().is_some_and(|c| c.declaring_type.is_some()) && at.more.thrown.is_empty() && at.more.thrown_complete
     });
     let throws_quiet = all_descendants(block).into_iter().filter(|n| n.kind == "statement" && n.children.first().is_some_and(|c| c.kind == "'throw'")).all(|s| {
         kid(s, "expression")

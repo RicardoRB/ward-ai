@@ -65,8 +65,8 @@ fn answers_the_same_facts_as_the_fixture_json() {
     assert!(actual.shape_of(&base).is_some());
     assert_eq!(actual.shape_of(&base), expected.shape_of(&base));
     assert_eq!(actual.shape_of(&implementation), expected.shape_of(&implementation));
-    assert_eq!(actual.at(&run).overrides.len(), 1);
-    assert_eq!(actual.at(&run).overrides, expected.at(&run).overrides);
+    assert_eq!(actual.at(&run).more.overrides.len(), 1);
+    assert_eq!(actual.at(&run).more.overrides, expected.at(&run).more.overrides);
     assert!(actual.type_of(&nope).is_none());
     fs::remove_dir_all(root).unwrap();
 }

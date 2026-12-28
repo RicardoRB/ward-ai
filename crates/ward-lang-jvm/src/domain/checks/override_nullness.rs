@@ -61,11 +61,11 @@ fn broken(
     match mode {
         Mode::ReturnRelaxes => {
             facts.annotations.iter().any(|note| nullable.contains(note))
-                && facts.overrides.iter().any(|target| {
+                && facts.more.overrides.iter().any(|target| {
                     target.annotations.iter().any(|note| non_null.contains(note))
                 })
         }
-        Mode::ParameterTightens => tightens(visit.node, &facts.overrides, nullable, non_null),
+        Mode::ParameterTightens => tightens(visit.node, &facts.more.overrides, nullable, non_null),
     }
 }
 
