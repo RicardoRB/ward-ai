@@ -5,8 +5,10 @@
 use std::fmt::{Display, Write};
 
 /// How deep what holds itself, such as a type or a constant, may nest in a body, which bounds the
-/// recursion of the reader.
-pub(super) const MAX_DEPTH: usize = 512;
+/// recursion of the writer and the reader. A level of nested type arguments takes some kilobytes of
+/// stack in a debug build, so this stays far within the 2 MiB of a thread. A file that nests deeper
+/// is parsed in every run.
+pub(super) const MAX_DEPTH: usize = 64;
 
 /// A body being written.
 #[derive(Default)]

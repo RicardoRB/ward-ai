@@ -2,19 +2,65 @@
 //! entries gives the digest and the facts that a run without a cache gives, and parses only the
 //! files that changed.
 
-#[path = "support/counted_run.rs"]
-mod counted_run;
-
-use counted_run::{Counting, MemoryCache, once};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
+use ward_analysis_api::domain::port::{AnalysisCache, LanguageFrontend, ParseResult, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, ProjectProperties, UnitTypeFacts};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::type_declarations::StoredDeclarations;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags, ProjectSettings};
+
+#[derive(Default)]
+struct MemoryCache(Mutex<BTreeMap<String, String>>);
+
+impl MemoryCache {
+    fn held(&self) -> MutexGuard<'_, BTreeMap<String, String>> {
+        self.0.lock().expect("cache")
+    }
+
+    fn entries(&self) -> BTreeMap<String, String> {
+        self.held().clone()
+    }
+}
+
+impl AnalysisCache for MemoryCache {
+    fn read(&self, key: &str) -> Option<String> {
+        self.held().get(key).cloned()
+    }
+
+    fn write(&self, key: &str, value: &str) {
+        self.held().insert(key.to_owned(), value.to_owned());
+    }
+}
+
+/// The C# frontend, keeping the path of each file it parses.
+#[derive(Default)]
+struct Recording(Mutex<Vec<String>>);
+
+impl Recording {
+    /// The paths parsed, sorted, a path once for each parse of it.
+    fn parsed(&self) -> Vec<String> {
+        let mut paths = self.0.lock().expect("parses").clone();
+        paths.sort();
+        paths
+    }
+}
+
+impl LanguageFrontend for Recording {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        self.0.lock().expect("parses").push(unit.path().to_owned());
+        CSharpFrontend.parse(unit)
+    }
+}
+
+/// The paths a run is expected to parse, each once.
+fn once(paths: &[&str]) -> Vec<String> {
+    let mut sorted: Vec<String> = paths.iter().map(|path| (*path).to_owned()).collect();
+    sorted.sort();
+    sorted
+}
 
 /// What the facts know of one file.
 type FileFacts = (Arc<UnitTypeFacts>, Option<ProjectProperties>);
@@ -40,8 +86,8 @@ fn facts_of(facts: &dyn TypeFacts, unit: &SourceUnit) -> FileFacts {
 }
 
 /// What a run knows of `units` with `settings`, and how often it parsed each file to index them.
-fn analyse(units: &[SourceUnit], settings: &[ProjectSettings], cache: Option<&Arc<MemoryCache>>, release: &str) -> (Known, BTreeMap<String, usize>) {
-    let frontend = Arc::new(Counting::<CSharpFrontend>::default());
+fn analyse(units: &[SourceUnit], settings: &[ProjectSettings], cache: Option<&Arc<MemoryCache>>, release: &str) -> (Known, Vec<String>) {
+    let frontend = Arc::new(Recording::default());
     let limit = Arc::new(WorkLimit::new(2).expect("threads"));
     let mut project = ProjectContext::new(units.to_vec(), BTreeMap::new(), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>, limit);
     if let Some(cache) = cache {
@@ -49,7 +95,7 @@ fn analyse(units: &[SourceUnit], settings: &[ProjectSettings], cache: Option<&Ar
     }
     let facts = CSharpTypeFacts::with_settings(settings.to_vec()).with_declaration_entries(Arc::new(StoredDeclarations::new(release)));
     let known = facts.for_project(&project).expect("facts");
-    let parses = frontend.parses();
+    let parses = frontend.parsed();
     let files = units.iter().map(|unit| (unit.path().to_owned(), facts_of(known.as_ref(), unit))).collect();
     (Known { digest: known.project_digest(), files }, parses)
 }
@@ -84,7 +130,7 @@ impl Project {
 
     /// Analyses with the cache, checks that a run without one knows the same, and gives what the
     /// run knows and what it parsed.
-    fn run(&self) -> (Known, BTreeMap<String, usize>) {
+    fn run(&self) -> (Known, Vec<String>) {
         let (known, parses) = analyse(&self.units, &self.settings, Some(&self.cache), "1");
         let (fresh, _) = analyse(&self.units, &self.settings, None, "1");
         assert_eq!(known, fresh, "with and without a cache");
@@ -111,7 +157,7 @@ fn a_first_run_parses_each_file_once_an_unchanged_run_none_and_an_edit_only_its_
     assert_eq!(parses, once(&ALL));
     assert_eq!(project.cache.entries().len(), ALL.len());
     let (warm, parses) = project.run();
-    assert_eq!((warm, parses), (cold, BTreeMap::new()));
+    assert_eq!((warm, parses), (cold, Vec::new()));
     project.write("Money.cs", &format!("// a note\n{MONEY}"));
     assert_eq!(project.run().1, once(&["Money.cs"]));
 }
@@ -159,7 +205,7 @@ fn warm_and_cold_runs_know_the_same_after_every_edit() {
     }
     project.units.reverse();
     let (_, parses) = project.run();
-    assert_eq!(parses, BTreeMap::new(), "another order of the files");
+    assert_eq!(parses, Vec::<String>::new(), "another order of the files");
 }
 
 #[test]
@@ -175,8 +221,29 @@ fn a_file_with_diagnostics_is_parsed_in_every_run_and_stored_once_repaired() {
     project.write("Money.cs", &format!("// repaired\n{MONEY}"));
     assert_eq!(project.run().1, once(&["Money.cs"]));
     let (repaired, parses) = project.run();
-    assert_eq!(parses, BTreeMap::new());
+    assert_eq!(parses, Vec::<String>::new());
     assert_eq!(repaired.digest, base.digest);
+}
+
+/// A constant of `operators` additions, which nest to the left, and a use of it in another file.
+fn summed(operators: usize) -> Project {
+    let sum = format!("namespace Shop;\n\npublic static class Sums\n{{\n    public const int Total = 1{};\n    public const string Tag = \"t\";\n}}\n", " + 1".repeat(operators));
+    Project::new(&[("Sums.cs", &sum), ("Use.cs", "namespace Shop;\n\nclass Use\n{\n    int Run()\n    {\n        const string Copy = Sums.Tag;\n        return Copy.Length;\n    }\n}\n")])
+}
+
+#[test]
+fn a_file_that_nests_deeper_than_an_entry_holds_is_parsed_in_every_run() {
+    let (shallow, deep) = (summed(32), summed(200));
+    assert_eq!(shallow.run().1, once(&["Sums.cs", "Use.cs"]));
+    assert_eq!(shallow.run().1, Vec::<String>::new());
+    let (cold, parses) = deep.run();
+    assert_eq!(parses, once(&["Sums.cs", "Use.cs"]));
+    assert_eq!(deep.cache.entries().len(), 1, "no entry for the deep file");
+    let (warm, parses) = deep.run();
+    assert_eq!(parses, once(&["Sums.cs"]));
+    assert_eq!(warm, cold);
+    let facts = format!("{:?}", warm.files["Use.cs"].0);
+    assert!(facts.contains("constant: Some(Text(\"t\"))"), "what the deep file declares is read: {facts}");
 }
 
 #[test]
@@ -217,7 +284,7 @@ fn under(settings: ProjectSettings) -> (Known, Known) {
     let (plain, _) = project.run();
     project.settings = vec![settings];
     let (changed, parses) = project.run();
-    assert_eq!(parses, BTreeMap::new());
+    assert_eq!(parses, Vec::<String>::new());
     (plain, changed)
 }
 
