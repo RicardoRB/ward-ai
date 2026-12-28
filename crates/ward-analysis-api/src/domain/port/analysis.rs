@@ -300,6 +300,15 @@ pub trait TypeFacts: Send + Sync {
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts>;
 
+    /// [`Self::facts_of`] for a caller that holds `tree`, which is what the frontend of the
+    /// unit's language gives for its text and reported no diagnostic for. Facts that would parse
+    /// the unit read `tree` instead, so no second tree is held; the answer is the same. A type that
+    /// wraps facts forwards this, else its facts parse again. Ignores the tree by default.
+    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let _ = tree;
+        self.facts_of(unit, spans, kinds)
+    }
+
     /// Whether the facts of a span are the same whatever other spans are asked about in the same
     /// call. Then the spans of several rules are asked about at once, and each rule is shown its
     /// own; else each different set of spans is a call of its own, which is the default.

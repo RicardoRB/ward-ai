@@ -89,7 +89,7 @@ impl DeclarationCache for MemoryCache {
 }
 
 /// Parses a unit with the frontend of its language, as the Java ANTLR frontend does.
-struct NodeFrontend;
+pub struct NodeFrontend;
 
 impl LanguageFrontend for NodeFrontend {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -132,9 +132,13 @@ impl TypeProject {
     }
 
     pub fn facts(&self) -> NativeNodeTypeFacts {
+        self.facts_parsing_with(Arc::new(NodeFrontend))
+    }
+
+    /// [`Self::facts`] over files that `frontend` parses.
+    pub fn facts_parsing_with(&self, frontend: Arc<dyn LanguageFrontend>) -> NativeNodeTypeFacts {
         let layout = NodeProjectLayout { files: self.files.files.keys().filter(|path| !path.contains("node_modules/")).cloned().collect(), ..NodeProjectLayout::default() };
         let project_files = layout.files.clone();
-        let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
         let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
         let program = Program::new(Arc::clone(&self.files) as Arc<dyn DeclarationFiles>, Arc::clone(&self.cache) as Arc<dyn DeclarationCache>, Arc::clone(&frontend), &project_files, resolver);
         let none: Arc<dyn BuiltinNames> = Arc::new(|_: &BTreeSet<String>| BTreeSet::new());

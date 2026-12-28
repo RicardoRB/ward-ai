@@ -77,20 +77,38 @@ impl NativeNodeTypeFacts {
     }
 }
 
-impl TypeFacts for NativeNodeTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+impl NativeNodeTypeFacts {
+    /// Whether there is anything to work out for `unit`.
+    fn asks(unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> bool {
         let node = matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript);
-        if !node || spans.is_empty() || kinds.is_empty() {
-            return Arc::new(UnitTypeFacts::default());
-        }
-        let tree = self.frontend.parse(unit).tree;
-        let scopes = self.scopes.analyze(unit, &tree);
-        let module = self.program.unit_module(unit.path(), read::read(&tree, unit.text()));
-        let model = UnitModel::new(&tree, &scopes, module);
+        node && !spans.is_empty() && !kinds.is_empty()
+    }
+
+    /// The facts of `kinds` for `spans` of `unit`, read from its `tree`.
+    fn read_tree(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let scopes = self.scopes.analyze(unit, tree);
+        let module = self.program.unit_module(unit.path(), read::read(tree, unit.text()));
+        let model = UnitModel::new(tree, &scopes, module);
         let members = Members::new(Arc::clone(&self.program));
         let typer = Typer::new(&model, &members, (self.may_be_undefined)(unit.path()));
         let builder = FactBuilder::new(&typer, unit.path());
         let facts: BTreeMap<String, _> = spans.iter().filter_map(|span| builder.at(span, kinds).map(|known| (UnitTypeFacts::key(span), known))).collect();
         Arc::new(UnitTypeFacts::new(facts))
+    }
+}
+
+impl TypeFacts for NativeNodeTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        if !Self::asks(unit, spans, kinds) {
+            return Arc::default();
+        }
+        self.read_tree(unit, &self.frontend.parse(unit).tree, spans, kinds)
+    }
+
+    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        if !Self::asks(unit, spans, kinds) {
+            return Arc::default();
+        }
+        self.read_tree(unit, tree, spans, kinds)
     }
 }

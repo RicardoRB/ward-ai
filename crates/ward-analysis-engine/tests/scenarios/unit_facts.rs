@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
 use ward_analysis_api::domain::ir::{AnalysisSeverity, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{TypeFacts, WorkLimit};
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, MoreFacts, SpanFacts, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, RuleBody, RuleEngine,
@@ -34,6 +34,24 @@ impl TypeFacts for Recording {
 
     fn answers_spans_alone(&self) -> bool {
         self.alone
+    }
+}
+
+/// [`Recording`] facts that parse the unit for a caller that gives no tree.
+struct Parsing {
+    frontend: Arc<FixedFrontend>,
+    recorded: Recording,
+}
+
+impl TypeFacts for Parsing {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let _ = self.frontend.parse(unit);
+        self.recorded.facts_of(unit, spans, kinds)
+    }
+
+    fn facts_in(&self, unit: &SourceUnit, tree: &SyntaxNode, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        assert_eq!(tree.children.len(), 3, "the tree of the unit");
+        self.recorded.facts_of(unit, spans, kinds)
     }
 }
 
@@ -151,4 +169,25 @@ fn rules_whose_nodes_are_the_same_spans_share_one_answer_even_when_their_needs_d
     let (calls, seen) = run(false, &[("NAME", "type"), ("NAME ABSENT", "type")]);
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert_eq!(seen[0], seen[1]);
+}
+
+#[test]
+fn a_file_whose_rules_ask_for_several_answers_is_parsed_once() {
+    let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
+    let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
+    let facts = Arc::new(Parsing { frontend: Arc::clone(&frontend), recorded: Recording { alone: true, calls: Mutex::default() } });
+    let rules: Vec<RuleDefinition> = ["type", "call"]
+        .iter()
+        .map(|fact| {
+            let body = format!("check = \"seen\"\nkinds = \"NAME\"\nfact = \"{fact}\"\n");
+            RuleDefinition::new(&format!("ward:python/{fact}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, &body).expect("rule")
+        })
+        .collect();
+    let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry))).with_work_limit(Arc::new(WorkLimit::serial()));
+    let supports = [support(Python, &frontend).with_type_facts(facts.clone())];
+    let result = run_cached(&engine, &[unit("a.py", Python, "x y z")], &supports, &rules, &MemoryCache::default(), "1").result;
+    assert_eq!(result.findings().len(), 4);
+    assert_eq!(facts.recorded.calls.lock().expect("calls").len(), 2);
+    assert_eq!(frontend.parses(), 1);
 }
