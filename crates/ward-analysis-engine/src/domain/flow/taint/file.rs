@@ -438,7 +438,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
         let effective = derived(spec, &methods, &summaries);
         let run_spec = if fields.is_empty() { effective } else { let widened = fields::with_statics(&effective, &fields); drop(effective); widened };
         let own: Vec<&ControlFlowGraph> = own.iter().collect();
-        callers = callers::of(&own, &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
+        callers = callers::of(own.iter().map(|graph| Cow::Borrowed(*graph)), &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
     }
     let derived = derived_base(&methods, &summaries);
     ProjectAnalysis { bodies: MethodBody::of_all(&methods), summaries, derived, fields, readers, callers, ambiguous }

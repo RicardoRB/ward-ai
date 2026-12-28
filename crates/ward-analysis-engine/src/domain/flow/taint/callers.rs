@@ -17,6 +17,7 @@ use super::file::TaintFinding;
 use super::local::{LocalMethod, MARK};
 use super::spec::{Entries, TaintSpec};
 use super::summary::{MethodSummary, ProjectSummaries, sink_entries, with_parameter_source};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowStep};
 
@@ -63,8 +64,8 @@ impl Targets {
 /// following each graph of `graphs` and then each method that a value reached. `summaries` tell
 /// which parameters of a method reach a sink. A method of `changed` is read in place of the one of
 /// its key in `methods`.
-pub(super) fn of(
-    graphs: &[&ControlFlowGraph],
+pub(super) fn of<'g>(
+    graphs: impl IntoIterator<Item = Cow<'g, ControlFlowGraph>>,
     methods: &BTreeMap<String, LocalMethod>,
     changed: &BTreeMap<&str, &LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
@@ -78,9 +79,9 @@ pub(super) fn of(
     }
     let mut pending: VecDeque<(String, usize)> = VecDeque::new();
     for graph in graphs {
-        let by = describe(graph);
-        let widened = fields::spec_for(graph, spec, fields);
-        for finding in analysis::run(graph, &widened) {
+        let by = describe(&graph);
+        let widened = fields::spec_for(&graph, spec, fields);
+        for finding in analysis::run(&graph, &widened) {
             let caller = Caller { source: finding.source.clone(), by: by.clone(), assumptions: finding.assumptions.clone() };
             for key in targets.reached(&finding) {
                 record(&mut found, &mut pending, key, finding.argument, caller.clone());

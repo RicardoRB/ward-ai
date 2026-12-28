@@ -27,7 +27,7 @@ pub(super) type Fields = BTreeMap<String, BTreeSet<String>>;
 /// again only when the fields of its class grew; a method with no write of a field, or with no
 /// source and no read of a tainted field, stores nothing.
 pub(super) fn seeded(graphs: &[ControlFlowGraph], spec: &TaintSpec, known: Fields, statics: bool) -> Fields {
-    Writers::of(graphs, statics).seeded(|at| &graphs[at], spec, known)
+    Writers::of(graphs, statics).seeded(|at| Cow::Borrowed(&graphs[at]), spec, known)
 }
 
 /// What `seeded` reads of graphs that no specification changes: the graphs that write a field of
@@ -50,9 +50,9 @@ impl Writers {
     }
 
     /// `seeded` over the graphs that these are the writers of, read through `graph_at`.
-    pub(super) fn seeded<'g>(&self, graph_at: impl Fn(usize) -> &'g ControlFlowGraph, spec: &TaintSpec, known: Fields) -> Fields {
+    pub(super) fn seeded<'g>(&self, graph_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, spec: &TaintSpec, known: Fields) -> Fields {
         let mut fields = known;
-        let sourced: Vec<bool> = self.writing.iter().map(|(at, _)| has_source(graph_at(*at), spec)).collect();
+        let sourced: Vec<bool> = self.writing.iter().map(|(at, _)| has_source(&graph_at(*at), spec)).collect();
         let mut read_at: Vec<Option<usize>> = vec![None; self.writing.len()];
         for _ in 0..MAX_ROUNDS {
             let mut grown = false;
@@ -63,8 +63,8 @@ impl Writers {
                 }
                 read_at[writer] = Some(tainted);
                 let graph = graph_at(*at);
-                if sourced[writer] || reads_tainted(graph, &fields) {
-                    grown |= add_stored(graph, owner, spec, &mut fields, &self.owners);
+                if sourced[writer] || reads_tainted(&graph, &fields) {
+                    grown |= add_stored(&graph, owner, spec, &mut fields, &self.owners);
                 }
             }
             if !grown {

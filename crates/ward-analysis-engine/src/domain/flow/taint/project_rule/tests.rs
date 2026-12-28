@@ -2,6 +2,7 @@
 //! method for the specification (`ProjectSummaries::alone`), and asserts what the case is about, so
 //! that it fails when the reason a method is analysed again is left out.
 
+use std::borrow::Cow;
 use super::super::entry::TaintEntry;
 use super::super::project_shared::ProjectShared;
 use super::super::spec::TaintSpec;
@@ -312,7 +313,7 @@ fn the_places_hold_the_sites_that_the_marks_add() {
     let methods = shared.methods();
     let mut typed = TaintSpec::default();
     typed.sinks.push(entry(FlowSiteKind::ContentType, "text/plain"));
-    let graph_at = |unit: usize| &methods.graphs[unit];
+    let graph_at = |unit: usize| Cow::Borrowed(&methods.graphs[unit]);
     let found: BTreeSet<&str> = matched(&typed, &methods.places, &graph_at).iter().map(|place| methods.graphs[place.unit].body()).collect();
     assert_eq!(found, BTreeSet::from(["lib#respond(1)", "lib#show(1)"]), "the call of a typing method sets the type too");
 }
