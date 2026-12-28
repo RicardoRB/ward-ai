@@ -125,10 +125,6 @@ fn facts_of_indexed(
 }
 
 impl TypeFacts for JavaTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts_in(unit, None, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::default() };
         facts_of_indexed(&project.index, unit, Dialect::Java, spans, kinds, true, |file| self.typed(project, unit, file, tree))

@@ -23,7 +23,7 @@ struct Recording {
 }
 
 impl TypeFacts for Recording {
-    fn facts_of(&self, _: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         self.calls.lock().expect("calls").push((spans.to_vec(), kinds.clone()));
         let known = |span: &Span| {
             let ty = kinds.contains(&FactKind::Type).then(|| TypeRef::of("T").expect("type"));
@@ -44,13 +44,11 @@ struct Parsing {
 }
 
 impl TypeFacts for Parsing {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let _ = self.frontend.parse(unit);
-        self.recorded.facts_of(unit, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        assert_eq!(tree.map(|tree| tree.children.len()), Some(3), "the tree of the unit");
+        match tree {
+            Some(tree) => assert_eq!(tree.children.len(), 3, "the tree of the unit"),
+            None => drop(self.frontend.parse(unit)),
+        }
         self.recorded.facts_of(unit, spans, kinds)
     }
 }

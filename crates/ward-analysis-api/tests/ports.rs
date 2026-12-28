@@ -132,9 +132,10 @@ fn a_cache_over_a_project_analysis_caches_the_project_one() {
 struct Facts;
 
 impl TypeFacts for Facts {
-    fn facts_of(
+    fn facts_in(
         &self,
         _unit: &SourceUnit,
+        _: Option<&SyntaxNode>,
         spans: &[Span],
         _kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {

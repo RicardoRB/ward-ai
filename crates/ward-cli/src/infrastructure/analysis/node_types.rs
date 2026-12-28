@@ -82,10 +82,6 @@ impl NodeTypes {
 }
 
 impl TypeFacts for NodeTypes {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.opened().facts_of(unit, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         self.opened().facts_in(unit, tree, spans, kinds)
     }

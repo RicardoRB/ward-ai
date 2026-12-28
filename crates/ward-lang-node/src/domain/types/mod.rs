@@ -78,10 +78,6 @@ impl NativeNodeTypeFacts {
 }
 
 impl TypeFacts for NativeNodeTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts_in(unit, None, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let node = matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript);
         if !node || spans.is_empty() || kinds.is_empty() {

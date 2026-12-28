@@ -89,10 +89,6 @@ pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool)
 }
 
 impl TypeFacts for KotlinTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts_in(unit, None, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::default() };
         super::facts_of_indexed(&project.index, unit, Dialect::Kotlin, spans, kinds, false, |file| {

@@ -84,10 +84,6 @@ fn stored_key(unit: &SourceUnit) -> String {
 }
 
 impl TypeFacts for SwiftTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts_in(unit, None, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = self.project.as_ref().filter(|project| !spans.is_empty() && project.index.has(unit.path())) else { return Arc::default() };
         let parsed;

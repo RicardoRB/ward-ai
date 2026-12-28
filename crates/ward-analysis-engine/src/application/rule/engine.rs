@@ -632,7 +632,7 @@ mod tests {
     struct Recording(Arc<Mutex<Vec<String>>>);
 
     impl TypeFacts for Recording {
-        fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, _: &[Span], _: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
             Arc::default()
         }
 

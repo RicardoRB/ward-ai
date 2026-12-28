@@ -171,10 +171,6 @@ impl Project {
 }
 
 impl TypeFacts for CSharpTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts_in(unit, None, spans, kinds)
-    }
-
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(table) = self.project.as_ref().and_then(|project| project.table(unit, tree)) else {
             return Arc::new(UnitTypeFacts::default());
