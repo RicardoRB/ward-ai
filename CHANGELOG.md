@@ -83,6 +83,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   at the same moment now work them out once (#1406).
 - A check after editing a long Rust file takes less CPU for the compiler's facts: each fact is placed by a line index
   of the file in place of counting from its start (#1406).
+- The Rust rules about a parameter passed by value or by `&mut` search the project for the uses of a function only
+  when its body allows a finding, so a check after an edit takes less CPU, with the same findings (#1406).
 
 ### Fixed
 

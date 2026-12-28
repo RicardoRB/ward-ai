@@ -193,16 +193,15 @@ impl Reader<'_> {
         if usage::captured_in_text(body.syntax(), &name) || usage::bindings(function.syntax(), &name).len() != 1 {
             return false;
         }
-        if !self.only_called(function) || !self.referenced_only_by_calls(declared) {
-            return false;
-        }
         let mentions = usage::spelled(body.syntax(), &name);
-        !mentions.is_empty()
+        let read_in_the_body = !mentions.is_empty()
             && mentions.iter().all(|token| {
                 let Some(path) = usage::local_path(token) else { return false };
                 let nested = path.syntax().ancestors().take_while(|up| up != body.syntax()).any(|up| matches!(up.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN));
                 !nested && self.reads_only(&outer_place(&path))
-            })
+            });
+        // Last, what reads more than the body: the file for the name, then the project for the uses.
+        read_in_the_body && self.only_called(function) && self.referenced_only_by_calls(declared)
     }
 
     /// Whether the function is mentioned in its file only where it is called, so that no function
