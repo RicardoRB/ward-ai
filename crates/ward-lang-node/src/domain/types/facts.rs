@@ -41,17 +41,17 @@ impl<'t> FactBuilder<'t> {
     pub fn at(&self, span: &Span, kinds: &BTreeSet<FactKind>) -> Option<SpanFacts> {
         let nodes = self.typer.model.nodes_at(span);
         let asked = |kind| kinds.contains(&kind);
-        let ty = if asked(FactKind::Type) { first(&nodes, |node| self.type_fact(node)) } else { None };
-        let shape = if asked(FactKind::Shape) { first(&nodes, |node| self.shape(node)).or_else(|| first(&nodes, |node| self.shape_of_type(node))) } else { None };
-        let call = if asked(FactKind::Call) { first(&nodes, |node| self.call(node)) } else { None };
-        let members = if asked(FactKind::Members) { first(&nodes, |node| self.expression(node).and_then(|ty| members_of(&ty))) } else { None };
-        let constant_value = if asked(FactKind::Constant) { first(&nodes, |node| self.expression(node).and_then(|ty| constant(&ty))) } else { None };
-        let annotations = if asked(FactKind::Annotations) { first_list(&nodes, |node| self.decorators(node)) } else { Vec::new() };
+        let ty = if asked(FactKind::Type) { first(nodes, |node| self.type_fact(node)) } else { None };
+        let shape = if asked(FactKind::Shape) { first(nodes, |node| self.shape(node)).or_else(|| first(nodes, |node| self.shape_of_type(node))) } else { None };
+        let call = if asked(FactKind::Call) { first(nodes, |node| self.call(node)) } else { None };
+        let members = if asked(FactKind::Members) { first(nodes, |node| self.expression(node).and_then(|ty| members_of(&ty))) } else { None };
+        let constant_value = if asked(FactKind::Constant) { first(nodes, |node| self.expression(node).and_then(|ty| constant(&ty))) } else { None };
+        let annotations = if asked(FactKind::Annotations) { first_list(nodes, |node| self.decorators(node)) } else { Vec::new() };
         let scopes = match (annotations.is_empty(), nodes.last()) {
             (false, Some(last)) => self.enclosing(last),
             _ => Vec::new(),
         };
-        let overrides = if asked(FactKind::Overrides) { first_list(&nodes, |node| self.overrides(node)) } else { Vec::new() };
+        let overrides = if asked(FactKind::Overrides) { first_list(nodes, |node| self.overrides(node)) } else { Vec::new() };
         let none = ty.is_none() && shape.is_none() && call.is_none() && constant_value.is_none() && overrides.is_empty();
         if none && annotations.is_empty() {
             return None;
