@@ -208,7 +208,7 @@ mod tests {
         use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
         let at = |start: usize, end: usize| Span::new(1, start + 1, 1, end + 1, start, end).expect("span");
         let leaf = |text: &str, span: Span| SyntaxNode { fields: [("text".to_owned(), text.to_owned())].into(), ..SyntaxNode::leaf("", span) };
-        let call = |name: &str, span: Span| FlowSite { kind: FlowSiteKind::Call, name: name.to_owned(), qualifier: String::new(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span };
+        let call = |name: &str, span: Span| FlowSite { kind: FlowSiteKind::Call, name: name.into(), qualifier: Default::default(), receiver_type: None, annotations: Default::default(), arguments: Default::default(), span };
         let graph = |body: &str, nodes: Vec<SyntaxNode>, site: FlowSite| {
             let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
             blocks[0].nodes = nodes.into();
@@ -245,7 +245,7 @@ mod tests {
     fn surface_digest(check: &TaintCheck, callee: &str) -> u64 {
         use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
         let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
-        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.to_owned(), qualifier: String::new(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span };
+        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.into(), qualifier: Default::default(), receiver_type: None, annotations: Default::default(), arguments: Default::default(), span };
         let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
         blocks[0].sites = vec![site];
         let graphs = [ControlFlowGraph::new("lib#run(0)", span, blocks, 0, 1).expect("graph")];

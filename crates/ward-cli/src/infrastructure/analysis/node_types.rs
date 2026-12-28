@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::application::DigestHasher;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
@@ -75,11 +75,15 @@ impl NodeTypes {
     fn project(&self) -> &NodeProject {
         self.project.get_or_init(|| NodeProject::read(&self.root))
     }
+
+    fn opened(&self) -> &NativeNodeTypeFacts {
+        self.facts.get_or_init(|| open(&self.root, self.project()))
+    }
 }
 
 impl TypeFacts for NodeTypes {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        self.facts.get_or_init(|| open(&self.root, self.project())).facts_of(unit, spans, kinds)
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.opened().facts_in(unit, tree, spans, kinds)
     }
 
     /// The project's `.d.ts` files and installed packages, and the index option of the unit. No
@@ -396,6 +400,10 @@ mod tests {
         assert_eq!(adapters.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
         let facts = adapters[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("string"));
+        let kinds = BTreeSet::from([FactKind::Type]);
+        let given = |tree: &SyntaxNode| adapters[0].1.facts_in(&unit, Some(tree), std::slice::from_ref(&span), &kinds).type_of(&span).map(|ty| ty.display());
+        assert_eq!(given(&TypeScriptFrontend.parse(&unit).tree).as_deref(), Some("string"));
+        assert_eq!(given(&SyntaxNode::leaf("program", Span::NOWHERE)), None, "the adapter reads the tree it is given");
         let hash = files.package_hash("node_modules/pkg").unwrap();
         assert_eq!(fs::read_dir(root.join(CACHE_DIRECTORY)).unwrap().count(), 1);
 

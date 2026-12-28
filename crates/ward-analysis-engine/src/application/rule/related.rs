@@ -630,15 +630,15 @@ pub(super) mod tests {
             let name = unit.path().trim_end_matches(".java");
             let mut site = ward_analysis_api::domain::ir::FlowSite {
                 kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
-                name: format!("call{name}"),
-                qualifier: String::new(),
+                name: format!("call{name}").into(),
+                qualifier: Default::default(),
                 receiver_type: None,
-                annotations: Vec::new(),
-                arguments: Vec::new(),
+                annotations: Default::default(),
+                arguments: Default::default(),
                 span: span(),
             };
             if unit.text().contains("null") {
-                site.name = "<null-checked>".to_owned();
+                site.name = "<null-checked>".into();
             }
             let mut blocks = vec![
                 ward_analysis_api::domain::ir::BasicBlock::plain(0, Vec::new(), Vec::new()),
@@ -789,11 +789,11 @@ pub(super) mod tests {
             let sites = words
                 .map(|callee| ward_analysis_api::domain::ir::FlowSite {
                     kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
-                    name: if callee == "null" { "<null-checked>".to_owned() } else { callee.to_owned() },
-                    qualifier: String::new(),
+                    name: if callee == "null" { "<null-checked>".into() } else { callee.into() },
+                    qualifier: Default::default(),
                     receiver_type: None,
-                    annotations: Vec::new(),
-                    arguments: Vec::new(),
+                    annotations: Default::default(),
+                    arguments: Default::default(),
                     span: span(),
                 })
                 .collect();

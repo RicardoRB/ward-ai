@@ -76,7 +76,7 @@ impl<'a> GuardedArgument<'a> {
             .max_by_key(|site| site.span.end_offset());
         let clean = longest
             .filter(|site| entry.exempts(site))
-            .map(|site| site.arguments.clone())
+            .map(|site| site.arguments.to_vec())
             .unwrap_or_default();
         Self { block, span, clean }
     }
@@ -182,7 +182,7 @@ fn other_calls(block: &BasicBlock, span: Span, text_calls: &[String]) -> Vec<Spa
         .iter()
         .filter(|site| site.kind == FlowSiteKind::Call)
         .filter(|site| contains(span, site.span))
-        .filter(|site| !text_calls.contains(&site.name))
+        .filter(|site| !text_calls.iter().any(|call| *call == site.name))
         .flat_map(|site| std::iter::once(site.span).chain(site.arguments.iter().copied()))
         .collect()
 }

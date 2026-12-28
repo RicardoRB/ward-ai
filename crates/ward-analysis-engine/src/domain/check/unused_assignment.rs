@@ -265,7 +265,7 @@ mod tests {
     }
 
     fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
-        VariableAccess { name: name.to_owned(), kind, span, declaration }
+        VariableAccess { name: name.into(), kind, span, declaration }
     }
 
     fn edge(target: usize) -> FlowEdge {

@@ -132,11 +132,11 @@ impl SwiftFlowSites {
         {
             found.push(FlowSite {
                 kind: FlowSiteKind::MemberWrite,
-                receiver_type: self.receiver(&written.qualifier),
-                name: written.name,
-                qualifier: written.qualifier,
-                annotations: Vec::new(),
-                arguments: vec![between(&value.span, &node.span)],
+                receiver_type: self.receiver(&written.qualifier).map(Into::into),
+                name: written.name.into(),
+                qualifier: written.qualifier.into(),
+                annotations: Default::default(),
+                arguments: vec![between(&value.span, &node.span)].into(),
                 span: between(&target.span, &node.span),
             });
         }
@@ -196,11 +196,11 @@ impl SwiftFlowSites {
         if !called && !target {
             found.push(FlowSite {
                 kind: FlowSiteKind::MemberRead,
-                name: chain.name.clone(),
-                receiver_type: self.receiver(&qualifier),
-                qualifier,
-                annotations: Vec::new(),
-                arguments: vec![receiver],
+                name: chain.name.clone().into(),
+                receiver_type: self.receiver(&qualifier).map(Into::into),
+                qualifier: qualifier.into(),
+                annotations: Default::default(),
+                arguments: vec![receiver].into(),
                 span: chain.span(),
             });
         }
@@ -221,11 +221,11 @@ impl SwiftFlowSites {
         let annotations = declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter();
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: call_name(&chain.name, &chain.qualifier, arguments),
-            qualifier: chain.qualifier.clone(),
-            annotations: annotations.chain(if value { self.on_value(&chain.qualifier) } else { Vec::new() }).collect(),
-            receiver_type,
-            arguments: spans,
+            name: call_name(&chain.name, &chain.qualifier, arguments).into(),
+            qualifier: chain.qualifier.clone().into(),
+            annotations: annotations.chain(if value { self.on_value(&chain.qualifier) } else { Vec::new() }).map(Into::into).collect(),
+            receiver_type: receiver_type.map(Into::into),
+            arguments: spans.into(),
             span: between(&chain.start, end),
         }
     }

@@ -4,7 +4,7 @@
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{SourceUnit, Span};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
     Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, MoreFacts, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
@@ -28,9 +28,10 @@ impl FixtureTypeFacts {
 }
 
 impl TypeFacts for FixtureTypeFacts {
-    fn facts_of(
+    fn facts_in(
         &self,
         _unit: &SourceUnit,
+        _: Option<&SyntaxNode>,
         _spans: &[Span],
         _kinds: &std::collections::BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {

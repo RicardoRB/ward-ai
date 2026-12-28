@@ -73,16 +73,17 @@ pub(super) struct Indexed<'a> {
 }
 
 impl Indexed<'_> {
-    /// Reads the tree of `unit`: the one the index kept, else what `frontend` parses; none when the
-    /// text of `unit` is not the text the index read.
+    /// Reads the tree of `unit`: `given` by the caller, else the one the index kept, else what
+    /// `frontend` parses; none when the text of `unit` is not the text the index read.
     ///
     /// A run types a file once, keeping what it typed while the rules of the file ask, so the kept
-    /// tree is taken and freed after `read`; a later call would parse the same text again. Files given
-    /// as trees have no frontend and keep theirs.
+    /// tree is taken and freed after `read`, or at once when the caller gives its own, which is the
+    /// same tree; a later call without one would parse the same text again. Files given as trees have
+    /// no frontend and keep theirs.
     ///
     /// The one caller of the facts in a run asks about the units the index was built from, so the
     /// texts differ only for a unit nobody indexed, about which nothing is known.
-    pub(super) fn with_tree<R>(&self, unit: &SourceUnit, frontend: Option<&Arc<dyn LanguageFrontend>>, read: impl FnOnce(&SyntaxNode) -> R) -> Option<R> {
+    pub(super) fn with_tree<R>(&self, unit: &SourceUnit, frontend: Option<&Arc<dyn LanguageFrontend>>, given: Option<&SyntaxNode>, read: impl FnOnce(&SyntaxNode) -> R) -> Option<R> {
         if self.text.is_some_and(|text| text != sha256(unit.text())) {
             return None;
         }
@@ -90,7 +91,13 @@ impl Indexed<'_> {
         let Some(frontend) = frontend else { return kept.as_ref().map(read) };
         let taken = kept.take();
         drop(kept);
-        Some(read(&taken.unwrap_or_else(|| frontend.parse(unit).tree)))
+        Some(match given {
+            Some(tree) => {
+                drop(taken);
+                read(tree)
+            }
+            None => read(&taken.unwrap_or_else(|| frontend.parse(unit).tree)),
+        })
     }
 }
 

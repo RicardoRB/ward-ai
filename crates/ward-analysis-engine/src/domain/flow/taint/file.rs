@@ -438,7 +438,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
         let effective = derived(spec, &methods, &summaries);
         let run_spec = if fields.is_empty() { effective } else { let widened = fields::with_statics(&effective, &fields); drop(effective); widened };
         let own: Vec<&ControlFlowGraph> = own.iter().collect();
-        callers = callers::of(&own, &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
+        callers = callers::of(own.iter().map(|graph| Cow::Borrowed(*graph)), &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
     }
     let derived = derived_base(&methods, &summaries);
     ProjectAnalysis { bodies: MethodBody::of_all(&methods), summaries, derived, fields, readers, callers, ambiguous }
@@ -559,14 +559,14 @@ pub(super) fn reach_through<'g>(
             };
             let held = catalog.and_then(|catalog| catalog.get(graph));
             let method = match held {
-                Some(held) => held.method.as_ref().map(Cow::Borrowed),
+                Some(held) => held.method.as_deref().map(Cow::Borrowed),
                 None => LocalMethod::parse(graph).map(|method| Cow::Owned(method.into_external(false))),
             };
             let Some(method) = method else {
                 continue;
             };
             match held {
-                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(call.as_str()))),
+                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(&**call))),
                 None => pending.extend(call_keys(std::slice::from_ref(graph)).into_iter().map(Cow::Owned)),
             }
             found.push((&**key, method));
@@ -605,11 +605,11 @@ pub(super) mod tests {
     fn site(kind: FlowSiteKind, name: &str, qualifier: &str) -> FlowSite {
         FlowSite {
             kind,
-            name: name.to_owned(),
-            qualifier: qualifier.to_owned(),
+            name: name.into(),
+            qualifier: qualifier.into(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -620,11 +620,11 @@ pub(super) mod tests {
 
     /// A call of a method of the related class `Shop`.
     fn shop(name: &str) -> FlowSite {
-        FlowSite { receiver_type: Some("Shop".to_owned()), ..site(FlowSiteKind::Call, name, "Shop") }
+        FlowSite { receiver_type: Some("Shop".into()), ..site(FlowSiteKind::Call, name, "Shop") }
     }
 
     fn access(name: &str, kind: AccessKind) -> VariableAccess {
-        VariableAccess { name: name.to_owned(), kind, span: Span::NOWHERE, declaration: Span::NOWHERE }
+        VariableAccess { name: name.into(), kind, span: Span::NOWHERE, declaration: Span::NOWHERE }
     }
 
     fn graph(body: &str, sites: Vec<FlowSite>, accesses: Vec<VariableAccess>) -> ControlFlowGraph {
@@ -680,7 +680,7 @@ pub(super) mod tests {
 
     /// A call of a method of the related class `lib`.
     fn lib(name: &str) -> FlowSite {
-        FlowSite { receiver_type: Some("lib".to_owned()), ..site(FlowSiteKind::Call, name, "lib") }
+        FlowSite { receiver_type: Some("lib".into()), ..site(FlowSiteKind::Call, name, "lib") }
     }
 
     /// A chain of `count` files, each a method that passes its parameter to a sink and calls the
@@ -744,7 +744,7 @@ pub(super) mod tests {
     /// A method whose call of `source` is the argument of its call of `sink`.
     fn passing(body: &str, source: FlowSite, sink: FlowSite) -> ControlFlowGraph {
         let at = |start: usize, end: usize| Span::new(1, start + 1, 1, end + 1, start, end).unwrap();
-        let sites = vec![FlowSite { arguments: Vec::new(), span: at(5, 9), ..source }, FlowSite { arguments: vec![at(5, 9)], span: at(0, 10), ..sink }];
+        let sites = vec![FlowSite { arguments: Default::default(), span: at(5, 9), ..source }, FlowSite { arguments: vec![at(5, 9)].into(), span: at(0, 10), ..sink }];
         graph(body, sites, Vec::new())
     }
 

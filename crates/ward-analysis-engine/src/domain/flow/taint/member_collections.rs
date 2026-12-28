@@ -24,7 +24,7 @@ use super::spec::TaintSpec;
 use crate::domain::regex::JavaRegex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess, FlowName, FlowNames};
 
 const SET: &str = "set";
 const TEXT: &str = "text";
@@ -37,27 +37,42 @@ static INITIALIZER: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
 /// The keywords that start a statement `INITIALIZER` matches.
 const DECLARATIONS: [&str; 3] = ["const", "let", "var"];
 
-/// `graphs` with only what a reader of the graphs of another file reads of their syntax nodes
-/// (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
-/// statements that `initialized` matches, and in the statements that read a local of one of those,
-/// the read and the tokens that `following` reads after it. A new reader of a node adds what it
+/// The graphs as the graphs of another file are read.
+///
+/// `graphs` with only what such a reader reads of their syntax nodes (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
+/// text of the statements that `initialized` matches, and in the statements that read a local of one
+/// of those, the read and the tokens that `following` reads after it. A new reader of a node adds what it
 /// reads here; verify mode compares the findings of both forms.
+///
+/// The graphs of one call share one text for equal names, so a caller gives the graphs of one file.
 #[must_use]
 pub fn slim(graphs: &[ControlFlowGraph]) -> Vec<ControlFlowGraph> {
-    graphs.iter().map(slim_graph).collect()
+    let mut names = FlowNames::default();
+    graphs.iter().map(|graph| slim_graph(graph, &mut names)).collect()
 }
 
-fn slim_graph(graph: &ControlFlowGraph) -> ControlFlowGraph {
+fn slim_graph(graph: &ControlFlowGraph, names: &mut FlowNames) -> ControlFlowGraph {
     let reads = local_reads(graph);
     let blocks = graph
         .blocks()
         .iter()
         .map(|block| {
             let nodes: Vec<SyntaxNode> = block.nodes.iter().map(|node| slim_node(node, &reads)).collect();
-            BasicBlock { nodes: nodes.into(), ..block.clone() }
+            let mut slim = BasicBlock { nodes: nodes.into(), ..block.clone() };
+            slim.accesses.iter_mut().for_each(|access| access.name = names.shared(&access.name));
+            slim.sites.iter_mut().for_each(|site| share_names(site, names));
+            slim
         })
         .collect();
     ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).unwrap_or_else(|_| graph.clone())
+}
+
+/// Makes the texts of `site` the ones that `names` holds.
+fn share_names(site: &mut FlowSite, names: &mut FlowNames) {
+    site.name = names.shared(&site.name);
+    site.qualifier = names.shared(&site.qualifier);
+    site.receiver_type = site.receiver_type.as_ref().map(|receiver| names.shared(receiver));
+    site.annotations.iter_mut().for_each(|annotation| *annotation = names.shared(annotation));
 }
 
 /// The start and end offsets of each read of a local that a statement of `graph` initializes with
@@ -68,7 +83,7 @@ fn local_reads(graph: &ControlFlowGraph) -> BTreeSet<(usize, usize)> {
         .blocks()
         .iter()
         .flat_map(|block| block.accesses.iter())
-        .filter(|access| access.kind == AccessKind::Read && locals.contains(&access.name))
+        .filter(|access| access.kind == AccessKind::Read && locals.contains(access.name.as_str()))
         .map(|access| (access.span.start_offset(), access.span.end_offset()))
         .collect()
 }
@@ -88,7 +103,7 @@ fn first_token(node: &SyntaxNode) -> &str {
 
 fn slim_node(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode {
     if initialized_local(node).is_some() {
-        return node.clone();
+        return slim_initializer(node, reads);
     }
     let tokens = read_tokens(node, reads);
     if returns::is_return_statement(node) {
@@ -98,10 +113,39 @@ fn slim_node(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode 
     }
 }
 
+/// The statement `node` that `INITIALIZER` matches, with what is read of it: its text, and where it
+/// reads such a local, its tokens. Without a read it is one leaf that holds the whole text, not the
+/// subtree of the statement.
+fn slim_initializer(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode {
+    let mut slim = SyntaxNode::leaf("", node.span);
+    if holds_a_read(node, reads) {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        slim.children = leaves.into_iter().map(token_of).collect();
+    } else {
+        slim.fields.insert(TEXT, text(node));
+    }
+    slim
+}
+
+/// The token `leaf` with its text only.
+fn token_of(leaf: &SyntaxNode) -> SyntaxNode {
+    let mut token = SyntaxNode::leaf("", leaf.span);
+    if let Some(value) = leaf.fields.get(TEXT) {
+        token.fields.insert(TEXT, value.clone());
+    }
+    token
+}
+
+/// Whether one of `reads` lies in `node`.
+fn holds_a_read(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> bool {
+    let (start, end) = (node.span.start_offset(), node.span.end_offset());
+    reads.range((start, start)..=(end, end)).next().is_some()
+}
+
 /// The leaves of `node` that `following` reads: each of `reads` and the tokens after it.
 fn read_tokens(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> Vec<SyntaxNode> {
-    let (start, end) = (node.span.start_offset(), node.span.end_offset());
-    if reads.range((start, start)..=(end, end)).next().is_none() {
+    if !holds_a_read(node, reads) {
         return Vec::new();
     }
     let mut leaves = Vec::new();
@@ -117,7 +161,7 @@ fn read_tokens(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> Vec<Synta
             left = left.saturating_sub(1);
             kept
         })
-        .cloned()
+        .map(token_of)
         .collect()
 }
 
@@ -197,9 +241,9 @@ pub(super) fn member(method: &LocalMethod) -> Option<(String, String)> {
     (parameters.len() == method.arity
         && only
         && pairs.len() == 1
-        && parameters.contains(&first.qualifier)
+        && parameters.iter().any(|parameter| *parameter == first.qualifier)
         && assignments(graph, &first.qualifier) == 1)
-        .then(|| (first.qualifier.clone(), annotation(first, 1).to_owned()))
+        .then(|| (first.qualifier.to_string(), annotation(first, 1).to_owned()))
 }
 
 /// The collection that every return of the getter gives back, when they all give the same one.
@@ -222,7 +266,7 @@ fn marks(graph: &ControlFlowGraph) -> Vec<&FlowSite> {
 }
 
 fn annotation(mark: &FlowSite, index: usize) -> &str {
-    mark.annotations.get(index).map_or("", String::as_str)
+    mark.annotations.get(index).map_or("", FlowName::as_str)
 }
 
 fn kind(mark: &FlowSite) -> &str {
@@ -342,7 +386,7 @@ mod tests {
         let mut block = BasicBlock::plain(0, nodes, Vec::new());
         block.accesses = reads
             .iter()
-            .map(|at| VariableAccess { name: name.to_owned(), kind: AccessKind::Read, span: span(*at, at + 1), declaration: span(1, 2) })
+            .map(|at| VariableAccess { name: name.into(), kind: AccessKind::Read, span: span(*at, at + 1), declaration: span(1, 2) })
             .collect();
         let blocks = vec![block, BasicBlock::plain(1, Vec::new(), Vec::new())];
         ControlFlowGraph::new("lib#run(0)", span(0, 100), blocks, 0, 1).expect("graph")
@@ -361,6 +405,15 @@ mod tests {
         let mut leaves = Vec::new();
         collect(node, &mut leaves);
         leaves.into_iter().filter_map(|leaf| leaf.fields.get(TEXT).map(String::as_str)).collect()
+    }
+
+    #[test]
+    fn the_graphs_of_a_file_share_one_text_for_equal_names() {
+        let graphs = [graph(Vec::new(), "value", &[1, 2]), graph(Vec::new(), "value", &[3])];
+        let slimmed = slim(&graphs);
+        let texts: BTreeSet<*const u8> = slimmed.iter().flat_map(|graph| &graph.blocks()[0].accesses).map(|access| access.name.as_ptr()).collect();
+        assert_eq!(texts.len(), 1);
+        assert_eq!(slimmed, graphs);
     }
 
     #[test]
@@ -401,13 +454,29 @@ mod tests {
     }
 
     #[test]
-    fn the_statement_that_initializes_a_local_with_a_call_stays_whole() {
+    fn the_statement_that_initializes_a_local_with_a_call_keeps_its_text_only() {
         for keyword in DECLARATIONS {
-            let full = node("statement", tokens(&[keyword, "x", "=", "await", "keys", "(", ")", ";"], 0));
-            assert_eq!(slimmed(&full), full);
+            let call = node("call", tokens(&["keys", "(", ")"], 4));
+            let full = node("statement", [tokens(&[keyword, "x", "=", "await"], 0), vec![call, token(";", 7)]].concat());
+            let slim = slimmed(&full);
+            assert_eq!((slim.span, slim.children.len()), (full.span, 0), "one leaf, no subtree");
+            assert_eq!((initialized_local(&slim), text(&slim)), (Some("x".to_owned()), text(&full)));
         }
         let other = node("statement", tokens(&["const", "x", "=", "keys", "(", "a", ")"], 0));
         assert_eq!(slimmed(&other), SyntaxNode::leaf("", other.span), "a call with an argument");
+    }
+
+    #[test]
+    fn an_initializing_statement_that_reads_such_a_local_keeps_its_tokens_without_the_tree() {
+        let first = node("statement", tokens(&["const", "x", "=", "f", "(", ")"], 0));
+        let member = node("member", tokens(&["x", ".", "keys"], 13));
+        let second = node("statement", [tokens(&["const", "y", "="], 10), vec![member, token("(", 16), token(")", 17)]].concat());
+        let full = graph(vec![first, second], "x", &[13]);
+        let slim = &slim(std::slice::from_ref(&full))[0];
+        let kept = &slim.blocks()[0].nodes[1];
+        assert!(kept.children.iter().all(|token| token.children.is_empty()), "{kept:?}");
+        assert_eq!(text(kept), "consty=x.keys()");
+        assert_eq!(following(slim, &full.blocks()[0].accesses[0]), [".", "keys", "("]);
     }
 
     #[test]

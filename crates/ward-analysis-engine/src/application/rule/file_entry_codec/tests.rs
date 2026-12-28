@@ -42,17 +42,17 @@ fn tree() -> SyntaxNode {
 /// A graph with a block of every access, site and edge kind.
 fn graph() -> ControlFlowGraph {
     let mut first = BasicBlock::plain(0, vec![tree(), SyntaxNode::leaf("x", Span::NOWHERE)], EDGE_KINDS.iter().map(|kind| FlowEdge { target: 1, kind: *kind }).collect());
-    first.accesses = ACCESS_KINDS.iter().map(|kind| VariableAccess { name: "v".to_owned(), kind: *kind, span: span(5, 100), declaration: span(2, 4) }).collect();
+    first.accesses = ACCESS_KINDS.iter().map(|kind| VariableAccess { name: "v".into(), kind: *kind, span: span(5, 100), declaration: span(2, 4) }).collect();
     first.sites = SITE_KINDS
         .iter()
         .enumerate()
         .map(|(number, kind)| FlowSite {
             kind: *kind,
-            name: format!("call{number}"),
-            qualifier: "a.b".to_owned(),
-            receiver_type: (number % 2 == 0).then(|| "Tipo".to_owned()),
-            annotations: vec!["@Ω".to_owned(); number % 3],
-            arguments: vec![span(6, 2_000_000_000); number % 2],
+            name: format!("call{number}").into(),
+            qualifier: "a.b".into(),
+            receiver_type: (number % 2 == 0).then(|| "Tipo".to_owned()).map(Into::into),
+            annotations: vec!["@Ω".to_owned(); number % 3].into(),
+            arguments: vec![span(6, 2_000_000_000); number % 2].into(),
             span: span(7, number),
         })
         .collect();
@@ -123,4 +123,12 @@ fn bytes_after_the_entry_and_numbers_out_of_range_are_no_entry() {
 #[test]
 fn an_entry_with_every_kind_keeps_the_bytes_of_format_1() {
     assert_eq!(encode(&entry()).lines().next(), Some("026c2b88209baa29ed8154b3078642bf92dd0e26331eaa698aba7ade0c8ca148"), "raise FORMAT in file_entry.rs when the bytes change");
+}
+
+#[test]
+fn the_lists_of_a_read_entry_hold_no_spare_room() {
+    let read = decode(&encode(&entry())).expect("entry");
+    for block in read.graphs.expect("graphs").iter().flat_map(|graph| graph.blocks()) {
+        assert_eq!((block.sites.capacity(), block.accesses.capacity(), block.successors.capacity()), (block.sites.len(), block.accesses.len(), block.successors.len()));
+    }
 }

@@ -46,7 +46,7 @@ impl Scopes {
             scope.insert(written.clone(), name.span);
         }
         VariableAccess {
-            name: written,
+            name: written.into(),
             kind,
             span: name.span,
             declaration: name.span,
@@ -72,7 +72,7 @@ impl Scopes {
         let written = text(name);
         if let Some(declaration) = self.resolve(&written) {
             found.push(VariableAccess {
-                name: written,
+                name: written.into(),
                 kind,
                 span,
                 declaration,
@@ -89,7 +89,7 @@ impl Scopes {
         [AccessKind::Write, AccessKind::Read]
             .into_iter()
             .map(|kind| VariableAccess {
-                name: name.to_owned(),
+                name: name.into(),
                 kind,
                 span,
                 declaration,

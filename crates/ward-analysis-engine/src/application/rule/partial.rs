@@ -30,7 +30,7 @@ impl RuleEngine {
         let support = by_language(inputs.frontends);
         let mut collector = RuleRunCollector::default();
         let own = rules_of(rules, &targets);
-        let prepared = phase(self.file_work().as_ref(), "prepare rules", || prepare_all(&own, &support, self.matcher(), &mut collector));
+        let prepared = phase(self.file_work().as_ref(), "prepare rules", || prepare_all(&own, inputs.units, &support, self.matcher(), &mut collector));
         let (outcomes, related) = self.target_outcomes(inputs, rules, &targets, (&support, &prepared));
         let others: Vec<&SourceUnit> = inputs.units.iter().filter(|unit| !paths.contains(unit.path())).collect();
         self.unparsed(inputs, rules, &others, (&support, &related)).into_iter().for_each(|error| collector.record_error(error));

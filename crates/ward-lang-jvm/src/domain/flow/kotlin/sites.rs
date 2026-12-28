@@ -51,11 +51,11 @@ fn site(
 ) -> FlowSite {
     FlowSite {
         kind,
-        name: name.to_owned(),
-        qualifier: qualifier.to_owned(),
-        receiver_type,
-        annotations: Vec::new(),
-        arguments,
+        name: name.into(),
+        qualifier: qualifier.into(),
+        receiver_type: receiver_type.map(Into::into),
+        annotations: Default::default(),
+        arguments: arguments.into(),
         span,
     }
 }
@@ -340,7 +340,7 @@ impl State {
         }
         if !annotations.is_empty() {
             let mut marked = site(FlowSiteKind::Parameter, &identifier, "", None, Vec::new(), node.span);
-            marked.annotations = annotations;
+            marked.annotations = annotations.into();
             found.push(marked);
         }
     }

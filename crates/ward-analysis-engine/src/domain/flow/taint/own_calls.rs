@@ -30,7 +30,7 @@ pub(super) fn apply(graph: &ControlFlowGraph, declared: &Declared) -> ControlFlo
         .iter()
         .map(|block| {
             let mut marked = block.clone();
-            marked.sites.iter_mut().filter(|site| unmarked(site)).for_each(|site| site.annotations.push(OWN.to_owned()));
+            marked.sites.iter_mut().filter(|site| unmarked(site)).for_each(|site| site.annotations.push(OWN.into()));
             marked
         })
         .collect();
@@ -64,7 +64,7 @@ mod tests {
 
     /// A call of `name` that the source places in `named`.
     fn placed(name: &str, named: &str) -> FlowSite {
-        FlowSite { annotations: vec![format!("{DECLARED_IN}{named}")], ..call(name) }
+        FlowSite { annotations: vec![format!("{DECLARED_IN}{named}")].into(), ..call(name) }
     }
 
     fn declared() -> Declared {
@@ -85,7 +85,7 @@ mod tests {
         assert!(marked("Page#show(0)", placed("free", DECLARED_IN_SELF)), "a function that nothing owns");
         assert!(marked("run(0)", placed("Page(at:)", DECLARED_IN_SELF)), "an initializer");
         assert!(!marked("Page#show(0)", placed("query", DECLARED_IN_SELF)), "another type's method");
-        assert!(!marked("run(0)", FlowSite { annotations: Vec::new(), ..placed("free", "") }), "a site that names nothing");
+        assert!(!marked("run(0)", FlowSite { annotations: Default::default(), ..placed("free", "") }), "a site that names nothing");
     }
 
     #[test]

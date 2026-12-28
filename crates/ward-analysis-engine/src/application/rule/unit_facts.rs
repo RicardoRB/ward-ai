@@ -101,7 +101,7 @@ impl<'r> UnitFacts<'r> {
         let known = asked.slots[at].lock().unwrap_or_else(PoisonError::into_inner).read(|rules| {
             let spans = asked.spans.of_kinds(answer.node_kinds.iter().copied());
             log::trace!("event=unit-facts-asked rules={rules} spans={} kinds={:?}", spans.len(), need.facts);
-            (*source.facts_of(unit, &spans, &need.facts)).clone().with_project(source.project_properties(unit))
+            (*source.facts_in(unit, Some(root), &spans, &need.facts)).clone().with_project(source.project_properties(unit))
         });
         let alone = answer.node_kinds.len() == need.node_kinds.len();
         if alone { known } else { known.asked_by(&asked.spans, need.node_kinds.iter().map(String::as_str)) }

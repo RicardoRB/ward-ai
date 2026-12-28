@@ -120,11 +120,11 @@ fn taken(half: &'static str, source: &SyntaxNode) -> SyntaxNode {
 pub(super) fn marker(name: &str, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: String::new(),
+        name: name.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: Vec::new(),
+        annotations: Default::default(),
+        arguments: Default::default(),
         span,
     }
 }
