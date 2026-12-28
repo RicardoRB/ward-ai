@@ -4,15 +4,23 @@
 
 mod flow_support;
 
-use ward_analysis_api::domain::ir::FlowSiteKind;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FlowSiteKind, SourceUnit};
+use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ProjectContext, WorkLimit};
 use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
+use ward_frontend::infrastructure::rust::RustFrontend;
+use ward_lang_rust::domain::flow::RustControlFlow;
 use flow_support::graphs;
+use std::sync::Arc;
 
 fn found(source: &str) -> usize {
+    reached(&graphs(source))
+}
+
+fn reached(graphs: &[ControlFlowGraph]) -> usize {
     let sources = ["Query", "Path", "HeaderMap", "#body", "#route-parameter"]
         .map(|name| TaintEntry::new(FlowSiteKind::Parameter, name, None, None, vec![]));
     let sink = TaintEntry::new(FlowSiteKind::Call, "sink", None, None, vec![0]);
-    run(&graphs(source), &[], &TaintSpec::new(sources.to_vec(), vec![sink], Vec::new(), Vec::new())).len()
+    run(graphs, &[], &TaintSpec::new(sources.to_vec(), vec![sink], Vec::new(), Vec::new())).len()
 }
 
 #[test]
@@ -49,4 +57,29 @@ fn a_text_parameter_of_a_rocket_route_with_a_named_path_is_input() {
     assert_eq!(found("#[get(\"/hi/<name>\")]\nfn h(name: &str) { sink(name); }"), 1);
     assert_eq!(found("#[get(\"/hi\")]\nfn h(name: &str) { sink(name); }"), 0);
     assert_eq!(found("fn h(name: &str) { sink(name); }"), 0);
+}
+
+/// The graphs of `source` as a file of a project that holds these manifests, by path.
+fn graphs_in_project(manifests: &[(&str, &str)], source: &str) -> Vec<ControlFlowGraph> {
+    let unit = SourceUnit::new("src/m.rs", AnalysisLanguage::Rust, source).unwrap();
+    let parsed = RustFrontend.parse(&unit);
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let files = manifests.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect();
+    let project = ProjectContext::new(Vec::new(), files, Arc::new(RustFrontend), Arc::new(WorkLimit::new(1).unwrap()));
+    RustControlFlow::default().for_project(&project).unwrap().lower(&unit, &parsed.tree).graphs
+}
+
+/// #1406: a crate of the project can re-export an extractor, so its names stay one; another crate that is no web
+/// framework does not. A crate of the project is named by its package, its library, or the folder or renamed web
+/// crate that a dependency gives a name.
+#[test]
+fn a_generic_type_of_a_crate_of_the_project_stays_an_extractor() {
+    let manifest = "[package]\nname = \"shop\"\n[lib]\nname = \"shop_lib\"\n\n[dependencies]\nshared = { path = \"../shared\" }\nhttp_kit = { package = \"axum\", version = \"0.8\" }\nsome_ecs = \"1\"\n";
+    let member = "[package]\nname = \"web-types\"\n";
+    let files = [("Cargo.toml", manifest), ("web-types/Cargo.toml", member)];
+    let taken = |from: &str| reached(&graphs_in_project(&files, &format!("use {from}::Query;\nfn h(q: Query<Login>) {{ sink(q); }}")));
+    for own in ["shop", "shop_lib", "shared", "web_types", "http_kit", "crate::extract", "axum::extract"] {
+        assert_eq!(taken(own), 1, "{own}");
+    }
+    assert_eq!(taken("some_ecs::system"), 0);
 }

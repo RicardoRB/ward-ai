@@ -300,6 +300,11 @@ handler parameter that is an extractor (`Query`, `Path`, `Json`, `Form`, `Header
 `RawQuery`, `RawForm`, `Multipart`), a text or byte body, a route parameter, and the query string, route
 values, headers and address read from an `HttpRequest`.
 
+`Query`, `Path`, `Json`, `Form` and `TypedHeader` take one type argument. A type of one of these names with two or more
+is no extractor, such as a `Query<(Entity, &Window), Changed<Window>>` of an entity component system, and neither is
+one that a `use` of the file, or the path written at the parameter, takes from a crate outside the project that is no
+web framework. A glob import, or no `use` at all, leaves the name an extractor.
+
 The rules follow data into other files of the project, both a value that a function of another file
 returns and a sink that it holds. A call is followed when it names a method through its type
 (`Shell::start(x)`), or a free function by a path (`crate::`, `self::`, `super::`, a child module, a module or
