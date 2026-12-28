@@ -47,6 +47,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
   enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
   parses each file once in place of twice (#1406).
+- A run of a C# project reads from the cache what each unchanged file declares (types, their members, global
+  usings), and an edit parses only the edited file for it (#1406, #1362).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
 

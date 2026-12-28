@@ -207,15 +207,20 @@ impl Index {
     /// What the index holds, as counts: files with a declaration, declared types, their parts, and
     /// the library types known, and the base names of project types that no declaration answers.
     pub fn counts(&self) -> IndexCounts {
+        let (resolved_references, unresolved_references) = self.references();
+        IndexCounts { resolved_references, unresolved_references, ..self.sizes() }
+    }
+
+    /// The counts that cost no resolving: all but those of the references, which stay 0.
+    pub fn sizes(&self) -> IndexCounts {
         let files: BTreeSet<&str> = self.sites.keys().map(|(path, _)| path.as_str()).collect();
         let types = self.types.values().filter(|decl| decl.library == Library::Project).count();
-        let (resolved_references, unresolved_references) = self.references();
-        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references, unresolved_references }
+        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references: 0, unresolved_references: 0 }
     }
 
     /// How many of the written type references of the project's declarations resolve, and how
     /// many do not.
-    fn references(&self) -> (usize, usize) {
+    pub fn references(&self) -> (usize, usize) {
         let mut counted = (0, 0);
         let project = self.types.iter().filter(|(_, decl)| decl.library == Library::Project);
         for (key, part) in project.flat_map(|(key, decl)| decl.parts.iter().map(move |part| (key, part))) {

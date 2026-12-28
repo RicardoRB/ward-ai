@@ -9,6 +9,8 @@ mod copy_tree;
 mod edited_project;
 #[path = "support/ward_run.rs"]
 mod ward_run;
+#[path = "partial_check/csharp_declarations.rs"]
+mod csharp_declarations;
 #[path = "partial_check/defaults.rs"]
 mod defaults;
 #[path = "partial_check/flows.rs"]
