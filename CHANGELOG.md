@@ -90,6 +90,11 @@ still change behavior. Breaking changes are called out under **Changed**.
   the project asks for. It reads the whole project, so it now runs in the full check and not after each edit (#1375).
 - `ward:swift/unhandled-throwing-task` no longer reports a `Task` that a `map`, `compactMap` or `flatMap` closure
   returns (#1375).
+- `ward:java/np-nonnull-param-violation`, `ward:java/null-argument-for-non-null-parameter` and
+  `ward:java/pass-nullable` no longer read the parameters of the wrong overload: when a method of the same name has a
+  parameter or result type that does not resolve, such as a class of a library that is not on the classpath, or an
+  argument of unknown type fits overloads that are annotated differently, nothing is reported for the parameters
+  (#1375).
 - `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
   declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
   methods; a function deprecated at the `HIDDEN` level is no call target (#1375).
