@@ -19,7 +19,7 @@ use body::BodyLowering;
 use params::{Handler, is_routed, parameter_sites};
 use paths::Scope;
 use results::Variables;
-use sites::{RustFlowSites, locals};
+use sites::{RustFlowSites, field_types, locals};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -72,6 +72,7 @@ impl ControlFlowLowering for RustControlFlow {
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
             build_script: build_scripts::is_build_script(unit.path()),
+            fields: Rc::new(if self.project { field_types(tree) } else { HashMap::new() }),
             web_file: uses_web_framework(tree),
             routed: false,
             result: ControlFlowResult {
@@ -115,6 +116,8 @@ struct Collector<'a> {
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,
     build_script: bool,
+    /// The types that the fields and statics of the file are declared of, by name.
+    fields: Rc<HashMap<String, Vec<String>>>,
     web_file: bool,
     routed: bool,
     result: ControlFlowResult,
@@ -197,6 +200,7 @@ impl Collector<'_> {
             stored: outcomes::stored_halves(body),
             variables: Rc::clone(&variables),
             calls: parts.calls,
+            fields: Rc::clone(&self.fields),
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),

@@ -214,9 +214,9 @@ a method that the type does not itself declare with that number of arguments, su
 gets from a protocol of a library. A nested type is named in full (`Outer.Inner`), and a type written after its
 module (`Library.Client`) is the library's.
 
-A value goes through a call whose body is not read, and its finding is then not proven, when the call may be of a
-method of the project: one of that name and number of arguments on a receiver of unknown type. A receiver reached
-from a type that the project does not declare, such as `Bundle.module`, is not one.
+A value that goes through a call on a value of unknown type, such as `items.joined()` or `Bundle.module.url(..)`, stays
+proven, also when a method of the project has that name. When a property of the file declares that value with a type
+of the project, the call may be that type's method, whose body is not read, and the finding is then not proven.
 
 | Rule | CWE | Severity | Presets | What it reports |
 |---|---|---|---|---|

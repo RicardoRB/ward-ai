@@ -10,7 +10,7 @@ use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, ON_VALUE};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -35,6 +35,8 @@ pub(super) struct RustFlowSites {
     pub(super) variables: Rc<Variables>,
     /// What the paths of the body name.
     pub(super) calls: Rc<Scope>,
+    /// The types that the fields and statics of the file are declared of, by name.
+    pub(super) fields: Rc<HashMap<String, Vec<String>>>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -134,15 +136,13 @@ impl RustFlowSites {
         site
     }
 
-    /// The first name of the path that the chain of `receiver` starts at, when it is out of the
-    /// project, as `std` in `std::env::temp_dir().join(..)`.
-    fn started_outside(&self, receiver: &SyntaxNode) -> Option<String> {
-        let mut start = receiver;
-        while let Some(inner) = start.children.first().filter(|inner| inner.kind == "expression") {
-            start = inner;
-        }
-        let path = start.children.first().filter(|path| path.kind == "pathExpression" && self.calls.knows_project())?;
-        self.calls.outside_start(&without_generics(&text(path)))
+    /// The marks of a call on the value `written`, whose type is not known: the types that the
+    /// fields and statics of that name are declared of.
+    fn on_value(&self, written: &str) -> Vec<String> {
+        let name = written.strip_prefix("self.").unwrap_or(written);
+        let declared = self.fields.get(name).map_or(&[][..], Vec::as_slice);
+        let none = declared.is_empty().then(String::new);
+        declared.iter().chain(&none).map(|type_| format!("{ON_VALUE}{type_}")).collect()
     }
 
     fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {
@@ -161,8 +161,8 @@ impl RustFlowSites {
         };
         let owner = receiver_type.as_deref().and_then(|named| self.calls.type_of_value(named));
         let mut call = site(FlowSiteKind::Call, arguments(node));
-        if receiver_type.is_none() {
-            call.annotations.extend(self.started_outside(&parts[0]).map(|start| format!("{STARTS_AT}{start}")));
+        if receiver_type.is_none() && qualifier != "this" && self.calls.knows_project() {
+            call.annotations.extend(self.on_value(&qualifier));
         }
         vec![
             self.declared_in(call, owner),
@@ -234,6 +234,22 @@ fn arguments(node: &SyntaxNode) -> Vec<Span> {
     child(node, "callParams").map_or_else(Vec::new, |params| {
         children(params, "expression").map(|e| e.span).collect()
     })
+}
+
+/// The types that the fields, statics and constants of the file are declared of, by name.
+pub(super) fn field_types(tree: &SyntaxNode) -> HashMap<String, Vec<String>> {
+    let mut types = HashMap::new();
+    collect_fields(tree, &mut types);
+    types
+}
+
+fn collect_fields(node: &SyntaxNode, types: &mut HashMap<String, Vec<String>>) {
+    if matches!(node.kind.as_str(), "structField" | "staticItem" | "constantItem")
+        && let (Some(identifier), Some(found)) = (child(node, "identifier"), declared(node))
+    {
+        types.entry(name(identifier)).or_default().push(found);
+    }
+    node.children.iter().for_each(|c| collect_fields(c, types));
 }
 
 /// The type of each local of a body whose type the source states, or that a constructor call of a

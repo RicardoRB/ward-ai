@@ -19,6 +19,7 @@ pub use globals::FunctionNames;
 use lowering::BodyLowering;
 use sites::SwiftFlowSites;
 use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 use std::sync::Arc;
 use syntax::{OTHER_BODIES, child, children, text};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
@@ -50,6 +51,8 @@ impl SwiftControlFlow {
 struct Flow {
     scopes: Arc<UnitScopes>,
     write_ends: HashMap<usize, usize>,
+    /// The types that the properties of the file are declared of, by name.
+    fields: Rc<HashMap<String, Vec<String>>>,
 }
 
 impl ControlFlowLowering for SwiftControlFlow {
@@ -57,7 +60,7 @@ impl ControlFlowLowering for SwiftControlFlow {
         let none = |_: &BTreeSet<String>| BTreeSet::new();
         let mut write_ends = HashMap::new();
         collect_write_ends(tree, &mut write_ends);
-        let flow = Flow { scopes: SwiftScopes::new(Arc::new(none)).analyze(unit, tree), write_ends };
+        let flow = Flow { scopes: SwiftScopes::new(Arc::new(none)).analyze(unit, tree), write_ends, fields: Rc::new(if self.project { types::property_types(tree) } else { HashMap::new() }) };
         let mut graphs = Vec::new();
         let place = Place { owner: String::new(), calls: Callable::new(Arc::clone(&self.names), self.project), free: true };
         visit(tree, &place, &flow, &mut graphs);
@@ -134,7 +137,7 @@ fn lower(
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block), calls.clone());
+    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block), calls.clone(), Rc::clone(&flow.fields));
     let entry = ScopedAccesses::parameters(&flow.scopes, &parameters.span);
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(&graph, entry, block, owner.span)
 }
