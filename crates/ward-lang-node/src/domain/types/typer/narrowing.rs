@@ -228,7 +228,7 @@ fn left(declared: &TsType, all: &[TsType], mut kept: Vec<TsType>) -> Option<TsTy
 
 /// Whether `name` or a node above it, up to its function, is what its parent tests. A name
 /// that is not guards nothing, wherever the later use is.
-fn in_a_test(model: &UnitModel, name: &SyntaxNode) -> bool {
+fn in_a_test(model: &UnitModel<'_>, name: &SyntaxNode) -> bool {
     let mut current = name;
     while let Some(parent) = model.parent(current) {
         if FUNCTION_KINDS.contains(&parent.kind.as_str()) {

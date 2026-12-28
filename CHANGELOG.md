@@ -86,11 +86,6 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
-- `ward:java/np-nonnull-param-violation`, `ward:java/null-argument-for-non-null-parameter` and
-  `ward:java/pass-nullable` no longer read the parameters of the wrong overload: when a method of the same name has a
-  parameter or result type that does not resolve, such as a class of a library that is not on the classpath, or an
-  argument of unknown type fits overloads that are annotated differently, nothing is reported for the parameters
-  (#1375).
 - `knip-enum-members` treats an enum that a package publishes as public, also through `export { a } from`, and reads
   the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
   that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
