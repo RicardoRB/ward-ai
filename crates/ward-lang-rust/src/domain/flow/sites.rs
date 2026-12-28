@@ -5,6 +5,7 @@
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
 use super::outcomes;
+use super::paths::{Scope, is_library_name};
 use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
@@ -32,6 +33,8 @@ pub(super) struct RustFlowSites {
     pub(super) stored: Vec<(Span, &'static str)>,
     /// The variables of the body.
     pub(super) variables: Rc<Variables>,
+    /// What the paths of the body name, in a file of a crate.
+    pub(super) calls: Option<Rc<Scope>>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -78,13 +81,27 @@ impl RustFlowSites {
             if self.build_script && reads_cargo_variable(node) {
                 return Vec::new();
             }
-            return vec![function_call(node, parts)];
+            return vec![self.in_crate(function_call(node, parts), &parts[0])];
         }
         let method = parts.len() > MIN_PARTS
             && is_token(&parts[1], "'.'")
             && parts[2].kind == "pathExprSegment"
             && is_token(&parts[3], "'('");
         if method { self.method_call(node, parts) } else { Vec::new() }
+    }
+
+    /// `site`, when its path names a free function of the crate, with that function's module as its
+    /// receiver and its real name. A call through an `as` name keeps what it wrote when a taint entry
+    /// reads either name, so that no entry starts or stops matching it.
+    fn in_crate(&self, mut site: FlowSite, callee: &SyntaxNode) -> FlowSite {
+        if site.receiver_type.is_none()
+            && let Some((owner, called)) = self.calls.as_ref().and_then(|scope| scope.called(&without_generics(&text(callee))))
+            && (called == site.name || !is_library_name(&site.name) && !is_library_name(&called))
+        {
+            site.receiver_type = Some(owner);
+            site.name = called;
+        }
+        site
     }
 
     fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {

@@ -1,11 +1,13 @@
 //! Lowers a Rust file to one control-flow graph for each function and each closure or async
-//! block, named by the modules, traits and types around it.
+//! block, named by the modules, traits and types around it. A free function that is an item of a
+//! module is named by the module's path in its crate (see `paths`).
 
 mod accesses;
 mod body;
 mod build_scripts;
 mod outcomes;
 mod params;
+mod paths;
 mod results;
 mod sites;
 mod values;
@@ -15,16 +17,17 @@ use crate::domain::trees::{all, child, children, find, name, text};
 use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
 use body::BodyLowering;
 use params::{Handler, is_routed, parameter_sites};
+use paths::Scope;
 use results::Variables;
 use sites::{RustFlowSites, locals};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, FlowSite, SourceUnit, Span,
     SyntaxNode,
 };
-use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
 
 const OTHER_BODIES: [&str; 8] = [
@@ -42,6 +45,8 @@ const OTHER_BODIES: [&str; 8] = [
 #[derive(Clone, Default)]
 pub struct RustControlFlow {
     scopes: Option<Arc<dyn ScopeAnalysis>>,
+    /// The roots of the crates of the project by name, empty where the project is not known.
+    crates: Arc<BTreeMap<String, String>>,
 }
 
 impl RustControlFlow {
@@ -49,7 +54,7 @@ impl RustControlFlow {
     /// already built them does not build them again.
     #[must_use]
     pub fn sharing(scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { scopes: Some(scopes) }
+        Self { scopes: Some(scopes), crates: Arc::default() }
     }
 }
 
@@ -72,8 +77,17 @@ impl ControlFlowLowering for RustControlFlow {
                 failures: Vec::new(),
             },
         };
-        collector.visit(tree, "");
+        let scope = Scope::of_file(unit.path(), tree, &self.crates).map(Rc::new);
+        collector.visit(tree, &Place { owner: String::new(), scope, item: true });
         collector.result
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
+        Some(Arc::new(Self { scopes: self.scopes.clone(), crates: Arc::new(paths::crate_roots(&project.files)) }))
+    }
+
+    fn project_digest(&self) -> String {
+        self.crates.iter().map(|(name, root)| format!("{name}={root};")).collect()
     }
 }
 
@@ -103,35 +117,44 @@ struct Collector<'a> {
     result: ControlFlowResult,
 }
 
+/// Where a node is: the types and modules around it, what its names mean, and whether it is an item of a module.
+struct Place {
+    owner: String,
+    scope: Option<Rc<Scope>>,
+    item: bool,
+}
+
 impl Collector<'_> {
-    fn visit(&mut self, node: &SyntaxNode, owner: &str) {
+    fn visit(&mut self, node: &SyntaxNode, place: &Place) {
         if node.kind == "item" {
             self.routed = is_routed(node);
         }
         if node.kind == "function_" {
-            self.function(node, owner);
+            self.function(node, place);
         } else if DEFERRED.contains(&node.kind.as_str()) {
-            self.deferred(node, owner);
+            self.deferred(node, place);
         }
-        let inner = owner_of(node, owner);
+        let inner = inside(node, place);
         node.children.iter().for_each(|c| self.visit(c, &inner));
     }
 
-    fn function(&mut self, node: &SyntaxNode, owner: &str) {
+    fn function(&mut self, node: &SyntaxNode, place: &Place) {
         let (Some(body), Some(identifier)) = (child(node, "blockExpression"), child(node, "identifier"))
         else {
             return;
         };
         let params = child(node, "functionParameters");
         let arity = params.map_or(0, |p| children(p, "functionParam").count());
-        let graph = format!("{}{}({arity})", prefix(owner), name(identifier));
+        let module = place.scope.as_ref().filter(|_| place.item).map(|scope| scope.owner());
+        let graph = format!("{}{}({arity})", prefix(module.as_deref().unwrap_or(&place.owner)), name(identifier));
         let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
         let returned = child(node, "functionReturnType").map(|_| body);
-        self.lower(&graph, params, body, node.span, parameter_sites(params, handler), returned);
+        let calls = body_scope(place, params, body);
+        self.lower(&graph, params, body, node.span, Parts { marks: parameter_sites(params, handler), returned, calls });
     }
 
-    fn deferred(&mut self, node: &SyntaxNode, owner: &str) {
+    fn deferred(&mut self, node: &SyntaxNode, place: &Place) {
         let body = if node.kind == "asyncBlockExpression" {
             child(node, "blockExpression")
         } else {
@@ -140,8 +163,10 @@ impl Collector<'_> {
         let Some(body) = body else {
             return;
         };
-        let graph = format!("{}closure@{}(0)", prefix(owner), node.span.start_offset());
-        self.lower(&graph, child(node, "closureParameters"), body, node.span, Vec::new(), None);
+        let graph = format!("{}closure@{}(0)", prefix(&place.owner), node.span.start_offset());
+        let params = child(node, "closureParameters");
+        let calls = body_scope(place, params, body);
+        self.lower(&graph, params, body, node.span, Parts { marks: Vec::new(), returned: None, calls });
     }
 
     fn lower(
@@ -150,8 +175,7 @@ impl Collector<'_> {
         params: Option<&SyntaxNode>,
         body: &SyntaxNode,
         span: Span,
-        marks: Vec<FlowSite>,
-        returned: Option<&SyntaxNode>,
+        parts: Parts,
     ) {
         let lowered: Lowered = Lowered::default();
         let accesses = RustAccesses {
@@ -168,16 +192,17 @@ impl Collector<'_> {
             build_script: self.build_script,
             stored: outcomes::stored_halves(body),
             variables: Rc::clone(&variables),
+            calls: parts.calls,
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),
             lowered,
             never: &self.never,
-            leaves: returned.map(values::returned).unwrap_or_default(),
+            leaves: parts.returned.map(values::returned).unwrap_or_default(),
             variables,
         };
         let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
-        match lowering.lower(graph, entry, marks, body, span) {
+        match lowering.lower(graph, entry, parts.marks, body, span) {
             Ok(found) => self.result.graphs.push(found),
             Err(error) => self.result.failures.extend(AnalysisFinding::new(
                 FindingDetail {
@@ -190,6 +215,29 @@ impl Collector<'_> {
             )),
         }
     }
+}
+
+/// What a body has beyond its parameters and statements.
+struct Parts<'a> {
+    marks: Vec<FlowSite>,
+    returned: Option<&'a SyntaxNode>,
+    calls: Option<Rc<Scope>>,
+}
+
+fn body_scope(place: &Place, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Option<Rc<Scope>> {
+    place.scope.as_ref().map(|scope| Rc::new(scope.body(parameters, body)))
+}
+
+/// The place of the children of `node`.
+fn inside(node: &SyntaxNode, place: &Place) -> Place {
+    let owner = owner_of(node, &place.owner);
+    let scope = match (node.kind.as_str(), &place.scope) {
+        ("module", Some(scope)) => Some(Rc::new(scope.inline(node))),
+        ("function_", Some(scope)) => child(node, "blockExpression").map(|body| Rc::new(scope.body(child(node, "functionParameters"), body))),
+        (_, scope) => scope.clone(),
+    };
+    let closed = matches!(node.kind.as_str(), "function_" | "trait_" | "inherentImpl" | "traitImpl") || DEFERRED.contains(&node.kind.as_str());
+    Place { owner, scope, item: place.item && !closed }
 }
 
 fn prefix(owner: &str) -> String {
