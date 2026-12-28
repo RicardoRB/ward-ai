@@ -145,3 +145,10 @@ fn the_groups_of_one_file_share_its_facts_so_each_is_asked_once() {
     assert_eq!(calls.len(), 2, "one call for each set of kinds, whatever the groups: {calls:?}");
     assert_eq!(seen, run(true, &needs).1, "the groups report what one pass reports");
 }
+
+#[test]
+fn rules_whose_nodes_are_the_same_spans_share_one_answer_even_when_their_needs_differ() {
+    let (calls, seen) = run(false, &[("NAME", "type"), ("NAME ABSENT", "type")]);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(seen[0], seen[1]);
+}

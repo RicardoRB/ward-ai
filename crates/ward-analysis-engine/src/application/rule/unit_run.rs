@@ -124,7 +124,7 @@ impl<'a> Running<'a> {
     }
 
     /// The outcome of `group`, some of the rules of the unit that `ready` holds.
-    fn group(self, unit: &SourceUnit, ready: &Ready, group: &[&PreparedRule]) -> (RuleRunCollector, bool) {
+    fn group(self, unit: &SourceUnit, ready: &Ready<'a>, group: &[&'a PreparedRule]) -> (RuleRunCollector, bool) {
         let mut collector = RuleRunCollector::default();
         let (Some(frontend), Some(root)) = (ready.frontend, ready.root.as_ref()) else { return (collector, false) };
         let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone()));
