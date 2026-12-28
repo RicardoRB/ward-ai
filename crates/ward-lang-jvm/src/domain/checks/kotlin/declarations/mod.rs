@@ -1,6 +1,7 @@
 //! The Kotlin checks of detekt's empty-blocks, complexity and naming sets, as the Java
 //! `KotlinDeclarationChecks` family builds them.
 pub mod blocks;
+mod factory;
 pub mod files;
 pub mod names;
 pub mod structure;

@@ -190,7 +190,8 @@ limit it uses without the file:
 | `type-name`, `method-name`, `member-name`, `parameter-name`, `local-variable-name` (Java); `type-name`, `function-name`, `property-name` (Kotlin) | `pattern` | regular expression | the default pattern |
 | every taint rule (`check = "taint"`, such as `sql-injection`) | `min-confidence` | `proven` or `possible` | `proven`: only flows whose every step was resolved; `possible` also reports flows that cross an assumed step (see [taint confidence](/reference/taint-specs/#confidence)) |
 | `no-restricted-globals` (TypeScript, JavaScript) | `globals` | list of tables | none: the rule is off until it lists globals (see below) |
-| `law-of-demeter` (Java) | `trusted-types` | list of regular expressions | none; each must match the whole qualified name of the type of a call's receiver, which the rule then trusts (`com\.acme\.dsl\..*`) |
+| `law-of-demeter` (Java) | `limit` | integer, at least 1 | 2; the farthest a value may be to call a method or read a field on it |
+| `law-of-demeter` (Java) | `trusted-types` | list of regular expressions | none; each must match the whole qualified name of a type, whose getters and fields then add no distance (`com\.acme\.dsl\..*`) |
 
 Option types are `integer` (with an allowed range), `boolean`, `string`, `regex`, `string-list`,
 `table-list` (a list of inline tables whose values are strings or lists of strings) and `enum`. A
@@ -226,7 +227,14 @@ a parameter, a local variable, an import or a `declare` of the same name, a prop
 forbid different globals in different folders; the rule-level `exclude-paths` leaves a folder out for
 every global.
 
-`law-of-demeter` is in no preset; name it in `ward-rules.toml` to turn it on. It also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
+`law-of-demeter` is in no preset; name it in `ward-rules.toml` to turn it on. It measures how far each value is from
+the code. A field, a parameter, an object the method makes (`new`, a static method, `clone()`) and the result of a call of
+an own method are 1 away, as is every value of the class's own type. Each getter (`getX()`, `isX()` without arguments) or
+field read on an object whose type the project declares adds 1. Other calls, array and collection elements and casts keep
+the distance. A local takes the largest distance of the values that reach it. The rule reports a method call or a field
+read on a value farther than `limit` whose type the project declares, once, where the chain first goes over. It does not
+report a value that is only returned, passed, compared or assigned, a value of a JDK or library type, or test code. With
+the default of 2, `order.getCustomer().change()` passes; `limit = 1` reports it.
 
 ## Duplicate code
 

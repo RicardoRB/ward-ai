@@ -17,7 +17,7 @@ message = "class depends on {value} types; the limit is {max}"
 [[rules]]
 id = "ward:kotlin/class-data-abstraction-coupling"
 language = "kotlin"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "complexity"
 presets = []

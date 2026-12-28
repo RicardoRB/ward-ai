@@ -25,7 +25,8 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = []
+presets = ["strict"]
+preset-since = "0.14.1"
 options.pattern = { type = "regex" }
 body = '''
 check = "kotlin-function-name"

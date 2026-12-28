@@ -23,6 +23,8 @@ mod syntax;
 mod tokens;
 mod values;
 
+pub(super) use values::{after_failure, holds};
+
 use super::support::{Hit, TypedHitFind};
 use model::Type;
 use ward_analysis_api::domain::ir::SyntaxNode;

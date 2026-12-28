@@ -28,7 +28,7 @@ message = "a type-use nullable annotation before a primitive array marks the ele
 [[rules]]
 id = "ward:java/return-missing-nullable"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "style"
 presets = []
