@@ -28,7 +28,7 @@ pub use bcl::Framework;
 pub use declarations::DeclarationEntries;
 pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
-use declarations::Store;
+use declarations::{Store, Totals};
 use read::Declared;
 use recent::Recent;
 use resolve::Index;
@@ -38,6 +38,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+
+/// How many files are loaded before what they declare is joined, so that what a large project's
+/// files declare on their own is not all held beside the joined declarations.
+const LOADED_AT_ONCE: usize = 256;
 
 type Table = Arc<HashMap<String, SpanFacts>>;
 
@@ -100,12 +104,16 @@ impl CSharpTypeFacts {
         let mut frameworks = Vec::new();
         let mut sources = Vec::new();
         let files: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp).collect();
-        for (unit, found) in files.iter().zip(declarations::load(&files, frontend.as_ref(), limit, store)) {
-            let owner = settings::owner(&settings, unit.path());
-            frameworks.push(owner.map(ProjectSettings::framework));
-            let attributes = declared.add(unit.path(), found, &owner.map(ProjectSettings::implicit).unwrap_or_default());
-            sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
+        let mut totals = Totals::default();
+        for group in files.chunks(LOADED_AT_ONCE) {
+            for (unit, found) in group.iter().zip(declarations::load(group, frontend.as_ref(), limit, store, &mut totals)) {
+                let owner = settings::owner(&settings, unit.path());
+                frameworks.push(owner.map(ProjectSettings::framework));
+                let attributes = declared.add(unit.path(), found, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+                sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
+            }
         }
+        totals.log();
         declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);

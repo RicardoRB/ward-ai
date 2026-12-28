@@ -49,9 +49,34 @@ struct Parsed {
     stored: Option<usize>,
 }
 
+/// How the files of a run were loaded, over all the groups they were loaded in.
+#[derive(Default)]
+pub(super) struct Totals {
+    files: usize,
+    parsed: usize,
+    stored: usize,
+    bytes: usize,
+}
+
+impl Totals {
+    fn add(&mut self, files: usize, parsed: &[Parsed]) {
+        let sizes = || parsed.iter().filter_map(|file| file.stored);
+        self.files += files;
+        self.parsed += parsed.len();
+        self.stored += sizes().count();
+        self.bytes += sizes().sum::<usize>();
+    }
+
+    pub fn log(&self) {
+        let Self { files, parsed, stored, bytes } = self;
+        log::debug!("event=csharp-declarations files={files} parsed={parsed} cached={} stored={stored} bytes={bytes}", files - parsed);
+    }
+}
+
 /// What each of `files` declares, in their order: the stored entry, else what `frontend` parses.
-/// A file that fails to parse is never stored, so that every run parses it again.
-pub(super) fn load(files: &[&SourceUnit], frontend: &dyn LanguageFrontend, limit: &WorkLimit, store: Option<Store<'_>>) -> Vec<FileDeclarations> {
+/// A file that fails to parse is never stored, so that every run parses it again. What was loaded
+/// is added to `totals`.
+pub(super) fn load(files: &[&SourceUnit], frontend: &dyn LanguageFrontend, limit: &WorkLimit, store: Option<Store<'_>>, totals: &mut Totals) -> Vec<FileDeclarations> {
     let looked_up: Vec<Result<FileDeclarations, Option<String>>> = limit.map(files, |unit| {
         let key = store.map(|store| store.entries.key(unit.path(), unit.text()));
         store.zip(key.as_deref()).and_then(|(store, key)| store.read(key)).ok_or(key)
@@ -59,15 +84,7 @@ pub(super) fn load(files: &[&SourceUnit], frontend: &dyn LanguageFrontend, limit
     let missing: Vec<(&SourceUnit, Option<&str>)> = files.iter().zip(&looked_up).filter_map(|(unit, found)| found.as_ref().err().map(|key| (*unit, key.as_deref()))).collect();
     // A tree lives only while its file is read, so no more trees are held than there are threads.
     let parsed = limit.map(&missing, |&(unit, key)| parse(unit, frontend, store.zip(key)));
-    let sizes = || parsed.iter().filter_map(|file| file.stored);
-    log::debug!(
-        "event=csharp-declarations files={} parsed={} cached={} stored={} bytes={}",
-        files.len(),
-        parsed.len(),
-        files.len() - parsed.len(),
-        sizes().count(),
-        sizes().sum::<usize>()
-    );
+    totals.add(files.len(), &parsed);
     let mut fresh = parsed.into_iter();
     looked_up.into_iter().filter_map(|found| found.ok().or_else(|| fresh.next().map(|file| file.found))).collect()
 }
