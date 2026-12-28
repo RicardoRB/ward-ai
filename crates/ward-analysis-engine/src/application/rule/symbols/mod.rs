@@ -13,7 +13,7 @@ mod unused;
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
@@ -149,15 +149,21 @@ pub(in crate::application::rule) fn flow_edges(
     edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
 }
 
-/// [`DependencyResolver::outside_reads`] of every resolver, over the summaries of its languages.
+/// [`DependencyResolver::outside_reads`] of every resolver, over the summaries of its languages;
+/// only for the units at `wanted` when it is given.
 pub(in crate::application::rule) fn outside_reads(
     units: &[SourceUnit],
     dependencies: &[DependencySupport],
     summaries: &BTreeMap<String, FileSummary>,
+    wanted: Option<&BTreeSet<String>>,
 ) -> OutsideReads {
     let mut found = OutsideReads::default();
     for (resolver, languages) in resolver_groups(dependencies) {
-        let read = resolver.outside_reads(&summaries_of(units, &languages, summaries));
+        let summaries = summaries_of(units, &languages, summaries);
+        let read = match wanted {
+            Some(wanted) => resolver.outside_reads_of(&summaries, wanted),
+            None => resolver.outside_reads(&summaries),
+        };
         found.files.extend(read.files);
         found.record.push_str(&read.record);
     }

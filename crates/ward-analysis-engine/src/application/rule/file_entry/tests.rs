@@ -71,10 +71,10 @@ impl Run {
     fn build(&self, files: &[(&str, &str)], release: &str, project: &'static str) -> (Related, usize, usize) {
         let units: Vec<SourceUnit> = files.iter().map(|(path, text)| unit(path, text)).collect();
         let (frontends, dependencies) = self.support(project);
-        let entries = Entries::new(&frontends, &dependencies, Some(Store { cache: &self.cache, release }));
+        let entries = Entries::new(&frontends, &dependencies, Some(Store { cache: &self.cache, release }), None);
         let loaded: Vec<Loaded> = units.iter().filter_map(|unit| entries.load(unit)).collect();
         let work = (loaded.iter().filter(|file| file.parsed).count(), loaded.iter().filter(|file| file.stored).count());
-        let related = Related::build(&units, &frontends, &dependencies, &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }));
+        let related = Related::build(&units, &frontends, &dependencies, &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }), None);
         (related, work.0, work.1)
     }
 }
