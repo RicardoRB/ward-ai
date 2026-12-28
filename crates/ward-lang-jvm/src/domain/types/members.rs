@@ -234,7 +234,6 @@ impl MemberReader<'_> {
             .and_then(|declared| holds::summary(&declared, returns.as_ref().filter(|_| !constructor)))
             .map(Arc::new);
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
-            hands_out_own: false,
             name,
             access: flags,
             type_params: params_of,
@@ -306,7 +305,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { hands_out_own: false, name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None, holds: None }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None, holds: None }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

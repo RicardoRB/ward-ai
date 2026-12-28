@@ -166,7 +166,6 @@ fn type_params(node: &SyntaxNode) -> Vec<TypeParam> {
 
 fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
     JvmMethod {
-        hands_out_own: false,
         equals: None,
         name: name.to_owned(),
         access: PUBLIC,
