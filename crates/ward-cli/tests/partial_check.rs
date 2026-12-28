@@ -15,6 +15,10 @@ mod defaults;
 mod flows;
 #[path = "partial_check/initialised.rs"]
 mod initialised;
+#[path = "support/jvm_index_cases.rs"]
+mod jvm_index_cases;
+#[path = "partial_check/jvm_index.rs"]
+mod jvm_index;
 #[path = "partial_check/languages.rs"]
 mod languages;
 #[path = "partial_check/project.rs"]
