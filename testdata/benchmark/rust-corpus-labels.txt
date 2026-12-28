@@ -1066,6 +1066,7 @@ ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1408 | fp | the vari
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:954 | un | the current directory is written with display(); a directory name with a line break is possible but the input is local
 ward:rust/log-forging | ripgrep/crates/core/flags/config.rs:47 | un | the path of the configuration file comes from an environment variable and is written with display(), so a line break in it reaches the log, but the input is local
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1282 | un | the prefix holds the value of an environment variable, written into the log line unescaped by the format capture, but the input is local
+ward:rust/log-forging | ripgrep/crates/ignore/src/gitignore.rs:383 | un | the path is built from an environment variable by a helper of the file and passed to add, which writes it with display(), so a line break in it reaches the log, but the input is local
 ward:rust/log-forging | tokio/examples/chat.rs:82 | tp | the address from the first command line argument is written into the log line by the format capture
 ward:rust/macro-metavars-in-unsafe | tokio/tokio-util/src/either.rs:73 | fp | all metavariables are idents ($self, $method, $args) naming the receiver, a method and arguments; no caller expression is spliced into the unsafe block
 ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/addr_of.rs:18 | fp | flagged line is an unsafe fn header; the only metavariables inside the unsafe block are ident field names in addr_of_mut
