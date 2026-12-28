@@ -64,7 +64,8 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
 /// code: the target frameworks, the language version, the nullable context, the root namespace, the output
 /// type and the implicit usings. Nothing is evaluated. A framework or `LangVersion` that MSBuild
 /// computes (`$(...)`) or that a condition decides is an unknown one, neither the default nor the
-/// props value; any other computed value counts as not written. The folders are relative to `root`.
+/// props value; any other computed value counts as not written. A condition that only adds targets
+/// is the exception (see `several_frameworks`). The folders are relative to `root`.
 pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
     let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
     let mut folders = declared_projects(root);
@@ -112,26 +113,38 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
     }
 }
 
+/// How a value of `TargetFrameworks` starts that keeps the targets written before it.
+const OWN_FRAMEWORKS: &str = "$(TargetFrameworks)";
+
 /// What stands for a framework or a `LangVersion` that cannot be told: it has the form of a computed
 /// value, which every reader of these settings takes for unknown.
 const UNKNOWN: &str = "$(unknown)";
 
+/// What decides whether an element applies.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Condition {
+    /// Nothing: it always applies.
+    Always,
+    /// A `Condition` on it or on its `PropertyGroup`.
+    Stated,
+    /// A `Choose` around it.
+    Chosen,
+}
+
 /// An element of MSBuild text.
 struct Element<'t> {
     name: &'t str,
-    /// Whether a condition decides if it applies.
-    conditional: bool,
+    condition: Condition,
     /// The text up to the next tag, trimmed.
     value: &'t str,
 }
 
-/// The elements of `text`, which holds no comments. A condition decides an element that has one, one
-/// in a `PropertyGroup` that has one, and one inside `Choose`, `When` or `Otherwise`.
+/// The elements of `text`, which holds no comments.
 fn elements(text: &str) -> Vec<Element<'_>> {
     // A quoted attribute value may hold `>`, and the attributes may stand on several lines.
     let tags = StdBuiltin::new(r#"<(?P<end>/?)(?P<name>[A-Za-z_][\w.:-]*)(?P<attributes>(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(?P<empty>/?)>(?P<value>[^<]*)"#);
-    // For each open element, whether a condition decides what is inside it.
-    let mut open: Vec<bool> = Vec::new();
+    // For each open element, what it makes decide whether its content applies.
+    let mut open: Vec<Condition> = Vec::new();
     let mut found = Vec::new();
     for tag in tags.captures_iter(text) {
         let part = |group: &str| tag.name(group).map_or("", |matched| matched.as_str());
@@ -141,12 +154,32 @@ fn elements(text: &str) -> Vec<Element<'_>> {
         }
         let name = part("name");
         let own = has_condition(part("attributes"));
-        found.push(Element { name, conditional: own || open.contains(&true), value: part("value").trim() });
+        found.push(Element { name, condition: condition_of(&open, own), value: part("value").trim() });
         if part("empty").is_empty() {
-            open.push(matches!(name, "Choose" | "When" | "Otherwise") || own && name == "PropertyGroup");
+            open.push(frame(name, own));
         }
     }
     found
+}
+
+/// What decides an element inside the elements `open`, which has a condition of its own when `own`.
+fn condition_of(open: &[Condition], own: bool) -> Condition {
+    if open.contains(&Condition::Chosen) {
+        Condition::Chosen
+    } else if own || open.contains(&Condition::Stated) {
+        Condition::Stated
+    } else {
+        Condition::Always
+    }
+}
+
+/// What the element `name` makes decide its content.
+fn frame(name: &str, own: bool) -> Condition {
+    match name {
+        "Choose" | "When" | "Otherwise" => Condition::Chosen,
+        "PropertyGroup" if own => Condition::Stated,
+        _ => Condition::Always,
+    }
 }
 
 /// Whether the attributes hold a `Condition` that is not empty; an empty one always holds.
@@ -159,15 +192,60 @@ fn has_condition(attributes: &str) -> bool {
 /// element of that name, else the first value written.
 fn version_property(elements: &[Element<'_>], name: &str) -> Option<String> {
     let mut named = elements.iter().filter(|element| element.name == name);
-    if named.clone().any(|element| element.conditional) {
+    if named.clone().any(|element| element.condition != Condition::Always) {
         return Some(UNKNOWN.to_owned());
     }
     named.find(|element| !element.value.is_empty()).map(|element| element.value.to_owned())
 }
 
-/// `TargetFrameworks`, else `TargetFramework`; a condition on either makes both unknown.
+/// The value of `TargetFrameworks`: the first one written where no condition decides any. Where one
+/// does, it must only add targets, `$(TargetFrameworks);<literal>`, to a literal value that stands
+/// before it; the targets are then all of both, whichever way the condition goes. Anything else,
+/// and a value that adds to itself under no condition, is unknown.
+fn several_frameworks(elements: &[Element<'_>]) -> Option<String> {
+    let named: Vec<&Element<'_>> = elements.iter().filter(|element| element.name == "TargetFrameworks").collect();
+    if named.iter().any(|element| element.condition == Condition::Chosen || element.condition == Condition::Always && element.value.contains(OWN_FRAMEWORKS)) {
+        return Some(UNKNOWN.to_owned());
+    }
+    if named.iter().all(|element| element.condition == Condition::Always) {
+        return version_property(elements, "TargetFrameworks");
+    }
+    Some(with_additions(&named).unwrap_or_else(|| UNKNOWN.to_owned()))
+}
+
+/// The literal values and what the conditions add to them; none when that is not all there is.
+fn with_additions(named: &[&Element<'_>]) -> Option<String> {
+    let (mut targets, mut added): (Vec<&str>, bool) = (Vec::new(), false);
+    for element in named {
+        if element.condition == Condition::Always {
+            // A value after an addition replaces what was added.
+            if added || is_computed(element.value) {
+                return None;
+            }
+            if !element.value.is_empty() {
+                targets.push(element.value);
+            }
+        } else {
+            let more = addition(element.value)?;
+            if targets.is_empty() {
+                return None;
+            }
+            targets.push(more);
+            added = true;
+        }
+    }
+    Some(targets.join(";"))
+}
+
+/// The literal targets `value` adds to those written before it.
+fn addition(value: &str) -> Option<&str> {
+    let rest = value.strip_prefix(OWN_FRAMEWORKS)?.trim_start();
+    ((rest.is_empty() || rest.starts_with(';')) && !is_computed(rest)).then_some(rest)
+}
+
+/// `TargetFrameworks`, else `TargetFramework`; an unknown one makes both unknown.
 fn written_frameworks(elements: &[Element<'_>]) -> Vec<String> {
-    let (several, one) = (version_property(elements, "TargetFrameworks"), version_property(elements, "TargetFramework"));
+    let (several, one) = (several_frameworks(elements), version_property(elements, "TargetFramework"));
     let written = if one.as_deref() == Some(UNKNOWN) { one } else { several.or(one) };
     written.map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default()
 }
@@ -365,6 +443,51 @@ mod tests {
         let own = group("<TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion>");
         assert_eq!(versions(props, &own), known(&["net8.0"], Some("12")));
         assert_eq!(read_settings(props).nullable.as_deref(), Some("enable"), "other settings are read as before");
+    }
+
+    const WHEN: &str = "Condition=\"$([MSBuild]::IsOSPlatform('windows'))\"";
+
+    fn several(value: &str) -> String {
+        format!("<TargetFrameworks>{value}</TargetFrameworks>")
+    }
+
+    fn adds(value: &str) -> String {
+        format!("<TargetFrameworks {WHEN}>$(TargetFrameworks){value}</TargetFrameworks>")
+    }
+
+    #[test]
+    fn a_condition_that_only_adds_targets_gives_all_of_them() {
+        let base = several("net8.0;net9.0");
+        let both = group(&format!("{base}{}{}", adds(";net10.0-windows"), adds(";net472")));
+        assert_eq!(versions("", &both), known(&["net8.0", "net9.0", "net10.0-windows", "net472"], None));
+        let grouped = format!("{}<PropertyGroup {WHEN}>{}</PropertyGroup>", group(&base), several("$(TargetFrameworks);net10.0"));
+        assert_eq!(versions("", &grouped), known(&["net8.0", "net9.0", "net10.0"], None));
+        let props = format!("<Project>{}</Project>", group(&format!("{base}{}", adds(";net10.0"))));
+        assert_eq!(versions(&props, ""), known(&["net8.0", "net9.0", "net10.0"], None));
+    }
+
+    #[test]
+    fn any_other_use_of_the_own_value_is_unknown() {
+        let base = several("net8.0");
+        let replaces = format!("<TargetFrameworks {WHEN}>net9.0</TargetFrameworks>");
+        let bodies = [
+            group(&adds(";net9.0")),
+            group(&format!("{}{base}", adds(";net9.0"))),
+            group(&format!("{base}{}{}", adds(";net9.0"), several("net10.0"))),
+            group(&format!("{base}{replaces}")),
+            group(&format!("{base}{}{replaces}", adds(";net9.0"))),
+            group(&format!("{base}{}", adds(";$(Extra)"))),
+            group(&format!("{base}{}", adds("-windows"))),
+            group(&format!("{}{}", several("$(Base)"), adds(";net9.0"))),
+            group(&format!("{base}{}", several("$(TargetFrameworks);net9.0"))),
+            group(&format!("{base}{}<TargetFramework {WHEN}>net9.0</TargetFramework>", adds(";net9.0"))),
+            format!("{}<Choose><When {WHEN}>{}</When></Choose>", group(&base), group(&several("$(TargetFrameworks);net9.0"))),
+        ];
+        for body in bodies {
+            assert_eq!(versions("", &body), known(&[], None), "{body}");
+        }
+        let props = format!("<Project>{}</Project>", group(&base));
+        assert_eq!(versions(&props, &group(&adds(";net9.0"))), known(&[], None), "the value before stands in another file");
     }
 
     #[test]

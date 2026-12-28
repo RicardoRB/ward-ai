@@ -115,7 +115,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   constructor sets a static member or a property with its own accessor (#1375).
 - `ward:csharp/unbound-generic-in-nameof` reports only from C# 14 (#1375).
 - C# rules that need a version stay silent where the project writes it under a `Condition` or `Choose`, or computes
-  it with `$(...)`, in the `.csproj` or in the root `Directory.Build.props` (#1375).
+  it with `$(...)`, in the `.csproj` or in the root `Directory.Build.props`. A condition that only adds targets to
+  `TargetFrameworks` is read: the rules then ask every target of both (#1375).
 
 ## [0.14.0] - 2026-12-26
 

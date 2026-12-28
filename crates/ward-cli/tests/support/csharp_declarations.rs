@@ -108,7 +108,7 @@ fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
     warm.write("ward.toml", CONFIGURATION);
     let included = RULES.map(|rule| format!("\"csharp.{rule}\"")).join(", ");
     warm.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [{included}]\n"));
-    let steps: [(&str, &str, &str, [bool; 3]); 25] = [
+    let steps: [(&str, &str, &str, [bool; 3]); 28] = [
         ("net8.0", "<TargetFramework>net8.0</TargetFramework>", "", [true, true, false]),
         ("net5.0", "<TargetFramework>net5.0</TargetFramework>", "", [false, false, false]),
         ("net10.0", "<TargetFramework>net10.0</TargetFramework>", "", [true, true, true]),
@@ -133,6 +133,9 @@ fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
         ("a conditional target over a props target", "<TargetFramework Condition=\"'$(Legacy)' == 'true'\">net48</TargetFramework>", "<TargetFramework>net10.0</TargetFramework>", [false, false, false]),
         ("a conditional language group", "<TargetFramework>net8.0</TargetFramework></PropertyGroup><PropertyGroup Condition=\"'$(Preview)' == 'true'\"><LangVersion>14</LangVersion>", "", [true, false, false]),
         ("a conditional target group", "</PropertyGroup><PropertyGroup Condition=\"'$(Modern)' == 'true'\"><TargetFramework>net10.0</TargetFramework>", "", [false, false, false]),
+        ("a condition that adds a target", "<TargetFrameworks>net10.0</TargetFrameworks><TargetFrameworks Condition=\"'$(Win)' == 'true'\">$(TargetFrameworks);net10.0-windows</TargetFrameworks>", "", [true, true, true]),
+        ("a condition that adds an old target", "<TargetFrameworks>net10.0</TargetFrameworks><TargetFrameworks Condition=\"'$(Win)' == 'true'\">$(TargetFrameworks);net472</TargetFrameworks>", "", [false, false, false]),
+        ("the adding condition removed", "<TargetFrameworks>net10.0</TargetFrameworks>", "", [true, true, true]),
         ("unknown", "", "", [false, false, false]),
     ];
     for (name, properties, inherited, reported) in steps {
