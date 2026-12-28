@@ -27,11 +27,12 @@ pub const DECLARATIONS: [&str; 7] = [
     "typeAlias",
     "enumEntry",
 ];
-const STARTS: [&str; 10] = [
+const STARTS: [&str; 11] = [
     "modifierList",
     "annotation",
     "classDeclaration",
     "objectDeclaration",
+    "companionObject",
     "functionDeclaration",
     "propertyDeclaration",
     "secondaryConstructor",

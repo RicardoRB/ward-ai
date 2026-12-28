@@ -163,12 +163,14 @@ const NOT_ON_PROPERTY: [&str; 6] = ["@param", "@return", "@throws", "@exception"
 const NOT_ON_TYPE: [&str; 3] = ["@return", "@throws", "@exception"];
 const TYPES: [&str; 2] = ["classDeclaration", "objectDeclaration"];
 
-/// Each block tag that KDoc does not define, except `@deprecated`.
+/// Each block tag that KDoc does not define, except `@deprecated`, in the KDoc of a declaration. A
+/// KDoc before anything else documents nothing, so a build plugin may read its tags.
 #[must_use]
 pub fn kdoc_illegal_tag(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
-    KotlinDocs::new(root)
-        .kdocs()
+    let docs = KotlinDocs::new(root);
+    docs.kdocs()
         .into_iter()
+        .filter(|comment| docs.precedes_declaration(comment))
         .flat_map(tags_of)
         .filter(|tag| tag.name != DEPRECATED && !KDOC_TAGS.contains(&tag.name.as_str()))
         .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name)))
