@@ -208,7 +208,7 @@ impl FactTable<'_> {
         }
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
-            unresolved_methods: class.unresolved_methods,
+            unresolved_methods: class.unresolved.len(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface

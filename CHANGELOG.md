@@ -74,6 +74,20 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:java/np-nonnull-param-violation`, `ward:java/null-argument-for-non-null-parameter` and
+  `ward:java/pass-nullable` no longer read the parameters of the wrong overload: when a method of the same name has a
+  parameter or result type that does not resolve, such as a class of a library that is not on the classpath, or an
+  argument of unknown type fits overloads that are annotated differently, nothing is reported for the parameters
+  (#1375).
+- `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
+  declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
+  methods; a function deprecated at the `HIDDEN` level is no call target (#1375).
+- `ward:java/pass-nullable` reports a `null` passed to a parameter of a `@NullMarked` method or constructor that
+  another source file declares. A `@Nullable` parameter and a type variable with a `@Nullable` bound take a `null`,
+  `@NullMarked` and `@NullUnmarked` on a method are read, and a member class takes the marker of the class around it.
+  The nullness rules read `StringUtil.isBlank` and `StringUtil.isEmpty` as null checks (#1375).
+- `ward:java/np-method-parameter-tightens-annotation` reads the annotations of the parameter itself, not those of a type
+  argument such as `List<@Nullable String>` (#1375).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
