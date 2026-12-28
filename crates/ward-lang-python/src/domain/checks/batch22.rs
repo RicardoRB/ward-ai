@@ -1,6 +1,7 @@
 //! The import rules that a project configures (listed modules, banned aliases, required
 //! imports), parentheses that enclose a whole condition, receivers with a default value and
 //! docstring summaries that are not in the imperative mood.
+use crate::domain::places::Places;
 use super::statements::body;
 use super::bodies::child;
 use super::docstring::{body as docstring_body, docstring};
@@ -307,6 +308,11 @@ fn exempt_summary(visit: &Visit<'_>) -> bool {
 /// A function whose docstring summary starts with a verb in the third person or an -ing form.
 #[must_use]
 pub fn non_imperative_mood(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    non_imperative_summaries(root, &Places::new(unit.text()))
+}
+
+/// The finder with the places of the file.
+pub fn non_imperative_summaries(root: &SyntaxNode, places: &Places<'_>) -> Vec<Hit> {
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|visit| !exempt_summary(visit))
@@ -318,8 +324,8 @@ pub fn non_imperative_mood(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
                 return None;
             }
             let token = text(leaf);
-            let at = leaf.span.byte_range(unit.text())?.start + token.find(word)?;
-            Some(Hit::with(Span::from_byte_range(unit.text(), at..at + word.len()).ok()?, word))
+            let at = places.range(&leaf.span)?.start + token.find(word)?;
+            Some(Hit::with(places.span(at..at + word.len())?, word))
         })
         .collect()
 }

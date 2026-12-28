@@ -1,18 +1,16 @@
 //! Docstrings that are missing, empty, unfinished or silent about a parameter.
 use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::class_index::{Info, classes, enclosing_class};
-use super::helpers::of_kinds;
+use super::helpers::{of_kinds, token_leaves};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaves, text};
+use ward_analysis_engine::domain::check::{leaf_text, leaves, text};
 
 static ENTRY_NAME: Pattern = Pattern::new(|| java_pattern("^\\*{0,2}(\\w+)"));
 
 fn first_leaf(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    leaves(node)
-        .into_iter()
-        .find(|leaf| !text(leaf).trim().is_empty() && leaf.kind != "EOF")
+    token_leaves(node).find(|leaf| !leaf_text(leaf).trim().is_empty() && leaf.kind != "EOF")
 }
 
 pub(super) fn docstring(scope: &SyntaxNode) -> Option<&SyntaxNode> {

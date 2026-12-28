@@ -1,6 +1,7 @@
 //! The conditions of a [`Condition`] on the text of the node, its parent, the file and an ancestor.
 use super::super::walk::{Visit, first_leaf, leaf_text, leaves, text};
 use super::condition::Condition;
+use super::scope::ScopeNodes;
 use crate::domain::regex::JavaRegex;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -41,11 +42,11 @@ pub(super) fn found(pattern: Option<&JavaRegex>, text: &str) -> bool {
 }
 
 impl Condition {
-    pub(super) fn surrounding_text_ok(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn surrounding_text_ok<'a>(&self, visit: &Visit<'a>, nodes: &ScopeNodes<'a>) -> bool {
         self.parent_text_ok(visit)
             && self.root_text_ok(visit)
             && self.not_parent_text_ok(visit)
-            && self.scope_text_ok(visit)
+            && self.scope_text_ok(visit, nodes)
             && self.not_ancestor_text_ok(visit)
     }
 
