@@ -75,8 +75,15 @@ fn is_dashes(line: &str) -> bool {
 
 fn known(name: &str) -> Option<&'static str> {
     // the same as comparing `to_lowercase` of both, which the titles, all ASCII, allow
-    let lower = |text: &'static str| text.chars().flat_map(char::to_lowercase);
-    NUMPY.iter().chain(GOOGLE).find(|title| name.chars().flat_map(char::to_lowercase).eq(lower(title))).copied()
+    let ascii = name.is_ascii();
+    let same = |title: &&&'static str| {
+        if ascii {
+            title.eq_ignore_ascii_case(name)
+        } else {
+            name.chars().flat_map(char::to_lowercase).eq(title.chars().flat_map(char::to_lowercase))
+        }
+    };
+    NUMPY.iter().chain(GOOGLE).find(same).copied()
 }
 
 /// The line of the dashes below the header at `at`, and whether a blank line separates them.

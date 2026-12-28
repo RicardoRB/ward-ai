@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ScopeAnalysis};
-use ward_analysis_engine::domain::check::ScopeView;
+use ward_analysis_engine::domain::check::{ScopeView, text};
 use ward_frontend::infrastructure::python::PythonFrontend;
-use ward_lang_python::domain::checks::helpers::module_definitions;
+use ward_lang_python::domain::checks::helpers::{module_definitions, spells};
 use ward_lang_python::domain::checks::{
     CallSpec, Hit, ambiguous_character_in_string, call_to, indented_form_feed, loop_variable,
     multi_line_implicit_string_concatenation, redefinitions,
@@ -123,4 +123,19 @@ fn hits_after_other_letters_than_ascii_ones_stand_on_their_characters() {
     assert_eq!(joined.iter().map(|hit| (hit.span.start_line(), hit.span.start_column(), hit.span.end_line(), hit.span.end_column())).collect::<Vec<_>>(), [(2, 5, 3, 7)]);
     let ambiguous = ambiguous_character_in_string(&tree, &unit);
     assert_eq!(ambiguous.iter().map(|hit| (hit.span.start_line(), hit.span.start_column())).collect::<Vec<_>>(), [(4, 9)]);
+}
+
+#[test]
+fn a_node_spells_a_word_when_its_text_is_the_word() {
+    let (_, tree) = parsed("for i in x:\n    a.b(key=value)\n    s = f'{i}' + 'in'\nclass C(D):\n    pass\n");
+    let mut pending = vec![&tree];
+    let mut spelled = 0;
+    while let Some(node) = pending.pop() {
+        for word in ["", "in", ".", "(", "a.b", "(key=value)", "a.b(key=value", "key=value", "i", "class", "classC"] {
+            assert_eq!(spells(node, word), text(node) == word, "{} {word:?}", node.kind);
+            spelled += usize::from(spells(node, word));
+        }
+        pending.extend(&node.children);
+    }
+    assert!(spelled > 10, "{spelled}");
 }

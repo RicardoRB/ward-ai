@@ -5,7 +5,7 @@ use super::support::{Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{COMMENT_KIND, Visit, text, visits};
+use ward_analysis_engine::domain::check::{COMMENT_KIND, Visit, leaf_text, text, visits};
 
 /// The nodes of the given kinds, each with its ancestors.
 #[must_use]
@@ -23,10 +23,25 @@ pub fn unwrap_any(node: &SyntaxNode) -> &SyntaxNode {
     current
 }
 
+/// Whether `text(node)` is `word`, told without building the text.
+#[must_use]
+pub fn spells(node: &SyntaxNode, word: &str) -> bool {
+    after_text(node, word).is_some_and(str::is_empty)
+}
+
+/// What is left of `word` after the text of `node`, or `None` when the word does not start with it.
+fn after_text<'w>(node: &SyntaxNode, word: &'w str) -> Option<&'w str> {
+    if node.children.is_empty() {
+        let token = node.kind != COMMENT_KIND;
+        return if token { word.strip_prefix(leaf_text(node)) } else { Some(word) };
+    }
+    node.children.iter().try_fold(word, |rest, child| after_text(child, rest))
+}
+
 /// Whether `node` is a token whose text is `word`.
 #[must_use]
 pub fn is_token(node: &SyntaxNode, word: &str) -> bool {
-    node.children.is_empty() && text(node) == word
+    node.children.is_empty() && spells(node, word)
 }
 
 /// The token leaves below `node`, like `leaves`, one at a time.
@@ -83,7 +98,7 @@ pub fn defined_name(definition: &SyntaxNode) -> Option<String> {
 /// Whether a class definition has a base list.
 #[must_use]
 pub fn has_bases(class: &SyntaxNode) -> bool {
-    class.children.iter().any(|c| text(c) == "(")
+    class.children.iter().any(|c| spells(c, "("))
 }
 
 static IDENTIFIER: Pattern = Pattern::new(|| java_pattern("[A-Za-z_]\\w*"));
@@ -92,7 +107,7 @@ static IDENTIFIER: Pattern = Pattern::new(|| java_pattern("[A-Za-z_]\\w*"));
 #[must_use]
 pub fn single_base(class: &SyntaxNode) -> Option<String> {
     let parts = &class.children;
-    let open = (0..parts.len().saturating_sub(1)).find(|&index| text(&parts[index]) == "(")?;
+    let open = (0..parts.len().saturating_sub(1)).find(|&index| spells(&parts[index], "("))?;
     let inside = text(&parts[open + 1]);
     IDENTIFIER.is_whole_match(&inside).then_some(inside)
 }

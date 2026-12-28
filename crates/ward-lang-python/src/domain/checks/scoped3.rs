@@ -1,6 +1,6 @@
 //! Loop targets, closures over them, module constants and redefined definitions.
 use super::eager_key_lambdas::eager_key_lambdas;
-use super::helpers::{decorator_names, token_leaves};
+use super::helpers::{decorator_names, spells, token_leaves};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::places::Steps;
 use std::cell::OnceCell;
@@ -79,7 +79,7 @@ fn comprehension_reads(node: &SyntaxNode, name: &str) -> bool {
     let outermost = first
         .children
         .iter()
-        .skip_while(|child| text(child) != "in")
+        .skip_while(|child| !spells(child, "in"))
         .nth(1);
     if outermost.is_some_and(|iterable| reads_name(iterable, name)) {
         return true;
@@ -94,7 +94,7 @@ fn clause_targets(clause: &SyntaxNode) -> Vec<String> {
         .children
         .iter()
         .skip(1)
-        .take_while(|child| text(child) != "in")
+        .take_while(|child| !spells(child, "in"))
         .flat_map(|target| leaves(target))
         .map(text)
         .collect();
@@ -109,9 +109,9 @@ fn clause_targets(clause: &SyntaxNode) -> Vec<String> {
 /// How many leading children of `node` name no variable: the attribute of a `.name` trailer
 /// (`root.path`) or the keyword of an argument (`key=value`).
 fn attribute_or_keyword_len(node: &SyntaxNode) -> usize {
-    let second_is = |word: &str| node.children.get(1).is_some_and(|c| text(c) == word);
+    let second_is = |word: &str| node.children.get(1).is_some_and(|c| spells(c, word));
     match node.kind.as_str() {
-        "trailer" if node.children.first().is_some_and(|c| text(c) == ".") => 2,
+        "trailer" if node.children.first().is_some_and(|c| spells(c, ".")) => 2,
         "argument" if second_is("=") => 2,
         _ => 0,
     }
@@ -128,7 +128,7 @@ fn loop_body(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
 fn iterable(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
     let children = &lp.children;
     (2..children.len())
-        .find(|&index| text(&children[index - 1]) == "in")
+        .find(|&index| spells(&children[index - 1], "in"))
         .map_or_else(Vec::new, |index| vec![&children[index]])
 }
 

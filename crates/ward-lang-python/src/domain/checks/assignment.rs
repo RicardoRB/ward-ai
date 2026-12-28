@@ -1,6 +1,6 @@
 //! Variables read before a function assigns them, on every path or on some.
 use super::bodies::own_scope;
-use super::helpers::{bare_name, binding_targets, binding_value};
+use super::helpers::{bare_name, binding_targets, binding_value, is_token, spells};
 use super::returns::statement_leaves;
 use super::support::Hit;
 use crate::domain::flow::{Aliases, always_runs, import_aliases, is_always_true, is_catch_all, may_throw, swallows};
@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::check::{FlowView, leaves, spaced_text, text, visits};
+use ward_analysis_engine::domain::check::{FlowView, SharedWork, leaves, spaced_text, text, visits};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Problem {
@@ -128,23 +128,23 @@ const MODULE_GLOBALS: [&str; 10] = [
     "__annotations__",
 ];
 
+/// The reads of a block that have a problem, each with it.
 fn reads(
     block: &BasicBlock,
     start: &State,
     locals: &HashSet<&str>,
     outer: &HashSet<&str>,
     loop_targets: &HashSet<Span>,
-    problem: Problem,
-) -> Vec<Hit> {
+) -> Vec<(Problem, Hit)> {
     let mut state = start.clone();
     let mut found = Vec::new();
     for access in &block.accesses {
         if access.kind == AccessKind::Read
             && locals.contains(access.name.as_str())
             && !outer.contains(access.name.as_str())
-            && state.problem_of(&access.name) == Some(problem)
+            && let Some(problem) = state.problem_of(&access.name)
         {
-            found.push(Hit::with(access.span, access.name.clone()));
+            found.push((problem, Hit::with(access.span, access.name.clone())));
         }
         state.apply(access, loop_targets);
     }
@@ -382,7 +382,7 @@ fn leaves_block(block: &SyntaxNode) -> bool {
 }
 
 fn bound_by_every_branch(statement: &SyntaxNode) -> BTreeSet<String> {
-    let has_else = statement.children.iter().any(|c| c.children.is_empty() && text(c) == "else");
+    let has_else = has_word(statement, "else");
     if !has_else {
         return BTreeSet::new();
     }
@@ -407,7 +407,7 @@ fn bound_by_every_case(statement: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn has_word(node: &SyntaxNode, word: &str) -> bool {
-    node.children.iter().any(|c| c.children.is_empty() && text(c) == word)
+    node.children.iter().any(|c| is_token(c, word))
 }
 
 /// The names the code after a `try` statement can rely on: those of the body and `else`, unless a
@@ -644,20 +644,24 @@ fn writes_of(graph: &ControlFlowGraph, name: &str) -> Vec<Span> {
         .collect()
 }
 
-fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
-    let mut tests = Vec::new();
-    if problem == Problem::PossiblyUnbound {
-        tests = if_bodies(root);
-        tests.extend(conditional_values(root));
-    }
+/// The reads of a file that each problem starts from, found in one pass over the solved graphs.
+struct Unassigned {
+    filled: HashSet<String>,
+    never: Vec<Hit>,
+    /// With the place of the graph of each read among the graphs.
+    possibly: Vec<(usize, Hit)>,
+    looped: Vec<Hit>,
+}
+
+fn unassigned(root: &SyntaxNode, flow: &FlowView) -> Unassigned {
     let filled = filled_names(root, flow);
     let loop_targets = unsafe_targets(root, &filled);
     let classes: HashSet<(usize, usize)> = visits(root, &|kind| kind == "classdef")
         .iter()
         .map(|visit| offsets(&visit.node.span))
         .collect();
-    let mut found = Vec::new();
-    for graph in &flow.graphs {
+    let mut found = Unassigned { filled, never: Vec::new(), possibly: Vec::new(), looped: Vec::new() };
+    for (at, graph) in flow.graphs.iter().enumerate() {
         let mut locals = local_names(graph);
         if !graph.body().contains('#') {
             locals.retain(|name| !MODULE_GLOBALS.contains(name));
@@ -665,21 +669,40 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
         let outer = enclosing_names(graph, &flow.graphs, &classes);
         let entry = solve(graph, &loop_targets);
         for block in graph.blocks() {
-            if let Some(start) = &entry[block.id] {
-                let hits = reads(block, start, &locals, &outer, &loop_targets, problem);
-                found.extend(hits.into_iter().filter(|hit| {
-                    problem != Problem::PossiblyUnbound
-                        || !repeats_binding_test(&tests, graph, &writes_of(graph, &hit.value), &hit.span)
-                }));
+            let Some(start) = &entry[block.id] else { continue };
+            for (problem, hit) in reads(block, start, &locals, &outer, &loop_targets) {
+                match problem {
+                    Problem::NeverBound => found.never.push(hit),
+                    Problem::PossiblyUnbound => found.possibly.push((at, hit)),
+                    Problem::LoopVariable => found.looped.push(hit),
+                }
             }
         }
     }
-    if problem == Problem::PossiblyUnbound {
-        let imports = import_aliases(root, None);
-        drop_bound_later(root, &filled, &imports, &mut found);
-        add_finally_reads(root, flow, &imports, &mut found);
-    }
+    found
+}
+
+fn in_order(mut found: Vec<Hit>) -> Vec<Hit> {
     found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
+
+/// The reads that some path leaves unbound and that nothing else shows to be bound.
+fn possibly_unbound(root: &SyntaxNode, flow: &FlowView, raw: &Unassigned) -> Vec<Hit> {
+    let mut tests = if_bodies(root);
+    tests.extend(conditional_values(root));
+    let mut found: Vec<Hit> = raw
+        .possibly
+        .iter()
+        .filter(|(at, hit)| {
+            let graph = &flow.graphs[*at];
+            !repeats_binding_test(&tests, graph, &writes_of(graph, &hit.value), &hit.span)
+        })
+        .map(|(_, hit)| hit.clone())
+        .collect();
+    let imports = import_aliases(root, None);
+    drop_bound_later(root, &raw.filled, &imports, &mut found);
+    add_finally_reads(root, flow, &imports, &mut found);
     found
 }
 
@@ -769,7 +792,7 @@ fn first_bindings(block: &SyntaxNode, raising: bool, first: &mut BTreeMap<String
 fn compound_bindings(statement: &SyntaxNode, raising: bool, first: &mut BTreeMap<String, bool>) {
     let raising = raising || statement.children.iter().any(|c| c.kind != "block" && may_throw(c));
     for item in statement.children.iter().filter(|c| c.kind == "with_item") {
-        let target = item.children.iter().skip_while(|c| text(c) != "as").nth(1);
+        let target = item.children.iter().skip_while(|c| !spells(c, "as")).nth(1);
         for name in target.map(target_names).unwrap_or_default() {
             first.entry(name).or_insert(raising);
         }
@@ -866,16 +889,17 @@ fn bound_outside(flow: &FlowView, graph: &ControlFlowGraph, name: &str, place: &
 }
 
 /// A local read when no path to it assigns it.
-pub fn used_before_assignment(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::NeverBound)
+pub fn used_before_assignment(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    in_order(work.once(|| unassigned(root, flow)).never.clone())
 }
 
 /// A local read when some path to it does not assign it.
-pub fn possibly_used_before_assignment(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::PossiblyUnbound)
+pub fn possibly_used_before_assignment(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    let raw = work.once(|| unassigned(root, flow));
+    in_order(possibly_unbound(root, flow, &raw))
 }
 
 /// A `for` target read after a loop that may have run zero times.
-pub fn undefined_loop_variable(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::LoopVariable)
+pub fn undefined_loop_variable(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    in_order(work.once(|| unassigned(root, flow)).looped.clone())
 }
