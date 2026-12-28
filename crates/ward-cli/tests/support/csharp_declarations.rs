@@ -88,3 +88,47 @@ fn csharp_declarations_give_a_warm_run_what_a_cold_run_finds() {
     let (found, _) = step(&project, &[Edit::Write("Item.cs", ITEM)], "the file repaired");
     assert_eq!(found, base, "the file repaired");
 }
+
+const CSHARP_VERSIONED: &str = "using System;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic class Service\n{\n    private readonly string name;\n\n    public Service(string name)\n    {\n        this.name = name;\n    }\n\n    public void Run(object other)\n    {\n        if (other == null)\n            throw new ArgumentNullException(nameof(other));\n    }\n\n    public string Kind() => nameof(List<int>);\n}\n";
+
+/// A project file, or a `Directory.Build.props`, with these properties.
+fn msbuild(sdk: &str, properties: &str) -> String {
+    format!("<Project{sdk}>\n  <PropertyGroup>\n    {properties}\n  </PropertyGroup>\n</Project>\n")
+}
+
+/// #1375: the target framework and the language version decide what these rules suggest, so an edit
+/// that changes only them, in the project file or in the props file above it, changes what a warm
+/// run reports as it changes what a cold run reports.
+#[test]
+fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
+    const SDK: &str = " Sdk=\"Microsoft.NET.Sdk\"";
+    const RULES: [&str; 3] = ["null-guard-throw-helper", "primary-constructor-preferred", "unbound-generic-in-nameof"];
+    let net8 = msbuild(SDK, "<TargetFramework>net8.0</TargetFramework>");
+    let warm = Project::new(&[("src/App/App.csproj", net8.as_str()), ("src/App/Service.cs", CSHARP_VERSIONED)]);
+    warm.write("ward.toml", CONFIGURATION);
+    let included = RULES.map(|rule| format!("\"csharp.{rule}\"")).join(", ");
+    warm.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [{included}]\n"));
+    let steps: [(&str, &str, [bool; 3]); 12] = [
+        ("net8.0", "<TargetFramework>net8.0</TargetFramework>", [true, true, false]),
+        ("net5.0", "<TargetFramework>net5.0</TargetFramework>", [false, false, false]),
+        ("net10.0", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
+        ("language 13", "<TargetFramework>net10.0</TargetFramework><LangVersion>13</LangVersion>", [true, true, false]),
+        ("language 11", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", [true, false, false]),
+        ("language 14 on net5.0", "<TargetFramework>net5.0</TargetFramework><LangVersion>14</LangVersion>", [false, true, true]),
+        ("several targets", "<TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>", [false, false, false]),
+        ("props net10.0", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
+        ("props language 11", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", [true, false, false]),
+        ("props net48", "<TargetFramework>net48</TargetFramework>", [false, false, false]),
+        ("props net8.0", "<TargetFramework>net8.0</TargetFramework>", [true, true, false]),
+        ("unknown", "", [false, false, false]),
+    ];
+    for (name, properties, reported) in steps {
+        let in_props = name.starts_with("props") || name == "unknown";
+        warm.write("src/App/App.csproj", &msbuild(SDK, if in_props { "" } else { properties }));
+        warm.write("Directory.Build.props", &msbuild("", if in_props { properties } else { "" }));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(RULES.map(|rule| found.iter().any(|finding| finding.contains(rule))), reported, "{name}: {found:?}");
+    }
+}

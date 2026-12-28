@@ -371,18 +371,13 @@ message = "the length runs to the end of the value; drop the length argument"
 [[rules]]
 id = "ward:csharp/null-guard-throw-helper"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["if_statement"]
-shape = [
-  "(if_statement 'if' '(' (boolean_expression (operator_expression $x '==' 'null')) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentNullException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')'))) ')')) ';')))",
-  "(if_statement 'if' '(' (boolean_expression (operator_expression $x '==' 'null')) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentNullException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')'))) ')')) ';')) '}')))",
-]
+check = "csharp-typed"
+rule = "null-guard-throw-helper"
 message = "use ArgumentNullException.ThrowIfNull instead of the null check and throw"
 '''
 

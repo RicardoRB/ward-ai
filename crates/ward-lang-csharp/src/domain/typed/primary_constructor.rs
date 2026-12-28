@@ -1,17 +1,25 @@
-//! `primary-constructor-preferred`: a class or struct with one constructor that does nothing but
-//! copy its parameters into the fields and properties the type declares (`x = p;` or
-//! `this.x = p;`), and that calls no other constructor of the type. The parameters of a primary
-//! constructor say the same with less code. The constructor is reported.
+//! `primary-constructor-preferred`: a class or struct with one public constructor that does
+//! nothing but copy its parameters into the fields and automatic properties the type declares
+//! (`x = p;` or `this.x = p;`), and that calls no other constructor of the type. The parameters of
+//! a primary constructor say the same with less code. The constructor is reported.
+//!
+//! A primary constructor of a class or struct came with C# 12, so a project that compiles with an
+//! older or an unknown version reports nothing. It is public, so a constructor that is private (no
+//! modifier), internal or protected would get a wider access. A static member, or a property with
+//! an accessor of its own, cannot be given the parameter in its initializer.
 
-use super::{is_tokens, statements_of};
-use crate::domain::syntax::tokens;
+use super::project::{CSHARP_12, lang_major};
+use super::tree::{TypeDecl, type_declarations};
+use crate::domain::idioms::statements_of;
 use crate::domain::modern::statement;
-use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text};
-use crate::domain::typed::{TypeDecl, type_declarations};
+use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text, tokens};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::types::UnitTypeFacts;
 
-#[must_use]
-pub fn primary_constructor_preferred(root: &SyntaxNode) -> Vec<Span> {
+pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    if lang_major(types) < Some(CSHARP_12) {
+        return Vec::new();
+    }
     type_declarations(root)
         .iter()
         .filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !d.mods.contains("partial"))
@@ -23,7 +31,7 @@ pub fn primary_constructor_preferred(root: &SyntaxNode) -> Vec<Span> {
 fn copying_constructor(decl: &TypeDecl<'_>) -> Option<Span> {
     let mut constructors = decl.members.iter().filter(|m| m.body.kind == "constructor_declaration");
     let only = constructors.next().filter(|_| constructors.next().is_none())?;
-    if only.attributed || only.mods.contains("static") || child(decl.node, "parameter_list").is_some() {
+    if only.attributed || !only.mods.contains("public") || child(decl.node, "parameter_list").is_some() {
         return None;
     }
     let constructor = only.body;
@@ -36,11 +44,12 @@ fn copying_constructor(decl: &TypeDecl<'_>) -> Option<Span> {
     (!parameters.is_empty() && !chained && all_copy).then(|| child(constructor, "identifier").map_or(constructor.span, |n| n.span))
 }
 
+/// The names of the fields and automatic properties of an instance, which an initializer can set.
 fn declared_names(decl: &TypeDecl<'_>) -> Vec<String> {
     let mut names = Vec::new();
-    for member in &decl.members {
+    for member in decl.members.iter().filter(|m| !m.mods.contains("static") && !m.mods.contains("const")) {
         match member.body.kind.as_str() {
-            "property_declaration" => names.extend(child(member.body, "member_name").map(name_text)),
+            "property_declaration" if is_automatic(member.body) => names.extend(child(member.body, "member_name").map(name_text)),
             "field_declaration" => {
                 let declarators = child(member.body, "variable_declarators").into_iter().flat_map(|l| children(l, "variable_declarator"));
                 names.extend(declarators.filter_map(|d| child(d, "identifier")).map(text));
@@ -49,6 +58,12 @@ fn declared_names(decl: &TypeDecl<'_>) -> Vec<String> {
         }
     }
     names
+}
+
+/// Whether every accessor of the property is a bare `get;`, `set;` or `init;`.
+fn is_automatic(property: &SyntaxNode) -> bool {
+    let accessors: Vec<&SyntaxNode> = child(property, "property_body").into_iter().flat_map(|body| children(body, "accessor_declaration")).collect();
+    !accessors.is_empty() && accessors.iter().all(|a| tokens(a).last().is_some_and(|t| t == ";") && child(a, "accessor_body").is_none_or(|body| text(body) == ";"))
 }
 
 /// `member = parameter;` or `this.member = parameter;`.
@@ -62,5 +77,5 @@ fn copies_parameter(node: &SyntaxNode, parameters: &[String], declared: &[String
         _ => return false,
     };
     let value = tokens(&assignment.children[2]);
-    is_tokens(&assignment.children[1], &["="]) && declared.contains(member) && matches!(value.as_slice(), [p] if parameters.contains(p))
+    tokens(&assignment.children[1]) == ["="] && declared.contains(member) && matches!(value.as_slice(), [p] if parameters.contains(p))
 }

@@ -10,7 +10,6 @@ mod keyword;
 mod local_function;
 mod native_call;
 mod patterns;
-mod primary;
 mod readonly_field;
 mod top_level;
 
@@ -21,7 +20,6 @@ pub(crate) use keyword::identifier_matches_keyword;
 pub(crate) use local_function::local_function_instead_of_lambda;
 pub(crate) use native_call::string_builder_parameter_in_native_call;
 pub(crate) use patterns::pattern_matching_over_as_or_is_check;
-pub(crate) use primary::primary_constructor_preferred;
 pub(crate) use readonly_field::field_could_be_readonly;
 pub(crate) use top_level::top_level_statements_preferred;
 
@@ -34,7 +32,7 @@ fn is_tokens(node: &SyntaxNode, expected: &[&str]) -> bool {
 }
 
 /// The statements a statement or block holds: the block's own, or the statement itself.
-fn statements_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(crate) fn statements_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let node = super::modern::statement(node);
     match node.kind.as_str() {
         "block" => children(node, "statement_list").flat_map(|list| list.children.iter()).map(super::modern::statement).collect(),
