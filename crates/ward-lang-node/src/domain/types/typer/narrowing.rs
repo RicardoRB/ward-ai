@@ -48,10 +48,10 @@ impl<'t> Typer<'t> {
     fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> impl Iterator<Item = &'t SyntaxNode> {
         let any = declared.name() == Some("any");
         // only a use that is part of a test can guard, so the others are left out once
-        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).into_iter().any(|found| self.in_a_test(found)));
+        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).iter().any(|found| self.in_a_test(found)));
         testing
             .filter(move |earlier| earlier.span.start_offset() < node.span.start_offset())
-            .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
+            .filter_map(|earlier| self.model.nodes_at(&earlier.span).iter().copied().find(|found| self.guards(found, node, binding)))
             .filter(move |found| !any || self.narrows_any(found))
     }
 
