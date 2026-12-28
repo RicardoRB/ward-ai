@@ -237,11 +237,11 @@ impl Field for ModuleFacts {
 
     fn read(input: &mut &str) -> Option<Self> {
         Some(Self {
-            specifiers: Field::read(input)?,
-            exports: Field::read(input)?,
-            kinds: Field::read(input)?,
+            specifiers: Vec::read(input)?,
+            exports: Vec::read(input)?,
+            kinds: Vec::read(input)?,
             declared: Vec::new(),
-            common_js: Field::read(input)?,
+            common_js: Vec::read(input)?,
         })
     }
 }

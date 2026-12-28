@@ -157,11 +157,26 @@ impl ProjectResolution {
         sha256(&read.join("\n"))
     }
 
-    /// For each unit, the files without a summary that it reaches through units.
-    fn starts(&self, walk: &mut Walk) -> BTreeMap<String, BTreeSet<String>> {
+    /// The units of `wanted` and every unit that they reach through units.
+    fn reached_units(&self, walk: &mut Walk, wanted: &BTreeSet<String>) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        let mut pending: Vec<String> = self.paths.intersection(wanted).cloned().collect();
+        while let Some(unit) = pending.pop() {
+            if found.contains(&unit) {
+                continue;
+            }
+            pending.extend(self.node(walk, &unit).imports.iter().filter(|(_, target)| self.paths.contains(target)).map(|(_, target)| target.clone()));
+            found.insert(unit);
+        }
+        found
+    }
+
+    /// For each unit of `units`, which holds every unit that one of them imports, the files without
+    /// a summary that it reaches through units.
+    fn starts(&self, walk: &mut Walk, units: &BTreeSet<String>) -> BTreeMap<String, BTreeSet<String>> {
         let mut importers: HashMap<String, Vec<String>> = HashMap::new();
         let mut direct: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for unit in &self.paths {
+        for unit in units {
             if !walk.summaries.contains_key(unit.as_str()) {
                 direct.entry(unit.clone()).or_default().push(unit.clone());
             }
@@ -197,6 +212,33 @@ impl ProjectResolution {
     }
 }
 
+// The entry points of the two questions of the resolver.
+impl ProjectResolution {
+    /// What the units of `wanted`, else all units, read outside the units; only the files that
+    /// they reach are followed.
+    fn read_outside(&self, summaries: &[FileSummary], wanted: Option<&BTreeSet<String>>) -> OutsideReads {
+        if wanted.map_or(self.paths.is_empty(), |wanted| self.paths.is_disjoint(wanted)) {
+            return OutsideReads::default();
+        }
+        let mut walk = Walk { summaries: summaries.iter().map(|summary| (summary.path.as_str(), summary)).collect(), ..Walk::default() };
+        let reached = wanted.map(|wanted| self.reached_units(&mut walk, wanted));
+        let starts = self.starts(&mut walk, reached.as_ref().unwrap_or(&self.paths));
+        let asked: Vec<&String> = wanted.unwrap_or(&self.paths).iter().filter(|unit| starts.contains_key(*unit)).collect();
+        let digests: BTreeMap<&String, String> =
+            asked.iter().flat_map(|unit| &starts[*unit]).collect::<BTreeSet<_>>().into_iter().map(|start| (start, self.digest_from(&mut walk, start))).collect();
+        let files: BTreeMap<String, String> = asked
+            .into_iter()
+            .map(|unit| {
+                let read: String = starts[unit].iter().map(|start| digests[start].as_str()).collect();
+                (unit.clone(), sha256(&read))
+            })
+            .collect();
+        log::debug!("event=related-outside-reads units={} followed={}", files.len(), walk.nodes.len());
+        walk.record.insert(line(&[WALKED, &self.walked()]));
+        OutsideReads { files, record: walk.record.into_iter().map(|recorded| format!("{recorded}\n")).collect() }
+    }
+}
+
 /// The specifiers of the imports of `summary`, which records each as `<kind>:<specifier>`.
 fn specifiers_of(summary: &FileSummary) -> Vec<String> {
     summary.imports.iter().filter_map(|reference| reference.specifier.split_once(':').map(|(_, specifier)| specifier.to_owned())).collect()
@@ -226,23 +268,11 @@ impl DependencyResolver for ProjectResolution {
     }
 
     fn outside_reads(&self, summaries: &[FileSummary]) -> OutsideReads {
-        if self.paths.is_empty() {
-            return OutsideReads::default();
-        }
-        let mut walk = Walk { summaries: summaries.iter().map(|summary| (summary.path.as_str(), summary)).collect(), ..Walk::default() };
-        let starts = self.starts(&mut walk);
-        let digests: BTreeMap<&String, String> = starts.values().flatten().collect::<BTreeSet<_>>().into_iter().map(|start| (start, self.digest_from(&mut walk, start))).collect();
-        let files: BTreeMap<String, String> = self
-            .paths
-            .iter()
-            .filter_map(|unit| {
-                let read: String = starts.get(unit)?.iter().map(|start| digests[start].as_str()).collect();
-                Some((unit.clone(), sha256(&read)))
-            })
-            .collect();
-        log::debug!("event=related-outside-reads units={} followed={}", files.len(), walk.nodes.len());
-        walk.record.insert(line(&[WALKED, &self.walked()]));
-        OutsideReads { files, record: walk.record.into_iter().map(|recorded| format!("{recorded}\n")).collect() }
+        self.read_outside(summaries, None)
+    }
+
+    fn outside_reads_of(&self, summaries: &[FileSummary], units: &BTreeSet<String>) -> OutsideReads {
+        self.read_outside(summaries, Some(units))
     }
 
     fn outside_unchanged(&self, record: &str) -> bool {

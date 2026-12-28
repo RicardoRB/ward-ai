@@ -215,6 +215,13 @@ pub trait DependencyResolver: Send + Sync {
         OutsideReads::default()
     }
 
+    /// [`Self::outside_reads`] for the keys of the units at `units` alone, which a check after an
+    /// edit asks for: each of them reads the same as there, and the record may leave out the rest.
+    fn outside_reads_of(&self, summaries: &[FileSummary], units: &BTreeSet<String>) -> OutsideReads {
+        let _ = units;
+        self.outside_reads(summaries)
+    }
+
     /// Whether what [`Self::outside_reads`] wrote in `record` still holds.
     fn outside_unchanged(&self, _record: &str) -> bool {
         true

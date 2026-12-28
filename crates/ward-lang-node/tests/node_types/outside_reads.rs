@@ -130,3 +130,14 @@ fn a_record_holds_until_a_file_it_read_or_missed_or_the_walk_changes() {
     assert!(!resolution.outside_unchanged("walked\0another\n"));
     assert!(!resolution.outside_unchanged("unknown\n"));
 }
+
+#[test]
+fn the_reads_of_some_units_alone_are_those_among_all_units() {
+    let kept = Arc::new(MemoryCache::default());
+    let (all, _, resolution) = reads("export function a(): number { return 1; }\n", &kept);
+    for unit in ["src/use.ts", "src/other.ts", "src/absent.ts"] {
+        let alone = resolution.outside_reads_of(&summaries(), &BTreeSet::from([unit.to_owned()]));
+        let among: BTreeMap<String, String> = all.files.iter().filter(|(path, _)| *path == unit).map(|(path, digest)| (path.clone(), digest.clone())).collect();
+        assert_eq!(alone.files, among, "{unit}");
+    }
+}

@@ -2,6 +2,7 @@
 //! unit, such as one that `[exclude] paths` leaves out, is part of the keys of the units that reach it.
 
 use super::{Project, configuration};
+use crate::ward_run::{parse_report, run_check};
 
 /// A library in the place of TypeScript's: `sort` of a byte array returns itself, so only the
 /// `sort` of a `number[]` without a comparer is reported.
@@ -110,4 +111,41 @@ fn typescript_excluded_file_that_does_not_parse_is_read_again_once_it_does() {
     warm.write("lib/load.ts", BYTES);
     let (repaired, _) = check(&warm, "repaired");
     assert_ne!(repaired, broken);
+}
+
+/// Checks `src/use.ts` as the check after an edit does, and gives what it reports and whether it
+/// analysed the file.
+fn check_after_edit(project: &Project) -> (Vec<String>, bool) {
+    let (stdout, stderr) = run_check(&project.0, &["--verbose", "--profile", "edit", "--path", "src/use.ts"]);
+    let report = parse_report(&stdout.replace(project.0.to_str().expect("path"), "<ROOT>"), &stderr);
+    let found = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
+    assert!(stderr.contains("event=edited-run units=1"), "{stderr}");
+    (found, stderr.contains("event=edited-run units=1 analyzed=1"))
+}
+
+/// The check after an edit follows only what the edited units reach, and keys them as a full
+/// check does, so each takes from the cache what the other analysed.
+#[test]
+fn typescript_check_after_an_edit_and_full_check_share_outcomes_through_excluded_files() {
+    let direct = [("src/use.ts", "import { load } from '../lib/load';\n\nload().sort();\n")];
+    let through = [("src/middle.ts", "export * from '../lib/barrel';\n"), ("src/use.ts", USE), ("lib/barrel.ts", "export * from './load';\n")];
+    for (name, files, others) in [("direct", &direct[..], 0), ("through", &through[..], 1)] {
+        let warm = project(files);
+        let [(manifest, text), _] = configuration("**/*.ts", "typescript.require-array-sort-compare");
+        warm.write(&manifest, &text.replace("[\"default\"]", "[\"default\", \"edit\"]"));
+        warm.write("lib/load.ts", BYTES);
+        let (base, _) = check(&warm, name);
+        warm.write("lib/load.ts", NUMBERS);
+        let (edited, analysed) = check_after_edit(&warm);
+        assert!(analysed && !edited.is_empty(), "{name}: the excluded file changed: {edited:?}");
+        let (full, analysed) = warm.check();
+        assert_eq!(analysed, others, "{name}: the full check takes the edited unit from the cache");
+        assert!(full.len() > base.len(), "{name}: {full:?}");
+        warm.write("lib/load.ts", "export function load(): string[] { return []; }\n");
+        let (full, analysed) = warm.check();
+        assert_eq!(analysed, others + 1, "{name}");
+        let (edited, analysed) = check_after_edit(&warm);
+        assert!(!analysed, "{name}: the check after an edit takes the full check's outcome");
+        assert!(edited.iter().all(|finding| full.contains(finding)), "{name}: {edited:?} {full:?}");
+    }
 }
