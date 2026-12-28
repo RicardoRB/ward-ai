@@ -51,7 +51,7 @@ impl Targets {
     /// The methods that the sink of `finding` is a call of, for the argument it holds.
     fn reached<'t>(&'t self, finding: &'t TaintFinding) -> impl Iterator<Item = &'t str> {
         self.0
-            .get(&finding.sink.name)
+            .get(finding.sink.name.as_str())
             .into_iter()
             .flatten()
             .filter(|(_, entries)| entries.iter().any(|entry| entry.matches(&finding.sink) && entry.arguments.contains(&finding.argument)))

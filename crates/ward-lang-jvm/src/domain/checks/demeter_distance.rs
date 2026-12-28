@@ -281,7 +281,7 @@ impl<'a> Locals<'a> {
                             reads.insert(span.start_offset(), (number, site));
                         }
                         AccessKind::Capture => {
-                            captures.insert((access.name.clone(), span.start_offset(), span.end_offset()), (number, site));
+                            captures.insert((access.name.to_string(), span.start_offset(), span.end_offset()), (number, site));
                         }
                         _ => {}
                     }

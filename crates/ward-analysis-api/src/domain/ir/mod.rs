@@ -9,10 +9,12 @@ mod compaction;
 mod finding;
 mod flow;
 mod flow_graph;
+mod name;
 mod source;
 mod span;
 mod summary;
 mod syntax;
+mod thin_list;
 
 pub use cfg_builder::ControlFlowBuilder;
 pub use cfg_dump::render as render_control_flow;
@@ -27,7 +29,9 @@ pub use flow::{
     VariableAccess, VariableAccesses,
 };
 pub use flow_graph::{BasicBlock, ControlFlowGraph};
+pub use name::{FlowName, FlowNames};
 pub use source::{SourceUnit, TextFile};
 pub use span::Span;
 pub use summary::{DependencyEdge, ExpressionTypes, FileSummary, Reference, Symbol};
 pub use syntax::{Children, Fields, Kind, KindNames, SyntaxNode};
+pub use thin_list::ThinList;

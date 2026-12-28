@@ -119,7 +119,7 @@ impl RustAccesses {
             start
         };
         let access = VariableAccess {
-            name: reference.name.clone(),
+            name: reference.name.clone().into(),
             kind,
             span: reference.span,
             declaration: binding.declaration,
@@ -149,7 +149,7 @@ pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableA
         .into_iter()
         .filter(|b| b.kind == BindingKind::Parameter && b.name != "self" && contains(parameters, b.declaration))
         .map(|b| VariableAccess {
-            name: b.name.clone(),
+            name: b.name.clone().into(),
             kind: AccessKind::Parameter,
             span: b.declaration,
             declaration: b.declaration,

@@ -61,7 +61,7 @@ fn receiver_type(site: &FlowSite, caller: &str, known: &Known) -> Option<String>
         })
     });
     let member = || annotated(site, FIELD).and_then(|name| first(known, vec![caller.to_owned()], |owner| known.subtypes_of(&format!("{owner}#ward:member:{name}"))));
-    returned.or_else(member).or_else(|| site.receiver_type.clone()).map(|kind| aliased(known, kind))
+    returned.or_else(member).or_else(|| site.receiver_type.as_deref().map(str::to_owned)).map(|kind| aliased(known, kind))
 }
 
 fn aliased(known: &Known, kind: String) -> String {
@@ -163,14 +163,14 @@ mod tests {
 
     /// The call `qualifier.run(x)` that asks for the member rules, with `notes`.
     fn run(qualifier: &str, receiver: Option<&str>, notes: &[&str]) -> FlowSite {
-        let annotations = std::iter::once("ward:lookup").chain(notes.iter().copied()).map(str::to_owned).collect();
+        let annotations = std::iter::once("ward:lookup").chain(notes.iter().copied()).map(Into::into).collect();
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: "run".to_owned(),
-            qualifier: qualifier.to_owned(),
-            receiver_type: receiver.map(str::to_owned),
+            name: "run".into(),
+            qualifier: qualifier.into(),
+            receiver_type: receiver.map(Into::into),
             annotations,
-            arguments: vec![Span::NOWHERE],
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -182,7 +182,7 @@ mod tests {
         graphs.extend(declared.iter().map(|body| graph(body, Vec::new())));
         let renamed = apply(&graphs, &known(graphs.iter(), None), &TaintSpec::default());
         let found = &renamed[0].blocks()[0].sites[0];
-        (found.qualifier.clone(), found.arguments.len())
+        (found.qualifier.to_string(), found.arguments.len())
     }
 
     fn target(site: FlowSite, declared: &[&str]) -> String {

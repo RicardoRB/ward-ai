@@ -42,17 +42,17 @@ fn tree() -> SyntaxNode {
 /// A graph with a block of every access, site and edge kind.
 fn graph() -> ControlFlowGraph {
     let mut first = BasicBlock::plain(0, vec![tree(), SyntaxNode::leaf("x", Span::NOWHERE)], EDGE_KINDS.iter().map(|kind| FlowEdge { target: 1, kind: *kind }).collect());
-    first.accesses = ACCESS_KINDS.iter().map(|kind| VariableAccess { name: "v".to_owned(), kind: *kind, span: span(5, 100), declaration: span(2, 4) }).collect();
+    first.accesses = ACCESS_KINDS.iter().map(|kind| VariableAccess { name: "v".into(), kind: *kind, span: span(5, 100), declaration: span(2, 4) }).collect();
     first.sites = SITE_KINDS
         .iter()
         .enumerate()
         .map(|(number, kind)| FlowSite {
             kind: *kind,
-            name: format!("call{number}"),
-            qualifier: "a.b".to_owned(),
-            receiver_type: (number % 2 == 0).then(|| "Tipo".to_owned()),
-            annotations: vec!["@Ω".to_owned(); number % 3],
-            arguments: vec![span(6, 2_000_000_000); number % 2],
+            name: format!("call{number}").into(),
+            qualifier: "a.b".into(),
+            receiver_type: (number % 2 == 0).then(|| "Tipo".to_owned()).map(Into::into),
+            annotations: vec!["@Ω".to_owned(); number % 3].into(),
+            arguments: vec![span(6, 2_000_000_000); number % 2].into(),
             span: span(7, number),
         })
         .collect();

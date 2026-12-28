@@ -57,7 +57,7 @@ impl ReturnMarks {
         entries: Vec<VariableAccess>,
         sites: Vec<FlowSite>,
     ) {
-        self.parameters = entries.iter().map(|access| access.name.clone()).collect();
+        self.parameters = entries.iter().map(|access| access.name.to_string()).collect();
         flow.record(entries, sites);
     }
 
@@ -118,6 +118,6 @@ fn mark(qualifier: &str, statement: &SyntaxNode, annotations: &[&str]) -> FlowSi
         Vec::new(),
         statement.span,
     );
-    site.annotations = annotations.iter().map(|&note| note.to_owned()).collect();
+    site.annotations = annotations.iter().map(|&note| note.into()).collect();
     site
 }

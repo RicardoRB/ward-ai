@@ -11,7 +11,7 @@ fn at(line: usize) -> Span {
 }
 
 fn access(name: &str, kind: AccessKind, line: usize) -> VariableAccess {
-    VariableAccess { name: name.to_owned(), kind, span: at(line), declaration: Span::NOWHERE }
+    VariableAccess { name: name.into(), kind, span: at(line), declaration: Span::NOWHERE }
 }
 
 fn block(id: usize, successors: &[usize], accesses: Vec<VariableAccess>) -> BasicBlock {
@@ -35,7 +35,7 @@ fn variables(graph: &ControlFlowGraph) -> BTreeMap<Key, (String, Span)> {
     let mut found = BTreeMap::new();
     for block in graph.blocks() {
         for (index, a) in block.accesses.iter().enumerate() {
-            found.insert((block.id, index), (a.name.clone(), a.declaration));
+            found.insert((block.id, index), (a.name.to_string(), a.declaration));
         }
     }
     found

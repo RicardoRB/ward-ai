@@ -29,11 +29,11 @@ pub(super) fn literal_site(value: &SyntaxNode, role: &str) -> Option<FlowSite> {
     let found = WHOLE_LITERAL.captures(&text(value))?;
     Some(FlowSite {
         kind: FlowSiteKind::Literal,
-        name: found.text(1).to_owned(),
-        qualifier: role.to_owned(),
+        name: found.text(1).into(),
+        qualifier: role.into(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: Vec::new(),
+        annotations: Default::default(),
+        arguments: Default::default(),
         span: value.span,
     })
 }
@@ -52,11 +52,11 @@ pub(super) fn store_site(target: &SyntaxNode, value: &SyntaxNode, span: Span) ->
     };
     Some(FlowSite {
         kind: FlowSiteKind::MemberWrite,
-        name,
-        qualifier,
+        name: name.into(),
+        qualifier: qualifier.into(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: vec![value.span],
+        annotations: Default::default(),
+        arguments: vec![value.span].into(),
         span,
     })
 }

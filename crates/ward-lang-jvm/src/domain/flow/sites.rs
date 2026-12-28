@@ -220,11 +220,11 @@ impl JavaSites {
     ) -> FlowSite {
         FlowSite {
             kind,
-            name: text(name),
-            qualifier: "this".to_owned(),
+            name: text(name).into(),
+            qualifier: "this".into(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments,
+            annotations: Default::default(),
+            arguments: arguments.into(),
             span,
         }
     }
@@ -408,11 +408,11 @@ impl JavaSites {
         let name = text(member);
         let mut found = vec![FlowSite {
             kind: FlowSiteKind::MemberRead,
-            name: name.clone(),
-            qualifier: qualifier.clone(),
-            receiver_type: self.receiver_type(&qualifier),
-            annotations: Vec::new(),
-            arguments: Vec::new(),
+            name: name.clone().into(),
+            qualifier: qualifier.clone().into(),
+            receiver_type: self.receiver_type(&qualifier).map(Into::into),
+            annotations: Default::default(),
+            arguments: Default::default(),
             span: node.span,
         }];
         if is_array_length(&name, declared) {
@@ -442,12 +442,12 @@ impl JavaSites {
             .for_each(|argument| found.extend(literal_site(argument, "argument")));
         found.push(FlowSite {
             kind: FlowSiteKind::Call,
-            name: called_name(call),
-            qualifier: qualifier.to_owned(),
-            receiver_type: self.receiver_type(qualifier),
+            name: called_name(call).into(),
+            qualifier: qualifier.into(),
+            receiver_type: self.receiver_type(qualifier).map(Into::into),
             annotations: receiver
-                .map_or_else(Vec::new, |r| self.creation_annotations(r, qualifier)),
-            arguments: spans_of(&arguments),
+                .map_or_else(Vec::new, |r| self.creation_annotations(r, qualifier)).into(),
+            arguments: spans_of(&arguments).into(),
             span: call.span,
         });
         found.extend(self.synthetic_sites(call, receiver, qualifier));

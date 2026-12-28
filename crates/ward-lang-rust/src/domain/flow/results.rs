@@ -254,8 +254,8 @@ struct Adapted<'a> {
 
 fn mark(half: &str, source: &Source<'_>) -> FlowSite {
     let mut site = marker(if source.value { RESULT_VALUE } else { RESULT_TAKEN }, source.node.span);
-    half.clone_into(&mut site.qualifier);
-    site.annotations.push(source.half.to_owned());
+    site.qualifier = half.into();
+    site.annotations.push(source.half.into());
     site
 }
 

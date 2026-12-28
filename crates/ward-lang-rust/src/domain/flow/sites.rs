@@ -86,7 +86,7 @@ impl RustFlowSites {
             let written = function_call(node, parts);
             let module = written.receiver_type.is_none();
             let named = self.in_crate(written, &parts[0]);
-            let owner = if module { named.receiver_type.clone() } else { self.path_type(&named) };
+            let owner = if module { named.receiver_type.as_deref().map(str::to_owned) } else { self.path_type(&named).map(Into::into) };
             return vec![self.declared_in(named, owner)];
         }
         let method = parts.len() > MIN_PARTS
@@ -102,8 +102,8 @@ impl RustFlowSites {
         if site.receiver_type.is_none()
             && let Some((owner, called)) = self.calls.called(&without_generics(&text(callee)))
         {
-            site.receiver_type = Some(owner);
-            site.name = called;
+            site.receiver_type = Some(owner.into());
+            site.name = called.into();
         }
         site
     }
@@ -132,7 +132,7 @@ impl RustFlowSites {
             None if site.qualifier.is_empty() => self.calls.declaring(&site.name),
             None => None,
         };
-        site.annotations.extend(named.map(|named| format!("{DECLARED_IN}{named}")));
+        site.annotations.extend(named.map(|named| format!("{DECLARED_IN}{named}").into()));
         site
     }
 
@@ -152,21 +152,21 @@ impl RustFlowSites {
         let receiver_type = receiver_type(&parts[0], &self.types);
         let site = |kind, arguments| FlowSite {
             kind,
-            name: method.clone(),
-            qualifier: qualifier.clone(),
-            receiver_type: receiver_type.clone(),
-            annotations: Vec::new(),
+            name: method.clone().into(),
+            qualifier: qualifier.clone().into(),
+            receiver_type: receiver_type.clone().map(Into::into),
+            annotations: Default::default(),
             arguments,
             span: node.span,
         };
         let owner = receiver_type.as_deref().and_then(|named| self.calls.type_of_value(named));
-        let mut call = site(FlowSiteKind::Call, arguments(node));
+        let mut call = site(FlowSiteKind::Call, arguments(node).into());
         if receiver_type.is_none() && qualifier != "this" && self.calls.knows_project() {
-            call.annotations.extend(self.on_value(&qualifier));
+            call.annotations.extend(self.on_value(&qualifier).into_iter().map(Into::into));
         }
         vec![
             self.declared_in(call, owner),
-            site(FlowSiteKind::MemberRead, vec![parts[0].span]),
+            site(FlowSiteKind::MemberRead, vec![parts[0].span].into()),
         ]
     }
 }
@@ -176,11 +176,11 @@ fn macro_call(node: &SyntaxNode) -> Option<FlowSite> {
     let (qualifier, called) = path.rsplit_once("::").unwrap_or(("", &path));
     Some(FlowSite {
         kind: FlowSiteKind::Call,
-        name: format!("{called}!"),
-        qualifier: qualifier.to_owned(),
+        name: format!("{called}!").into(),
+        qualifier: qualifier.into(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: macro_arguments(child(node, "delimTokenTree").unwrap_or(node)),
+        annotations: Default::default(),
+        arguments: macro_arguments(child(node, "delimTokenTree").unwrap_or(node)).into(),
         span: node.span,
     })
 }
@@ -221,11 +221,11 @@ fn function_call(node: &SyntaxNode, parts: &[SyntaxNode]) -> FlowSite {
     let (qualifier, called) = callee.rsplit_once("::").unwrap_or(("", &callee));
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: called.to_owned(),
-        qualifier: qualifier.to_owned(),
-        receiver_type: callee_type(&callee),
-        annotations: Vec::new(),
-        arguments: arguments(node),
+        name: called.into(),
+        qualifier: qualifier.into(),
+        receiver_type: callee_type(&callee).map(Into::into),
+        annotations: Default::default(),
+        arguments: arguments(node).into(),
         span: node.span,
     }
 }

@@ -24,7 +24,7 @@ use super::spec::TaintSpec;
 use crate::domain::regex::JavaRegex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess, FlowName, FlowNames};
 
 const SET: &str = "set";
 const TEXT: &str = "text";
@@ -42,22 +42,36 @@ const DECLARATIONS: [&str; 3] = ["const", "let", "var"];
 /// statements that `initialized` matches, and in the statements that read a local of one of those,
 /// the read and the tokens that `following` reads after it. A new reader of a node adds what it
 /// reads here; verify mode compares the findings of both forms.
+///
+/// The graphs of one call share one text for equal names, so a caller gives the graphs of one file.
 #[must_use]
 pub fn slim(graphs: &[ControlFlowGraph]) -> Vec<ControlFlowGraph> {
-    graphs.iter().map(slim_graph).collect()
+    let mut names = FlowNames::default();
+    graphs.iter().map(|graph| slim_graph(graph, &mut names)).collect()
 }
 
-fn slim_graph(graph: &ControlFlowGraph) -> ControlFlowGraph {
+fn slim_graph(graph: &ControlFlowGraph, names: &mut FlowNames) -> ControlFlowGraph {
     let reads = local_reads(graph);
     let blocks = graph
         .blocks()
         .iter()
         .map(|block| {
             let nodes: Vec<SyntaxNode> = block.nodes.iter().map(|node| slim_node(node, &reads)).collect();
-            BasicBlock { nodes: nodes.into(), ..block.clone() }
+            let mut slim = BasicBlock { nodes: nodes.into(), ..block.clone() };
+            slim.accesses.iter_mut().for_each(|access| access.name = names.shared(&access.name));
+            slim.sites.iter_mut().for_each(|site| share_names(site, names));
+            slim
         })
         .collect();
     ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).unwrap_or_else(|_| graph.clone())
+}
+
+/// Makes the texts of `site` the ones that `names` holds.
+fn share_names(site: &mut FlowSite, names: &mut FlowNames) {
+    site.name = names.shared(&site.name);
+    site.qualifier = names.shared(&site.qualifier);
+    site.receiver_type = site.receiver_type.as_ref().map(|receiver| names.shared(receiver));
+    site.annotations.iter_mut().for_each(|annotation| *annotation = names.shared(annotation));
 }
 
 /// The start and end offsets of each read of a local that a statement of `graph` initializes with
@@ -68,7 +82,7 @@ fn local_reads(graph: &ControlFlowGraph) -> BTreeSet<(usize, usize)> {
         .blocks()
         .iter()
         .flat_map(|block| block.accesses.iter())
-        .filter(|access| access.kind == AccessKind::Read && locals.contains(&access.name))
+        .filter(|access| access.kind == AccessKind::Read && locals.contains(access.name.as_str()))
         .map(|access| (access.span.start_offset(), access.span.end_offset()))
         .collect()
 }
@@ -197,9 +211,9 @@ pub(super) fn member(method: &LocalMethod) -> Option<(String, String)> {
     (parameters.len() == method.arity
         && only
         && pairs.len() == 1
-        && parameters.contains(&first.qualifier)
+        && parameters.iter().any(|parameter| *parameter == first.qualifier)
         && assignments(graph, &first.qualifier) == 1)
-        .then(|| (first.qualifier.clone(), annotation(first, 1).to_owned()))
+        .then(|| (first.qualifier.to_string(), annotation(first, 1).to_owned()))
 }
 
 /// The collection that every return of the getter gives back, when they all give the same one.
@@ -222,7 +236,7 @@ fn marks(graph: &ControlFlowGraph) -> Vec<&FlowSite> {
 }
 
 fn annotation(mark: &FlowSite, index: usize) -> &str {
-    mark.annotations.get(index).map_or("", String::as_str)
+    mark.annotations.get(index).map_or("", FlowName::as_str)
 }
 
 fn kind(mark: &FlowSite) -> &str {
@@ -342,7 +356,7 @@ mod tests {
         let mut block = BasicBlock::plain(0, nodes, Vec::new());
         block.accesses = reads
             .iter()
-            .map(|at| VariableAccess { name: name.to_owned(), kind: AccessKind::Read, span: span(*at, at + 1), declaration: span(1, 2) })
+            .map(|at| VariableAccess { name: name.into(), kind: AccessKind::Read, span: span(*at, at + 1), declaration: span(1, 2) })
             .collect();
         let blocks = vec![block, BasicBlock::plain(1, Vec::new(), Vec::new())];
         ControlFlowGraph::new("lib#run(0)", span(0, 100), blocks, 0, 1).expect("graph")
@@ -361,6 +375,15 @@ mod tests {
         let mut leaves = Vec::new();
         collect(node, &mut leaves);
         leaves.into_iter().filter_map(|leaf| leaf.fields.get(TEXT).map(String::as_str)).collect()
+    }
+
+    #[test]
+    fn the_graphs_of_a_file_share_one_text_for_equal_names() {
+        let graphs = [graph(Vec::new(), "value", &[1, 2]), graph(Vec::new(), "value", &[3])];
+        let slimmed = slim(&graphs);
+        let texts: BTreeSet<*const u8> = slimmed.iter().flat_map(|graph| &graph.blocks()[0].accesses).map(|access| access.name.as_ptr()).collect();
+        assert_eq!(texts.len(), 1);
+        assert_eq!(slimmed, graphs);
     }
 
     #[test]

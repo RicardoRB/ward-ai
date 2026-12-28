@@ -42,18 +42,18 @@ impl State {
         let name = &access.name;
         match access.kind {
             AccessKind::Write | AccessKind::Parameter => {
-                self.must.insert(name.clone());
-                self.may.insert(name.clone());
+                self.must.insert(name.to_string());
+                self.may.insert(name.to_string());
                 if loop_targets.contains(&access.span) {
-                    self.plain.remove(name);
+                    self.plain.remove(name.as_str());
                 } else {
-                    self.plain.insert(name.clone());
+                    self.plain.insert(name.to_string());
                 }
             }
             AccessKind::Declare => {
-                self.must.remove(name);
-                self.may.remove(name);
-                self.plain.remove(name);
+                self.must.remove(name.as_str());
+                self.may.remove(name.as_str());
+                self.plain.remove(name.as_str());
             }
             AccessKind::Read | AccessKind::Capture => {}
         }

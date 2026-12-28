@@ -42,7 +42,7 @@ impl Statement {
         let at = self.word(name);
         // One declaration for each name, so that a read sees the writes of its variable.
         let declared = 100_000 + name.bytes().fold(0, |sum, byte| (sum * 31 + usize::from(byte)) % 1_000_003);
-        self.accesses.push(VariableAccess { name: name.to_owned(), kind, span: at, declaration: span(declared, declared + 1) });
+        self.accesses.push(VariableAccess { name: name.into(), kind, span: at, declaration: span(declared, declared + 1) });
     }
 
     /// `callee(read)`, where `callee` is `name` or `receiver.name`; a receiver `lib` is the type of
@@ -60,14 +60,14 @@ impl Statement {
             .collect();
         let end = self.word(")").end_offset();
         let mut site = site(FlowSiteKind::Call, name, receiver, span(start, end));
-        site.receiver_type = (receiver == "lib").then(|| receiver.to_owned());
-        site.arguments = arguments;
+        site.receiver_type = (receiver == "lib").then(|| receiver.into());
+        site.arguments = arguments.into();
         self.sites.push(site);
     }
 }
 
 fn site(kind: FlowSiteKind, name: &str, qualifier: &str, span: Span) -> FlowSite {
-    FlowSite { kind, name: name.to_owned(), qualifier: qualifier.to_owned(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span }
+    FlowSite { kind, name: name.into(), qualifier: qualifier.into(), receiver_type: None, annotations: Default::default(), arguments: Default::default(), span }
 }
 
 impl Body {
@@ -105,7 +105,7 @@ impl Body {
             statement.access(name, AccessKind::Parameter);
             let at = statement.accesses[0].span;
             let mut parameter = site(FlowSiteKind::Parameter, name, "", at);
-            parameter.annotations.push("#parameter".to_owned());
+            parameter.annotations.push("#parameter".into());
             statement.sites.push(parameter);
         })
     }
@@ -135,7 +135,7 @@ impl Body {
         self.state(|statement| {
             let at = statement.word("mark");
             let mut marked = site(FlowSiteKind::Call, name, qualifier, at);
-            marked.annotations = annotations.iter().map(|note| (*note).to_owned()).collect();
+            marked.annotations = annotations.iter().map(|note| (*note).into()).collect();
             statement.sites.push(marked);
         })
     }
@@ -239,7 +239,7 @@ fn returning(graph: &ControlFlowGraph, annotations: &[&str], qualifier: &str) ->
         let returns: Vec<Span> = block.nodes.iter().filter(|node| node.kind == "returnStatement").map(|node| node.span).collect();
         for at in returns {
             let mut mark = site(FlowSiteKind::Call, "<returned>", qualifier, at);
-            mark.annotations = annotations.iter().map(|note| (*note).to_owned()).collect();
+            mark.annotations = annotations.iter().map(|note| (*note).into()).collect();
             block.sites.push(mark);
         }
     }
@@ -281,8 +281,8 @@ fn a_method_with_a_validated_return_is_analysed_again_for_a_rule_that_trusts_the
             statement.access("u", AccessKind::Read);
             let read = statement.accesses[1].span;
             let mut used = site(FlowSiteKind::Validated, "host:local@0", "lib", read);
-            used.receiver_type = Some("lib".to_owned());
-            used.arguments = vec![read];
+            used.receiver_type = Some("lib".into());
+            used.arguments = vec![read].into();
             statement.sites.push(used);
         })
         .returns("v")
@@ -335,7 +335,7 @@ fn a_method_that_only_a_tainted_field_of_its_class_touches_is_analysed_again() {
             statement.access("v", AccessKind::Read);
             let read = statement.accesses[0].span;
             let mut write = site(FlowSiteKind::MemberWrite, "f", "this", read);
-            write.arguments = vec![read];
+            write.arguments = vec![read].into();
             statement.sites.push(write);
         })
         .graph();
@@ -451,7 +451,7 @@ fn random_body(random: &mut Random, name: &str, count: usize) -> Body {
                 statement.access(two, AccessKind::Read);
                 let read = statement.accesses[0].span;
                 let mut write = site(FlowSiteKind::MemberWrite, "f", "this", read);
-                write.arguments = vec![read];
+                write.arguments = vec![read].into();
                 statement.sites.push(write);
             }),
             5 => body.state(|statement| {

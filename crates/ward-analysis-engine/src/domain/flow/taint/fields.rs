@@ -158,9 +158,9 @@ fn stored_fields(graph: &ControlFlowGraph, spec: &TaintSpec, own_class: &str, st
                 continue;
             }
             if site.qualifier == THIS || site.qualifier == own_class {
-                stored.own.insert(site.name.clone());
+                stored.own.insert(site.name.to_string());
             } else {
-                stored.classes.entry(site.qualifier.clone()).or_default().insert(site.name.clone());
+                stored.classes.entry(site.qualifier.to_string()).or_default().insert(site.name.to_string());
             }
         }
     }
@@ -199,7 +199,7 @@ fn reads(graph: &ControlFlowGraph, names: &BTreeSet<String>) -> bool {
             .blocks()
             .iter()
             .flat_map(|block| block.sites.iter())
-            .any(|site| site.kind == FlowSiteKind::MemberRead && site.qualifier == THIS && names.contains(&site.name))
+            .any(|site| site.kind == FlowSiteKind::MemberRead && site.qualifier == THIS && names.contains(site.name.as_str()))
 }
 
 /// `spec` with the tainted fields of every class as sources where another class reads them as

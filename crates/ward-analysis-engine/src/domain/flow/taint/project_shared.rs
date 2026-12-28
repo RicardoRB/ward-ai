@@ -118,21 +118,21 @@ impl Places {
         if member_lookups::reads_whole_bodies(std::slice::from_ref(marked)) {
             self.checked.push(unit);
         }
-        let marks = |annotations: &[String]| annotations.iter().any(|note| note == unfollowed::MARK);
+        let marks = |annotations: &[ward_analysis_api::domain::ir::FlowName]| annotations.iter().any(|note| note == unfollowed::MARK);
         for (block, content) in marked.blocks().iter().enumerate() {
             for (site, found) in content.sites.iter().enumerate() {
                 let before = original.blocks().get(block).and_then(|content| content.sites.get(site));
                 let unfollowed = marks(&found.annotations) && !before.is_some_and(|before| marks(&before.annotations));
                 let place = Place { unit, block, site, unfollowed };
                 let names = self.named.entry(found.kind).or_default();
-                match names.get_mut(&found.name) {
+                match names.get_mut(found.name.as_str()) {
                     Some(places) => places.push(place),
                     None => {
-                        names.insert(found.name.clone(), vec![place]);
+                        names.insert(found.name.to_string(), vec![place]);
                     }
                 }
                 if found.kind == FlowSiteKind::Parameter {
-                    found.annotations.iter().for_each(|annotation| self.annotated.entry(annotation.clone()).or_default().push(place));
+                    found.annotations.iter().for_each(|annotation| self.annotated.entry(annotation.to_string()).or_default().push(place));
                 }
                 if found.name == validating::RETURN && self.validating.last() != Some(&unit) {
                     self.validating.push(unit);

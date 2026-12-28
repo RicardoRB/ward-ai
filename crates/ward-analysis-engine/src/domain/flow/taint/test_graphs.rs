@@ -13,11 +13,11 @@ pub(super) fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
 pub(super) fn call(name: &str) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: String::new(),
+        name: name.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: vec![Span::NOWHERE],
+        annotations: Default::default(),
+        arguments: vec![Span::NOWHERE].into(),
         span: Span::NOWHERE,
     }
 }
