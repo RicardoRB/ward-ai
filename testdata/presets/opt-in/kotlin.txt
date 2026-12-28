@@ -18,8 +18,6 @@ ward:kotlin/illegal-block-tag
 ward:kotlin/k-doc-references-non-public-property
 # opt-in (#1375) until a corpus shows enough findings: overloads are counted by receiver type and name now; 2 of 2 labelled findings right on the Kotlin corpus, which is no proof of a precision
 ward:kotlin/method-overloading
-# fixable (#1375): reports underscore names of @Test functions and a factory that returns the object it is named after; pass both; passing fixture needs: a @Test fun a_b and fun Name(): Type = Name. 20 of 20 labelled findings right before its last change (external and actual names now pass), with these two shapes counted as right
-ward:kotlin/function-name
 # blocked (#1375): needs the Gradle plugins of the module that owns the file; an OpenAPI build plugin reads a KDoc before a route call, which is misplaced without the plugin. 17 of 20 labelled findings right
 ward:kotlin/kdoc
 # opt-in for good (#1375): a name a library or a code generator looks up is fixed, and no fact shows it; 2 of 3 labelled findings right, too few to show a precision

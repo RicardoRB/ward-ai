@@ -60,6 +60,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:kotlin/function-name` allows underscores in the name of a test function, and a factory that returns the object
+  or a subtype declared in its file of its name, and is now in the `strict` preset (#1375).
 - `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different
   types are not overloads of each other (#1375).
 - `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
