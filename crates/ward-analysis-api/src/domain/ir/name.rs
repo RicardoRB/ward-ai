@@ -12,13 +12,19 @@ use std::sync::Arc;
 /// (#1395); a clone of this shares the text, and [`FlowNames`] makes equal names one allocation. It
 /// reads, compares, orders, hashes and prints as its text.
 #[derive(Clone)]
-pub struct FlowName(Arc<Box<str>>);
+pub struct FlowName(Arc<Text>);
+
+/// The second pointer is on purpose: it keeps a name 8 bytes for a text of any length, where
+/// `Arc<str>` takes 16 and would make every site 24 bytes larger.
+struct Text {
+    text: Box<str>,
+}
 
 impl FlowName {
     /// The text of the name.
     #[must_use]
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.0.text
     }
 }
 
@@ -32,19 +38,19 @@ impl Deref for FlowName {
     type Target = str;
 
     fn deref(&self) -> &str {
-        &self.0
+        &self.0.text
     }
 }
 
 impl AsRef<str> for FlowName {
     fn as_ref(&self) -> &str {
-        &self.0
+        &self.0.text
     }
 }
 
 impl Borrow<str> for FlowName {
     fn borrow(&self) -> &str {
-        &self.0
+        &self.0.text
     }
 }
 
@@ -88,13 +94,13 @@ impl std::hash::Hash for FlowName {
 
 impl From<&str> for FlowName {
     fn from(text: &str) -> Self {
-        Self(Arc::new(text.into()))
+        Self(Arc::new(Text { text: text.into() }))
     }
 }
 
 impl From<String> for FlowName {
     fn from(text: String) -> Self {
-        Self(Arc::new(text.into_boxed_str()))
+        Self(Arc::new(Text { text: text.into_boxed_str() }))
     }
 }
 
@@ -170,12 +176,10 @@ impl FlowNames {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::hash::{DefaultHasher, Hash, Hasher};
+    use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash};
 
     fn hash(value: &impl Hash) -> u64 {
-        let mut hasher = DefaultHasher::new();
-        value.hash(&mut hasher);
-        hasher.finish()
+        BuildHasherDefault::<DefaultHasher>::default().hash_one(value)
     }
 
     #[test]
@@ -183,7 +187,8 @@ mod tests {
         let name = FlowName::from("run");
         assert_eq!((hash(&name), hash(&Some(name.clone()))), (hash(&"run".to_owned()), hash(&Some("run".to_owned()))));
         assert_eq!(format!("{name:?} {name}"), "\"run\" run");
-        assert!(name == "run" && "run" == name && name == "run".to_owned() && "run".to_owned() == name);
+        let owned = "run".to_owned();
+        assert!(name == "run" && "run" == name && name == owned && owned == name);
         assert!(FlowName::from("a") < FlowName::from("b"));
         assert_eq!(FlowName::default(), "");
         assert_eq!((std::mem::size_of::<FlowName>(), std::mem::size_of::<Option<FlowName>>()), (8, 8));

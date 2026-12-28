@@ -37,8 +37,9 @@ static INITIALIZER: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
 /// The keywords that start a statement `INITIALIZER` matches.
 const DECLARATIONS: [&str; 3] = ["const", "let", "var"];
 
-/// `graphs` with only what a reader of the graphs of another file reads of their syntax nodes
-/// (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
+/// The graphs as the graphs of another file are read.
+///
+/// `graphs` with only what such a reader reads of their syntax nodes (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
 /// text of the statements that `initialized` matches, and in the statements that read a local of one
 /// of those, the read and the tokens that `following` reads after it. A new reader of a node adds what it
 /// reads here; verify mode compares the findings of both forms.
