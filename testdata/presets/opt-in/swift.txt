@@ -18,7 +18,7 @@ ward:swift/array-trailing-comma
 ward:swift/avoid-nested-blocks
 # opt-in for good (#1375): repeats ward:swift/typesafe-array-init (standard and strict), which reports the same call only on a sequence; 0 of 1 labelled findings right
 ward:swift/array-init
-# fixable (#1375): a PackagePlugin requirement is not in the SDK table, and a function passed as a value is reported; add the requirement, skip a function used as a value anywhere in the project; 20 of 23 labelled findings right; passing fixture needs: performCommand of a CommandPlugin, a function passed by name, `self.name` or `Type.name` to another call, also from another file
+# decision (#1375): a function passed as a value, the PackagePlugin requirements and the async requirements of enums are not reported; still opt-in: what a function witnesses for an SDK or package protocol (ConsoleKit commands) or overloads is not read; 40 of 44 labelled findings right (37 of 37 on the four swift corpora, 3 of 7 on the swiftdiff one)
 ward:swift/async-without-await
 # blocked (#1375): needs the type of the value before `.count`, also a property of another type or a call result, and whether it has isEmpty; Ward records written annotations, literals and constructor calls only; 9 of 20 labelled findings right
 ward:swift/empty-count

@@ -34,6 +34,8 @@ mod jvm_index_cases;
 mod jvm_index_edits;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
+#[path = "support/swift_project_checks.rs"]
+mod swift_project_checks;
 #[path = "support/python_facts.rs"]
 mod python_facts;
 #[path = "support/typescript_inputs.rs"]

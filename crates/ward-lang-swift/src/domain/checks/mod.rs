@@ -21,6 +21,8 @@ pub mod flag_callers;
 mod flag_members;
 mod flag_names;
 mod flag_types;
+mod function_values;
+mod inheritance;
 pub mod flag_parameter;
 pub mod layout;
 pub mod magic;
