@@ -499,8 +499,10 @@ impl<'a> Rounds<'a> {
     fn of(self, definition: &RuleDefinition, languages: &[AnalysisLanguage]) -> RoundStore<'a> {
         let mut read: Vec<String> = languages.iter().map(|language| format!("{language:?}")).collect();
         read.sort();
-        let rule = cache::digest(&[self.release, definition.id(), definition.body(), &read.join(",")]);
-        RoundStore { cache: self.cache, digest_of: sha256_bytes, rule, write: self.write }
+        let read = read.join(",");
+        let rule = cache::digest(&[self.release, definition.id(), definition.body(), &read]);
+        let group = cache::digest(&[self.release, &read]);
+        RoundStore { cache: self.cache, digest_of: sha256_bytes, rule, group, write: self.write }
     }
 }
 

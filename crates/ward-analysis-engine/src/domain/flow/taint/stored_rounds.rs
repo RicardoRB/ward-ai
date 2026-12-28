@@ -1,7 +1,8 @@
 //! The rounds of summaries of each rule's project-wide pass, kept between runs: a full run writes them, and the check
 //! after an edit takes them as the earlier run of `computed_project`, so that it analyses only the methods whose inputs
-//! differ. The entries are the state of the last full run and are not addressed by what they hold: every input of a
-//! summary is compared when they are read. A summary of a round reads the specification (in the key, with the rule and
+//! differ. The entries are the state of the last full run, each written over by the next, and are not addressed by what
+//! they hold: every input of a summary is compared when they are read, and the rounds name the table of methods they
+//! were written with, so that another run's table under the same key leaves them unread. A summary of a round reads the specification (in the key, with the rule and
 //! the number of rounds), the method's graph as the rule marks it and what kind of method it is (their digest, with
 //! places as they are), the names it names with the methods that have them (`changed_names`), and the summaries of those
 //! methods in the round before (`Before`).
@@ -30,6 +31,9 @@ pub struct RoundStore<'a> {
     /// The digest of what tells this rule apart: the engine release, the rule with its body and the languages whose
     /// files it reads.
     pub rule: String,
+    /// The digest of the engine release and of the languages whose files the rule reads: the rules of one such group
+    /// share a table of methods.
+    pub group: String,
     /// A full run writes the rounds; a check after an edit reads them.
     pub write: bool,
 }
@@ -108,19 +112,24 @@ impl Pass<'_, '_> {
         })
     }
 
-    fn table_key(&self, id: &str) -> String {
-        digest_values(self.store.digest_of, |bytes| ("taint-methods", FORMAT, id).hash(bytes))
+    fn table_key(&self) -> String {
+        digest_values(self.store.digest_of, |bytes| ("taint-methods", FORMAT, &self.store.group).hash(bytes))
     }
 
     fn checked_text(&self, body: &str) -> String {
         format!("{}\n{body}", (self.store.digest_of)(body.as_bytes()))
     }
 
-    /// The JSON of the entry under `key`; none when there is none or it was cut short or altered.
-    fn read_json(&self, key: &str) -> Option<Value> {
+    /// The digest and the JSON of the entry under `key`; none when there is none or it was cut short or altered.
+    fn read_json(&self, key: &str) -> Option<(String, Value)> {
         let text = self.store.cache.read(key)?;
         let (digest, body) = text.split_once('\n')?;
-        (digest == (self.store.digest_of)(body.as_bytes())).then(|| serde_json::from_str(body).ok()).flatten()
+        (digest == (self.store.digest_of)(body.as_bytes())).then(|| serde_json::from_str(body).ok()).flatten().map(|found| (digest.to_owned(), found))
+    }
+
+    /// The stored table of the group, when it is the one of `id`.
+    fn read_table(&self, id: &str) -> Option<Table> {
+        self.read_json(&self.table_key()).filter(|(found, _)| found == id).and_then(|(_, found)| Table::of(&found))
     }
 
     /// Writes the methods of `shared` once for its rules and gives the id of their table.
@@ -133,7 +142,7 @@ impl Pass<'_, '_> {
                 let kinds: Vec<u8> = methods.methods.values().map(kind_of).collect();
                 let body = json!([keys, kinds, current.digests]).to_string();
                 let id = (self.store.digest_of)(body.as_bytes());
-                self.store.cache.write(&self.table_key(&id), &self.checked_text(&body));
+                self.store.cache.write(&self.table_key(), &self.checked_text(&body));
                 id
             })
             .to_owned()
@@ -170,9 +179,9 @@ impl Pass<'_, '_> {
     }
 
     fn read_stored(&self, shared: &ProjectShared, spec: &TaintSpec, flows: bool, changed: &BTreeMap<usize, LocalMethod>) -> Option<Earlier> {
-        let entry = self.read_json(&self.key(spec, flows))?;
+        let (_, entry) = self.read_json(&self.key(spec, flows))?;
         let [id, own, rounds] = entry.as_array()?.as_slice() else { return None };
-        let table = shared.table(id.as_str()?, || self.read_json(&self.table_key(id.as_str()?)).and_then(|found| Table::of(&found)))?;
+        let table = shared.table(id.as_str()?, || self.read_table(id.as_str()?))?;
         let own = own_digests(own)?;
         let methods = shared.methods();
         let current = shared.current(self.store.digest_of);

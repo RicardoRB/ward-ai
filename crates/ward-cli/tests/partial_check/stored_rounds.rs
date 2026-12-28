@@ -195,5 +195,27 @@ fn stored_rounds_that_are_cut_short_or_of_another_rule_are_ignored() {
     assert!(!partial.findings.is_empty(), "{partial:?}");
 }
 
+/// The stored tables of methods: entries whose list starts with a list, the names of the methods.
+fn tables(warm: &Project) -> Vec<(PathBuf, String)> {
+    let mut entries = Vec::new();
+    stored_entries(&warm.0.join(".ward"), &mut entries);
+    let read = |path: PathBuf| fs::read_to_string(&path).ok().map(|text| (path, text));
+    entries.into_iter().filter_map(read).filter(|(_, text)| text.split_once('\n').is_some_and(|(_, body)| body.starts_with("[["))).collect()
+}
+
+#[test]
+fn a_full_check_writes_over_the_table_of_the_last_one_and_another_table_is_not_read() {
+    let warm = flask(STEPS);
+    let [(path, first)] = &tables(&warm)[..] else { panic!("one table: {:?}", tables(&warm)) };
+    warm.write("steps.py", &STEPS.replace("return value", "return value + \"\""));
+    check(&warm, &[]);
+    let [(again, second)] = &tables(&warm)[..] else { panic!("one table: {:?}", tables(&warm)) };
+    assert!(again == path && second != first, "the changed method is in the table that took the place of the first");
+    assert!(reused(&agrees(&warm, &["web.py", "steps.py"], "current table")));
+    fs::write(path, first).expect("table");
+    let partial = agrees(&warm, &["web.py", "steps.py"], "the table of another run");
+    assert!(!reused(&partial) && !partial.findings.is_empty(), "{}", partial.log);
+}
+
 #[path = "stored_rounds/sequences.rs"]
 mod sequences;
