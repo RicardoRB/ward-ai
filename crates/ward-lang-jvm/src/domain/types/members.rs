@@ -4,7 +4,7 @@ use super::equality;
 use super::holds::{self, Declared};
 use super::jtype::{JType, STRING};
 use super::literals;
-use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS};
+use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS, Arity, Unresolved};
 use super::modifiers;
 use super::scope::{Exists, TypeScope};
 use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
@@ -113,6 +113,17 @@ pub(super) struct Member<'a> {
     pub body: Option<&'a SyntaxNode>,
 }
 
+/// What is known of a method or constructor whose signature did not resolve: what it is called and
+/// how many arguments it takes.
+pub(super) fn unresolved_of(member: &Member<'_>) -> Unresolved {
+    let core = member.node;
+    let name = if core.kind == "constructorDeclaration" { CONSTRUCTOR.to_owned() } else { name_of(core) };
+    let formals = formal_parameters(core);
+    let varargs = formals.last().is_some_and(|formal| has_token(formal, "..."));
+    let least = formals.len() - usize::from(varargs);
+    Unresolved { name, arity: Arity { least, most: (!varargs).then_some(formals.len()) } }
+}
+
 /// Reads the members of one type.
 pub(super) struct MemberReader<'a> {
     pub scope: &'a TypeScope,
@@ -181,12 +192,15 @@ impl MemberReader<'_> {
         let node = entry.declaration;
         let core = unwrap(node)?;
         let params_of = if node.kind.starts_with("generic") { self.written(self.scope).type_params(node) } else { Vec::new() };
-        let inner = self.scope.with_type_params(&params_of);
+        let outer = self.scope.with_type_params(&params_of);
+        let admitting = modifiers::null_admitting(node, &outer);
+        let inner = outer.admitting_null(admitting);
         let reader = self.written(&inner);
         let constructor = core.kind == "constructorDeclaration";
         let formals = formal_parameters(core);
         let mut variables = Vec::new();
         let mut compatible_with = Vec::new();
+        let mut param_annotations = Vec::new();
         let mut varargs = false;
         for formal in formals {
             compatible_with.push(modifiers::compatible_with(&children(formal, "variableModifier"), &inner, self.exists));
@@ -194,6 +208,7 @@ impl MemberReader<'_> {
             varargs = has_token(formal, "...");
             let extra = dimensions(id) + usize::from(varargs);
             let ty = child(formal, "typeType").and_then(|written| reader.ty(written)).map(|found| JType::array_of(found, extra));
+            param_annotations.push(modifiers::parameter_annotations(formal, ty.as_ref(), &inner, self.exists));
             variables.push(Variable { name: name_of(id), ty });
         }
         let returns = if constructor {
@@ -243,7 +258,7 @@ impl MemberReader<'_> {
             returns,
             thrown,
             annotations: modifiers::annotations(&mods, &inner, self.exists),
-            param_annotations: Vec::new(),
+            param_annotations,
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
             param_names,

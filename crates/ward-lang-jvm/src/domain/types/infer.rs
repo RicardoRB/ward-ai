@@ -88,7 +88,7 @@ impl Classes {
         for method in &owner.methods {
             let new = out.iter().all(|found| found.member.name != method.name);
             if method.access & ABSTRACT != 0 && !object_method(method) && new {
-                out.push(Found { member: method.clone(), owner: owner.clone(), bindings: bound.clone() });
+                out.push(Found { member: method.clone(), owner: owner.clone(), bindings: bound.clone(), unread: Vec::new() });
             }
         }
         for parent in &owner.interfaces {

@@ -3,7 +3,7 @@ use super::super::entry::{FileEntry, PackageInfo, StoredClass};
 use super::super::wire::{Cursor, Decoded, NotAnEntry};
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::model::{AnnotationValues, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam};
+use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
 
@@ -70,7 +70,7 @@ impl Reader<'_> {
             type_params: self.list(Self::type_param)?,
             fields: self.list(Self::field)?,
             methods: self.list(Self::method)?,
-            unresolved_methods: self.cursor.number()?,
+            unresolved: self.list(unresolved)?,
             annotations: self.strings_of()?,
             annotation_values: self.values()?,
             member_classes: self.strings_of()?,
@@ -183,4 +183,10 @@ impl Reader<'_> {
     fn arg(&mut self) -> Decoded<Arg> {
         Ok(Arg { value: self.value()?, ty: self.option(Self::ty)? })
     }
+}
+
+fn unresolved(reader: &mut Reader<'_>) -> Decoded<Unresolved> {
+    let name = reader.string()?;
+    let arity = Arity { least: reader.cursor.number()?, most: reader.option(|each| each.cursor.number())? };
+    Ok(Unresolved { name, arity })
 }
