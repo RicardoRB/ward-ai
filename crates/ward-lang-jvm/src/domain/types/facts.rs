@@ -10,7 +10,7 @@ use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeInstances, TypeKind, TypeMembers, TypeReach, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, MoreFacts, Nullness, SpanFacts, TypeComponent, TypeInstances, TypeKind, TypeMembers, TypeReach, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -47,8 +47,9 @@ impl FactTable<'_> {
         let declaration = self.unit.typer.declarations.get(&key(span));
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
+        let mut more = MoreFacts::default();
         if wants(FactKind::Type) {
-            facts.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
+            more.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
             facts.ty = typed
                 .ty
                 .as_ref()
@@ -57,32 +58,33 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Shape) {
             let class = self.class_of(typed, declaration);
-            facts.reach = class.as_ref().filter(|class| self.classes().declares(&class.name)).map(|_| unsettled_reach());
-            facts.shape = class.map(|class| shape(&class));
+            more.reach = class.as_ref().filter(|class| self.classes().declares(&class.name)).map(|_| unsettled_reach());
+            facts.shape = class.map(|class| Box::new(shape(&class)));
         }
         if wants(FactKind::Call) {
-            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration));
-            facts.varargs_array_needed = typed.varargs_array_needed;
+            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration)).map(Box::new);
+            more.varargs_array_needed = typed.varargs_array_needed;
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();
             facts.annotations.extend(self.nullness_marker(span, typed));
-            facts.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
+            more.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
         }
         if wants(FactKind::Overrides) {
-            facts.overrides = self.overrides(declaration);
+            more.overrides = self.overrides(declaration);
         }
         if wants(FactKind::Throws) {
-            facts.thrown = self.thrown(typed, declaration);
-            facts.thrown_complete = self.thrown_complete(typed, declaration);
+            more.thrown = self.thrown(typed, declaration);
+            more.thrown_complete = self.thrown_complete(typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
         }
         if wants(FactKind::Members) {
             facts.members = self.members(typed, declaration);
-            facts.field = self.field_at(span);
+            more.field = self.field_at(span);
         }
+        facts.more = more.into();
         facts
     }
 

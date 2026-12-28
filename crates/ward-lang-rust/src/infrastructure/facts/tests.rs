@@ -61,7 +61,7 @@ fn several_threads_ask_for_the_facts_of_different_files_at_once() {
     let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
     let import = Span::from_byte_range(text, 4..15).expect("span");
     let answers: Vec<Vec<Resolved>> = std::thread::scope(|scope| {
-        let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).resolved.clone())).collect();
+        let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).more.resolved.clone())).collect();
         asked.into_iter().map(|thread| thread.join().expect("answer")).collect()
     });
     let expected: Vec<Resolved> = if workspace::library_directory().is_some() { vec![Resolved::UnusedImport] } else { Vec::new() };

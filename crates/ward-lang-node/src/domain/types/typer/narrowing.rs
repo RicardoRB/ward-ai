@@ -9,6 +9,7 @@ use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{child, parts, text};
+use crate::domain::types::unit::UnitModel;
 use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
@@ -47,20 +48,18 @@ impl<'t> Typer<'t> {
     /// The references to the name before `node` that test it for what holds there.
     fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> impl Iterator<Item = &'t SyntaxNode> {
         let any = declared.name() == Some("any");
-        self.model
-            .references_to(binding)
-            .filter(|earlier| earlier.span.start_offset() < node.span.start_offset())
-            .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
+        // only a use that is part of a test can guard, so the others are left out once
+        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).iter().any(|found| in_a_test(self.model, found)));
+        testing
+            .filter(move |earlier| earlier.span.start_offset() < node.span.start_offset())
+            .filter_map(|earlier| self.model.nodes_at(&earlier.span).iter().copied().find(|found| self.guards(found, node, binding)))
             .filter(move |found| !any || self.narrows_any(found))
     }
 
     /// The type that the tests over `node` leave, when every test of the name is one of them, each
     /// can be read and the name is never written.
     fn computed(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> Option<TsType> {
-        let assigned = self.model.references_to(binding).any(|reference| {
-            reference.access == ReferenceAccess::Write && reference.span != binding.declaration
-        });
-        if assigned {
+        if self.model.uses_of(binding).assigned() {
             return None;
         }
         let all = self.expand(declared, 0);
@@ -165,7 +164,7 @@ impl<'t> Typer<'t> {
             (true, true) => true,
             (true, false) => holds(false),
             (false, true) => holds(true),
-            (false, false) => [then, other].into_iter().flatten().any(|branch| writes(self.model.references_to(binding), branch)),
+            (false, false) => [then, other].into_iter().flatten().any(|branch| writes(self.model.uses_of(binding).within(&branch.span))),
         }
     }
 
@@ -227,9 +226,25 @@ fn left(declared: &TsType, all: &[TsType], mut kept: Vec<TsType>) -> Option<TsTy
     Some(if kept.len() == 1 { kept.remove(0) } else { TsType::Union(kept) })
 }
 
-/// Whether one of the references writes the name inside `branch`.
-fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>, branch: &SyntaxNode) -> bool {
-    references.any(|reference| reference.access == ReferenceAccess::Write && contains_span(branch, &reference.span))
+/// Whether `name` or a node above it, up to its function, is what its parent tests. A name
+/// that is not guards nothing, wherever the later use is.
+fn in_a_test(model: &UnitModel<'_>, name: &SyntaxNode) -> bool {
+    let mut current = name;
+    while let Some(parent) = model.parent(current) {
+        if FUNCTION_KINDS.contains(&parent.kind.as_str()) {
+            return false;
+        }
+        if tests(parent, current) {
+            return true;
+        }
+        current = parent;
+    }
+    false
+}
+
+/// Whether one of the references writes the name.
+fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>) -> bool {
+    references.any(|reference| reference.access == ReferenceAccess::Write)
 }
 
 fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {

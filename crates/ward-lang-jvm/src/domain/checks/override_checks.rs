@@ -67,7 +67,7 @@ pub fn widened_override() -> TypedFind {
         for visit in visits(root, &|k| k == METHOD) {
             let holder = visit.ancestors.iter().rev().find(|a| a.kind.ends_with("Declaration") && a.kind != "memberDeclaration" && a.kind != "classBodyDeclaration").filter(|a| a.kind == CLASS);
             let Some((own, class)) = written_rank(&modifiers(&visit)).zip(holder) else { continue };
-            let overridden: Vec<u8> = types.at(&visit.node.span).overrides.iter().filter_map(|t| t.accessibility).map(rank).collect();
+            let overridden: Vec<u8> = types.at(&visit.node.span).more.overrides.iter().filter_map(|t| t.accessibility).map(rank).collect();
             if overridden.iter().max().is_some_and(|&widest| own > widest) && !published_clone(visit.node, class, types) {
                 found.push(kid(visit.node, "identifier").unwrap_or(visit.node).span);
             }

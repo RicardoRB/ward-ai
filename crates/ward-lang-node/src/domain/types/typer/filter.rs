@@ -43,9 +43,7 @@ impl<'t> Typer<'t> {
 
     /// Whether `node` reads the name.
     pub(super) fn mentions(&self, node: &SyntaxNode, binding: &Binding) -> bool {
-        self.model.references_to(binding).any(|reference| {
-            reference.span.start_offset() >= node.span.start_offset() && reference.span.end_offset() <= node.span.end_offset()
-        })
+        self.model.uses_of(binding).within(&node.span).next().is_some()
     }
 
     /// Whether `expression` is the name, or `name.property`.
@@ -63,7 +61,7 @@ impl<'t> Typer<'t> {
     }
 
     pub(super) fn is_name(&self, expression: &SyntaxNode, binding: &Binding) -> bool {
-        self.model.references_to(binding).any(|reference| reference.span == expression.span)
+        self.model.uses_of(binding).within(&expression.span).any(|reference| reference.span == expression.span)
             || matches!(parts(expression).as_slice(), [only] if self.is_name(only, binding))
     }
 

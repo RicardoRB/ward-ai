@@ -19,6 +19,7 @@ mod refs;
 mod tree;
 mod typer;
 mod unit;
+mod uses;
 
 pub use program::{Program, ProjectResolver};
 pub(crate) use literals::starts_number;

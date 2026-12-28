@@ -75,6 +75,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
   summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
   the whole project (#1395).
+- A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
+  are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
+  one variable no longer takes memory with the square of its length (#1395).
 
 ### Fixed
 

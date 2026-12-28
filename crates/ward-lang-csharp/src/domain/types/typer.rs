@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeMembers, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
 
 const SHAPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 const WRAPPERS: [&str; 11] = [
@@ -121,6 +121,11 @@ pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> Has
     typer.out
 }
 
+/// The rare facts of a span that only says how far a type reaches.
+fn reached(reach: Option<TypeReach>) -> More {
+    MoreFacts { reach, ..MoreFacts::default() }.into()
+}
+
 impl Typer<'_> {
     fn put(&mut self, node: &SyntaxNode, facts: SpanFacts) {
         let known = self.out.entry(UnitTypeFacts::key(&node.span)).or_default();
@@ -129,8 +134,12 @@ impl Typer<'_> {
         known.call = known.call.take().or(facts.call);
         known.members = known.members.take().or(facts.members);
         known.constant = known.constant.take().or(facts.constant);
-        known.reach = known.reach.take().or(facts.reach);
-        known.hidden_cast |= facts.hidden_cast;
+        known.more = MoreFacts {
+            reach: known.more.reach.or(facts.more.reach),
+            hidden_cast: known.more.hidden_cast || facts.more.hidden_cast,
+            ..MoreFacts::default()
+        }
+        .into();
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -159,7 +168,7 @@ impl Typer<'_> {
             return node.children.iter().for_each(|c| self.visit(c, ctx));
         };
         let inner = Ctx { ty: Some(TypeCtx { key, part }), member: None, setter: false };
-        let facts = SpanFacts { shape: shape(self.index, key), members: self.members_of(key), reach: self.index.reach(key), ..SpanFacts::default() };
+        let facts = SpanFacts { shape: shape(self.index, key).map(Box::new), members: self.members_of(key), more: reached(self.index.reach(key)), ..SpanFacts::default() };
         self.put(node, facts);
         node.children.iter().for_each(|c| self.visit(c, inner));
     }
@@ -180,9 +189,9 @@ impl Typer<'_> {
                 let shaped = typed.as_ref().and_then(|t| t.decl.clone());
                 let facts = SpanFacts {
                     ty: typed.map(|t| t.ty),
-                    shape: shaped.as_deref().and_then(|k| shape(self.index, k)),
+                    shape: shaped.as_deref().and_then(|k| shape(self.index, k)).map(Box::new),
                     members: shaped.as_deref().and_then(|k| self.members_of(k)),
-                    reach: shaped.as_deref().and_then(|k| self.index.use_reach(k)),
+                    more: reached(shaped.as_deref().and_then(|k| self.index.use_reach(k))),
                     ..SpanFacts::default()
                 };
                 self.put(node, facts);
@@ -234,7 +243,7 @@ impl Typer<'_> {
         if let (Some(from), Some(to)) = (source, target)
             && self.index.hidden_cast(&from, &to)
         {
-            self.put(node, SpanFacts { hidden_cast: true, ..SpanFacts::default() });
+            self.put(node, SpanFacts { more: MoreFacts { hidden_cast: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() });
         }
         self.expression_facts(node, ctx);
     }
@@ -255,7 +264,7 @@ impl Typer<'_> {
             && node.children.get(1).is_some_and(|open| text(open) == "(")
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
         {
-            self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
+            self.put(node, SpanFacts { call: Some(Box::new(resolved.target)), ..SpanFacts::default() });
         }
     }
 
@@ -373,7 +382,7 @@ impl Typer<'_> {
         }
         let Some(owner) = self.expression(left, ctx, DEPTH).and_then(|typed| self.index.equality_operator(&typed.decl?)) else { return };
         let call = CallTarget { declaring_type: Some(owner), name: "op_Equality".to_owned(), is_static: true, ..CallTarget::default() };
-        self.put(node, SpanFacts { call: Some(call), ..SpanFacts::default() });
+        self.put(node, SpanFacts { call: Some(Box::new(call)), ..SpanFacts::default() });
     }
 }
 

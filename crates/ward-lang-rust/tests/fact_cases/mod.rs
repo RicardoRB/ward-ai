@@ -22,7 +22,7 @@ pub fn prim(name: &str) -> TypeRef {
 /// A call to a method declared by `declaring`, with the notes.
 pub fn calls(declaring: Option<&str>, notes: &[&str]) -> SpanFacts {
     let target = CallTarget { declaring_type: declaring.map(ty), annotations: notes.iter().map(|note| (*note).to_owned()).collect(), ..CallTarget::default() };
-    SpanFacts { call: Some(target), ..SpanFacts::default() }
+    SpanFacts { call: Some(Box::new(target)), ..SpanFacts::default() }
 }
 
 const LINE_OF_FIRST_CASE: usize = 2;

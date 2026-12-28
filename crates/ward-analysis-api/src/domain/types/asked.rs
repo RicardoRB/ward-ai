@@ -82,7 +82,7 @@ impl OwnSpans {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::types::SpanFacts;
+    use crate::domain::types::{MoreFacts, SpanFacts};
     use std::collections::BTreeMap;
 
     const TEXT: &str = "a.b(c)";
@@ -97,8 +97,12 @@ mod tests {
         node("call", 0..6, vec![node("name", 0..1, Vec::new()), node("argument", 4..5, vec![node("name", 4..5, Vec::new())])])
     }
 
+    fn hidden() -> SpanFacts {
+        SpanFacts { more: MoreFacts { hidden_cast: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() }
+    }
+
     fn known(spans: &[Span]) -> UnitTypeFacts {
-        UnitTypeFacts::new(spans.iter().map(|span| (UnitTypeFacts::key(span), SpanFacts { hidden_cast: true, ..SpanFacts::default() })).collect())
+        UnitTypeFacts::new(spans.iter().map(|span| (UnitTypeFacts::key(span), hidden())).collect())
     }
 
     #[test]
@@ -138,7 +142,7 @@ mod tests {
     fn a_fact_at_a_key_no_rule_asked_about_stays_visible() {
         let root = tree();
         let asked = Arc::new(AskedSpans::read(&root, &BTreeSet::from(["call", "argument"])));
-        let start = BTreeMap::from([(UnitTypeFacts::start_key(&root.span), SpanFacts { hidden_cast: true, ..SpanFacts::default() })]);
+        let start = BTreeMap::from([(UnitTypeFacts::start_key(&root.span), hidden())]);
         assert!(UnitTypeFacts::new(start).asked_by(&asked, ["argument"]).hidden_cast(&root.span));
     }
 }

@@ -120,7 +120,7 @@ fn functional_supers(declaration: &SyntaxNode, types: &UnitTypeFacts) -> BTreeSe
 }
 
 fn overrides_sam(method: &SyntaxNode, supers: &BTreeSet<String>, types: &UnitTypeFacts) -> bool {
-    types.at(&method.span).overrides.iter().any(|target| {
+    types.at(&method.span).more.overrides.iter().any(|target| {
         target
             .declaring_type
             .as_ref()

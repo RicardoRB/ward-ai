@@ -44,6 +44,7 @@ struct Ready<'a> {
     frontend: Option<&'a FrontendSupport>,
     root: Option<SyntaxNode>,
     built: Option<Built>,
+    facts: UnitFacts<'a>,
 }
 
 impl<'a> Running<'a> {
@@ -63,13 +64,15 @@ impl<'a> Running<'a> {
             return (collector, false);
         };
         let views = || self.views(unit, self.build(unit, root, frontend));
-        let read = self.run((unit, root, frontend), (&rules, &rules), &views, &mut collector);
+        let facts = UnitFacts::new(frontend.type_facts(), rules.iter().copied());
+        let read = self.run((unit, root, frontend), (&rules, &facts), &views, &mut collector);
         (collector, read)
     }
 
     /// The outcome of each of `units`, in order, as [`Self::unit`] gives it, with the rules of each
     /// unit run in groups on the workers of `limit`. Each unit is parsed and lowered once; each
-    /// group has its own shared work, related trees and type facts.
+    /// group has its own shared work and related trees, and the groups of a unit share its type
+    /// facts.
     pub(super) fn in_groups(self, units: &[&SourceUnit], limit: &WorkLimit) -> Vec<(RuleRunCollector, bool)> {
         let ready = limit.map(units, |unit| self.ready(unit));
         let groups: Vec<(usize, &[&PreparedRule])> = ready
@@ -107,7 +110,10 @@ impl<'a> Running<'a> {
 
     /// Parses `unit` and builds what its groups share, when a rule covers it.
     fn ready(self, unit: &SourceUnit) -> Ready<'a> {
-        let mut ready = Ready { collector: RuleRunCollector::default(), rules: self.rules_of(unit), frontend: self.support.get(&unit.language()), root: None, built: None };
+        let rules = self.rules_of(unit);
+        let frontend = self.support.get(&unit.language());
+        let facts = UnitFacts::new(frontend.and_then(FrontendSupport::type_facts), rules.iter().copied());
+        let mut ready = Ready { collector: RuleRunCollector::default(), rules, frontend, root: None, built: None, facts };
         let Some(frontend) = ready.frontend.filter(|_| !ready.rules.is_empty()) else { return ready };
         let mut tree = self.tree_of(unit);
         self.parse(unit, frontend, &mut tree, &mut ready.collector);
@@ -118,22 +124,21 @@ impl<'a> Running<'a> {
     }
 
     /// The outcome of `group`, some of the rules of the unit that `ready` holds.
-    fn group(self, unit: &SourceUnit, ready: &Ready, group: &[&PreparedRule]) -> (RuleRunCollector, bool) {
+    fn group(self, unit: &SourceUnit, ready: &Ready<'a>, group: &[&'a PreparedRule]) -> (RuleRunCollector, bool) {
         let mut collector = RuleRunCollector::default();
         let (Some(frontend), Some(root)) = (ready.frontend, ready.root.as_ref()) else { return (collector, false) };
         let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone()));
-        let read = self.run((unit, root, frontend), (group, &ready.rules), &views, &mut collector);
+        let read = self.run((unit, root, frontend), (group, &ready.facts), &views, &mut collector);
         (collector, read)
     }
 
-    /// Runs the rules of `group` over the parsed unit; `all` are every rule of the unit, whose type
-    /// facts are asked together. `views` is asked for by the first rule that reads them. The flag
+    /// Runs the rules of `group` over the parsed unit; `facts` are the type facts of every rule of
+    /// the unit, asked together. `views` is asked for by the first rule that reads them. The flag
     /// says whether a check read the tree of a related file.
-    fn run(self, parsed: (&SourceUnit, &SyntaxNode, &FrontendSupport), rules: (&[&'a PreparedRule], &[&'a PreparedRule]), views: &dyn Fn() -> UnitViews, collector: &mut RuleRunCollector) -> bool {
+    fn run(self, parsed: (&SourceUnit, &SyntaxNode, &FrontendSupport), rules: (&[&'a PreparedRule], &UnitFacts<'a>), views: &dyn Fn() -> UnitViews, collector: &mut RuleRunCollector) -> bool {
         let (unit, root, frontend) = parsed;
-        let (group, all) = rules;
+        let (group, facts) = rules;
         let mut seen: Option<UnitViews> = None;
-        let mut facts = UnitFacts::new(frontend.type_facts(), all.iter().copied());
         for rule in group {
             let Some(compiled) = &rule.rule else { continue };
             let id = compiled.definition().id();

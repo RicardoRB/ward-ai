@@ -1,12 +1,12 @@
 //! The type facts of a unit are asked once for the rules that read the same kinds of fact, and
 //! each rule sees the facts of the spans it asked about only.
-use super::common::{FixedFrontend, branch, leaf, support, unit};
+use super::common::{FixedFrontend, MemoryCache, branch, leaf, run_cached, support, unit};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
 use ward_analysis_api::domain::ir::{AnalysisSeverity, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::TypeFacts;
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::port::{TypeFacts, WorkLimit};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, SpanFacts, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, RuleBody, RuleEngine,
 };
@@ -27,7 +27,7 @@ impl TypeFacts for Recording {
         self.calls.lock().expect("calls").push((spans.to_vec(), kinds.clone()));
         let known = |span: &Span| {
             let ty = kinds.contains(&FactKind::Type).then(|| TypeRef::of("T").expect("type"));
-            (UnitTypeFacts::key(span), SpanFacts { ty, thrown_complete: true, ..SpanFacts::default() })
+            (UnitTypeFacts::key(span), SpanFacts { ty, more: MoreFacts { thrown_complete: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() })
         };
         Arc::new(UnitTypeFacts::new(spans.iter().map(known).collect()))
     }
@@ -77,6 +77,11 @@ impl CheckProvider for Provider {
 
 /// The calls that rules with these node kinds and facts make on one unit, and what each reports.
 fn run(alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
+    run_on(1, alone, needs)
+}
+
+/// [`run`] on `threads` threads: with more threads than the one file, its rules run in groups.
+fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
     let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
     let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
     let facts = Arc::new(Recording { alone, calls: Mutex::default() });
@@ -89,8 +94,10 @@ fn run(alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
         })
         .collect();
     let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");
-    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
-    let result = engine.run(&[unit("a.py", Python, "x y z")], &[support(Python, &frontend).with_type_facts(facts.clone())], &rules);
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry))).with_work_limit(Arc::new(WorkLimit::new(threads).expect("limit")));
+    let units = [unit("a.py", Python, "x y z")];
+    let supports = [support(Python, &frontend).with_type_facts(facts.clone())];
+    let result = run_cached(&engine, &units, &supports, &rules, &MemoryCache::default(), "1").result;
     assert!(result.execution_errors().is_empty() && result.not_run().is_empty());
     let seen = rules
         .iter()
@@ -129,4 +136,19 @@ fn facts_that_depend_on_the_other_spans_are_shared_only_between_rules_with_the_s
     assert_eq!(columns, [vec![1, 5], vec![3]]);
     assert_eq!(seen[1], ["CALL type=true"]);
     assert_eq!(seen[0], seen[2]);
+}
+
+#[test]
+fn the_groups_of_one_file_share_its_facts_so_each_is_asked_once() {
+    let needs: Vec<(&str, &str)> = [("NAME", "type"), ("CALL", "call"), ("NAME CALL", "type")].into_iter().cycle().take(120).collect();
+    let (calls, seen) = run_on(4, true, &needs);
+    assert_eq!(calls.len(), 2, "one call for each set of kinds, whatever the groups: {calls:?}");
+    assert_eq!(seen, run(true, &needs).1, "the groups report what one pass reports");
+}
+
+#[test]
+fn rules_whose_nodes_are_the_same_spans_share_one_answer_even_when_their_needs_differ() {
+    let (calls, seen) = run(false, &[("NAME", "type"), ("NAME ABSENT", "type")]);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(seen[0], seen[1]);
 }

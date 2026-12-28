@@ -29,7 +29,7 @@ fn findings(source: &str, call: &str) -> usize {
         .filter(|visit| text(visit.node) == call)
         .map(|visit| {
             let known = SpanFacts {
-                call: Some(target.clone()),
+                call: Some(Box::new(target.clone())),
                 ..SpanFacts::default()
             };
             (UnitTypeFacts::key(&visit.node.span), known)
