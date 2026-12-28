@@ -38,10 +38,16 @@ mod mixed_languages;
 mod swift_project_checks;
 #[path = "support/python_facts.rs"]
 mod python_facts;
+#[path = "support/typescript_excluded.rs"]
+mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
 #[path = "support/typescript_never.rs"]
 mod typescript_never;
+#[path = "support/typescript_project_summaries.rs"]
+mod typescript_project_summaries;
+#[path = "support/typescript_rarely_found.rs"]
+mod typescript_rarely_found;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

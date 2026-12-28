@@ -10,6 +10,7 @@ use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, Langua
 use ward_analysis_api::domain::types::FactKind;
 use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::dependency::{ExportEntry, NodeFileSummarizer, NodePackage, NodeProjectLayout, NodeResolver, resolve};
+use ward_lang_node::application::outside::{ProjectResolution, ProjectSources};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::DeclarationFiles;
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program, path_references};
@@ -159,4 +160,50 @@ fn the_entry_that_the_facts_read_for_a_required_package_is_in_the_closure() {
     assert!(opened.contains("packages/w/esm.ts"), "{opened:?}");
     let (outside, held) = unkeyed("src/req.ts", &opened);
     assert!(outside.is_empty(), "opened outside the key: {outside:?}; closure {held:?}");
+}
+
+/// The project of [`FILES`] as the dependency analysis sees it.
+struct Sources {
+    files: MemoryFiles,
+    walked: BTreeSet<String>,
+    layout: NodeProjectLayout,
+}
+
+impl ProjectSources for Sources {
+    fn source_files(&self) -> &BTreeSet<String> {
+        &self.walked
+    }
+
+    fn layout(&self) -> &NodeProjectLayout {
+        &self.layout
+    }
+
+    fn files(&self) -> &dyn DeclarationFiles {
+        &self.files
+    }
+}
+
+/// With the unit alone, every other file it opens is one the run does not analyse, and the outside
+/// reads hold each.
+#[test]
+fn every_file_that_is_no_unit_and_the_facts_open_is_in_the_outside_reads_of_the_unit() {
+    let all = units();
+    let app = all.iter().find(|unit| unit.path() == "src/app.ts").expect("unit");
+    let paths = BTreeSet::from([app.path().to_owned()]);
+    let full = layout(&all.iter().collect::<Vec<_>>());
+    let sources = Sources {
+        files: MemoryFiles::of(FILES.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect()),
+        walked: full.files.clone(),
+        layout: full,
+    };
+    let resolution = ProjectResolution::new(NodeResolver::new(layout(&[app])), paths, Arc::new(sources), Arc::new(TypeScriptFrontend), Arc::new(MemoryCache::default()));
+    let summaries = [NodeFileSummarizer.summarize(app, &TypeScriptFrontend.parse(app).tree)];
+    let reads = resolution.outside_reads(&summaries);
+    assert!(reads.files.contains_key("src/app.ts"));
+    let missed: Vec<String> = opened_by("src/app.ts", &all)
+        .into_iter()
+        .filter(|file| !file.starts_with("node_modules/") && !file.ends_with(".d.ts") && !file.ends_with("package.json") && file != "src/app.ts" && file != "src/helper.ts")
+        .filter(|file| !reads.record.contains(&format!("file\0{file}\0")))
+        .collect();
+    assert!(missed.is_empty(), "opened outside the key: {missed:?}");
 }

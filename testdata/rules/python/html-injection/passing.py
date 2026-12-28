@@ -22,3 +22,31 @@ def counted(request):
 
 def encoded(request):
     return mark_safe("?q=" + quote(request.GET["q"]))
+
+def encoded(request):
+    q = request.GET.copy()
+    q["page"] = 2
+    return mark_safe("?" + q.urlencode())
+
+
+def directly(request):
+    return mark_safe("?" + request.GET.urlencode())
+
+
+def through_local(request):
+    q = request.GET.copy()
+    query = q.urlencode()
+    return mark_safe("<a href='?" + query + "'>next</a>")
+
+
+def build(params):
+    return params.urlencode()
+
+
+def through_helper(request):
+    return mark_safe("?" + build(request.GET.copy()))
+
+
+def formatted(request):
+    q = request.GET.copy()
+    return mark_safe(f"<a href='?{q.urlencode()}'>next</a>")

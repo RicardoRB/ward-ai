@@ -1,11 +1,28 @@
-def read(items):
+def stop_at_first(items):
     for item in items:
         try:
             use(item)
         except ValueError:
-            continue
+            break
+    for item in items:
+        try:
+            use(item)
+        except ValueError as error:
+            log(error)
+            raise
+        except KeyError:
+            return None
     while items:
         try:
             use(items.pop())
+        except ValueError:
+            if items:
+                return False
+            else:
+                raise
+    for item in items:
+        try:
+            use(item)
         except:
-            pass
+            with lock:
+                return item

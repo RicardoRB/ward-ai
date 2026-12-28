@@ -47,13 +47,14 @@ fn csharp_unchanged_file_is_not_parsed_again_for_the_flag_parameter_rule() {
     assert!(warm.contains("files=3 parsed=1 cached=2"), "{warm}");
 }
 
-/// The stored summaries of the project: the cache entries whose second line is the text of one.
+/// The stored summaries of the project: the cache entries whose second line is the
+/// framed text of one.
 fn summary_entries(project: &Project) -> Vec<(PathBuf, String)> {
     let entries = fs::read_dir(project.0.join(".ward/cache/analysis")).expect("cache");
     entries
         .filter_map(|entry| {
             let path = entry.expect("entry").path();
-            let summary = fs::read_to_string(&path).ok()?.split_once('\n').filter(|(_, text)| text.starts_with("[1,["))?.1.to_owned();
+            let summary = fs::read_to_string(&path).ok()?.split_once('\n').filter(|(_, text)| text.split_once(':').is_some_and(|(_, summary)| summary.starts_with("[1,[")))?.1.to_owned();
             Some((path, summary))
         })
         .collect()

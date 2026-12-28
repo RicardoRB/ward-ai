@@ -31,10 +31,19 @@ fn starts_with_this(source: &str, _: &SyntaxNode) -> bool {
     first_word(source).eq_ignore_ascii_case("this")
 }
 
+/// The operators that assign to the name before them.
+const AUGMENTED: [&str; 8] = ["+=", "-=", "*=", "/=", "//=", "%=", "|=", "&="];
+
+/// Whether the docstring opens with code, such as `total = count()`: the first word is assigned.
+fn opens_with_assignment(source: &str) -> bool {
+    source.split_whitespace().nth(1).is_some_and(|next| next.starts_with('=') || AUGMENTED.contains(&next))
+}
+
 fn first_word_lowercase(source: &str, _: &SyntaxNode) -> bool {
     let word = first_word(source);
     word.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && word.chars().all(|c| c.is_ascii_alphabetic())
+        && !opens_with_assignment(source)
 }
 
 fn surrounded_by_space(source: &str, _: &SyntaxNode) -> bool {

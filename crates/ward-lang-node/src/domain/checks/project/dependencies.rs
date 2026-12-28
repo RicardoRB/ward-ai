@@ -7,14 +7,14 @@
 //! shortcut: a dependency used only by a non-TypeScript config (JSON or YAML that names it as a
 //! string) is reported; upgrade by reading those configs as knip's plugins do.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
 use crate::domain::project::commands::packages_of;
 use crate::domain::project::implicit::{command_file_words, implied, peers_of};
 use crate::domain::project::manifests::{Manifest, binary_providers, by_directory, installed, scripts};
 use crate::domain::project::usage::imports_by_directory;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const TYPES: &str = "@types/";
@@ -33,8 +33,8 @@ pub struct UnusedDependencyCheck {
 impl UnusedDependencyCheck {
     /// The check with its message and the manifest section it checks, such as `dependencies`.
     #[must_use]
-    pub const fn new(message: String, section: String) -> Self {
-        Self { message, section }
+    pub const fn new(message: String, section: String) -> OverFacts<Self> {
+        OverFacts(Self { message, section })
     }
 
     fn unused_in(
@@ -58,19 +58,11 @@ impl UnusedDependencyCheck {
     }
 }
 
-impl ProjectCheck for UnusedDependencyCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
+impl FactsCheck for UnusedDependencyCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let manifests = by_directory(files);
         let installed = installed(files);
-        let imports = imports_by_directory(trees, &manifests);
+        let imports = imports_by_directory(facts.iter().map(|(path, file)| (path.as_str(), file.modules.specifiers.as_slice(), &file.generated)), &manifests);
         let command_words = command_file_words(files);
         let words: Vec<&str> = command_words.iter().copied().collect();
         let run = packages_of(&words.join(" "), &binary_providers(&installed));

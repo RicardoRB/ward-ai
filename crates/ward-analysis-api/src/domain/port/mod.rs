@@ -8,7 +8,7 @@ mod work_limit;
 pub use analysis::{
     AnalysisCache, BuiltinNames, ControlFlowLowering, ControlFlowResult, DependencyResolver,
     DependencySupport, FileSummarizer, FindingSuppression, LanguageFrontend, NodeCount, ProjectHides, NoScopes, ParseResult,
-    ProjectContext, ScopeAnalysis, SuppressionDeclared, TypeFacts, TypeResolver,
+    OutsideReads, ProjectContext, ScopeAnalysis, SuppressionDeclared, TypeFacts, TypeResolver,
 };
 pub use failure::AnalysisFailed;
 pub use work::{FileWork, FilePhase, UntimedFileWork, phase, time};

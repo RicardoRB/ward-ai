@@ -10,16 +10,14 @@
 //! names that identifier, since the require that reads it is not resolved; upgrade by resolving the
 //! destructured names and member reads of each `require` to the file it loads.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::project::entries::entry_paths;
 use crate::domain::project::frameworks::is_convention_file;
-use crate::domain::project::identifier_counts;
-use crate::domain::project::imports::imported_members;
 use crate::domain::project::manifests::{by_directory, nearest};
-use crate::domain::project::modules::{ModuleFacts, Symbol, scan};
+use crate::domain::project::modules::Symbol;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE: &str = "*";
@@ -36,71 +34,48 @@ pub struct UnusedExportCheck {
 impl UnusedExportCheck {
     /// The check with its message; `types` reports unused exported types instead of values.
     #[must_use]
-    pub const fn new(message: String, types: bool) -> Self {
-        Self { message, types }
+    pub const fn new(message: String, types: bool) -> OverFacts<Self> {
+        OverFacts(Self { message, types })
     }
 
-    fn is_unused(
-        &self,
-        export: &Symbol,
-        facts: &ModuleFacts,
-        names: &BTreeMap<String, usize>,
-        imported: &BTreeSet<String>,
-        elsewhere: &BTreeSet<&str>,
-    ) -> bool {
-        is_type(facts.kind_of(&export.name)) == self.types
-            && !imported.contains(&export.name)
-            && !(facts.common_js.contains(&export.name) && elsewhere.contains(export.name.as_str()))
-            && !(self.types && named_again_in(names, &export.name))
+    /// Whether nothing imports `export` of `file`. A CommonJS export is read through a
+    /// destructured require or a member access, so another file naming it counts.
+    fn is_unused(&self, export: &Symbol, file: &FileFacts, imported: &BTreeSet<&str>, mentions: &BTreeMap<&str, usize>) -> bool {
+        let own = usize::from(file.identifiers.contains_key(&export.name));
+        let elsewhere = mentions.get(export.name.as_str()).is_some_and(|count| *count > own);
+        is_type(file.modules.kind_of(&export.name)) == self.types
+            && !imported.contains(export.name.as_str())
+            && !(file.modules.common_js.contains(&export.name) && elsewhere)
+            && !(self.types && named_again_in(&file.identifiers, &export.name))
     }
 
-    fn unused_in(
-        &self,
-        path: &str,
-        tree: &SyntaxNode,
-        imported: &BTreeSet<String>,
-        mentions: &BTreeMap<&str, BTreeSet<String>>,
-    ) -> Vec<ProjectMatch> {
-        let facts = scan(tree);
-        let names = identifier_counts(tree);
-        // a CommonJS export is read through a destructured require or a member access, so another file naming it counts
-        let elsewhere: BTreeSet<&str> = mentions
-            .iter()
-            .filter(|(other, _)| **other != path)
-            .flat_map(|(_, names)| names.iter().map(String::as_str))
-            .collect();
-        facts
+    fn unused_in(&self, path: &str, file: &FileFacts, imported: &BTreeSet<&str>, mentions: &BTreeMap<&str, usize>) -> Vec<ProjectMatch> {
+        file.modules
             .exports
             .iter()
-            .filter(|export| self.is_unused(export, &facts, &names, imported, &elsewhere))
+            .filter(|export| self.is_unused(export, file, imported, mentions))
             .map(|export| reported(path, export.span, &self.message, &export.name))
             .collect()
     }
 }
 
-impl ProjectCheck for UnusedExportCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
-        let imported: BTreeSet<String> = trees.values().flat_map(imported_members).collect();
+impl FactsCheck for UnusedExportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let imported: BTreeSet<&str> = facts.values().flat_map(|file| &file.imports).map(|import| import.member.as_str()).collect();
         if imported.contains(NAMESPACE) {
             return Vec::new();
         }
-        let entries = entry_paths(files, &trees.keys().cloned().collect());
+        let entries = entry_paths(files, &facts.keys().cloned().collect());
         let manifests = by_directory(files);
-        let mentions: BTreeMap<&str, BTreeSet<String>> =
-            trees.iter().map(|(path, tree)| (path.as_str(), identifier_counts(tree).into_keys().collect())).collect();
-        trees
+        let mut mentions: BTreeMap<&str, usize> = BTreeMap::new();
+        for name in facts.values().flat_map(|file| file.identifiers.keys()) {
+            *mentions.entry(name).or_insert(0) += 1;
+        }
+        facts
             .iter()
             .filter(|(path, _)| !entries.contains(*path))
             .filter(|(path, _)| !nearest(path, &manifests).is_some_and(|owner| is_convention_file(owner, path)))
-            .flat_map(|(path, tree)| self.unused_in(path, tree, &imported, &mentions))
+            .flat_map(|(path, file)| self.unused_in(path, file, &imported, &mentions))
             .collect()
     }
 }

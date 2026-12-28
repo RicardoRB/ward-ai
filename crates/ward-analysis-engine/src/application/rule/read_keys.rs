@@ -178,7 +178,8 @@ impl Related {
     /// body whose summaries stay the same, leaves the key as it was. The surfaces of TypeScript
     /// and JavaScript files also hold what the type facts read of them.
     pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
-        let key = self.read_key_of_files(keys, path);
+        let mut key = self.read_key_of_files(keys, path);
+        key.push_str(self.outside.files.get(path).map_or("", String::as_str));
         let reads = self.ids.get(path).and_then(|id| keys.surfaces.get(*id as usize)).map_or("", |surface| surface.reads.as_str());
         if reads.is_empty() {
             return key;

@@ -12,13 +12,13 @@ use super::reach::reach_of;
 use super::read_keys::imports_of;
 pub(super) use super::read_keys::ReadKeys;
 use super::subtypes;
-use super::symbols::flow_edges;
+use super::symbols::{flow_edges, outside_reads};
 use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
+use ward_analysis_api::domain::port::{DependencySupport, OutsideReads, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
 use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, ProjectShared, SitePostings, may_vouch, slim};
@@ -49,6 +49,8 @@ pub(super) struct Related {
     /// What the type facts read of each TypeScript or JavaScript file: the digest of its
     /// declarations, else of its text.
     pub(super) facts: Vec<Option<String>>,
+    /// What the type facts read through files that are not units (#1399).
+    pub(super) outside: OutsideReads,
     /// The digest of the tree of each file whose tree other units may read.
     pub(super) tree_digests: Vec<Option<String>>,
     /// The dependency component of each file that shares one with another file: the files whose
@@ -93,20 +95,22 @@ struct Component {
 // Building the related graphs and their digests.
 impl Related {
     /// Reads the dependencies of `units`; empty when `dependencies` is. The entry of each file is
-    /// read from `store`, and a file without one is parsed, on the workers of `limit`.
+    /// read from `store`, and a file without one is parsed, on the workers of `limit`. What the
+    /// units read outside the units is found for those of `wanted`, else for all.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         dependencies: &[DependencySupport],
         limit: &WorkLimit,
         store: Option<Store>,
+        wanted: Option<&BTreeSet<String>>,
     ) -> Self {
         if dependencies.is_empty() {
             return Self::default();
         }
         let entries = Entries::new(frontends, dependencies, store);
         let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit)));
-        let related = Self::joined(units, dependencies, read);
+        let related = Self::joined(units, dependencies, read, wanted);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
         log::debug!("event=related-unparsed files={}", related.unparsed.len());
@@ -114,9 +118,10 @@ impl Related {
     }
 
     /// The closures, the digests and the postings over what each file gave.
-    fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed) -> Self {
+    fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed, wanted: Option<&BTreeSet<String>>) -> Self {
         let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
+        let outside = outside_reads(units, dependencies, &summaries, wanted);
         let Links { names, ids, next, previous } = Links::of(units, &found);
         let declared = declared_of(&names, &ids, subtypes::index(units, &subtype_names), &summaries);
         let both: Vec<Vec<u32>> = next.into_iter().zip(declared).map(|(mut files, more)| {
@@ -147,6 +152,7 @@ impl Related {
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {
             facts,
+            outside,
             tree_digests: names.iter().map(|name| tree_digests.remove(name)).collect(),
             catalog,
             sites,
@@ -564,7 +570,7 @@ pub(super) mod tests {
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"), None)
+        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
@@ -798,7 +804,7 @@ pub(super) mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"), None)
+        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.

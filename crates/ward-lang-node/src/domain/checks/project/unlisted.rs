@@ -14,19 +14,18 @@
 //! shortcut: an import through a tsconfig `paths` alias, or one that `baseUrl` resolves to a
 //! file, is not a package and is never reported.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::project::manifest::NodeManifest;
 use crate::domain::project::manifests::{
     SECTIONS, directory_of, is_package_manifest, names, nearest,
 };
-use crate::domain::project::modules::scan;
 use crate::domain::project::svelte_aliases::{alias_names, is_builtin, uses_alias, CONFIG_NAMES};
 use crate::domain::dependency::ModuleResolver;
 use crate::domain::project::usage::package_name;
 use crate::domain::types::types_name;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAME: &str = "name";
@@ -40,19 +39,20 @@ pub struct UnlistedImportCheck {
 impl UnlistedImportCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 
     fn unlisted_in(
         &self,
         path: &str,
-        tree: &SyntaxNode,
+        file: &FileFacts,
         declared: &BTreeSet<String>,
         resolver: &ModuleResolver,
         kit_aliases: &BTreeSet<String>,
     ) -> Vec<ProjectMatch> {
-        scan(tree)
+        file
+            .modules
             .specifiers
             .iter()
             .filter_map(|module| {
@@ -69,29 +69,21 @@ impl UnlistedImportCheck {
     }
 }
 
-impl ProjectCheck for UnlistedImportCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
+impl FactsCheck for UnlistedImportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let listed = listed_by_directory(files);
         let denos = deno_imports_by_directory(files);
         let kit = kit_aliases_by_directory(files);
-        let mut known: BTreeSet<String> = trees.keys().cloned().collect();
+        let mut known: BTreeSet<String> = facts.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
         let resolver = ModuleResolver::of_project(known, files);
-        trees
+        facts
             .iter()
-            .filter_map(|(path, tree)| {
+            .filter_map(|(path, file)| {
                 nearest(path, &listed)?;
-                Some((path, tree, declared_above(path, &listed, &denos), aliases_above(path, &kit)))
+                Some((path, file, declared_above(path, &listed, &denos), aliases_above(path, &kit)))
             })
-            .flat_map(|(path, tree, declared, aliases)| self.unlisted_in(path, tree, &declared, &resolver, &aliases))
+            .flat_map(|(path, file, declared, aliases)| self.unlisted_in(path, file, &declared, &resolver, &aliases))
             .collect()
     }
 }

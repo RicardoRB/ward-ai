@@ -16,6 +16,7 @@ mod regex;
 mod scoped_checks;
 mod registry;
 mod selection;
+mod shared_summaries;
 mod structure_checks;
 mod syntax_errors;
 mod taint;

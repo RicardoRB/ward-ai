@@ -3,13 +3,13 @@
 //! the references mode it reports a `catalog:` reference to an entry the catalogs do not define,
 //! which pnpm would reject. `catalog:` with no name refers to the default catalog.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
 use crate::domain::project::catalogs::{CatalogEntry, DEFAULT, parse};
 use crate::domain::project::manifest::Value;
 use crate::domain::project::manifests::{Manifest, SECTIONS, by_directory};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const WORKSPACE: &str = "pnpm-workspace.yaml";
@@ -27,11 +27,11 @@ impl CatalogCheck {
     /// The check with its message; `references` reports undefined references instead of unused
     /// entries.
     #[must_use]
-    pub const fn new(message: String, references: bool) -> Self {
-        Self {
+    pub const fn new(message: String, references: bool) -> OverFacts<Self> {
+        OverFacts(Self {
             message,
             references,
-        }
+        })
     }
 
     /// The catalog references of one manifest; each is recorded as referenced.
@@ -81,16 +81,8 @@ impl CatalogCheck {
     }
 }
 
-impl ProjectCheck for CatalogCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(
-        &self,
-        _trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
+impl FactsCheck for CatalogCheck {
+    fn join_facts(&self, _facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let Some(workspace) = files.text(WORKSPACE) else {
             return Vec::new();
         };
