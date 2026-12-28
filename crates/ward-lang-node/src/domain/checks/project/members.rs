@@ -9,15 +9,15 @@
 //! shortcut: follows named imports that resolve to the declaring file, and `export * from` chains
 //! of entry files, not named re-exports (`export { a } from`); upgrade by following those too.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
-use crate::domain::project::imports::{ImportedName, imported_names};
-use crate::domain::project::members::{MemberUsage, declared_members, member_usage};
+use crate::domain::project::imports::ImportedName;
+use crate::domain::project::members::MemberUsage;
 use crate::domain::project::entries::entry_paths;
-use crate::domain::project::modules::{STAR_EXPORT, scan};
+use crate::domain::project::modules::STAR_EXPORT;
 use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE_IMPORT: &str = "*";
@@ -35,18 +35,13 @@ pub struct UnusedMemberCheck {
 impl UnusedMemberCheck {
     /// The check with its message; `keyword` is the declaration to check, `enum` or `namespace`.
     #[must_use]
-    pub const fn new(message: String, keyword: String) -> Self {
-        Self { message, keyword }
+    pub const fn new(message: String, keyword: String) -> OverFacts<Self> {
+        OverFacts(Self { message, keyword })
     }
 
-    /// The names `tree` exports as a declaration of the checked keyword.
-    fn declared_names(&self, tree: &SyntaxNode) -> Vec<String> {
-        scan(tree)
-            .kinds
-            .into_iter()
-            .filter(|(_, kind)| *kind == self.keyword)
-            .map(|(name, _)| name)
-            .collect()
+    /// The names `file` exports as a declaration of the checked keyword.
+    fn declared_names<'f>(&self, file: &'f FileFacts) -> impl Iterator<Item = &'f str> {
+        file.modules.kinds.iter().filter(|(_, kind)| *kind == self.keyword).map(|(name, _)| name.as_str())
     }
 
     /// Whether `name`, declared in `path`, is a namespace whose members are public: the one the
@@ -61,44 +56,38 @@ impl UnusedMemberCheck {
         if usage.escaped || self.is_public_namespace(path, name, project) {
             return Vec::new();
         }
-        declared_members(&project.trees[path], name, &self.keyword)
+        project.files[path]
+            .members
+            .get(name)
             .into_iter()
+            .flatten()
             .filter(|member| !usage.members.contains(&member.name))
             .map(|member| reported(path, member.span, &self.message, &member.name))
             .collect()
     }
 }
 
-impl ProjectCheck for UnusedMemberCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
-        let paths: BTreeSet<String> = trees.keys().cloned().collect();
+impl FactsCheck for UnusedMemberCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let paths: BTreeSet<String> = facts.keys().cloned().collect();
         let resolver = ModuleResolver::of_project(paths.clone(), files);
-        let public = public_files(trees, &resolver, entry_paths(files, &paths));
-        let importers = importers_of(trees, &resolver);
-        let project = Project { trees, public, importers };
-        trees
+        let public = public_files(facts, &resolver, entry_paths(files, &paths));
+        let importers = importers_of(facts, &resolver);
+        let project = Project { files: facts, public, importers };
+        facts
             .iter()
-            .flat_map(|(path, tree)| {
-                self.declared_names(tree)
-                    .into_iter()
-                    .flat_map(|name| self.unused_members(path, &name, &project))
+            .flat_map(|(path, file)| {
+                self.declared_names(file)
+                    .flat_map(|name| self.unused_members(path, name, &project))
                     .collect::<Vec<_>>()
             })
             .collect()
     }
 }
 
-/// The files of the project and the resolver of their relative and tsconfig imports.
+/// The files of the project and what reaches each.
 struct Project<'t> {
-    trees: &'t BTreeMap<String, SyntaxNode>,
+    files: &'t BTreeMap<String, FileFacts>,
     /// The entry files and the files they reach through `export * from`: their exports are public.
     public: BTreeSet<String>,
     /// For each file, the imports of the other files that resolve to it, with the file that writes
@@ -106,15 +95,15 @@ struct Project<'t> {
     importers: Importers<'t>,
 }
 
-type Importers<'t> = BTreeMap<String, Vec<(&'t SyntaxNode, ImportedName)>>;
+type Importers<'t> = BTreeMap<String, Vec<(&'t FileFacts, &'t ImportedName)>>;
 
 /// The importers of every file, found once for the project.
-fn importers_of<'t>(trees: &'t BTreeMap<String, SyntaxNode>, resolver: &ModuleResolver) -> Importers<'t> {
+fn importers_of<'t>(facts: &'t BTreeMap<String, FileFacts>, resolver: &ModuleResolver) -> Importers<'t> {
     let mut importers: Importers<'t> = BTreeMap::new();
-    for (from, tree) in trees {
-        for imported in imported_names(tree) {
+    for (from, file) in facts {
+        for imported in &file.imports {
             if let Some(target) = resolver.resolve(from, &imported.specifier).filter(|target| target != from) {
-                importers.entry(target).or_default().push((tree, imported));
+                importers.entry(target).or_default().push((file, imported));
             }
         }
     }
@@ -123,18 +112,18 @@ fn importers_of<'t>(trees: &'t BTreeMap<String, SyntaxNode>, resolver: &ModuleRe
 
 /// The `entries` and every file that a chain of star re-exports from them reaches.
 pub(super) fn public_files(
-    trees: &BTreeMap<String, SyntaxNode>,
+    facts: &BTreeMap<String, FileFacts>,
     resolver: &ModuleResolver,
     entries: BTreeSet<String>,
 ) -> BTreeSet<String> {
     let mut public = BTreeSet::new();
     let mut queue: VecDeque<String> = entries.into_iter().collect();
     while let Some(path) = queue.pop_front() {
-        let Some(tree) = trees.get(&path) else { continue };
+        let Some(file) = facts.get(&path) else { continue };
         if !public.insert(path.clone()) {
             continue;
         }
-        for export in scan(tree).exports {
+        for export in &file.modules.exports {
             if let Some(source) = export.name.strip_prefix(STAR_EXPORT) {
                 queue.extend(resolver.resolve(&path, source));
             }
@@ -146,9 +135,9 @@ pub(super) fn public_files(
 impl Project<'_> {
     /// The combined use of `name`, declared in `path`, by the file and by its importers.
     fn usage(&self, path: &str, name: &str) -> MemberUsage {
-        let mut usage = member_usage(&self.trees[path], name);
-        for (tree, imported) in self.importers.get(path).into_iter().flatten() {
-            if let Some(reached) = reached_by(tree, imported, name) {
+        let mut usage = self.files[path].usage.get(name).cloned().unwrap_or_default();
+        for (file, imported) in self.importers.get(path).into_iter().flatten() {
+            if let Some(reached) = reached_by(file, imported, name) {
                 usage.absorb(reached);
             }
         }
@@ -157,12 +146,12 @@ impl Project<'_> {
 }
 
 /// The use an import makes of the declaring module's `name`, or none when it names another.
-fn reached_by(tree: &SyntaxNode, imported: &ImportedName, name: &str) -> Option<MemberUsage> {
+fn reached_by(file: &FileFacts, imported: &ImportedName, name: &str) -> Option<MemberUsage> {
     if imported.member == NAMESPACE_IMPORT {
         return Some(MemberUsage {
             escaped: true,
             ..MemberUsage::default()
         });
     }
-    (imported.member == name).then(|| member_usage(tree, &imported.local))
+    (imported.member == name).then(|| file.usage.get(&imported.local).cloned().unwrap_or_default())
 }

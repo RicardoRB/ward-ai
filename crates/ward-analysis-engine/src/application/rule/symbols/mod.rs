@@ -13,10 +13,10 @@ mod unused;
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
 
 /// Whether `rule` reads the summaries of the project: its check is `unused-definition` or
 /// `cyclic-import`.
@@ -149,6 +149,41 @@ pub(in crate::application::rule) fn flow_edges(
     edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
 }
 
+/// [`DependencyResolver::outside_reads`] of every resolver, over the summaries of its languages;
+/// only for the units at `wanted` when it is given.
+pub(in crate::application::rule) fn outside_reads(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+    wanted: Option<&BTreeSet<String>>,
+) -> OutsideReads {
+    let mut found = OutsideReads::default();
+    for (resolver, languages) in resolver_groups(dependencies) {
+        let summaries = summaries_of(units, &languages, summaries);
+        let read = match wanted {
+            Some(wanted) => resolver.outside_reads_of(&summaries, wanted),
+            None => resolver.outside_reads(&summaries),
+        };
+        found.files.extend(read.files);
+        found.record.push_str(&read.record);
+    }
+    found
+}
+
+/// Whether what every resolver recorded in `record` still holds.
+pub(in crate::application::rule) fn outside_unchanged(dependencies: &[DependencySupport], record: &str) -> bool {
+    resolver_groups(dependencies).into_iter().all(|(resolver, _)| resolver.outside_unchanged(record))
+}
+
+/// The summaries of the units of `languages`.
+fn summaries_of(units: &[SourceUnit], languages: &[AnalysisLanguage], summaries: &BTreeMap<String, FileSummary>) -> Vec<FileSummary> {
+    units
+        .iter()
+        .filter(|unit| languages.contains(&unit.language()))
+        .filter_map(|unit| summaries.get(unit.path()).cloned())
+        .collect()
+}
+
 fn edges_of(
     units: &[SourceUnit],
     dependencies: &[DependencySupport],
@@ -157,14 +192,7 @@ fn edges_of(
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
     resolver_groups(dependencies)
         .into_iter()
-        .flat_map(|(resolver, languages)| {
-            let of_languages: Vec<FileSummary> = units
-                .iter()
-                .filter(|unit| languages.contains(&unit.language()))
-                .filter_map(|unit| summaries.get(unit.path()).cloned())
-                .collect();
-            link(resolver.as_ref(), &of_languages)
-        })
+        .flat_map(|(resolver, languages)| link(resolver.as_ref(), &summaries_of(units, &languages, summaries)))
         .collect()
 }
 

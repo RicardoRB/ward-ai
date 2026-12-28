@@ -5,5 +5,6 @@ mod expressions;
 mod members;
 mod narrowing;
 mod number_literals;
+mod outside_reads;
 mod recorded_reads;
 mod scenarios;

@@ -10,14 +10,13 @@
 //! and index rules, without package exports or `baseUrl`-only imports; upgrade by passing the full
 //! project layout to the check.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::project::entries::resolve_from;
-use crate::domain::project::modules::scan;
 use crate::domain::project::paths::parent;
 use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const RELATIVE: &str = ".";
@@ -34,27 +33,19 @@ pub struct UnresolvedImportCheck {
 impl UnresolvedImportCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
-impl ProjectCheck for UnresolvedImportCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
-        let mut known: BTreeSet<String> = trees.keys().cloned().collect();
+impl FactsCheck for UnresolvedImportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let mut known: BTreeSet<String> = facts.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
         let resolver = ModuleResolver::of_project(known.clone(), files);
         let mut found = Vec::new();
-        for (path, tree) in trees {
-            for module in scan(tree).specifiers {
+        for (path, file) in facts {
+            for module in &file.modules.specifiers {
                 if is_checked(&resolver, path, &module.specifier)
                     && resolver.resolve(path, &module.specifier).is_none()
                     && !in_placeholder_folder(files, path, &module.specifier)

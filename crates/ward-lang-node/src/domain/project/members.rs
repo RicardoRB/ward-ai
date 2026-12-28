@@ -3,7 +3,7 @@
 
 use super::modules::{DECLARATIONS, Symbol};
 use super::tokens::{IDENTIFIER, STRING, Tokens, signed};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const DOT: &str = ".";
@@ -79,22 +79,29 @@ fn is_member(tokens: &Tokens<'_>, j: isize, keyword: &str) -> bool {
     j >= 2 && tokens.is_keyword(j - 2, EXPORT) && DECLARATIONS.contains(&tokens.text(j - 1))
 }
 
-/// How `tree` uses `local`: the members reached as `local.member`, and whether it uses the name in
-/// any other way (passed as a value, indexed, spread, or re-exported).
+/// How `tree` uses each of `names`: the members reached as `name.member`, and whether it uses the
+/// name in any other way (passed as a value, indexed, spread, or re-exported). Read in one pass; a
+/// name used in no way has no entry.
 #[must_use]
-pub fn member_usage(tree: &SyntaxNode, local: &str) -> MemberUsage {
+pub fn member_usages(tree: &SyntaxNode, names: &BTreeSet<&str>) -> BTreeMap<String, MemberUsage> {
+    let mut found: BTreeMap<String, MemberUsage> = BTreeMap::new();
+    if names.is_empty() {
+        return found;
+    }
     let tokens = Tokens::of(tree);
-    let mut usage = MemberUsage::default();
     let mut i = 0;
     while i < signed(tokens.len()) {
         if tokens.is_keyword(i, IMPORT) {
             i = import_end(&tokens, i);
-        } else if is_use(&tokens, i, local) && !member_access(&tokens, i, &mut usage.members) {
-            usage.escaped = true;
+        } else if tokens.kind(i) == IDENTIFIER && names.contains(tokens.text(i)) && !is_declaration_or_property(&tokens, i) {
+            let usage = found.entry(tokens.text(i).to_owned()).or_default();
+            if !member_access(&tokens, i, &mut usage.members) {
+                usage.escaped = true;
+            }
         }
         i += 1;
     }
-    usage
+    found
 }
 
 /// The index of the module string that ends the import at `at`; the end if there is none.
@@ -104,12 +111,6 @@ fn import_end(tokens: &Tokens<'_>, at: isize) -> isize {
         end += 1;
     }
     end
-}
-
-fn is_use(tokens: &Tokens<'_>, i: isize, local: &str) -> bool {
-    tokens.kind(i) == IDENTIFIER
-        && tokens.text(i) == local
-        && !is_declaration_or_property(tokens, i)
 }
 
 /// Records `local.member` at `i` and reports whether the token starts one.

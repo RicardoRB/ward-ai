@@ -265,12 +265,20 @@ fn an_edit_parses_only_the_edited_file_of_a_summary_check_and_finds_what_a_cold_
 }
 
 #[test]
-fn a_renamed_file_keeps_its_summary() {
+fn a_renamed_file_is_summarized_again_since_the_frontend_reads_the_path() {
     let stored = Stored::default();
     stored.run(&two_files(), "v1");
     let renamed = [unit("c.py", Python, "one"), unit("b.py", Python, "two")];
     let (found, parsed) = stored.run(&renamed, "v1");
-    assert_eq!((messages(&found), parsed), (vec![("b.py", "two of 2"), ("c.py", "one of 2")], 0));
+    assert_eq!((messages(&found), parsed), (vec![("b.py", "two of 2"), ("c.py", "one of 2")], 1));
+}
+
+#[test]
+fn two_paths_with_one_text_have_two_entries() {
+    let stored = Stored::default();
+    let twins = [unit("a.py", Python, "one"), unit("b.py", Python, "one")];
+    assert_eq!(stored.run(&twins, "v1").1, 2);
+    assert_eq!(stored.damage(str::to_owned), 2);
 }
 
 #[test]
@@ -281,7 +289,7 @@ fn a_stored_summary_that_is_cut_altered_or_unreadable_is_built_and_written_again
         |entry| entry[..entry.len() - 1].to_owned(),
         |entry| entry.replace(WORDS, "words-2\n"),
         // A whole entry, as another version of the check would have written it.
-        |_| format!("{}\nold", ward_analysis_api::application::sha256("old")),
+        |_| format!("{}\n3:old", ward_analysis_api::application::sha256("3:old")),
     ];
     for (round, damage) in damages.into_iter().enumerate() {
         assert_eq!(stored.damage(damage), 2);

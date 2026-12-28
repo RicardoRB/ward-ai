@@ -8,12 +8,12 @@
 //! a`) that is also listed under another name is not reported; upgrade by resolving declarations
 //! into the same binding.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
-use crate::domain::project::aliases::{ExportAlias, export_aliases};
+use crate::domain::project::aliases::ExportAlias;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectMatch;
+use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const DEFAULT: &str = "default";
 
@@ -26,13 +26,13 @@ pub struct DuplicateExportCheck {
 impl DuplicateExportCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 
-    fn duplicates(&self, path: &str, tree: &SyntaxNode, found: &mut Vec<ProjectMatch>) {
+    fn duplicates(&self, path: &str, aliases: &[ExportAlias], found: &mut Vec<ProjectMatch>) {
         let mut by_local: Vec<(String, Vec<ExportAlias>)> = Vec::new();
-        for alias in export_aliases(tree).into_iter().filter(|alias| alias.exported != DEFAULT) {
+        for alias in aliases.iter().filter(|alias| alias.exported != DEFAULT).cloned() {
             match by_local.iter_mut().find(|(local, _)| *local == alias.local) {
                 Some((_, group)) => group.push(alias),
                 None => by_local.push((alias.local.clone(), vec![alias])),
@@ -49,11 +49,11 @@ impl DuplicateExportCheck {
     }
 }
 
-impl ProjectCheck for DuplicateExportCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+impl FactsCheck for DuplicateExportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, _files: &ProjectFiles) -> Vec<ProjectMatch> {
         let mut found = Vec::new();
-        for (path, tree) in trees {
-            self.duplicates(path, tree, &mut found);
+        for (path, file) in facts {
+            self.duplicates(path, &file.aliases, &mut found);
         }
         found
     }

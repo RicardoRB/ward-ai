@@ -22,7 +22,8 @@ mod unit;
 
 pub use program::{Program, ProjectResolver};
 pub(crate) use literals::starts_number;
-pub(crate) use locator::types_name;
+pub(crate) use locator::{directory_of, relative, types_name};
+pub(crate) use program::is_javascript;
 
 use facts::FactBuilder;
 use members::Members;

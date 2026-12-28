@@ -68,6 +68,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).
+- The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
+  summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
+  the whole project (#1395).
 
 ### Fixed
 
@@ -90,6 +93,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).
+- A warm run of a TypeScript or JavaScript project no longer misses a change of a file that is not analysed but that an
+  analysed file imports, directly or through others, such as one that `[exclude] paths` leaves out (#1399).
 - A file that joins several recent or rare forms of TypeScript, JavaScript, Vue, C#, Python, Java or Rust is read where
   one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
   Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that

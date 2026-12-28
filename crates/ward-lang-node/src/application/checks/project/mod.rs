@@ -27,6 +27,7 @@ const SECTION: &str = "section";
 const FRAMEWORK: &str = "framework";
 const TAG: &str = "tag";
 const SKIP_ROOT_LAYOUT: &str = "skip-root-layout";
+const SOURCES: &str = "sources";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -49,11 +50,10 @@ fn framework_forbidden_node() -> CheckFactory {
             .ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK} is required")))?;
         let skip_root_layout = rest.take_flag(SKIP_ROOT_LAYOUT);
         let inner = forbidden_node(&rest, table.clone())?;
-        Ok(BuiltCheck::Project(Box::new(FrameworkNodeCheck::new(
-            framework,
-            Box::new(inner),
-            skip_root_layout,
-        ))))
+        // `sources` selects the files by their path, which the summary of a file does not know
+        let reads_path = rest.take_string(SOURCES).is_some_and(|sources| !sources.eq_ignore_ascii_case("all"));
+        let check = FrameworkNodeCheck::new(framework, Box::new(inner), skip_root_layout);
+        Ok(BuiltCheck::Project(Box::new(check.reading_paths(reads_path))))
     })
 }
 
@@ -153,4 +153,39 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             from_message(|message| UnusedMemberCheck::new(message, "namespace".to_owned())),
         ),
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the factories of this family ask for, all in one body.
+    const BODY: &str = "message = \"{value}\"\nsection = \"dependencies\"\ntag = \"deprecated\"\n";
+    /// The framework check accepts no key that it does not read.
+    const FRAMEWORK_BODY: &str = "message = \"m\"\nframework = \"next\"\nkinds = [\"jsxElementName\"]\n";
+    const FRAMEWORK_CHECK: &str = "node-framework-forbidden-node";
+
+    fn built(name: &str, body: &str) -> Box<dyn ProjectCheck> {
+        let body = RuleBody::parse(body).expect("body");
+        match checks()[name].create_with(&body, &ward_analysis_engine::domain::check::ModifierTable::none()) {
+            Ok(BuiltCheck::Project(check)) => check,
+            _ => panic!("{name} is no project check"),
+        }
+    }
+
+    #[test]
+    fn every_project_check_reads_summaries_and_no_trees() {
+        for name in checks().keys() {
+            let body = if name == FRAMEWORK_CHECK { FRAMEWORK_BODY } else { BODY };
+            assert!(built(name, body).summaries().is_some(), "{name} asks for the trees of the project");
+        }
+    }
+
+    #[test]
+    fn a_framework_rule_that_selects_files_by_path_reads_the_trees() {
+        for (sources, summarized) in [("all", true), ("test", false), ("app", false)] {
+            let check = built(FRAMEWORK_CHECK, &format!("{FRAMEWORK_BODY}sources = \"{sources}\"\n"));
+            assert_eq!(check.summaries().is_some(), summarized, "{sources}");
+        }
+    }
 }

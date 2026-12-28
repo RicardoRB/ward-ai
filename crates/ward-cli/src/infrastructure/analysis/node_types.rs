@@ -166,7 +166,7 @@ fn open(root: &Path, project: &NodeProject) -> CachedTypeFacts {
     let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
     let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
     let files = Arc::new(ProjectDeclarationFiles::new(root.to_path_buf()));
-    let cache = Arc::new(DiskDeclarationCache { directory: root.join(CACHE_DIRECTORY) });
+    let cache = Arc::new(DiskDeclarationCache::under(root));
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
     let facts = NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)));
@@ -174,7 +174,7 @@ fn open(root: &Path, project: &NodeProject) -> CachedTypeFacts {
 }
 
 /// Parses a file with the frontend of its language, as 0.12.x's shared frontend does.
-struct NodeFrontend;
+pub(super) struct NodeFrontend;
 
 impl LanguageFrontend for NodeFrontend {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -184,7 +184,7 @@ impl LanguageFrontend for NodeFrontend {
 
 /// The TypeScript and JavaScript files under `root`, skipping dependencies, outputs and hidden
 /// folders, and the `node_modules` directories (or links) in the folders walked.
-fn project_files(root: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
+pub(super) fn project_files(root: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut found = BTreeSet::new();
     let mut modules = BTreeSet::new();
     let mut pending = vec![root.to_path_buf()];
@@ -215,7 +215,7 @@ fn below(root: &Path, path: &Path) -> Option<String> {
 
 /// The files of a project as the type resolver reads them. A path that leaves the root, by `..` or
 /// by a link, is not readable.
-struct ProjectDeclarationFiles {
+pub(super) struct ProjectDeclarationFiles {
     root: PathBuf,
     /// The root with its links resolved, read once: every lookup compares against it.
     real_root: OnceLock<Option<PathBuf>>,
@@ -223,7 +223,7 @@ struct ProjectDeclarationFiles {
 }
 
 impl ProjectDeclarationFiles {
-    fn new(root: PathBuf) -> Self {
+    pub(super) fn new(root: PathBuf) -> Self {
         Self { root, real_root: OnceLock::new(), hashes: Mutex::new(HashMap::new()) }
     }
 
@@ -325,11 +325,16 @@ impl DeclarationFiles for ProjectDeclarationFiles {
 
 /// Keeps declaration indexes in files under a directory, named by the hash of their key. An index
 /// is written to a temporary file and renamed, so a reader never sees a partial one.
-struct DiskDeclarationCache {
+pub(super) struct DiskDeclarationCache {
     directory: PathBuf,
 }
 
 impl DiskDeclarationCache {
+    /// The cache under the project at `root`.
+    pub(super) fn under(root: &Path) -> Self {
+        Self { directory: root.join(CACHE_DIRECTORY) }
+    }
+
     fn file(&self, key: &str) -> PathBuf {
         self.directory.join(format!("{}.bin", sha256(key)))
     }
