@@ -44,10 +44,10 @@ impl GraphFacts {
     fn of(graph: &ControlFlowGraph) -> Self {
         let signature = LocalMethod::signature(graph);
         let declared = signature.as_ref().map(|signature| Arc::from(signature.name_key()));
+        // the `owner#name/arity` of an owned method is read from `external`
         let owners = signature
             .as_ref()
-            .filter(|signature| !signature.owner.is_empty())
-            .map(|signature| vec![Arc::from(signature.owner.as_str()), Arc::from(super::unfollowed::simple_name(&signature.owner))])
+            .map(|signature| super::unfollowed::owner_keys(signature).into_iter().filter(|key| signature.owner.is_empty() || !key.contains('#')).collect())
             .unwrap_or_default();
         let external = signature
             .filter(|signature| !signature.owner.is_empty())

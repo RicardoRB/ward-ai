@@ -5,11 +5,12 @@
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
 use super::outcomes;
+use super::paths::Scope;
 use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -32,6 +33,8 @@ pub(super) struct RustFlowSites {
     pub(super) stored: Vec<(Span, &'static str)>,
     /// The variables of the body.
     pub(super) variables: Rc<Variables>,
+    /// What the paths of the body name.
+    pub(super) calls: Rc<Scope>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -78,13 +81,68 @@ impl RustFlowSites {
             if self.build_script && reads_cargo_variable(node) {
                 return Vec::new();
             }
-            return vec![function_call(node, parts)];
+            let written = function_call(node, parts);
+            let module = written.receiver_type.is_none();
+            let named = self.in_crate(written, &parts[0]);
+            let owner = if module { named.receiver_type.clone() } else { self.path_type(&named) };
+            return vec![self.declared_in(named, owner)];
         }
         let method = parts.len() > MIN_PARTS
             && is_token(&parts[1], "'.'")
             && parts[2].kind == "pathExprSegment"
             && is_token(&parts[3], "'('");
         if method { self.method_call(node, parts) } else { Vec::new() }
+    }
+
+    /// `site`, when its path names a free function of the crate, with that function's module as its
+    /// receiver and its real name.
+    fn in_crate(&self, mut site: FlowSite, callee: &SyntaxNode) -> FlowSite {
+        if site.receiver_type.is_none()
+            && let Some((owner, called)) = self.calls.called(&without_generics(&text(callee)))
+        {
+            site.receiver_type = Some(owner);
+            site.name = called;
+        }
+        site
+    }
+
+    /// The type of the project that the path of a call names before the function.
+    fn path_type(&self, site: &FlowSite) -> Option<String> {
+        let segments: Vec<&str> = site.qualifier.split("::").collect();
+        let (name, prefix) = segments.split_last()?;
+        if *name == "Self" {
+            return Some(DECLARED_IN_SELF.to_owned());
+        }
+        self.calls.type_of_path(prefix, name)
+    }
+
+    /// `site` with where the project may declare what it calls: `named`, the type or module of the
+    /// project it names, the module of a function of the file called bare, or for a `self.` method
+    /// the enclosing type.
+    fn declared_in(&self, mut site: FlowSite, named: Option<String>) -> FlowSite {
+        if !self.calls.knows_project() {
+            return site;
+        }
+        let named = match named {
+            Some(named) => Some(named),
+            None if site.receiver_type.is_some() => None,
+            None if site.qualifier == "this" => Some(DECLARED_IN_SELF.to_owned()),
+            None if site.qualifier.is_empty() => self.calls.declaring(&site.name),
+            None => None,
+        };
+        site.annotations.extend(named.map(|named| format!("{DECLARED_IN}{named}")));
+        site
+    }
+
+    /// The first name of the path that the chain of `receiver` starts at, when it is out of the
+    /// project, as `std` in `std::env::temp_dir().join(..)`.
+    fn started_outside(&self, receiver: &SyntaxNode) -> Option<String> {
+        let mut start = receiver;
+        while let Some(inner) = start.children.first().filter(|inner| inner.kind == "expression") {
+            start = inner;
+        }
+        let path = start.children.first().filter(|path| path.kind == "pathExpression" && self.calls.knows_project())?;
+        self.calls.outside_start(&without_generics(&text(path)))
     }
 
     fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {
@@ -101,8 +159,13 @@ impl RustFlowSites {
             arguments,
             span: node.span,
         };
+        let owner = receiver_type.as_deref().and_then(|named| self.calls.type_of_value(named));
+        let mut call = site(FlowSiteKind::Call, arguments(node));
+        if receiver_type.is_none() {
+            call.annotations.extend(self.started_outside(&parts[0]).map(|start| format!("{STARTS_AT}{start}")));
+        }
         vec![
-            site(FlowSiteKind::Call, arguments(node)),
+            self.declared_in(call, owner),
             site(FlowSiteKind::MemberRead, vec![parts[0].span]),
         ]
     }

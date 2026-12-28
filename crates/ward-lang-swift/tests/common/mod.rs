@@ -12,7 +12,7 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 use ward_frontend::infrastructure::swift::SwiftFrontend;
-use ward_lang_swift::domain::flow::SwiftControlFlow;
+use ward_lang_swift::application::project_flow::SwiftProjectFlow;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 use ward_lang_swift::application::SWIFT_RULE_FILES;
@@ -65,7 +65,7 @@ pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
         engine,
         vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)
             .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
-            .with_flow(Arc::new(SwiftControlFlow))
+            .with_flow(Arc::new(SwiftProjectFlow))
             .with_capabilities([RuleCapability::Symbols, RuleCapability::Dataflow, RuleCapability::Taint])],
     )
 }

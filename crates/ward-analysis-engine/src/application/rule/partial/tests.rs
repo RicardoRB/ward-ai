@@ -283,3 +283,29 @@ fn an_edited_run_names_the_rules_of_its_languages_that_wait_for_the_full_run() {
     let every: Vec<String> = project.engine.waiting_rules(&all).into_iter().collect();
     assert_eq!(every, ["ward:java/duplicate-code", "ward:java/whole", "ward:python/unused-function", "ward:python/whole"]);
 }
+
+/// The Java frontend that counts the files it parses, by path.
+#[derive(Default)]
+struct Counted(std::sync::Mutex<Vec<String>>);
+
+impl LanguageFrontend for Counted {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        self.0.lock().expect("lock").push(unit.path().to_owned());
+        Parser.parse(unit)
+    }
+}
+
+#[test]
+fn an_edited_file_is_parsed_once_for_the_preparation_and_its_rules() {
+    let project = Project::new();
+    project.run(&BEFORE, &rules(), &[]);
+    let counted = Arc::new(Counted::default());
+    let parser = Arc::clone(&counted) as Arc<dyn LanguageFrontend>;
+    let frontends = [FrontendSupport::new(AnalysisLanguage::Java, parser).with_flow(Arc::new(Words)).with_capabilities([RuleCapability::Taint])];
+    let units: Vec<SourceUnit> = AFTER.iter().map(|(path, text)| SourceUnit::new(*path, language(path), *text).expect("unit")).collect();
+    let inputs = StageInputs { cache: &project.cache, version: "1", release: "1", extra: "", units: &units, frontends: &frontends };
+    let run = project.engine.run_edited(&inputs, &rules(), &["A.java".to_owned()]);
+    assert_eq!(run.analyzed, 1);
+    let parsed = counted.0.lock().expect("lock");
+    assert_eq!(parsed.iter().filter(|path| *path == "A.java").count(), 1, "{parsed:?}");
+}

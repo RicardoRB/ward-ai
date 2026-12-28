@@ -14,6 +14,11 @@ pub(super) struct UnitTree {
 }
 
 impl UnitTree {
+    /// The tree that the preparation already parsed, without a diagnostic; none parses on first use.
+    pub(super) fn holding(tree: Option<SyntaxNode>) -> Self {
+        Self { parsed: tree.map_or_else(OnceCell::new, |tree| OnceCell::from(Some(tree))) }
+    }
+
     /// The tree, when the unit was parsed and did not fail.
     pub(super) fn into_tree(self) -> Option<SyntaxNode> {
         self.parsed.into_inner().flatten()

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_engine::domain::language::{all as all_languages, key};
-use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 
 const INDEX: &str = "reference/rules.mdx";
 const PAGES: &str = "reference/rules/";
@@ -488,6 +488,34 @@ fn waiting_section() -> Vec<String> {
     lines
 }
 
+/// The ids of the rules of `rules` that follow data into other files: those of capability `TAINT`, by language.
+fn reading_other_files(rules: &[RuleDefinition]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut by_language: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for rule in rules.iter().filter(|rule| rule.capability() == RuleCapability::Taint) {
+        for language in rule.languages() {
+            by_language.entry(key(*language).to_owned()).or_default().insert(format!("`{}`", rule.id()));
+        }
+    }
+    by_language
+}
+
+/// The section of the index page that lists [`reading_other_files`], one line per language.
+fn other_files_section() -> Vec<String> {
+    let mut lines: Vec<String> = [
+        "",
+        "## Rules that follow data into other files",
+        "",
+        "These rules read the files that a file depends on, so an edit of one file can change their findings in",
+        "another. [Security rules](/reference/security-rules/) describes how far each language follows a value.",
+        "",
+    ]
+    .map(str::to_owned)
+    .into();
+    let by_language = reading_other_files(&bundled_toolkit().catalog);
+    lines.extend(by_language.into_iter().map(|(language, ids)| format!("- {language}: {}", ids.into_iter().collect::<Vec<_>>().join(", "))));
+    lines
+}
+
 fn index(pages: &[String]) -> String {
     let mut lines = front_matter("Rule reference", "Every Ward rule, the rules it replaces in other tools, and what is planned.");
     lines.push(GENERATED.to_owned());
@@ -498,6 +526,7 @@ fn index(pages: &[String]) -> String {
          [#306]({ISSUES}306) or [#348]({ISSUES}348) implements it, and `n/a` when the concept does not apply to the language."
     ));
     lines.extend(waiting_section());
+    lines.extend(other_files_section());
     lines.extend(["", "## Tools", "", "| Tool | Pinned version |", "|---|---|"].map(str::to_owned));
     lines.extend(TOOLS.iter().map(|(tool, display)| format!("| {display} | {} |", version(tool))));
     lines.extend(["", "## Catalog pages", "", "Each page lists the rules of one catalog file, the Ward rules implemented for them, and", "their counterparts in each tool.", ""].map(str::to_owned));
@@ -570,6 +599,16 @@ fn the_index_lists_the_rules_that_wait_for_the_full_check_and_no_rule_of_one_fil
         assert!(section.contains(&format!("`{waits}`")), "{waits}: {section}");
     }
     assert!(!section.contains("`ward:python/print-empty-string`") && !section.contains("`ward:python/sql-injection`"), "{section}");
+    assert!(index(&[]).contains(&section));
+}
+
+#[test]
+fn the_index_lists_the_taint_rules_that_read_other_files_and_no_rule_of_one_file() {
+    let section = other_files_section().join("\n");
+    for reads in ["ward:swift/command-injection", "ward:rust/sql-injection", "ward:java/command-injection", "ward:python/sql-injection"] {
+        assert!(section.contains(&format!("`{reads}`")), "{reads}: {section}");
+    }
+    assert!(!section.contains("`ward:python/print-empty-string`") && !section.contains("`ward:rust/unsafe-public-function`"), "{section}");
     assert!(index(&[]).contains(&section));
 }
 

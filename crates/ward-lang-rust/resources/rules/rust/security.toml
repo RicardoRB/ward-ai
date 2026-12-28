@@ -6,7 +6,7 @@
 [[rules]]
 id = "ward:rust/command-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -21,7 +21,7 @@ message = "untrusted data from {source} reaches {sink}, which decides the progra
 [[rules]]
 id = "ward:rust/sql-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -36,7 +36,7 @@ message = "untrusted data from {source} is part of the SQL text that {sink} runs
 [[rules]]
 id = "ward:rust/path-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -86,7 +86,7 @@ message = "a public function holds an unsafe block, so its callers rely on check
 [[rules]]
 id = "ward:rust/regex-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -101,7 +101,7 @@ message = "untrusted data from {source} is part of the pattern that {sink} compi
 [[rules]]
 id = "ward:rust/server-side-request-forgery"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -116,7 +116,7 @@ message = "untrusted data from {source} is the URL that {sink} requests, so the 
 [[rules]]
 id = "ward:rust/untrusted-redirect"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]

@@ -101,8 +101,8 @@ fn rust_checks_after_an_edit_agree_with_full_checks() {
     every_edit(&RUST);
 }
 
-/// The check after an edit of the sink file alone, on a cold cache, reports the injection whose data
-/// another file returns, and no longer does once that file returns a constant.
+/// The check after an edit of one file alone, on a cold cache, reports the injection that needs the
+/// other file as a full check does, and no longer does once a constant takes its place there.
 fn reports_data_from_another_file(flow: &Flow) {
     let name = flow.name;
     let files = [flow.fixed, &[flow.source, flow.sink]].concat();
@@ -119,6 +119,28 @@ fn reports_data_from_another_file(flow: &Flow) {
 #[test]
 fn a_check_after_an_edit_follows_data_from_another_file() {
     FLOWS.iter().for_each(reports_data_from_another_file);
+}
+
+const SCRIPT: (&str, &str) = ("tool.js", "import { exec } from 'child_process';\n\nexport function handle(req) {\n  exec(req.query.cmd);\n}\n");
+
+/// What a full check of a Swift or Rust flow reports with its rule alone is what it reports with a
+/// JavaScript file and a JavaScript taint rule added, in the Swift or Rust files.
+fn is_the_same_with_another_language(flow: &Flow) {
+    let name = flow.name;
+    let files = [flow.fixed, &[flow.source, flow.sink]].concat();
+    let rule = format!("\"{name}.{}\"", flow.injection);
+    let alone = check(&project(flow.glob, &format!("preset = \"none\"\ninclude = [{rule}]"), "", &files), &[]);
+    let mixed = [files.as_slice(), &[SCRIPT]].concat();
+    let both = format!("preset = \"none\"\ninclude = [{rule}, \"javascript.command-injection\"]");
+    let all = check(&project("**/*", &both, "", &mixed), &[]);
+    let (script, own): (Vec<_>, Vec<_>) = all.findings.iter().cloned().partition(|finding| finding["file"] == SCRIPT.0);
+    assert!(!script.is_empty() && !own.is_empty(), "{name}: {:?}", all.findings);
+    assert_eq!(alone.findings, own, "{name}: another language changes the findings");
+}
+
+#[test]
+fn swift_and_rust_findings_do_not_depend_on_the_rules_of_another_language() {
+    FLOWS.iter().filter(|flow| matches!(flow.name, "swift" | "rust")).for_each(is_the_same_with_another_language);
 }
 
 const PYTHON_FILES: [(&str, &str); 5] = [PYTHON.sink, PYTHON.caller, PYTHON.other, PYTHON.added, ("alone.py", "def alone(value):\n    unused = 1\n    return value\n")];

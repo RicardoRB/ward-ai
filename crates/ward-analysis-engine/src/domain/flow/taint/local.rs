@@ -174,7 +174,8 @@ impl LocalMethod {
 
 // Parameters and receiver.
 impl LocalMethod {
-    /// The parameter names, in order.
+    /// The parameter names, in order. A lowering gives no parameter access to a receiver that the
+    /// arity does not count, as Rust's `self`: no name says that a parameter is a receiver.
     pub(super) fn parameters(&self) -> Vec<String> {
         self.graph
             .blocks()

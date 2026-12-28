@@ -1,5 +1,6 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
+use super::own_calls;
 use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
@@ -306,7 +307,9 @@ fn called_methods(
     spec: &TaintSpec,
     reach: &BTreeMap<String, LocalMethod>,
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
-    let graphs = dispatched::apply(graphs, shared.known(graphs, related), spec);
+    let declared = shared.declared(graphs, related);
+    let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| own_calls::apply(graph, declared)).collect();
+    let graphs = dispatched::apply(&own, shared.known(graphs, related), spec);
     let called = call_keys(&graphs);
     let mut methods = LocalMethod::index(&graphs);
     methods.retain(|_, method| called.contains(&method.name_key()));
@@ -491,7 +494,8 @@ impl<'a> Marker<'a> {
     }
 
     pub(super) fn mark(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
-        let checked = guarded_calls::apply(graph, &self.checking);
+        let own = self.unfollowed.marked_own(graph);
+        let checked = guarded_calls::apply(&own, &self.checking);
         let typed = typed_calls::apply(&checked, &self.typing);
         match &self.lookups {
             Some(lookups) => self.unfollowed.apply(&lookups.apply(&typed)),

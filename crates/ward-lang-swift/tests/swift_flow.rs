@@ -31,7 +31,7 @@ fn spec() -> TaintSpec {
 
 fn graphs(source: &str) -> Vec<ControlFlowGraph> {
     let unit = SourceUnit::new("Sample.swift", AnalysisLanguage::Swift, source).expect("unit");
-    SwiftControlFlow.lower(&unit, &SwiftFrontend.parse(&unit).tree).graphs
+    SwiftControlFlow::default().lower(&unit, &SwiftFrontend.parse(&unit).tree).graphs
 }
 
 fn names(source: &str) -> Vec<String> {
@@ -155,7 +155,7 @@ fn dumps(folder: &Path, out: &mut Vec<PathBuf>) {
 
 fn dump_of(source: &str) -> String {
     let unit = SourceUnit::new("m.swift", AnalysisLanguage::Swift, source).expect("unit");
-    SwiftControlFlow
+    SwiftControlFlow::default()
         .lower(&unit, &SwiftFrontend.parse(&unit).tree)
         .graphs
         .iter()

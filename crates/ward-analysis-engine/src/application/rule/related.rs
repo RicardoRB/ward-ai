@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{DependencySupport, OutsideReads, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
@@ -69,7 +69,13 @@ pub(super) struct Related {
     pub(super) unparsed: Vec<String>,
     /// How many files were read, parsed and stored.
     work: EntryWork,
+    /// The trees of the edited files that were parsed for their entries; the run of their rules reads them.
+    pub(super) parsed_trees: BTreeMap<String, SyntaxNode>,
 }
+
+/// The most edited files whose trees are held from the preparation to their rules: a tree is large, and a run of many
+/// files would hold them all.
+const KEPT_TREES: usize = 8;
 
 /// What the entries of a run cost: the files read, those parsed and those stored.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -96,7 +102,8 @@ struct Component {
 impl Related {
     /// Reads the dependencies of `units`; empty when `dependencies` is. The entry of each file is
     /// read from `store`, and a file without one is parsed, on the workers of `limit`. What the
-    /// units read outside the units is found for those of `wanted`, else for all.
+    /// units read outside the units is found for those of `wanted`, else for all; the trees of a few
+    /// `wanted` files that are parsed here are held for their rules.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
@@ -109,7 +116,8 @@ impl Related {
             return Self::default();
         }
         let entries = Entries::new(frontends, dependencies, store);
-        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit)));
+        let held = wanted.filter(|files| files.len() <= KEPT_TREES);
+        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))));
         let related = Self::joined(units, dependencies, read, wanted);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
@@ -119,7 +127,7 @@ impl Related {
 
     /// The closures, the digests and the postings over what each file gave.
     fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed, wanted: Option<&BTreeSet<String>>) -> Self {
-        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
+        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, parsed_trees, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
         let outside = outside_reads(units, dependencies, &summaries, wanted);
         let Links { names, ids, next, previous } = Links::of(units, &found);
@@ -159,6 +167,7 @@ impl Related {
             declarations,
             unparsed,
             work,
+            parsed_trees,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             imports: names.iter().map(|name| imports.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
@@ -450,6 +459,7 @@ struct Parsed {
     subtype_names: BTreeMap<String, BTreeSet<String>>,
     unparsed: Vec<String>,
     work: EntryWork,
+    parsed_trees: BTreeMap<String, SyntaxNode>,
     /// Verify mode: the graphs with all their nodes of each file.
     #[cfg(any(test, feature = "verify-shared"))]
     full: BTreeMap<String, Vec<ControlFlowGraph>>,
@@ -474,6 +484,7 @@ impl Parsed {
         if file.panicked {
             self.unparsed.push(path());
         }
+        self.parsed_trees.extend(file.tree.map(|tree| (path(), tree)));
         #[cfg(any(test, feature = "verify-shared"))]
         self.full.extend(file.full.map(|found| (path(), found)));
         let Some(entry) = file.entry else { return };

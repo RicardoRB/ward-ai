@@ -19,6 +19,7 @@ mod member_collections;
 mod member_lookups;
 mod origins;
 mod overlay;
+mod own_calls;
 mod postings;
 mod project_rule;
 mod project_shared;
@@ -31,6 +32,8 @@ mod spec;
 mod stores;
 mod summary;
 mod surface;
+#[cfg(test)]
+mod test_graphs;
 mod typed_calls;
 mod unfollowed;
 pub mod uses;

@@ -98,7 +98,7 @@ fn prefix(krate: &RustCrate) -> String {
     }
 }
 
-fn module_in(krate: &RustCrate, relative: &str) -> Option<RustModule> {
+pub(crate) fn module_in(krate: &RustCrate, relative: &str) -> Option<RustModule> {
     let parts: Vec<&str> = relative.strip_suffix(".rs")?.split('/').collect();
     if parts[0] == "bin" && parts.len() > 1 {
         return None;

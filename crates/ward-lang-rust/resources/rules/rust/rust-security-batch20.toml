@@ -5,7 +5,7 @@
 [[rules]]
 id = "ward:rust/template-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]

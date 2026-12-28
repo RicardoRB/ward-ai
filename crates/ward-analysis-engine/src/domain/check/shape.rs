@@ -436,22 +436,17 @@ impl Parser {
 }
 
 /// The children of `node` that are code, not comments.
-fn code(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    node.children
-        .iter()
-        .filter(|child| child.kind != COMMENT_KIND)
-        .collect()
+fn code(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    node.children.iter().filter(|child| child.kind != COMMENT_KIND)
 }
 
-/// The nodes from `node` down through its single code children.
-fn wrappers(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut chain = vec![node];
-    let mut current = node;
-    while let [only] = code(current)[..] {
-        chain.push(only);
-        current = only;
-    }
-    chain
+/// The nodes from `node` down through its single code children. A search asks this of every node below another, so it
+/// makes no list.
+fn wrappers(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    std::iter::successors(Some(node), |above| {
+        let mut below = code(above);
+        below.next().filter(|_| below.next().is_none())
+    })
 }
 
 type Captures = Vec<(String, String)>;
@@ -461,11 +456,11 @@ impl Pattern {
     fn matches(&self, node: &SyntaxNode, exact: bool, captures: &mut Captures) -> bool {
         match self {
             Self::Node { kinds, items } => {
-                let candidates = if exact { vec![node] } else { wrappers(node) };
-                candidates.into_iter().any(|candidate| {
+                let mut candidates = wrappers(node).take(if exact { 1 } else { usize::MAX });
+                candidates.any(|candidate| {
                     let mark = captures.len();
                     let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind)) && {
-                        let children = code(candidate);
+                        let children: Vec<&SyntaxNode> = code(candidate).collect();
                         anchors_hold(items, &children) && sequence(items, &children, captures)
                     };
                     if !fits {
@@ -501,9 +496,7 @@ impl Pattern {
 
 fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
     shape.matches(node, false, captures)
-        || code(node)
-            .into_iter()
-            .any(|child| within(shape, child, captures))
+        || code(node).any(|child| within(shape, child, captures))
 }
 
 /// A string literal without its quotes (double or single), or a template reference without its
@@ -605,22 +598,24 @@ fn sequence(items: &[Item], children: &[&SyntaxNode], captures: &mut Captures) -
 
 impl Test {
     fn holds(&self, node: &SyntaxNode) -> bool {
-        let chain = wrappers(node);
-        let bottom = chain[chain.len() - 1];
+        let bottom = || wrappers(node).last().unwrap_or(node);
         match self {
             Self::Any => true,
             Self::Kinds(kinds, regex) => {
-                chain.iter().any(|n| kinds.iter().any(|kind| n.kind == *kind))
+                wrappers(node).any(|n| kinds.iter().any(|kind| n.kind == *kind))
                     && regex.as_ref().is_none_or(|re| {
+                        let bottom = bottom();
                         bottom.children.is_empty() && re.is_match(leaf_text(bottom))
                     })
             }
             Self::Names(names) => {
+                let bottom = bottom();
                 bottom.children.is_empty()
                     && !bottom.kind.starts_with('\'')
                     && names.contains(leaf_text(bottom))
             }
             Self::NotNames(names) => {
+                let bottom = bottom();
                 bottom.children.is_empty()
                     && CHAIN_KINDS.contains(&bottom.kind.as_str())
                     && !names.contains(leaf_text(bottom))

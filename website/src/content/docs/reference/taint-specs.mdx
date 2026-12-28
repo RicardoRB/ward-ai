@@ -17,7 +17,7 @@ message = "untrusted data from {source} reaches {sink}"
 
 `specs` lists classpath paths. A file that is missing, is not TOML, or has a malformed entry is a
 configuration error that names the file and the entry, and the other rules still run. The rule runs
-on the data-flow graphs, so it needs the `DATAFLOW` capability.
+on the data-flow graphs and reads the files a file depends on, so it needs the `TAINT` capability.
 
 ## The file
 
@@ -225,7 +225,7 @@ no declared type, so the SQL sinks match the method name on any receiver.
   and getters of a field that another method sets (confidence `possible`). Other languages follow
   neither.
 - A taint rule follows calls between the functions of one file, and into the files it depends on
-  when the rule has the `TAINT` capability (the bundled Java taint rules do), to a depth of four
+  when the rule has the `TAINT` capability (every bundled taint rule does), to a depth of four
   calls: a function that returns a source value is a source for its callers, and a function whose
   parameter reaches a sink is a sink for that argument. A call is matched by name and argument
   count. Within a file it has no qualifier, `this` or the owner's name; into another file it names

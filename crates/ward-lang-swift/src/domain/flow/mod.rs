@@ -1,9 +1,11 @@
 //! Lowers every function and initializer of a Swift file into a control-flow graph named
 //! `Type#name(arity)`, as `SwiftControlFlow` does. A closure is part of the statement that holds it.
 //! The variable accesses come from the file's scope analysis, and the calls and member reads and
-//! writes of each statement are recorded as flow sites.
+//! writes of each statement are recorded as flow sites. A function at file level that other files can
+//! call is named `$module#name(arity)` (see `globals`).
 
 mod blocks;
+mod globals;
 mod lowering;
 mod sites;
 mod syntax;
@@ -12,6 +14,8 @@ mod types;
 use crate::domain::scopes::SwiftScopes;
 use crate::domain::scopes::expressions::{assigns_to, plain_name};
 use ward_analysis_engine::domain::flow::ScopedAccesses;
+use globals::Callable;
+pub use globals::FunctionNames;
 use lowering::BodyLowering;
 use sites::SwiftFlowSites;
 use std::collections::{BTreeSet, HashMap};
@@ -26,8 +30,21 @@ const CODE_BLOCK: &str = "code_block";
 const TYPE_NAMES: [&str; 4] = ["class_name", "struct_name", "enum_name", "protocol_name"];
 
 /// The control-flow lowering of Swift files.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct SwiftControlFlow;
+#[derive(Debug, Default, Clone)]
+pub struct SwiftControlFlow {
+    /// The functions of the project, empty where the project is not known.
+    names: Arc<FunctionNames>,
+    /// Whether the project is known, so calls say where it may declare what they call.
+    project: bool,
+}
+
+impl SwiftControlFlow {
+    /// The lowering of a file of the project that declares `names`.
+    #[must_use]
+    pub fn of_project(names: FunctionNames) -> Self {
+        Self { names: Arc::new(names), project: true }
+    }
+}
 
 /// What every body of the file shares.
 struct Flow {
@@ -42,44 +59,74 @@ impl ControlFlowLowering for SwiftControlFlow {
         collect_write_ends(tree, &mut write_ends);
         let flow = Flow { scopes: SwiftScopes::new(Arc::new(none)).analyze(unit, tree), write_ends };
         let mut graphs = Vec::new();
-        visit(tree, "", &flow, &mut graphs);
+        let place = Place { owner: String::new(), calls: Callable::new(Arc::clone(&self.names), self.project), free: true };
+        visit(tree, &place, &flow, &mut graphs);
         ControlFlowResult { graphs, failures: Vec::new() }
+    }
+
+    fn project_digest(&self) -> String {
+        self.names.digest()
     }
 }
 
-fn visit(node: &SyntaxNode, owner: &str, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
-    let scope = owner_of(node, owner);
+/// Where a node is: the types around it, what a bare call means there, and whether it is at file level.
+struct Place {
+    owner: String,
+    calls: Callable,
+    free: bool,
+}
+
+fn visit(node: &SyntaxNode, place: &Place, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
+    let owner = owner_of(node, &place.owner);
+    let mut calls = place.calls.entering(node);
     let lowered = match node.kind.as_str() {
-        "function_declaration" => function(node, &scope, flow),
-        "initializer_declaration" => initializer(node, &scope, flow),
+        "function_declaration" => {
+            calls = calls.binding(node);
+            let global = child(node, "function_name").is_some_and(|name| calls.declares(&text(name)));
+            let scope = if place.free && global && globals::is_visible(node) { globals::OWNER } else { &owner };
+            function(node, scope, &calls, flow)
+        }
+        "initializer_declaration" => {
+            calls = calls.binding(node);
+            initializer(node, &owner, &calls, flow)
+        }
         _ => None,
     };
     graphs.extend(lowered);
-    for c in &node.children {
-        visit(c, &scope, flow, graphs);
-    }
+    let free = place.free && owner.is_empty() && !matches!(node.kind.as_str(), "function_declaration" | "extension_declaration");
+    let inner = Place { owner, calls, free };
+    node.children.iter().for_each(|c| visit(c, &inner, flow, graphs));
 }
 
-fn function(node: &SyntaxNode, scope: &str, flow: &Flow) -> Option<ControlFlowGraph> {
+fn function(node: &SyntaxNode, scope: &str, calls: &Callable, flow: &Flow) -> Option<ControlFlowGraph> {
     let body = child(node, "function_body")?;
     let signature = child(node, "function_signature")?;
     let name = child(node, "function_name").map(text).unwrap_or_default();
-    lower(scope, &name, node, child(signature, PARAMETERS)?, child(body, CODE_BLOCK)?, flow)
+    let parts = Parts { parameters: child(signature, PARAMETERS)?, block: child(body, CODE_BLOCK)?, calls };
+    lower(scope, &name, node, &parts, flow)
 }
 
-fn initializer(node: &SyntaxNode, scope: &str, flow: &Flow) -> Option<ControlFlowGraph> {
+fn initializer(node: &SyntaxNode, scope: &str, calls: &Callable, flow: &Flow) -> Option<ControlFlowGraph> {
     let body = child(node, "initializer_body")?;
-    lower(scope, "init", node, child(node, PARAMETERS)?, child(body, CODE_BLOCK)?, flow)
+    let parts = Parts { parameters: child(node, PARAMETERS)?, block: child(body, CODE_BLOCK)?, calls };
+    lower(scope, "init", node, &parts, flow)
+}
+
+/// The parts of one body.
+struct Parts<'a> {
+    parameters: &'a SyntaxNode,
+    block: &'a SyntaxNode,
+    calls: &'a Callable,
 }
 
 fn lower(
     scope: &str,
     name: &str,
     owner: &SyntaxNode,
-    parameters: &SyntaxNode,
-    block: &SyntaxNode,
+    parts: &Parts,
     flow: &Flow,
 ) -> Option<ControlFlowGraph> {
+    let Parts { parameters, block, calls } = *parts;
     let list = child(parameters, "parameter_list").unwrap_or(parameters);
     let arity = children(list, "parameter").count();
     let prefix = if scope.is_empty() { String::new() } else { format!("{scope}#") };
@@ -87,7 +134,7 @@ fn lower(
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block));
+    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block), calls.clone());
     let entry = ScopedAccesses::parameters(&flow.scopes, &parameters.span);
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(&graph, entry, block, owner.span)
 }

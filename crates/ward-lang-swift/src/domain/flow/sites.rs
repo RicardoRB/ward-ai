@@ -2,10 +2,11 @@
 //! `SwiftReceivers` record them: each call, each member read that is not called, and each
 //! assignment to a member, with the type of the receiver when it is known.
 
+use super::globals::{self, Callable};
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
 
 const POSTFIX: &str = "postfix_expression";
 const CALL_CLAUSE: &str = "function_call_argument_clause";
@@ -16,6 +17,7 @@ const SHARED: [&str; 7] = ["default", "shared", "standard", "current", "main", "
 /// The flow sites of one body, whose typed parameters and locals are `types`.
 pub struct SwiftFlowSites {
     types: HashMap<String, String>,
+    calls: Callable,
 }
 
 /// A postfix chain read so far: its path, the name it ends in and what qualifies that name.
@@ -59,8 +61,8 @@ impl Chain {
 
 impl SwiftFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
-    pub const fn new(types: HashMap<String, String>) -> Self {
-        Self { types }
+    pub(super) const fn new(types: HashMap<String, String>, calls: Callable) -> Self {
+        Self { types, calls }
     }
 
     /// The type a qualifier names: a type, a shared instance, a new instance or a typed local.
@@ -193,12 +195,27 @@ impl SwiftFlowSites {
     }
 
     fn site(&self, chain: &Chain, arguments: &[SyntaxNode], spans: Vec<Span>, end: &Span) -> FlowSite {
+        let receiver_type = if !chain.member && chain.qualifier.is_empty() && self.calls.is_global(&chain.name) {
+            Some(globals::OWNER.to_owned())
+        } else {
+            self.receiver(&chain.qualifier)
+        };
+        // where the project may declare what is called: the named type, or else the enclosing one
+        let own = chain.qualifier == "this" || !chain.member && chain.qualifier.is_empty();
+        // a nested type written in full, `Outer.Inner`
+        let nested = chain.qualifier.split('.').all(is_type_name).then_some(chain.qualifier.as_str());
+        let declared_in = receiver_type.as_deref().or(nested).or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
+        // `Bundle.module.url(..)`: a receiver of unknown type that a chain from a type reaches
+        let start = chain.qualifier.split_once('.').map(|(start, _)| start).filter(|start| {
+            receiver_type.is_none() && is_type_name(start) && self.calls.knows_project()
+        });
+        let annotations = declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter();
         FlowSite {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
             qualifier: chain.qualifier.clone(),
-            receiver_type: self.receiver(&chain.qualifier),
-            annotations: Vec::new(),
+            annotations: annotations.chain(start.map(|start| format!("{STARTS_AT}{start}"))).collect(),
+            receiver_type,
             arguments: spans,
             span: between(&chain.start, end),
         }
