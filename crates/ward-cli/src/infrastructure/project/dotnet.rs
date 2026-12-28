@@ -62,9 +62,9 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
 
 /// What the `.csproj` files below `root`, and a `Directory.Build.props` in `root`, say about the
 /// code: the target frameworks, the language version, the nullable context, the root namespace, the output
-/// type and the implicit usings. A value that MSBuild computes (`$(...)`) is never evaluated: a
-/// computed framework or `LangVersion` is an unknown one, neither the default nor the props value,
-/// and any other computed value counts as not written. The folders are relative to `root`.
+/// type and the implicit usings. Nothing is evaluated. A framework or `LangVersion` that MSBuild
+/// computes (`$(...)`) or that a condition decides is an unknown one, neither the default nor the
+/// props value; any other computed value counts as not written. The folders are relative to `root`.
 pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
     let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
     let mut folders = declared_projects(root);
@@ -112,6 +112,66 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
     }
 }
 
+/// What stands for a framework or a `LangVersion` that cannot be told: it has the form of a computed
+/// value, which every reader of these settings takes for unknown.
+const UNKNOWN: &str = "$(unknown)";
+
+/// An element of MSBuild text.
+struct Element<'t> {
+    name: &'t str,
+    /// Whether a condition decides if it applies.
+    conditional: bool,
+    /// The text up to the next tag, trimmed.
+    value: &'t str,
+}
+
+/// The elements of `text`, which holds no comments. A condition decides an element that has one, one
+/// in a `PropertyGroup` that has one, and one inside `Choose`, `When` or `Otherwise`.
+fn elements(text: &str) -> Vec<Element<'_>> {
+    // A quoted attribute value may hold `>`, and the attributes may stand on several lines.
+    let tags = StdBuiltin::new(r#"<(?P<end>/?)(?P<name>[A-Za-z_][\w.:-]*)(?P<attributes>(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(?P<empty>/?)>(?P<value>[^<]*)"#);
+    // For each open element, whether a condition decides what is inside it.
+    let mut open: Vec<bool> = Vec::new();
+    let mut found = Vec::new();
+    for tag in tags.captures_iter(text) {
+        let part = |group: &str| tag.name(group).map_or("", |matched| matched.as_str());
+        if !part("end").is_empty() {
+            open.pop();
+            continue;
+        }
+        let name = part("name");
+        let own = has_condition(part("attributes"));
+        found.push(Element { name, conditional: own || open.contains(&true), value: part("value").trim() });
+        if part("empty").is_empty() {
+            open.push(matches!(name, "Choose" | "When" | "Otherwise") || own && name == "PropertyGroup");
+        }
+    }
+    found
+}
+
+/// Whether the attributes hold a `Condition` that is not empty; an empty one always holds.
+fn has_condition(attributes: &str) -> bool {
+    let attribute = StdBuiltin::new(r#"(?P<name>[\w.:-]+)\s*=\s*(?:"(?P<double>[^"]*)"|'(?P<single>[^']*)')"#);
+    attribute.captures_iter(attributes).any(|found| &found["name"] == "Condition" && found.name("double").or_else(|| found.name("single")).is_some_and(|value| !value.as_str().is_empty()))
+}
+
+/// The value of the framework or `LangVersion` property `name`: unknown when a condition decides any
+/// element of that name, else the first value written.
+fn version_property(elements: &[Element<'_>], name: &str) -> Option<String> {
+    let mut named = elements.iter().filter(|element| element.name == name);
+    if named.clone().any(|element| element.conditional) {
+        return Some(UNKNOWN.to_owned());
+    }
+    named.find(|element| !element.value.is_empty()).map(|element| element.value.to_owned())
+}
+
+/// `TargetFrameworks`, else `TargetFramework`; a condition on either makes both unknown.
+fn written_frameworks(elements: &[Element<'_>]) -> Vec<String> {
+    let (several, one) = (version_property(elements, "TargetFrameworks"), version_property(elements, "TargetFramework"));
+    let written = if one.as_deref() == Some(UNKNOWN) { one } else { several.or(one) };
+    written.map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default()
+}
+
 /// The frameworks, or none when MSBuild computes one of them.
 fn known_frameworks(written: Vec<String>) -> Vec<String> {
     if written.iter().any(|framework| is_computed(framework)) { Vec::new() } else { written }
@@ -156,21 +216,22 @@ fn has_resources(folder: &Path) -> bool {
 }
 
 /// The values the MSBuild text itself writes. The frameworks and the `LangVersion` keep a computed
-/// text, so that it wins over an inherited value as a written one does.
+/// text, or `UNKNOWN`, so that it wins over an inherited value as a written one does. A comment
+/// holds none of these.
 fn read_settings(text: &str) -> ProjectSettings {
-    let written = |name: &str| -> Option<String> {
+    let property = |name: &str| -> Option<String> {
         let pattern = StdBuiltin::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>"));
-        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty())
+        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty() && !is_computed(value))
     };
-    let property = |name: &str| written(name).filter(|value| !is_computed(value));
     let items = |attribute: &str| -> Vec<String> {
         let pattern = StdBuiltin::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
         pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
     };
-    let frameworks = written("TargetFrameworks").or_else(|| written("TargetFramework")).map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
+    let uncommented = StdBuiltin::new(r"(?s)<!--.*?-->").replace_all(text, "");
+    let versions = elements(&uncommented);
     ProjectSettings {
-        target_frameworks: frameworks,
-        lang_version: written("LangVersion"),
+        target_frameworks: written_frameworks(&versions),
+        lang_version: version_property(&versions, "LangVersion"),
         nullable: property("Nullable"),
         root_namespace: property("RootNamespace"),
         output_type: property("OutputType"),
@@ -231,6 +292,79 @@ mod tests {
         }
         assert_eq!(of(&literal, "<TargetFramework></TargetFramework><LangVersion/>").lang_version.as_deref(), Some("12"), "an empty element is not written");
         assert_eq!(of(&props("<Nullable>enable</Nullable>"), "<Nullable>$(N)</Nullable>").nullable.as_deref(), Some("enable"));
+    }
+
+    const PROPS: &str = "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>";
+
+    /// The frameworks and the `LangVersion` of an SDK project with `body`, under a root props file.
+    fn versions(props: &str, body: &str) -> (Vec<String>, Option<String>) {
+        let text = format!("<Project Sdk=\"Microsoft.NET.Sdk\">{body}</Project>");
+        let found = settings_of(Path::new("/r"), Path::new("/r"), &read_settings(props), "Shop", &text);
+        (found.target_frameworks, found.lang_version)
+    }
+
+    fn known(frameworks: &[&str], lang: Option<&str>) -> (Vec<String>, Option<String>) {
+        (frameworks.iter().map(|framework| (*framework).to_owned()).collect(), lang.map(str::to_owned))
+    }
+
+    fn group(properties: &str) -> String {
+        format!("<PropertyGroup>{properties}</PropertyGroup>")
+    }
+
+    #[test]
+    fn a_version_under_a_condition_is_unknown() {
+        let net8 = group("<TargetFramework>net8.0</TargetFramework>");
+        let debug = "<LangVersion Condition=\"'$(Configuration)' == 'Debug'\">9</LangVersion>";
+        assert_eq!(versions("", &group(&format!("<TargetFramework>net8.0</TargetFramework>{debug}"))), known(&["net8.0"], Some(UNKNOWN)));
+        assert_eq!(versions(PROPS, &group("<TargetFramework Condition=\"'$(Legacy)' == 'true'\">net48</TargetFramework>")), known(&[], None));
+        let preview = format!("{net8}<PropertyGroup Condition=\"'$(Preview)' == 'true'\"><LangVersion>14</LangVersion></PropertyGroup>");
+        assert_eq!(versions("", &preview), known(&["net8.0"], Some(UNKNOWN)));
+        assert_eq!(versions("", "<PropertyGroup Condition=\"'$(Modern)' == 'true'\"><TargetFramework>net10.0</TargetFramework></PropertyGroup>"), known(&[], None));
+    }
+
+    #[test]
+    fn every_form_of_a_condition_is_read() {
+        let forms = [
+            "<PropertyGroup><LangVersion\n  Label=\"a\"\n  Condition=\"'$(A)' != ''\"\n>9</LangVersion></PropertyGroup>",
+            "<PropertyGroup><LangVersion Condition='\"$(A)\" == \"\"'>9</LangVersion></PropertyGroup>",
+            "<PropertyGroup Label=\"a\" Condition=\"$(A) > 1\"><LangVersion>9</LangVersion></PropertyGroup>",
+            "<PropertyGroup><LangVersion Condition=\"$(A)\" /></PropertyGroup>",
+            "<PropertyGroup><LangVersion Condition=\"$(A)\"></LangVersion></PropertyGroup>",
+            "<PropertyGroup><LangVersion>12</LangVersion></PropertyGroup><PropertyGroup Condition=\"$(A)\"><LangVersion>9</LangVersion></PropertyGroup>",
+            "<Choose><When Condition=\"$(A)\"><PropertyGroup><LangVersion>9</LangVersion></PropertyGroup></When></Choose>",
+            "<Choose><When Condition=\"$(A)\" /><Otherwise><PropertyGroup><LangVersion>9</LangVersion></PropertyGroup></Otherwise></Choose>",
+        ];
+        for body in forms {
+            assert_eq!(versions("", body).1.as_deref(), Some(UNKNOWN), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_value_outside_every_condition_is_known() {
+        let plain = "<PropertyGroup><TargetFramework Condition=\"\">net8.0</TargetFramework><LangVersion Label=\"Condition='x'\">12</LangVersion></PropertyGroup>";
+        let after = "<PropertyGroup Condition=\"$(A) > 1\"><Nullable>enable</Nullable></PropertyGroup><PropertyGroup Condition=\"$(B)\" /><Choose><When Condition=\"$(C)\"></When></Choose><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion></PropertyGroup>";
+        let commented = "<!-- <LangVersion Condition=\"$(A)\">9</LangVersion>\n<PropertyGroup Condition=\"$(B)\"> --><PropertyGroup><TargetFramework>net8.0</TargetFramework><!-- <LangVersion>9</LangVersion> --><LangVersion>12</LangVersion></PropertyGroup>";
+        let items = "<ItemGroup Condition=\"$(A)\"><Using Include=\"My.Ns\" /></ItemGroup><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion></PropertyGroup>";
+        for body in [plain, after, commented, items] {
+            assert_eq!(versions("", body), known(&["net8.0"], Some("12")), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_condition_on_either_framework_property_makes_the_frameworks_unknown() {
+        for (plain, conditional) in [("TargetFramework", "TargetFrameworks"), ("TargetFrameworks", "TargetFramework")] {
+            let body = group(&format!("<{plain}>net8.0</{plain}><{conditional} Condition=\"$(A)\">net9.0</{conditional}>"));
+            assert_eq!(versions(PROPS, &body), known(&[], None), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_condition_in_the_props_file_holds_for_a_project_that_writes_no_value() {
+        let props = "<Project><PropertyGroup Condition=\"$(A)\"><TargetFramework>net10.0</TargetFramework><LangVersion>14</LangVersion><Nullable>enable</Nullable></PropertyGroup></Project>";
+        assert_eq!(versions(props, ""), known(&[], Some(UNKNOWN)));
+        let own = group("<TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion>");
+        assert_eq!(versions(props, &own), known(&["net8.0"], Some("12")));
+        assert_eq!(read_settings(props).nullable.as_deref(), Some("enable"), "other settings are read as before");
     }
 
     #[test]

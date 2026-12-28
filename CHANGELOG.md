@@ -109,13 +109,13 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:python/first-word-uncapitalized` accepts a docstring that opens with an assignment (#1375).
 - `ward:python/type-check-without-type-error` accepts a test for a sentinel of the file (#1375).
 - `ward:csharp/null-guard-throw-helper` reports only when every target framework is `net6.0` or later, and now with
-  high certainty. A project whose target is not read or is computed (`$(...)`) gets no findings, and neither does a guard
+  high certainty. A project whose target is not read gets no findings, and neither does a guard
   on a value whose project type, or base class, declares `operator ==` (#1375).
 - `ward:csharp/primary-constructor-preferred` reports only from C# 12 and only for a public constructor, not when the
   constructor sets a static member or a property with its own accessor (#1375).
 - `ward:csharp/unbound-generic-in-nameof` reports only from C# 14 (#1375).
-- A C# `LangVersion` or target framework that contains `$(` is an unknown version: it takes neither the framework's
-  default nor the value of `Directory.Build.props`, so the rules that need it report nothing (#1375).
+- C# rules that need a version stay silent where the project writes it under a `Condition` or `Choose`, or computes
+  it with `$(...)`, in the `.csproj` or in the root `Directory.Build.props` (#1375).
 
 ## [0.14.0] - 2026-12-26
 

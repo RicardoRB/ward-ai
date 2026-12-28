@@ -27,7 +27,7 @@ const NET_TO_CSHARP_OFFSET: u32 = 4;
 /// The major version of C# the file is compiled with: the `LangVersion` the project writes, else
 /// the default of the lowest framework it targets. None when the project, the version or a
 /// framework is not known (`latest` and `preview` depend on the compiler that builds it, and a
-/// value with `$(...)` is computed by the build).
+/// value with `$(` is one the build computes or a condition decides).
 pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
     let project = types.project()?;
     match project.lang_version.as_deref() {

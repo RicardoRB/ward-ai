@@ -7,6 +7,9 @@
 //!
 //! `ThrowIfNull` compares the reference, so a guard on a value whose project type has an `==` of its
 //! own, which the `if` calls, is left alone. A value of unknown type is reported.
+//!
+//! Known limit: a value of a type parameter whose constraint has an `==` of its own is still
+//! reported.
 
 use super::framework::targets_net;
 use super::shaped::shaped_nodes;

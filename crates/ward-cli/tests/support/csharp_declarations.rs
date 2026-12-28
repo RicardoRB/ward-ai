@@ -108,7 +108,7 @@ fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
     warm.write("ward.toml", CONFIGURATION);
     let included = RULES.map(|rule| format!("\"csharp.{rule}\"")).join(", ");
     warm.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [{included}]\n"));
-    let steps: [(&str, &str, &str, [bool; 3]); 17] = [
+    let steps: [(&str, &str, &str, [bool; 3]); 25] = [
         ("net8.0", "<TargetFramework>net8.0</TargetFramework>", "", [true, true, false]),
         ("net5.0", "<TargetFramework>net5.0</TargetFramework>", "", [false, false, false]),
         ("net10.0", "<TargetFramework>net10.0</TargetFramework>", "", [true, true, true]),
@@ -125,6 +125,14 @@ fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
         ("a computed target", "<TargetFramework>$(Tfm)</TargetFramework>", "<TargetFramework>net10.0</TargetFramework>", [false, false, false]),
         ("computed targets", "<TargetFrameworks>net10.0;$(Extra)</TargetFrameworks><TargetFramework>net10.0</TargetFramework>", "", [false, false, false]),
         ("a computed props target", "", "<TargetFramework>$(Tfm)</TargetFramework>", [false, false, false]),
+        ("a condition added in the project", "<TargetFramework>net10.0</TargetFramework><LangVersion Condition=\"'$(Old)' == 'true'\">11</LangVersion>", "", [true, false, false]),
+        ("the condition removed in the project", "<TargetFramework>net10.0</TargetFramework>", "", [true, true, true]),
+        ("a condition added in the props file", "", "<TargetFramework Condition=\"'$(Old)' == 'true'\">net10.0</TargetFramework>", [false, false, false]),
+        ("the condition removed in the props file", "", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
+        ("a conditional language", "<TargetFramework>net8.0</TargetFramework><LangVersion Condition=\"'$(Configuration)' == 'Debug'\">9</LangVersion>", "", [true, false, false]),
+        ("a conditional target over a props target", "<TargetFramework Condition=\"'$(Legacy)' == 'true'\">net48</TargetFramework>", "<TargetFramework>net10.0</TargetFramework>", [false, false, false]),
+        ("a conditional language group", "<TargetFramework>net8.0</TargetFramework></PropertyGroup><PropertyGroup Condition=\"'$(Preview)' == 'true'\"><LangVersion>14</LangVersion>", "", [true, false, false]),
+        ("a conditional target group", "</PropertyGroup><PropertyGroup Condition=\"'$(Modern)' == 'true'\"><TargetFramework>net10.0</TargetFramework>", "", [false, false, false]),
         ("unknown", "", "", [false, false, false]),
     ];
     for (name, properties, inherited, reported) in steps {
