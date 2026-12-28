@@ -464,8 +464,10 @@ impl Pattern {
                 let candidates = if exact { vec![node] } else { wrappers(node) };
                 candidates.into_iter().any(|candidate| {
                     let mark = captures.len();
-                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind))
-                        && sequence(items, &code(candidate), captures);
+                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind)) && {
+                        let children = code(candidate);
+                        anchors_hold(items, &children) && sequence(items, &children, captures)
+                    };
                     if !fits {
                         captures.truncate(mark);
                     }
@@ -538,6 +540,26 @@ fn bind(capture: Option<&Capture>, node: &SyntaxNode, captures: &mut Captures) -
             captures.push((name.clone(), text));
             true
         }
+    }
+}
+
+/// Whether the tokens and names at a fixed place fit their child: those before the first gap or repeat count from the front,
+/// those after the last from the back. It searches nothing, so it runs before `sequence` searches below a child.
+fn anchors_hold(items: &[Item], children: &[&SyntaxNode]) -> bool {
+    let fixed = |item: &&Item| matches!(item, Item::Pattern(_));
+    let head = items.iter().take_while(fixed).count();
+    let tail = items[head..].iter().rev().take_while(fixed).count();
+    let length = if head == items.len() { children.len() == head } else { children.len() >= head + tail };
+    length
+        && items[..head].iter().zip(children).all(|(item, child)| token_fits(item, child))
+        && items[items.len() - tail..].iter().rev().zip(children.iter().rev()).all(|(item, child)| token_fits(item, child))
+}
+
+/// Whether `child` can fit `item`, as far as a token kind or a name alone can tell.
+fn token_fits(item: &Item, child: &SyntaxNode) -> bool {
+    match item {
+        Item::Pattern(Pattern::Leaf { test: test @ (Test::Kinds(_, None) | Test::Names(_)), .. }) => test.holds(child),
+        _ => true,
     }
 }
 
@@ -801,6 +823,35 @@ mod tests {
         assert!(!holds("(& (call #g ..) (^ #secret))", &call));
         assert!(!holds("(& (call #f ..) (^ #other))", &call));
         assert!(holds("(& (call #f ..) (! (^ #other)))", &call));
+    }
+
+    #[test]
+    fn a_token_at_a_fixed_place_is_compared_before_the_search_below() {
+        // each level searches all below it: without the tokens first this takes time of the fourth power of the depth
+        let chain = |last: &str| {
+            (0..400).fold(name("a"), |inner, level| {
+                let method = if level == 399 { last } else { "other" };
+                node("expression", vec![inner, token("'.'", "."), token("NON_KEYWORD_IDENTIFIER", method)])
+            })
+        };
+        let shape = "(expression (^ (expression (^ (expression (^ (expression (^ (expression #a)) '.' #new)) '.' #append)) '.' #truncate)) '.' #open)";
+        let started = std::time::Instant::now();
+        assert!(!holds(shape, &chain("other")));
+        assert!(!holds(shape, &chain("open")));
+        assert!(started.elapsed().as_secs() < 30);
+    }
+
+    #[test]
+    fn the_tokens_at_both_ends_are_compared_with_the_children_there() {
+        let call = node("call", vec![name("f"), token("'('", "("), name("a"), token("','", ","), name("b"), token("')'", ")")]);
+        assert!(holds("(call #f '(' .. ')')", &call));
+        assert!(holds("(call #f .. #b ')')", &call));
+        assert!(holds("(call .. #a .. #b ')')", &call));
+        assert!(!holds("(call #g .. ')')", &call));
+        assert!(!holds("(call .. #a ')')", &call));
+        assert!(!holds("(call #f '(' #a ')')", &call));
+        assert!(!holds("(call #f '(' _ ',' _ ')' ')')", &call));
+        assert!(holds("(call #f '(' (+ (expression _)) .. ')')", &call));
     }
 
     #[test]
