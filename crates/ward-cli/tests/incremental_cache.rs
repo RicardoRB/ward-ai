@@ -20,6 +20,10 @@ mod edited_project;
 mod flow_entries;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
+#[path = "support/method_edits.rs"]
+mod method_edits;
+#[path = "incremental_cache/methods.rs"]
+mod methods;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
 #[path = "support/python_facts.rs"]

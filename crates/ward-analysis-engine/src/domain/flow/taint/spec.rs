@@ -1,6 +1,6 @@
 //! The sources, sinks, sanitizers and propagators of one or more taint specification files.
 
-use super::entry::TaintEntry;
+use super::entry::{Halves, TaintEntry};
 use super::overlay::Overlay;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, OnceLock};
@@ -37,6 +37,17 @@ impl Clone for TaintSpec {
             lookup: Arc::default(),
         }
     }
+}
+
+fn marks_every_parameter(entry: &TaintEntry) -> bool {
+    entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER
+}
+
+/// The specification with no entry but, with `parameters`, the source that marks every parameter
+/// of a function: what the shared pass of a project runs with, the specification of no rule.
+pub(super) fn baseline(parameters: bool) -> TaintSpec {
+    let every = parameters.then(|| TaintEntry::new(FlowSiteKind::Parameter, ANY_PARAMETER, None, None, Vec::new()));
+    TaintSpec::new(every.into_iter().collect(), Vec::new(), Vec::new(), Vec::new())
 }
 
 /// One list of entries of a specification.
@@ -78,14 +89,19 @@ impl TaintSpec {
         widened
     }
 
+    /// Whether every source that marks every parameter is the one of `baseline`: it gives no
+    /// assumption and both halves.
+    pub(super) fn has_plain_parameter_sources(&self) -> bool {
+        self.sources.iter().filter(|entry| marks_every_parameter(entry)).all(|entry| entry.assumptions.is_empty() && entry.halves == Halves::Both)
+    }
+
     /// The specification without the sources that mark every parameter of a function, or `None` when it has none.
     /// A parameter holds what the caller passes, so a method whose return derives from its own parameters
     /// does not give back a source of its own: the argument of each call is followed instead.
     pub(super) fn without_parameter_sources(&self) -> Option<Self> {
-        let marks = |entry: &TaintEntry| entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER;
-        self.sources.iter().any(marks).then(|| {
+        self.sources.iter().any(marks_every_parameter).then(|| {
             let mut own = self.clone();
-            own.sources.retain(|entry| !marks(entry));
+            own.sources.retain(|entry| !marks_every_parameter(entry));
             own
         })
     }
@@ -176,6 +192,13 @@ impl TaintSpec {
             Merged { lists: [&[], &[], &[]], rest: 0..list.len() }
         };
         candidates.map(move |index| &list[index]).filter(move |entry| entry.matches(site))
+    }
+
+    /// Whether an entry of some list matches `site`.
+    pub(super) fn matches_any(&self, site: &FlowSite) -> bool {
+        [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]
+            .into_iter()
+            .any(|entries| self.first(entries, site).is_some())
     }
 
     /// The first entry of one list that matches `site`.

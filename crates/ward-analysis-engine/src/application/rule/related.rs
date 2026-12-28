@@ -21,7 +21,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, Dependen
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, SitePostings, may_vouch, slim};
+use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, ProjectShared, SitePostings, may_vouch, slim};
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
@@ -174,14 +174,20 @@ impl Related {
         self.graphs.iter().all(Vec::is_empty)
     }
 
-    /// The graphs of every file of `languages` and of the files of other languages that they reach,
-    /// such as the Java files a Kotlin file calls, in path order.
+    /// Verify mode: the graphs of every file of `languages` and of the files of other languages that
+    /// they reach, such as the Java files a Kotlin file calls, in path order.
+    #[cfg(any(test, feature = "verify-shared"))]
     pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
         self.graphs_of(&self.files_in(languages))
     }
 
+    /// What the taint rules that read the graphs of `files` share for their project-wide pass.
+    pub(super) fn project_shared(&self, files: &[u32]) -> ProjectShared {
+        ProjectShared::new(self.graphs_of(files).into(), Arc::clone(&self.catalog))
+    }
+
     /// The files of `languages` and the files that they reach, in path order.
-    fn files_in(&self, languages: &[AnalysisLanguage]) -> Vec<u32> {
+    pub(super) fn files_in(&self, languages: &[AnalysisLanguage]) -> Vec<u32> {
         let mut read = Bits::new(self.names.len());
         for (file, language) in (0..).zip(&self.languages) {
             if language.is_some_and(|language| languages.contains(&language)) {
@@ -716,7 +722,9 @@ pub(super) mod tests {
 
     #[test]
     fn the_shared_layers_take_no_specification() {
-        for (file, text) in [("related.rs", include_str!("related.rs")), ("shared.rs", include_str!("../../domain/flow/taint/shared.rs"))] {
+        // The project's parts run with the two specifications of no rule, which they do not name.
+        let project = include_str!("../../domain/flow/taint/project_shared.rs");
+        for (file, text) in [("related.rs", include_str!("related.rs")), ("shared.rs", include_str!("../../domain/flow/taint/shared.rs")), ("project_shared.rs", project)] {
             let production = text.split("#[cfg(test)]").next().unwrap_or_default();
             assert!(!production.contains("TaintSpec"), "{file} must build its shared parts without a specification");
         }

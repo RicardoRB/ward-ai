@@ -1,10 +1,12 @@
 //! One check of a declarative rule.
-use crate::domain::flow::taint::FileSurface;
+use crate::domain::flow::taint::{FileSurface, ProjectShared};
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
 use crate::domain::rule::{FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// One check of a declarative rule, run over the syntax tree of a source unit.
@@ -57,8 +59,9 @@ pub trait RuleCheck: Send + Sync {
     }
 
     /// Prepares what the check reads about the whole project from the graphs of every file of its
-    /// languages, before any unit runs; nothing by default.
-    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
+    /// languages, which `_shared` holds with what the checks that read the same graphs share,
+    /// before any unit runs; nothing by default.
+    fn prepare_project(&self, _shared: &ProjectShared) {}
 
     /// Verify mode: what [`Self::prepare_project`] made of the slim graphs that differs from what
     /// it makes of `full`, the same graphs with all their nodes; nothing by default.

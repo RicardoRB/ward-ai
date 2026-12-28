@@ -49,6 +49,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   parses each file once in place of twice (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
+  less processor time (#1406).
 
 ### Fixed
 

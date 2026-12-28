@@ -61,10 +61,12 @@ impl Targets {
 
 /// The callers of every method of `methods` that a value from a source of `spec` reaches, by
 /// following each graph of `graphs` and then each method that a value reached. `summaries` tell
-/// which parameters of a method reach a sink.
+/// which parameters of a method reach a sink. A method of `changed` is read in place of the one of
+/// its key in `methods`.
 pub(super) fn of(
-    graphs: &[ControlFlowGraph],
+    graphs: &[&ControlFlowGraph],
     methods: &BTreeMap<String, LocalMethod>,
+    changed: &BTreeMap<&str, &LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
     spec: &TaintSpec,
     fields: &Fields,
@@ -87,7 +89,7 @@ pub(super) fn of(
     }
     let seeded = with_parameter_source(spec);
     while let Some((key, index)) = pending.pop_front() {
-        let Some(method) = methods.get(&key) else { continue };
+        let Some(method) = changed.get(key.as_str()).copied().or_else(|| methods.get(&key)) else { continue };
         let parameters = method.parameters();
         let Some(parameter) = parameters.get(index).filter(|_| parameters.len() == method.arity) else { continue };
         let Some(passed) = found.get(&key).and_then(|at| at.get(&index)).cloned() else { continue };
