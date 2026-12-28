@@ -1,7 +1,7 @@
 //! What every Python check shares: a place found in a tree, and the check built around a finder.
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
+use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, SharedWork, UnitViews};
 use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -166,8 +166,8 @@ impl RuleCheck for ScopedCheck {
     }
 }
 
-/// A finder that reads the control-flow graphs of the unit.
-pub type FlowFind = fn(&SyntaxNode, &FlowView) -> Vec<Hit>;
+/// A finder that reads the control-flow graphs of the unit and what the checks of the file share.
+pub type FlowFind = fn(&SyntaxNode, &FlowView, &SharedWork) -> Vec<Hit>;
 
 /// A check that reads the control-flow graphs of a unit and reports its message at each place.
 pub struct FlowCheck {
@@ -198,7 +198,7 @@ impl RuleCheck for FlowCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
-        (self.find)(root, flow)
+        (self.find)(root, flow, &views.work)
             .into_iter()
             .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
             .collect()
