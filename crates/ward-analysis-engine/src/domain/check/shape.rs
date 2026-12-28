@@ -142,6 +142,29 @@ impl Shape {
         self.0.matches(node, true, &mut captures).then_some(captures)
     }
 
+    /// The kinds of a shape `(^ (kinds …))`, which a node or a node below it has. A caller that asks one tree many times
+    /// keeps the nodes of these kinds and asks [`Self::matches_sought`] of each.
+    #[must_use]
+    pub fn sought_kinds(&self) -> Option<&[String]> {
+        match self.sought()? {
+            Pattern::Node { kinds, .. } if !kinds.is_empty() => Some(kinds),
+            _ => None,
+        }
+    }
+
+    /// Whether `node` itself has the shape inside `(^ …)`, a `$name` already bound in `bound` keeping its value.
+    #[must_use]
+    pub fn matches_sought(&self, node: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        self.sought().is_some_and(|inner| inner.matches(node, true, &mut bound.to_vec()))
+    }
+
+    fn sought(&self) -> Option<&Pattern> {
+        match &self.0 {
+            Pattern::Within(inner) => Some(inner),
+            _ => None,
+        }
+    }
+
     /// Whether the shape holds a `$name` capture, so that what it matches depends on `bound`.
     #[must_use]
     pub fn has_captures(&self) -> bool {

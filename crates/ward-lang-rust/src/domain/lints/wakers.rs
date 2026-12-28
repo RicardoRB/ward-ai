@@ -19,9 +19,12 @@ pub(super) fn manual_noop_waker(root: &SyntaxNode) -> Vec<Found> {
             let methods: Vec<&SyntaxNode> =
                 children(block, "associatedItem").filter_map(|m| child(m, "function_")).collect();
             let empty = methods.iter().all(|m| child(m, "blockExpression").is_some_and(is_empty));
-            let own = self_type(block);
-            let stateless = !owns_state(root, &own) && !kept_apart(root, &own);
-            (is_wake && !methods.is_empty() && empty && stateless).then(|| Found::sure(path.span))
+            // the walks over the whole file come last, for a waker that does nothing
+            let stateless = || {
+                let own = self_type(block);
+                !owns_state(root, &own) && !kept_apart(root, &own)
+            };
+            (is_wake && !methods.is_empty() && empty && stateless()).then(|| Found::sure(path.span))
         })
         .collect()
 }
