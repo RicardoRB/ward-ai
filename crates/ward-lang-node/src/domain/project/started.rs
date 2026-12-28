@@ -25,6 +25,12 @@ const BIN_FOLDER: &str = "node_modules/.bin/";
 const PROMISIFY: &str = "promisify";
 const TEMPLATE_ATOM: &str = "TemplateStringAtom";
 const BACKTICK: &str = "`";
+/// The tokens of `object . member` up to what follows it.
+const MEMBER_TOKENS: isize = 3;
+/// The tokens of `member : local` in the braces of a binding, with the comma before them.
+const RENAMED_TOKENS: isize = 3;
+/// The tokens of `command , [` before the first item of an argument list.
+const LIST_OPENING_TOKENS: isize = 3;
 
 /// The names that a file binds to the process modules.
 #[derive(Default)]
@@ -107,34 +113,40 @@ fn bind_required(tokens: &Tokens<'_>, i: isize, module: &str, bindings: &mut Bin
         let renamed = tokens.text(at - 1) == ":";
         let member = if renamed { tokens.text(at - 2) } else { tokens.text(at) };
         bindings.add(member, tokens.text(at), module);
-        at -= if renamed { 3 } else { 1 };
+        at -= if renamed { RENAMED_TOKENS } else { 1 };
     }
+}
+
+/// The index after the name or the `require()` of a process module that starts at token `i`.
+fn after_callee(tokens: &Tokens<'_>, i: isize, bindings: &Bindings) -> Option<isize> {
+    let name = tokens.text(i);
+    let property = tokens.text(i - 1) == ".";
+    if !property && bindings.functions.contains(name) {
+        return Some(i + 1);
+    }
+    if !property && bindings.modules.contains(name) && is_function_member(tokens, i + 1) {
+        return Some(i + MEMBER_TOKENS);
+    }
+    // `require('child_process').execSync(..)`, and `require('cross-spawn')(..)`
+    let module = required_module(tokens, i)?;
+    let close = tokens.call_paren(i)? + 2;
+    if is_function_member(tokens, close + 1) {
+        return Some(close + MEMBER_TOKENS);
+    }
+    CALLABLE_MODULES.contains(&module.as_str()).then_some(close + 1)
+}
+
+/// Whether the tokens from `dot` are `.` and the name of a function that starts a process.
+fn is_function_member(tokens: &Tokens<'_>, dot: isize) -> bool {
+    tokens.text(dot) == "." && FUNCTIONS.contains(&tokens.text(dot + 1))
 }
 
 /// The index of the first argument, or of the template, of the call that token `i` starts, when it
 /// starts a process; a `promisify` of such a function binds a new one and starts none.
 fn argument_of_start(tokens: &Tokens<'_>, i: isize, bindings: &Bindings) -> Option<isize> {
-    let name = tokens.text(i);
-    let property = tokens.text(i - 1) == ".";
-    let after = if !property && bindings.functions.contains(name) {
-        i + 1
-    } else if !property && bindings.modules.contains(name) && tokens.text(i + 1) == "." && FUNCTIONS.contains(&tokens.text(i + 2)) {
-        i + 3
-    } else if let Some(module) = required_module(tokens, i) {
-        // `require('child_process').execSync(..)`, and `require('cross-spawn')(..)`
-        let close = tokens.call_paren(i)? + 2;
-        if tokens.text(close + 1) == "." && FUNCTIONS.contains(&tokens.text(close + 2)) {
-            close + 3
-        } else if CALLABLE_MODULES.contains(&module.as_str()) {
-            close + 1
-        } else {
-            return None;
-        }
-    } else {
-        return None;
-    };
+    let after = after_callee(tokens, i, bindings)?;
     // `execa.sync(..)` and `execa.$`
-    let after = if tokens.text(after) == "." && FUNCTIONS.contains(&tokens.text(after + 1)) { after + 2 } else { after };
+    let after = if is_function_member(tokens, after) { after + 2 } else { after };
     match tokens.text(after) {
         "(" => Some(after + 1),
         BACKTICK => Some(after),
@@ -151,7 +163,7 @@ fn promisified<'t>(tokens: &Tokens<'t>, i: isize, bindings: &Bindings) -> Option
         return None;
     }
     // `util.promisify` starts two tokens earlier
-    let before = if tokens.text(i - 1) == "." { i - 3 } else { i - 1 };
+    let before = if tokens.text(i - 1) == "." { i - MEMBER_TOKENS } else { i - 1 };
     (tokens.text(before) == "=" && tokens.kind(before - 1) == IDENTIFIER).then(|| tokens.text(before - 1))
 }
 
@@ -169,7 +181,7 @@ fn command_at(tokens: &Tokens<'_>, at: isize) -> Option<String> {
         line = command.to_owned();
     }
     if line.split_whitespace().next().is_some_and(|first| RUNNERS.contains(&first)) && tokens.text(at + 1) == "," && tokens.text(at + 2) == "[" {
-        let arguments = (at + 3..)
+        let arguments = (at + LIST_OPENING_TOKENS..)
             .take_while(|i| !matches!(tokens.text(*i), "]" | ""))
             .filter(|i| tokens.kind(*i) == STRING);
         for argument in arguments {
