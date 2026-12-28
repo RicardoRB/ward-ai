@@ -71,6 +71,11 @@ pub const DECLARED_IN: &str = "ward:declared-in:";
 /// What [`DECLARED_IN`] names for a call with no receiver but the enclosing type.
 pub const DECLARED_IN_SELF: &str = "self";
 
+/// The start of the annotation of a call of a receiver of unknown type whose chain the source starts
+/// at a name, such as `Bundle` in `Bundle.module.url(..)`: what follows is that name. Unless the
+/// project declares a type of the name, the receiver is not a value of a project type.
+pub const STARTS_AT: &str = "ward:starts-at:";
+
 /// The name of the site that marks a value that one half of a returned result comes from: the site's
 /// qualifier is that half, its first annotation the half of the value it takes, its span the value.
 pub const RESULT_VALUE: &str = "ward:result-value";

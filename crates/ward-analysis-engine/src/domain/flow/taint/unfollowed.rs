@@ -10,7 +10,7 @@ use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, STARTS_AT};
 
 /// The annotation that marks a call as not followed.
 pub(super) const MARK: &str = "ward:unfollowed";
@@ -198,6 +198,7 @@ impl<'a> Unfollowed<'a> {
                 .receiver_type
                 .as_deref()
                 .is_none_or(|type_| self.is_project_type(type_))
+                && !self.starts_outside(site)
                 && !self.matched(site)
                 && ![Some(&self.followed), self.reached]
                 .into_iter()
@@ -207,6 +208,12 @@ impl<'a> Unfollowed<'a> {
 
     fn matched(&self, site: &FlowSite) -> bool {
         self.spec.matches_any(site)
+    }
+
+    /// Whether the receiver of `site` is reached from a name that is no type of the project.
+    fn starts_outside(&self, site: &FlowSite) -> bool {
+        let start = site.annotations.iter().find_map(|a| a.strip_prefix(STARTS_AT));
+        site.receiver_type.is_none() && start.is_some_and(|start| !self.is_project_type(start))
     }
 
     fn is_project_type(&self, type_: &str) -> bool {
@@ -277,6 +284,9 @@ mod tests {
         assert!(marked(&declared, call("help", Some("Helper"))));
         assert!(!marked(&declared, call("help", Some("lib.Other"))), "a library type");
         assert!(!marked(&declared, call("unknown", None)), "a method nobody declares");
+        let from = |start: &str| FlowSite { annotations: vec![format!("{STARTS_AT}{start}")], ..call("help", None) };
+        assert!(!marked(&declared, from("Bundle")), "a chain from a type of a library");
+        assert!(marked(&declared, from("Helper")), "a chain from a type of the project");
         assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..call("help", None) }), "only a call is marked");
     }
 }

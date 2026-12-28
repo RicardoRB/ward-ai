@@ -10,7 +10,7 @@ use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -136,6 +136,17 @@ impl RustFlowSites {
         site
     }
 
+    /// The first name of the path that the chain of `receiver` starts at, when it is out of the
+    /// project, as `std` in `std::env::temp_dir().join(..)`.
+    fn started_outside(&self, receiver: &SyntaxNode) -> Option<String> {
+        let mut start = receiver;
+        while let Some(inner) = start.children.first().filter(|inner| inner.kind == "expression") {
+            start = inner;
+        }
+        let path = start.children.first().filter(|path| path.kind == "pathExpression" && self.project)?;
+        self.calls.outside_start(&without_generics(&text(path)))
+    }
+
     fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {
         let receiver = text(&parts[0]);
         let method = find(&parts[2], "identifier").map(name).unwrap_or_default();
@@ -151,8 +162,12 @@ impl RustFlowSites {
             span: node.span,
         };
         let owner = receiver_type.as_deref().and_then(|named| self.calls.type_of_value(named));
+        let mut call = site(FlowSiteKind::Call, arguments(node));
+        if receiver_type.is_none() {
+            call.annotations.extend(self.started_outside(&parts[0]).map(|start| format!("{STARTS_AT}{start}")));
+        }
         vec![
-            self.declared_in(site(FlowSiteKind::Call, arguments(node)), owner),
+            self.declared_in(call, owner),
             site(FlowSiteKind::MemberRead, vec![parts[0].span]),
         ]
     }

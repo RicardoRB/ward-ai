@@ -74,6 +74,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
   library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
   its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
+- A Swift or Rust finding is no longer lost because the value passes through a library's call, such as
+  `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

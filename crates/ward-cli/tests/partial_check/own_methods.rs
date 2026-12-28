@@ -131,3 +131,61 @@ fn a_swift_type_written_after_its_module_is_not_the_project_type_of_its_name() {
         assert_eq!(found("preset = \"none\"\ninclude = [\"swift.command-injection\"]", "**/*.swift", &files), findings, "{body}");
     }
 }
+
+/// A Swift file that reads a resource at what `url` gives for a name of the request, next to a type
+/// `Other` that declares `other`.
+fn resource(url: &str, other: &str) -> [(&'static str, String); 3] {
+    let web = format!("import Foundation\n\nfunc load(_ request: URL) {{\n    let name = request.query ?? \"\"\n    let url = {url}\n    _ = try? Data(contentsOf: url)\n    Other.touch()\n}}\n");
+    let other = format!("import Foundation\n\nstruct Other {{\n    static func touch() {{}}\n    {other}\n}}\n");
+    [(PACKAGE.0, PACKAGE.1.to_owned()), ("Sources/Core/Web.swift", web), ("Sources/Core/Other.swift", other)]
+}
+
+const FETCH: &str = "preset = \"none\"\ninclude = [\"swift.server-side-request-forgery\"]";
+const URL_METHOD: &str = "func url(forResource name: String, withExtension kind: String) -> URL? { return nil }";
+
+#[test]
+fn a_swift_chain_from_a_library_type_is_not_a_value_of_a_project_type() {
+    let at = |receiver: &str| format!("{receiver}.url(forResource: name, withExtension: \"json\")!");
+    let static_method = format!("static {URL_METHOD}");
+    let cases = [
+        (1, at("Bundle.module"), URL_METHOD),
+        (1, at("Bundle.module"), static_method.as_str()),
+        (1, at("Library.shared.client"), URL_METHOD),
+        (1, at("Bundle.make()"), URL_METHOD),
+        // a value of unknown type, or a chain from a type of the project, may be the project's
+        (0, at("bundle"), URL_METHOD),
+        (0, at("Other.holder"), URL_METHOD),
+    ];
+    for (findings, url, other) in cases {
+        assert_eq!(found(FETCH, "**/*.swift", &resource(&url, other)), findings, "{url} {other}");
+    }
+}
+
+#[test]
+fn a_rust_chain_from_a_library_path_is_not_a_value_of_a_project_type() {
+    let join = "pub struct Other;\n\nimpl Other {\n    pub fn join(&self, part: String) -> String {\n        part\n    }\n}\n";
+    let select = "preset = \"none\"\ninclude = [\"rust.command-injection\"]";
+    let cases = [
+        (1, "", "std::env::temp_dir().join(name)"),
+        (1, "", "std::env::current_dir().unwrap().join(name)"),
+        (1, "use std::env::temp_dir;", "temp_dir().join(name)"),
+        (0, "", "base().join(name)"),
+    ];
+    for (findings, uses, program) in cases {
+        let body = format!("let name = std::env::var(\"N\").unwrap();\n    let program = {program};\n    std::process::Command::new(program).status().unwrap();");
+        let files = crate_of(join, "", &format!("use crate::own::Other;\n{uses}"), &body);
+        assert_eq!(found(select, "**/*.rs", &files), findings, "{program}");
+    }
+}
+
+#[test]
+fn a_type_of_the_start_of_a_chain_in_another_file_changes_the_finding_of_a_warm_run() {
+    let url = "Library.shared.url(forResource: name, withExtension: \"json\")!";
+    let files = resource(url, URL_METHOD);
+    let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+    let warm = project("**/*.swift", FETCH, "", &files);
+    assert_eq!(check(&warm, &[]).findings.len(), 1);
+    let other = format!("import Foundation\n\nstruct Other {{\n    static func touch() {{}}\n    {URL_METHOD}\n}}\n\nstruct Library {{\n    static func touch() {{}}\n}}\n");
+    warm.write("Sources/Core/Other.swift", &other);
+    assert!(check(&warm, &[]).findings.is_empty());
+}

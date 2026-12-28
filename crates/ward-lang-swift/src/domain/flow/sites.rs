@@ -6,7 +6,7 @@ use super::globals::{self, Callable};
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
 
 const POSTFIX: &str = "postfix_expression";
 const CALL_CLAUSE: &str = "function_call_argument_clause";
@@ -205,11 +205,16 @@ impl SwiftFlowSites {
         // a nested type written in full, `Outer.Inner`
         let nested = chain.qualifier.split('.').all(is_type_name).then_some(chain.qualifier.as_str());
         let declared_in = receiver_type.as_deref().or(nested).or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
+        // `Bundle.module.url(..)`: a receiver of unknown type that a chain from a type reaches
+        let start = chain.qualifier.split_once('.').map(|(start, _)| start).filter(|start| {
+            receiver_type.is_none() && is_type_name(start) && self.calls.knows_project()
+        });
+        let annotations = declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter();
         FlowSite {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
             qualifier: chain.qualifier.clone(),
-            annotations: declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter().collect(),
+            annotations: annotations.chain(start.map(|start| format!("{STARTS_AT}{start}"))).collect(),
             receiver_type,
             arguments: spans,
             span: between(&chain.start, end),
