@@ -43,6 +43,17 @@ fn marks_every_parameter(entry: &TaintEntry) -> bool {
     entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER
 }
 
+impl TaintSpec {
+    /// Hashes every entry of the lists; the overlay is what a run derives and is left out.
+    pub(super) fn hash_entries(&self, state: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        for list in [&self.sources, &self.sinks, &self.sanitizers, &self.propagators] {
+            list.len().hash(state);
+            list.iter().for_each(|entry| entry.hash_fields(state));
+        }
+    }
+}
+
 /// The specification with no entry but, with `parameters`, the source that marks every parameter
 /// of a function: what the shared pass of a project runs with, the specification of no rule.
 pub(super) fn baseline(parameters: bool) -> TaintSpec {

@@ -54,6 +54,16 @@ pub struct TaintEntry {
     pub markup_only: bool,
 }
 
+impl TaintEntry {
+    /// Hashes every field; a new one does not compile until it is hashed.
+    pub(super) fn hash_fields(&self, state: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        let Self { kind, name, receiver, qualifier, arguments, pattern, except_calls, text_calls, assumptions, halves, runs_code, markup_only } = self;
+        (kind, name, receiver, qualifier, arguments, pattern.as_ref().map(JavaRegex::pattern)).hash(state);
+        (except_calls, text_calls, assumptions, halves, runs_code, markup_only).hash(state);
+    }
+}
+
 // Building an entry and its exemptions.
 impl TaintEntry {
     /// An entry of `kind` named `name`, with no other conditions.

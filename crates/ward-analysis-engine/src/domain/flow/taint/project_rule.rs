@@ -12,6 +12,7 @@ use super::local::LocalMethod;
 use super::member_lookups::Lookups;
 use super::project_shared::{GraphParts, Place, Places, ProjectShared};
 use super::shared::Reused;
+use super::stored_rounds::Pass;
 use super::spec::TaintSpec;
 use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived, derived_base};
 use super::unfollowed::{self, Unfollowed};
@@ -135,7 +136,7 @@ struct Summarized<'a> {
 
 /// The project-wide pass of `declared` over the graphs of `shared`; with `flows`, also the fields
 /// and callers (see `callers`).
-pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool) -> ProjectAnalysis {
+pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool, pass: Option<Pass<'_, '_>>) -> ProjectAnalysis {
     let spec = &bound_getters::extended(declared, || shared.parts().bound());
     let methods = shared.methods();
     let found = touched(shared, spec, flows, &methods.places, |unit| &methods.graphs[unit], |unit| methods.positions[unit]);
@@ -148,10 +149,19 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
     let reused = methods.reused();
     let mut rounds = Rounds::picking(&methods.methods, Some(&reused), |_| true);
     rounds.replace(&changed);
+    // the rule's own rounds of the last full run, else the rounds with no entry that the rules share
+    let stored = pass.filter(|pass| !pass.store.write).and_then(|pass| pass.read(shared, spec, flows, &changed));
     let touched_units: Vec<usize> = found.units.into_iter().collect();
-    let before = Before { history: shared.history(spec.without_parameter_sources().is_some()), touched: &touched_units, users: &methods.users };
+    let before = match &stored {
+        Some(earlier) => Before { history: &earlier.history, touched: &earlier.touched, users: &methods.users },
+        None => Before { history: shared.history(spec.without_parameter_sources().is_some()), touched: &touched_units, users: &methods.users },
+    };
+    let writing = pass.filter(|pass| pass.store.write);
     let mut history = History::new();
-    let summaries = computed_project(spec, &rounds, Some(&before), flows.then_some(&mut history));
+    let summaries = computed_project(spec, &rounds, Some(&before), (flows || writing.is_some()).then_some(&mut history));
+    if let Some(pass) = writing {
+        pass.write(shared, spec, flows, &changed, &history);
+    }
     let mut result = Summarized { spec, summaries, fields: Fields::new(), readers: BTreeSet::new(), callers: Callers::new() };
     if flows {
         follow(shared, &rounds, &changed, &history, &mut result);

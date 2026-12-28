@@ -13,6 +13,7 @@ use super::member_lookups;
 use super::shared::{ExternalIndex, Externals, ReachFacts, Reused, site_count};
 use super::project_rule::marking;
 use super::spec::baseline;
+use super::stored_rounds::Kept;
 use super::summary::{History, MethodBody, Rounds, Users, computed_project, named};
 use super::unfollowed::{self, Declared};
 use super::{bound_getters, validating};
@@ -30,6 +31,8 @@ pub struct ProjectShared {
     writers: OnceLock<Writers>,
     /// Without and with the source that marks every parameter.
     histories: [OnceLock<History>; 2],
+    /// What `stored_rounds` reads and writes of these graphs.
+    kept: Kept,
 }
 
 /// The graphs and what they say before any mark.
@@ -191,7 +194,7 @@ impl ProjectShared {
     /// The shared parts of `graphs`, whose facts `catalog` holds.
     #[must_use]
     pub fn new(graphs: Arc<[ControlFlowGraph]>, catalog: Arc<GraphCatalog>) -> Self {
-        Self { parts: GraphParts::new(graphs, catalog), methods: OnceLock::new(), every: OnceLock::new(), writers: OnceLock::new(), histories: [OnceLock::new(), OnceLock::new()] }
+        Self { parts: GraphParts::new(graphs, catalog), methods: OnceLock::new(), every: OnceLock::new(), writers: OnceLock::new(), histories: [OnceLock::new(), OnceLock::new()], kept: Kept::default() }
     }
 
     /// The shared parts of `graphs`, with a catalog of their own.
@@ -199,6 +202,10 @@ impl ProjectShared {
     pub fn of(graphs: Vec<ControlFlowGraph>) -> Self {
         let catalog = Arc::new(GraphCatalog::of(&graphs));
         Self::new(graphs.into(), catalog)
+    }
+
+    pub(super) fn kept(&self) -> &Kept {
+        &self.kept
     }
 
     /// What the graphs say before any mark.

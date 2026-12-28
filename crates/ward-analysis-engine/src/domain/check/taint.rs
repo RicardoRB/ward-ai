@@ -6,7 +6,7 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{FileSurface, ProjectShared, ProjectSummaries, TaintSpec, run_viewed};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore, ProjectSummaries, TaintSpec, run_viewed};
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
@@ -93,12 +93,13 @@ fn is_browser_file(root: &SyntaxNode) -> bool {
 impl RuleCheck for TaintCheck {
     /// The summaries of the methods of the project, which every unit then reads instead of
     /// computing them again.
-    fn prepare_project(&self, shared: &ProjectShared) {
+    fn prepare_project(&self, shared: &ProjectShared, rounds: Option<&RoundStore<'_>>) {
         self.project.get_or_init(|| {
             self.passes
                 .iter()
-                .map(|spec| {
-                    let summaries = ProjectSummaries::shared(shared, spec, self.project_flows);
+                .enumerate()
+                .map(|(at, spec)| {
+                    let summaries = ProjectSummaries::stored(shared, spec, self.project_flows, rounds.map(|store| (store, at)));
                     log::debug!("event=taint-project-summaries methods={}", summaries.len());
                     summaries
                 })
@@ -226,7 +227,7 @@ mod tests {
         let spec = TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new());
         let full = returning_a_source();
         let kept = TaintCheck::new(&spec, "flow", Confidence::Proven);
-        kept.prepare_project(&ProjectShared::of(slim(&full)));
+        kept.prepare_project(&ProjectShared::of(slim(&full)), None);
         assert_eq!(kept.project_difference(&full), None, "slim graphs keep what the summaries read");
         let without_nodes: Vec<ControlFlowGraph> = full
             .iter()
@@ -236,7 +237,7 @@ mod tests {
             })
             .collect();
         let dropped = TaintCheck::new(&spec, "flow", Confidence::Proven);
-        dropped.prepare_project(&ProjectShared::of(without_nodes));
+        dropped.prepare_project(&ProjectShared::of(without_nodes), None);
         assert_eq!(dropped.project_difference(&full), Some("pass 0: summary of lib#given/0".to_owned()));
     }
 
