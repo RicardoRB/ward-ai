@@ -124,3 +124,11 @@ fn bytes_after_the_entry_and_numbers_out_of_range_are_no_entry() {
 fn an_entry_with_every_kind_keeps_the_bytes_of_format_1() {
     assert_eq!(encode(&entry()).lines().next(), Some("026c2b88209baa29ed8154b3078642bf92dd0e26331eaa698aba7ade0c8ca148"), "raise FORMAT in file_entry.rs when the bytes change");
 }
+
+#[test]
+fn the_lists_of_a_read_entry_hold_no_spare_room() {
+    let read = decode(&encode(&entry())).expect("entry");
+    for block in read.graphs.expect("graphs").iter().flat_map(|graph| graph.blocks()) {
+        assert_eq!((block.sites.capacity(), block.accesses.capacity(), block.successors.capacity()), (block.sites.len(), block.accesses.len(), block.successors.len()));
+    }
+}

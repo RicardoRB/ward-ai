@@ -258,7 +258,10 @@ impl<'a> Reader<'a> {
     /// at its end, and nothing is allocated for it.
     fn list<T>(&mut self, mut read: impl FnMut(&mut Self) -> Decoded<T>) -> Decoded<Vec<T>> {
         let count = self.cursor.number()?;
-        (0..count).map(|_| read(self)).collect()
+        let mut items: Vec<T> = (0..count).map(|_| read(self)).collect::<Decoded<_>>()?;
+        // a list collected from results grows by doubling, and the graphs of every file keep it (#1395)
+        items.shrink_to_fit();
+        Ok(items)
     }
 
     fn option<T>(&mut self, read: impl FnOnce(&mut Self) -> Decoded<T>) -> Decoded<Option<T>> {
