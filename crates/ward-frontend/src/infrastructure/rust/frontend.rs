@@ -29,6 +29,16 @@ impl RustFrontend {
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("crate", Span::NOWHERE)))
     }
 
+    /// How many bytes the parser of macro arguments reads to shape `text`.
+    #[cfg(test)]
+    pub(super) fn handed_to_the_macro_parser(text: &str) -> usize {
+        let Parsed { tree, hidden, .. } = parse(text).expect("parsed");
+        let src = Src::within(text, Budget::of(u64::MAX, false));
+        let b = B::hiding(&src, lex(text).tokens, text, &hidden).expect("built");
+        b.crate_(tree.root_node());
+        b.handed_to_parser.get()
+    }
+
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
     /// stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {

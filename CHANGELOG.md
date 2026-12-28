@@ -69,6 +69,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   that match shapes of the syntax tree copy and visit less of it. Preparing the flow of a Swift function with many
   local names, or of a Rust file with many functions and `use` names, no longer copies those names again and again
   (#1406).
+- A check after an edit takes what each taint rule found about the project's methods from the last full check and
+  analyses only the methods that the edit can change, with the same findings (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).
@@ -133,8 +135,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
   library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
   its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
-- A Swift or Rust finding is no longer lost because the value passes through a library's call, such as
-  `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has (#1406).
+- A Swift or Rust finding is no longer lost because the value passes through a call on a value of unknown type,
+  such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
+  (#1406).
+- A long Rust file with many calls of standard macros such as `println!` or `assert_eq!` is read much faster (#1406).
+- `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
+  `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

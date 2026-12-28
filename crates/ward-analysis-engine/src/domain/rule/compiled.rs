@@ -1,6 +1,6 @@
 //! A rule ready to run, and the port that builds it.
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
-use crate::domain::flow::taint::{FileSurface, ProjectShared};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore};
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
 use std::collections::BTreeMap;
@@ -108,7 +108,7 @@ pub trait CompiledRule: Send + Sync {
 
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
-    fn prepare_project(&self, _shared: &ProjectShared) {}
+    fn prepare_project(&self, _shared: &ProjectShared, _rounds: Option<&RoundStore<'_>>) {}
 
     /// Verify mode: panics, naming the rule and what differs, when [`Self::prepare_project`] made
     /// of the slim graphs what it does not make of `full`, the same graphs with all their nodes;

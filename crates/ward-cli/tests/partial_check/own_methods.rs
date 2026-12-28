@@ -1,7 +1,7 @@
 //! #1406: a call of a method that the project declares is that method, so no taint entry that names
 //! only a method takes it for a library's, in the same file, in another and through a third one.
 
-use crate::project::{check, project};
+use crate::project::{check, project, step};
 
 const CARGO: (&str, &str) = ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
 const PACKAGE: (&str, &str) = ("Package.swift", "let package = Package(name: \"Shop\", targets: [.target(name: \"Core\")])\n");
@@ -144,50 +144,53 @@ const FETCH: &str = "preset = \"none\"\ninclude = [\"swift.server-side-request-f
 const URL_METHOD: &str = "func url(forResource name: String, withExtension kind: String) -> URL? { return nil }";
 
 #[test]
-fn a_swift_chain_from_a_library_type_is_not_a_value_of_a_project_type() {
+fn a_swift_value_of_unknown_type_is_not_taken_for_a_value_of_a_project_type() {
     let at = |receiver: &str| format!("{receiver}.url(forResource: name, withExtension: \"json\")!");
     let static_method = format!("static {URL_METHOD}");
-    let cases = [
-        (1, at("Bundle.module"), URL_METHOD),
-        (1, at("Bundle.module"), static_method.as_str()),
-        (1, at("Library.shared.client"), URL_METHOD),
-        (1, at("Bundle.make()"), URL_METHOD),
-        // a value of unknown type, or a chain from a type of the project, may be the project's
-        (0, at("bundle"), URL_METHOD),
-        (0, at("Other.holder"), URL_METHOD),
-    ];
-    for (findings, url, other) in cases {
-        assert_eq!(found(FETCH, "**/*.swift", &resource(&url, other)), findings, "{url} {other}");
+    let urls = ["Library.module", "Library.shared.client", "Bundle.make()", "bundle"];
+    for url in urls.map(at) {
+        for other in [URL_METHOD, static_method.as_str()] {
+            assert_eq!(found(FETCH, "**/*.swift", &resource(&url, other)), 1, "{url} {other}");
+        }
     }
 }
 
 #[test]
-fn a_rust_chain_from_a_library_path_is_not_a_value_of_a_project_type() {
+fn a_rust_value_of_unknown_type_is_not_taken_for_a_value_of_a_project_type() {
     let join = "pub struct Other;\n\nimpl Other {\n    pub fn join(&self, part: String) -> String {\n        part\n    }\n}\n";
     let select = "preset = \"none\"\ninclude = [\"rust.command-injection\"]";
-    let cases = [
-        (1, "", "std::env::temp_dir().join(name)"),
-        (1, "", "std::env::current_dir().unwrap().join(name)"),
-        (1, "use std::env::temp_dir;", "temp_dir().join(name)"),
-        (0, "", "base().join(name)"),
-    ];
-    for (findings, uses, program) in cases {
+    for (uses, program) in [("", "std::env::temp_dir().join(name)"), ("", "std::env::current_dir().unwrap().join(name)"), ("use std::env::temp_dir;", "temp_dir().join(name)"), ("", "base().join(name)")] {
         let body = format!("let name = std::env::var(\"N\").unwrap();\n    let program = {program};\n    std::process::Command::new(program).status().unwrap();");
         let files = crate_of(join, "", &format!("use crate::own::Other;\n{uses}"), &body);
-        assert_eq!(found(select, "**/*.rs", &files), findings, "{program}");
+        assert_eq!(found(select, "**/*.rs", &files), 1, "{program}");
     }
 }
 
 #[test]
-fn a_type_of_the_start_of_a_chain_in_another_file_changes_the_finding_of_a_warm_run() {
-    let url = "Library.shared.url(forResource: name, withExtension: \"json\")!";
-    let files = resource(url, URL_METHOD);
+fn a_type_of_a_property_that_another_file_declares_changes_the_finding_of_a_warm_run() {
+    let mut files = resource("client.url(forResource: name, withExtension: \"json\")!", URL_METHOD);
+    files[1].1.push_str("\nlet client: Library = makeClient()\n");
     let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
     let warm = project("**/*.swift", FETCH, "", &files);
     assert_eq!(check(&warm, &[]).findings.len(), 1);
     let other = format!("import Foundation\n\nstruct Other {{\n    static func touch() {{}}\n    {URL_METHOD}\n}}\n\nstruct Library {{\n    static func touch() {{}}\n}}\n");
     warm.write("Sources/Core/Other.swift", &other);
     assert!(check(&warm, &[]).findings.is_empty());
+}
+
+#[test]
+fn an_edit_of_the_declared_type_of_a_property_is_seen_by_the_check_after_it() {
+    let web = "import Foundation\n\nfunc serve(_ request: URL) {\n    load(request.query ?? \"\")\n}\n";
+    let steps = |declared: &str| format!("import Foundation\n\nlet client: {declared} = makeClient()\n\nfunc load(_ name: String) {{\n    let url = client.url(forResource: name, withExtension: \"json\")!\n    _ = try? Data(contentsOf: url)\n}}\n");
+    let store = format!("import Foundation\n\nstruct Store {{\n    {URL_METHOD}\n}}\n");
+    let library = steps("Library");
+    let warm = project("**/*.swift", FETCH, "", &[PACKAGE, ("Sources/Core/Web.swift", web), ("Sources/Core/Steps.swift", &library), ("Sources/Core/Store.swift", &store)]);
+    assert_eq!(check(&warm, &[]).findings.len(), 1);
+    for (declared, findings) in [("Store", 0), ("Library", 1), ("Store", 0)] {
+        warm.write("Sources/Core/Steps.swift", &steps(declared));
+        let (partial, full) = step(&warm, &[], &["Sources/Core/Steps.swift", "Sources/Core/Web.swift"], declared);
+        assert_eq!((partial.findings.len(), full.findings.len()), (findings, findings), "{declared}");
+    }
 }
 
 #[test]

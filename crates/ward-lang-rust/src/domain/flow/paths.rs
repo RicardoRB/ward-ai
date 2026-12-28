@@ -103,18 +103,6 @@ impl Scope {
         self.types.of_value(name, &self.imports)
     }
 
-    /// The first name of `path` when it is a path out of the project: one through a crate that is
-    /// not of the project, or a function that a `use` brought from one.
-    pub(super) fn outside_start(&self, path: &str) -> Option<String> {
-        let segments: Vec<String> = path.split("::").map(str::to_owned).collect();
-        let first = segments.first().filter(|first| first.starts_with(char::is_lowercase))?;
-        let outside = match segments.len() {
-            1 => !self.bound.contains(first) && self.imports.is_from_outside(first),
-            length => self.imports.resolve(&segments[..length - 1]).is_none(),
-        };
-        outside.then(|| first.clone())
-    }
-
     /// The owner of the function of the file that a bare call of `called` names.
     pub(super) fn declaring(&self, called: &str) -> Option<String> {
         (self.functions.contains(called) && !self.bound.contains(called)).then(|| self.owner())
@@ -181,11 +169,6 @@ impl Imports {
     /// The path that a `use` gives `name`, when it is one of the project.
     fn path_of(&self, name: &str) -> Option<Vec<String>> {
         self.names.get(name)?.clone()
-    }
-
-    /// Whether a `use` brought `name` from out of the project.
-    fn is_from_outside(&self, name: &str) -> bool {
-        matches!(self.names.get(name), Some(None))
     }
 
     /// The path of the function `last` in the module that `segments` names; none for a type.

@@ -37,5 +37,7 @@ mod project;
 mod python_facts;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;
+#[path = "partial_check/stored_rounds.rs"]
+mod stored_rounds;
 #[path = "partial_check/typescript_never.rs"]
 mod typescript_never;
