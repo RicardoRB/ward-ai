@@ -30,9 +30,9 @@ ward:swift/simplify-boolean-expression
 ward:swift/unavailable-function
 # blocked (#1375): needs the requirements of SDK and package protocols, whose witnesses may ignore a parameter (an `isolated` or metatype parameter shows in the syntax); 5 of 10 labelled findings right, before later changes to the Swift scopes
 ward:swift/unused-parameter
-# fixable (#1375): an empty setter that a `{ get set }` requirement of a project protocol asks for is reported; read the protocols of the project and skip it; 0 of 2 labelled findings right, so none is left to show a precision; passing fixture needs: the empty setter in an extension of the protocol, in a conforming type or extension, through an inherited protocol, with the protocol in another file
+# decision (#1375): an empty setter that a `{ get set }` requirement of a project protocol asks for is not reported; still opt-in: a setter can be required by a package protocol or by mutating calls on the value, which Ward does not read; 0 of 5 labelled findings right (4 wrong, 1 undetermined)
 ward:swift/unused-setter-value
-# fixable (#1375): a Task that is the value of a `map` closure is returned, not dropped; skip a Task that is the only statement of a `map`, `compactMap` or `flatMap` closure; 4 of 5 labelled findings right; passing fixture needs: those three calls, with and without Task arguments, in trailing and parenthesised form
+# decision (#1375): a Task that is the only statement of a map, compactMap or flatMap closure is not reported; still opt-in: 4 of 4 labelled findings right, too few to show a precision
 ward:swift/unhandled-throwing-task
 # blocked (#1375): needs how other views show the view that holds the image (a Label icon, a label style, a parent's accessibility modifier), which no fact records; no labelled findings on the corpora
 ward:swift/accessibility-label-for-image
