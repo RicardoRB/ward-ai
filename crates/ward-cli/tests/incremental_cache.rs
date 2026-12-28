@@ -40,6 +40,8 @@ mod typescript_inputs;
 mod typescript_never;
 #[path = "support/typescript_project_summaries.rs"]
 mod typescript_project_summaries;
+#[path = "support/typescript_rarely_found.rs"]
+mod typescript_rarely_found;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

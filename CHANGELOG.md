@@ -59,7 +59,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   languages reads each file once for the two, and a run takes less memory (#1406).
 - The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
   summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
-  the whole project (#1406).
+  the whole project (#1395).
 
 ### Fixed
 
