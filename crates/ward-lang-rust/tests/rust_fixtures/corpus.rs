@@ -9,7 +9,7 @@
 mod precision;
 use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 use crate::common::{engine, repository, rules};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, FileSummarizer};
-use ward_analysis_engine::application::rule::CheckRegistry;
+use ward_analysis_engine::application::rule::{CheckRegistry, FrontendSupport};
 use ward_analysis_engine::domain::rule::RulePreset;
 use ward_lang_rust::application::checks::rust_providers;
 use ward_lang_rust::domain::dependency::{RustCrate, RustDependencyResolver, RustFileSummarizer, RustProjectLayout};
@@ -76,7 +76,8 @@ fn writes_the_findings_of_the_pinned_corpora() {
     let selected = limit(selected);
     let (engine, frontends) = engine(CheckRegistry::new(rust_providers()).expect("registry"));
     let units = units(&root);
-    let result = engine.run(&units, &frontends, &selected);
+    // The files are linked as the gate links them, so the rules follow calls into the other files of the crate.
+    let result = engine.with_dependencies(vec![linking(&units, &frontends[0], &root)]).run(&units, &frontends, &selected);
     assert!(result.execution_errors().is_empty(), "{:?}", result.execution_errors());
     let mut lines: Vec<String> = result.findings().iter().map(line_of).collect();
     lines.sort();
@@ -103,23 +104,16 @@ fn writes_the_findings_of_the_pinned_corpora() {
         expected.retain(|rule, _| counted.contains_key(rule));
     }
     assert_eq!(counted, expected, "the counts of rust-corpus-report.txt");
-    // The gate also follows calls into the other files of the crate; that must not change a finding.
-    let layout = RustProjectLayout::new(crates(&root));
-    let summaries: Vec<_> = units
-        .iter()
-        .map(|unit| RustFileSummarizer.summarize(unit, &frontends[0].frontend().parse(unit).tree))
-        .collect();
+}
+
+/// The Rust dependency support over the packages of the corpora; fails when it links no files.
+fn linking(units: &[SourceUnit], frontend: &FrontendSupport, root: &Path) -> DependencySupport {
+    let layout = RustProjectLayout::new(crates(root));
+    let summaries: Vec<_> = units.iter().map(|unit| RustFileSummarizer.summarize(unit, &frontend.frontend().parse(unit).tree)).collect();
     let edges = RustDependencyResolver::new(layout.clone()).resolve(&summaries).len();
     println!("dependency edges {edges}");
     assert!(edges > units.len(), "the corpora's files are linked");
-    let support = DependencySupport {
-        language: AnalysisLanguage::Rust,
-        summarizer: Arc::new(RustFileSummarizer),
-        resolver: Arc::new(RustDependencyResolver::new(layout)),
-    };
-    let linked = engine.with_dependencies(vec![support]).run(&units, &frontends, &selected);
-    let linked: Vec<String> = linked.findings().iter().map(line_of).collect::<BTreeSet<_>>().into_iter().collect();
-    assert_eq!(linked, lines, "the findings with the Rust dependency support");
+    DependencySupport { language: AnalysisLanguage::Rust, summarizer: Arc::new(RustFileSummarizer), resolver: Arc::new(RustDependencyResolver::new(layout)) }
 }
 
 /// Every package of the corpora, by its manifest, with `src` as its source directory.

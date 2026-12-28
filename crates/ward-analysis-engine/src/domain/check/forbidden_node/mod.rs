@@ -93,9 +93,8 @@ impl RuleCheck for ForbiddenNodeCheck {
         let root_clear = self.condition.root_clear_for_file(root);
         let nodes = scope::ScopeNodes::default();
         self.filter
-            .select(root, unit.path())
+            .select_where(root, unit.path(), &|visit| self.condition.holds(visit, root_clear, &nodes) && self.condition.source_ok(visit.node, unit.text()))
             .into_iter()
-            .filter(|visit| self.condition.holds(visit, root_clear, &nodes) && self.condition.source_ok(visit.node, unit.text()))
             .map(|visit| {
                 RuleMatch::at(
                     self.condition.reported(&visit).span,

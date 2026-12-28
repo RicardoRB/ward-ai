@@ -33,7 +33,7 @@ mod unit_run;
 
 pub use body::{BodyError, RuleBody};
 pub use cache::CachedRun;
-pub use catalog::{RuleLoad, RuleSource, load_rules, require_unique};
+pub use catalog::{RuleLoad, RuleSource, claim_ids, load_rules, require_unique};
 pub use core_checks::CoreCheckProvider;
 pub use duplicates::is_duplicate_rule;
 pub use engine::RuleEngine;

@@ -5,9 +5,8 @@
 //! and JavaScript units also read the declarations of the files around them, and their trees when
 //! a markup rule runs (#1399; `support/typescript_reads.rs`).
 //!
-//! Each project also has a flow inside one file, so it finds something whatever crosses files. In
-//! Kotlin, Rust and Swift the taint rules find no flow through the call into the other file
-//! of these projects (nor did they before #1201), so there the summary change changes no finding.
+//! Each project finds something through the call into the other file, or in a file of its own, and
+//! the summary change changes the findings.
 #![forbid(unsafe_code)]
 
 #[path = "support/copy_tree.rs"]
@@ -22,6 +21,8 @@ mod edited_project;
 mod demeter_cache;
 #[path = "support/flow_entries.rs"]
 mod flow_entries;
+#[path = "support/free_function_sequences.rs"]
+mod free_function_sequences;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
 #[path = "support/method_edits.rs"]
@@ -76,7 +77,7 @@ fn configuration(glob: &str, rules: &str) -> [(String, String); 2] {
 
 /// Runs the steps warm and cold and compares them; the base must find something and, where a flow
 /// `crosses` files, the summary change must change it, so the cross-file analysis runs.
-fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], files: &[(&str, &str)], steps: Vec<Step>) {
+fn equivalent(language: &str, configured: [(String, String); 2], files: &[(&str, &str)], steps: Vec<Step>) {
     let warm = Project::new(files);
     for (path, text) in &configured {
         warm.write(path, text);
@@ -91,7 +92,7 @@ fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], 
         if let Some(most) = step.analysed {
             assert!(analysed <= most, "{language}, {}: {analysed} files analysed, at most {most} expected", step.name);
         }
-        if crosses && step.name == "summary" {
+        if step.name == "summary" {
             assert_ne!(found, base, "{language}: the summary change changes the findings");
         }
         unchanged_run_builds_nothing(&warm, &found, &format!("{language}, {}", step.name));
@@ -138,8 +139,7 @@ fn with(files: &[(&'static str, &'static str)], extra: &[(String, String)]) -> V
 
 fn run(language: &str, glob: &str, rule: &str, files: Vec<(String, String)>, steps: Vec<Step>) {
     let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
-    let crosses = matches!(language, "python" | "java" | "typescript" | "csharp");
-    equivalent(language, crosses, configuration(glob, rule), &borrowed, steps);
+    equivalent(language, configuration(glob, rule), &borrowed, steps);
 }
 
 const PYTHON_WEB: &str = "from flask import request\n\nfrom files import read_file\n\n\ndef read():\n    return read_file(request.args.get(\"file\"))\n";
@@ -503,8 +503,8 @@ fn csharp_conversion_operator_in_another_file_is_part_of_the_cache_key() {
     csharp_cross_file_edit("csharp.hidden-explicit-cast-in-source", &files, "Types.cs", &[("removed", removed.as_str(), true), ("restored", types, false)]);
 }
 
-const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
-const RUST_BASE: &str = "use std::process::Command;\n\npub fn run(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n";
+const RUST_MAIN: &str = "mod shell;\nmod other;\n\nuse shell::Shell;\n\nfn main() {\n    Shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
+const RUST_BASE: &str = "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn run(text: String) {\n        let line = text;\n        Command::new(line).status().unwrap();\n    }\n}\n";
 
 #[test]
 fn rust_warm_and_cold_runs_agree_after_every_edit() {
@@ -523,13 +523,14 @@ fn rust_warm_and_cold_runs_agree_after_every_edit() {
             "src/shell.rs",
             "src/shell2.rs",
             [
-                "use std::process::Command;\n\npub fn run(text: String) {\n    let unused = 3;\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n",
-                "use std::process::Command;\n\npub fn run(text: String) {\n    let line = String::from(\"ls\");\n    Command::new(line).status().unwrap();\n}\n",
+                "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn run(text: String) {\n        let unused = 3;\n        let line = text;\n        Command::new(line).status().unwrap();\n    }\n}\n",
+                "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn run(text: String) {\n        let line = String::from(\"ls\");\n        Command::new(line).status().unwrap();\n    }\n}\n",
                 RUST_BASE,
-                "use std::process::Command;\n\npub fn start(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n",
+                "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn start(text: String) {\n        let line = text;\n        Command::new(line).status().unwrap();\n    }\n}\n",
             ],
             ("src/extra.rs", "pub fn extra() {}\n"),
-            Some(1),
+            // The compiler facts keep an `impl` block whole, so a body edit of a method analyses every file.
+            None,
         ),
     );
 }
@@ -740,8 +741,8 @@ fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
     assert_eq!(counts, [2, 1], "a name a macro body spells counts as used, so the import is unused only while the body does not name it");
 }
 
-const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
-const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
+const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    Shell.run(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
+const SWIFT_BASE: &str = "import Foundation\n\npublic struct Shell {\n    public static func run(_ command: String) {\n        let line = command\n        system(line)\n    }\n}\n";
 
 #[test]
 fn swift_warm_and_cold_runs_agree_after_every_edit() {
@@ -760,10 +761,10 @@ fn swift_warm_and_cold_runs_agree_after_every_edit() {
             "Sources/Core/Shell.swift",
             "Sources/Core/Shell2.swift",
             [
-                "import Foundation\n\npublic func runCommand(_ command: String) {\n    let unused = 3\n    let line = command\n    system(line)\n}\n",
-                "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = \"ls\"\n    system(line)\n}\n",
+                "import Foundation\n\npublic struct Shell {\n    public static func run(_ command: String) {\n        let unused = 3\n        let line = command\n        system(line)\n    }\n}\n",
+                "import Foundation\n\npublic struct Shell {\n    public static func run(_ command: String) {\n        let line = \"ls\"\n        system(line)\n    }\n}\n",
                 SWIFT_BASE,
-                "import Foundation\n\npublic func startCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n",
+                "import Foundation\n\npublic struct Shell {\n    public static func start(_ command: String) {\n        let line = command\n        system(line)\n    }\n}\n",
             ],
             ("Sources/Core/Extra.swift", "public struct Extra {}\n"),
             Some(1),

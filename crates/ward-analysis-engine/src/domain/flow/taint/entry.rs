@@ -1,5 +1,6 @@
 //! One entry of a taint specification and the sites it matches.
 
+use super::own_calls;
 use crate::domain::regex::JavaRegex;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, ERROR_VALUE, SUCCESS_VALUE};
 
@@ -202,9 +203,10 @@ impl TaintEntry {
                     .is_some_and(|qualifier| qualifier_matches(qualifier, site)),
             };
         }
+        // a call of the project's own method is never what an entry by name alone means
         self.qualifier
             .as_ref()
-            .is_none_or(|text| qualifier_matches(text, site))
+            .map_or_else(|| !own_calls::is_own(site), |text| qualifier_matches(text, site))
     }
 }
 

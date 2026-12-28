@@ -1,15 +1,16 @@
 //! Calls that the analysis does not follow into: a call of a method the project declares whose
 //! body the analysis cannot read marks the flow through it as assumed.
 
-use super::catalog::{GraphCatalog, Quick};
+use super::catalog::{GraphCatalog, GraphFacts, Quick};
 use super::postings::ClosureDeclarations;
 use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
+use super::own_calls;
 use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, STARTS_AT};
 
 /// The annotation that marks a call as not followed.
 pub(super) const MARK: &str = "ward:unfollowed";
@@ -34,10 +35,15 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
         .unwrap_or_default()
 }
 
-/// The methods (`name/arity`) and the owners (full and simple names) that a set of graphs declares.
+/// Keys of one kind.
+type Keys = HashSet<Arc<str>, Quick>;
+
+/// The methods (`name/arity`), the owners (full and simple names) and the members (`owner#name/arity`)
+/// that a set of graphs declares. An owner may hold a `#` itself, so the names of owners and the member
+/// keys are kept apart, never told apart by their characters.
 #[derive(Debug)]
 pub(super) enum Declared {
-    Built { methods: HashSet<Arc<str>, Quick>, owners: HashSet<Arc<str>, Quick> },
+    Built { methods: Keys, owners: Keys, members: Keys },
     /// Read from what each file of the project declares, for the files of a closure.
     Closure(ClosureDeclarations),
 }
@@ -51,6 +57,16 @@ impl Declared {
         }
     }
 
+    /// Whether `owner` declares the method `name/arity`; an empty owner stands for a function that no
+    /// type or module owns.
+    pub(super) fn has_member(&self, owner: &str, name_key: &str) -> bool {
+        let key = format!("{owner}#{name_key}");
+        match self {
+            Self::Built { members, .. } => members.contains(key.as_str()),
+            Self::Closure(closure) => if owner.is_empty() { closure.declares_free(&key) } else { closure.declares_method(&key) },
+        }
+    }
+
     /// Whether a type is declared, by its full or its simple name.
     pub(super) fn has_owner(&self, owner: &str) -> bool {
         match self {
@@ -60,33 +76,45 @@ impl Declared {
     }
 
     #[cfg(any(test, feature = "verify-shared"))]
-    fn snapshot(&self) -> (BTreeSet<String>, BTreeSet<String>) {
+    fn snapshot(&self) -> [BTreeSet<String>; 3] {
         match self {
-            Self::Built { methods, owners } => (methods.iter().map(|key| key.to_string()).collect(), owners.iter().map(|key| key.to_string()).collect()),
+            Self::Built { methods, owners, members } => [methods, owners, members].map(|keys| keys.iter().map(|key| key.to_string()).collect()),
             Self::Closure(closure) => closure.declared_snapshot(),
         }
     }
 
     pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
-        let (held, rest): (Vec<_>, Vec<_>) = graphs.partition(|graph| catalog.is_some_and(|catalog| catalog.get(graph).is_some()));
-        let (mut methods, mut owners) = Self::parsed(rest.into_iter());
-        for facts in held.iter().filter_map(|graph| catalog.and_then(|catalog| catalog.get(graph))) {
-            methods.extend(facts.declared.iter().cloned());
-            owners.extend(facts.owners.iter().cloned());
+        let mut found = Sets::default();
+        for graph in graphs {
+            match catalog.and_then(|catalog| catalog.get(graph)) {
+                Some(facts) => found.add_held(facts),
+                None => LocalMethod::signature(graph).iter().for_each(|signature| found.add_parsed(signature)),
+            }
         }
-        Self::Built { methods, owners }
+        Self::Built { methods: found.methods, owners: found.owners, members: found.members }
+    }
+}
+
+/// The keys that graphs declare, as they are collected.
+#[derive(Default)]
+struct Sets {
+    methods: Keys,
+    owners: Keys,
+    members: Keys,
+}
+
+impl Sets {
+    fn add_parsed(&mut self, signature: &Signature) {
+        self.methods.insert(Arc::from(signature.name_key()));
+        self.owners.extend(owner_names(signature));
+        self.members.insert(member_key(signature));
     }
 
-    fn parsed<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> (HashSet<Arc<str>, Quick>, HashSet<Arc<str>, Quick>) {
-        let parsed: Vec<Signature> = graphs.filter_map(LocalMethod::signature).collect();
-        (
-            parsed.iter().map(|signature| Arc::from(signature.name_key())).collect(),
-            parsed
-                .iter()
-                .filter(|method| !method.owner.is_empty())
-                .flat_map(|method| [Arc::from(method.owner.as_str()), Arc::from(simple_name(&method.owner))])
-                .collect(),
-        )
+    fn add_held(&mut self, facts: &GraphFacts) {
+        self.methods.extend(facts.declared.iter().cloned());
+        self.owners.extend(facts.owners.iter().cloned());
+        self.members.extend(facts.external.iter().map(|(key, _)| Arc::clone(key)));
+        self.members.extend(facts.free.iter().cloned());
     }
 }
 
@@ -95,6 +123,19 @@ impl PartialEq for Declared {
     fn eq(&self, other: &Self) -> bool {
         self.snapshot() == other.snapshot()
     }
+}
+
+/// The names of the type or module that owns a method, full and simple; none when nothing owns it.
+pub(super) fn owner_names(method: &Signature) -> Vec<Arc<str>> {
+    if method.owner.is_empty() {
+        return Vec::new();
+    }
+    vec![Arc::from(method.owner.as_str()), Arc::from(simple_name(&method.owner))]
+}
+
+/// `owner#name/arity`, or `#name/arity` when nothing owns the method.
+pub(super) fn member_key(method: &Signature) -> Arc<str> {
+    Arc::from(format!("{}#{}", method.owner, method.name_key()))
 }
 
 /// What marks the unfollowed calls of a file.
@@ -127,6 +168,11 @@ impl<'a> Unfollowed<'a> {
     /// `followed`, by `name/arity`.
     pub(super) fn over(declared: &'a Declared, followed: &'a BTreeMap<String, BTreeSet<String>>, spec: &'a TaintSpec) -> Self {
         Self { declared, followed: BTreeMap::new(), reached: Some(followed), spec }
+    }
+
+    /// The graph with each call of a method the project declares marked (see `own_calls`).
+    pub(super) fn marked_own(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+        own_calls::apply(graph, self.declared)
     }
 
     /// The graph with each unfollowed call marked.
@@ -175,6 +221,7 @@ impl<'a> Unfollowed<'a> {
                 .receiver_type
                 .as_deref()
                 .is_none_or(|type_| self.is_project_type(type_))
+                && !self.starts_outside(site)
                 && !self.matched(site)
                 && ![Some(&self.followed), self.reached]
                 .into_iter()
@@ -184,6 +231,12 @@ impl<'a> Unfollowed<'a> {
 
     fn matched(&self, site: &FlowSite) -> bool {
         self.spec.matches_any(site)
+    }
+
+    /// Whether the receiver of `site` is reached from a name that is no type of the project.
+    fn starts_outside(&self, site: &FlowSite) -> bool {
+        let start = site.annotations.iter().find_map(|a| a.strip_prefix(STARTS_AT));
+        site.receiver_type.is_none() && start.is_some_and(|start| !self.is_project_type(start))
     }
 
     fn is_project_type(&self, type_: &str) -> bool {
@@ -197,25 +250,11 @@ pub(super) fn simple_name(type_: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_graphs::{call, graph};
     use super::*;
-    use ward_analysis_api::domain::ir::Span;
 
-    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
-        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
-        blocks[0].sites = sites;
-        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
-    }
-
-    fn call(name: &str, receiver_type: Option<&str>) -> FlowSite {
-        FlowSite {
-            kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: String::new(),
-            receiver_type: receiver_type.map(str::to_owned),
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
-            span: Span::NOWHERE,
-        }
+    fn typed(name: &str, receiver_type: Option<&str>) -> FlowSite {
+        FlowSite { receiver_type: receiver_type.map(str::to_owned), ..call(name) }
     }
 
     fn set(names: &[&str]) -> BTreeSet<String> {
@@ -238,7 +277,8 @@ mod tests {
         let declared = declared();
         assert!(declared.has_method("help/1") && !declared.has_method("help/2") && !declared.has_method("other/1"));
         assert!(declared.has_owner("com.acme.Helper") && declared.has_owner("Helper") && !declared.has_owner("Other"));
-        assert_eq!(declared.snapshot(), (set(&["help/1"]), set(&["com.acme.Helper", "Helper"])));
+        assert!(declared.has_member("com.acme.Helper", "help/1") && !declared.has_member("Helper", "help/1") && !declared.has_member("", "help/1"));
+        assert_eq!(declared.snapshot(), [set(&["help/1"]), set(&["com.acme.Helper", "Helper"]), set(&["com.acme.Helper#help/1"])]);
         assert!(declared == Declared::of(std::iter::once(&graph("com.acme.Helper#help(1)", Vec::new())), None));
         assert!(declared != Declared::of(std::iter::once(&graph("com.acme.Helper#help(2)", Vec::new())), None), "another method");
         assert!(declared != Declared::of(std::iter::once(&graph("com.acme.Other#help(1)", Vec::new())), None), "another owner");
@@ -247,12 +287,26 @@ mod tests {
     #[test]
     fn a_call_of_a_declared_method_is_marked_unless_its_receiver_is_not_a_project_type() {
         let declared = declared();
-        assert!(marked(&declared, call("help", None)));
-        assert!(marked(&declared, call("help", Some("com.acme.Helper"))), "by the full name");
-        assert!(marked(&declared, call("help", Some("other.pkg.Helper"))), "by the simple name");
-        assert!(marked(&declared, call("help", Some("Helper"))));
-        assert!(!marked(&declared, call("help", Some("lib.Other"))), "a library type");
-        assert!(!marked(&declared, call("unknown", None)), "a method nobody declares");
-        assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..call("help", None) }), "only a call is marked");
+        assert!(marked(&declared, typed("help", None)));
+        assert!(marked(&declared, typed("help", Some("com.acme.Helper"))), "by the full name");
+        assert!(marked(&declared, typed("help", Some("other.pkg.Helper"))), "by the simple name");
+        assert!(marked(&declared, typed("help", Some("Helper"))));
+        assert!(!marked(&declared, typed("help", Some("lib.Other"))), "a library type");
+        assert!(!marked(&declared, typed("unknown", None)), "a method nobody declares");
+        let from = |start: &str| FlowSite { annotations: vec![format!("{STARTS_AT}{start}")], ..typed("help", None) };
+        assert!(!marked(&declared, from("Bundle")), "a chain from a type of a library");
+        assert!(marked(&declared, from("Helper")), "a chain from a type of the project");
+        assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..typed("help", None) }), "only a call is marked");
+    }
+
+    /// `tls.options.pick(x)` after `import * as tls from "./tls"`: the receiver is the object of the
+    /// other module, and `pick` is a method that only another file declares.
+    #[test]
+    fn a_call_on_an_object_of_a_module_is_marked_when_the_declarations_come_from_the_catalog() {
+        let bodies = ["src/tls#options#check(1)", "src/other#pick(1)"].map(|body| graph(body, Vec::new()));
+        let catalog = GraphCatalog::of(&bodies);
+        for declared in [Declared::of(bodies.iter(), None), Declared::of(bodies.iter(), Some(&catalog))] {
+            assert!(marked(&declared, typed("pick", Some("src/tls#options"))), "{declared:?}");
+        }
     }
 }

@@ -18,7 +18,7 @@ use crate::domain::flow::taint::slim;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, ControlFlowLowering, DependencySupport, FileSummarizer};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
@@ -55,6 +55,9 @@ pub(super) struct Loaded {
     pub(super) stored: bool,
     /// Whether the frontend panicked on it, which the check reports as an error.
     pub(super) panicked: bool,
+    /// The tree of a file that the run analyses too and that was parsed here without a diagnostic, so that its rules do
+    /// not parse it again.
+    pub(super) tree: Option<SyntaxNode>,
     /// Verify mode: the graphs with all their nodes.
     #[cfg(any(test, feature = "verify-shared"))]
     pub(super) full: Option<Vec<ControlFlowGraph>>,
@@ -121,7 +124,7 @@ impl<'a> Entries<'a> {
 
     /// The entry of `unit` for the preparation: the stored one, else one built from its text and
     /// stored; none when nothing reads the file.
-    pub(super) fn load(&self, unit: &SourceUnit) -> Option<Loaded> {
+    pub(super) fn load(&self, unit: &SourceUnit, keep_tree: bool) -> Option<Loaded> {
         let readers = self.readers(unit.language())?;
         let key = self.store.map(|store| (store, self.flow_key(store, unit)));
         if let Some(entry) = key.as_ref().and_then(|(store, key)| Self::stored(*store, key, readers)) {
@@ -135,6 +138,9 @@ impl<'a> Entries<'a> {
             });
         }
         let (mut loaded, clean) = build(unit, readers);
+        if !keep_tree {
+            loaded.tree = None;
+        }
         if let Some((entry, (store, key))) = loaded.entry.as_ref().filter(|_| clean).zip(key) {
             store.cache.write(&key, &encode(entry));
             loaded.stored = true;
@@ -214,6 +220,7 @@ fn build(unit: &SourceUnit, readers: Readers) -> (Loaded, bool) {
     };
     let loaded = Loaded {
         entry: Some(entry),
+        tree: Some(parsed.tree),
         #[cfg(any(test, feature = "verify-shared"))]
         full: graphs,
         ..failed

@@ -65,6 +65,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   run and the run after an edit of a Rust project are faster, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
   less processor time (#1406).
+- The check after an edit of a long Rust file takes less processor time: the edited file is parsed once, and the checks
+  that match shapes of the syntax tree copy and visit less of it. Preparing the flow of a Swift function with many
+  local names, or of a Rust file with many functions and `use` names, no longer copies those names again and again
+  (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).
@@ -120,6 +124,14 @@ still change behavior. Breaking changes are called out under **Changed**.
   The nullness rules read `StringUtil.isBlank` and `StringUtil.isEmpty` as null checks (#1375).
 - `ward:java/np-method-parameter-tightens-annotation` reads the annotations of the parameter itself, not those of a type
   argument such as `List<@Nullable String>` (#1375).
+- The Swift and Rust injection rules follow data into other files also when no rule of another language is
+  selected, and also through a free function of another file, called by a path or an imported name in Rust and
+  by its name in Swift (#1406).
+- The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
+  library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
+  its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
+- A Swift or Rust finding is no longer lost because the value passes through a library's call, such as
+  `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

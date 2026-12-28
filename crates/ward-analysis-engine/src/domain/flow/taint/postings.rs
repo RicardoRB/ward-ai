@@ -207,6 +207,8 @@ pub struct DeclarationPostings {
     subtypes: BTreeMap<String, Vec<(String, Posting)>>,
     declared: HashMap<Arc<str>, Posting, Quick>,
     owners: HashMap<Arc<str>, Posting, Quick>,
+    /// The member keys of the functions that nothing owns.
+    free: HashMap<Arc<str>, Posting, Quick>,
 }
 
 /// The files one word of a posting holds, one bit each.
@@ -222,6 +224,7 @@ impl DeclarationPostings {
         let mut subtypes: BTreeMap<String, BTreeMap<String, Vec<u32>>> = BTreeMap::new();
         let mut declared: HashMap<Arc<str>, Vec<u32>, Quick> = HashMap::default();
         let mut owners: HashMap<Arc<str>, Vec<u32>, Quick> = HashMap::default();
+        let mut free: HashMap<Arc<str>, Vec<u32>, Quick> = HashMap::default();
         for (file, graphs) in files.iter().enumerate() {
             let file = file as u32;
             for graph in graphs {
@@ -239,12 +242,9 @@ impl DeclarationPostings {
                 for (key, value) in &facts.marks {
                     push_once(subtypes.entry(key.clone()).or_default().entry(value.clone()).or_default(), file);
                 }
-                if let Some(name_key) = &facts.declared {
-                    push_once(declared.entry(Arc::clone(name_key)).or_default(), file);
-                }
-                for owner in &facts.owners {
-                    push_once(owners.entry(Arc::clone(owner)).or_default(), file);
-                }
+                facts.declared.iter().for_each(|key| post(&mut declared, key, file));
+                facts.owners.iter().for_each(|key| post(&mut owners, key, file));
+                facts.free.iter().for_each(|key| post(&mut free, key, file));
             }
         }
         found.by_name = named
@@ -258,8 +258,7 @@ impl DeclarationPostings {
             .into_iter()
             .map(|(supertype, subs)| (supertype, subs.into_iter().map(|(subtype, files)| (subtype, Posting::of(&files, words))).collect()))
             .collect();
-        found.declared = declared.into_iter().map(|(key, files)| (key, Posting::of(&files, words))).collect();
-        found.owners = owners.into_iter().map(|(key, files)| (key, Posting::of(&files, words))).collect();
+        [found.declared, found.owners, found.free] = [declared, owners, free].map(|keys| keys.into_iter().map(|(key, files)| (key, Posting::of(&files, words))).collect());
         found
     }
 }
@@ -269,6 +268,11 @@ fn push_once(files: &mut Vec<u32>, file: u32) {
     if files.last() != Some(&file) {
         files.push(file);
     }
+}
+
+/// Adds `file` to the files that declare `key`.
+fn post(keys: &mut HashMap<Arc<str>, Vec<u32>, Quick>, key: &Arc<str>, file: u32) {
+    push_once(keys.entry(Arc::clone(key)).or_default(), file);
 }
 
 /// What the files of a set declare, read from the postings of the project.
@@ -295,6 +299,11 @@ impl ClosureDeclarations {
 
     pub(super) fn declares_owner(&self, owner: &str) -> bool {
         self.postings.owners.get(owner).is_some_and(|posting| posting.meets(&self.files))
+    }
+
+    /// Whether a function that nothing owns has the member key `key`.
+    pub(super) fn declares_free(&self, key: &str) -> bool {
+        self.postings.free.get(key).is_some_and(|posting| posting.meets(&self.files))
     }
 
     pub(super) fn subtypes_of(&self, supertype: &str) -> Vec<String> {
@@ -328,9 +337,11 @@ impl ClosureDeclarations {
     }
 
     #[cfg(any(test, feature = "verify-shared"))]
-    pub(super) fn declared_snapshot(&self) -> (BTreeSet<String>, BTreeSet<String>) {
+    pub(super) fn declared_snapshot(&self) -> [BTreeSet<String>; 3] {
         let meeting = |found: &HashMap<Arc<str>, Posting, Quick>| found.iter().filter(|(_, posting)| posting.meets(&self.files)).map(|(key, _)| key.to_string()).collect();
-        (meeting(&self.postings.declared), meeting(&self.postings.owners))
+        let mut members: BTreeSet<String> = meeting(&self.postings.free);
+        members.extend(self.known_snapshot().0);
+        [meeting(&self.postings.declared), meeting(&self.postings.owners), members]
     }
 }
 
@@ -519,6 +530,42 @@ mod tests {
         assert!(without.subtypes_of("Port").is_empty(), "the subtype is declared by file 2 alone");
         assert!(without.known_snapshot().1.is_empty(), "a supertype with no subtype in the set is left out");
         assert!(every.known_snapshot().0.contains("Shop#price/1") && every.known_snapshot().1.contains_key("Port"));
+    }
+
+    /// An object of a JS or TS module owns its functions as `module#object`, so an owner can hold a `#`.
+    #[test]
+    fn an_owner_that_holds_a_hash_is_declared_by_every_form_of_the_declarations() {
+        let files = vec![
+            vec![graph("src/tls#options#check(1)", Vec::new())],
+            vec![graph("help(1)", Vec::new())],
+            vec![graph("com.acme.Shop#price(1)", Vec::new())],
+        ];
+        let catalog = GraphCatalog::of(&graphs_of(&files, 0b111));
+        let postings = Arc::new(DeclarationPostings::of(&files, &catalog));
+        for mask in 0..8 {
+            // the same graphs for the catalog, which finds a graph by its identity
+            let own: Vec<ControlFlowGraph> = files.iter().enumerate().filter(|(file, _)| mask & (1 << file) != 0).flat_map(|(_, graphs)| graphs.clone()).collect();
+            let parsed = Declared::of(own.iter(), None);
+            let through = Declared::of(own.iter(), Some(&catalog));
+            let closure = Declared::Closure(ClosureDeclarations::new(Arc::clone(&postings), files_of(mask)));
+            assert!(through == parsed && closure == parsed, "files {mask:03b}: {parsed:?} {through:?}");
+            for declared in [&parsed, &through, &closure] {
+                assert_declares(declared, mask);
+            }
+        }
+    }
+
+    fn assert_declares(declared: &Declared, mask: u32) {
+        let (tls, free, shop) = (mask & 1 != 0, mask & 2 != 0, mask & 4 != 0);
+        assert_eq!([declared.has_owner("src/tls#options"), declared.has_owner("com.acme.Shop"), declared.has_owner("Shop")], [tls, shop, shop], "files {mask:03b}");
+        assert!(!declared.has_owner("src/tls") && !declared.has_owner("src/tls#options#check/1") && !declared.has_owner("com.acme.Shop#price/1"), "files {mask:03b}");
+        assert_eq!(
+            [declared.has_member("src/tls#options", "check/1"), declared.has_member("", "help/1"), declared.has_member("com.acme.Shop", "price/1")],
+            [tls, free, shop],
+            "files {mask:03b}"
+        );
+        assert!(!declared.has_member("", "check/1") && !declared.has_member("Shop", "price/1"), "files {mask:03b}");
+        assert_eq!([declared.has_method("check/1"), declared.has_method("help/1"), declared.has_method("price/1")], [tls, free, shop], "files {mask:03b}");
     }
 
     #[test]

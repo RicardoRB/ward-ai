@@ -23,7 +23,7 @@ pub use finding::{
     finding_order, sorted_distinct,
 };
 pub use flow::{
-    AccessKind, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, ERROR_VALUE, RESULT_TAKEN, RESULT_VALUE, RETURNED_VALUE, SUCCESS_VALUE,
+    AccessKind, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, DECLARED_IN, DECLARED_IN_SELF, ERROR_VALUE, RESULT_TAKEN, RESULT_VALUE, RETURNED_VALUE, STARTS_AT, SUCCESS_VALUE,
     VariableAccess, VariableAccesses,
 };
 pub use flow_graph::{BasicBlock, ControlFlowGraph};
