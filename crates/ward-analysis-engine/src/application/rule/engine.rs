@@ -7,6 +7,7 @@ use super::project::Sources;
 use super::read_keys::Surface;
 use super::related::{ReadKeys, Related};
 use super::file_entry::Store;
+use super::symbols::outside_unchanged;
 use super::stages::StageInputs;
 use super::unit_run::Running;
 #[cfg(any(test, feature = "verify-shared"))]
@@ -190,7 +191,10 @@ impl RuleEngine {
         let outcomes = whole.unwrap_or_else(|| {
             let targets: Vec<&SourceUnit> = units.iter().collect();
             let run = UnitRun { units, targets: &targets, files: Read::All, frontends, rules, support: &support, prepared: &prepared };
-            let AnalysedRun { outcomes, keys, .. } = self.analysed_run(&run, Store { cache, release }, &rules_key, &digests);
+            let AnalysedRun { outcomes, mut keys, related } = self.analysed_run(&run, Store { cache, release }, &rules_key, &digests);
+            if !related.outside.record.is_empty() {
+                keys.insert(cache::OUTSIDE, related.outside.record);
+            }
             cache.write(&run_key, &cache::encode_run(&keys));
             outcomes
         });
@@ -211,7 +215,8 @@ impl RuleEngine {
     /// The cached outcome of every unit, when the entry of the run under `run_key` lists a key for
     /// each and every one of them is cached; none otherwise, and the run is analysed as usual.
     fn whole_run_from_cache(&self, cache: &dyn AnalysisCache, run_key: &str, units: &[SourceUnit]) -> Option<Vec<(RuleRunCollector, bool)>> {
-        let keys = cache.read(run_key).and_then(|text| cache::decode_run(&text, units));
+        let entry = cache.read(run_key).filter(|text| cache::outside_record(text).is_none_or(|record| outside_unchanged(&self.dependencies, &record)));
+        let keys = entry.and_then(|text| cache::decode_run(&text, units));
         let Some(keys) = keys.filter(|keys| keys.iter().all(|key| cache.contains(key))) else {
             log::debug!("event=run-entry outcome=miss");
             return None;

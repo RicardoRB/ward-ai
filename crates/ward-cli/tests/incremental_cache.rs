@@ -32,6 +32,8 @@ mod jvm_index_edits;
 mod mixed_languages;
 #[path = "support/python_facts.rs"]
 mod python_facts;
+#[path = "support/typescript_excluded.rs"]
+mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
 #[path = "support/typescript_never.rs"]
