@@ -2,6 +2,7 @@
 //! `SwiftReceivers` record them: each call, each member read that is not called, and each
 //! assignment to a member, with the type of the receiver when it is known.
 
+use super::globals::{self, Callable};
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
@@ -16,6 +17,7 @@ const SHARED: [&str; 7] = ["default", "shared", "standard", "current", "main", "
 /// The flow sites of one body, whose typed parameters and locals are `types`.
 pub struct SwiftFlowSites {
     types: HashMap<String, String>,
+    calls: Callable,
 }
 
 /// A postfix chain read so far: its path, the name it ends in and what qualifies that name.
@@ -59,8 +61,8 @@ impl Chain {
 
 impl SwiftFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
-    pub const fn new(types: HashMap<String, String>) -> Self {
-        Self { types }
+    pub(super) const fn new(types: HashMap<String, String>, calls: Callable) -> Self {
+        Self { types, calls }
     }
 
     /// The type a qualifier names: a type, a shared instance, a new instance or a typed local.
@@ -197,7 +199,11 @@ impl SwiftFlowSites {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
             qualifier: chain.qualifier.clone(),
-            receiver_type: self.receiver(&chain.qualifier),
+            receiver_type: if !chain.member && chain.qualifier.is_empty() && self.calls.is_global(&chain.name) {
+                Some(globals::OWNER.to_owned())
+            } else {
+                self.receiver(&chain.qualifier)
+            },
             annotations: Vec::new(),
             arguments: spans,
             span: between(&chain.start, end),
