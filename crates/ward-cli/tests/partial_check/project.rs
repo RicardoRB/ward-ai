@@ -17,6 +17,8 @@ pub struct Run {
     /// The count of `projectRulesNotRun`; 0 when the report has none.
     pub waiting: u64,
     pub summary: String,
+    /// What the run logged (`--verbose`).
+    pub log: String,
 }
 
 impl Run {
@@ -77,6 +79,7 @@ pub fn check_of(project: &Project, profile: Option<&str>, paths: &[&str], more: 
         analysed: gate["files"]["analysed"].as_u64().unwrap_or_default(),
         waiting: gate["projectRulesNotRun"].as_u64().unwrap_or_default(),
         summary: gate["summary"].as_str().unwrap_or_default().to_owned(),
+        log: stderr,
     }
 }
 

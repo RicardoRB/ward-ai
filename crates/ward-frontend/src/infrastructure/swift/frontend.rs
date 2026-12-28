@@ -6,7 +6,8 @@ use super::lexer::{Channel, Token, lex};
 use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::Grammar;
-use crate::infrastructure::source::{Shaped, Tok, counted, span_between, token_span};
+use crate::infrastructure::measure::{Measured, SWIFT, measure};
+use crate::infrastructure::source::{Shaped, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, KindNames, SourceUnit, Span, SyntaxNode,
 };
@@ -261,9 +262,18 @@ fn comment(token: &Token) -> SyntaxNode {
     node
 }
 
+impl SwiftFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &SWIFT, |piece, max| {
+            Self::tree_within(piece, max).map_err(|(line, column, _)| (line, column))
+        })
+    }
+}
+
 impl LanguageFrontend for SwiftFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::tree_within(unit.text(), max_nodes).map_err(|(line, column, _)| (line, column)), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

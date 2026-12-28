@@ -27,6 +27,8 @@ use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::application::project_facts::StoredFacts as NodeFacts;
+use ward_lang_node::domain::flow::NodeControlFlow;
 use ward_lang_node::infrastructure::fragment::parse_fragment;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
@@ -39,6 +41,7 @@ use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::application::project_facts::StoredFacts;
 use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
@@ -160,13 +163,16 @@ pub fn bundled_toolkit() -> RuleToolkit {
 
 fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
     let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
+    let version = cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok()));
+    let python_facts = Arc::new(StoredFacts::new(version.clone()));
+    let node_facts = Arc::new(NodeFacts::new(version.clone()));
     RuleToolkit {
         naming_files: PYTHON_TEMPLATES.into_iter().chain(ward_lang_node::infrastructure::support::NAMING_FILES).collect(),
         engine: RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))))),
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
-                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
-                .with_flow(Arc::new(PythonControlFlow::default()))
+                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins)).with_fact_entries(python_facts.clone())))
+                .with_flow(Arc::new(PythonControlFlow::default().with_fact_entries(python_facts)))
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
@@ -184,7 +190,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_manifests(LAYOUT_FILES.map(str::to_owned)),
             csharp_support(Arc::new(CSharpFrontend)),
             rust_support(Arc::new(RustFrontend)),
-            typescript_support(Arc::new(TypeScriptFrontend)),
+            typescript_support(Arc::new(TypeScriptFrontend)).with_flow(Arc::new(NodeControlFlow::new().with_fact_entries(node_facts))),
             javascript_support(Arc::new(JavaScriptFrontend)),
         ],
         catalog,
@@ -197,10 +203,10 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters::new(version.clone())), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches::new(None)),
         targets: Box::new(NodeTargetVersions),
-        version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
+        version,
     }
 }
 

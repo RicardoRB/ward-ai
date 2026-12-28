@@ -25,10 +25,18 @@ mod jvm_inputs;
 mod method_edits;
 #[path = "incremental_cache/methods.rs"]
 mod methods;
+#[path = "support/jvm_index_cases.rs"]
+mod jvm_index_cases;
+#[path = "support/jvm_index_edits.rs"]
+mod jvm_index_edits;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
+#[path = "support/python_facts.rs"]
+mod python_facts;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_never.rs"]
+mod typescript_never;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

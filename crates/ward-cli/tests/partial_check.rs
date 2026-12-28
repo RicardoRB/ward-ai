@@ -19,11 +19,19 @@ mod flows;
 mod free_functions;
 #[path = "partial_check/initialised.rs"]
 mod initialised;
+#[path = "support/jvm_index_cases.rs"]
+mod jvm_index_cases;
+#[path = "partial_check/jvm_index.rs"]
+mod jvm_index;
 #[path = "partial_check/languages.rs"]
 mod languages;
 #[path = "partial_check/methods.rs"]
 mod methods;
 #[path = "partial_check/project.rs"]
 mod project;
+#[path = "partial_check/python_facts.rs"]
+mod python_facts;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;
+#[path = "partial_check/typescript_never.rs"]
+mod typescript_never;

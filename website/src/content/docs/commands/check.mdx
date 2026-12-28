@@ -145,9 +145,16 @@ A file over the limit is reported, never dropped quietly:
 
 A file can be under the size limit and still be dense: a generated file of nested expressions or
 long literal lists, under 1 MiB, can cost about 3 GB of memory and minutes. The `ward` gate also
-counts the syntax nodes of a file while it parses it, stops building the tree as soon as the count
-passes 1,000,000 and frees what it built, and does not analyse a file whose tree has more nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
-the limit, so most files cost nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
+counts the syntax nodes of a file, and does not analyse a file that has more than 1,000,000. Only a
+file of 64 KiB or more is measured, because a smaller one cannot reach the limit, so most files cost
+nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the
+first run reads a large file to measure it.
+
+In a source file, Ward counts one piece at a time and stops reading once the limit is passed, so a
+dense file adds little memory to the run. A piece can end between two statements, two elements of a
+list or two operands. The whole file is still parsed when it has a syntax error before the limit is
+passed, when a long stretch has no such place, such as thousands of nested `else if`, or when its
+count is very close to the limit.
 
 The limit comes from measuring the corpora Ward is tested on (37 open-source projects of every
 language, no file skipped). The most nodes of one file were C# 176,501, Java 197,043, JavaScript
@@ -163,6 +170,9 @@ A file over the limit is reported like one over the size limit, never dropped qu
 - When `--path` names it, or an agent edited it, the gate **fails** with the status
   `EXECUTION_ERROR` and a line `<file>: not analysed: over the limit of
   <limit> syntax nodes`.
+
+A file that passes the limit before its first syntax error is reported as over the limit, and not as
+a syntax error, because Ward does not read the rest of it.
 
 ### Skipped files in the summary
 

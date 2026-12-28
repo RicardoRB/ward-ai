@@ -190,13 +190,18 @@ pub(super) fn package_annotations(tree: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
+/// The nullness scopes of its package that the class gets: those of `annotations`, unless it declares
+/// one of its own.
+pub(super) fn package_scopes_added(class: &JvmClass, annotations: &[String]) -> Vec<String> {
+    if class.annotations.iter().any(|name| NULLNESS_SCOPES.contains(&name.as_str())) {
+        return Vec::new();
+    }
+    annotations.iter().filter(|name| NULLNESS_SCOPES.contains(&name.as_str())).cloned().collect()
+}
+
 /// The class with the nullness scopes of its package added, unless it declares one of its own.
 pub(super) fn with_package_scopes(class: &JvmClass, annotations: &[String]) -> JvmClass {
-    let scopes: Vec<&String> = annotations.iter().filter(|name| NULLNESS_SCOPES.contains(&name.as_str())).collect();
-    let own = class.annotations.iter().any(|name| NULLNESS_SCOPES.contains(&name.as_str()));
     let mut marked = class.clone();
-    if !scopes.is_empty() && !own {
-        marked.annotations.extend(scopes.into_iter().cloned());
-    }
+    marked.annotations.extend(package_scopes_added(class, annotations));
     marked
 }

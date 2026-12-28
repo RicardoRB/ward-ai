@@ -32,6 +32,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
   every file (#1395).
 - In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
+- A source file over the work limit of 1,000,000 syntax nodes adds little memory to a run: Ward counts it in pieces and
+  stops reading it once the limit is passed. A file that passes the limit before its first syntax error is now reported
+  as `too-complex`, not as a syntax error (#1299).
 - By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
   table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
   check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
@@ -41,8 +44,19 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
   limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
   is no longer indexed (#1406).
+- A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
+  enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
+  parses each file once in place of twice (#1406).
+- A run of a TypeScript project reads from the cache which functions of each unchanged file never return. An edit parses
+  only the edited file for it, a first run parses on all its threads, and no file is parsed a second time with the
+  JavaScript parser for it (#1406).
+- Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
+  `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
   less processor time (#1406).
+- To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
+  name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
+  languages reads each file once for the two, and a run takes less memory (#1406).
 
 ### Fixed
 
@@ -56,6 +70,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
   Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that
   ends in the word `case` is read, so `ward:java/final-local-variable` no longer reports that variable (#1398).
+- A file over the work limit that is one long chain of operators no longer ends the run with a stack overflow, and a
+  dense Swift file over the limit is listed as `too-complex`, not reported as "syntax nests too deeply to parse" (#1299).
 - A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
   and class directories of `java-classpath` (#1406).
 
