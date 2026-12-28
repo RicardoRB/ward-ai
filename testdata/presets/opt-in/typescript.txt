@@ -65,13 +65,13 @@ ward:typescript/use-exports-last
 ward:typescript/knip-dev-dependencies
 # fixable (#1375): an enum a package publishes through its exports is public, and the public-file check covers namespaces only, and an exports target in the build folder does not lead to its source; apply it to enums and map outDir to rootDir; passing fixture needs: an unread member of an enum an exports wildcard publishes from the build folder; its 6 labelled findings were false
 ward:typescript/knip-enum-members
-# corrected (#1375): writing a saved original back is not reported; 1 finding left on the corpora, a test that replaces a method to count its calls, too few to show a precision
+# corrected (#1375): writing a saved original back is not reported; 7 findings left on the corpora, each a test that replaces a method and puts it back, too few to show a precision
 ward:typescript/no-extend-native
-# below the minimum (#1375): @ts-expect-error, a type assertion, expect and assert members, node:assert names and asserting functions of the file now count; 231 findings on the corpora, 20 read: 11 check a type by a helper type, a method such as assertEqual or compiling alone, 9 only run code that throws when it is wrong
+# below the minimum (#1375): @ts-expect-error, satisfies, expect and assert members, node:assert names and asserting functions of the file count; 233 findings on the corpora, 20 read: 11 check a type by a helper type, a method such as assertEqual or compiling alone, 9 only run code that throws when it is wrong
 ward:typescript/use-expect
 # corrected (#1375): reported only where package.json declares tailwindcss 3.4 or later, and not w-screen h-screen; 2 findings on the corpora, both right, too few to show a precision
 ward:typescript/use-tailwind-shorthand-classes
-# below the minimum (#1375): silent in a CommonJS file under verbatimModuleSyntax; 19 of 22 findings on the corpora right: the others are a require that createRequire makes in an ES module (2) and one that must stay a require (1)
+# below the minimum (#1375): silent in a CommonJS file under verbatimModuleSyntax and for a require that the file declares; 22 of 25 findings on the corpora right: the others are a require that must stay one, because the module overwrites a property of the package, and two calls on a local variable named exports
 ward:typescript/no-common-js
 # opt-in for good (#1375): the TypeScript compiler already reports a name that nothing declares
 ward:typescript/no-undef
