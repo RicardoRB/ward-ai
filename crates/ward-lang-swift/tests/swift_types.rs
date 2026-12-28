@@ -215,3 +215,20 @@ fn a_file_that_does_not_parse_is_not_kept() {
     }
     assert!(cache.0.lock().expect("lock").is_empty());
 }
+
+#[test]
+fn facts_over_a_given_tree_parse_nothing_and_answer_as_facts_that_parse() {
+    let unit = SourceUnit::new("App/a.swift", AnalysisLanguage::Swift, "class A {}\nfunc f() { let a = A() }\n").expect("unit");
+    let tree = SwiftFrontend.parse(&unit).tree;
+    let span = find(&tree, "pattern_initializer", "a").expect("binding").span;
+    let kinds = BTreeSet::from([FactKind::Type]);
+    let frontend = Arc::new(Counting::default());
+    let facts = SwiftTypeFacts::of(layout(), std::slice::from_ref(&unit), Arc::clone(&frontend) as Arc<dyn LanguageFrontend>);
+    let parses = || frontend.0.lock().expect("lock").len();
+    let before = parses();
+    let given = facts.facts_in(&unit, &tree, &[span], &kinds);
+    assert_eq!(parses(), before);
+    assert_eq!(given.type_of(&span).map(|ty| ty.name.as_str()), Some("App.A"));
+    assert_eq!(given.at(&span), facts.facts_of(&unit, &[span], &kinds).at(&span));
+    assert_eq!(parses(), before + 1);
+}
