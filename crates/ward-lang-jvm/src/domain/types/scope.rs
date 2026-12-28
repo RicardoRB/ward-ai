@@ -58,6 +58,22 @@ impl Imports {
             }
         }
     }
+
+    /// The binary name `name` has by the imports, the package and `java.lang`, in that order.
+    fn resolve(&self, exists: Exists<'_>, name: &str) -> Option<String> {
+        self.single
+            .get(name)
+            .and_then(|dotted| binary_of(exists, dotted))
+            .or_else(|| {
+                let same = qualified(&self.package, name);
+                exists(&same).then_some(same)
+            })
+            .or_else(|| self.on_demand.iter().find_map(|container| binary_of(exists, &format!("{container}.{name}"))))
+            .or_else(|| {
+                let implicit = format!("java.lang.{name}");
+                exists(&implicit).then_some(implicit)
+            })
+    }
 }
 
 /// What a name can mean at one place in a unit.
@@ -126,24 +142,10 @@ impl TypeScope {
     /// The binary name the written segments name, such as `Map.Entry` or `java.util.List`.
     pub(super) fn resolve(&self, exists: Exists<'_>, segments: &[&str]) -> Option<String> {
         let (first, rest) = segments.split_first()?;
-        match self.resolve_simple(exists, first) {
+        match self.enclosed(exists, first).or_else(|| self.imports.resolve(exists, first)) {
             Some(found) => members(&found, rest, exists),
             None => binary_of(exists, &segments.join(".")),
         }
-    }
-
-    fn resolve_simple(&self, exists: Exists<'_>, name: &str) -> Option<String> {
-        self.enclosed(exists, name)
-            .or_else(|| self.imports.single.get(name).and_then(|dotted| binary_of(exists, dotted)))
-            .or_else(|| {
-                let same = qualified(self.package(), name);
-                exists(&same).then_some(same)
-            })
-            .or_else(|| self.imports.on_demand.iter().find_map(|container| binary_of(exists, &format!("{container}.{name}"))))
-            .or_else(|| {
-                let implicit = format!("java.lang.{name}");
-                exists(&implicit).then_some(implicit)
-            })
     }
 
     fn enclosed(&self, exists: Exists<'_>, name: &str) -> Option<String> {
