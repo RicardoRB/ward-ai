@@ -86,7 +86,7 @@ impl RustFlowSites {
             let written = function_call(node, parts);
             let module = written.receiver_type.is_none();
             let named = self.in_crate(written, &parts[0]);
-            let owner = if module { named.receiver_type.as_deref().map(str::to_owned) } else { self.path_type(&named).map(Into::into) };
+            let owner = if module { named.receiver_type.as_deref().map(str::to_owned) } else { self.path_type(&named) };
             return vec![self.declared_in(named, owner)];
         }
         let method = parts.len() > MIN_PARTS
