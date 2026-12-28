@@ -1,5 +1,5 @@
 //! One check of a declarative rule.
-use crate::domain::flow::taint::{FileSurface, ProjectShared};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore};
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
 use crate::domain::rule::{FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleMatch};
@@ -61,7 +61,7 @@ pub trait RuleCheck: Send + Sync {
     /// Prepares what the check reads about the whole project from the graphs of every file of its
     /// languages, which `_shared` holds with what the checks that read the same graphs share,
     /// before any unit runs; nothing by default.
-    fn prepare_project(&self, _shared: &ProjectShared) {}
+    fn prepare_project(&self, _shared: &ProjectShared, _rounds: Option<&RoundStore<'_>>) {}
 
     /// Verify mode: what [`Self::prepare_project`] made of the slim graphs that differs from what
     /// it makes of `full`, the same graphs with all their nodes; nothing by default.

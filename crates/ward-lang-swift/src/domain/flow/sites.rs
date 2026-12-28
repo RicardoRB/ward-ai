@@ -6,7 +6,8 @@ use super::globals::{self, Callable};
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, STARTS_AT};
+use std::rc::Rc;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, ON_VALUE};
 
 const POSTFIX: &str = "postfix_expression";
 const CALL_CLAUSE: &str = "function_call_argument_clause";
@@ -18,6 +19,8 @@ const SHARED: [&str; 7] = ["default", "shared", "standard", "current", "main", "
 pub struct SwiftFlowSites {
     types: HashMap<String, String>,
     calls: Callable,
+    /// The types that the properties of the file are declared of, by name.
+    fields: Rc<HashMap<String, Vec<String>>>,
 }
 
 /// A postfix chain read so far: its path, the name it ends in and what qualifies that name.
@@ -61,8 +64,8 @@ impl Chain {
 
 impl SwiftFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
-    pub(super) const fn new(types: HashMap<String, String>, calls: Callable) -> Self {
-        Self { types, calls }
+    pub(super) const fn new(types: HashMap<String, String>, calls: Callable, fields: Rc<HashMap<String, Vec<String>>>) -> Self {
+        Self { types, calls, fields }
     }
 
     /// The type a qualifier names: a type, a shared instance, a new instance or a typed local.
@@ -85,6 +88,15 @@ impl SwiftFlowSites {
             return Some(owner.to_owned());
         }
         self.types.get(qualifier).cloned()
+    }
+
+    /// The marks of a call on the value `written`, whose type is not known: the types that the
+    /// properties of that name are declared of.
+    fn on_value(&self, written: &str) -> Vec<String> {
+        let name = written.strip_prefix("this.").unwrap_or(written);
+        let declared = self.fields.get(name).map_or(&[][..], Vec::as_slice);
+        let none = declared.is_empty().then(String::new);
+        declared.iter().chain(&none).map(|type_| format!("{ON_VALUE}{type_}")).collect()
     }
 
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
@@ -205,16 +217,13 @@ impl SwiftFlowSites {
         // a nested type written in full, `Outer.Inner`
         let nested = chain.qualifier.split('.').all(is_type_name).then_some(chain.qualifier.as_str());
         let declared_in = receiver_type.as_deref().or(nested).or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
-        // `Bundle.module.url(..)`: a receiver of unknown type that a chain from a type reaches
-        let start = chain.qualifier.split_once('.').map(|(start, _)| start).filter(|start| {
-            receiver_type.is_none() && is_type_name(start) && self.calls.knows_project()
-        });
+        let value = self.calls.knows_project() && chain.member && !own && !chain.qualifier.is_empty() && nested.is_none() && receiver_type.is_none();
         let annotations = declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter();
         FlowSite {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
             qualifier: chain.qualifier.clone(),
-            annotations: annotations.chain(start.map(|start| format!("{STARTS_AT}{start}"))).collect(),
+            annotations: annotations.chain(if value { self.on_value(&chain.qualifier) } else { Vec::new() }).collect(),
             receiver_type,
             arguments: spans,
             span: between(&chain.start, end),

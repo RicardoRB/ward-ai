@@ -15,6 +15,7 @@ use super::overlay::{DerivedBase, Given, Members, Overlay};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
 use super::project_shared::ProjectShared;
+use super::stored_rounds::{Pass, RoundStore};
 use super::shared::{Reused, SiteIndex, SiteNames, site_count};
 use super::bound_getters;
 use super::spec::{Entries, TaintSpec};
@@ -27,7 +28,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 
 /// How many rounds of summaries run, which also bounds recursion.
-const MAX_ROUNDS: usize = 4;
+pub(super) const MAX_ROUNDS: usize = 4;
 
 /// What the callers of one method need to know about it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -93,7 +94,13 @@ impl ProjectSummaries {
     /// Like `following` over the graphs of `shared`, reading what no specification changes from it.
     #[must_use]
     pub fn shared(shared: &ProjectShared, spec: &TaintSpec, flows: bool) -> Self {
-        Self::from_analysis(super::project_rule::analysis(shared, spec, flows), flows)
+        Self::stored(shared, spec, flows, None)
+    }
+
+    /// Like `shared`, with the rounds that `store` keeps of this rule's pass `at`.
+    pub(crate) fn stored(shared: &ProjectShared, spec: &TaintSpec, flows: bool, store: Option<(&RoundStore<'_>, usize)>) -> Self {
+        let pass = store.map(|(store, at)| Pass { store, at });
+        Self::from_analysis(super::project_rule::analysis(shared, spec, flows, pass), flows)
     }
 
     /// Verify mode: `following` with nothing shared, every method marked and analysed for `spec`.
@@ -348,6 +355,11 @@ pub(super) type History = Vec<BTreeMap<String, MethodSummary>>;
 pub(super) struct Users(HashMap<String, Vec<usize>>);
 
 impl Users {
+    /// The places of the methods that name `name`.
+    pub(super) fn of_name(&self, name: &str) -> &[usize] {
+        self.0.get(name).map_or(&[], Vec::as_slice)
+    }
+
     pub(super) fn of(rounds: &Rounds<'_>) -> Self {
         let mut users: HashMap<String, Vec<usize>> = HashMap::new();
         for (at, pick) in rounds.picked.iter().enumerate() {

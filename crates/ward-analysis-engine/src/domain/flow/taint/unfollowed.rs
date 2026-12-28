@@ -10,7 +10,7 @@ use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, STARTS_AT};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, ON_VALUE};
 
 /// The annotation that marks a call as not followed.
 pub(super) const MARK: &str = "ward:unfollowed";
@@ -217,13 +217,9 @@ impl<'a> Unfollowed<'a> {
         }
         let key = LocalMethod::key_of(&site.name, site.arguments.len());
         self.declared.has_method(&key)
-            && site
-                .receiver_type
-                .as_deref()
-                .is_none_or(|type_| self.is_project_type(type_))
-                && !self.starts_outside(site)
-                && !self.matched(site)
-                && ![Some(&self.followed), self.reached]
+            && self.may_be_the_projects(site)
+            && !self.matched(site)
+            && ![Some(&self.followed), self.reached]
                 .into_iter()
                 .flatten()
                 .any(|followed| followed.get(&key).is_some_and(|qualifiers| qualifiers.contains(&site.qualifier)))
@@ -233,10 +229,15 @@ impl<'a> Unfollowed<'a> {
         self.spec.matches_any(site)
     }
 
-    /// Whether the receiver of `site` is reached from a name that is no type of the project.
-    fn starts_outside(&self, site: &FlowSite) -> bool {
-        let start = site.annotations.iter().find_map(|a| a.strip_prefix(STARTS_AT));
-        site.receiver_type.is_none() && start.is_some_and(|start| !self.is_project_type(start))
+    /// Whether what `site` calls may be a method of the project: its receiver is of a type of the
+    /// project, or nothing says what it is of. A value of unknown type is one only when a
+    /// declaration of it gives a type of the project.
+    fn may_be_the_projects(&self, site: &FlowSite) -> bool {
+        if let Some(type_) = site.receiver_type.as_deref() {
+            return self.is_project_type(type_);
+        }
+        let mut declared = site.annotations.iter().filter_map(|a| a.strip_prefix(ON_VALUE)).peekable();
+        declared.peek().is_none() || declared.any(|type_| self.is_project_type(type_))
     }
 
     fn is_project_type(&self, type_: &str) -> bool {
@@ -293,9 +294,10 @@ mod tests {
         assert!(marked(&declared, typed("help", Some("Helper"))));
         assert!(!marked(&declared, typed("help", Some("lib.Other"))), "a library type");
         assert!(!marked(&declared, typed("unknown", None)), "a method nobody declares");
-        let from = |start: &str| FlowSite { annotations: vec![format!("{STARTS_AT}{start}")], ..typed("help", None) };
-        assert!(!marked(&declared, from("Bundle")), "a chain from a type of a library");
-        assert!(marked(&declared, from("Helper")), "a chain from a type of the project");
+        let on = |declared: &str| FlowSite { annotations: vec![format!("{ON_VALUE}{declared}")], ..typed("help", None) };
+        assert!(!marked(&declared, on("")), "a value that nothing says the type of");
+        assert!(!marked(&declared, on("lib.Other")), "a value declared of a library type");
+        assert!(marked(&declared, on("Helper")), "a value declared of a type of the project");
         assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..typed("help", None) }), "only a call is marked");
     }
 

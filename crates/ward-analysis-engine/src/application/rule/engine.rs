@@ -12,14 +12,14 @@ use super::stages::StageInputs;
 use super::unit_run::Running;
 #[cfg(any(test, feature = "verify-shared"))]
 use crate::domain::flow::taint::ProjectCalls;
-use crate::domain::flow::taint::ProjectShared;
+use crate::domain::flow::taint::{ProjectShared, RoundStore};
 #[cfg(any(test, feature = "verify-shared"))]
 use crate::domain::rule::CompiledRule;
 use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
-use ward_analysis_api::application::sha256;
+use ward_analysis_api::application::{sha256, sha256_bytes};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{
     AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
@@ -121,7 +121,7 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let related = self.related(units, frontends, rules, None, None);
-        self.prepare_project(&prepared, &related);
+        self.prepare_project(&prepared, &related, None);
         self.file_work.begin(units.len());
         let running = Running { support: &support, prepared: &prepared, file_work: self.file_work.as_ref(), related: &related };
         let runs = phase(self.file_work.as_ref(), "rules", || {
@@ -240,7 +240,8 @@ impl RuleEngine {
     pub(super) fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, rules_key: &str, digests: &BTreeMap<&str, String>) -> AnalysedRun<'a> {
         let cache = store.cache;
         let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules, Some(store), run.wanted().as_ref()));
-        phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related));
+        let rounds = Rounds { cache, release: store.release, write: matches!(run.files, Read::All) };
+        phase(self.file_work.as_ref(), "prepare project", || self.prepare_project(run.prepared, &related, Some(rounds)));
         let reads = phase(self.file_work.as_ref(), "read keys", || self.read_keys(run.prepared, &related, &run.files_read(&related)));
         let keys: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "unit keys", || {
             let versions = unit_versions(store.release, run.support);
@@ -316,7 +317,7 @@ impl RuleEngine {
     /// Lets each taint rule read the graphs of every file of its languages before the units run,
     /// one rule per worker; the rules that read the same files share what no specification changes
     /// (see `ProjectShared`), which is dropped with the stage.
-    pub(super) fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
+    fn prepare_project(&self, prepared: &[PreparedRule], related: &Related, rounds: Option<Rounds<'_>>) {
         let taint: Vec<&PreparedRule> = prepared
             .iter()
             .filter(|rule| rule.rule.as_ref().is_some_and(|rule| rule.definition().capability() == crate::domain::rule::RuleCapability::Taint))
@@ -335,10 +336,11 @@ impl RuleEngine {
                     Some((*rule, compiled, Arc::clone(parts)))
                 })
                 .collect();
-            self.limit.map(&rules, |(_rule, compiled, parts)| {
-                compiled.prepare_project(parts);
+            self.limit.map(&rules, |(rule, compiled, parts)| {
+                let store = rounds.map(|rounds| rounds.of(compiled.definition(), &rule.runnable));
+                compiled.prepare_project(parts, store.as_ref());
                 #[cfg(any(test, feature = "verify-shared"))]
-                verify_project(compiled.as_ref(), _rule, related);
+                verify_project(compiled.as_ref(), rule, related);
             })
         });
     }
@@ -481,6 +483,27 @@ fn verify_project(compiled: &dyn CompiledRule, rule: &PreparedRule, related: &Re
     let full = related.full_graphs_in(&rule.runnable);
     assert!(ProjectCalls::of(related.graphs_in(&rule.runnable).iter()) == ProjectCalls::of(full.iter()), "the calls of the slim graphs differ from those of the full ones for rule {id}");
     compiled.assert_project_pass(&full);
+}
+
+/// Where the project-wide pass of the taint rules keeps its rounds in a cached run (see `RoundStore`): a full run
+/// writes them, and a run of the edited files reads them.
+#[derive(Clone, Copy)]
+struct Rounds<'a> {
+    cache: &'a dyn AnalysisCache,
+    release: &'a str,
+    write: bool,
+}
+
+impl<'a> Rounds<'a> {
+    /// The store of the rule of `definition`, which reads the files of `languages` and those they reach.
+    fn of(self, definition: &RuleDefinition, languages: &[AnalysisLanguage]) -> RoundStore<'a> {
+        let mut read: Vec<String> = languages.iter().map(|language| format!("{language:?}")).collect();
+        read.sort();
+        let read = read.join(",");
+        let rule = cache::digest(&[self.release, definition.id(), definition.body(), &read]);
+        let group = cache::digest(&[self.release, &read]);
+        RoundStore { cache: self.cache, digest_of: sha256_bytes, rule, group, write: self.write }
+    }
 }
 
 /// The version in the keys of the units of each language: the engine and the project digest of that

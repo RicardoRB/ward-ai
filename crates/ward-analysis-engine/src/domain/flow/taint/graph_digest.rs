@@ -58,7 +58,7 @@ impl<'g> GraphDigests<'g> {
     pub(super) fn digest(&self, at: usize) -> &str {
         self.digests[at].get_or_init(|| {
             let ranks = self.ranks.get_or_init(|| Ranks::of(self.graphs));
-            let mut writer = Writer { ranks, bytes: Bytes::default() };
+            let mut writer = Writer { ranks: Some(ranks), bytes: Bytes::default() };
             writer.graph(&self.graphs[at]);
             (self.digest_of)(&writer.bytes.0)
         })
@@ -182,18 +182,32 @@ fn after_place(tail: &str) -> Option<&str> {
     column.get(digits(column)..).filter(|_| digits(column) > 0)
 }
 
-/// Writes one graph as bytes. Every part is destructured without `..`, so a new field fails to
+/// The digest of one graph with its places as they are, for what is compared between runs: a comment above the graph moves
+/// it. `salt` is what else the reader compares with the graph.
+pub(super) fn exact(graph: &ControlFlowGraph, salt: impl Hash, digest_of: BytesDigest) -> String {
+    let mut writer = Writer { ranks: None, bytes: Bytes::default() };
+    salt.hash(&mut writer.bytes);
+    writer.graph(graph);
+    digest_of(&writer.bytes.0)
+}
+
+/// Writes one graph as bytes, its offsets ranked when it has `ranks`. Every part is destructured without `..`, so a new field fails to
 /// compile until it is written; lists are written after their length.
 struct Writer<'r> {
-    ranks: &'r Ranks,
+    ranks: Option<&'r Ranks>,
     bytes: Bytes,
 }
 
 impl Writer<'_> {
     fn graph(&mut self, graph: &ControlFlowGraph) {
-        self.name(&unplaced(graph.body()));
-        let (start, end) = extent(graph);
-        (self.ranks.rank(start), self.ranks.rank(end)).hash(&mut self.bytes);
+        match self.ranks {
+            Some(ranks) => {
+                self.name(&unplaced(graph.body()));
+                let (start, end) = extent(graph);
+                (ranks.rank(start), ranks.rank(end)).hash(&mut self.bytes);
+            }
+            None => (graph.body(), graph.span()).hash(&mut self.bytes),
+        }
         (graph.entry(), graph.exit(), graph.blocks().len()).hash(&mut self.bytes);
         graph.blocks().iter().for_each(|block| self.block(block));
     }
@@ -238,7 +252,7 @@ impl Writer<'_> {
     }
 
     fn annotation(&mut self, annotation: &str) {
-        let written = receiver(annotation);
+        let written = receiver(annotation).filter(|_| self.ranks.is_some());
         written.is_some().hash(&mut self.bytes);
         match written {
             Some(span) => self.span(span),
@@ -248,16 +262,19 @@ impl Writer<'_> {
 
     /// A body or variable name, with an offset it holds as its rank.
     fn name(&mut self, name: &str) {
-        let offset = offset_in(name);
+        let offset = self.ranks.and_then(|ranks| offset_in(name).map(|(head, offset, tail)| (head, ranks.rank(offset), tail)));
         offset.is_some().hash(&mut self.bytes);
         match offset {
-            Some((head, offset, tail)) => (head, self.ranks.rank(offset), tail).hash(&mut self.bytes),
+            Some(ranked) => ranked.hash(&mut self.bytes),
             None => name.hash(&mut self.bytes),
         }
     }
 
     fn span(&mut self, span: Span) {
-        (span != Span::NOWHERE).then(|| (self.ranks.rank(span.start_offset()), self.ranks.rank(span.end_offset()))).hash(&mut self.bytes);
+        match self.ranks {
+            Some(ranks) => (span != Span::NOWHERE).then(|| (ranks.rank(span.start_offset()), ranks.rank(span.end_offset()))).hash(&mut self.bytes),
+            None => span.hash(&mut self.bytes),
+        }
     }
 }
 

@@ -8,7 +8,7 @@ use crate::domain::rule::{
     CompiledRule, FactNeed, FileSummaries, ProjectFiles, ProjectMatch, RuleConfigurationError,
     RuleDefinition, RuleMatch, RuleMatcher,
 };
-use crate::domain::flow::taint::{FileSurface, ProjectShared};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore};
 use std::collections::BTreeMap;
 use std::hash::Hasher;
 use std::sync::Arc;
@@ -200,9 +200,9 @@ impl CompiledRule for CheckedRule {
         })
     }
 
-    fn prepare_project(&self, shared: &ProjectShared) {
+    fn prepare_project(&self, shared: &ProjectShared, rounds: Option<&RoundStore<'_>>) {
         if let BuiltCheck::Unit(check) = &self.check {
-            check.prepare_project(shared);
+            check.prepare_project(shared, rounds);
         }
     }
 

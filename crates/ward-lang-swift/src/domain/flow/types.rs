@@ -15,6 +15,25 @@ pub fn local_types(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMa
     types
 }
 
+/// The types that the properties and globals of the file are declared of or created as, by name.
+pub fn property_types(tree: &SyntaxNode) -> HashMap<String, Vec<String>> {
+    let mut found = HashMap::new();
+    properties(tree, &mut found);
+    found
+}
+
+fn properties(node: &SyntaxNode, found: &mut HashMap<String, Vec<String>>) {
+    if matches!(node.kind.as_str(), "function_declaration" | "initializer_declaration" | "deinitializer_declaration") {
+        return;
+    }
+    if node.kind == "pattern_initializer" {
+        let mut types = HashMap::new();
+        declaration(node, &mut types);
+        types.into_iter().for_each(|(name, type_)| found.entry(name).or_default().push(type_));
+    }
+    node.children.iter().for_each(|c| properties(c, found));
+}
+
 fn parameter_types(node: &SyntaxNode, types: &mut HashMap<String, String>) {
     if node.kind == "parameter" {
         if let (Some(name), Some(annotation)) = (child(node, "local_parameter_name"), child(node, "type_annotation"))
