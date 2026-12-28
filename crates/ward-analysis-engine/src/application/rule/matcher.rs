@@ -1,4 +1,5 @@
 //! Compiles a rule whose body is a TOML description of one check.
+use crate::domain::regex::Patterns;
 use super::body::RuleBody;
 use super::generic::{FORBIDDEN_NODE, forbidden_node};
 use super::modifiers::{ModifierTables, NoModifierTables};
@@ -40,6 +41,8 @@ fn skips_test_code(body: &mut RuleBody) -> Result<bool, RuleConfigurationError> 
 pub struct DeclarativeRuleMatcher {
     registry: CheckRegistry,
     modifiers: Arc<dyn ModifierTables>,
+    /// The regexes of the rules that runs hold.
+    patterns: Arc<Patterns>,
 }
 
 impl DeclarativeRuleMatcher {
@@ -55,21 +58,25 @@ impl DeclarativeRuleMatcher {
         Self {
             registry,
             modifiers,
+            patterns: Arc::default(),
         }
     }
 
     /// A declarative body is TOML; a metric body (`measure=lines; ...`) is the format of the
     /// Python rules. A body that is neither is reported with the declarative error.
-    fn build(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
-        self.declarative(definition).or_else(|declarative| {
+    fn build(&self, definition: &RuleDefinition, patterns: Option<&Arc<Patterns>>) -> Result<BuiltCheck, RuleConfigurationError> {
+        self.declarative(definition, patterns).or_else(|declarative| {
             MetricCheck::parse(definition.body())
                 .map(|check| BuiltCheck::Unit(Box::new(check)))
                 .map_err(|_| declarative)
         })
     }
 
-    fn declarative(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
+    fn declarative(&self, definition: &RuleDefinition, patterns: Option<&Arc<Patterns>>) -> Result<BuiltCheck, RuleConfigurationError> {
         let mut body = RuleBody::parse(definition.body())?;
+        if let Some(patterns) = patterns {
+            body.share(Arc::clone(patterns));
+        }
         body.take_flag(SKIP_GENERATED);
         skips_test_code(&mut body)?;
         let name = body.required("check").map_err(|e| e.for_check(""))?;
@@ -102,8 +109,18 @@ impl RuleMatcher for DeclarativeRuleMatcher {
         &self,
         definition: &RuleDefinition,
     ) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        self.compiled(definition, None)
+    }
+
+    fn compile_held(&self, definition: &RuleDefinition) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        self.compiled(definition, Some(&self.patterns))
+    }
+}
+
+impl DeclarativeRuleMatcher {
+    fn compiled(&self, definition: &RuleDefinition, patterns: Option<&Arc<Patterns>>) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
         let check = self
-            .build(definition)
+            .build(definition, patterns)
             .map_err(|error| AnalysisFailed::new(error.to_string()))?;
         let skip_generated = RuleBody::parse(definition.body())
             .is_ok_and(|mut body| body.take_flag(SKIP_GENERATED));
