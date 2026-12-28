@@ -7,7 +7,7 @@ use super::super::syntax::{is_token, text};
 use super::calls::{call_site, opens, represented as represented_arguments, represented_operands, spans, values, with_vector};
 use super::facts::{Callee, resolve_callee};
 use super::literals::is_constant;
-use super::fcalls::calls as fstring_calls;
+use super::fcalls::{FCall, calls as fstring_calls};
 use super::imports::Aliases;
 use super::query::{operands_of, query_part};
 use super::tokens::{join, joined_text};
@@ -21,6 +21,8 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, Syn
 /// The most arguments of `FIXED.get(key, default)`.
 const MAX_GET_ARGUMENTS: usize = 2;
 
+/// The method that percent-encodes the object it is called on.
+const ENCODES_RECEIVER: &str = "urlencode";
 const HANDLE: &str = "database-handle";
 /// The name of a write whose key is an expression: `a[key] = value`.
 const DYNAMIC: &str = "<dynamic>";
@@ -125,6 +127,7 @@ impl Sites {
                 .iter()
                 .map(|(from, to)| within(&node.span, &characters, *from, *to))
                 .collect();
+            found.extend(encoded_field_receiver(&call, &characters, &node.span));
             found.push(self.f_string_site(&callee, span, arguments));
         }
         // a field written `{value!r}` or `{value!a}` holds repr(value) or ascii(value)
@@ -236,6 +239,7 @@ impl Sites {
                 self.walk(value, found);
             }
             found.extend(self.call(chain, &arguments, trailer));
+            found.extend(encoded_receiver(chain, trailer));
             found.extend(self.fixed_get(chain, &arguments));
             // an argument printed by a `%r` placeholder is written as its representation
             // `log(level, format, ...)` takes its format second
@@ -362,6 +366,32 @@ fn written(callee: &str) -> Callee {
     }
 }
 
+/// The receiver of `receiver.urlencode()`, which the call percent-encodes; with an argument such
+/// as `safe=` some characters are left as they are.
+fn encoded_receiver(chain: &Chain, trailer: &SyntaxNode) -> Option<FlowSite> {
+    let receiver = chain.receiver?;
+    (chain.name == ENCODES_RECEIVER && trailer.children.len() == BRACKETED_PARTS - 1).then(|| encoded(receiver))
+}
+
+/// The same for a call inside an f-string.
+fn encoded_field_receiver(call: &FCall, characters: &[char], token: &Span) -> Option<FlowSite> {
+    let (receiver, name) = call.callee.rsplit_once('.')?;
+    let empty = characters.get(call.to + 1) == Some(&')');
+    (name == ENCODES_RECEIVER && empty).then(|| encoded(within(token, characters, call.from, call.from + receiver.chars().count())))
+}
+
+fn encoded(receiver: Span) -> FlowSite {
+    FlowSite {
+        kind: FlowSiteKind::Validated,
+        name: "encoded-receiver".to_owned(),
+        qualifier: String::new(),
+        receiver_type: None,
+        annotations: Vec::new(),
+        arguments: vec![receiver],
+        span: receiver,
+    }
+}
+
 /// The expression `a.b(...)[...]` read so far: where it starts and ends, and its last name.
 struct Chain {
     start: Span,
@@ -369,6 +399,8 @@ struct Chain {
     path: String,
     name: String,
     qualifier: String,
+    /// What stands before the last member name.
+    receiver: Option<Span>,
 }
 
 impl Chain {
@@ -381,6 +413,7 @@ impl Chain {
             name: if plain { path.clone() } else { String::new() },
             path,
             qualifier: String::new(),
+            receiver: None,
         }
     }
 
@@ -392,6 +425,8 @@ impl Chain {
         self.qualifier = self.path.clone();
         self.path = format!("{}.{word}", self.path);
         self.name = word;
+        // the end is still that of what stands before this member
+        self.receiver = Some(self.span());
         self.end = trailer.span;
     }
 

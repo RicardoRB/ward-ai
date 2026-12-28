@@ -266,15 +266,9 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = []
+min-target-version = "3.10"
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr #zip (trailer '(' ..) ..)",
-]
-not-shape = [
-  "(^ (argument #strict '=' _))",
-]
+check = "python-zip-without-strict"
 message = "zip without an explicit strict= argument"
 '''
 
