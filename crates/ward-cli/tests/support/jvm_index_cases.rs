@@ -94,6 +94,8 @@ const KTOOLS: &str = "src/main/kotlin/lib/Tools.kt";
 const KCOPY: &str = "src/main/kotlin/other/Copy.kt";
 
 const KUSE_TEXT: &str = "package shop\n\nimport lib.Repo\nimport lib.Res\n\nclass Use {\n    fun run(repo: Repo, a: Any) {\n        repo.label() === a\n        Res().name() === a\n    }\n}\n";
+/// `Use.kt` with a star import; the empty line keeps the lines of the findings.
+const KSTAR_TEXT: &str = "package shop\n\nimport lib.*\n\n\nclass Use {\n    fun run(repo: Repo, a: Any) {\n        repo.label() === a\n        Res().name() === a\n    }\n}\n";
 const KHOLDER_TEXT: &str = "package lib\n\nclass Holder {\n    var held: Res? = null\n}\n";
 const KPLAIN_TEXT: &str = "package shop\n\nclass Plain {\n    fun size(): Int = 1\n}\n";
 const KREPO_TEXT: &str = "package lib\n\nclass Repo {\n    fun label(): String = \"x\"\n}\n";
@@ -213,6 +215,16 @@ pub fn a_class_added_and_removed() -> Vec<Sequence> {
         Sequence {
             project: "kotlin",
             files: &[(KUSE, KUSE_TEXT), (KHOLDER, KHOLDER_TEXT), (KPLAIN, KPLAIN_TEXT), (KREPO, KREPO_TEXT)],
+            found: K_REPO,
+            steps: vec![
+                step("added", vec![write(KRES, KRES_TEXT)], 2, K_BOTH),
+                step("removed", vec![Edit::Remove(KRES)], 1, K_REPO),
+                step("added again", vec![write(KRES, KRES_TEXT)], 1, K_BOTH),
+            ],
+        },
+        Sequence {
+            project: "kotlin, through a star import",
+            files: &[(KUSE, KSTAR_TEXT), (KHOLDER, KHOLDER_TEXT), (KPLAIN, KPLAIN_TEXT), (KREPO, KREPO_TEXT)],
             found: K_REPO,
             steps: vec![
                 step("added", vec![write(KRES, KRES_TEXT)], 2, K_BOTH),

@@ -18,6 +18,8 @@ mod csharp_declarations;
 mod csharp_flag_summaries;
 #[path = "support/edited_project.rs"]
 mod edited_project;
+#[path = "support/demeter_cache.rs"]
+mod demeter_cache;
 #[path = "support/flow_entries.rs"]
 mod flow_entries;
 #[path = "support/jvm_inputs.rs"]

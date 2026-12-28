@@ -88,6 +88,12 @@ impl Classes {
         class.methods.into_iter().find(JvmMethod::is_object_equals)?.equals
     }
 
+    /// Whether the project's sources or the unit itself declare the class, which a library class
+    /// of the same name does not.
+    pub(super) fn declares(&self, name: &str) -> bool {
+        self.local.contains_key(name) || self.project.contains_key(name)
+    }
+
     pub(super) fn exists(&self, name: &str) -> bool {
         self.local.contains_key(name) || self.project.contains_key(name) || self.library.exists(name)
     }

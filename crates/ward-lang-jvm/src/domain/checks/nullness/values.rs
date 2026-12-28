@@ -19,7 +19,7 @@ pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
             return;
         }
         let known = Known::of(ty, method, unit.facts);
-        let dead = after_failure(method, unit.facts);
+        let dead = after_failure(method.body, unit.facts);
         for value in returned(method.body) {
             if known.nullish(value) && !dead.iter().any(|span| holds(span, value)) {
                 hits.push(hit(value, written(value)));
@@ -29,8 +29,8 @@ pub(super) fn return_nullable(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 /// The statements that follow, in the same block, a call of a method that never returns.
-fn after_failure(method: &Method<'_>, facts: &UnitTypeFacts) -> Vec<Span> {
-    let Some(body) = method.body else {
+pub(in crate::domain::checks) fn after_failure(body: Option<&SyntaxNode>, facts: &UnitTypeFacts) -> Vec<Span> {
+    let Some(body) = body else {
         return Vec::new();
     };
     let mut dead = Vec::new();
@@ -50,7 +50,7 @@ fn fails(statement: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
         .is_some_and(|target| target.never_returns)
 }
 
-fn holds(span: &Span, node: &SyntaxNode) -> bool {
+pub(in crate::domain::checks) fn holds(span: &Span, node: &SyntaxNode) -> bool {
     span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= span.end_offset()
 }
 

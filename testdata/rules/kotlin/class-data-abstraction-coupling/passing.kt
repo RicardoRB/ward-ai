@@ -1,3 +1,12 @@
+import fixture.lib.Alpha
+import fixture.lib.Bravo
+import fixture.lib.Charlie
+import fixture.lib.Delta
+import fixture.lib.Echo
+import fixture.lib.Foxtrot
+import fixture.lib.Golf
+import fixture.lib.Hotel
+
 class Factory {
     fun make1() = Type01()
     fun make2() = Type02()
@@ -20,3 +29,40 @@ class Type04
 class Type05
 class Type06
 class Type07
+
+/** Capitalized functions of a library or of the file construct nothing that is known. */
+class Screen {
+    fun draw() {
+        Alpha()
+        Bravo()
+        Charlie()
+        Delta()
+        Echo()
+        Foxtrot()
+        Golf()
+        Hotel()
+    }
+
+    fun build() {
+        Source()
+        Sink()
+        Shape()
+        Kind()
+        Registry()
+        Panel()
+        Missing01()
+        Missing02()
+    }
+}
+
+interface Source
+interface Sink
+sealed class Shape
+abstract class Kind
+object Registry
+
+fun Source(): Source = TODO()
+fun Sink(): Sink = TODO()
+fun Shape(): Shape = TODO()
+fun Kind(): Kind = TODO()
+fun Panel() = Unit

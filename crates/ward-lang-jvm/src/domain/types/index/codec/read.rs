@@ -120,7 +120,6 @@ impl Reader<'_> {
 
     fn method(&mut self) -> Decoded<JvmMethod> {
         Ok(JvmMethod {
-            hands_out_own: self.cursor.flag()?,
             name: self.string()?,
             access: self.short()?,
             type_params: self.list(Self::type_param)?,

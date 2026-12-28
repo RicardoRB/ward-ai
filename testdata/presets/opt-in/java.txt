@@ -61,9 +61,9 @@ ward:java/statement-switch-to-expression-switch
 ward:java/traditional-javadoc-to-markdown
 ward:java/unnamed-variable
 ward:java/unnecessary-default-in-enum-switch
-# fixable (#1375): a `return null` after a call that never returns is reported; skip it as return-nullable does (the call facts say which calls never return), also for a method of a final class; passing fixture needs: that return after a static, private or final project method that always throws, in this file and another, after `this.fail()`, in a switch case, and after such a method of a final class; in @NullMarked types return-nullable already reports the other cases; no labelled findings on the corpora
+# opt-in (#1375) until a corpus shows enough findings: 1 of 1 labelled finding right on the Java corpus, which is no proof of a precision; a return after a call that never returns is skipped, which removed the one wrong finding
 ward:java/return-missing-nullable
-# blocked (#1375): needs a type fact that says the project itself declares a type, which the Java typer knows and does not record; every other part of the distance design of the issue has its facts, but its default limit of 2 stays silent on order.getCustomer().change(), the case it is for; the rule now reports value.call().next() and trusts getters: at most 65 % right on the corpora
+# opt-in for good (#1375) until a corpus shows more findings: it now measures the distance to a value, with a limit of 2; 2 of 2 labelled findings right on the Java corpora, too few to show a precision. A getter that Lombok writes is unknown to the type facts, so a chain over one is not seen
 ward:java/law-of-demeter
 # opt-in for good (#1375): it bans the call whether or not the program trusts the bytes, and a test reads back streams it forged; untrusted-deserialization follows outside data to the read; 1 of 8 labelled findings right
 ward:java/ban-serializable-read

@@ -39,6 +39,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
   check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
   whole check, and an edit of a file that no rule reads passes (#1406).
+- `ward:java/law-of-demeter`, still in no preset, now measures how far a value is: it reports a method call or a field
+  read on a value more than `limit` (new option, default 2) getters or fields of other objects of the project away,
+  once, where the chain first goes over the limit. It leaves test code out (#1375).
 - The Git hooks run the `ward` check in full, with the project rules; with a `paths` table they report the findings
   of the changed files (#1406).
 - A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
@@ -62,6 +65,22 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
+  line end hid the star and the import resolved nothing (#1375).
+- `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
+  type facts resolve to a constructor, so an imported function with a capitalized name is not counted, and it reports
+  no `low` findings (#1375).
+- `ward:kotlin/function-name` allows underscores in the name of a test function, and a factory that returns the object
+  or a subtype declared in its file of its name, and is now in the `strict` preset (#1375).
+- `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different
+  types are not overloads of each other (#1375).
+- `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
+  the class (#1375).
+- `ward:kotlin/illegal-block-tag` reads the tags only of a KDoc that documents a declaration, so a KDoc that a build
+  plugin reads before a call is left alone. A KDoc before a `companion object` counts as one of a declaration (#1375).
+- `ward:java/return-missing-nullable` skips a `return null` after a call that never returns, and reads type facts for
+  it. A method of a `final` class that always throws counts as never returning, also for `ward:java/return-nullable`
+  (#1375).
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).

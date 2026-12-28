@@ -25135,6 +25135,10 @@
             "type": "string"
           }
         },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
         "trusted-types": {
           "type": "array",
           "items": {
