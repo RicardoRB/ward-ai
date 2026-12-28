@@ -1,7 +1,7 @@
-//! The commands that a file starts as processes: the words of the first argument of a call of
+//! The command lines that a file starts as processes: the first argument of a call of
 //! `child_process`, `execa` or `cross-spawn`, resolved by the import or `require()` that binds the
 //! function, never by its name alone. `promisify` of such a function starts processes too. The
-//! words of the argument list are read only after a command that runs another package, such as
+//! argument list is part of the line only after a command that runs another package, such as
 //! `npx`.
 //!
 //! shortcut: a command held in a variable or joined from parts is not read, and a binding counts in
@@ -46,7 +46,7 @@ impl Bindings {
     }
 }
 
-/// The words of the commands that the file of `tree` starts. `specifiers` are the modules it names,
+/// The command lines that the file of `tree` starts. `specifiers` are the modules it names,
 /// so a file that names no process module is not walked.
 #[must_use]
 pub fn started_commands<'s>(
@@ -54,9 +54,9 @@ pub fn started_commands<'s>(
     imports: &[ImportedName],
     mut specifiers: impl Iterator<Item = &'s str>,
 ) -> BTreeSet<String> {
-    let mut words = BTreeSet::new();
+    let mut lines = BTreeSet::new();
     if !specifiers.any(|specifier| MODULES.contains(&specifier)) {
-        return words;
+        return lines;
     }
     let tokens = Tokens::of(tree);
     let mut bindings = Bindings::default();
@@ -76,10 +76,10 @@ pub fn started_commands<'s>(
     }
     for i in 0..size {
         if let Some(argument) = argument_of_start(&tokens, i, &bindings) {
-            add_command(&tokens, argument, &mut words);
+            lines.extend(command_at(&tokens, argument));
         }
     }
-    words
+    lines
 }
 
 /// The process module that the `require(..)` or `import(..)` starting at `i` names.
@@ -155,30 +155,27 @@ fn promisified<'t>(tokens: &Tokens<'t>, i: isize, bindings: &Bindings) -> Option
     (tokens.text(before) == "=" && tokens.kind(before - 1) == IDENTIFIER).then(|| tokens.text(before - 1))
 }
 
-/// The words of the command at `at`: of a string or the start of a template, and of the argument
-/// list after a runner.
-fn add_command(tokens: &Tokens<'_>, at: isize, words: &mut BTreeSet<String>) {
-    let line = if tokens.kind(at) == STRING {
+/// The command line of the call at `at`: a string or the start of a template, with the argument
+/// list after a runner. The program that a `node_modules/.bin` path starts is read by its name.
+fn command_at(tokens: &Tokens<'_>, at: isize) -> Option<String> {
+    let mut line = if tokens.kind(at) == STRING {
         unquote(tokens.text(at))
     } else if tokens.text(at) == BACKTICK {
         (at + 1..).take_while(|i| tokens.kind(*i) == TEMPLATE_ATOM).map(|i| tokens.text(i)).collect()
     } else {
-        return;
+        return None;
     };
-    add_words(&line, words);
-    if line.split_whitespace().next().is_some_and(|first| RUNNERS.contains(&first)) && tokens.text(at + 1) == "," && tokens.text(at + 2) == "[" {
-        (at + 3..)
-            .take_while(|i| !matches!(tokens.text(*i), "]" | ""))
-            .filter(|i| tokens.kind(*i) == STRING)
-            .for_each(|i| add_words(&unquote(tokens.text(i)), words));
+    if let Some((_, command)) = line.rsplit_once(BIN_FOLDER) {
+        line = command.to_owned();
     }
-}
-
-fn add_words(line: &str, words: &mut BTreeSet<String>) {
-    let parts = line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | ';' | '&' | '|' | '(' | ')'));
-    words.extend(
-        parts
-            .filter(|word| !word.is_empty())
-            .map(|word| word.rsplit_once(BIN_FOLDER).map_or(word, |(_, command)| command).to_owned()),
-    );
+    if line.split_whitespace().next().is_some_and(|first| RUNNERS.contains(&first)) && tokens.text(at + 1) == "," && tokens.text(at + 2) == "[" {
+        let arguments = (at + 3..)
+            .take_while(|i| !matches!(tokens.text(*i), "]" | ""))
+            .filter(|i| tokens.kind(*i) == STRING);
+        for argument in arguments {
+            line.push(' ');
+            line.push_str(&unquote(tokens.text(argument)));
+        }
+    }
+    Some(line)
 }

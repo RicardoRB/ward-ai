@@ -52,7 +52,7 @@ pub struct FileFacts {
     pub env_reads: Vec<(String, Span)>,
     /// The packages of the imports written inside literals.
     pub generated: BTreeSet<String>,
-    /// The words of the commands the file starts as processes.
+    /// The command lines the file starts as processes.
     pub started: BTreeSet<String>,
     /// The computed module references.
     pub templates: Vec<Template>,
