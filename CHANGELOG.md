@@ -68,6 +68,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
   declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
   methods; a function deprecated at the `HIDDEN` level is no call target (#1375).
+- `ward:java/pass-nullable` reports a `null` passed to a parameter of a `@NullMarked` method or constructor that
+  another source file declares. A `@Nullable` parameter and a type variable with a `@Nullable` bound take a `null`,
+  `@NullMarked` and `@NullUnmarked` on a method are read, and a member class takes the marker of the class around it.
+  The nullness rules read `StringUtil.isBlank` and `StringUtil.isEmpty` as null checks (#1375).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

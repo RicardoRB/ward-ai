@@ -23,6 +23,9 @@ pub(super) const CONSTRUCTOR: &str = "<init>";
 pub(super) type AnnotationValues = BTreeMap<String, Vec<String>>;
 
 /// The annotation whose value names the type parameter a parameter must be compatible with.
+/// The name a parameter gets in place of an annotation when its type is a variable that admits null.
+/// It ends as `@Nullable` does and is no annotation of any library, so only the last part matches it.
+pub(crate) const NULLABLE_BOUND: &str = "ward.bound.Nullable";
 pub(super) const COMPATIBLE_WITH: &str = "com.google.errorprone.annotations.CompatibleWith";
 
 /// What a class is.

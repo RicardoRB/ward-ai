@@ -94,3 +94,15 @@ fn an_annotation_of_a_kotlin_method_in_another_file_is_part_of_the_cache_key() {
     let files = &[("src/main/kotlin/shop/Run.kt", KOTLIN_CALL), (KOTLIN_REPO, KOTLIN_PLAIN)];
     follow(vec![annotated("kotlin", files, KOTLIN_REPO, [KOTLIN_PLAIN, KOTLIN_CHECKED], &["kotlin/ignored-return-value Run.kt:7"])]);
 }
+
+const JAVA_LIB: &str = "src/main/java/lib/Lib.java";
+const LIB_PLAIN: &str = "package lib;\n\nimport org.jspecify.annotations.NullMarked;\nimport org.jspecify.annotations.Nullable;\n\n@NullMarked\npublic class Lib {\n    public static void take(@Nullable String text) {}\n}\n";
+const LIB_STRICT: &str = "package lib;\n\nimport org.jspecify.annotations.NullMarked;\n\n@NullMarked\npublic class Lib {\n    public static void take(String text) {}\n}\n";
+const JAVA_CALL: &str = "package shop;\n\nimport lib.Lib;\n\nclass Caller {\n    void run() {\n        Lib.take(null);\n    }\n}\n";
+
+#[test]
+fn a_parameter_annotation_of_a_java_method_in_another_file_is_part_of_the_cache_key() {
+    let files = &[("src/main/java/shop/Caller.java", JAVA_CALL), (JAVA_LIB, LIB_PLAIN)];
+    // Without its `@Nullable` the parameter takes no null.
+    follow(vec![annotated("java", files, JAVA_LIB, [LIB_PLAIN, LIB_STRICT], &["java/pass-nullable Caller.java:7"])]);
+}

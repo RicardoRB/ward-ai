@@ -3,7 +3,7 @@
 use super::jtype::JType;
 use super::model::TypeParam;
 use super::syntax::{child, children, has_token, text};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -66,11 +66,12 @@ pub(super) struct TypeScope {
     imports: Arc<Imports>,
     enclosing: Vec<String>,
     variables: HashMap<String, Option<JType>>,
+    null_admitting: HashSet<String>,
 }
 
 impl TypeScope {
     pub(super) fn new(imports: Imports) -> Self {
-        Self { imports: Arc::new(imports), enclosing: Vec::new(), variables: HashMap::new() }
+        Self { imports: Arc::new(imports), enclosing: Vec::new(), variables: HashMap::new(), null_admitting: HashSet::new() }
     }
 
     pub(super) fn package(&self) -> &str {
@@ -92,8 +93,20 @@ impl TypeScope {
         let mut inner = self.clone();
         for param in params {
             inner.variables.insert(param.name.clone(), param.bounds.first().cloned());
+            // The new variable hides one of the same name around it.
+            inner.null_admitting.remove(&param.name);
         }
         inner
+    }
+
+    /// This scope where the type variables `names` admit null.
+    pub(super) fn admitting_null(mut self, names: Vec<String>) -> Self {
+        self.null_admitting.extend(names);
+        self
+    }
+
+    pub(super) fn admits_null(&self, variable: &str) -> bool {
+        self.null_admitting.contains(variable)
     }
 
     pub(super) fn is_variable(&self, name: &str) -> bool {

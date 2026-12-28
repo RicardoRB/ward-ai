@@ -34,6 +34,7 @@ pub use classes::JvmLibrary;
 pub use index::{JvmIndex, ProjectIndex};
 #[cfg(test)]
 pub(crate) use index::probe;
+pub(crate) use model::NULLABLE_BOUND;
 pub use kotlin::KotlinTypeFacts;
 
 use facts::FactTable;

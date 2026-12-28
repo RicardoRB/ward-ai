@@ -1,7 +1,8 @@
 //! The access flags and annotations written in front of a declaration.
-use super::model::{ABSTRACT, AnnotationValues, COMPATIBLE_WITH, FINAL, PRIVATE, PROTECTED, PUBLIC, STATIC};
+use super::model::{ABSTRACT, AnnotationValues, COMPATIBLE_WITH, FINAL, NULLABLE_BOUND, PRIVATE, PROTECTED, PUBLIC, STATIC};
+use super::jtype::JType;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, find, has_token, text};
+use super::syntax::{child, children, find, has_token, name_of, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 pub(super) fn flags(modifiers: &[&SyntaxNode]) -> u16 {
@@ -27,6 +28,49 @@ pub(super) fn has(modifiers: &[&SyntaxNode], word: &str) -> bool {
 /// The qualified names of the annotations, a name that resolves to no class kept as written.
 pub(super) fn annotations(modifiers: &[&SyntaxNode], scope: &TypeScope, exists: Exists<'_>) -> Vec<String> {
     annotation_nodes(modifiers).into_iter().map(|annotation| qualified(annotation, scope, exists)).collect()
+}
+
+/// The qualified names of every annotation of a formal parameter of type `ty`: those of its
+/// modifiers and the type-use ones of its type, not those of a type argument, which say nothing of
+/// the parameter. A type variable whose bound admits null is marked so too.
+pub(super) fn parameter_annotations(formal: &SyntaxNode, ty: Option<&JType>, scope: &TypeScope, exists: Exists<'_>) -> Vec<String> {
+    let mut found: Vec<String> = declared_below(formal).into_iter().map(|annotation| qualified(annotation, scope, exists)).collect();
+    if matches!(ty, Some(JType::Var(name)) if scope.admits_null(name)) {
+        found.push(NULLABLE_BOUND.to_owned());
+    }
+    found
+}
+
+/// The type variables the `typeParameters` of `declaration` bound by a type that admits null: a
+/// `@Nullable` one, or a variable that does.
+pub(super) fn null_admitting(declaration: &SyntaxNode, scope: &TypeScope) -> Vec<String> {
+    let mut admitting: Vec<String> = Vec::new();
+    let parameters = child(declaration, "typeParameters").map(|list| children(list, "typeParameter")).unwrap_or_default();
+    for parameter in parameters {
+        let bounds = child(parameter, "typeBound").map(|bound| children(bound, "typeType")).unwrap_or_default();
+        let admits = bounds.into_iter().map(text).any(|name| scope.admits_null(&name) || admitting.contains(&name));
+        // The grammar puts the annotation of a bound after `extends`, not inside its type.
+        if admits || declared_below(parameter).into_iter().any(is_nullable) {
+            admitting.push(name_of(parameter));
+        }
+    }
+    admitting
+}
+
+fn is_nullable(annotation: &SyntaxNode) -> bool {
+    child(annotation, "qualifiedName").map(text).is_some_and(|name| name.rsplit('.').next() == Some("Nullable"))
+}
+
+/// The annotations at or below `node`, outside type arguments.
+fn declared_below(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    node.children
+        .iter()
+        .flat_map(|part| match part.kind.as_str() {
+            "annotation" => vec![part],
+            "typeArguments" => Vec::new(),
+            _ => declared_below(part),
+        })
+        .collect()
 }
 
 fn annotation_nodes<'a>(modifiers: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
