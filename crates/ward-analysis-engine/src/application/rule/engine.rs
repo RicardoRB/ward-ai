@@ -119,7 +119,7 @@ impl RuleEngine {
         log::debug!("event=run units={} rules={}", units.len(), rules.len());
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
-        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let prepared = prepare_all(rules, units, &support, self.matcher.as_ref(), &mut collector);
         let related = self.related(units, frontends, rules, None, None);
         self.prepare_project(&prepared, &related, None);
         self.file_work.begin(units.len());
@@ -183,7 +183,7 @@ impl RuleEngine {
         let StageInputs { cache, version, release, extra, units, frontends } = *inputs;
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
-        let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, &support, self.matcher.as_ref(), &mut collector));
+        let prepared = phase(self.file_work.as_ref(), "prepare rules", || prepare_all(rules, units, &support, self.matcher.as_ref(), &mut collector));
         let rules_key = phase(self.file_work.as_ref(), "rules digest", || cache::rules_digest(rules));
         let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
         let run_key = phase(self.file_work.as_ref(), "run key", || cache::run_key(version, &rules_key, extra, units, &digests));
