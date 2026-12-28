@@ -9,6 +9,7 @@ use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{child, parts, text};
+use crate::domain::types::unit::UnitModel;
 use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
@@ -48,7 +49,7 @@ impl<'t> Typer<'t> {
     fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> impl Iterator<Item = &'t SyntaxNode> {
         let any = declared.name() == Some("any");
         // only a use that is part of a test can guard, so the others are left out once
-        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).iter().any(|found| self.in_a_test(found)));
+        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).iter().any(|found| in_a_test(self.model, found)));
         testing
             .filter(move |earlier| earlier.span.start_offset() < node.span.start_offset())
             .filter_map(|earlier| self.model.nodes_at(&earlier.span).iter().copied().find(|found| self.guards(found, node, binding)))
@@ -104,22 +105,6 @@ impl<'t> Typer<'t> {
             }
         }
         Some(kept)
-    }
-
-    /// Whether `name` or a node above it, up to its function, is what its parent tests. A name
-    /// that is not guards nothing, wherever the later use is.
-    fn in_a_test(&self, name: &SyntaxNode) -> bool {
-        let mut current = name;
-        while let Some(parent) = self.model.parent(current) {
-            if FUNCTION_KINDS.contains(&parent.kind.as_str()) {
-                return false;
-            }
-            if tests(parent, current) {
-                return true;
-            }
-            current = parent;
-        }
-        false
     }
 
     /// Whether `name` sits in a test whose outcome may hold where `later` is.
@@ -239,6 +224,22 @@ fn left(declared: &TsType, all: &[TsType], mut kept: Vec<TsType>) -> Option<TsTy
         return Some(declared.clone());
     }
     Some(if kept.len() == 1 { kept.remove(0) } else { TsType::Union(kept) })
+}
+
+/// Whether `name` or a node above it, up to its function, is what its parent tests. A name
+/// that is not guards nothing, wherever the later use is.
+fn in_a_test(model: &UnitModel, name: &SyntaxNode) -> bool {
+    let mut current = name;
+    while let Some(parent) = model.parent(current) {
+        if FUNCTION_KINDS.contains(&parent.kind.as_str()) {
+            return false;
+        }
+        if tests(parent, current) {
+            return true;
+        }
+        current = parent;
+    }
+    false
 }
 
 /// Whether one of the references writes the name.
