@@ -71,6 +71,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `knip-enum-members` treats an enum that a package publishes as public, also through `export { a } from`, and reads
+  the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
+  that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
+  tsconfig, for every rule that reads entry files (#1375).
+- The unused dependency rules count the commands of the `lint-staged` key and the installed package of a command that
+  a source file starts with `child_process`, `execa` or `cross-spawn` (#1375).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

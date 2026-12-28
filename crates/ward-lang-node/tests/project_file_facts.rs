@@ -17,6 +17,8 @@ fn read(source: &str) -> FileFacts {
 const EVERY_FIELD: &str = r#"import d, { a, "a name" as b, old } from "./m";
 import * as ns from "./ns";
 import type { T } from "./t";
+import { exec } from "child_process";
+exec("tool --all");
 export * from "./star";
 export { a as passed } from "./m";
 export { b };
@@ -40,7 +42,7 @@ fn a_summary_of_every_field_reads_back_from_its_text() {
     assert!(!facts.shadowed.is_empty() && !facts.words.digests.is_empty() && !facts.templates.is_empty());
     assert!(!facts.env_reads.is_empty() && !facts.generated.is_empty() && !facts.members.is_empty() && !facts.usage.is_empty());
     assert!(!facts.uses.is_empty() && !facts.flags.is_empty() && !facts.calls.is_empty() && !facts.passed.stars.is_empty());
-    assert!(!facts.aliases.is_empty() && !facts.tags.is_empty() && facts.opaque);
+    assert!(!facts.aliases.is_empty() && !facts.tags.is_empty() && !facts.started.is_empty() && facts.opaque);
     let text = facts.encode();
     assert_eq!(format!("{:?}", FileFacts::decode(&text).expect("decode")), format!("{facts:?}"));
 }
@@ -52,7 +54,7 @@ fn a_text_that_is_cut_extended_or_of_another_format_is_no_summary() {
         assert!(FileFacts::decode(&text[..cut]).is_none(), "cut at {cut}");
     }
     assert!(FileFacts::decode(&format!("{text}0;")).is_none());
-    assert!(FileFacts::decode(&text.replacen("1;", "2;", 1)).is_none());
+    assert!(FileFacts::decode(&text.replacen("2;", "1;", 1)).is_none());
 }
 
 #[test]
@@ -86,4 +88,54 @@ fn only_a_reference_followed_by_a_member_is_kept_of_a_namespace_import() {
     let members = |name: &str| facts.uses[name].references.iter().map(|r| r.member.as_ref().map(|m| m.name.as_str())).collect::<Vec<_>>();
     assert_eq!(members("ns"), [Some("one")]);
     assert_eq!(members("a"), [None, Some("two")]);
+}
+
+fn started(source: &str) -> Vec<String> {
+    read(source).started.into_iter().collect()
+}
+
+#[test]
+fn the_commands_of_every_imported_way_to_start_a_process_are_read() {
+    let source = r#"
+import { spawn, execSync as run, execFile } from "node:child_process";
+import * as cp from "child_process";
+import cross from "cross-spawn";
+import { execa, $ } from "execa";
+import { promisify } from "util";
+const { exec } = require("child_process");
+const other = require("child_process");
+const later = promisify(execFile);
+spawn("one", ["ignored"]);
+run(`two --flag ${1}`);
+later("three");
+cp.spawnSync("npx", ["four", "--x"]);
+cross.sync("five");
+cross("six");
+execa("seven");
+await $`eight ${1}`;
+exec("nine && ten");
+other.execFileSync("./node_modules/.bin/eleven");
+require("child_process").fork("twelve");
+require("child_process").execSync("thirteen");
+"#;
+    let found = started(source);
+    for command in ["one", "two", "three", "npx", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "thirteen"] {
+        assert!(found.iter().any(|word| word == command), "{command} in {found:?}");
+    }
+    assert!(!found.iter().any(|word| word == "ignored" || word == "twelve"), "{found:?}");
+}
+
+#[test]
+fn a_call_that_no_process_module_binds_starts_nothing() {
+    let source = r#"
+import { spawn, exec } from "./runner";
+import { spawnSync } from "node:child_process";
+spawn("one");
+exec("two");
+pattern.exec("three");
+const name = "four";
+spawnSync(name);
+"#;
+    assert!(started(source).is_empty());
+    assert!(started("const spawn = (c) => c; spawn(\"five\");").is_empty());
 }

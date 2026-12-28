@@ -1,0 +1,4 @@
+{
+  "name": "@acme/colors",
+  "exports": { "./public/*": "./dist/public/*.js" }
+}

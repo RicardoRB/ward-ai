@@ -1,6 +1,7 @@
 //! Reports a dependency of a `package.json` section that no file of its package imports, as knip
-//! reports an unused dependency. A package named in a script, a CI workflow or a Git hook counts as
-//! used, a `@types` package
+//! reports an unused dependency. A package named in a script, a `lint-staged` command, a CI workflow
+//! or a Git hook counts as used, as does the installed package of a command that a source file
+//! starts, a `@types` package
 //! counts as used when the package it types is, and the root manifest counts the imports of every
 //! file, since workspaces share root dependencies.
 //!
@@ -12,7 +13,7 @@ use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
 use crate::domain::project::commands::packages_of;
 use crate::domain::project::implicit::{command_file_words, implied, peers_of};
-use crate::domain::project::manifests::{Manifest, binary_providers, by_directory, installed, scripts};
+use crate::domain::project::manifests::{Manifest, binary_providers, by_directory, command_lines, installed, nearest_entry};
 use crate::domain::project::usage::imports_by_directory;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
@@ -43,7 +44,8 @@ impl UnusedDependencyCheck {
         used: &BTreeSet<String>,
         command_words: &BTreeSet<&str>,
     ) -> Vec<ProjectMatch> {
-        let mut tokens: BTreeSet<&str> = scripts(&owner.manifest)
+        let lines = command_lines(&owner.manifest);
+        let mut tokens: BTreeSet<&str> = lines
             .iter()
             .flat_map(|script| script.split(is_script_separator).filter(|word| !word.is_empty()))
             .collect();
@@ -62,10 +64,12 @@ impl FactsCheck for UnusedDependencyCheck {
     fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let manifests = by_directory(files);
         let installed = installed(files);
-        let imports = imports_by_directory(facts.iter().map(|(path, file)| (path.as_str(), file.modules.specifiers.as_slice(), &file.generated)), &manifests);
+        let mut imports = imports_by_directory(facts.iter().map(|(path, file)| (path.as_str(), file.modules.specifiers.as_slice(), &file.generated)), &manifests);
         let command_words = command_file_words(files);
         let words: Vec<&str> = command_words.iter().copied().collect();
-        let run = packages_of(&words.join(" "), &binary_providers(&installed));
+        let providers = binary_providers(&installed);
+        let run = packages_of(&words.join(" "), &providers);
+        add_started(facts, &manifests, &providers, &mut imports);
         manifests
             .values()
             .flat_map(|owner| {
@@ -74,6 +78,20 @@ impl FactsCheck for UnusedDependencyCheck {
                 self.unused_in(owner, &used, &command_words)
             })
             .collect()
+    }
+}
+
+/// Adds to each workspace the installed packages of the commands that its files start.
+fn add_started(
+    facts: &BTreeMap<String, FileFacts>,
+    manifests: &BTreeMap<String, Manifest>,
+    providers: &BTreeMap<String, String>,
+    used: &mut BTreeMap<String, BTreeSet<String>>,
+) {
+    for (path, file) in facts.iter().filter(|(_, file)| !file.started.is_empty()) {
+        let Some((directory, _)) = nearest_entry(path, manifests) else { continue };
+        let packages = file.started.iter().filter_map(|command| providers.get(command)).cloned();
+        used.entry(directory.clone()).or_default().extend(packages);
     }
 }
 

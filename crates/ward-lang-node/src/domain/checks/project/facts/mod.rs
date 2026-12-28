@@ -20,6 +20,7 @@ use crate::domain::project::imports::{ImportedName, imported_names};
 use crate::domain::project::jsdoc::{Tags, declaration_tags};
 use crate::domain::project::members::{MemberUsage, declared_members, member_usages};
 use crate::domain::project::modules::{ModuleFacts, Symbol, scan};
+use crate::domain::project::started::started_commands;
 use crate::domain::project::usage::generated_imports;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -51,6 +52,8 @@ pub struct FileFacts {
     pub env_reads: Vec<(String, Span)>,
     /// The packages of the imports written inside literals.
     pub generated: BTreeSet<String>,
+    /// The words of the commands the file starts as processes.
+    pub started: BTreeSet<String>,
     /// The computed module references.
     pub templates: Vec<Template>,
     /// How the file uses each import local and each exported enum or namespace it declares; a
@@ -145,6 +148,7 @@ impl FileFacts {
         let words = Words::read(tree, &identifiers);
         let unshadowed: Vec<&ImportedName> = imports.iter().filter(|import| !shadowed.contains(&import.local)).collect();
         Self {
+            started: started_commands(tree, &imports, modules.specifiers.iter().map(|module| module.specifier.as_str())),
             opaque: words::is_opaque(tree),
             aliases: export_aliases(tree),
             env_reads: env_vars::reads(tree),
