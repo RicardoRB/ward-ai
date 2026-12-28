@@ -52,7 +52,7 @@ fn parsed(log: &str) -> usize {
 }
 
 /// The files that have a finding, sorted.
-fn reported(findings: &[String]) -> Vec<String> {
+pub(crate) fn reported(findings: &[String]) -> Vec<String> {
     let mut files: Vec<String> = findings
         .iter()
         .map(|finding| {
