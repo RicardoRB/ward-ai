@@ -5,30 +5,35 @@ use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 
 /// A list that holds nothing but one pointer while it is empty, as the annotations of nine sites of
-/// ten are (#1395). It reads, compares, hashes and prints as a slice.
+/// ten are (#1395). A list with items is an exact slice behind one more box. It reads, compares,
+/// hashes and prints as a slice.
 #[derive(Clone)]
-pub struct ThinList<T>(Option<Box<Vec<T>>>);
+pub struct ThinList<T>(Option<Box<Box<[T]>>>);
 
 impl<T> ThinList<T> {
-    /// Adds `item` after the others.
+    /// Adds `item` after the others. The list is copied as a whole.
     pub fn push(&mut self, item: T) {
-        self.0.get_or_insert_default().push(item);
+        self.extend([item]);
     }
 
     /// Keeps the items that `keep` holds to, in order.
     pub fn retain(&mut self, keep: impl FnMut(&T) -> bool) {
-        if let Some(items) = self.0.as_mut() {
-            items.retain(keep);
-            if items.is_empty() {
-                self.0 = None;
-            }
-        }
+        let mut items = self.take();
+        items.retain(keep);
+        *self = items.into();
+    }
+
+    /// The items, leaving the list empty.
+    fn take(&mut self) -> Vec<T> {
+        self.0.take().map_or_else(Vec::new, |items| Vec::from(*items))
     }
 }
 
 impl<T> Extend<T> for ThinList<T> {
     fn extend<I: IntoIterator<Item = T>>(&mut self, items: I) {
-        items.into_iter().for_each(|item| self.push(item));
+        let mut all = self.take();
+        all.extend(items);
+        *self = all.into();
     }
 }
 
@@ -42,13 +47,13 @@ impl<T> Deref for ThinList<T> {
     type Target = [T];
 
     fn deref(&self) -> &[T] {
-        self.0.as_deref().map_or(&[], Vec::as_slice)
+        self.0.as_deref().map_or(&[], |items| items)
     }
 }
 
 impl<T> DerefMut for ThinList<T> {
     fn deref_mut(&mut self) -> &mut [T] {
-        self.0.as_deref_mut().map_or(&mut [], Vec::as_mut_slice)
+        self.0.as_deref_mut().map_or(&mut [], |items| items)
     }
 }
 
@@ -73,9 +78,8 @@ impl<T: Hash> Hash for ThinList<T> {
 }
 
 impl<T> From<Vec<T>> for ThinList<T> {
-    fn from(mut items: Vec<T>) -> Self {
-        items.shrink_to_fit();
-        Self((!items.is_empty()).then(|| Box::new(items)))
+    fn from(items: Vec<T>) -> Self {
+        Self((!items.is_empty()).then(|| Box::new(items.into_boxed_slice())))
     }
 }
 
