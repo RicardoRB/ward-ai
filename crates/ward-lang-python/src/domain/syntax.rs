@@ -23,6 +23,9 @@ pub const TRIPLE_QUOTE_LEN: usize = 3;
 pub const DUNDER_MARKERS_LEN: usize = 4;
 /// The children of a method call written `name.method(...)`: the name and its two trailers.
 pub const METHOD_CALL_PARTS: usize = 3;
+/// The children of one branch of an `if` statement: the keyword, the condition, the colon and the
+/// block; the block stands this far after its keyword.
+pub const BRANCH_BLOCK_OFFSET: usize = 3;
 /// The children of a `for` statement: the keyword, the target, `in`, the iterable, the colon and the body.
 pub const FOR_STMT_PARTS: usize = 6;
 /// The children of an `if` statement without an alternative: the keyword, the condition, the colon and the body.

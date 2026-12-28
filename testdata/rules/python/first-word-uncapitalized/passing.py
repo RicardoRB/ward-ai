@@ -20,3 +20,13 @@ NOTE = """this is a plain string, not a docstring."""
 def other():
     value = """this too is a plain string"""
     return value
+
+def make():
+    """name = value()"""
+
+
+def add():
+    """total += amount
+
+    Adds the amount.
+    """

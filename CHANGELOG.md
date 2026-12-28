@@ -98,6 +98,16 @@ still change behavior. Breaking changes are called out under **Changed**.
   dense Swift file over the limit is listed as `too-complex`, not reported as "syntax nests too deeply to parse" (#1299).
 - A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
   and class directories of `java-classpath` (#1406).
+- `ward:python/html-injection` treats `urlencode()` with no argument as encoding the object it is called on, so a
+  copied `request.GET` encoded and marked safe is not reported (#1375).
+- `ward:python/zip-without-explicit-strict` reports only from Python 3.10, and not `zip` over `itertools.count`,
+  `cycle` or `repeat` without `times`. A project that declares no Python version gets no findings (#1375).
+- `ward:python/try-except-in-loop` reports only when every handler ends in `break`, `return` or `raise`, and only up
+  to Python 3.10. A project that declares no Python version gets no findings (#1375).
+- `ward:python/private-member-access` accepts an object of the enclosing class and `_get_current_object` (#1375).
+- `ward:python/misplaced-bare-raise` accepts a bare `raise` under a test of `sys.exc_info()` (#1375).
+- `ward:python/first-word-uncapitalized` accepts a docstring that opens with an assignment (#1375).
+- `ward:python/type-check-without-type-error` accepts a test for a sentinel of the file (#1375).
 
 ## [0.14.0] - 2026-12-26
 

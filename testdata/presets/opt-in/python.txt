@@ -27,19 +27,19 @@ ward:python/shared-clock-mock
 ward:python/unnecessary-regular-expression-compile
 # consider-ternary-expression asks for the conditional expression this rule forbids
 ward:python/avoid-inline-conditionals
-# fixable (#1375): the taint cleans only the arguments of a call, so q.urlencode() keeps its text tainted; make a urlencode() with no argument clean its receiver; passing fixture needs: a copied request.GET encoded and marked safe, the same through a local, a helper and an f-string; 0 of 1 labelled findings right
+# opt-in (#1375): fixed: a urlencode() with no argument cleans the object it is called on; the one labelled finding, which was wrong, is gone and the corpora have no finding left, so no precision can be shown
 ward:python/html-injection
-# fixable (#1375): zip has no strict before Python 3.10; set min-target-version = "3.10"; passing fixture needs: zip with strict=True and strict=False, and zip over an endless iterator, where strict=True would raise (its own shape change); 4 of 5 labelled findings right, and the 4 are in a project that declares no version, so it would then report nothing
+# opt-in (#1375): fixed: nothing is reported under a target version before 3.10, nor for zip over an endless iterator of itertools; no corpus project is measured, as none declares 3.10 (9 findings without the version condition, not labelled), so no precision can be shown
 ward:python/zip-without-explicit-strict
-# fixable (#1375): an object of the class itself and a documented public underscore method are reported; skip a name built from the enclosing class or annotated with it, super() and the documented _get_current_object; passing fixture needs: x = Name() and x = cls() then x._y, a parameter annotated with the class, super()._y; 25 of 34 labelled findings right
+# opt-in (#1375): fixed: an object of the enclosing class (built from it, annotated with it or tested with isinstance) and _get_current_object are not reported; 36 of 48 labelled findings right (75 %); wrong: the documented _state and _name_ attributes and a marker set on a function
 ward:python/private-member-access
-# fixable (#1375): a bare raise under a test of sys.exc_info() has an active exception; skip it; passing fixture needs: if sys.exc_info()[1] is e: raise, and the same through a local that holds sys.exc_info(); 1 of 3 labelled findings right
+# opt-in (#1375): fixed: a bare raise under a test of sys.exc_info() or sys.exception() is not reported; 0 of 1 labelled findings right: a helper that raises again the exception its caller handles
 ward:python/misplaced-bare-raise
-# fixable (#1375): a docstring that opens with code is read as prose; skip a first word followed by =; passing fixture needs: a first line name = value(); 1 of 2 labelled findings right
+# opt-in (#1375): fixed: a docstring that opens with an assignment is not reported; 5 of 6 labelled findings right (83 %); wrong: a first line that is a command
 ward:python/first-word-uncapitalized
-# fixable (#1375): a handler that lets the loop go on cannot move outside it, and Python 3.11 made try free; report only when every handler ends in break, return or raise, with max-target-version = "3.10"; passing fixture needs: a handler that passes, continues or sets a fallback, one branch that goes on; 23 of 30 labelled findings right, the wrong ones all in handlers that go on
+# opt-in (#1375): fixed: reported only when every handler ends in break, return or raise, and not from a target version of 3.11 on; 11 of 11 labelled findings right, too few to show a precision
 ward:python/try-except-in-loop
-# fixable (#1375): a test for a sentinel is a test for a missing argument; skip isinstance of an empty class of the file that the module instantiates; passing fixture needs: that sentinel with ValueError, alone and negated; an imported sentinel stays reported; 8 of 9 labelled findings right
+# opt-in (#1375): fixed: a test for a sentinel of the file is not reported; 8 findings left, whose labels disagree: the first review held all 8 right, a second one only 1, since six ask whether an object is synchronous or asynchronous and one checks parsed syntax; until that is settled no precision can be shown
 ward:python/type-check-without-type-error
 # blocked (#1375): needs whether any file passes the function as a value, and whether a fixture is requested only for its effect, since the caller then fixes the parameters; 29 of 40 labelled findings right
 ward:python/unused-argument

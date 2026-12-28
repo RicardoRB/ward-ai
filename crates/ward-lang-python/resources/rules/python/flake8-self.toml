@@ -8,10 +8,6 @@ severity = "error"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr !#self|cls (trailer '.' NAME/^_(?!_)(?!(?:replace|asdict|fields|make|field_defaults)$)/) ..)",
-]
+check = "python-private-member-access"
 message = "access to a private member of another object"
 '''
