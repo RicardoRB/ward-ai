@@ -20,7 +20,7 @@ use super::{bound_getters, validating};
 use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowName, FlowSiteKind};
 
 /// The parts of the project-wide pass over one set of graphs.
 #[derive(Debug)]
@@ -118,7 +118,7 @@ impl Places {
         if member_lookups::reads_whole_bodies(std::slice::from_ref(marked)) {
             self.checked.push(unit);
         }
-        let marks = |annotations: &[ward_analysis_api::domain::ir::FlowName]| annotations.iter().any(|note| note == unfollowed::MARK);
+        let marks = |annotations: &[FlowName]| annotations.iter().any(|note| note == unfollowed::MARK);
         for (block, content) in marked.blocks().iter().enumerate() {
             for (site, found) in content.sites.iter().enumerate() {
                 let before = original.blocks().get(block).and_then(|content| content.sites.get(site));
