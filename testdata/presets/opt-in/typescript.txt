@@ -61,9 +61,9 @@ ward:typescript/no-undefined
 ward:typescript/no-underscore-dangle
 ward:typescript/sort-keys
 ward:typescript/use-exports-last
-# fixable (#1375): the commands of the lint-staged key and a binary that a source file starts by name are not read; read both (the name of a binary needs the installed package); passing fixture needs: a tool only a lint-staged command runs, a binary a test starts; 10 of 12 labelled findings right before its last change
+# blocked (#1375): needs which command an uninstalled package installs and which packages a tool loads by itself; the lint-staged commands and the commands that a source file starts are read now; 13 of 18 decided findings right in a sample of 20 of 372 labelled by reading (72 %)
 ward:typescript/knip-dev-dependencies
-# fixable (#1375): an enum a package publishes through its exports is public, and the public-file check covers namespaces only, and an exports target in the build folder does not lead to its source; apply it to enums and map outDir to rootDir; passing fixture needs: an unread member of an enum an exports wildcard publishes from the build folder; its 6 labelled findings were false
+# opt-in (#1375): an enum that a package publishes is public now, also from its build folder; no findings are left on the corpora (68 before, of published enums), so no precision is shown
 ward:typescript/knip-enum-members
 # fixable (#1375): writing the saved original back is read as extending the prototype; be silent when the value is a binding that holds that same member; passing fixture needs: a restore in a finally block and in an after-test hook; 1 of 2 labelled findings right before its last change
 ward:typescript/no-extend-native
