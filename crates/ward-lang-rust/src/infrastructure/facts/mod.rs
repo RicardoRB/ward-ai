@@ -23,6 +23,7 @@ mod layout;
 mod lines;
 mod liveness;
 mod queries;
+mod roots;
 mod session;
 mod stored;
 mod surface;
@@ -66,6 +67,8 @@ struct Project {
     library: Library,
     toolchain: OnceLock<Option<(PathBuf, PathBuf)>>,
     session: OnceLock<Option<Session>>,
+    /// The files whose crates the load works out at once; every crate when none are named.
+    wanted: OnceLock<Vec<String>>,
     answers: Mutex<cache::Recent>,
     flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
@@ -123,6 +126,7 @@ impl Project {
             library,
             toolchain: OnceLock::new(),
             session: OnceLock::new(),
+            wanted: OnceLock::new(),
             answers: Mutex::new(cache::Recent::default()),
             flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
@@ -225,9 +229,12 @@ impl TypeFacts for CompilerFacts {
         let Some(project) = &self.project else { return };
         let Some(cache) = &project.cache else { return self.prefetch() };
         let kept = |unit: &&SourceUnit| [Part::Resolution, Part::Typed].iter().any(|part| cache.contains(&project.stored_key(unit, *part)));
-        let lacking = missed.iter().filter(|unit| !kept(unit)).count();
-        log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={lacking}", missed.len());
-        if lacking > 0 {
+        let lacking: Vec<String> = missed.iter().filter(|unit| !kept(unit)).map(|unit| unit.path().to_owned()).collect();
+        log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={}", missed.len(), lacking.len());
+        let any = !lacking.is_empty();
+        // A load that a question starts later has only the crates that the question reaches to work out.
+        let _ = project.wanted.set(lacking);
+        if any {
             self.prefetch();
         }
     }

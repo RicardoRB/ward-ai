@@ -12,16 +12,27 @@ use ra_ap_ide_db::{
 };
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast::HasName, ast::HasVisibility};
 use ra_ap_vfs::FileId;
+use ra_ap_ide_db::base_db::relevant_crates;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
-/// Works out the name tables of every crate of the database (the standard library's among them),
-/// which the first question about any file would otherwise stop to do.
-pub(super) fn prepare(db: &RootDatabase) {
+/// Works out the name tables of the crates that can hold a file of `wanted` and of all they depend
+/// on (the standard library's among them), which the first question about such a file would
+/// otherwise stop to do; of every crate when no files are named. Any other crate is worked out when
+/// a question first reaches it.
+pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>) {
     hir::attach_db(db, || {
-        for krate in hir::Crate::all(db) {
-            let _ = krate.root_module(db).scope(db, None);
+        let mut crates = match wanted {
+            None => hir::Crate::all(db),
+            Some(files) => files.iter().flat_map(|file| relevant_crates(db, *file).iter().copied().map(hir::Crate::from)).collect(),
+        };
+        let mut seen = std::collections::HashSet::new();
+        while let Some(krate) = crates.pop() {
+            if seen.insert(krate) {
+                crates.extend(krate.dependencies(db).into_iter().map(|dependency| dependency.krate));
+                let _ = krate.root_module(db).scope(db, None);
+            }
         }
     });
 }

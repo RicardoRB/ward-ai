@@ -30,7 +30,8 @@ impl Project {
         match workspace::load(&units, &self.manifests, self.toolchain()) {
             Ok(loaded) => {
                 let loaded_in = started.elapsed().as_millis();
-                queries::prepare(&loaded.db);
+                let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
+                queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
                 Some(Session { db: Mutex::new(loaded.db), files: loaded.files })
             }
