@@ -61,7 +61,7 @@ ward:typescript/no-undefined
 ward:typescript/no-underscore-dangle
 ward:typescript/sort-keys
 ward:typescript/use-exports-last
-# blocked (#1375): needs which command an uninstalled package installs and which packages a tool loads by itself; the lint-staged commands and the commands that a source file starts are read now; 13 of 18 decided findings right in a sample of 20 of 372 labelled by reading (72 %)
+# blocked (#1375): needs which command an uninstalled package installs and which packages a tool loads by itself; the lint-staged commands and the commands that a source file starts are read now; 14 of 18 decided findings right in a sample of 20 of 372 labelled by reading (78 %)
 ward:typescript/knip-dev-dependencies
 # opt-in (#1375): an enum that a package publishes is public now, also from its build folder; no findings are left on the corpora (68 before, of published enums), so no precision is shown
 ward:typescript/knip-enum-members
