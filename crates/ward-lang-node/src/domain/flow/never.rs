@@ -3,19 +3,15 @@
 //! type `never`. A method is not looked up.
 
 use super::imports::NodeImports;
-use super::names::module_of;
 use super::syntax::{first_identifier, unwrap};
 use crate::domain::syntax::{first_of, parts, text};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SyntaxNode};
-use ward_analysis_api::domain::port::ProjectContext;
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::Builtin;
 
 static NAME: LazyLock<Builtin> =
     LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*"));
-static MENTIONS: LazyLock<Builtin> =
-    LazyLock::new(|| Builtin::new(":\\s*never\\b"));
 
 /// The never-returning functions of a file and of its project.
 #[derive(Debug, Clone, Default)]
@@ -113,30 +109,4 @@ fn first_arrow(variable: &SyntaxNode) -> Option<&SyntaxNode> {
         };
     }
     None
-}
-
-/// The `module.name` of every never-returning function of the TypeScript and JavaScript files of
-/// `project`. Only a file whose text has a `: never` return type is parsed.
-pub(super) fn project_never(project: &ProjectContext) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    for unit in &project.units {
-        let script = matches!(
-            unit.language(),
-            AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript
-        );
-        if !script || !MENTIONS.is_match(unit.text()) {
-            continue;
-        }
-        let parsed = project.frontend.parse(unit);
-        if !parsed.diagnostics.is_empty() {
-            continue;
-        }
-        let module = module_of(unit.path());
-        names.extend(
-            declared(&parsed.tree)
-                .into_iter()
-                .map(|name| format!("{module}.{name}")),
-        );
-    }
-    names
 }

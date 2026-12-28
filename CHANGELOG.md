@@ -50,6 +50,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
   enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
   parses each file once in place of twice (#1406).
+- A run of a C# project reads from the cache what each unchanged file declares (types, their members, global
+  usings), and an edit parses only the edited file for it (#1406, #1362).
+- A run of a TypeScript project reads from the cache which functions of each unchanged file never return. An edit parses
+  only the edited file for it, a first run parses on all its threads, and no file is parsed a second time with the
+  JavaScript parser for it (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes

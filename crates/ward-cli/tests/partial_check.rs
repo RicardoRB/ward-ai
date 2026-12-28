@@ -11,6 +11,8 @@ mod edited_project;
 mod method_edits;
 #[path = "support/ward_run.rs"]
 mod ward_run;
+#[path = "partial_check/csharp_declarations.rs"]
+mod csharp_declarations;
 #[path = "partial_check/defaults.rs"]
 mod defaults;
 #[path = "partial_check/flows.rs"]
@@ -31,3 +33,5 @@ mod project;
 mod python_facts;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;
+#[path = "partial_check/typescript_never.rs"]
+mod typescript_never;

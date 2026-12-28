@@ -12,6 +12,8 @@
 
 #[path = "support/copy_tree.rs"]
 mod copy_tree;
+#[path = "support/csharp_declarations.rs"]
+mod csharp_declarations;
 #[path = "support/csharp_flag_summaries.rs"]
 mod csharp_flag_summaries;
 #[path = "support/edited_project.rs"]
@@ -36,6 +38,8 @@ mod mixed_languages;
 mod python_facts;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_never.rs"]
+mod typescript_never;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

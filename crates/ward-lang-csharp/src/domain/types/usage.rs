@@ -6,17 +6,17 @@ use crate::domain::syntax::{child, children, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-/// The facts of every file of the project, read from the bodies.
+/// The facts of one file, or of every file of the project joined, read from the bodies.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(super) struct Usage {
     /// The names written where an instance of a type can be made: after `new`, in `typeof`, as a
     /// type argument, or as the type a `new()` takes from the declaration it initializes.
-    constructed: BTreeSet<String>,
+    pub constructed: BTreeSet<String>,
     /// Whether a `new()` takes a type that the context of the expression does not state.
-    open_new: bool,
+    pub open_new: bool,
     /// The names written in type syntax anywhere: a `new()` whose type is not stated can only make
     /// a type that is named somewhere.
-    mentioned: BTreeSet<String>,
+    pub mentioned: BTreeSet<String>,
     /// Whether an assembly attribute shows the internals to another assembly.
     pub internals_visible: bool,
 }
@@ -25,6 +25,15 @@ impl Usage {
     /// Whether an instance of the type with the simple name `name` may be made somewhere.
     pub fn may_construct(&self, name: &str) -> bool {
         self.constructed.contains(name) || self.open_new && self.mentioned.contains(name)
+    }
+
+    /// Adds the facts of another file.
+    pub fn merge(&mut self, other: Self) {
+        let Self { constructed, open_new, mentioned, internals_visible } = other;
+        self.constructed.extend(constructed);
+        self.open_new |= open_new;
+        self.mentioned.extend(mentioned);
+        self.internals_visible |= internals_visible;
     }
 
     /// Reads the tree of one file.
