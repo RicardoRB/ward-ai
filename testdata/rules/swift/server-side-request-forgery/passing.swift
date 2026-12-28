@@ -22,3 +22,11 @@ func describe(_ link: URL) -> String {
 func upstream(_ req: Request) async throws {
   _ = try await req.client.get(URI(string: "https://internal.example.com/health"))
 }
+
+// a resource of the application's own bundle is a file, not a request
+func readResource(_ link: URL) throws -> Data {
+  let name = link.query ?? ""
+  let shipped = Bundle.main.url(forResource: name, withExtension: "json")!
+  let packaged = Bundle.module.url(forResource: name, withExtension: "json")!
+  return try Data(contentsOf: shipped) + Data(contentsOf: packaged)
+}

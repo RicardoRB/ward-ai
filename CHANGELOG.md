@@ -89,6 +89,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A Swift or Rust finding is no longer lost because the value passes through a call on a value of unknown type,
   such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
   (#1406).
+- `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
+  `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
