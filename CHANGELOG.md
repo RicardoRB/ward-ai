@@ -82,6 +82,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
+  hidden type, such as whether it is `Send`, as they were before the edit (#1406).
 - The Swift and Rust injection rules follow data into other files also when no rule of another language is
   selected, and also through a free function of another file, called by a path or an imported name in Rust and
   by its name in Swift (#1406).

@@ -25,11 +25,18 @@
 //!   (`#[macro_export]` publishes it at the crate root from any depth) and a macro 2.0 definition:
 //!   the innermost of a left-out body, an `impl` and a macro definition decides;
 //! - the whole body of a function whose type or value comes out of it: a `const fn` (an array type
-//!   of another file evaluates it) or a method of a `const impl`, and an `async fn`, a `gen fn` or
-//!   a function returning `impl Trait` (or a macro in the return type), whose hidden type the
-//!   analyzer reveals for the size, `Drop` and trait facts of another file's values;
+//!   of another file evaluates it) or a method of a `const impl`, and a function returning
+//!   `impl Trait` (or a macro in the return type), `async` or not: the analyzer reads the hidden
+//!   type for the size, the `Drop` and the auto traits (`Send`, `Sync`) of another file's values;
 //! - every body, in a project with a type alias or an associated type of `impl Trait`, whose hidden
 //!   type comes out of the bodies of any function that defines it.
+//!
+//! The body of an `async fn` or a `gen fn` with a written type stays out, though its value is a
+//! hidden type too. The facts read its size, its drop glue and its auto traits, and the analyzer
+//! takes all three from what the coroutine captures, which is every parameter whatever the body
+//! does, and from a list of what is held across `await`, which it leaves empty
+//! (`coroutine_hidden_types` of `ra_ap_hir_ty`). An analyzer that fills that list makes the body
+//! readable: `an_async_body_edit_that_no_other_file_reads` of `partial_check` then fails.
 use super::attribute_names;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
@@ -247,9 +254,8 @@ fn decides(node: &SyntaxNode) -> Option<bool> {
 /// Whether the type or value of `function` comes out of its body: see the module documentation.
 fn is_read_elsewhere(function: &ast::Fn) -> bool {
     let evaluated = function.const_token().is_some() || function.syntax().parent().and_then(|list| list.parent()).and_then(ast::Impl::cast).is_some_and(|owner| owner.const_token().is_some());
-    let hidden = function.async_token().is_some() || function.gen_token().is_some();
     let returned = function.ret_type().is_some_and(|ret| ret.syntax().descendants().any(|part| matches!(part.kind(), SyntaxKind::IMPL_TRAIT_TYPE | SyntaxKind::MACRO_TYPE)));
-    evaluated || hidden || returned
+    evaluated || returned
 }
 
 /// Whether `node` is a type alias, free or associated, of a type that holds `impl Trait`.
@@ -461,6 +467,9 @@ mod tests {
             "fn setup() {\n    impl P {\n        fn get() -> u8 {\n            @\n        }\n    }\n}\n",
             "fn setup() {\n    impl P {}\n    let _ = @;\n}\n",
             "fn take(x: impl Copy) {\n    let _ = @;\n}\n",
+            "async fn get(n: u8) -> u8 {\n    n + @\n}\n",
+            "impl P {\n    async fn get() {\n        let _ = @;\n    }\n}\n",
+            "gen fn get() -> u8 {\n    yield @;\n}\n",
             "impl P {\n    fn get(&self) {\n        println!(\"{}\", @);\n    }\n}\n",
         ] {
             assert!(!edit_reaches_others(text), "{text}");
@@ -491,8 +500,7 @@ mod tests {
             "fn get() -> impl Copy {\n    @\n}\n",
             "impl P {\n    fn get() -> Option<impl Copy> {\n        @\n    }\n}\n",
             "trait T {\n    fn get() -> impl Copy {\n        @\n    }\n}\n",
-            "async fn get() {\n    let _ = @;\n}\n",
-            "impl P {\n    async fn get() {\n        let _ = @;\n    }\n}\n",
+            "async fn get() -> impl Copy {\n    @\n}\n",
             "fn get() -> opaque!() {\n    @\n}\n",
             "type Id = impl Copy;\nfn define() -> Id {\n    @\n}\n",
             "impl I for P {\n    type Item = impl Copy;\n    fn get() -> Self::Item {\n        @\n    }\n}\n",
