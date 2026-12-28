@@ -311,7 +311,7 @@ fn read_type(input: &mut Reader<'_>, chains: &[Arc<[Level]>]) -> Option<FileType
 }
 
 fn write_part(out: &mut Writer, part: &Part, places: &Places) {
-    let Part { file, levels, outer, type_params, bases, members, attributes, primary, converts, conversions } = part;
+    let Part { file, levels, outer, type_params, bases, members, attributes, primary, converts, conversions, equates } = part;
     // A part that names a file would not be read back: the join names it.
     out.require(file.is_empty());
     let place = places.get(&Arc::as_ptr(levels).cast::<Level>());
@@ -325,6 +325,7 @@ fn write_part(out: &mut Writer, part: &Part, places: &Places) {
     out.strings(primary);
     out.flag(*converts);
     out.list(conversions, write_conversion);
+    out.flag(*equates);
 }
 
 fn read_part(input: &mut Reader<'_>, chains: &[Arc<[Level]>]) -> Option<Part> {
@@ -337,7 +338,8 @@ fn read_part(input: &mut Reader<'_>, chains: &[Arc<[Level]>]) -> Option<Part> {
     let primary = input.list(Reader::string)?;
     let converts = input.flag()?;
     let conversions = input.list(read_conversion)?;
-    Some(Part { file: String::new(), levels, outer, type_params, bases, members, attributes, primary, converts, conversions })
+    let equates = input.flag()?;
+    Some(Part { file: String::new(), levels, outer, type_params, bases, members, attributes, primary, converts, conversions, equates })
 }
 
 fn write_usage(out: &mut Writer, usage: &Usage) {
@@ -399,6 +401,7 @@ mod tests {
             attributes: strings(&["Serializable"]),
             primary: strings(&["id"]),
             converts: true,
+            equates: true,
             conversions: vec![Conversion { explicit: true, from: Some(path("A", Vec::new())), to: None }, Conversion { explicit: false, from: None, to: Some(path("B", Vec::new())) }],
         };
         let chains = [&shared, &inner, &shared];
