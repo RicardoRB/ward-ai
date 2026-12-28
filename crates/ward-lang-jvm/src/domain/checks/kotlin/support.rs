@@ -2,7 +2,7 @@
 //! lists, and the links between KDoc comments and declarations.
 use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{COMMENT_KIND, first_leaf};
+use ward_analysis_engine::domain::check::{COMMENT_KIND, first_leaf, text};
 
 /// The kind of a newline token of the Kotlin grammar.
 pub const NEWLINE: &str = "NL";
@@ -187,6 +187,25 @@ pub fn descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut out = Vec::new();
     walk_descendants(node, &mut out);
     out
+}
+
+/// The name of a function with its receiver type: an extension is not an overload of a member, or of
+/// an extension of another type.
+#[must_use]
+pub fn overload_name(function: &SyntaxNode) -> String {
+    let mut receiver = String::new();
+    for pair in function.children.windows(2) {
+        let is_receiver =
+            pair[0].kind == "receiverType" || (pair[0].kind == "type" && text(&pair[1]) == ".");
+        if is_receiver {
+            receiver = text(&pair[0]);
+        }
+    }
+    let plain = children_of(function, "identifier")
+        .first()
+        .and_then(|name| first_name(name))
+        .map_or("", text_of);
+    format!("{receiver}.{plain}")
 }
 
 /// Links the KDoc comments of a Kotlin tree to the declarations around them. The parser places a

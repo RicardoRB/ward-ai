@@ -60,6 +60,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different
+  types are not overloads of each other (#1375).
 - `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
   the class (#1375).
 - `ward:kotlin/illegal-block-tag` reads the tags only of a KDoc that documents a declaration, so a KDoc that a build

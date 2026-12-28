@@ -16,7 +16,7 @@ ward:kotlin/double-mutability-for-collection
 ward:kotlin/illegal-block-tag
 # opt-in (#1375) until a corpus shows findings: a name that a public member has too is skipped now; 0 of 1 labelled finding right before that, none left
 ward:kotlin/k-doc-references-non-public-property
-# fixable (#1375): counts extension functions of different receivers as overloads of one name; count by receiver and name; passing fixture needs: more than 6 extensions of one name on different receivers. 3 of 11 labelled findings right before its last change, which passes 7 of the 8 wrong ones
+# opt-in (#1375) until a corpus shows enough findings: overloads are counted by receiver type and name now; 2 of 2 labelled findings right on the Kotlin corpus, which is no proof of a precision
 ward:kotlin/method-overloading
 # fixable (#1375): reports underscore names of @Test functions and a factory that returns the object it is named after; pass both; passing fixture needs: a @Test fun a_b and fun Name(): Type = Name. 20 of 20 labelled findings right before its last change (external and actual names now pass), with these two shapes counted as right
 ward:kotlin/function-name
