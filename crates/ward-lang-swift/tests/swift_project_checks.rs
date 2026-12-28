@@ -22,6 +22,7 @@ fn found(rule: &str, files: &[(&str, &str)]) -> Vec<String> {
 }
 
 const ASYNC: &str = "ward:swift/async-without-await";
+const SETTER: &str = "ward:swift/unused-setter-value";
 
 #[test]
 fn a_function_that_another_file_passes_by_name_keeps_its_async() {
@@ -36,6 +37,22 @@ fn a_bare_name_in_a_type_does_not_cover_the_function_of_another_type() {
     let jobs = "struct First {\n    func load() async {}\n}\n";
     let user = "struct Second {\n    func load() async {}\n    func start() { run(load) }\n}\n";
     assert_eq!(found(ASYNC, &[("Jobs.swift", jobs), ("User.swift", user)]), ["Jobs.swift:2"]);
+}
+
+#[test]
+fn an_empty_setter_that_a_protocol_of_another_file_requires_is_not_reported() {
+    let badge = "struct Badge: Captioned {\n    var title: String {\n        get { \"\" }\n        set {}\n    }\n}\n";
+    let asks = "protocol Titled {\n    var title: String { get set }\n}\nprotocol Captioned: Titled {}\n";
+    let reads = "protocol Titled {\n    var title: String { get }\n}\nprotocol Captioned: Titled {}\n";
+    assert!(found(SETTER, &[("Badge.swift", badge), ("Titled.swift", asks)]).is_empty());
+    assert_eq!(found(SETTER, &[("Badge.swift", badge), ("Titled.swift", reads)]), ["Badge.swift:4"]);
+}
+
+#[test]
+fn a_static_requirement_does_not_excuse_an_instance_property() {
+    let badge = "struct Badge: Titled {\n    var title: String {\n        get { \"\" }\n        set {}\n    }\n}\n";
+    let asks = "protocol Titled {\n    static var title: String { get set }\n}\n";
+    assert_eq!(found(SETTER, &[("Badge.swift", badge), ("Titled.swift", asks)]), ["Badge.swift:4"]);
 }
 
 #[test]

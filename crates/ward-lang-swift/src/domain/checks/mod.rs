@@ -39,6 +39,7 @@ pub mod shorthand;
 pub mod scoped;
 pub mod self_references;
 pub mod sequences;
+pub mod setter_requirements;
 pub mod sources;
 pub mod xct_matchers;
 pub mod support;

@@ -74,6 +74,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:swift/async-without-await` no longer reports a function that the project uses as a value, such as one passed by
   name to another function, a requirement of a Swift Package Manager plugin, or a function of an enum that a protocol
   requires (#1375).
+- `ward:swift/unused-setter-value` no longer reports an empty setter that a `{ get set }` requirement of a protocol of
+  the project asks for. It reads the whole project, so it now runs in the full check and not after each edit (#1375).
 - `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
   declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
   methods; a function deprecated at the `HIDDEN` level is no call target (#1375).

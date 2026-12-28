@@ -12,6 +12,7 @@ use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, U
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::setter_requirements::UnusedSetterValue;
 use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::nil_coalescing::RedundantNilCoalescing;
@@ -97,7 +98,6 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-void-function-in-ternary",
         expressions::void_function_in_ternary,
     ),
-    ("swift-unused-setter-value", accessors::unused_setter_value),
     ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
     ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
     ("swift-parameter-alignment", layout::parameter_alignment),
@@ -232,6 +232,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let message = body.required("message")?;
             Ok(BuiltCheck::Unit(Box::new(UnusedClosureParameter { message })))
+        }),
+    );
+    checks.insert(
+        "swift-unused-setter-value".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(UnusedSetterValue { message })))
         }),
     );
     checks.insert(
