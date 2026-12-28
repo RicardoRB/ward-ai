@@ -93,7 +93,7 @@ fn calls_one(words: &[&str], name: &str, targets: &BTreeSet<String>) -> bool {
 /// Whether `rest` starts the arguments of a call: a parenthesis or a trailing lambda, after type
 /// arguments if it has them.
 fn starts_a_call(rest: &[&str]) -> bool {
-    let mut depth = 0i32;
+    let mut depth = 0_i32;
     for word in rest {
         let opened = word.matches('<').count() as i32;
         let closed = word.matches('>').count() as i32;
