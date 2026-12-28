@@ -2,7 +2,7 @@
 //! unit, such as one that `[exclude] paths` leaves out, is part of the keys of the units that reach it.
 
 use super::{Project, configuration};
-use crate::ward_run::{parse_report, run_check};
+use crate::ward_run::{parse_report, run_check_with};
 
 /// A library in the place of TypeScript's: `sort` of a byte array returns itself, so only the
 /// `sort` of a `number[]` without a comparer is reported.
@@ -116,7 +116,7 @@ fn typescript_excluded_file_that_does_not_parse_is_read_again_once_it_does() {
 /// Checks `src/use.ts` as the check after an edit does, and gives what it reports and whether it
 /// analysed the file.
 fn check_after_edit(project: &Project) -> (Vec<String>, bool) {
-    let (stdout, stderr) = run_check(&project.0, &["--verbose", "--profile", "edit", "--path", "src/use.ts"]);
+    let (stdout, stderr) = run_check_with(&project.0, &["--verbose"], &["--profile", "edit", "--path", "src/use.ts"]);
     let report = parse_report(&stdout.replace(project.0.to_str().expect("path"), "<ROOT>"), &stderr);
     let found = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
     assert!(stderr.contains("event=edited-run units=1"), "{stderr}");
