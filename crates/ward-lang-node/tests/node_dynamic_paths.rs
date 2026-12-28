@@ -1,6 +1,6 @@
 //! The files a computed module reference loads; the test parses a tree, which the domain unit tests cannot.
 use std::collections::BTreeSet;
-use ward_lang_node::domain::project::dynamic_paths::loadable;
+use ward_lang_node::domain::project::dynamic_paths::{loadable, templates};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
@@ -12,7 +12,7 @@ fn loaded(source: &str) -> Vec<String> {
         .into_iter()
         .map(str::to_owned)
         .collect();
-    loadable(&tree, "run/main.ts", &paths).into_iter().collect()
+    loadable(&templates(&tree), "run/main.ts", &paths).into_iter().collect()
 }
 
 #[test]

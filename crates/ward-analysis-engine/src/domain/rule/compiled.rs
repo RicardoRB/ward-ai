@@ -11,8 +11,9 @@ use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// A project check that reads a small summary of each file instead of every tree. The engine keeps
-/// each summary in the analysis cache by the text of its file, so a run parses only the files whose
-/// text has no summary yet, and holds no tree once it has summarized it.
+/// the summaries of a file in the analysis cache by its path and text, so a run parses only the
+/// files that have none yet, and holds no tree once it has summarized it. The checks that read the
+/// same languages share one parse and one entry for each file.
 pub trait FileSummaries: Send + Sync {
     /// What the check reads from the file whose tree is `root`, as text. It depends on nothing but
     /// the tree.
@@ -24,6 +25,19 @@ pub trait FileSummaries: Send + Sync {
 
     /// The matches over the summary of every file of the rule's languages, by path.
     fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch>;
+
+    /// Like [`Self::join`], given the manifest files of the project; a check that reads none
+    /// ignores them. The engine calls this one.
+    fn join_with_files(&self, summaries: &BTreeMap<String, String>, _files: &ProjectFiles) -> Vec<ProjectMatch> {
+        self.join(summaries)
+    }
+
+    /// The name of the summary that this check reads, when other checks read the same one: the
+    /// checks that give one name write the same text for a file, and the engine builds and keeps
+    /// it once. By default a check's summary is its own.
+    fn shared_as(&self) -> Option<&'static str> {
+        None
+    }
 }
 
 /// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.

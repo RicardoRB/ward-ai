@@ -46,12 +46,45 @@ pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit, related: &
     digest(&[version, rules, unit.path(), &language, &sha256(unit.text()), related])
 }
 
-/// The key of the summary a project check keeps of one file: the engine version, the rule, and the
-/// language and text of the file. Not the path, which the summary does not depend on, so a renamed
-/// file keeps its summary.
-pub(super) fn summary_key(release: &str, rule: &RuleDefinition, unit: &SourceUnit) -> String {
+/// The key of the entry that holds the summaries the project checks keep of one file: the engine
+/// version, the language, path and text of the file, and the identity of each summary it holds
+/// (see [`summary_identity`]). The path, because a frontend reads it: one text is two trees in a
+/// `.ts` and a `.tsx` file.
+pub(super) fn summary_key(release: &str, identities: &[String], unit: &SourceUnit) -> String {
     let language = format!("{:?}", unit.language());
-    digest(&["project-summary", release, rule.id(), rule.body(), &language, &sha256(unit.text())])
+    let text = sha256(unit.text());
+    let mut parts = vec!["project-summary", release, &language, unit.path(), &text];
+    parts.extend(identities.iter().map(String::as_str));
+    digest(&parts)
+}
+
+/// What identifies a summary: the name that the checks of `shared` summaries give it, else the id
+/// and body of the rule that reads it.
+pub(super) fn summary_identity(shared: Option<&str>, rule: &RuleDefinition) -> String {
+    match shared {
+        Some(name) => digest(&["shared", name]),
+        None => digest(&["rule", rule.id(), rule.body()]),
+    }
+}
+
+/// The text of an entry of several summaries: each after its length in bytes, under the digest of
+/// [`encode_summary`].
+pub(super) fn encode_summaries(summaries: &[String]) -> String {
+    let framed: String = summaries.iter().map(|summary| format!("{}:{summary}", summary.len())).collect();
+    encode_summary(&framed)
+}
+
+/// The summaries of an entry; none when the entry was cut short or altered.
+pub(super) fn decode_summaries(entry: &str) -> Option<Vec<&str>> {
+    let mut rest = decode_summary(entry)?;
+    let mut summaries = Vec::new();
+    while !rest.is_empty() {
+        let (length, after) = rest.split_once(':')?;
+        let length = length.parse().ok()?;
+        summaries.push(after.get(..length)?);
+        rest = after.get(length..)?;
+    }
+    Some(summaries)
 }
 
 /// The text of a summary entry: the digest of the summary on a line of its own, then the summary.
@@ -96,6 +129,14 @@ pub(super) fn run_key(version: &str, rules: &str, extra: &str, units: &[SourceUn
 /// The text of a run entry: the key each unit's outcome is under, by path.
 pub(super) fn encode_run(keys: &BTreeMap<&str, String>) -> String {
     Value::Object(keys.iter().map(|(path, key)| ((*path).to_owned(), Value::String(key.clone()))).collect()).to_string()
+}
+
+/// The name, which no file has, that a run entry keeps the record of its outside reads under.
+pub(super) const OUTSIDE: &str = "";
+
+/// The record of outside reads of a run entry, when it has one.
+pub(super) fn outside_record(text: &str) -> Option<String> {
+    serde_json::from_str::<Value>(text).ok()?.get(OUTSIDE)?.as_str().map(str::to_owned)
 }
 
 /// The key of each of `units`, in order, from a run entry; none when the entry does not parse or

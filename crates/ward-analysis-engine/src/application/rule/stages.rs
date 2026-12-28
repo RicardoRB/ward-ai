@@ -17,8 +17,8 @@ pub struct StageInputs<'a> {
     /// The engine version joined with the project digests of the languages.
     pub version: &'a str,
     /// The engine version alone, since an edit to another file can change `version`. What depends
-    /// only on the text of a file, such as a project check's summary of it, is kept under it. So are
-    /// the stored entries of the files and the keys of the units, each with what the project adds
+    /// only on one file, such as a project check's summary of its path and text, is kept under it.
+    /// So are the stored entries of the files and the keys of the units, each with what the project adds
     /// for its own language.
     pub release: &'a str,
     /// A digest of what the stages read besides the units: manifests, project files, build layout.

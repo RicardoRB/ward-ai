@@ -7,14 +7,14 @@
 //! dependencies as listed for every workspace, so a shared root tool is never reported. Upgrade by
 //! reading each workspace's installed packages.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
 use crate::domain::project::manifest::{Member, Value};
 use crate::domain::project::manifests::{
     Manifest, SECTIONS, binary_providers, by_directory, installed, names,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const SYSTEM_COMMANDS: [&str; 25] = [
@@ -40,8 +40,8 @@ struct Listing<'a> {
 impl UnlistedBinaryCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 
     /// The commands of one script whose provider the manifest does not list, each once.
@@ -82,16 +82,8 @@ impl UnlistedBinaryCheck {
     }
 }
 
-impl ProjectCheck for UnlistedBinaryCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(
-        &self,
-        _trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
+impl FactsCheck for UnlistedBinaryCheck {
+    fn join_facts(&self, _facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let providers = binary_providers(&installed(files));
         let manifests = by_directory(files);
         let root_listed = manifests

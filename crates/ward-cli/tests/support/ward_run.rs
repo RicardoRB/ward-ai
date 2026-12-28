@@ -5,9 +5,15 @@ use std::process::Command;
 
 /// The stdout and stderr of `ward <global> check --format json --max-findings 0` in `dir`.
 pub fn run_check(dir: &Path, global: &[&str]) -> (String, String) {
+    run_check_with(dir, global, &[])
+}
+
+/// [`run_check`] with more `options` of `check`.
+pub fn run_check_with(dir: &Path, global: &[&str], options: &[&str]) -> (String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_ward"))
         .args(global)
         .args(["check", "--format", "json", "--max-findings", "0"])
+        .args(options)
         .current_dir(dir)
         .env_remove("WARD_JOBS")
         .output()

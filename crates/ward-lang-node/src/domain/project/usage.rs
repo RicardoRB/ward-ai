@@ -1,7 +1,7 @@
 //! The packages that the files of a project import, by the manifest directory that owns each file.
 
 use super::manifests::nearest_entry;
-use super::modules::scan;
+use super::modules::ModuleSpecifier;
 use super::tokens::{STRING, Tokens, signed};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -94,34 +94,28 @@ pub fn package_name(specifier: &str) -> String {
         .map_or_else(String::new, |second| format!("{first}/{second}"))
 }
 
-/// The packages that each directory's files import: a file counts toward the nearest manifest, so
-/// a file under no manifest counts for none.
+/// The packages that each directory's files import, from the specifiers and the generated imports
+/// of each file, by path: a file counts toward the nearest manifest.
 #[must_use]
-pub fn imports_by_directory<T>(
-    trees: &BTreeMap<String, SyntaxNode>,
+pub fn imports_by_directory<'f, T>(
+    files: impl IntoIterator<Item = (&'f str, &'f [ModuleSpecifier], &'f BTreeSet<String>)>,
     manifests: &BTreeMap<String, T>,
 ) -> BTreeMap<String, BTreeSet<String>> {
     let mut imports: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for (path, tree) in trees {
+    for (path, specifiers, generated) in files {
         let Some((directory, _)) = nearest_entry(path, manifests) else {
             continue;
         };
         let packages = imports.entry(directory.clone()).or_default();
-        packages.extend(
-            scan(tree)
-                .specifiers
-                .iter()
-                .map(|module| package_of(&module.specifier))
-                .filter(|name| !name.is_empty()),
-        );
-        packages.extend(generated_imports(tree));
+        packages.extend(specifiers.iter().map(|module| package_of(&module.specifier)).filter(|name| !name.is_empty()));
+        packages.extend(generated.iter().cloned());
     }
     imports
 }
 
 /// The packages named by import statements written inside string and template literals: a
 /// generator that emits `import x from "pkg"` code uses `pkg` as much as the code it emits does.
-fn generated_imports(tree: &SyntaxNode) -> BTreeSet<String> {
+pub fn generated_imports(tree: &SyntaxNode) -> BTreeSet<String> {
     let tokens = Tokens::of(tree);
     let mut literals: Vec<String> = Vec::new();
     let mut template = String::new();

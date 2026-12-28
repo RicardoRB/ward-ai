@@ -2,10 +2,11 @@
 //! `<img>`. The advice holds only where the framework exists, so the rule reports a file only when
 //! the `package.json` of its package, or of a directory above it, declares the framework.
 
+use super::facts::{decode, encode};
 use crate::domain::project::manifests::{SECTIONS, by_directory, directory_of, names};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_engine::domain::check::{FileSummaries, ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 /// The check that runs `inner` over the files of the packages that declare `framework`.
@@ -13,7 +14,15 @@ pub struct FrameworkNodeCheck {
     framework: String,
     inner: Box<dyn RuleCheck>,
     skip_root_layout: bool,
+    reads_path: bool,
 }
+
+/// What `inner` finds in one file: the place and message of each match.
+type Found = Vec<(Option<Span>, String)>;
+
+/// The file name under which a file is summarized: an `inner` that does not select files by their
+/// path finds the same under any.
+const ANY_PATH: &str = "summary.ts";
 
 impl FrameworkNodeCheck {
     /// The check of `inner`, for the packages that declare `framework`. With `skip_root_layout`
@@ -21,11 +30,38 @@ impl FrameworkNodeCheck {
     /// no `next/head`, so a `<head>` there is the way to add what the Metadata API does not cover.
     #[must_use]
     pub fn new(framework: String, inner: Box<dyn RuleCheck>, skip_root_layout: bool) -> Self {
-        Self { framework, inner, skip_root_layout }
+        Self { framework, inner, skip_root_layout, reads_path: false }
+    }
+
+    /// The check whose `inner` selects files by their path, which therefore reads every tree.
+    #[must_use]
+    pub fn reading_paths(mut self, reads_path: bool) -> Self {
+        self.reads_path = reads_path;
+        self
     }
 
     fn is_skipped(&self, path: &str) -> bool {
         self.skip_root_layout && is_app_root_layout(path)
+    }
+
+    fn found(&self, path: &str, tree: &SyntaxNode) -> Found {
+        SourceUnit::new(path, AnalysisLanguage::TypeScript, "")
+            .map(|unit| self.inner.matches(tree, &unit).into_iter().map(|m| (m.span, m.message)).collect())
+            .unwrap_or_default()
+    }
+
+    /// The matches of the files, of those under a manifest that declares the framework.
+    fn report(&self, found: impl IntoIterator<Item = (String, Found)>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let declaring: BTreeSet<String> = by_directory(files)
+            .into_values()
+            .filter(|owner| names(&owner.manifest, &SECTIONS).contains(&self.framework))
+            .map(|owner| owner.directory)
+            .collect();
+        found
+            .into_iter()
+            .filter(|(path, _)| is_declared(path, &declaring) && !self.is_skipped(path))
+            .flat_map(|(path, found)| found.into_iter().map(move |(span, message)| ProjectMatch { path: path.clone(), span, message }))
+            .collect()
     }
 }
 
@@ -51,8 +87,8 @@ fn is_app_root_layout(path: &str) -> bool {
 }
 
 impl ProjectCheck for FrameworkNodeCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
+    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        self.project_with_files(trees, &ProjectFiles::empty())
     }
 
     fn project_with_files(
@@ -60,27 +96,30 @@ impl ProjectCheck for FrameworkNodeCheck {
         trees: &BTreeMap<String, SyntaxNode>,
         files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
-        let declaring: BTreeSet<String> = by_directory(files)
-            .into_values()
-            .filter(|owner| names(&owner.manifest, &SECTIONS).contains(&self.framework))
-            .map(|owner| owner.directory)
-            .collect();
-        trees
-            .iter()
-            .filter(|(path, _)| is_declared(path, &declaring) && !self.is_skipped(path))
-            .filter_map(|(path, tree)| {
-                SourceUnit::new(path.clone(), AnalysisLanguage::TypeScript, "")
-                    .ok()
-                    .map(|unit| (path, self.inner.matches(tree, &unit)))
-            })
-            .flat_map(|(path, found)| {
-                found.into_iter().map(|m| ProjectMatch {
-                    path: path.clone(),
-                    span: m.span,
-                    message: m.message,
-                })
-            })
-            .collect()
+        self.report(trees.iter().map(|(path, tree)| (path.clone(), self.found(path, tree))), files)
+    }
+
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        if self.reads_path { None } else { Some(self) }
+    }
+}
+
+impl FileSummaries for FrameworkNodeCheck {
+    fn summarize(&self, root: &SyntaxNode) -> String {
+        encode(&self.found(ANY_PATH, root))
+    }
+
+    fn is_readable(&self, summary: &str) -> bool {
+        decode::<Found>(summary).is_some()
+    }
+
+    fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch> {
+        self.join_with_files(summaries, &ProjectFiles::empty())
+    }
+
+    fn join_with_files(&self, summaries: &BTreeMap<String, String>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let found = summaries.iter().filter_map(|(path, summary)| Some((path.clone(), decode::<Found>(summary)?)));
+        self.report(found, files)
     }
 }
 
