@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
@@ -67,6 +67,8 @@ pub(super) struct Related {
     pub(super) unparsed: Vec<String>,
     /// How many files were read, parsed and stored.
     work: EntryWork,
+    /// The trees of the files of `keep` that were parsed for their entries; the run of their rules reads them.
+    pub(super) parsed_trees: BTreeMap<String, SyntaxNode>,
 }
 
 /// What the entries of a run cost: the files read, those parsed and those stored.
@@ -93,19 +95,21 @@ struct Component {
 // Building the related graphs and their digests.
 impl Related {
     /// Reads the dependencies of `units`; empty when `dependencies` is. The entry of each file is
-    /// read from `store`, and a file without one is parsed, on the workers of `limit`.
+    /// read from `store`, and a file without one is parsed, on the workers of `limit`; the trees of the units at the paths
+    /// of `keep` that are parsed here are held.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
         dependencies: &[DependencySupport],
         limit: &WorkLimit,
         store: Option<Store>,
+        keep: &BTreeSet<&str>,
     ) -> Self {
         if dependencies.is_empty() {
             return Self::default();
         }
         let entries = Entries::new(frontends, dependencies, store);
-        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit)));
+        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit, keep.contains(unit.path()))));
         let related = Self::joined(units, dependencies, read);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
@@ -115,7 +119,7 @@ impl Related {
 
     /// The closures, the digests and the postings over what each file gave.
     fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed) -> Self {
-        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
+        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, parsed_trees, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
         let Links { names, ids, next, previous } = Links::of(units, &found);
         let declared = declared_of(&names, &ids, subtypes::index(units, &subtype_names), &summaries);
@@ -153,6 +157,7 @@ impl Related {
             declarations,
             unparsed,
             work,
+            parsed_trees,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             imports: names.iter().map(|name| imports.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
@@ -444,6 +449,7 @@ struct Parsed {
     subtype_names: BTreeMap<String, BTreeSet<String>>,
     unparsed: Vec<String>,
     work: EntryWork,
+    parsed_trees: BTreeMap<String, SyntaxNode>,
     /// Verify mode: the graphs with all their nodes of each file.
     #[cfg(any(test, feature = "verify-shared"))]
     full: BTreeMap<String, Vec<ControlFlowGraph>>,
@@ -468,6 +474,7 @@ impl Parsed {
         if file.panicked {
             self.unparsed.push(path());
         }
+        self.parsed_trees.extend(file.tree.map(|tree| (path(), tree)));
         #[cfg(any(test, feature = "verify-shared"))]
         self.full.extend(file.full.map(|found| (path(), found)));
         let Some(entry) = file.entry else { return };
@@ -564,7 +571,7 @@ pub(super) mod tests {
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"), None)
+        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"), None, &BTreeSet::new())
     }
 
     fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
@@ -798,7 +805,7 @@ pub(super) mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"), None)
+        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"), None, &BTreeSet::new())
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.

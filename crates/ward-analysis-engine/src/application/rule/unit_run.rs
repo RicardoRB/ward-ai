@@ -58,7 +58,7 @@ impl<'a> Running<'a> {
         if rules.is_empty() {
             return (collector, false);
         }
-        let mut tree = UnitTree::default();
+        let mut tree = self.tree_of(unit);
         let Some(root) = self.parse(unit, frontend, &mut tree, &mut collector) else {
             return (collector, false);
         };
@@ -94,6 +94,10 @@ impl<'a> Running<'a> {
         self.prepared.iter().filter(|rule| rule.rule.is_some() && rule.runnable.contains(&unit.language())).collect()
     }
 
+    fn tree_of(self, unit: &SourceUnit) -> UnitTree {
+        UnitTree::holding(self.related.parsed_trees.get(unit.path()).cloned())
+    }
+
     fn parse<'t>(self, unit: &SourceUnit, frontend: &FrontendSupport, tree: &'t mut UnitTree, collector: &mut RuleRunCollector) -> Option<&'t SyntaxNode> {
         time(self.file_work, unit.path(), FilePhase::Parse, "parse", || {
             tree.get(unit, frontend, collector);
@@ -105,7 +109,7 @@ impl<'a> Running<'a> {
     fn ready(self, unit: &SourceUnit) -> Ready<'a> {
         let mut ready = Ready { collector: RuleRunCollector::default(), rules: self.rules_of(unit), frontend: self.support.get(&unit.language()), root: None, built: None };
         let Some(frontend) = ready.frontend.filter(|_| !ready.rules.is_empty()) else { return ready };
-        let mut tree = UnitTree::default();
+        let mut tree = self.tree_of(unit);
         self.parse(unit, frontend, &mut tree, &mut ready.collector);
         ready.root = tree.into_tree();
         let read = ready.rules.iter().any(|rule| rule.rule.as_ref().is_some_and(|rule| reads_views(rule.definition().capability())));

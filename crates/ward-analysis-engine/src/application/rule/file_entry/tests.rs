@@ -72,9 +72,9 @@ impl Run {
         let units: Vec<SourceUnit> = files.iter().map(|(path, text)| unit(path, text)).collect();
         let (frontends, dependencies) = self.support(project);
         let entries = Entries::new(&frontends, &dependencies, Some(Store { cache: &self.cache, release }));
-        let loaded: Vec<Loaded> = units.iter().filter_map(|unit| entries.load(unit)).collect();
+        let loaded: Vec<Loaded> = units.iter().filter_map(|unit| entries.load(unit, false)).collect();
         let work = (loaded.iter().filter(|file| file.parsed).count(), loaded.iter().filter(|file| file.stored).count());
-        let related = Related::build(&units, &frontends, &dependencies, &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }));
+        let related = Related::build(&units, &frontends, &dependencies, &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }), &Default::default());
         (related, work.0, work.1)
     }
 }
@@ -150,9 +150,9 @@ fn a_summary_comes_from_the_flow_entry_or_from_an_entry_of_its_own() {
     let (first, parsed) = entries.summary(&a).expect("supported");
     assert!(parsed && first.is_some());
     assert_eq!(entries.summary(&a), Some((first.clone(), false)), "the summary-only entry is read");
-    assert_eq!(entries.load(&a).map(|loaded| loaded.parsed), Some(true), "it holds no graphs for the preparation");
+    assert_eq!(entries.load(&a, false).map(|loaded| loaded.parsed), Some(true), "it holds no graphs for the preparation");
     let b = unit("B.java", "class B {}");
-    assert_eq!(entries.load(&b).map(|loaded| loaded.stored), Some(true));
+    assert_eq!(entries.load(&b, false).map(|loaded| loaded.stored), Some(true));
     let written = run.cache.len();
     assert_eq!(entries.summary(&b).map(|found| found.1), Some(false), "the flow entry is read");
     assert_eq!(run.cache.len(), written, "and no other entry is written");
