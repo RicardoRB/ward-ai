@@ -7,6 +7,7 @@ use super::guarded_calls::checked_parameters;
 use super::local::LocalMethod;
 use super::shared::site_count;
 use super::typed_calls::typed_parameters;
+use super::unfollowed::{member_key, owner_names};
 use ward_analysis_api::domain::ir::ControlFlowGraph;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{BuildHasherDefault, Hasher};
@@ -38,20 +39,19 @@ pub(super) struct GraphFacts {
     pub(super) declared: Option<Arc<str>>,
     /// The owner of that method and its simple name, when it has an owner.
     pub(super) owners: Vec<Arc<str>>,
+    /// The member key `#name/arity` of that method, when nothing owns it.
+    pub(super) free: Option<Arc<str>>,
 }
 
 impl GraphFacts {
     fn of(graph: &ControlFlowGraph) -> Self {
         let signature = LocalMethod::signature(graph);
         let declared = signature.as_ref().map(|signature| Arc::from(signature.name_key()));
-        // the `owner#name/arity` of an owned method is read from `external`
-        let owners = signature
-            .as_ref()
-            .map(|signature| super::unfollowed::owner_keys(signature).into_iter().filter(|key| signature.owner.is_empty() || !key.contains('#')).collect())
-            .unwrap_or_default();
+        let owners = signature.as_ref().map(owner_names).unwrap_or_default();
+        let free = signature.as_ref().filter(|signature| signature.owner.is_empty()).map(member_key);
         let external = signature
             .filter(|signature| !signature.owner.is_empty())
-            .map(|signature| (Arc::from(format!("{}#{}", signature.owner, signature.name_key())), Arc::from(signature.name_key())));
+            .map(|signature| (member_key(&signature), Arc::from(signature.name_key())));
         let method = LocalMethod::parse(graph).map(|method| method.into_external(false));
         let calls = super::file::call_keys(std::slice::from_ref(graph)).into_iter().collect();
         let (typed, checked, qualifiers) = match &method {
@@ -70,6 +70,7 @@ impl GraphFacts {
             marks: super::dispatched::declared_marks(graph),
             declared,
             owners,
+            free,
         }
     }
 }
