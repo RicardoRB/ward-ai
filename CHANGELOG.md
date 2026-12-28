@@ -80,6 +80,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).
+- Every run takes less memory: Ward no longer holds the compiled rules of languages that the project has no file of,
+  and the flow of the unchanged files that a check follows data into takes less room, so the check after an edit of a
+  large project gains too (#1395).
 
 ### Fixed
 
