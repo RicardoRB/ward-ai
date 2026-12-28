@@ -2,6 +2,7 @@
 use super::super::shape::Shape;
 use super::super::walk::Visit;
 use super::position::Position;
+use super::scope::ScopeNodes;
 use crate::domain::regex::JavaRegex;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -111,12 +112,12 @@ impl Condition {
         }
     }
 
-    pub(super) fn holds(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
+    pub(super) fn holds<'a>(&self, visit: &Visit<'a>, root_clear: Option<bool>, nodes: &ScopeNodes<'a>) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.
         self.structure_ok(visit, root_clear)
             && self.own_text_ok(visit)
-            && self.surrounding_text_ok(visit)
+            && self.surrounding_text_ok(visit, nodes)
             && self.position.holds(visit, &self.bound_by_shape(visit))
     }
 

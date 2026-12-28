@@ -57,6 +57,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   JavaScript parser for it (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- `ward:rust/borrow-interior-mutable-const` and `ward:rust/manual-noop-waker` search a file once in place of once for
+  each match, and `ward:rust/nonsensical-open-options` no longer slows down on a long chain of calls, so both the first
+  run and the run after an edit of a Rust project are faster, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
   less processor time (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
