@@ -77,6 +77,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
   summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
   the whole project (#1395).
+- An edit inside a Rust method no longer analyses every Rust file again, only the edited file and the files that read
+  what the edit changes (#1406).
 
 ### Fixed
 

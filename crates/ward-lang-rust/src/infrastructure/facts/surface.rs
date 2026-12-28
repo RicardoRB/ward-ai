@@ -5,8 +5,9 @@
 //!
 //! 1. the declarations: every item with its signature, visibility, attributes, `use`, `mod` and
 //!    macro definitions, the manifests, the paths of the files and the toolchain's sources. That is
-//!    the text of each file with the bodies of its functions (those of `const fn` excepted) left out, hashed once for the project
-//!    ([`Surfaces::global`]); a body edit leaves it as it was.
+//!    the text of each file with the bodies of its functions left out, those of an `impl` or a
+//!    `trait` included, hashed once for the project ([`Surfaces::global`]); a body edit leaves it
+//!    as it was.
 //! 2. the uses: whether another file spells a name that this file declares or imports. That is,
 //!    for each such name, the files that spell it ([`Surfaces::of`]); the file itself is among them,
 //!    which changes nothing, since an edit of its own text changes its key anyway. A spelling is any identifier
@@ -16,12 +17,21 @@
 //! A file's key is the declarations digest with its own uses, so an edit that adds or removes the
 //! last use of an item of this file in another file changes this file's key and no other.
 //!
-//! Three things written inside a function body are still seen by the other files, so their text is
-//! part of the declarations: an `impl` block (a trait is implemented for the whole crate wherever
-//! the block is written), a `macro_rules!` definition (`#[macro_export]` publishes it at the crate
-//! root from any depth) and a macro 2.0 definition.
+//! Some of what is written in a function body is still seen by the other files, so its text is part
+//! of the declarations:
+//!
+//! - an `impl` block (a trait is implemented for the whole crate wherever the block is written),
+//!   with its header and items but not the bodies of its methods, a `macro_rules!` definition
+//!   (`#[macro_export]` publishes it at the crate root from any depth) and a macro 2.0 definition:
+//!   the innermost of a left-out body, an `impl` and a macro definition decides;
+//! - the whole body of a function whose type or value comes out of it: a `const fn` (an array type
+//!   of another file evaluates it) or a method of a `const impl`, and an `async fn`, a `gen fn` or
+//!   a function returning `impl Trait` (or a macro in the return type), whose hidden type the
+//!   analyzer reveals for the size, `Drop` and trait facts of another file's values;
+//! - every body, in a project with a type alias or an associated type of `impl Trait`, whose hidden
+//!   type comes out of the bodies of any function that defines it.
 use super::attribute_names;
-use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, WalkEvent, ast};
+use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// How many ancestors up from the function name the `impl` that owns the method sits.
@@ -30,6 +40,10 @@ const IMPL_ANCESTOR_DEPTH: usize = 3;
 /// One file read: its declarations hash, the names it declares or imports and every name it spells.
 pub(super) struct Read {
     declarations: u64,
+    /// The hash of the whole text, for a project that declares an opaque alias.
+    whole: u64,
+    /// Whether the file holds a type alias or an associated type of `impl Trait`.
+    opaque_alias: bool,
     own: BTreeSet<String>,
     spelled: BTreeSet<String>,
     /// The spelled names that some mention does not directly call: a function pointer, a path, a field.
@@ -60,9 +74,10 @@ impl Surfaces {
         });
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
         let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+        let opaque_alias = reads.iter().any(|(_, read)| read.opaque_alias);
         for (index, (path, read)) in reads.iter().enumerate() {
             hash.feed(path);
-            hash.number(read.declarations);
+            hash.number(if opaque_alias { read.whole } else { read.declarations });
             for name in &read.spelled {
                 let how = if read.named.contains(name) { 1 << 32 } else { 0 };
                 spelling.entry(name.clone()).or_default().number(index as u64 | how);
@@ -101,63 +116,90 @@ impl Surfaces {
 impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
-        serde_json::json!({ "d": self.declarations.to_string(), "o": self.own, "s": self.spelled, "n": self.named }).to_string()
+        let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
+        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "n": self.named }).to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
     pub(super) fn decode(text: &str) -> Option<Self> {
         let value: serde_json::Value = serde_json::from_str(text).ok()?;
         let names = |key: &str| -> Option<BTreeSet<String>> { value.get(key)?.as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect() };
-        Some(Self { declarations: value.get("d")?.as_str()?.parse().ok()?, own: names("o")?, spelled: names("s")?, named: names("n")? })
+        let digest = |key: &str| -> Option<u64> { value.get(key)?.as_str()?.parse().ok() };
+        let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
+        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, named: names("n")? })
     }
 }
 
 /// Reads one file.
 pub(super) fn read(text: &str) -> Read {
     let tree = SourceFile::parse(text, Edition::CURRENT).tree();
-    let mut hash = Fnv::default();
-    let mut spelled = BTreeSet::new();
-    let mut named = BTreeSet::new();
-    let mut own = BTreeSet::new();
-    let mut in_body = 0_usize;
-    let mut in_leaking = 0_usize;
+    let mut walk = Walk::default();
     for event in tree.syntax().preorder_with_tokens() {
         match event {
-            WalkEvent::Enter(NodeOrToken::Node(node)) => {
-                if is_function_body(&node) {
-                    in_body += 1;
-                }
-                if leaks_out_of_a_body(&node) {
-                    in_leaking += 1;
-                }
-                declared_name(&node, &mut own);
-                spell_attribute_names(&node, &mut spelled, &mut named);
-            }
-            WalkEvent::Leave(NodeOrToken::Node(node)) => {
-                if is_function_body(&node) {
-                    in_body -= 1;
-                }
-                if leaks_out_of_a_body(&node) {
-                    in_leaking -= 1;
-                }
-            }
-            WalkEvent::Enter(NodeOrToken::Token(token)) => {
-                let kind = token.kind();
-                if kind == SyntaxKind::IDENT {
-                    spell(&token, &mut spelled, &mut named);
-                }
-                if (in_body == 0 || in_leaking > 0) && !is_comment(kind) {
-                    hash.feed(token.text());
-                }
-            }
+            WalkEvent::Enter(NodeOrToken::Node(node)) => walk.enter(&node),
+            WalkEvent::Leave(NodeOrToken::Node(node)) => walk.leave(&node),
+            WalkEvent::Enter(NodeOrToken::Token(token)) => walk.token(&token),
             WalkEvent::Leave(NodeOrToken::Token(_)) => {}
         }
     }
-    Read { declarations: hash.value, own, spelled, named }
+    walk.finish()
+}
+
+/// The state of the walk of one file.
+#[derive(Default)]
+struct Walk {
+    declarations: Fnv,
+    whole: Fnv,
+    opaque_alias: bool,
+    spelled: BTreeSet<String>,
+    named: BTreeSet<String>,
+    own: BTreeSet<String>,
+    /// For each body left out, `impl` and macro definition around the walk, whether it is kept.
+    around: Vec<bool>,
+}
+
+impl Walk {
+    fn left_out(&self) -> bool {
+        self.around.last() == Some(&false)
+    }
+
+    fn enter(&mut self, node: &SyntaxNode) {
+        if let Some(kept) = decides(node) {
+            self.around.push(kept);
+        }
+        self.opaque_alias |= is_opaque_alias(node);
+        declared_name(node, &mut self.own);
+        spell_attribute_names(node, &mut self.spelled, &mut self.named);
+    }
+
+    fn leave(&mut self, node: &SyntaxNode) {
+        if decides(node).is_some() {
+            self.around.pop();
+        }
+    }
+
+    fn token(&mut self, token: &SyntaxToken) {
+        let kind = token.kind();
+        if kind == SyntaxKind::IDENT {
+            spell(token, &mut self.spelled, &mut self.named);
+        }
+        if is_comment(kind) {
+            return;
+        }
+        self.whole.feed(token.text());
+        if !self.left_out() {
+            self.declarations.feed(token.text());
+        }
+    }
+
+    fn finish(self) -> Read {
+        let Self { declarations, whole, opaque_alias, spelled, named, own, .. } = self;
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, named }
+    }
 }
 
 /// A function that a `serde` attribute names in a string is mentioned, not called.
-fn spell_attribute_names(node: &ra_ap_syntax::SyntaxNode, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
+fn spell_attribute_names(node: &SyntaxNode, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
     if node.kind() != SyntaxKind::ATTR {
         return;
     }
@@ -168,7 +210,7 @@ fn spell_attribute_names(node: &ra_ap_syntax::SyntaxNode, spelled: &mut BTreeSet
 }
 
 /// Records a name a token spells, and whether the mention is not a call.
-fn spell(token: &ra_ap_syntax::SyntaxToken, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
+fn spell(token: &SyntaxToken, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
     spelled.insert(token.text().to_owned());
     if !is_called(token) {
         named.insert(token.text().to_owned());
@@ -178,7 +220,7 @@ fn spell(token: &ra_ap_syntax::SyntaxToken, spelled: &mut BTreeSet<String>, name
 /// Whether the next token after `token` that is not trivia is `(`: the name is called there. A
 /// function that is mentioned without a call, as a pointer, keeps its signature, which the notes
 /// of the functions read through the key.
-fn is_called(token: &ra_ap_syntax::SyntaxToken) -> bool {
+fn is_called(token: &SyntaxToken) -> bool {
     let mut next = token.next_token();
     while let Some(candidate) = next.clone().filter(|candidate| is_comment(candidate.kind())) {
         next = candidate.next_token();
@@ -191,19 +233,32 @@ fn is_comment(kind: SyntaxKind) -> bool {
     kind.is_trivia() || matches!(kind, SyntaxKind::OUTER_DOC_COMMENT | SyntaxKind::INNER_DOC_COMMENT)
 }
 
-/// An item whose effect reaches the other files from wherever it is written.
-fn leaks_out_of_a_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
-    matches!(node.kind(), SyntaxKind::IMPL | SyntaxKind::MACRO_RULES | SyntaxKind::MACRO_DEF)
+/// Whether `node` decides that its text is kept: true for an `impl` and a macro definition, whose
+/// effect reaches the other files from wherever they are written, false for a function body that no
+/// other file reads, and none for every other node.
+fn decides(node: &SyntaxNode) -> Option<bool> {
+    match node.kind() {
+        SyntaxKind::IMPL | SyntaxKind::MACRO_RULES | SyntaxKind::MACRO_DEF => Some(true),
+        SyntaxKind::BLOCK_EXPR => node.parent().and_then(ast::Fn::cast).filter(|function| !is_read_elsewhere(function)).map(|_| false),
+        _ => None,
+    }
 }
 
-/// The body of a function that is not `const`: the body of a `const fn` is read by the length of an
-/// array type that calls it, in another file, so it stays among the declarations.
-fn is_function_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
-    node.kind() == SyntaxKind::BLOCK_EXPR && node.parent().and_then(ast::Fn::cast).is_some_and(|function| function.const_token().is_none())
+/// Whether the type or value of `function` comes out of its body: see the module documentation.
+fn is_read_elsewhere(function: &ast::Fn) -> bool {
+    let evaluated = function.const_token().is_some() || function.syntax().parent().and_then(|list| list.parent()).and_then(ast::Impl::cast).is_some_and(|owner| owner.const_token().is_some());
+    let hidden = function.async_token().is_some() || function.gen_token().is_some();
+    let returned = function.ret_type().is_some_and(|ret| ret.syntax().descendants().any(|part| matches!(part.kind(), SyntaxKind::IMPL_TRAIT_TYPE | SyntaxKind::MACRO_TYPE)));
+    evaluated || hidden || returned
+}
+
+/// Whether `node` is a type alias, free or associated, of a type that holds `impl Trait`.
+fn is_opaque_alias(node: &SyntaxNode) -> bool {
+    node.kind() == SyntaxKind::TYPE_ALIAS && node.descendants().any(|part| part.kind() == SyntaxKind::IMPL_TRAIT_TYPE)
 }
 
 /// The name an item declares, and the name an import brings in.
-fn declared_name(node: &ra_ap_syntax::SyntaxNode, own: &mut BTreeSet<String>) {
+fn declared_name(node: &SyntaxNode, own: &mut BTreeSet<String>) {
     if let Some(name) = ast::Name::cast(node.clone()) {
         let item = name.syntax().parent().map(|parent| parent.kind());
         let declares = matches!(
@@ -238,7 +293,7 @@ fn declared_name(node: &ra_ap_syntax::SyntaxNode, own: &mut BTreeSet<String>) {
 
 /// Whether `node` names a function of an `impl` block, which another file reaches as `Type::name`
 /// or `value.name()`, and whose parameters the notes of `needless-pass-by-*` read the uses of.
-fn is_method(node: &ra_ap_syntax::SyntaxNode) -> bool {
+fn is_method(node: &SyntaxNode) -> bool {
     node.parent().is_some_and(|function| function.kind() == SyntaxKind::FN)
         && node.ancestors().nth(2).is_some_and(|list| list.kind() == SyntaxKind::ASSOC_ITEM_LIST)
         && node.ancestors().nth(IMPL_ANCESTOR_DEPTH).is_some_and(|owner| owner.kind() == SyntaxKind::IMPL)
@@ -247,7 +302,7 @@ fn is_method(node: &ra_ap_syntax::SyntaxNode) -> bool {
 /// Whether the item that `node` names, or the `use` that holds it, is declared in a module: an item
 /// inside a function body or an `impl` or `trait` cannot be named from another file, and the facts
 /// do not decide a method.
-fn at_module_level(node: &ra_ap_syntax::SyntaxNode) -> bool {
+fn at_module_level(node: &SyntaxNode) -> bool {
     node.ancestors()
         .find(|ancestor| ast::Item::can_cast(ancestor.kind()))
         .and_then(|item| item.parent())
@@ -384,6 +439,66 @@ mod tests {
         let before = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u8);\n    let _ = Local(1);\n}\n"), user]);
         let after = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u16);\n    let _ = Local(2);\n}\n"), user]);
         assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    /// Whether an edit of `src/a.rs` from `before` to `after` changes the key of another file.
+    fn reaches_others(before: &str, after: &str) -> bool {
+        let user = ("src/b.rs", "fn go() {}\n");
+        keys(&[("src/a.rs", before), user]).of("src/b.rs") != keys(&[("src/a.rs", after), user]).of("src/b.rs")
+    }
+
+    /// `text` with `@` replaced by `1`, then by `2`.
+    fn edit_reaches_others(text: &str) -> bool {
+        reaches_others(&text.replace('@', "1"), &text.replace('@', "2"))
+    }
+
+    #[test]
+    fn a_body_that_no_other_file_reads_stays_out_of_the_declarations() {
+        for text in [
+            "impl P {\n    fn get(&self) -> u8 {\n        @\n    }\n}\n",
+            "impl T for P {\n    fn get(&self) -> u8 {\n        @\n    }\n}\n",
+            "trait T {\n    fn get() -> u8 {\n        @\n    }\n}\n",
+            "fn setup() {\n    impl P {\n        fn get() -> u8 {\n            @\n        }\n    }\n}\n",
+            "fn setup() {\n    impl P {}\n    let _ = @;\n}\n",
+            "fn take(x: impl Copy) {\n    let _ = @;\n}\n",
+            "impl P {\n    fn get(&self) {\n        println!(\"{}\", @);\n    }\n}\n",
+        ] {
+            assert!(!edit_reaches_others(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn what_other_files_see_of_a_method_or_a_local_impl_is_part_of_the_declarations() {
+        for text in [
+            "impl P {\n    fn get(&self, x: [u8; @]) {}\n}\n",
+            "impl<T: A@> P<T> {\n    fn get() {}\n}\n",
+            "impl P {\n    #[cfg(x@)]\n    pub(crate) fn get() {}\n}\n",
+            "impl P {\n    const WIDTH: usize = @;\n}\n",
+            "impl T for P {\n    type Out = [u8; @];\n}\n",
+            "fn setup() {\n    impl P {\n        const WIDTH: usize = @;\n    }\n}\n",
+            "const WIDTHS: [u8; { let f = || @; f() }] = [];\n",
+            "static F: fn() -> u8 = || @;\n",
+        ] {
+            assert!(edit_reaches_others(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_body_that_gives_a_type_or_a_value_is_part_of_the_declarations() {
+        for text in [
+            "impl P {\n    const fn get() -> u8 {\n        @\n    }\n}\n",
+            "const impl T for P {\n    fn get() -> u8 {\n        @\n    }\n}\n",
+            "fn get() -> impl Copy {\n    @\n}\n",
+            "impl P {\n    fn get() -> Option<impl Copy> {\n        @\n    }\n}\n",
+            "trait T {\n    fn get() -> impl Copy {\n        @\n    }\n}\n",
+            "async fn get() {\n    let _ = @;\n}\n",
+            "impl P {\n    async fn get() {\n        let _ = @;\n    }\n}\n",
+            "fn get() -> opaque!() {\n    @\n}\n",
+            "type Id = impl Copy;\nfn define() -> Id {\n    @\n}\n",
+            "impl I for P {\n    type Item = impl Copy;\n    fn get() -> Self::Item {\n        @\n    }\n}\n",
+        ] {
+            assert!(edit_reaches_others(text), "{text}");
+        }
     }
 
     #[test]
