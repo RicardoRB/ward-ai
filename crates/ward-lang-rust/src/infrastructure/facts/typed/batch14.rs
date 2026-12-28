@@ -7,7 +7,7 @@
 use super::{Reader, is_library};
 use crate::infrastructure::facts::{expression_types, usage, usage::captured_names};
 use ra_ap_hir::{self as hir, ModuleDef, PathResolution, Semantics};
-use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
+use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList as _, ast::HasName as _};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -201,7 +201,7 @@ impl Reader<'_> {
                 !nested && self.reads_only(&outer_place(&path))
             });
         // Last, what reads more than the body: the file for the name, then the project for the uses.
-        read_in_the_body && self.only_called(function) && self.referenced_only_by_calls(declared)
+        read_in_the_body && self.only_called(function) && self.pointers.only_calls(self.sema, self.db, declared)
     }
 
     /// Whether the function is mentioned in its file only where it is called, so that no function
@@ -215,16 +215,6 @@ impl Reader<'_> {
             let called = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
             method.is_some() || called.is_some()
         })
-    }
-
-    /// Whether every mention of the function in the other files of the project is a call, found by
-    /// the analyzer's search for its uses; a function pointer taken there fixes its signature too.
-    fn referenced_only_by_calls(&self, declared: hir::Function) -> bool {
-        let found = Definition::Function(declared).usages(self.sema).all();
-        found.iter().all(|(_, references)| references.iter().all(|reference| match &reference.name {
-            FileReferenceNode::NameRef(name) => called(name),
-            _ => false,
-        }))
     }
 
     /// Whether the use of the place only reads it: a method that takes `&self`, a shared borrow, or a
@@ -258,14 +248,6 @@ impl Reader<'_> {
     fn copied(&self, expr: &ast::Expr) -> bool {
         self.sema.type_of_expr(expr).is_some_and(|info| !info.original.contains_unknown() && info.original.is_copy(self.db))
     }
-}
-
-/// Whether a name is the method of a call or the callee of a call.
-fn called(name: &ast::NameRef) -> bool {
-    let method = name.syntax().parent().and_then(ast::MethodCallExpr::cast).is_some();
-    let path = name.syntax().ancestors().find_map(ast::PathExpr::cast);
-    let callee = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
-    method || callee.is_some()
 }
 
 /// The place a path is part of: the path itself, widened over the field accesses, dereferences,

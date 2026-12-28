@@ -5,6 +5,7 @@ mod fact_project;
 mod casts;
 mod items;
 mod lints;
+mod pointers;
 mod resolution;
 mod support;
 mod typed;

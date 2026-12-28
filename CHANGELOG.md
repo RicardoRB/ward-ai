@@ -85,6 +85,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   of the file in place of counting from its start (#1406).
 - The Rust rules about a parameter passed by value or by `&mut` search the project for the uses of a function only
   when its body allows a finding, so a check after an edit takes less CPU, with the same findings (#1406).
+- Those rules read the calls of a function from the syntax and ask the compiler facts only about its mentions that
+  are not calls, so a check after an edit no longer reads the bodies of every caller, with the same findings (#1406).
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).

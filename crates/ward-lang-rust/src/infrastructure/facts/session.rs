@@ -68,7 +68,7 @@ impl Project {
 
     fn typed(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
-        let spelled_elsewhere = |name: &str| self.surfaces().spelling(name).any(|other| other != path);
-        typed::answer(db, &session.files, path, unit.text(), &spelled_elsewhere, gate::msrv::of_file(self.parsed_manifests(), path))
+        let spelling = |name: &str| self.surfaces().spelling(name).filter_map(|other| session.files.get(other).copied()).collect();
+        typed::answer(db, &session.files, path, unit.text(), &spelling, gate::msrv::of_file(self.parsed_manifests(), path))
     }
 }

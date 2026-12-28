@@ -1,13 +1,14 @@
 //! Helpers of the tests that read the facts rust-analyzer gives for a small project: the facts of
 //! every node of Ward's tree whose text, with no spaces, is the one asked for.
 use crate::fact_project::project;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::domain::trees::text;
+use ward_lang_rust::infrastructure::facts::CompilerFacts;
 
 fn nodes<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>) {
     found.push((node, text(node)));
@@ -29,6 +30,20 @@ impl Probe {
     /// The project of `files`, read through the file `at`.
     pub fn of(files: &[(&str, &str)], at: &str) -> Probe {
         let (units, facts) = project(files);
+        Probe::read(&units, facts.as_ref(), at)
+    }
+
+    /// The project of the packages of `manifests` (path, text) with `files`, read through the file
+    /// `at`. A path dependency must sort before the package that depends on it.
+    pub fn in_packages(manifests: &[(&str, &str)], files: &[(&str, &str)], at: &str) -> Probe {
+        let units: Vec<SourceUnit> = files.iter().map(|(path, source)| SourceUnit::new(*path, AnalysisLanguage::Rust, *source).expect("unit")).collect();
+        let manifests: BTreeMap<String, String> = manifests.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect();
+        let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
+        let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+        Probe::read(&units, facts.as_ref(), at)
+    }
+
+    fn read(units: &[SourceUnit], facts: &dyn TypeFacts, at: &str) -> Probe {
         let unit = units.iter().find(|unit| unit.path() == at).expect("file");
         let tree = RustFrontend.parse(unit).tree;
         let mut all = Vec::new();

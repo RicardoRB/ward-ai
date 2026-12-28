@@ -16,6 +16,7 @@ mod bounds;
 mod call_target;
 mod dependent;
 mod expressions;
+mod pointers;
 mod spelling;
 
 use call_target::target;
@@ -37,11 +38,12 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `spelled_elsewhere` tells whether a file other than this one spells a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelled_elsewhere: &dyn Fn(&str) -> bool, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+/// `spelling` gives the files that spell a name; `minimum` is the least Rust version the package supports.
+pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
     let file = files.get(path)?;
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
+    let spelled_elsewhere = |name: &str| spelling(name).iter().any(|other| other != file);
     hir::attach_db(db, || {
         let sema = Semantics::new(db);
         let editioned = sema.attach_first_edition_opt(*file)?;
@@ -50,9 +52,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let root = krate.root_file(db);
         let binary = files.iter().any(|(name, id)| *id == root && name.ends_with("main.rs"));
-        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling), imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, spelled_elsewhere) {
+        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, &spelled_elsewhere) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         for (key, notes) in super::liveness::read(&sema, db, &lines, tree.syntax()) {
@@ -76,6 +78,7 @@ struct Reader<'a> {
     iterator: Option<hir::Trait>,
     /// Whether the crate is a binary, whose items nothing outside it can name.
     binary: bool,
+    pointers: pointers::Pointers<'a>,
     imports: Imports,
     facts: BTreeMap<String, SpanFacts>,
     /// The body each fact was read in, by where the body starts and ends.
