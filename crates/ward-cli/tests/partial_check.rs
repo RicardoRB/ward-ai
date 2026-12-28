@@ -27,6 +27,8 @@ mod jvm_index;
 mod languages;
 #[path = "partial_check/methods.rs"]
 mod methods;
+#[path = "partial_check/own_methods.rs"]
+mod own_methods;
 #[path = "partial_check/project.rs"]
 mod project;
 #[path = "partial_check/python_facts.rs"]

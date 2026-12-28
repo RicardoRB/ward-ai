@@ -134,11 +134,17 @@ pub(super) struct Callable {
     names: Arc<FunctionNames>,
     bound: HashSet<String>,
     in_type: bool,
+    project: bool,
 }
 
 impl Callable {
-    pub(super) fn new(names: Arc<FunctionNames>) -> Self {
-        Self { names, ..Self::default() }
+    pub(super) fn new(names: Arc<FunctionNames>, project: bool) -> Self {
+        Self { names, project, ..Self::default() }
+    }
+
+    /// Whether the project is known, so a call says where it may declare what it calls.
+    pub(super) const fn knows_project(&self) -> bool {
+        self.project
     }
 
     /// Inside the type that `node` declares, or `self` when it declares none.

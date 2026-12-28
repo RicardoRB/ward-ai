@@ -5,12 +5,12 @@
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
 use super::outcomes;
-use super::paths::{Scope, is_library_name};
+use super::paths::Scope;
 use super::results::Variables;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF};
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -29,6 +29,8 @@ pub(super) struct RustFlowSites {
     pub(super) lowered: Lowered,
     /// Whether the body is in a build script, where the variables Cargo sets are not input.
     pub(super) build_script: bool,
+    /// Whether the project is known, so a call says where it may declare what it calls.
+    pub(super) project: bool,
     /// The calls kept in a variable of whose result one half is all that is taken.
     pub(super) stored: Vec<(Span, &'static str)>,
     /// The variables of the body.
@@ -81,7 +83,7 @@ impl RustFlowSites {
             if self.build_script && reads_cargo_variable(node) {
                 return Vec::new();
             }
-            return vec![self.in_crate(function_call(node, parts), &parts[0])];
+            return vec![self.declared_in(self.in_crate(function_call(node, parts), &parts[0]))];
         }
         let method = parts.len() > MIN_PARTS
             && is_token(&parts[1], "'.'")
@@ -91,16 +93,30 @@ impl RustFlowSites {
     }
 
     /// `site`, when its path names a free function of the crate, with that function's module as its
-    /// receiver and its real name. A call through an `as` name keeps what it wrote when a taint entry
-    /// reads either name, so that no entry starts or stops matching it.
+    /// receiver and its real name.
     fn in_crate(&self, mut site: FlowSite, callee: &SyntaxNode) -> FlowSite {
         if site.receiver_type.is_none()
             && let Some((owner, called)) = self.calls.as_ref().and_then(|scope| scope.called(&without_generics(&text(callee))))
-            && (called == site.name || !is_library_name(&site.name) && !is_library_name(&called))
         {
             site.receiver_type = Some(owner);
             site.name = called;
         }
+        site
+    }
+
+    /// `site` with where the project may declare what it calls: the type or module it names, the
+    /// module of a function of the file called bare, or for a `self.` method the enclosing type.
+    fn declared_in(&self, mut site: FlowSite) -> FlowSite {
+        if !self.project {
+            return site;
+        }
+        let named = match &site.receiver_type {
+            Some(named) => Some(named.clone()),
+            None if site.qualifier == "this" => Some(DECLARED_IN_SELF.to_owned()),
+            None if site.qualifier.is_empty() => self.calls.as_ref().map_or_else(|| Some(String::new()), |scope| scope.declaring(&site.name)),
+            None => None,
+        };
+        site.annotations.extend(named.map(|named| format!("{DECLARED_IN}{named}")));
         site
     }
 
@@ -119,7 +135,7 @@ impl RustFlowSites {
             span: node.span,
         };
         vec![
-            site(FlowSiteKind::Call, arguments(node)),
+            self.declared_in(site(FlowSiteKind::Call, arguments(node))),
             site(FlowSiteKind::MemberRead, vec![parts[0].span]),
         ]
     }

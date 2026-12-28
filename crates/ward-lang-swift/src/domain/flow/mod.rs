@@ -34,13 +34,15 @@ const TYPE_NAMES: [&str; 4] = ["class_name", "struct_name", "enum_name", "protoc
 pub struct SwiftControlFlow {
     /// The functions of the project, empty where the project is not known.
     names: Arc<FunctionNames>,
+    /// Whether the project is known, so calls say where it may declare what they call.
+    project: bool,
 }
 
 impl SwiftControlFlow {
     /// The lowering of a file of the project that declares `names`.
     #[must_use]
     pub fn of_project(names: FunctionNames) -> Self {
-        Self { names: Arc::new(names) }
+        Self { names: Arc::new(names), project: true }
     }
 }
 
@@ -57,7 +59,7 @@ impl ControlFlowLowering for SwiftControlFlow {
         collect_write_ends(tree, &mut write_ends);
         let flow = Flow { scopes: SwiftScopes::new(Arc::new(none)).analyze(unit, tree), write_ends };
         let mut graphs = Vec::new();
-        let place = Place { owner: String::new(), calls: Callable::new(Arc::clone(&self.names)), free: true };
+        let place = Place { owner: String::new(), calls: Callable::new(Arc::clone(&self.names), self.project), free: true };
         visit(tree, &place, &flow, &mut graphs);
         ControlFlowResult { graphs, failures: Vec::new() }
     }

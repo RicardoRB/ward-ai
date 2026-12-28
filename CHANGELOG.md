@@ -63,6 +63,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Swift and Rust injection rules follow data into other files also when no rule of another language is
   selected, and also through a free function of another file, called by a path or an imported name in Rust and
   by its name in Swift (#1406).
+- The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
+  library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
+  its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
 - A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
   file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
   path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).

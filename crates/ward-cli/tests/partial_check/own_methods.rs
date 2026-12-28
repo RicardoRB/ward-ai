@@ -1,0 +1,96 @@
+//! #1406: a call of a method that the project declares is that method, so no taint entry that names
+//! only a method takes it for a library's, in the same file, in another and through a third one.
+
+use crate::project::{check, project};
+
+const CARGO: (&str, &str) = ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+const PACKAGE: (&str, &str) = ("Package.swift", "let package = Package(name: \"Shop\", targets: [.target(name: \"Core\")])\n");
+const SQL: &str = "preset = \"none\"\ninclude = [\"rust.sql-injection\"]";
+const INPUT: &str = "std::env::var(\"Q\").unwrap()";
+const INTERPRETER: &str = "pub struct Interpreter;\n\nimpl Interpreter {\n    pub fn query(path: String) -> usize {\n        path.len()\n    }\n}\n";
+const HELPER: &str = "use crate::own::Interpreter;\n\npub fn helper(path: String) {\n    Interpreter::query(path);\n}\n";
+const STORE: &str = "pub struct Store;\n\nimpl Store {\n    pub fn new() -> Store {\n        Store\n    }\n\n    pub fn query(&self, key: String) -> usize {\n        key.len()\n    }\n}\n";
+const DB: &str = "pub struct Db;\n\nimpl Db {\n    pub fn new() -> Db {\n        Db\n    }\n\n    pub fn query(&self, sql: String) {\n        conn.query(sql);\n    }\n}\n";
+
+/// A crate whose `own.rs` is `own`, whose `help.rs` is `help` and whose `serve` runs `body` after
+/// `uses`.
+fn crate_of(own: &str, help: &str, uses: &str, body: &str) -> [(&'static str, String); 5] {
+    let web = format!("{uses}\npub fn serve() {{\n    {body}\n}}\n");
+    let main = "mod own;\nmod help;\nmod web;\n\nfn main() {}\n".to_owned();
+    [(CARGO.0, CARGO.1.to_owned()), ("src/main.rs", main), ("src/own.rs", own.to_owned()), ("src/help.rs", help.to_owned()), ("src/web.rs", web)]
+}
+
+fn found(select: &str, glob: &str, files: &[(&str, String)]) -> usize {
+    let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+    check(&project(glob, select, "", &files), &[]).findings.len()
+}
+
+fn sql(own: &str, help: &str, uses: &str, body: &str) -> usize {
+    found(SQL, "**/*.rs", &crate_of(own, help, uses, body))
+}
+
+#[test]
+fn a_rust_call_of_a_project_method_is_not_the_library_call_of_that_name() {
+    let cases = [
+        (INTERPRETER, "", "use crate::own::Interpreter;", format!("Interpreter::query({INPUT});")),
+        (INTERPRETER, HELPER, "use crate::help::helper;", format!("helper({INPUT});")),
+        (STORE, "", "use crate::own::Store;", format!("let store = Store::new();\n    store.query({INPUT});")),
+        ("pub fn query(_: String) {}\n", "", "use crate::own::query;", format!("query({INPUT});")),
+        ("pub fn execute(_: String) {}\n", "", "use crate::own;", format!("own::execute({INPUT});")),
+        ("", "", "fn execute(_: String) {}", format!("execute({INPUT});")),
+    ];
+    for (own, help, uses, body) in cases {
+        assert_eq!(sql(own, help, uses, &body), 0, "{uses} {body}");
+    }
+}
+
+#[test]
+fn a_rust_flow_into_a_library_call_is_still_reported() {
+    let wrapper = "pub struct Pool;\n\nimpl Pool {\n    pub fn new() -> Pool {\n        Pool\n    }\n}\n";
+    let input = "pub fn wanted() -> String {\n    std::env::var(\"Q\").unwrap()\n}\n";
+    let cases = [
+        // a source in one file and the sink in another
+        (input, "use crate::own::wanted;", "let sql = wanted();\n    conn.execute(&sql);".to_owned()),
+        // the project's own method passes what it gets to the library
+        (DB, "use crate::own::Db;", format!("let db = Db::new();\n    db.query({INPUT});")),
+        // a type that does not itself declare the name, and a receiver of unknown type
+        (wrapper, "use crate::own::Pool;", format!("let pool = Pool::new();\n    pool.query({INPUT});")),
+        (INTERPRETER, "", format!("conn.query({INPUT});")),
+    ];
+    for (own, uses, body) in cases {
+        assert_eq!(sql(own, "", uses, &body), 1, "{uses} {body}");
+    }
+}
+
+#[test]
+fn a_swift_call_of_a_project_method_is_not_the_library_call_of_that_name() {
+    let store = "struct Store {\n    static func system(_ name: String) -> Int { return name.count }\n    func popen(_ name: String, _ mode: String) -> Int { return name.count }\n}\n";
+    let serve = |body: &str| format!("func serve(_ url: URL) {{\n    {body}\n}}\n");
+    let q = "url.query ?? \"\"";
+    let cases = [
+        (0, store, serve(&format!("_ = Store.system({q})"))),
+        (0, store, serve(&format!("let store = Store()\n    _ = store.popen({q}, \"r\")"))),
+        (0, "func system(_ name: String) {}\n", serve(&format!("system({q})"))),
+        (0, "", format!("struct Page {{\n    func system(_ name: String) {{}}\n    func serve(_ url: URL) {{\n        system({q})\n    }}\n}}\n")),
+        (1, store, serve(&format!("system({q})"))),
+    ];
+    for (findings, own, web) in cases {
+        let files = [(PACKAGE.0, PACKAGE.1.to_owned()), ("Sources/Core/Own.swift", format!("import Foundation\n\n{own}")), ("Sources/Core/Web.swift", format!("import Foundation\n\n{web}"))];
+        assert_eq!(found("preset = \"none\"\ninclude = [\"swift.command-injection\"]", "**/*.swift", &files), findings, "{web}\n{own}");
+    }
+}
+
+#[test]
+fn adding_and_removing_the_method_of_another_file_changes_the_finding_of_a_warm_run() {
+    let without = "pub struct Interpreter;\n\nimpl Interpreter {\n    pub fn run() {}\n}\n";
+    for (help, uses, body) in [("", "use crate::own::Interpreter;", format!("Interpreter::query({INPUT});")), (HELPER, "use crate::help::helper;", format!("helper({INPUT});"))] {
+        let files = crate_of(without, help, uses, &body);
+        let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+        let warm = project("**/*.rs", SQL, "", &files);
+        assert_eq!(check(&warm, &[]).findings.len(), 1, "{body}");
+        warm.write("src/own.rs", INTERPRETER);
+        assert!(check(&warm, &[]).findings.is_empty(), "{body}");
+        warm.write("src/own.rs", without);
+        assert_eq!(check(&warm, &[]).findings.len(), 1, "{body}");
+    }
+}

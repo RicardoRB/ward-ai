@@ -206,6 +206,13 @@ A receiver is typed when its source says so: a type name, a shared instance such
 annotation or a creation. A number conversion (`Int(x)`, `Double(x)`, `UUID(uuidString:)`) cleans a
 value, and for paths so does `lastPathComponent`.
 
+A call of a method or function that the project declares is that one, not a library's of the same name:
+`Store.system(x)`, a method on a receiver whose type is stated or created, a bare call of a method of the
+enclosing type or of a function of the project, and an initializer the type declares. Only what the body of
+that method does is reported. A call on a receiver of unknown type is still taken as the library's, and so is
+a method that the type does not itself declare with that number of arguments, such as one it inherits or
+gets from a protocol of a library.
+
 | Rule | CWE | Severity | Presets | What it reports |
 |---|---|---|---|---|
 | `ward:swift/cleartext-url` | CWE-319 | error | standard, strict | `URL(string:)` with an `http://` literal other than localhost |
@@ -295,10 +302,9 @@ function brought in by `use`, with `as` and groups) or through another package o
 (`use other_crate::shell;`). The files must be linked by `use` or `mod`: a path written with no `use` of it
 links nothing.
 
-Not followed into another file: a method on a value (`shell.launch(x)`, `self.shell.launch(x)`; its return
-value can be), a sink behind a `&self` method, a glob import (`use shell::*`), a name that the module only
-re-exports, two functions of one name in one module (such as two `cfg` variants), a call inside a macro, an
-`as` name when it or the name it stands for is the name of a library sink or source (`execute`, `eval`), another
+Not followed into another file: a method on a field (`self.shell.launch(x)`; its return value can be) or on a
+value whose type the body does not state, a glob import (`use shell::*`), a name that the module only
+re-exports, two functions of one name in one module (such as two `cfg` variants), a call inside a macro, another
 package under a `[lib] name` or a renamed dependency, and
 a file outside the `src` directory of its package (such as an integration test).
 
@@ -306,6 +312,13 @@ Some rules, such as `command-injection` and `sql-injection`, also read the comma
 (`std::env::args`, `args_os`, `var`, `var_os`). For `path-injection` those are only a `possible` flow, shown with
 [`min-confidence = "possible"`](/reference/taint-specs/), because whoever starts a program can already open
 every file their account can.
+
+A call of a method or function that the project declares is that one, not a library's of the same name:
+`Interpreter::query(x)`, `self.query(x)`, a method on a receiver whose type is stated or created, and a free
+function of the project. Only what its body does is reported, so a `query` of your own that hands its argument
+to the database is still a finding at its callers. A call on a receiver of unknown type (`conn.query(sql)`) is
+still taken as the library's, and so is a method that the type does not itself declare, such as one of a library
+trait or one reached through `Deref`.
 
 The success value and the error value of a `Result` are followed apart, also through wrappers, stored
 results and `match`.

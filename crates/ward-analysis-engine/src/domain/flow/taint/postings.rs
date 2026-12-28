@@ -330,7 +330,9 @@ impl ClosureDeclarations {
     #[cfg(any(test, feature = "verify-shared"))]
     pub(super) fn declared_snapshot(&self) -> (BTreeSet<String>, BTreeSet<String>) {
         let meeting = |found: &HashMap<Arc<str>, Posting, Quick>| found.iter().filter(|(_, posting)| posting.meets(&self.files)).map(|(key, _)| key.to_string()).collect();
-        (meeting(&self.postings.declared), meeting(&self.postings.owners))
+        let mut owners: BTreeSet<String> = meeting(&self.postings.owners);
+        owners.extend(self.known_snapshot().0);
+        (meeting(&self.postings.declared), owners)
     }
 }
 

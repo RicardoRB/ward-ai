@@ -19,20 +19,6 @@ const FUNCTION: &str = "function_";
 /// The items whose own items are not items of the module around them.
 const OWN_ITEMS: [&str; 5] = [MODULE, FUNCTION, "trait_", "inherentImpl", "traitImpl"];
 
-/// The names that the bundled taint entries match on a call without a receiver or a qualifier; the
-/// test `the_library_names_are_those_of_the_bundled_entries` keeps the list.
-const LIBRARY_NAMES: [&str; 30] = [
-    "Html", "add_raw_template", "batch_execute", "count_documents", "delete_many", "delete_one",
-    "eval", "eval_expression", "eval_expression_with_scope", "eval_with_scope", "execute", "execute_batch",
-    "find_one", "find_one_and_delete", "find_one_and_replace", "find_one_and_update", "one_off", "prepare",
-    "query", "query_as", "query_one", "query_opt", "query_row", "query_scalar",
-    "render_template", "search", "sql_query", "streaming_search", "update_many", "update_one",
-];
-
-pub(super) fn is_library_name(name: &str) -> bool {
-    LIBRARY_NAMES.contains(&name)
-}
-
 /// What the names of one module or body mean.
 #[derive(Clone)]
 pub(super) struct Scope {
@@ -86,6 +72,11 @@ impl Scope {
     /// The owner of the free functions of this module.
     pub(super) fn owner(&self) -> String {
         self.module.join("/")
+    }
+
+    /// The owner of the function of the file that a bare call of `called` names.
+    pub(super) fn declaring(&self, called: &str) -> Option<String> {
+        (self.functions.contains(called) && !self.bound.contains(called)).then(|| self.owner())
     }
 
     /// The owner and the name of the free function of the crate that the call of `callee` names.

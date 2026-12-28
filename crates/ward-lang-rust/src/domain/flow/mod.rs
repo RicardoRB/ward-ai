@@ -47,6 +47,8 @@ pub struct RustControlFlow {
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     /// The roots of the crates of the project by name, empty where the project is not known.
     crates: Arc<BTreeMap<String, String>>,
+    /// Whether the project is known, so calls say where it may declare what they call.
+    project: bool,
 }
 
 impl RustControlFlow {
@@ -54,7 +56,7 @@ impl RustControlFlow {
     /// already built them does not build them again.
     #[must_use]
     pub fn sharing(scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { scopes: Some(scopes), crates: Arc::default() }
+        Self { scopes: Some(scopes), crates: Arc::default(), project: false }
     }
 }
 
@@ -70,6 +72,7 @@ impl ControlFlowLowering for RustControlFlow {
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
             build_script: build_scripts::is_build_script(unit.path()),
+            project: self.project,
             web_file: uses_web_framework(tree),
             routed: false,
             result: ControlFlowResult {
@@ -83,7 +86,7 @@ impl ControlFlowLowering for RustControlFlow {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
-        Some(Arc::new(Self { scopes: self.scopes.clone(), crates: Arc::new(paths::crate_roots(&project.files)) }))
+        Some(Arc::new(Self { scopes: self.scopes.clone(), crates: Arc::new(paths::crate_roots(&project.files)), project: true }))
     }
 
     fn project_digest(&self) -> String {
@@ -112,6 +115,7 @@ struct Collector<'a> {
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,
     build_script: bool,
+    project: bool,
     web_file: bool,
     routed: bool,
     result: ControlFlowResult,
@@ -190,6 +194,7 @@ impl Collector<'_> {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
             build_script: self.build_script,
+            project: self.project,
             stored: outcomes::stored_halves(body),
             variables: Rc::clone(&variables),
             calls: parts.calls,

@@ -121,10 +121,8 @@ fn queries(uses: &str, call: &str) -> usize {
 }
 
 #[test]
-fn a_rust_as_name_of_a_library_sink_matches_as_it_is_written() {
-    // `execute` is a sink by its name alone: a project function renamed to it still is one, and the
-    // project's `execute` renamed to another name does not become one
-    assert_eq!(queries("use crate::db::run_query as execute;", "execute"), 1);
+fn a_rust_project_function_with_the_name_of_a_library_sink_is_not_one() {
+    assert_eq!(queries("use crate::db::run_query as execute;", "execute"), 0);
     assert_eq!(queries("use crate::db::execute as run_it;", "run_it"), 0);
 }
 
@@ -168,8 +166,7 @@ fn a_swift_call_that_gives_no_flow_is_not_reported() {
 }
 
 #[test]
-fn a_swift_free_function_with_the_name_of_a_library_sink_matches_as_before() {
-    // `system` is a sink by its name alone, with or without the owner of the project's function
+fn a_swift_free_function_with_the_name_of_a_library_sink_is_not_one() {
     let web = format!("func serve(_ url: URL) {{\n    system({QUERY})\n}}");
-    assert_eq!(swift("import Foundation\n\nfunc system(_ line: String) {}\n", &web), 1);
+    assert_eq!(swift("import Foundation\n\nfunc system(_ line: String) {}\n", &web), 0);
 }

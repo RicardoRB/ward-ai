@@ -63,6 +63,14 @@ pub const SUCCESS_VALUE: &str = "ward:success-value";
 /// method whose tainted returns are all success values gives it no taint.
 pub const ERROR_VALUE: &str = "ward:error-value";
 
+/// The start of the annotation of a call that may be of a method of the project: what follows is the
+/// type or module that the source names, or [`DECLARED_IN_SELF`]. When the project declares that
+/// method there, the call is that method and no taint entry by name alone matches it.
+pub const DECLARED_IN: &str = "ward:declared-in:";
+
+/// What [`DECLARED_IN`] names for a call with no receiver but the enclosing type.
+pub const DECLARED_IN_SELF: &str = "self";
+
 /// The name of the site that marks a value that one half of a returned result comes from: the site's
 /// qualifier is that half, its first annotation the half of the value it takes, its span the value.
 pub const RESULT_VALUE: &str = "ward:result-value";

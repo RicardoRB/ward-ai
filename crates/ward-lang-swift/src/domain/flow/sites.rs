@@ -6,7 +6,7 @@ use super::globals::{self, Callable};
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF};
 
 const POSTFIX: &str = "postfix_expression";
 const CALL_CLAUSE: &str = "function_call_argument_clause";
@@ -195,16 +195,20 @@ impl SwiftFlowSites {
     }
 
     fn site(&self, chain: &Chain, arguments: &[SyntaxNode], spans: Vec<Span>, end: &Span) -> FlowSite {
+        let receiver_type = if !chain.member && chain.qualifier.is_empty() && self.calls.is_global(&chain.name) {
+            Some(globals::OWNER.to_owned())
+        } else {
+            self.receiver(&chain.qualifier)
+        };
+        // where the project may declare what is called: the named type, or else the enclosing one
+        let own = chain.qualifier == "this" || !chain.member && chain.qualifier.is_empty();
+        let declared_in = receiver_type.as_deref().or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
         FlowSite {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
             qualifier: chain.qualifier.clone(),
-            receiver_type: if !chain.member && chain.qualifier.is_empty() && self.calls.is_global(&chain.name) {
-                Some(globals::OWNER.to_owned())
-            } else {
-                self.receiver(&chain.qualifier)
-            },
-            annotations: Vec::new(),
+            annotations: declared_in.map(|named| format!("{DECLARED_IN}{named}")).into_iter().collect(),
+            receiver_type,
             arguments: spans,
             span: between(&chain.start, end),
         }
