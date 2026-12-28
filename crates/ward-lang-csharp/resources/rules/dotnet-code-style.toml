@@ -538,12 +538,13 @@ message = "use a type pattern instead of an as or is check followed by a null te
 [[rules]]
 id = "ward:csharp/primary-constructor-preferred"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
+min-target-version = 12
 body = '''
-check = "csharp-scan"
+check = "csharp-typed"
 rule = "primary-constructor-preferred"
 message = "the constructor only copies its parameters into members; declare them as a primary constructor"
 '''
@@ -621,16 +622,14 @@ message = "the type of default(T) is the declared type, so the literal default s
 [[rules]]
 id = "ward:csharp/unbound-generic-in-nameof"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
+min-target-version = 14
 body = '''
-check = "forbidden-node"
-kinds = ["primary_expression"]
-shape = [
-  "(primary_expression 'nameof' '(' (argument_list (argument (simple_name _ (type_argument_list '<' (type_argument ..) .. '>')))) ')')",
-]
+check = "csharp-typed"
+rule = "unbound-generic-in-nameof"
 message = "nameof can take the generic type without its type arguments; write the name with an empty argument list"
 '''
 

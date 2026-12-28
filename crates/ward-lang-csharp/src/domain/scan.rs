@@ -77,7 +77,6 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("async-method-without-await", super::idioms::async_method_without_await),
     ("coalesce-null-check-statement", super::idioms::coalesce_null_check_statement),
     ("pattern-matching-over-as-or-is-check", super::idioms::pattern_matching_over_as_or_is_check),
-    ("primary-constructor-preferred", super::idioms::primary_constructor_preferred),
     ("local-function-instead-of-lambda", super::idioms::local_function_instead_of_lambda),
     ("top-level-statements-preferred", super::idioms::top_level_statements_preferred),
     ("field-could-be-readonly", super::idioms::field_could_be_readonly),

@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
 
 const SHAPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 const WRAPPERS: [&str; 11] = [
@@ -259,6 +259,7 @@ impl Typer<'_> {
             }
         }
         self.dictionary_facts(node, ctx);
+        self.equality_facts(node, ctx);
         if node.kind == "primary_expression"
             && node.children.get(1).is_some_and(|open| text(open) == "(")
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
@@ -367,6 +368,21 @@ impl Typer<'_> {
             calls::Receiver::Value(owner) => self.index.member_of(&owner, &text(member), false),
             calls::Receiver::Type(owner) => self.index.member_of(&owner, &text(member), true),
         }
+    }
+}
+
+/// The facts of a comparison.
+impl Typer<'_> {
+    /// A call on `x == y` where the project's type of `x` has an `==` of its own, so the
+    /// comparison is not one of references. The declarations of the type do not list it.
+    fn equality_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        let [left, operator, _] = node.children.as_slice() else { return };
+        if node.kind != "operator_expression" || text(operator) != "==" {
+            return;
+        }
+        let Some(owner) = self.expression(left, ctx, DEPTH).and_then(|typed| self.index.equality_operator(&typed.decl?)) else { return };
+        let call = CallTarget { declaring_type: Some(owner), name: "op_Equality".to_owned(), is_static: true, ..CallTarget::default() };
+        self.put(node, SpanFacts { call: Some(Box::new(call)), ..SpanFacts::default() });
     }
 }
 

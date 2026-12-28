@@ -1,7 +1,10 @@
 //! The factories of the scoped checks.
 
 use crate::domain::checks::scoped::block_var::BlockScopedVarCheck;
+use crate::domain::checks::scoped::common_js::CommonJsCheck;
 use crate::domain::checks::scoped::distance::VariableDistanceCheck;
+use crate::domain::checks::scoped::extend_native::ExtendNativeCheck;
+use crate::domain::checks::scoped::use_expect::UseExpectCheck;
 use crate::domain::checks::scoped::focused_tests::FocusedTestCheck;
 use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
 use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
@@ -138,6 +141,18 @@ fn jsx_key(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(JsxKeyCheck::new(forbidden_node(body, ModifierTable::none())?))
 }
 
+fn common_js(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(CommonJsCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
+fn extend_native(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(ExtendNativeCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
+fn use_expect(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(UseExpectCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
 fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(VariableDistanceCheck::new(
         body.integer("max")?,
@@ -149,6 +164,9 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("node-focused-tests".to_owned(), CheckFactory::new(focused_tests)),
+        ("node-no-common-js".to_owned(), CheckFactory::new(common_js)),
+        ("node-no-extend-native".to_owned(), CheckFactory::new(extend_native)),
+        ("node-use-expect".to_owned(), CheckFactory::new(use_expect)),
         ("node-jsx-key-in-iterable".to_owned(), CheckFactory::new(jsx_key)),
         (
             "node-no-module-state".to_owned(),

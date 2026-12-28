@@ -9,6 +9,7 @@ const MANIFEST: &str = "package.json";
 const NODE_MODULES: &str = "node_modules/";
 const SCRIPTS: &str = "scripts";
 const BIN: &str = "bin";
+const LINT_STAGED: &str = "lint-staged";
 
 /// The dependency sections of a manifest.
 pub const SECTIONS: [&str; 4] = [
@@ -110,6 +111,13 @@ pub fn texts<'m>(manifest: &'m NodeManifest, section: &str) -> Vec<&'m str> {
 #[must_use]
 pub fn scripts(manifest: &NodeManifest) -> Vec<&str> {
     texts(manifest, SCRIPTS)
+}
+
+/// The command lines of a manifest: its scripts, and the commands of its `lint-staged` key.
+#[must_use]
+pub fn command_lines(manifest: &NodeManifest) -> Vec<String> {
+    let staged = manifest.member(LINT_STAGED).map(|member| member.value.text_leaves()).unwrap_or_default();
+    scripts(manifest).into_iter().map(str::to_owned).chain(staged).collect()
 }
 
 /// The directory of a path, empty at the root.

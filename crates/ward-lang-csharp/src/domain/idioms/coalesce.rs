@@ -2,7 +2,8 @@
 //! without `else` that tests the local against `null` (`== null` or `is null`) and then either
 //! assigns the local a new value or throws. `value ?? other` and `value ?? throw ...` say the same.
 
-use super::{is_tokens, statements_of};
+use super::is_tokens;
+use crate::domain::modern::statements_of;
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable, statement};
 use crate::domain::syntax::{IF_WITHOUT_ELSE_PARTS, child, is_assignment, sole_descendant};

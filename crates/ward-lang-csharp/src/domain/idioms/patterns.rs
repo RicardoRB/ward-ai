@@ -4,6 +4,7 @@
 //! 3. `if (v is U) { T x = (U)v; ... }`, a cast of the value the `is` check just tested.
 
 use super::is_tokens;
+use crate::domain::modern::statements_of;
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable};
 use crate::domain::syntax::{IF_BODY_INDEX, child, sole_descendant};
@@ -67,7 +68,7 @@ fn is_then_cast(node: &SyntaxNode) -> bool {
         return false;
     }
     let (value, ty) = (&head[0], &head[2..]);
-    let Some(first) = super::statements_of(body).into_iter().next() else { return false };
+    let Some(first) = statements_of(body).into_iter().next() else { return false };
     let Some((_, declarator)) = single_variable(first) else { return false };
     let Some(initializer) = child(declarator, "local_variable_initializer") else { return false };
     let mut expected = vec!["(".to_owned()];

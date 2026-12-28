@@ -68,12 +68,14 @@ mod metrics;
 mod mvc;
 mod namespace_folder;
 mod non_serializable;
+mod null_guard;
 mod nullable_directive;
 mod operator_alternate;
 mod overridable_call;
 mod parameter_names;
 mod paths;
 mod pointer_field;
+mod primary_constructor;
 mod private_interface;
 mod project;
 mod property_accessor;
@@ -92,6 +94,7 @@ mod search_values;
 mod serialization;
 mod serialized;
 mod sets;
+mod shaped;
 mod should_be_property;
 mod spans;
 mod static_function;
@@ -108,6 +111,7 @@ mod this_qualification;
 mod token_order;
 mod tree;
 mod tuple_names;
+mod unbound_nameof;
 mod unused_field;
 mod unused_value;
 mod uri_argument;
@@ -301,6 +305,9 @@ const RULES: &[(&str, Entry)] = &[
     ("view-state-user-key-missing", (view_state_key::KINDS, &[FactKind::Members], view_state_key::find)),
     ("xml-schema-read-without-xml-reader", (xml_schema_read::KINDS, &[FactKind::Type, FactKind::Call], xml_schema_read::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
+    ("null-guard-throw-helper", (&["operator_expression"], &[FactKind::Call], null_guard::find)),
+    ("primary-constructor-preferred", (&[], &[FactKind::Type], primary_constructor::find)),
+    ("unbound-generic-in-nameof", (&[], &[FactKind::Type], unbound_nameof::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

@@ -43,6 +43,8 @@ mod python_facts;
 mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_manifest_rules.rs"]
+mod typescript_manifest_rules;
 #[path = "support/typescript_never.rs"]
 mod typescript_never;
 #[path = "support/typescript_project_summaries.rs"]
@@ -184,27 +186,6 @@ fn python_enum_declared_in_another_file_is_part_of_the_cache_key() {
         let (cold, _) = warm.cold().check();
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(found.len(), if text == PYTHON_KINDS_ENUM { 1 } else { 2 }, "{name}: {found:?}");
-    }
-}
-
-const PYTHON_NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
-const PYTHON_NEVER_PLAIN: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
-const PYTHON_NEVER_USER: &str = "from util import fail\n\n\ndef pick(kind):\n    if kind == \"a\":\n        value = 1\n    else:\n        fail(\"bad kind\")\n    return value\n";
-
-#[test]
-fn python_no_return_function_in_another_file_is_part_of_the_cache_key() {
-    let warm = Project::new(&[("util.py", PYTHON_NEVER_HOME), ("app.py", PYTHON_NEVER_USER)]);
-    for (path, text) in &configuration("**/*.py", "python.possibly-used-before-assignment") {
-        warm.write(path, text);
-    }
-    let (base, _) = warm.check();
-    assert!(base.is_empty(), "the call ends the branch: {base:?}");
-    for (name, text) in [("annotation removed", PYTHON_NEVER_PLAIN), ("annotation again", PYTHON_NEVER_HOME)] {
-        warm.write("util.py", text);
-        let (found, _) = warm.check();
-        let (cold, _) = warm.cold().check();
-        assert_eq!(found, cold, "{name}: warm and cold differ");
-        assert_eq!(found.len(), usize::from(text == PYTHON_NEVER_PLAIN), "{name}: {found:?}");
     }
 }
 

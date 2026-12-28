@@ -2,6 +2,7 @@
 //! and functions that never return of the project). A warm run that reads them reports what a cold
 //! run reports after every edit of a sequence, and parses only what changed for them.
 
+use crate::configuration;
 use crate::edited_project::{Edit, Project};
 
 const RULES: &str = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.path-injection\", \"python.try-except-raise\", \"python.possibly-used-before-assignment\"]\n";
@@ -108,4 +109,25 @@ fn python_project_facts_give_a_warm_run_what_a_cold_run_finds() {
 
     step(&project, &[Edit::Write("child.py", "class ChildFailure(:\n")], &["child.py", "handle.py", "handle_base.py"], "a file that stops parsing");
     step(&project, &[Edit::Write("child.py", CHILD)], handled, "the file repaired");
+}
+
+const PYTHON_NEVER_HOME: &str = "from typing import NoReturn\n\n\ndef fail(msg) -> NoReturn:\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_PLAIN: &str = "def fail(msg):\n    raise SystemExit(msg)\n";
+const PYTHON_NEVER_USER: &str = "from util import fail\n\n\ndef pick(kind):\n    if kind == \"a\":\n        value = 1\n    else:\n        fail(\"bad kind\")\n    return value\n";
+
+#[test]
+fn python_no_return_function_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[("util.py", PYTHON_NEVER_HOME), ("app.py", PYTHON_NEVER_USER)]);
+    for (path, text) in &configuration("**/*.py", "python.possibly-used-before-assignment") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "the call ends the branch: {base:?}");
+    for (name, text) in [("annotation removed", PYTHON_NEVER_PLAIN), ("annotation again", PYTHON_NEVER_HOME)] {
+        warm.write("util.py", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), usize::from(text == PYTHON_NEVER_PLAIN), "{name}: {found:?}");
+    }
 }
