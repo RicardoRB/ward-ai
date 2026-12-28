@@ -39,6 +39,7 @@ use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::application::project_facts::StoredFacts;
 use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
@@ -149,25 +150,26 @@ fn rule_files() -> Vec<(&'static str, &'static str)> {
 /// A rule whose check is not ported yet stays in
 /// the catalog: choosing it ends in an execution error that names it, not in a silent pass.
 pub fn bundled_toolkit() -> RuleToolkit {
-    let version = cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok()));
     let (catalog, mut catalog_errors) = rule_catalog::load(&rule_files());
     let tables = modifiers(&mut catalog_errors);
     let registry = CheckRegistry::new(providers()).unwrap_or_else(|error| {
         catalog_errors.push(error.to_string());
         CheckRegistry::empty()
     });
-    toolkit(registry, tables, catalog, catalog_errors, version)
+    toolkit(registry, tables, catalog, catalog_errors)
 }
 
-fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>, version: String) -> RuleToolkit {
+fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
     let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
+    let version = cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok()));
+    let python_facts = Arc::new(StoredFacts::new(version.clone()));
     RuleToolkit {
         naming_files: PYTHON_TEMPLATES.into_iter().chain(ward_lang_node::infrastructure::support::NAMING_FILES).collect(),
         engine: RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))))),
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
-                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
-                .with_flow(Arc::new(PythonControlFlow::default()))
+                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins)).with_fact_entries(python_facts.clone())))
+                .with_flow(Arc::new(PythonControlFlow::default().with_fact_entries(python_facts)))
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),

@@ -51,6 +51,19 @@ pub fn raise_without_from(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     found
 }
 
+/// Whether `ABC` stands before the first `:` of a class. Only the parts before the body are read:
+/// each method of the class asks.
+fn names_abc(classdef: &SyntaxNode) -> bool {
+    classdef
+        .children
+        .iter()
+        .take_while(|child| child.kind != "block")
+        .flat_map(leaves)
+        .map(text)
+        .take_while(|leaf| leaf != ":")
+        .any(|leaf| leaf == "ABC")
+}
+
 /// A method of an `ABC` class with an empty body and no decorator.
 #[must_use]
 pub fn empty_abstract_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
@@ -59,12 +72,7 @@ pub fn empty_abstract_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> 
         .filter(|visit| {
             let decorated = visit.parent().is_some_and(|p| p.kind == "decorated");
             let class = visit.ancestors.iter().rev().find(|a| a.kind == "classdef");
-            let abstract_base = class.is_some_and(|c| {
-                leaves(c)
-                    .into_iter()
-                    .take_while(|l| text(l) != ":")
-                    .any(|l| text(l) == "ABC")
-            });
+            let abstract_base = class.is_some_and(|c| names_abc(c));
             let tokens: Vec<String> = visit
                 .node
                 .children

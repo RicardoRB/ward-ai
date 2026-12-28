@@ -2,7 +2,7 @@
 use super::helpers::of_kinds;
 use super::shapes::{class_name, class_name_of};
 use super::support::{Pattern, java_pattern};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -63,18 +63,20 @@ fn members(class_node: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
-/// The names the class `name` assigns directly in its body.
+/// The names each class assigns directly in its body, by class name; assignments outside every
+/// class body are under the empty name.
 #[must_use]
-pub fn class_assignments(root: &SyntaxNode, name: &str) -> BTreeSet<String> {
-    of_kinds(root, &["expr_stmt", "annassign"])
-        .into_iter()
-        .filter(|visit| super::shapes::nearest_scope_class(&visit.ancestors) == name)
-        .filter_map(|visit| {
-            ASSIGNMENT
-                .captures(&text(visit.node))
-                .map(|found| found.text(1).to_owned())
-        })
-        .collect()
+pub fn assignments_by_class(root: &SyntaxNode) -> HashMap<String, BTreeSet<String>> {
+    let mut found: HashMap<String, BTreeSet<String>> = HashMap::new();
+    for visit in of_kinds(root, &["expr_stmt", "annassign"]) {
+        if let Some(assigned) = ASSIGNMENT.captures(&text(visit.node)) {
+            found
+                .entry(super::shapes::nearest_scope_class(&visit.ancestors))
+                .or_default()
+                .insert(assigned.text(1).to_owned());
+        }
+    }
+    found
 }
 
 static ENUM_MEMBER: Pattern = Pattern::new(|| {

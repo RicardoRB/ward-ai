@@ -27,35 +27,58 @@ pub(super) type Fields = BTreeMap<String, BTreeSet<String>>;
 /// again only when the fields of its class grew; a method with no write of a field, or with no
 /// source and no read of a tainted field, stores nothing.
 pub(super) fn seeded(graphs: &[ControlFlowGraph], spec: &TaintSpec, known: Fields, statics: bool) -> Fields {
-    let owners = Owners::of(graphs, statics);
-    let mut fields = known;
-    let classes: Vec<Option<String>> = graphs.iter().map(LocalMethod::owner_of).collect();
-    let writing: Vec<bool> = graphs.iter().zip(&classes).map(|(graph, class)| class.is_some() && writes_field(graph, statics)).collect();
-    let sourced: Vec<bool> = graphs.iter().zip(&writing).map(|(graph, writing)| *writing && has_source(graph, spec)).collect();
-    let mut read_at: Vec<Option<usize>> = vec![None; graphs.len()];
-    for _ in 0..MAX_ROUNDS {
-        let mut grown = false;
-        for (at, graph) in graphs.iter().enumerate() {
-            let Some(owner) = &classes[at] else { continue };
-            let tainted = fields.get(owner).map_or(0, BTreeSet::len);
-            if read_at[at] == Some(tainted) {
-                continue;
-            }
-            read_at[at] = Some(tainted);
-            if writing[at] && (sourced[at] || reads_tainted(graph, &fields)) {
-                grown |= add_stored(graph, owner, spec, &mut fields, &owners);
-            }
-        }
-        if !grown {
-            break;
-        }
+    Writers::of(graphs, statics).seeded(|at| &graphs[at], spec, known)
+}
+
+/// What `seeded` reads of graphs that no specification changes: the graphs that write a field of
+/// their class, by place, and the classes (see `Owners`). A mark adds and removes no field write.
+#[derive(Debug)]
+pub(super) struct Writers {
+    owners: Owners,
+    writing: Vec<(usize, String)>,
+}
+
+impl Writers {
+    pub(super) fn of(graphs: &[ControlFlowGraph], statics: bool) -> Self {
+        let writing = graphs
+            .iter()
+            .enumerate()
+            .filter(|(_, graph)| writes_field(graph, statics))
+            .filter_map(|(at, graph)| LocalMethod::owner_of(graph).map(|owner| (at, owner)))
+            .collect();
+        Self { owners: Owners::of(graphs, statics), writing }
     }
-    fields
+
+    /// `seeded` over the graphs that these are the writers of, read through `graph_at`.
+    pub(super) fn seeded<'g>(&self, graph_at: impl Fn(usize) -> &'g ControlFlowGraph, spec: &TaintSpec, known: Fields) -> Fields {
+        let mut fields = known;
+        let sourced: Vec<bool> = self.writing.iter().map(|(at, _)| has_source(graph_at(*at), spec)).collect();
+        let mut read_at: Vec<Option<usize>> = vec![None; self.writing.len()];
+        for _ in 0..MAX_ROUNDS {
+            let mut grown = false;
+            for (writer, (at, owner)) in self.writing.iter().enumerate() {
+                let tainted = fields.get(owner).map_or(0, BTreeSet::len);
+                if read_at[writer] == Some(tainted) {
+                    continue;
+                }
+                read_at[writer] = Some(tainted);
+                let graph = graph_at(*at);
+                if sourced[writer] || reads_tainted(graph, &fields) {
+                    grown |= add_stored(graph, owner, spec, &mut fields, &self.owners);
+                }
+            }
+            if !grown {
+                break;
+            }
+        }
+        fields
+    }
 }
 
 /// The classes of the graphs by simple name: a write `Holder.f = value` stores into the field of
 /// the one class named `Holder` there is, or a class that no graph has (one with fields only), by
 /// its name. Without `statics` no write is read that way.
+#[derive(Debug)]
 struct Owners {
     by_name: BTreeMap<String, BTreeSet<String>>,
     statics: bool,

@@ -22,6 +22,8 @@ use ward_analysis_api::domain::scope::{ClassScopes, ScopeBuilder, UnitScopes};
 #[derive(Clone)]
 pub struct PythonScopes {
     builtins: Arc<dyn BuiltinNames>,
+    /// How the facts of the files are kept between runs.
+    entries: Option<Arc<dyn project::FactEntries>>,
     classes: Arc<project::ProjectClasses>,
     modules: Arc<BTreeMap<String, BTreeSet<String>>>,
 }
@@ -32,9 +34,18 @@ impl PythonScopes {
     pub fn new(builtins: Arc<dyn BuiltinNames>) -> Self {
         Self {
             builtins,
+            entries: None,
             classes: Arc::default(),
             modules: Arc::default(),
         }
+    }
+
+    /// The same analysis, keeping the facts of the files in the cache of a run as `entries` says.
+    /// Without it nothing is read from or written to the cache.
+    #[must_use]
+    pub fn with_fact_entries(mut self, entries: Arc<dyn project::FactEntries>) -> Self {
+        self.entries = Some(entries);
+        self
     }
 }
 
@@ -53,9 +64,13 @@ impl ScopeAnalysis for PythonScopes {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        let mut files = project::ProjectFiles::load(project, self.entries.as_deref());
+        let classes = files.exceptions();
+        files.save("scopes");
         Some(Arc::new(Self {
             builtins: Arc::clone(&self.builtins),
-            classes: Arc::new(project::exceptions(project)),
+            entries: self.entries.clone(),
+            classes: Arc::new(classes),
             modules: Arc::new(modules_by_directory(project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Python).map(SourceUnit::path))),
         }))
     }

@@ -14,7 +14,8 @@ use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
-const RETURN: &str = "<validated-return>";
+/// The name of the site that marks a return of a body that validates a parameter.
+pub(super) const RETURN: &str = "<validated-return>";
 const SAFE: &str = "safe";
 const PAIR: usize = 2;
 

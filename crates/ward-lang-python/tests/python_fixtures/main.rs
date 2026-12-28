@@ -15,6 +15,7 @@ mod rule_fixtures_views;
 
 mod ancestor_boundary;
 mod class_defaults;
+mod class_members;
 mod common;
 mod corpus;
 mod fixtures;
