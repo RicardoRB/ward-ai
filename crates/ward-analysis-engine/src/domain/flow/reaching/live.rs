@@ -18,7 +18,8 @@ pub(super) struct Live(Vec<Arc<Chunk>>);
 impl Live {
     /// The empty set over `slots` writes.
     pub(super) fn of(slots: usize) -> Self {
-        Self(vec![Arc::new([0; WORDS]); slots.div_ceil(CHUNK)])
+        let empty = Arc::new([0; WORDS]);
+        Self(std::iter::repeat_with(|| Arc::clone(&empty)).take(slots.div_ceil(CHUNK)).collect())
     }
 
     pub(super) fn add(&mut self, slot: usize) {
@@ -94,7 +95,7 @@ fn mask_of(number: usize, range: &Range<usize>) -> u64 {
 
 /// Drops the bits from `length` on and the empty words at the end.
 fn clip(words: &mut Vec<u64>, length: usize) {
-    if let Some(last) = words.last_mut().filter(|_| length % WORD != 0) {
+    if let Some(last) = words.last_mut().filter(|_| !length.is_multiple_of(WORD)) {
         *last &= u64::MAX >> (WORD - length % WORD);
     }
     while words.last() == Some(&0) {
