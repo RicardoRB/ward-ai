@@ -211,14 +211,18 @@ fn contains(outer: &Span, inner: &Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
+fn offsets(span: &Span) -> (usize, usize) {
+    (span.start_offset(), span.end_offset())
+}
+
 /// For a class body, the names its enclosing bodies bind: a read that is not bound yet in the
 /// class resolves to them, so `Name = Name` re-exports an outer name instead of failing.
 fn enclosing_names<'g>(
     graph: &ControlFlowGraph,
     graphs: &'g [ControlFlowGraph],
-    classes: &[Span],
+    classes: &HashSet<(usize, usize)>,
 ) -> HashSet<&'g str> {
-    let is_class = classes.iter().any(|c| contains(c, &graph.span()) && contains(&graph.span(), c));
+    let is_class = classes.contains(&offsets(&graph.span()));
     if !is_class {
         return HashSet::new();
     }
@@ -541,9 +545,8 @@ fn not_none_bodies(root: &SyntaxNode, names: &BTreeSet<&str>) -> Vec<(String, us
     found
 }
 
-fn guarded_by_partner(root: &SyntaxNode, tries: &[Partnered], hit: &Hit) -> bool {
-    let guards: BTreeSet<&str> = tries.iter().map(|t| t.partner.as_str()).collect();
-    let bodies = not_none_bodies(root, &guards);
+/// The reads of a partnered name that stand in the body of an `if` that tests its partner.
+fn guarded_by_partner(bodies: &[(String, usize, usize)], tries: &[Partnered], hit: &Hit) -> bool {
     tries.iter().any(|run| {
         run.name == hit.value
             && run.from <= hit.span.start_offset()
@@ -642,13 +645,16 @@ fn writes_of(graph: &ControlFlowGraph, name: &str) -> Vec<Span> {
 }
 
 fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
-    let mut tests = if_bodies(root);
-    tests.extend(conditional_values(root));
+    let mut tests = Vec::new();
+    if problem == Problem::PossiblyUnbound {
+        tests = if_bodies(root);
+        tests.extend(conditional_values(root));
+    }
     let filled = filled_names(root, flow);
     let loop_targets = unsafe_targets(root, &filled);
-    let classes: Vec<Span> = visits(root, &|kind| kind == "classdef")
+    let classes: HashSet<(usize, usize)> = visits(root, &|kind| kind == "classdef")
         .iter()
-        .map(|visit| visit.node.span)
+        .map(|visit| offsets(&visit.node.span))
         .collect();
     let mut found = Vec::new();
     for graph in &flow.graphs {
@@ -668,17 +674,25 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
             }
         }
     }
-    let entered = entered_loops(root, &filled);
+    if problem == Problem::PossiblyUnbound {
+        let imports = import_aliases(root, None);
+        drop_bound_later(root, &filled, &imports, &mut found);
+        add_finally_reads(root, flow, &imports, &mut found);
+    }
+    found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
+
+/// Drops the reads that a loop, a `with`, a `try` or a guard shows to be bound.
+fn drop_bound_later(root: &SyntaxNode, filled: &HashSet<String>, imports: &Aliases, found: &mut Vec<Hit>) {
+    let entered = entered_loops(root, filled);
     found.retain(|hit| {
-        problem != Problem::PossiblyUnbound
-            || !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
+        !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
     });
-    let imports = import_aliases(root, None);
     let completed = completed_tries(root);
-    let swallowed = swallowed_bindings(root, &imports);
+    let swallowed = swallowed_bindings(root, imports);
     found.retain(|hit| {
-        problem != Problem::PossiblyUnbound
-            || swallowed.iter().any(|(at, names)| at.end_offset() <= hit.span.start_offset() && names.contains(&hit.value))
+        swallowed.iter().any(|(at, names)| at.end_offset() <= hit.span.start_offset() && names.contains(&hit.value))
             || !completed.iter().any(|run| {
                 run.from <= hit.span.start_offset()
                     && hit.span.end_offset() <= run.to
@@ -686,14 +700,18 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
             })
     });
     let partnered = partnered_tries(root);
-    found.retain(|hit| problem != Problem::PossiblyUnbound || !guarded_by_partner(root, &partnered, hit));
-    if problem == Problem::PossiblyUnbound {
-        let late = finally_reads(root, flow, &imports);
-        let late: Vec<Hit> = late.into_iter().filter(|hit| found.iter().all(|known| known.span != hit.span)).collect();
-        found.extend(late);
+    if !partnered.is_empty() {
+        let guards: BTreeSet<&str> = partnered.iter().map(|t| t.partner.as_str()).collect();
+        let bodies = not_none_bodies(root, &guards);
+        found.retain(|hit| !guarded_by_partner(&bodies, &partnered, hit));
     }
-    found.sort_by_key(|hit| hit.span.start_offset());
-    found
+}
+
+/// Adds the reads in a `finally` that the graph does not see and that are not yet in `found`.
+fn add_finally_reads(root: &SyntaxNode, flow: &FlowView, imports: &Aliases, found: &mut Vec<Hit>) {
+    let late = finally_reads(root, flow, imports);
+    let late: Vec<Hit> = late.into_iter().filter(|hit| found.iter().all(|known| known.span != hit.span)).collect();
+    found.extend(late);
 }
 
 /// A name the body of a `try` without `except` binds with a statement that can raise, read in its

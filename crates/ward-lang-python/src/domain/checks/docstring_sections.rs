@@ -74,8 +74,9 @@ fn is_dashes(line: &str) -> bool {
 }
 
 fn known(name: &str) -> Option<&'static str> {
-    let wanted = name.to_lowercase();
-    NUMPY.iter().chain(GOOGLE).find(|title| title.to_lowercase() == wanted).copied()
+    // the same as comparing `to_lowercase` of both, which the titles, all ASCII, allow
+    let lower = |text: &'static str| text.chars().flat_map(char::to_lowercase);
+    NUMPY.iter().chain(GOOGLE).find(|title| name.chars().flat_map(char::to_lowercase).eq(lower(title))).copied()
 }
 
 /// The line of the dashes below the header at `at`, and whether a blank line separates them.
@@ -590,4 +591,19 @@ pub fn section_check(problem: &str) -> Option<FindBoxed> {
         _ => return None,
     };
     Some(Box::new(move |root, _| find(root)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::known;
+
+    #[test]
+    fn a_title_is_known_whatever_its_case() {
+        assert_eq!(known("keyword args"), Some("Keyword Args"));
+        assert_eq!(known("RETURNS"), Some("Returns"));
+        // the Kelvin sign has the lowercase `k`
+        assert_eq!(known("\u{212a}eyword Args"), Some("Keyword Args"));
+        assert_eq!(known("Return Type"), None);
+        assert_eq!(known("Args "), None);
+    }
 }

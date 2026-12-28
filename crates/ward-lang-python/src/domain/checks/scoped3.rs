@@ -1,11 +1,13 @@
 //! Loop targets, closures over them, module constants and redefined definitions.
 use super::eager_key_lambdas::eager_key_lambdas;
-use super::helpers::decorator_names;
+use super::helpers::{decorator_names, token_leaves};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
-use std::collections::BTreeSet;
+use crate::domain::places::Steps;
+use std::cell::OnceCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingKind, ReferenceAccess, ScopeKind};
-use ward_analysis_engine::domain::check::{ScopeView, leaves, text, visits};
+use ward_analysis_engine::domain::check::{ScopeView, leaf_text, leaves, text, visits};
 
 // ---- loop-variable ----
 
@@ -21,16 +23,24 @@ fn single_name(target: &SyntaxNode) -> Option<String> {
     NAME.is_match(&word).then_some(word)
 }
 
+fn is_word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// Whether an f-string holds `name` as a word of its own that is no attribute.
 fn formats(token: &str, name: &str) -> bool {
-    F_STRING.is_match(token) && java_pattern(&format!("(?<![\\w.]){name}(?!\\w)")).is_match(token)
+    let alone = |(at, _): (usize, &str)| {
+        !token[..at].ends_with(|c: char| is_word(c) || c == '.') && !token[at + name.len()..].starts_with(is_word)
+    };
+    F_STRING.is_match(token) && token.match_indices(name).any(alone)
 }
 
 fn uses(name: &str, nodes: &[&SyntaxNode]) -> bool {
     nodes
         .iter()
-        .flat_map(|node| leaves(node))
-        .map(text)
-        .any(|token| token == name || formats(&token, name))
+        .flat_map(|node| token_leaves(node))
+        .map(leaf_text)
+        .any(|token| token == name || formats(token, name))
 }
 
 /// Whether `node` reads `name`, not counting a lambda that takes `name` as its own parameter.
@@ -155,7 +165,7 @@ pub fn loop_variable(problem: &str) -> Option<FindBoxed> {
         return None;
     }
     Some(Box::new(move |root, _unit| {
-        let imported = imported_names(root);
+        let imported = if problem == "shadows-import" { imported_names(root) } else { Vec::new() };
         visits(root, &|kind| kind == "for_stmt")
             .iter()
             .filter_map(|visit| {
@@ -368,27 +378,36 @@ fn plain_import_after_submodule(previous: &Binding, current: &Binding) -> bool {
         && current.origin.as_ref().is_some_and(|origin| origin.specifier == current.name)
 }
 
+/// The offsets where the names of the functions that have a named decorator start.
+fn decorated_names(node: &SyntaxNode, steps: &Steps, names: &mut HashSet<usize>) {
+    steps.add(1);
+    if node.kind == "decorated" && !decorator_names(node).is_empty() {
+        let functions = node.children.iter().filter(|child| child.kind == "funcdef");
+        names.extend(functions.filter_map(|f| token_leaves(f).nth(1)).map(|name| name.span.start_offset()));
+    }
+    for child in &node.children {
+        decorated_names(child, steps, names);
+    }
+}
+
 /// A decorated function may be kept by its decorator (`@overload` stubs, `@bindings.add(..)`
 /// registrations), so the next definition of its name does not replace an unused one.
-fn decorated_function(previous: &Binding, root: &SyntaxNode) -> bool {
-    if previous.kind != BindingKind::Function {
-        return false;
+struct Decorated<'a> {
+    root: &'a SyntaxNode,
+    steps: &'a Steps,
+    names: OnceCell<HashSet<usize>>,
+}
+
+impl Decorated<'_> {
+    fn holds(&self, previous: &Binding) -> bool {
+        let names = || {
+            let mut found = HashSet::new();
+            decorated_names(self.root, self.steps, &mut found);
+            found
+        };
+        previous.kind == BindingKind::Function
+            && self.names.get_or_init(names).contains(&previous.declaration.start_offset())
     }
-    let start = previous.declaration.start_offset();
-    visits(root, &|kind| kind == "decorated")
-        .iter()
-        .filter(|visit| {
-            visit
-                .node
-                .children
-                .iter()
-                .filter(|child| child.kind == "funcdef")
-                .any(|function| {
-                    let tokens = leaves(function);
-                    tokens.len() > 1 && tokens[1].span.start_offset() == start
-                })
-        })
-        .any(|visit| !decorator_names(visit.node).is_empty())
 }
 
 fn used_between(view: &ScopeView, previous: &Binding, current: &Binding) -> bool {
@@ -398,28 +417,31 @@ fn used_between(view: &ScopeView, previous: &Binding, current: &Binding) -> bool
     })
 }
 
-fn previous_definition<'b>(earlier: &'b [Binding], current: &Binding) -> Option<&'b Binding> {
-    earlier
-        .iter()
-        .rfind(|binding| binding.name == current.name && is_definition(binding))
-}
-
 /// A function, class or import that replaces an earlier one that nothing used.
 pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+    redefinitions(root, view, &Steps::default())
+}
+
+/// The finder, counting its work.
+pub fn redefinitions(root: &SyntaxNode, view: &ScopeView, steps: &Steps) -> Vec<Hit> {
+    let decorated = Decorated { root, steps, names: OnceCell::new() };
     let mut found = Vec::new();
     for scope in view.scopes().scopes().iter().filter(|scope| !scope.open) {
-        for (index, current) in scope.bindings.iter().enumerate() {
-            let Some(previous) = is_definition(current)
-                .then(|| previous_definition(&scope.bindings[..index], current))
-                .flatten()
-            else {
+        // The last definition of each name so far.
+        let mut defined: HashMap<&str, &Binding> = HashMap::new();
+        for current in &scope.bindings {
+            steps.add(1);
+            if !is_definition(current) {
+                continue;
+            }
+            let Some(previous) = defined.insert(&current.name, current) else {
                 continue;
             };
             if current.name != "_"
                 && !submodule(previous, current)
                 && !plain_import_after_submodule(previous, current)
                 && !exclusive(root, &previous.declaration, &current.declaration)
-                && !decorated_function(previous, root)
+                && !decorated.holds(previous)
                 && !used_between(view, previous, current)
             {
                 found.push(Hit::with(current.declaration, current.name.clone()));

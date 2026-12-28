@@ -5,7 +5,7 @@ use super::support::{Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::check::{COMMENT_KIND, Visit, text, visits};
 
 /// The nodes of the given kinds, each with its ancestors.
 #[must_use]
@@ -29,31 +29,49 @@ pub fn is_token(node: &SyntaxNode, word: &str) -> bool {
     node.children.is_empty() && text(node) == word
 }
 
+/// The token leaves below `node`, like `leaves`, one at a time.
+pub(super) fn token_leaves(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    let mut pending = vec![node];
+    std::iter::from_fn(move || {
+        while let Some(next) = pending.pop() {
+            if !next.children.is_empty() {
+                pending.extend(next.children.iter().rev());
+            } else if next.fields.contains_key("text") && next.kind != COMMENT_KIND {
+                return Some(next);
+            }
+        }
+        None
+    })
+}
+
 // ---- module definitions ----
 
 /// The functions and classes defined once at module level, by name.
 #[must_use]
 pub fn module_definitions(root: &SyntaxNode) -> HashMap<String, &SyntaxNode> {
-    const WRAPPERS: [&str; 3] = ["file_input", "stmt", "compound_stmt"];
-    let mut found: HashMap<String, &SyntaxNode> = HashMap::new();
+    let mut found = HashMap::new();
     let mut repeated = HashSet::new();
-    for visit in of_kinds(root, &["funcdef", "classdef"]) {
-        let Some(name) = defined_name(visit.node) else {
-            continue;
-        };
-        if visit
-            .ancestors
-            .iter()
-            .all(|a| WRAPPERS.contains(&a.kind.as_str()))
-            && found.insert(name.clone(), visit.node).is_some()
-        {
-            repeated.insert(name);
-        }
-    }
+    add_definitions(root, &mut found, &mut repeated);
     repeated.iter().for_each(|name| {
         found.remove(name);
     });
     found
+}
+
+/// The definitions that stand under module level statements only.
+fn add_definitions<'t>(node: &'t SyntaxNode, found: &mut HashMap<String, &'t SyntaxNode>, repeated: &mut HashSet<String>) {
+    const WRAPPERS: [&str; 3] = ["file_input", "stmt", "compound_stmt"];
+    if matches!(node.kind.as_str(), "funcdef" | "classdef") {
+        if let Some(name) = defined_name(node)
+            && found.insert(name.clone(), node).is_some()
+        {
+            repeated.insert(name);
+        }
+    } else if WRAPPERS.contains(&node.kind.as_str()) {
+        for child in &node.children {
+            add_definitions(child, found, repeated);
+        }
+    }
 }
 
 /// The text of the `name` child of a definition.
