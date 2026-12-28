@@ -305,7 +305,7 @@ const RULES: &[(&str, Entry)] = &[
     ("view-state-user-key-missing", (view_state_key::KINDS, &[FactKind::Members], view_state_key::find)),
     ("xml-schema-read-without-xml-reader", (xml_schema_read::KINDS, &[FactKind::Type, FactKind::Call], xml_schema_read::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
-    ("null-guard-throw-helper", (&[], &[FactKind::Type], null_guard::find)),
+    ("null-guard-throw-helper", (&["operator_expression"], &[FactKind::Call], null_guard::find)),
     ("primary-constructor-preferred", (&[], &[FactKind::Type], primary_constructor::find)),
     ("unbound-generic-in-nameof", (&[], &[FactKind::Type], unbound_nameof::find)),
 ];

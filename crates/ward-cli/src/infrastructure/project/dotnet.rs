@@ -62,8 +62,9 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
 
 /// What the `.csproj` files below `root`, and a `Directory.Build.props` in `root`, say about the
 /// code: the target frameworks, the language version, the nullable context, the root namespace, the output
-/// type and the implicit usings. A value that
-/// MSBuild computes (`$(...)`) is not read. The folders are relative to `root`.
+/// type and the implicit usings. A value that MSBuild computes (`$(...)`) is never evaluated: a
+/// computed framework or `LangVersion` is an unknown one, neither the default nor the props value,
+/// and any other computed value counts as not written. The folders are relative to `root`.
 pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
     let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
     let mut folders = declared_projects(root);
@@ -97,7 +98,7 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
     let relative = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     ProjectSettings {
         directory: relative,
-        target_frameworks: if own.target_frameworks.is_empty() { inherited.target_frameworks.clone() } else { own.target_frameworks },
+        target_frameworks: known_frameworks(if own.target_frameworks.is_empty() { inherited.target_frameworks.clone() } else { own.target_frameworks }),
         lang_version: own.lang_version.or_else(|| inherited.lang_version.clone()),
         nullable: own.nullable.or_else(|| inherited.nullable.clone()),
         root_namespace: own.root_namespace.or_else(|| inherited.root_namespace.clone()).or_else(|| Some(default_root_namespace(file_name))),
@@ -109,6 +110,15 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
         generate_assembly_info: generate,
         assembly_attributes: own.assembly_attributes.into_iter().chain(inherited.assembly_attributes.iter().cloned()).collect(),
     }
+}
+
+/// The frameworks, or none when MSBuild computes one of them.
+fn known_frameworks(written: Vec<String>) -> Vec<String> {
+    if written.iter().any(|framework| is_computed(framework)) { Vec::new() } else { written }
+}
+
+fn is_computed(value: &str) -> bool {
+    value.contains("$(")
 }
 
 /// The flags of a project: its own `ImplicitUsings` when it writes one, else the inherited one; the internals and the
@@ -145,20 +155,22 @@ fn has_resources(folder: &Path) -> bool {
         .any(|dir| fs::read_dir(dir).is_ok_and(|entries| entries.flatten().any(|entry| entry.file_name().to_string_lossy().ends_with(".resx"))))
 }
 
-/// The values the MSBuild text itself writes.
+/// The values the MSBuild text itself writes. The frameworks and the `LangVersion` keep a computed
+/// text, so that it wins over an inherited value as a written one does.
 fn read_settings(text: &str) -> ProjectSettings {
-    let property = |name: &str| -> Option<String> {
+    let written = |name: &str| -> Option<String> {
         let pattern = StdBuiltin::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>"));
-        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty() && !value.contains("$("))
+        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty())
     };
+    let property = |name: &str| written(name).filter(|value| !is_computed(value));
     let items = |attribute: &str| -> Vec<String> {
         let pattern = StdBuiltin::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
         pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
     };
-    let frameworks = property("TargetFrameworks").or_else(|| property("TargetFramework")).map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
+    let frameworks = written("TargetFrameworks").or_else(|| written("TargetFramework")).map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
     ProjectSettings {
         target_frameworks: frameworks,
-        lang_version: property("LangVersion"),
+        lang_version: written("LangVersion"),
         nullable: property("Nullable"),
         root_namespace: property("RootNamespace"),
         output_type: property("OutputType"),
@@ -199,6 +211,26 @@ mod tests {
         assert_eq!((own.target_frameworks.clone(), own.flags.has(ProjectFlag::ImplicitUsings), own.directory.as_str()), (vec!["net6.0".to_owned()], true, ""));
         let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project><PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>");
         assert!(computed.target_frameworks.is_empty() && !computed.flags.has(ProjectFlag::ImplicitUsings));
+    }
+
+    #[test]
+    fn a_computed_framework_or_language_version_is_unknown_and_takes_no_inherited_value() {
+        let props = |properties: &str| read_settings(&format!("<Project><PropertyGroup>{properties}</PropertyGroup></Project>"));
+        let of = |inherited: &ProjectSettings, properties: &str| settings_of(Path::new("/r"), Path::new("/r"), inherited, "Shop", &format!("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>{properties}</PropertyGroup></Project>"));
+        let literal = props("<TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion>");
+        for computed in ["<TargetFramework>$(Tfm)</TargetFramework>", "<TargetFrameworks>$(Tfms)</TargetFrameworks><TargetFramework>net8.0</TargetFramework>", "<TargetFrameworks>net8.0;$(Extra)</TargetFrameworks>"] {
+            assert!(of(&literal, computed).target_frameworks.is_empty(), "{computed}");
+            assert!(of(&props(computed), "").target_frameworks.is_empty(), "props: {computed}");
+            assert_eq!(of(&props(computed), "<TargetFramework>net9.0</TargetFramework>").target_frameworks, ["net9.0"], "a literal in the project wins");
+        }
+        for computed in ["$(Lang)", "12.$(Minor)"] {
+            let written = format!("<LangVersion>{computed}</LangVersion>");
+            assert_eq!(of(&literal, &written).lang_version.as_deref(), Some(computed));
+            assert_eq!(of(&props(&written), "").lang_version.as_deref(), Some(computed));
+            assert_eq!(of(&props(&written), "<LangVersion>11</LangVersion>").lang_version.as_deref(), Some("11"));
+        }
+        assert_eq!(of(&literal, "<TargetFramework></TargetFramework><LangVersion/>").lang_version.as_deref(), Some("12"), "an empty element is not written");
+        assert_eq!(of(&props("<Nullable>enable</Nullable>"), "<Nullable>$(N)</Nullable>").nullable.as_deref(), Some("enable"));
     }
 
     #[test]

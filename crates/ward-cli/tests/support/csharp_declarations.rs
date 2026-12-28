@@ -108,27 +108,51 @@ fn csharp_target_framework_and_language_version_are_part_of_the_cache_key() {
     warm.write("ward.toml", CONFIGURATION);
     let included = RULES.map(|rule| format!("\"csharp.{rule}\"")).join(", ");
     warm.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [{included}]\n"));
-    let steps: [(&str, &str, [bool; 3]); 12] = [
-        ("net8.0", "<TargetFramework>net8.0</TargetFramework>", [true, true, false]),
-        ("net5.0", "<TargetFramework>net5.0</TargetFramework>", [false, false, false]),
-        ("net10.0", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
-        ("language 13", "<TargetFramework>net10.0</TargetFramework><LangVersion>13</LangVersion>", [true, true, false]),
-        ("language 11", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", [true, false, false]),
-        ("language 14 on net5.0", "<TargetFramework>net5.0</TargetFramework><LangVersion>14</LangVersion>", [false, true, true]),
-        ("several targets", "<TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>", [false, false, false]),
-        ("props net10.0", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
-        ("props language 11", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", [true, false, false]),
-        ("props net48", "<TargetFramework>net48</TargetFramework>", [false, false, false]),
-        ("props net8.0", "<TargetFramework>net8.0</TargetFramework>", [true, true, false]),
-        ("unknown", "", [false, false, false]),
+    let steps: [(&str, &str, &str, [bool; 3]); 17] = [
+        ("net8.0", "<TargetFramework>net8.0</TargetFramework>", "", [true, true, false]),
+        ("net5.0", "<TargetFramework>net5.0</TargetFramework>", "", [false, false, false]),
+        ("net10.0", "<TargetFramework>net10.0</TargetFramework>", "", [true, true, true]),
+        ("language 13", "<TargetFramework>net10.0</TargetFramework><LangVersion>13</LangVersion>", "", [true, true, false]),
+        ("language 11", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", "", [true, false, false]),
+        ("language 14 on net5.0", "<TargetFramework>net5.0</TargetFramework><LangVersion>14</LangVersion>", "", [false, true, true]),
+        ("several targets", "<TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>", "", [false, false, false]),
+        ("props net10.0", "", "<TargetFramework>net10.0</TargetFramework>", [true, true, true]),
+        ("props language 11", "", "<TargetFramework>net10.0</TargetFramework><LangVersion>11</LangVersion>", [true, false, false]),
+        ("props net48", "", "<TargetFramework>net48</TargetFramework>", [false, false, false]),
+        ("props net8.0", "", "<TargetFramework>net8.0</TargetFramework>", [true, true, false]),
+        ("a computed language", "<TargetFramework>net10.0</TargetFramework><LangVersion>$(Lang)</LangVersion>", "<LangVersion>14</LangVersion>", [true, false, false]),
+        ("a computed props language", "<TargetFramework>net10.0</TargetFramework>", "<LangVersion>14.$(Minor)</LangVersion>", [true, false, false]),
+        ("a computed target", "<TargetFramework>$(Tfm)</TargetFramework>", "<TargetFramework>net10.0</TargetFramework>", [false, false, false]),
+        ("computed targets", "<TargetFrameworks>net10.0;$(Extra)</TargetFrameworks><TargetFramework>net10.0</TargetFramework>", "", [false, false, false]),
+        ("a computed props target", "", "<TargetFramework>$(Tfm)</TargetFramework>", [false, false, false]),
+        ("unknown", "", "", [false, false, false]),
     ];
-    for (name, properties, reported) in steps {
-        let in_props = name.starts_with("props") || name == "unknown";
-        warm.write("src/App/App.csproj", &msbuild(SDK, if in_props { "" } else { properties }));
-        warm.write("Directory.Build.props", &msbuild("", if in_props { properties } else { "" }));
+    for (name, properties, inherited, reported) in steps {
+        warm.write("src/App/App.csproj", &msbuild(SDK, properties));
+        warm.write("Directory.Build.props", &msbuild("", inherited));
         let (found, _) = warm.check();
         let (cold, _) = warm.cold().check();
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(RULES.map(|rule| found.iter().any(|finding| finding.contains(rule))), reported, "{name}: {found:?}");
+    }
+}
+
+/// #1375: an `==` of the project stops the null guard rule, wherever the type or its base class is
+/// declared, so an edit of another file changes what a warm run reports.
+#[test]
+fn csharp_equality_operators_of_other_files_are_part_of_the_cache_key() {
+    const GUARD: &str = "using System;\n\nnamespace Shop;\n\npublic class Guard\n{\n    public void Run(Price price)\n    {\n        if (price == null)\n            throw new ArgumentNullException(nameof(price));\n    }\n}\n";
+    const PRICE: &str = "namespace Shop;\n\npublic partial class Price : Amount\n{\n}\n";
+    const AMOUNT: &str = "namespace Shop;\n\npublic class Amount\n{\n}\n";
+    const AMOUNT_EQUAL: &str = "namespace Shop;\n\npublic class Amount\n{\n    public static bool operator ==(Amount a, Amount b) => true;\n\n    public static bool operator !=(Amount a, Amount b) => false;\n}\n";
+    const PART_EQUAL: &str = "namespace Shop;\n\npublic partial class Price\n{\n    public static bool operator ==(Price a, Price b) => true;\n\n    public static bool operator !=(Price a, Price b) => false;\n}\n";
+    let net8 = msbuild(" Sdk=\"Microsoft.NET.Sdk\"", "<TargetFramework>net8.0</TargetFramework>");
+    let project = Project::new(&[("App.csproj", net8.as_str()), ("Guard.cs", GUARD), ("Price.cs", PRICE), ("Amount.cs", AMOUNT)]);
+    project.write("ward.toml", CONFIGURATION);
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.null-guard-throw-helper\"]\n");
+    assert_eq!(step(&project, &[], "no operator").0, 1);
+    for (path, changed, restored) in [("Amount.cs", AMOUNT_EQUAL, AMOUNT), ("Price.Equality.cs", PART_EQUAL, "")] {
+        assert_eq!(step(&project, &[Edit::Write(path, changed)], path).0, 0, "{path}: declared");
+        assert_eq!(step(&project, &[Edit::Write(path, restored)], path).0, 1, "{path}: removed");
     }
 }

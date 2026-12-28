@@ -26,7 +26,8 @@ const NET_TO_CSHARP_OFFSET: u32 = 4;
 
 /// The major version of C# the file is compiled with: the `LangVersion` the project writes, else
 /// the default of the lowest framework it targets. None when the project, the version or a
-/// framework is not known (`latest` and `preview` depend on the compiler that builds it).
+/// framework is not known (`latest` and `preview` depend on the compiler that builds it, and a
+/// value with `$(...)` is computed by the build).
 pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
     let project = types.project()?;
     match project.lang_version.as_deref() {
@@ -36,7 +37,11 @@ pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
 }
 
 fn written_version(written: &str) -> Option<u32> {
-    written.trim().split('.').next()?.parse().ok()
+    let written = written.trim();
+    if written.contains("$(") {
+        return None;
+    }
+    written.split('.').next()?.parse().ok()
 }
 
 fn default_version(project: &ProjectProperties) -> Option<u32> {
@@ -121,6 +126,8 @@ mod tests {
         assert_eq!(lang_major(&types(&["net8.0", "netstandard2.0"], None)), Some(7));
         assert_eq!(lang_major(&types(&["net8.0"], Some("7.3"))), Some(7));
         assert_eq!(lang_major(&types(&["net8.0"], Some("latest"))), None);
+        assert_eq!(lang_major(&types(&["net8.0"], Some("$(Lang)"))), None);
+        assert_eq!(lang_major(&types(&["net8.0"], Some("12.$(Minor)"))), None);
         assert_eq!(lang_major(&types(&["net9.0-windows"], None)), Some(13));
         assert_eq!(lang_major(&types(&["net48"], None)), Some(7));
         assert_eq!(lang_major(&types(&["unknown1"], None)), None);

@@ -4,9 +4,12 @@
 //! The method came with .NET 6, so every framework the project targets must be `net6.0` or later:
 //! .NET Framework, `netstandard`, `netcoreapp`, an earlier `net` and a project whose target is not
 //! read report nothing.
+//!
+//! `ThrowIfNull` compares the reference, so a guard on a value whose project type has an `==` of its
+//! own, which the `if` calls, is left alone. A value of unknown type is reported.
 
 use super::framework::targets_net;
-use super::shaped::shaped;
+use super::shaped::shaped_nodes;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -20,5 +23,14 @@ const SHAPES: [&str; 2] = [
 ];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if targets_net(types, THROW_IF_NULL_FROM) { shaped(root, "if_statement", &SHAPES) } else { Vec::new() }
+    if !targets_net(types, THROW_IF_NULL_FROM) {
+        return Vec::new();
+    }
+    let guards = shaped_nodes(root, "if_statement", &SHAPES);
+    guards.into_iter().filter(|guard| !calls_own_operator(guard, types)).map(|guard| guard.span).collect()
+}
+
+/// Whether the condition of the guard, the third part of the `if`, calls an `==` the project declares.
+fn calls_own_operator(guard: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    guard.children.get(2).and_then(|condition| types.call_target(&condition.span)).is_some()
 }

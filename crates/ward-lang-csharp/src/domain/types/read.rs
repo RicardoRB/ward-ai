@@ -182,6 +182,7 @@ impl FileDeclarations {
             primary: primary(shape),
             converts: !conversions.is_empty(),
             conversions,
+            equates: operators(shape).any(|operator| child(operator, "overloadable_operator").is_some_and(|token| text(token) == "==")),
         };
         self.types.push(FileType { key: type_key.clone(), name: full.clone(), arity: own.len(), kind, mods, part, start: shape.span.start_offset() });
         let mut outer = site.outer.to_vec();
@@ -260,11 +261,16 @@ fn type_parameters(node: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The `operator_declaration`s of the body of the type.
+fn operators(shape: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first())).filter(|member| member.kind == "operator_declaration")
+}
+
 /// The conversion operators the body of the type declares: an `operator_declaration` that says `implicit` or `explicit`.
 fn conversions(shape: &SyntaxNode) -> Vec<Conversion> {
-    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
-    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first()))
-        .filter(|member| member.kind == "operator_declaration" && (has_token(member, "implicit") || has_token(member, "explicit")))
+    operators(shape)
+        .filter(|member| has_token(member, "implicit") || has_token(member, "explicit"))
         .map(|member| Conversion {
             explicit: has_token(member, "explicit"),
             from: child(member, "parameter_list").and_then(|list| children(list, "parameter").next()).and_then(|parameter| child(parameter, "type_")).and_then(TypeExpr::of),
