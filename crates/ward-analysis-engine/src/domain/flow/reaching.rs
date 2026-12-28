@@ -365,7 +365,6 @@ fn is_read(access: &VariableAccess) -> bool {
     matches!(access.kind, AccessKind::Read | AccessKind::Capture)
 }
 
-
 fn entry_states(graph: &ControlFlowGraph, slots: &Slots, definitions: &[AccessSite]) -> Vec<Live> {
     let count = graph.blocks().len();
     let mut predecessors: Vec<Vec<usize>> = vec![Vec::new(); count];
