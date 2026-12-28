@@ -23,19 +23,10 @@ pub(crate) use patterns::pattern_matching_over_as_or_is_check;
 pub(crate) use readonly_field::field_could_be_readonly;
 pub(crate) use top_level::top_level_statements_preferred;
 
-use crate::domain::syntax::{children, tokens};
+use crate::domain::syntax::tokens;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Whether the tokens under `node` are exactly `expected`.
 fn is_tokens(node: &SyntaxNode, expected: &[&str]) -> bool {
     tokens(node).iter().map(String::as_str).eq(expected.iter().copied())
-}
-
-/// The statements a statement or block holds: the block's own, or the statement itself.
-pub(crate) fn statements_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let node = super::modern::statement(node);
-    match node.kind.as_str() {
-        "block" => children(node, "statement_list").flat_map(|list| list.children.iter()).map(super::modern::statement).collect(),
-        _ => vec![node],
-    }
 }

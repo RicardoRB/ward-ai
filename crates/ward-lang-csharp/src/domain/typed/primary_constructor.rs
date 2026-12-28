@@ -10,8 +10,7 @@
 
 use super::project::{CSHARP_12, lang_major};
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::idioms::statements_of;
-use crate::domain::modern::statement;
+use crate::domain::modern::{statement, statements_of};
 use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text, tokens};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
