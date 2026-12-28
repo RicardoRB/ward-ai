@@ -65,6 +65,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
+  declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
+  methods; a function deprecated at the `HIDDEN` level is no call target (#1375).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const SIMPLE: &str = "simpleIdentifier";
+const RESTRICTED_API: &str = "com.google.errorprone.annotations.RestrictedApi";
 const MEMBER_KINDS: [&str; 4] = ["functionDeclaration", "propertyDeclaration", "classDeclaration", "objectDeclaration"];
 
 /// A class with the syntax it came from.
@@ -110,7 +111,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         fields,
         methods,
         unresolved_methods: 0,
-        annotations: Vec::new(),
+        annotations: annotations(node, scope, exists),
         annotation_values: Default::default(),
         member_classes: Vec::new(),
         sealed: false,
@@ -203,6 +204,9 @@ fn property_member(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, f
 /// A member function whose parameters all have a resolved type, and whose return type is written
 /// or is `void` for a block body.
 fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<JvmMethod> {
+    if is_hidden(member) {
+        return None;
+    }
     let name = text(child(member, "identifier").unwrap_or(member));
     let mut params = Vec::new();
     for list in children(member, "functionValueParameters") {
@@ -215,10 +219,60 @@ fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Optio
         None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
     }?;
     let mut found = method(&name, params, returns);
+    found.annotations = annotations(member, inner, exists);
     if child(member, "functionModifierList").is_some_and(is_suspend) {
         found.access |= SUSPEND;
     }
     Some(found)
+}
+
+/// Whether the function is deprecated at the `HIDDEN` level, which no source can call: it is kept
+/// for compiled callers only, and a call by its name reaches another declaration.
+fn is_hidden(node: &SyntaxNode) -> bool {
+    if node.kind == "valueArgument" {
+        let written: String = text(node).chars().filter(|c| !c.is_whitespace()).collect();
+        return written.ends_with("DeprecationLevel.HIDDEN") || written == "level=HIDDEN";
+    }
+    node.kind != "functionBody" && node.children.iter().any(is_hidden)
+}
+
+/// The qualified names of the annotations in the modifiers of a class or a function. One with a
+/// use-site target, such as `@get:`, annotates something else, so it is left out.
+fn annotations(declaration: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) -> Vec<String> {
+    declaration
+        .children
+        .iter()
+        .filter(|part| matches!(part.kind.as_str(), "modifierList" | "functionModifierList"))
+        .flat_map(|list| children(list, "annotations"))
+        .flat_map(|group| group.children.iter())
+        .filter(|written| child(written, "annotationUseSiteTarget").is_none())
+        .flat_map(|written| match written.kind.as_str() {
+            "annotation" => vec![written],
+            "annotationList" => children(written, "unescapedAnnotation"),
+            _ => Vec::new(),
+        })
+        .map(|one| annotation_name(one, scope, exists))
+        // Its meaning is in its allow lists, and values of Kotlin annotations are not read.
+        .filter(|name| name != RESTRICTED_API)
+        .collect()
+}
+
+/// The full name of one annotation, or the name as written when nothing resolves it.
+fn annotation_name(annotation: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) -> String {
+    let name: String = annotation
+        .children
+        .iter()
+        .take_while(|part| !matches!(part.kind.as_str(), "typeArguments" | "valueArguments"))
+        .map(text)
+        .collect();
+    let name: String = name.chars().filter(|c| !c.is_whitespace() && *c != '@').collect();
+    let segments: Vec<&str> = name.split('.').collect();
+    match scope.resolve(exists, &segments).or_else(|| scope.single_import(&name)) {
+        // Kotlin's default imports put its own `Deprecated` before the one of `java.lang`.
+        Some(found) if found == "java.lang.Deprecated" && name == "Deprecated" => "kotlin.Deprecated".to_owned(),
+        Some(found) => found,
+        None => name,
+    }
 }
 
 /// Whether the modifier list holds the `suspend` modifier.
