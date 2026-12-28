@@ -4,6 +4,7 @@ mod analysis;
 mod failure;
 mod work;
 mod work_limit;
+mod work_order;
 
 pub use analysis::{
     AnalysisCache, BuiltinNames, ControlFlowLowering, ControlFlowResult, DependencyResolver,

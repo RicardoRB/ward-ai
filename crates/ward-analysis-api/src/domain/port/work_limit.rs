@@ -1,5 +1,6 @@
 //! Limits how many files are analysed at once.
 
+use super::work_order::WorkOrder;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::any::Any;
@@ -9,6 +10,9 @@ use std::thread::{self, ThreadId};
 
 const STACK_BYTES: usize = 8 * 1024 * 1024;
 
+/// How often a helper of [`WorkLimit::with_spare`] looks for a free permit.
+const SPARE_POLL: std::time::Duration = std::time::Duration::from_millis(1);
+
 /// A fixed number of permits that threads hold while they analyse a file. A thread that waits for
 /// other work lends its permit through [`WorkLimit::map`] or [`WorkLimit::lending`].
 pub struct WorkLimit {
@@ -16,6 +20,15 @@ pub struct WorkLimit {
     free: Mutex<usize>,
     released: Condvar,
     holders: Mutex<HashSet<ThreadId>>,
+}
+
+/// A permit that goes back when it is dropped, also when the work panics.
+struct Permit<'a>(&'a WorkLimit);
+
+impl Drop for Permit<'_> {
+    fn drop(&mut self) {
+        self.0.release();
+    }
 }
 
 /// The permit of a thread in `holders`: it goes back unless the thread lent it and has not taken it
@@ -88,6 +101,12 @@ impl WorkLimit {
         *free -= 1;
     }
 
+    fn try_acquire(&self) -> Option<Permit<'_>> {
+        let mut free = locked(&self.free);
+        *free = free.checked_sub(1)?;
+        Some(Permit(self))
+    }
+
     fn release(&self) {
         *locked(&self.free) += 1;
         self.released.notify_one();
@@ -129,6 +148,51 @@ impl WorkLimit {
         }
         let outcome = self.lending(|| self.on_workers(items, &work));
         outcome.unwrap_or_else(|payload| resume_unwind(payload))
+    }
+
+    /// Applies `work` to every item, on the calling thread with `own` and on one helper thread for
+    /// each of `spare`, which works on an item only while it holds a free permit. `after[at]` names
+    /// the items, earlier in `items`, that the item at `at` starts after. The calling thread needs
+    /// no permit, so the call ends even when every permit is taken: it is for work that others,
+    /// holding permits, may be waiting for. A panic in `work` ends the call and is raised again here.
+    pub fn with_spare<S: Send, T: Sync>(&self, mut own: S, spare: Vec<S>, items: &[T], after: &[Vec<usize>], work: impl Fn(&mut S, &T) + Sync) {
+        let order = WorkOrder::new(after);
+        let failure = thread::scope(|scope| {
+            let handles: Vec<_> = spare
+                .into_iter()
+                .take(items.len().saturating_sub(1))
+                .filter_map(|state| {
+                    let (order, work) = (&order, &work);
+                    thread::Builder::new()
+                        .name("ward-analysis-helper".to_owned())
+                        .stack_size(STACK_BYTES)
+                        .spawn_scoped(scope, move || self.help(state, items, order, work))
+                        .ok()
+                })
+                .collect();
+            while order.wait() {
+                if let Some(taken) = order.take() {
+                    work(&mut own, &items[taken.item]);
+                }
+            }
+            handles.into_iter().find_map(|handle| handle.join().err())
+        });
+        if let Some(payload) = failure {
+            resume_unwind(payload);
+        }
+    }
+
+    fn help<S, T>(&self, mut state: S, items: &[T], order: &WorkOrder, work: &impl Fn(&mut S, &T)) {
+        // A helper waits for an item without a permit, and for a permit without an item.
+        while order.wait() {
+            let Some(_permit) = self.try_acquire() else {
+                thread::sleep(SPARE_POLL);
+                continue;
+            };
+            if let Some(taken) = order.take() {
+                work(&mut state, &items[taken.item]);
+            }
+        }
     }
 
     fn on_workers<T: Sync, R: Send>(
@@ -211,6 +275,65 @@ mod tests {
                     drop(held);
                     assert_eq!(waiting.join().expect("waiting").len(), 3);
                 });
+                assert_eq!(*locked(&limit.free), threads, "every permit is back");
+            }
+        });
+    }
+
+    /// No item waits for another.
+    fn free(items: usize) -> Vec<Vec<usize>> {
+        vec![Vec::new(); items]
+    }
+
+    #[test]
+    fn a_helper_takes_an_item_only_while_it_holds_a_free_permit() {
+        ends(|| {
+            let limit = WorkLimit::serial();
+            let seen = Mutex::new(Vec::new());
+            limit.holding(|| limit.with_spare("own", vec!["helper"], &[1, 2, 3], &free(3), |state, item| locked(&seen).push((*state, *item))));
+            assert_eq!(*locked(&seen), [("own", 1), ("own", 2), ("own", 3)], "no permit is free: the caller does it all");
+            assert_eq!(*locked(&limit.free), 1);
+        });
+    }
+
+    #[test]
+    fn a_free_permit_lets_a_helper_work_beside_the_caller() {
+        ends(|| {
+            let limit = WorkLimit::new(2).expect("limit");
+            let both = std::sync::Barrier::new(2);
+            limit.with_spare((), vec![()], &[1, 2], &free(2), |(), _| {
+                both.wait();
+            });
+            assert_eq!(*locked(&limit.free), 2);
+        });
+    }
+
+    #[test]
+    fn an_item_starts_after_the_earlier_items_it_waits_for_are_done() {
+        ends(|| {
+            let limit = WorkLimit::new(4).expect("limit");
+            let done = Mutex::new(Vec::new());
+            // 3 waits for 1 and 2, which wait for 0; the wait of 0 for 3 goes round and does not count.
+            let after = [vec![3], vec![0], vec![0], vec![1, 2]];
+            limit.with_spare((), vec![(); 3], &[0, 1, 2, 3], &after, |(), item| {
+                thread::sleep(Duration::from_millis(10));
+                locked(&done).push(*item);
+            });
+            let done = locked(&done);
+            assert_eq!((done[0], done[3]), (0, 3), "{done:?}");
+        });
+    }
+
+    #[test]
+    fn a_panic_ends_the_call_although_later_items_wait_for_the_one_that_panicked() {
+        ends(|| {
+            for threads in [1, 2] {
+                let limit = WorkLimit::new(threads).expect("limit");
+                let after = [Vec::new(), vec![0], vec![1]];
+                let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    limit.with_spare((), vec![(); 1], &[0, 1, 2], &after, |(), item| assert_ne!(*item, 0, "the first item stops"));
+                }));
+                assert!(ran.is_err(), "{threads} threads");
                 assert_eq!(*locked(&limit.free), threads, "every permit is back");
             }
         });
