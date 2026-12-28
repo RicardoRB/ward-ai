@@ -211,7 +211,8 @@ A call of a method or function that the project declares is that one, not a libr
 enclosing type or of a function of the project, and an initializer the type declares. Only what the body of
 that method does is reported. A call on a receiver of unknown type is still taken as the library's, and so is
 a method that the type does not itself declare with that number of arguments, such as one it inherits or
-gets from a protocol of a library.
+gets from a protocol of a library. A nested type is named in full (`Outer.Inner`), and a type written after its
+module (`Library.Client`) is the library's.
 
 | Rule | CWE | Severity | Presets | What it reports |
 |---|---|---|---|---|
@@ -318,7 +319,8 @@ A call of a method or function that the project declares is that one, not a libr
 function of the project. Only what its body does is reported, so a `query` of your own that hands its argument
 to the database is still a finding at its callers. A call on a receiver of unknown type (`conn.query(sql)`) is
 still taken as the library's, and so is a method that the type does not itself declare, such as one of a library
-trait or one reached through `Deref`.
+trait or one reached through `Deref`. A type that shares its name with one of yours but that a `use`, a full path
+or a glob brings from outside the project (`postgres::Client`) is the library's.
 
 The success value and the error value of a `Result` are followed apart, also through wrappers, stored
 results and `match`.

@@ -15,6 +15,10 @@ const MANIFEST: &str = "Cargo.toml";
 /// Names that a path means as the libraries of Rust, whatever a package of the project is called.
 const LIBRARIES: [&str; 3] = ["std", "core", "alloc"];
 const MODULE: &str = "module";
+/// The items that declare a type.
+const TYPE_ITEMS: [&str; 5] = ["structStruct", "tupleStruct", "enumeration", "union_", "trait_"];
+/// The paths that a type or a call writes.
+const PATHS: [&str; 2] = ["typePath", "pathExpression"];
 const FUNCTION: &str = "function_";
 /// The items whose own items are not items of the module around them.
 const OWN_ITEMS: [&str; 5] = [MODULE, FUNCTION, "trait_", "inherentImpl", "traitImpl"];
@@ -35,27 +39,38 @@ pub(super) struct Scope {
     bound: HashSet<String>,
     /// The free functions of the file, which the analysis follows by their names.
     functions: Rc<HashSet<String>>,
+    /// The types that the file declares.
+    types: Rc<HashSet<String>>,
+    /// The type names that the file writes after a path out of the project.
+    outside: HashSet<String>,
+    /// Whether a `use` brings every name of a path out of the project.
+    outside_glob: bool,
+    /// Whether the file is a module of a crate, so that its free functions are named by it.
+    linked: bool,
 }
 
 impl Scope {
-    /// The scope of the file at `path`; none for a file that is no module of a crate under `src`.
-    pub(super) fn of_file(path: &str, tree: &SyntaxNode, crates: &BTreeMap<String, String>) -> Option<Self> {
-        let parts: Vec<&str> = path.split('/').collect();
-        let at = parts.iter().rposition(|part| *part == SOURCES).filter(|at| at + 1 < parts.len())?;
-        let directory = parts[..=at].join("/");
-        let krate = RustCrate { name: String::new(), source_directory: directory.clone() };
-        let mut module = vec![owner_of_directory(&directory)];
-        module.extend(module_in(&krate, &parts[at + 1..].join("/"))?.segments);
+    /// The scope of the file at `path`. A file that is no module of a crate under `src` is not
+    /// linked: it names its types, and no free function by a module.
+    pub(super) fn of_file(path: &str, tree: &SyntaxNode, crates: &BTreeMap<String, String>) -> Self {
+        let found = module_of(path);
+        let linked = found.is_some();
+        let module = found.unwrap_or_else(|| vec![String::new()]);
         let mut functions = HashSet::new();
         free_functions(tree, &mut functions);
-        let mut scope = Self { module, crates: Rc::new(crates.clone()), imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), functions: Rc::new(functions) };
+        let mut scope = Self { module, crates: Rc::new(crates.clone()), imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), functions: Rc::new(functions), types: Rc::new(declared_types(tree)), outside: HashSet::new(), outside_glob: false, linked };
         scope.read_items(tree);
-        Some(scope)
+        scope.read_paths(tree);
+        scope
+    }
+
+    pub(super) const fn linked(&self) -> bool {
+        self.linked
     }
 
     /// The scope inside the inline module `node`.
     pub(super) fn inline(&self, node: &SyntaxNode) -> Self {
-        let mut scope = Self { imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), ..self.clone() };
+        let mut scope = Self { imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), outside_glob: false, ..self.clone() };
         scope.module.extend(child(node, "identifier").map(name));
         node.children.iter().for_each(|item| scope.read_items(item));
         scope
@@ -74,6 +89,47 @@ impl Scope {
         self.module.join("/")
     }
 
+    /// The name under which the project may declare the type that a path writes as `name` after
+    /// `prefix`; none for a type out of the project.
+    pub(super) fn type_of_path(&self, prefix: &[&str], name: &str) -> Option<String> {
+        if prefix.is_empty() {
+            return self.own_type(name);
+        }
+        let prefix: Vec<String> = prefix.iter().map(|segment| (*segment).to_owned()).collect();
+        self.resolve(&prefix).map(|_| name.to_owned())
+    }
+
+    /// The same for the type of a receiver, of which only the name is known: none as well when the
+    /// file writes a type of that name after a path out of the project.
+    pub(super) fn type_of_value(&self, name: &str) -> Option<String> {
+        if self.outside.contains(name) { None } else { self.own_type(name) }
+    }
+
+    /// A `use` says where a name is from; else it is a type of the file, or one that no glob out of
+    /// the project can have brought in.
+    fn own_type(&self, name: &str) -> Option<String> {
+        match self.imports.get(name) {
+            Some(path) => path.as_ref()?.last().cloned(),
+            None => (self.types.contains(name) || !self.outside_glob).then(|| name.to_owned()),
+        }
+    }
+
+    /// The type names that the paths at or below `node` write after a crate that is not of the
+    /// project.
+    fn read_paths(&mut self, node: &SyntaxNode) {
+        if PATHS.contains(&node.kind.as_str()) {
+            let written = text(node);
+            let segments: Vec<String> = written.split("::").map(str::to_owned).collect();
+            for (at, segment) in segments.iter().enumerate().skip(1) {
+                let from_module = segments[0].starts_with(char::is_lowercase);
+                if from_module && segment.starts_with(char::is_uppercase) && self.resolve(&segments[..at]).is_none() {
+                    self.outside.insert(segment.split('<').next().unwrap_or(segment).to_owned());
+                }
+            }
+        }
+        node.children.iter().for_each(|c| self.read_paths(c));
+    }
+
     /// The owner of the function of the file that a bare call of `called` names.
     pub(super) fn declaring(&self, called: &str) -> Option<String> {
         (self.functions.contains(called) && !self.bound.contains(called)).then(|| self.owner())
@@ -81,6 +137,9 @@ impl Scope {
 
     /// The owner and the name of the free function of the crate that the call of `callee` names.
     pub(super) fn called(&self, callee: &str) -> Option<(String, String)> {
+        if !self.linked {
+            return None;
+        }
         let mut segments: Vec<String> = callee.split("::").map(str::to_owned).collect();
         while segments.last().is_some_and(String::is_empty) {
             segments.pop();
@@ -144,7 +203,11 @@ impl Scope {
             children(tree, "useTree").for_each(|inner| self.import(inner, &segments));
             return;
         }
-        if written.is_none() || tree.children.iter().any(|c| is_token(c, "'*'")) {
+        if tree.children.iter().any(|c| is_token(c, "'*'")) {
+            self.outside_glob |= !segments.is_empty() && self.resolve(&segments).is_none();
+            return;
+        }
+        if written.is_none() {
             return;
         }
         if segments.len() > 1 && segments.last().is_some_and(|last| last == "self") {
@@ -156,6 +219,17 @@ impl Scope {
             self.imports.insert(alias, path);
         }
     }
+}
+
+/// The source directory of the crate of the file at `path`, then its module below it.
+fn module_of(path: &str) -> Option<Vec<String>> {
+    let parts: Vec<&str> = path.split('/').collect();
+    let at = parts.iter().rposition(|part| *part == SOURCES).filter(|at| at + 1 < parts.len())?;
+    let directory = parts[..=at].join("/");
+    let krate = RustCrate { name: String::new(), source_directory: directory.clone() };
+    let mut module = vec![owner_of_directory(&directory)];
+    module.extend(module_in(&krate, &parts[at + 1..].join("/"))?.segments);
+    Some(module)
 }
 
 /// The source directory of a crate as an owner writes it: no `.`, which the engine reads as the end
@@ -210,6 +284,15 @@ fn free_functions(node: &SyntaxNode, found: &mut HashSet<String>) {
     } else if node.kind == MODULE || !OWN_ITEMS.contains(&node.kind.as_str()) {
         node.children.iter().for_each(|c| free_functions(c, found));
     }
+}
+
+/// The names of the types declared at or below `node`.
+fn declared_types(node: &SyntaxNode) -> HashSet<String> {
+    let mut found: HashSet<String> = node.children.iter().flat_map(declared_types).collect();
+    if TYPE_ITEMS.contains(&node.kind.as_str()) {
+        found.extend(child(node, "identifier").map(name));
+    }
+    found
 }
 
 /// The names that patterns and nested functions bind at or below `node`.

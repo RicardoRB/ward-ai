@@ -94,3 +94,40 @@ fn adding_and_removing_the_method_of_another_file_changes_the_finding_of_a_warm_
         assert_eq!(check(&warm, &[]).findings.len(), 1, "{body}");
     }
 }
+
+const PROJECT_CLIENT: &str = "pub struct Client;\n\nimpl Client {\n    pub fn query(&self, key: String) -> usize {\n        key.len()\n    }\n\n    pub fn connect() -> Client {\n        Client\n    }\n}\n";
+
+#[test]
+fn a_rust_type_from_outside_the_project_is_not_the_project_type_of_its_name() {
+    let run = |signature: &str, body: &str| format!("fn go({signature}) {{\n    {body}\n}}");
+    let cases = [
+        // the type of the library, by `use`, by a full path, under another name and by a glob
+        (1, "use postgres::Client;".to_owned(), run("client: &mut Client", &format!("client.query({INPUT});"))),
+        (1, String::new(), run("client: &mut postgres::Client", &format!("client.query({INPUT});"))),
+        (1, String::new(), format!("fn go() {{\n    let client = postgres::Client::connect();\n    client.query({INPUT});\n}}")),
+        (1, "use postgres::Client as Database;".to_owned(), run("client: &mut Database", &format!("client.query({INPUT});"))),
+        (1, "use postgres::Client;".to_owned(), run("", &format!("Client::query({INPUT});"))),
+        (1, String::new(), run("", &format!("postgres::Client::query({INPUT});"))),
+        (1, "use postgres::*;".to_owned(), run("client: &mut Client", &format!("client.query({INPUT});"))),
+        // the type of the project
+        (0, "use crate::own::Client;".to_owned(), run("client: &Client", &format!("client.query({INPUT});"))),
+        (0, "use crate::own::Client;\nuse postgres::*;".to_owned(), run("client: &Client", &format!("client.query({INPUT});"))),
+        (0, "use crate::own::Client as Cache;".to_owned(), run("cache: &Cache", &format!("cache.query({INPUT});"))),
+        (0, "use crate::own::*;".to_owned(), run("", &format!("Client::query({INPUT});"))),
+        (0, String::new(), run("", &format!("crate::own::Client::query({INPUT});"))),
+    ];
+    for (findings, uses, body) in cases {
+        // `use crate::own` links the files, so that the project's `Client` is one the file can see
+        assert_eq!(sql(PROJECT_CLIENT, "", &format!("use crate::own;\n{uses}\n\n{body}"), ""), findings, "{uses} {body}");
+    }
+}
+
+#[test]
+fn a_swift_type_written_after_its_module_is_not_the_project_type_of_its_name() {
+    let own = "struct Client {\n    static func system(_ name: String) {}\n}\nstruct Outer {\n    struct Inner {\n        static func system(_ name: String) {}\n    }\n}\n";
+    let q = "url.query ?? \"\"";
+    for (findings, body) in [(0, format!("Client.system({q})")), (0, format!("Outer.Inner.system({q})")), (1, format!("Library.Client.system({q})"))] {
+        let files = [(PACKAGE.0, PACKAGE.1.to_owned()), ("Sources/Core/Own.swift", format!("import Foundation\n\n{own}")), ("Sources/Core/Web.swift", format!("import Foundation\n\nfunc serve(_ url: URL) {{\n    {body}\n}}\n"))];
+        assert_eq!(found("preset = \"none\"\ninclude = [\"swift.command-injection\"]", "**/*.swift", &files), findings, "{body}");
+    }
+}

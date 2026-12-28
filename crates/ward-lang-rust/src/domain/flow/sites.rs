@@ -35,8 +35,8 @@ pub(super) struct RustFlowSites {
     pub(super) stored: Vec<(Span, &'static str)>,
     /// The variables of the body.
     pub(super) variables: Rc<Variables>,
-    /// What the paths of the body name, in a file of a crate.
-    pub(super) calls: Option<Rc<Scope>>,
+    /// What the paths of the body name.
+    pub(super) calls: Rc<Scope>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -83,7 +83,11 @@ impl RustFlowSites {
             if self.build_script && reads_cargo_variable(node) {
                 return Vec::new();
             }
-            return vec![self.declared_in(self.in_crate(function_call(node, parts), &parts[0]))];
+            let written = function_call(node, parts);
+            let module = written.receiver_type.is_none();
+            let named = self.in_crate(written, &parts[0]);
+            let owner = if module { named.receiver_type.clone() } else { self.path_type(&named) };
+            return vec![self.declared_in(named, owner)];
         }
         let method = parts.len() > MIN_PARTS
             && is_token(&parts[1], "'.'")
@@ -96,7 +100,7 @@ impl RustFlowSites {
     /// receiver and its real name.
     fn in_crate(&self, mut site: FlowSite, callee: &SyntaxNode) -> FlowSite {
         if site.receiver_type.is_none()
-            && let Some((owner, called)) = self.calls.as_ref().and_then(|scope| scope.called(&without_generics(&text(callee))))
+            && let Some((owner, called)) = self.calls.called(&without_generics(&text(callee)))
         {
             site.receiver_type = Some(owner);
             site.name = called;
@@ -104,16 +108,28 @@ impl RustFlowSites {
         site
     }
 
-    /// `site` with where the project may declare what it calls: the type or module it names, the
-    /// module of a function of the file called bare, or for a `self.` method the enclosing type.
-    fn declared_in(&self, mut site: FlowSite) -> FlowSite {
+    /// The type of the project that the path of a call names before the function.
+    fn path_type(&self, site: &FlowSite) -> Option<String> {
+        let segments: Vec<&str> = site.qualifier.split("::").collect();
+        let (name, prefix) = segments.split_last()?;
+        if *name == "Self" {
+            return Some(DECLARED_IN_SELF.to_owned());
+        }
+        self.calls.type_of_path(prefix, name)
+    }
+
+    /// `site` with where the project may declare what it calls: `named`, the type or module of the
+    /// project it names, the module of a function of the file called bare, or for a `self.` method
+    /// the enclosing type.
+    fn declared_in(&self, mut site: FlowSite, named: Option<String>) -> FlowSite {
         if !self.project {
             return site;
         }
-        let named = match &site.receiver_type {
-            Some(named) => Some(named.clone()),
+        let named = match named {
+            Some(named) => Some(named),
+            None if site.receiver_type.is_some() => None,
             None if site.qualifier == "this" => Some(DECLARED_IN_SELF.to_owned()),
-            None if site.qualifier.is_empty() => self.calls.as_ref().map_or_else(|| Some(String::new()), |scope| scope.declaring(&site.name)),
+            None if site.qualifier.is_empty() => self.calls.declaring(&site.name),
             None => None,
         };
         site.annotations.extend(named.map(|named| format!("{DECLARED_IN}{named}")));
@@ -134,8 +150,9 @@ impl RustFlowSites {
             arguments,
             span: node.span,
         };
+        let owner = receiver_type.as_deref().and_then(|named| self.calls.type_of_value(named));
         vec![
-            self.declared_in(site(FlowSiteKind::Call, arguments(node))),
+            self.declared_in(site(FlowSiteKind::Call, arguments(node)), owner),
             site(FlowSiteKind::MemberRead, vec![parts[0].span]),
         ]
     }

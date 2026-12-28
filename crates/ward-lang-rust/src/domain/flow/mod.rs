@@ -80,7 +80,7 @@ impl ControlFlowLowering for RustControlFlow {
                 failures: Vec::new(),
             },
         };
-        let scope = Scope::of_file(unit.path(), tree, &self.crates).map(Rc::new);
+        let scope = Rc::new(Scope::of_file(unit.path(), tree, &self.crates));
         collector.visit(tree, &Place { owner: String::new(), scope, item: true });
         collector.result
     }
@@ -124,7 +124,7 @@ struct Collector<'a> {
 /// Where a node is: the types and modules around it, what its names mean, and whether it is an item of a module.
 struct Place {
     owner: String,
-    scope: Option<Rc<Scope>>,
+    scope: Rc<Scope>,
     item: bool,
 }
 
@@ -149,7 +149,7 @@ impl Collector<'_> {
         };
         let params = child(node, "functionParameters");
         let arity = params.map_or(0, |p| children(p, "functionParam").count());
-        let module = place.scope.as_ref().filter(|_| place.item).map(|scope| scope.owner());
+        let module = (place.item && place.scope.linked()).then(|| place.scope.owner());
         let graph = format!("{}{}({arity})", prefix(module.as_deref().unwrap_or(&place.owner)), name(identifier));
         let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
@@ -226,21 +226,22 @@ impl Collector<'_> {
 struct Parts<'a> {
     marks: Vec<FlowSite>,
     returned: Option<&'a SyntaxNode>,
-    calls: Option<Rc<Scope>>,
+    calls: Rc<Scope>,
 }
 
-fn body_scope(place: &Place, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Option<Rc<Scope>> {
-    place.scope.as_ref().map(|scope| Rc::new(scope.body(parameters, body)))
+fn body_scope(place: &Place, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Rc<Scope> {
+    Rc::new(place.scope.body(parameters, body))
 }
 
 /// The place of the children of `node`.
 fn inside(node: &SyntaxNode, place: &Place) -> Place {
     let owner = owner_of(node, &place.owner);
-    let scope = match (node.kind.as_str(), &place.scope) {
-        ("module", Some(scope)) => Some(Rc::new(scope.inline(node))),
-        ("function_", Some(scope)) => child(node, "blockExpression").map(|body| Rc::new(scope.body(child(node, "functionParameters"), body))),
-        (_, scope) => scope.clone(),
+    let inner = match node.kind.as_str() {
+        "module" => Some(place.scope.inline(node)),
+        "function_" => child(node, "blockExpression").map(|body| place.scope.body(child(node, "functionParameters"), body)),
+        _ => None,
     };
+    let scope = inner.map_or_else(|| Rc::clone(&place.scope), Rc::new);
     let closed = matches!(node.kind.as_str(), "function_" | "trait_" | "inherentImpl" | "traitImpl") || DEFERRED.contains(&node.kind.as_str());
     Place { owner, scope, item: place.item && !closed }
 }

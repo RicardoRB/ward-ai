@@ -202,7 +202,9 @@ impl SwiftFlowSites {
         };
         // where the project may declare what is called: the named type, or else the enclosing one
         let own = chain.qualifier == "this" || !chain.member && chain.qualifier.is_empty();
-        let declared_in = receiver_type.as_deref().or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
+        // a nested type written in full, `Outer.Inner`
+        let nested = chain.qualifier.split('.').all(is_type_name).then_some(chain.qualifier.as_str());
+        let declared_in = receiver_type.as_deref().or(nested).or(own.then_some(DECLARED_IN_SELF)).filter(|_| self.calls.knows_project());
         FlowSite {
             kind: FlowSiteKind::Call,
             name: call_name(&chain.name, &chain.qualifier, arguments),
