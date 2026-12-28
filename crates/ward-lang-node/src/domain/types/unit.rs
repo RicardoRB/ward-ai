@@ -36,11 +36,13 @@ pub fn id(node: &SyntaxNode) -> usize {
 /// The lines and columns of a span, which is what `UnitTypeFacts::key` prints: two spans are one
 /// here exactly when their keys are one. A number instead of the text, for the millions of nodes.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-struct SpanKey([usize; 4]);
+struct SpanKey([u32; 4]);
 
 impl SpanKey {
-    const fn of(span: &Span) -> Self {
-        Self([span.start_line(), span.start_column(), span.end_line(), span.end_column()])
+    fn of(span: &Span) -> Self {
+        // a span keeps 32 bits for each of these, so none is cut
+        let part = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
+        Self([span.start_line(), span.start_column(), span.end_line(), span.end_column()].map(part))
     }
 }
 
