@@ -37,7 +37,7 @@ fn findings(name: &str) -> Vec<String> {
     let toolkit = bundled_toolkit();
     let rules: Vec<_> = toolkit.catalog.iter().filter(|rule| rule.id() == RULE).cloned().collect();
     assert_eq!(rules.len(), 1, "the rule is in the catalog");
-    let typed = JvmTypeFactsAdapters.for_project(&project(name));
+    let typed = JvmTypeFactsAdapters::default().for_project(&project(name));
     let frontends: Vec<_> = toolkit
         .frontends
         .iter()

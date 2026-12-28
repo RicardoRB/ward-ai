@@ -51,6 +51,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
 - The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
   less processor time (#1406).
+- To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
+  name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
+  languages reads each file once for the two, and a run takes less memory (#1406).
 
 ### Fixed
 

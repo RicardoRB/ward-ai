@@ -24,6 +24,10 @@ mod jvm_inputs;
 mod method_edits;
 #[path = "incremental_cache/methods.rs"]
 mod methods;
+#[path = "support/jvm_index_cases.rs"]
+mod jvm_index_cases;
+#[path = "support/jvm_index_edits.rs"]
+mod jvm_index_edits;
 #[path = "support/mixed_languages.rs"]
 mod mixed_languages;
 #[path = "support/python_facts.rs"]
