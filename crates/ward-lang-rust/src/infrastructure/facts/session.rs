@@ -31,7 +31,7 @@ impl Project {
             Ok(loaded) => {
                 let loaded_in = started.elapsed().as_millis();
                 let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
-                queries::prepare(&loaded.db, wanted.as_deref(), &self.limit);
+                queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
                 Some(Session { db: Mutex::new(loaded.db), files: loaded.files })
             }
@@ -50,11 +50,6 @@ impl Project {
     /// The facts of one part of `unit` from the analyzer.
     pub(super) fn worked_out(&self, unit: &SourceUnit, part: Part) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
-        // Another thread may be loading, and it works out the crates on the permits that are free:
-        // this one lends its own while it loads or waits.
-        if self.session.get().is_none() {
-            self.limit.lending(|| self.session().is_some());
-        }
         let session = self.session()?;
         let started = std::time::Instant::now();
         let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();

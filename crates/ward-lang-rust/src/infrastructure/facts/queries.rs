@@ -13,55 +13,28 @@ use ra_ap_ide_db::{
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast::HasName, ast::HasVisibility};
 use ra_ap_vfs::FileId;
 use ra_ap_ide_db::base_db::relevant_crates;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use ra_ap_hir_ty::method_resolution::{InherentImpls, TraitImpls};
-use ward_analysis_api::domain::port::WorkLimit;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
-/// Works out the name tables and the tables of implementations of the crates that can hold a file
-/// of `wanted` and of all they depend on (the standard library's among them), which the first
-/// question about such a file would otherwise stop to do; of every crate when no files are named.
-/// Any other crate is worked out when a question first reaches it. The crates that do not depend on
-/// each other are worked out at the same time, on as many threads as `limit` has permits free.
-pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>, limit: &WorkLimit) {
-    let (crates, after) = dependencies_first(db, wanted);
-    let helpers = (1..limit.threads()).map(|_| db.clone()).collect();
-    limit.with_spare(db.clone(), helpers, &crates, &after, |db, krate| {
-        hir::attach_db(db, || {
-            let _ = krate.root_module(db).scope(db, None);
-            let _ = TraitImpls::for_crate(db, krate.base());
-            let _ = InherentImpls::for_crate(db, krate.base());
-        });
-    });
-}
-
-/// The crates to work out, each after the crates it depends on, and for each the places of those in
-/// the list.
-fn dependencies_first(db: &RootDatabase, wanted: Option<&[FileId]>) -> (Vec<hir::Crate>, Vec<Vec<usize>>) {
+/// Works out the name tables of the crates that can hold a file of `wanted` and of all they depend
+/// on (the standard library's among them), which the first question about such a file would
+/// otherwise stop to do; of every crate when no files are named. Any other crate is worked out when
+/// a question first reaches it.
+pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>) {
     hir::attach_db(db, || {
-        let asked = match wanted {
+        let mut crates = match wanted {
             None => hir::Crate::all(db),
             Some(files) => files.iter().flat_map(|file| relevant_crates(db, *file).iter().copied().map(hir::Crate::from)).collect(),
         };
-        let (mut ordered, mut seen) = (Vec::new(), HashSet::new());
-        for krate in asked {
-            after_dependencies(db, krate, &mut seen, &mut ordered);
+        let mut seen = std::collections::HashSet::new();
+        while let Some(krate) = crates.pop() {
+            if seen.insert(krate) {
+                crates.extend(krate.dependencies(db).into_iter().map(|dependency| dependency.krate));
+                let _ = krate.root_module(db).scope(db, None);
+            }
         }
-        let places: HashMap<hir::Crate, usize> = ordered.iter().enumerate().map(|(place, krate)| (*krate, place)).collect();
-        let after = ordered.iter().map(|krate| krate.dependencies(db).iter().filter_map(|dependency| places.get(&dependency.krate).copied()).collect()).collect();
-        (ordered, after)
-    })
-}
-
-fn after_dependencies(db: &RootDatabase, krate: hir::Crate, seen: &mut HashSet<hir::Crate>, ordered: &mut Vec<hir::Crate>) {
-    if !seen.insert(krate) {
-        return;
-    }
-    for dependency in krate.dependencies(db) {
-        after_dependencies(db, dependency.krate, seen, ordered);
-    }
-    ordered.push(krate);
+    });
 }
 
 /// What the questions about one file read: the database, the file of each unit, what the files

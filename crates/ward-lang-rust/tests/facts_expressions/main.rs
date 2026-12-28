@@ -6,7 +6,6 @@ mod casts;
 mod items;
 mod lints;
 mod packages;
-mod parallel;
 mod pointers;
 mod resolution;
 mod support;
