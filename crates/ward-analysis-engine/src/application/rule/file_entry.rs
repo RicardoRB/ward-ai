@@ -22,7 +22,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::{AnalysisCache, ControlFlowLowering, DependencySupport, FileSummarizer};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "1";
+const FORMAT: &str = "2";
 
 /// What the preparation reads of one file.
 #[derive(Debug, Clone, PartialEq, Eq)]

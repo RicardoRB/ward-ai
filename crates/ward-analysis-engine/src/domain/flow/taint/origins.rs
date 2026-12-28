@@ -2,7 +2,7 @@
 //! the same statement, until nothing changes.
 
 use super::analysis::Origins;
-use super::sanitized::{self, split_covers};
+use super::sanitized::{self, split_covers, splits};
 use super::spans::{contains, node_containing};
 use super::spec::TaintSpec;
 use super::carried::{Taint, best};
@@ -39,7 +39,7 @@ struct Run<'a> {
     sanitizer_arguments: BTreeMap<usize, Vec<Span>>,
 }
 
-impl Run<'_> {
+impl<'a> Run<'a> {
     fn propagate(&mut self) {
         let mut changed = true;
         while changed {
@@ -62,7 +62,7 @@ impl Run<'_> {
         };
         let statement = node.span;
         let mut chosen: Option<Taint> = None;
-        for use_ in self.reaching.uses() {
+        for use_ in self.reads_for(block) {
             if self.inherits_from(use_, definition, statement, block) {
                 let Some(taint) = self.taint_from(use_, definition, statement) else {
                     continue;
@@ -87,6 +87,13 @@ impl Run<'_> {
         }
     }
 
+    /// The reads that a write of `block` can take a value from: those of the block, or any read
+    /// when the block holds a split value. Looking at all reads for each write is quadratic.
+    fn reads_for(&self, block: &BasicBlock) -> &'a [AccessSite] {
+        let reaching = self.reaching;
+        if splits(block) { reaching.uses() } else { reaching.uses_in(block.id) }
+    }
+
     fn inherits_from(
         &mut self,
         use_: &AccessSite,
@@ -100,7 +107,6 @@ impl Run<'_> {
             && self
                 .reaching
                 .reaching(use_)
-                .iter()
                 .any(|reached| self.tainted.contains_key(&reached.key()))
                 && !self.is_sanitized(use_)
     }
@@ -119,7 +125,6 @@ impl Run<'_> {
         let from = best(
             self.reaching
                 .reaching(use_)
-                .iter()
                 .filter_map(|reached| self.tainted.get(&reached.key()).cloned()),
         )?;
         let step = FlowStep {

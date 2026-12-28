@@ -290,14 +290,14 @@ mod tests {
     /// A graph at `at` of one block that reads the variable `name` and calls `call` with
     /// `annotation`.
     fn graph(body: &str, at: usize, name: &str, call: &str, annotation: &str) -> ControlFlowGraph {
-        let access = VariableAccess { name: name.to_owned(), kind: AccessKind::Read, span: span(at + 1, at + 2), declaration: span(at, at + 1) };
+        let access = VariableAccess { name: name.into(), kind: AccessKind::Read, span: span(at + 1, at + 2), declaration: span(at, at + 1) };
         let site = FlowSite {
             kind: FlowSiteKind::Call,
-            name: call.to_owned(),
-            qualifier: String::new(),
+            name: call.into(),
+            qualifier: Default::default(),
             receiver_type: None,
-            annotations: vec![annotation.to_owned()],
-            arguments: vec![span(at + 3, at + 4)],
+            annotations: vec![annotation.to_owned()].into(),
+            arguments: vec![span(at + 3, at + 4)].into(),
             span: span(at + 2, at + 5),
         };
         let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];

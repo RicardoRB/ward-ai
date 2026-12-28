@@ -1,7 +1,7 @@
 //! Reads the classes a Java source declares: their members, supertypes and annotations, and the
 //! scope inside each, so the typer can walk the bodies.
 use super::jtype::JType;
-use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_level};
+use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_level, unresolved_of};
 use super::model::{FINAL, JvmClass, Kind};
 use super::modifiers;
 use super::scope::{Exists, Imports, TypeScope, qualified};
@@ -82,7 +82,9 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
     let declaration = entry.declaration;
     let binary = format!("{prefix}{}", entry.name());
     let params = Written { scope: &outer.in_class(&binary, &[]), exists }.type_params(declaration);
-    let scope = outer.in_class(&binary, &params);
+    let in_class = outer.in_class(&binary, &params);
+    let admitting = modifiers::null_admitting(declaration, &in_class);
+    let scope = in_class.admitting_null(admitting);
     let kind = kind_of(declaration);
     let written = Written { scope: &scope, exists };
     let (superclass, interfaces) = supers(declaration, kind, &binary, &written);
@@ -92,11 +94,13 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
     }
     let reader = MemberReader { scope: &scope, exists, owner: &binary, kind, final_type: flags & FINAL != 0 };
     let members = reader.read(declaration);
-    let nested: Vec<ClassDecl<'a>> = body_entries(declaration)
+    let annotations = modifiers::annotations(&entry.modifiers, &scope, exists);
+    let mut nested: Vec<ClassDecl<'a>> = body_entries(declaration)
         .iter()
         .filter(|inner| is_type(inner.declaration))
         .map(|inner| read_class(inner, &format!("{binary}$"), &scope, exists))
         .collect();
+    nested.iter_mut().for_each(|inner| inherit_scopes(inner, &annotations));
     let class = JvmClass {
         name: binary.clone(),
         kind,
@@ -106,8 +110,8 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         type_params: params,
         fields: members.iter().flat_map(|member| member.fields.clone()).collect(),
         methods: reader.methods(&members, kind == Kind::Class),
-        unresolved_methods: members.iter().filter(|member| member.method.is_none() && DECLARED_METHODS.contains(&member.node.kind.as_str())).count(),
-        annotations: modifiers::annotations(&entry.modifiers, &scope, exists),
+        unresolved: members.iter().filter(|member| member.method.is_none() && DECLARED_METHODS.contains(&member.node.kind.as_str())).map(unresolved_of).collect(),
+        annotations,
         annotation_values: modifiers::annotation_values(&entry.modifiers, &scope, exists),
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),
         sealed: modifiers::has(&entry.modifiers, "sealed"),
@@ -169,6 +173,16 @@ fn unresolved_supertype(declaration: &SyntaxNode, written: &Written<'_>) -> bool
 }
 
 const NULLNESS_SCOPES: [&str; 2] = ["org.jspecify.annotations.NullMarked", "org.jspecify.annotations.NullUnmarked"];
+
+/// Gives a member class, and those inside it, the nullness scope of the class around it, unless it
+/// declares one of its own: the nearest marker around a declaration decides.
+fn inherit_scopes(decl: &mut ClassDecl<'_>, outer: &[String]) {
+    let added = package_scopes_added(&decl.class, outer);
+    if !added.is_empty() {
+        decl.nested.iter_mut().for_each(|inner| inherit_scopes(inner, outer));
+        decl.class.annotations.extend(added);
+    }
+}
 
 /// The annotations the `package` declaration of a unit carries, such as in a `package-info.java`.
 pub(super) fn package_annotations(tree: &SyntaxNode) -> Vec<String> {

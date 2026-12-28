@@ -81,7 +81,7 @@ impl Carried {
     /// The write of the value at the start of `node`.
     pub(super) fn write(&self, node: Span) -> VariableAccess {
         VariableAccess {
-            name: self.name.clone(),
+            name: self.name.clone().into(),
             kind: AccessKind::Write,
             span: start_of(node),
             declaration: self.declaration,
@@ -91,7 +91,7 @@ impl Carried {
     /// The read of the value at `place`.
     pub(super) fn read(&self, place: Span) -> VariableAccess {
         VariableAccess {
-            name: self.name.clone(),
+            name: self.name.clone().into(),
             kind: AccessKind::Read,
             span: place,
             declaration: self.declaration,

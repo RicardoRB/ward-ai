@@ -439,7 +439,7 @@ const METHOD_DECLARATION: &str = "methodDeclaration";
 fn overrides_marked(method: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     types
         .at(&method.span)
-        .overrides
+        .more.overrides
         .iter()
         .flat_map(|target| target.annotations.iter())
         .any(|annotation| MARKERS.contains(&annotation.rsplit('.').next().unwrap_or(annotation)))

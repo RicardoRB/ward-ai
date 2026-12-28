@@ -171,7 +171,7 @@ fn no_arguments(operation: &SyntaxNode) -> bool {
 
 fn read(span: Span, lambda: Span) -> VariableAccess {
     VariableAccess {
-        name: THIS.to_owned(),
+        name: THIS.into(),
         kind: AccessKind::Read,
         span,
         declaration: lambda,

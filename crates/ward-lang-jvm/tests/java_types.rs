@@ -167,15 +167,15 @@ fn answers_shapes_overrides_throws_and_constants() {
 
     let compare = "@Override public int compareTo(App other) { return 0; }";
     let span = probe.span(compare);
-    let overrides = probe.at(&span).at(&span).overrides.clone();
+    let overrides = probe.at(&span).at(&span).more.overrides.clone();
     let found: Vec<(String, String)> = overrides.iter().map(|t| (t.name.clone(), t.declaring_type.clone().unwrap().name)).collect();
     assert_eq!(found, [("compareTo".to_owned(), "java.lang.Comparable".to_owned())]);
     let to_string = "@Override public String toString() { return \"a\"; }";
     let span = probe.span(to_string);
-    assert_eq!(probe.at(&span).at(&span).overrides.len(), 1);
+    assert_eq!(probe.at(&span).at(&span).more.overrides.len(), 1);
     let read = "public void read() throws IOException {}";
     let span = probe.span(read);
-    assert_eq!(names(&probe.at(&span).at(&span).thrown, |t| t.name.clone()), ["java.io.IOException"]);
+    assert_eq!(names(&probe.at(&span).at(&span).more.thrown, |t| t.name.clone()), ["java.io.IOException"]);
     let span = probe.span("\"user\"");
     assert!(matches!(probe.at(&span).constant(&span), Some(ConstantValue::Text(text)) if text == "user"));
     assert_eq!(shape.kind, TypeKind::Class);
@@ -332,7 +332,7 @@ fn the_overridden_methods_carry_their_annotations_too() {
     let probe = Probe::of(&members_body(""));
     let span = probe.span("public void run() {}");
 
-    let overridden = probe.at(&span).at(&span).overrides.clone();
+    let overridden = probe.at(&span).at(&span).more.overrides.clone();
 
     assert_eq!(overridden.len(), 1);
     assert_eq!(overridden[0].declaring_type.clone().expect("type").name, "java.lang.Runnable");
@@ -468,7 +468,7 @@ fn the_declarations_of_a_marked_package_carry_its_scope() {
     let probe = Probe::new(text, &[("app.package-info", "@org.jspecify.annotations.NullMarked\npackage app;\n")]);
     let span = probe.span("String name;");
 
-    assert_eq!(probe.at(&span).at(&span).scopes, [MARKED]);
+    assert_eq!(probe.at(&span).at(&span).more.scopes, [MARKED]);
 }
 
 #[test]
@@ -534,7 +534,7 @@ fn the_override_of_an_interface_method_is_a_fact_of_its_declaration() {
     let probe = Probe::of(text);
     let span = probe.span("default void go() {}");
 
-    let overrides = probe.at(&span).at(&span).overrides.clone();
+    let overrides = probe.at(&span).at(&span).more.overrides.clone();
 
     assert_eq!(overrides.len(), 1);
 }
@@ -770,7 +770,7 @@ fn overridden_types(base: &str, text: &str, method: &str) -> Vec<String> {
     let probe = Probe::new(text, &others);
     let span = probe.span(method);
     let facts = probe.at(&span);
-    facts.at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect()
+    facts.at(&span).more.overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect()
 }
 
 #[test]
@@ -792,7 +792,7 @@ fn a_method_that_overrides_a_widening_override_also_overrides_the_package_privat
     let probe = Probe::new(text, &[("base.Base", base), ("base.Middle", middle)]);
     let span = probe.span("public void hidden() {}");
 
-    let found: Vec<String> = probe.at(&span).at(&span).overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect();
+    let found: Vec<String> = probe.at(&span).at(&span).more.overrides.iter().map(|t| t.declaring_type.clone().expect("type").name).collect();
 
     assert_eq!(found, ["base.Middle", "base.Base"]);
 }

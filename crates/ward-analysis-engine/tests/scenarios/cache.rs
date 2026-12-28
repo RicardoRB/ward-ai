@@ -115,9 +115,10 @@ fn a_corrupt_entry_is_analysed_again() {
 struct Prefetched(std::sync::atomic::AtomicUsize);
 
 impl ward_analysis_api::domain::port::TypeFacts for Prefetched {
-    fn facts_of(
+    fn facts_in(
         &self,
         _: &ward_analysis_api::domain::ir::SourceUnit,
+        _: Option<&ward_analysis_api::domain::ir::SyntaxNode>,
         _: &[ward_analysis_api::domain::ir::Span],
         _: &std::collections::BTreeSet<ward_analysis_api::domain::types::FactKind>,
     ) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {

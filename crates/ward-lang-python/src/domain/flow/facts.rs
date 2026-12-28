@@ -144,7 +144,7 @@ pub fn inner_aliases(function: &SyntaxNode, outer: &Aliases) -> Aliases {
     let parameters: HashSet<String> = Parameters::of(function, &[], &HashSet::new())
         .accesses
         .into_iter()
-        .map(|access| access.name)
+        .map(|access| access.name.into())
         .collect();
     let bound = literals::bindings(&scope);
     let mut visible: Aliases = outer

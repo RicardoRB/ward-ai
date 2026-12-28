@@ -1,10 +1,14 @@
 //! A node rule that gives advice of one framework, such as using its image component instead of
 //! `<img>`. The advice holds only where the framework exists, so the rule reports a file only when
-//! the `package.json` of its package, or of a directory above it, declares the framework.
+//! the `package.json` of its package, or of a directory above it, declares the framework. Advice
+//! that needs a version of the framework holds only where the nearest of those manifests declares
+//! that version or a later one.
 
 use super::facts::{decode, encode};
+use crate::domain::project::manifest::{NodeManifest, Value};
 use crate::domain::project::manifests::{SECTIONS, by_directory, directory_of, names};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::domain::project::version_range::{self, Version};
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{FileSummaries, ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
@@ -15,6 +19,7 @@ pub struct FrameworkNodeCheck {
     inner: Box<dyn RuleCheck>,
     skip_root_layout: bool,
     reads_path: bool,
+    version: Option<Version>,
 }
 
 /// What `inner` finds in one file: the place and message of each match.
@@ -30,13 +35,20 @@ impl FrameworkNodeCheck {
     /// no `next/head`, so a `<head>` there is the way to add what the Metadata API does not cover.
     #[must_use]
     pub fn new(framework: String, inner: Box<dyn RuleCheck>, skip_root_layout: bool) -> Self {
-        Self { framework, inner, skip_root_layout, reads_path: false }
+        Self { framework, inner, skip_root_layout, reads_path: false, version: None }
     }
 
     /// The check whose `inner` selects files by their path, which therefore reads every tree.
     #[must_use]
     pub fn reading_paths(mut self, reads_path: bool) -> Self {
         self.reads_path = reads_path;
+        self
+    }
+
+    /// The check whose advice needs `version` of the framework or a later one.
+    #[must_use]
+    pub const fn needing(mut self, version: Option<Version>) -> Self {
+        self.version = version;
         self
     }
 
@@ -52,10 +64,10 @@ impl FrameworkNodeCheck {
 
     /// The matches of the files, of those under a manifest that declares the framework.
     fn report(&self, found: impl IntoIterator<Item = (String, Found)>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let declaring: BTreeSet<String> = by_directory(files)
+        let declaring: BTreeMap<String, bool> = by_directory(files)
             .into_values()
             .filter(|owner| names(&owner.manifest, &SECTIONS).contains(&self.framework))
-            .map(|owner| owner.directory)
+            .map(|owner| (owner.directory, self.is_new_enough(&owner.manifest)))
             .collect();
         found
             .into_iter()
@@ -65,12 +77,23 @@ impl FrameworkNodeCheck {
     }
 }
 
-/// Whether a directory in `declaring`, `path`'s own or one above it, holds `path`.
-fn is_declared(path: &str, declaring: &BTreeSet<String>) -> bool {
+impl FrameworkNodeCheck {
+    /// Whether the version that `manifest` declares, in the first section that names the
+    /// framework, is the needed one or a later one.
+    fn is_new_enough(&self, manifest: &NodeManifest) -> bool {
+        let Some(needed) = self.version else { return true };
+        let declared = SECTIONS.iter().find_map(|section| manifest.entries(section).iter().find(|entry| entry.key == self.framework));
+        let Some(Value::Text(range)) = declared.map(|entry| &entry.value) else { return false };
+        version_range::lowest(range).is_some_and(|lowest| lowest >= needed)
+    }
+}
+
+/// Whether the nearest directory of `declaring`, `path`'s own or one above it, allows the advice.
+fn is_declared(path: &str, declaring: &BTreeMap<String, bool>) -> bool {
     let mut directory = directory_of(path);
     loop {
-        if declaring.contains(directory) {
-            return true;
+        if let Some(allows) = declaring.get(directory) {
+            return *allows;
         }
         if directory.is_empty() {
             return false;

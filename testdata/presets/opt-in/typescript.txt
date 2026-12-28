@@ -61,19 +61,19 @@ ward:typescript/no-undefined
 ward:typescript/no-underscore-dangle
 ward:typescript/sort-keys
 ward:typescript/use-exports-last
-# fixable (#1375): the commands of the lint-staged key and a binary that a source file starts by name are not read; read both (the name of a binary needs the installed package); passing fixture needs: a tool only a lint-staged command runs, a binary a test starts; 10 of 12 labelled findings right before its last change
+# blocked (#1375): needs which command an uninstalled package installs and which packages a tool loads by itself; the lint-staged commands and the commands that a source file starts are read now; 14 of 18 decided findings right in a sample of 20 of 372 labelled by reading (78 %)
 ward:typescript/knip-dev-dependencies
-# fixable (#1375): an enum a package publishes through its exports is public, and the public-file check covers namespaces only, and an exports target in the build folder does not lead to its source; apply it to enums and map outDir to rootDir; passing fixture needs: an unread member of an enum an exports wildcard publishes from the build folder; its 6 labelled findings were false
+# opt-in (#1375): an enum that a package publishes is public now, also from its build folder; no findings are left on the corpora (68 before, of published enums), so no precision is shown
 ward:typescript/knip-enum-members
-# fixable (#1375): writing the saved original back is read as extending the prototype; be silent when the value is a binding that holds that same member; passing fixture needs: a restore in a finally block and in an after-test hook; 1 of 2 labelled findings right before its last change
+# corrected (#1375): writing a saved original back is not reported; 7 findings left on the corpora, each a test that replaces a method and puts it back, too few to show a precision
 ward:typescript/no-extend-native
-# fixable (#1375): a test whose check is a type or sits in a helper of its file is reported; count @ts-expect-error, a type assertion in the body, a member call named assert and a call of a local function that asserts; passing fixture needs: each of these; 4 of 20 labelled findings right before its last change
+# below the minimum (#1375): @ts-expect-error, satisfies, expect and assert members, node:assert names and asserting functions of the file count; 233 findings on the corpora, 20 read: 11 check a type by a helper type, a method such as assertEqual or compiling alone, 9 only run code that throws when it is wrong
 ward:typescript/use-expect
-# fixable (#1375): the size- class needs Tailwind 3.4 and no version is compared; report only where package.json declares tailwindcss 3.4 or later; passing fixture needs: Tailwind 3.3, no Tailwind, w-screen h-screen (no size- class); no labelled findings on the corpora
+# corrected (#1375): reported only where package.json declares tailwindcss 3.4 or later, and not w-screen h-screen; 3 findings on the corpora, all right, too few to show a precision
 ward:typescript/use-tailwind-shorthand-classes
-# fixable (#1375): a CommonJS file under verbatimModuleSyntax cannot hold ES import syntax; Ward reads the module system of a file (package.json type, extension, tsconfig module) for other rules, and this one does not ask; ask it, and read verbatimModuleSyntax too, since TypeScript otherwise compiles ES syntax to CommonJS; passing fixture needs: a .cts file and a package without type module under verbatimModuleSyntax; 3 of 3 labelled findings right
+# below the minimum (#1375): silent in a CommonJS file under verbatimModuleSyntax and for a require that the file declares; 22 of 25 findings on the corpora right: the others are a require that must stay one, because the module overwrites a property of the package, and two calls on a local variable named exports
 ward:typescript/no-common-js
-# fixable (#1375): a name that only a declaration file of the project or of @types declares is reported, though the type facts already read those globals; skip it; passing fixture needs: a name from a project .d.ts, from a declare global block and from a @types package; 5 of 5 decided labelled findings right before its last change
+# opt-in for good (#1375): the TypeScript compiler already reports a name that nothing declares
 ward:typescript/no-undef
 # blocked (#1375): needs whether the object has an own key named __proto__ (parsed JSON, a computed key, a checked key), which no fact records; 1 of 8 labelled findings right before its last change
 ward:typescript/no-proto

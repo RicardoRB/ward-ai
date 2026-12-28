@@ -57,7 +57,7 @@ impl Accesses {
         [AccessKind::Write, AccessKind::Read]
             .into_iter()
             .map(|kind| VariableAccess {
-                name: name.to_owned(),
+                name: name.into(),
                 kind,
                 span: at,
                 declaration,
@@ -69,7 +69,7 @@ impl Accesses {
         let binding = reference.resolved.as_ref()?;
         let write = reference.access == ReferenceAccess::Write;
         let access = VariableAccess {
-            name: reference.name.clone(),
+            name: reference.name.clone().into(),
             kind: if write { AccessKind::Write } else { AccessKind::Read },
             span: reference.span,
             declaration: binding.declaration,
@@ -140,7 +140,7 @@ pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableA
         .into_iter()
         .filter(|binding| binding.kind == BindingKind::Parameter && contains(parameters, binding.declaration))
         .map(|binding| VariableAccess {
-            name: binding.name.clone(),
+            name: binding.name.clone().into(),
             kind: AccessKind::Parameter,
             span: binding.declaration,
             declaration: binding.declaration,
@@ -151,7 +151,7 @@ pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableA
 /// The write of a catch clause's parameter.
 pub(super) fn catch_parameter(name: &SyntaxNode) -> VariableAccess {
     VariableAccess {
-        name: text(name),
+        name: text(name).into(),
         kind: AccessKind::Write,
         span: name.span,
         declaration: name.span,

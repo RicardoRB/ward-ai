@@ -3,7 +3,7 @@ use crate::domain::types::index::digest::sha256;
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::index::entry::{FileEntry, PackageInfo, StoredClass};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::model::{JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam};
+use crate::domain::types::model::{Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
@@ -79,7 +79,10 @@ fn class(kind: Kind) -> JvmClass {
             method(Some(RawEquals::default()), None),
             method(None, None),
         ],
-        unresolved_methods: 3,
+        unresolved: vec![
+            Unresolved { name: "take".to_owned(), arity: Arity { least: 2, most: Some(3) } },
+            Unresolved { name: "<init>".to_owned(), arity: Arity { least: 1, most: None } },
+        ],
         annotations: vec!["a.Ann".to_owned()],
         annotation_values: BTreeMap::new(),
         member_classes: vec!["a.B$C$D".to_owned()],

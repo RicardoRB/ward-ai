@@ -97,11 +97,11 @@ pub fn with_vector(call: FlowSite, values: &[&SyntaxNode], trailer: &SyntaxNode)
     }
     let vector = FlowSite {
         kind: FlowSiteKind::Call,
-        name: VECTOR.to_owned(),
-        qualifier: String::new(),
-        receiver_type: Some(SUBPROCESS.to_owned()),
-        annotations: Vec::new(),
-        arguments: vec![values[0].span],
+        name: VECTOR.into(),
+        qualifier: Default::default(),
+        receiver_type: Some(SUBPROCESS.into()),
+        annotations: Default::default(),
+        arguments: vec![values[0].span].into(),
         span: call.span,
     };
     vec![call, vector]
@@ -117,11 +117,11 @@ pub fn call_site(
 ) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: qualifier.to_owned(),
-        receiver_type: receiver,
-        annotations: Vec::new(),
-        arguments: spans,
+        name: name.into(),
+        qualifier: qualifier.into(),
+        receiver_type: receiver.map(Into::into),
+        annotations: Default::default(),
+        arguments: spans.into(),
         span: chain,
     }
 }

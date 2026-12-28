@@ -23,6 +23,11 @@ const NOT_NEXT: (&str, &str) = ("package.json", "{\"name\": \"app\"}\n");
 const WORKSPACE: &str = "packages:\n  - packages/*\ncatalog:\n  react: ^18\n  lodash: ^4\n";
 const CATALOG_ONE: &str = "packages:\n  - packages/*\ncatalog:\n  react: ^18\n";
 
+const EXPORTS: &str = "{\"name\": \"colors\", \"exports\": {\"./*\": \"./dist/*.js\"}}\n";
+const BUILD: &str = "{\"compilerOptions\": {\"outDir\": \"dist\", \"rootDir\": \"src\"}}\n";
+const KIT: (&str, &str) = ("node_modules/start-kit/package.json", "{\"name\": \"start-kit\", \"bin\": {\"start-kit-server\": \"x.js\"}}\n");
+const KIT_USER: &str = "{\"name\": \"app\", \"devDependencies\": {\n  \"start-kit\": \"1\"\n}}\n";
+
 const CASES: &[Case] = &[
     Case {
         rule: "no-undeclared-env-vars",
@@ -83,6 +88,24 @@ const CASES: &[Case] = &[
         violating: &[("src/lib.ts", "export namespace Util {\n  export const a = 1;\n  export const b = 2;\n}\n"), ("src/index.ts", "import { Util } from \"./lib\";\nexport const u = Util.a;\n")],
         findings: &["src/lib.ts:3"],
         passing: &[("src/index.ts", "import { Util } from \"./lib\";\nexport const u = [Util.a, Util.b];\n")],
+    },
+    Case {
+        rule: "knip-enum-members",
+        violating: &[("package.json", EXPORTS), ("tsconfig.json", "{}"), ("src/color.ts", "export enum Color {\n  Red,\n}\n")],
+        findings: &["src/color.ts:2"],
+        passing: &[("tsconfig.json", BUILD)],
+    },
+    Case {
+        rule: "knip-enum-members",
+        violating: &[("src/color.ts", "export enum Color {\n  Red,\n}\n"), ("src/barrel.ts", "export { Color as Paint } from \"./color\";\n"), ("src/main.ts", "import { Paint } from \"./barrel\";\nexport const all = [Paint.Blue];\n")],
+        findings: &["src/color.ts:2"],
+        passing: &[("src/main.ts", "import { Paint } from \"./barrel\";\nexport const all = [Paint.Red];\n")],
+    },
+    Case {
+        rule: "knip-dev-dependencies",
+        violating: &[KIT, ("package.json", KIT_USER), ("src/serve.ts", "export const started = 1;\n")],
+        findings: &["package.json:2"],
+        passing: &[("src/serve.ts", "import { spawn } from \"node:child_process\";\nexport const started = spawn(\"start-kit-server\");\n")],
     },
     Case {
         rule: "no-img-element",
@@ -151,4 +174,27 @@ fn check(case: &Case) {
 #[test]
 fn a_rarely_found_project_rule_reads_the_stored_summaries_as_a_cold_run_reads_the_files() {
     CASES.iter().for_each(check);
+}
+
+/// Each manifest that a project rule newly reads, edited alone: the warm run is not served the
+/// outcome of the text before.
+#[test]
+fn an_edit_of_a_tsconfig_a_lint_staged_command_or_an_installed_package_alone_is_part_of_the_cache_key() {
+    let rules = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"typescript.knip-enum-members\", \"typescript.knip-dev-dependencies\"]\n";
+    let color = "export enum Color {\n  Red,\n}\n";
+    let project = Project::new(&[("ward.toml", CONFIGURATION), ("ward-rules.toml", rules), ("package.json", EXPORTS), ("tsconfig.json", "{}"), ("src/color.ts", color)]);
+    let agree = |count: usize| {
+        let (found, _, _) = project.run();
+        assert_eq!(found, project.cold().check().0, "warm and cold differ");
+        assert_eq!(found.len(), count, "{found:?}");
+    };
+    agree(1);
+    project.write("tsconfig.json", BUILD);
+    agree(0);
+    project.write("package.json", "{\"name\": \"colors\", \"exports\": \"./dist/color.js\", \"devDependencies\": {\"start-kit\": \"1\"}}\n");
+    agree(1);
+    project.write("package.json", "{\"name\": \"colors\", \"exports\": \"./dist/color.js\", \"lint-staged\": {\"*\": \"start-kit-server\"}, \"devDependencies\": {\"start-kit\": \"1\", \"lint-staged\": \"1\"}}\n");
+    agree(1);
+    project.write(KIT.0, KIT.1);
+    agree(0);
 }

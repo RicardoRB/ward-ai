@@ -4,8 +4,8 @@ use super::frontend::FrontendSupport;
 use crate::domain::rule::{
     CompiledRule, FactNeed, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleNotRun,
 };
-use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::AnalysisLanguage;
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 
 /// The rule is none when it was not run or failed to compile.
 pub(super) struct PreparedRule {
@@ -17,18 +17,30 @@ pub(super) struct PreparedRule {
 
 pub(super) type Support = BTreeMap<AnalysisLanguage, FrontendSupport>;
 
-/// Prepares `rules`; a rule that a frontend cannot serve is recorded as not run.
+/// Prepares `rules` for a run over `units`; a rule that a frontend cannot serve is recorded as not
+/// run. A rule of no language of `units` is compiled, so that its errors are recorded, and not held,
+/// except a rule of the project: the patterns of every language would else be held (#1395).
 pub(super) fn prepare_all(
     rules: &[RuleDefinition],
+    units: &[SourceUnit],
     support: &Support,
     matcher: &dyn RuleMatcher,
     collector: &mut RuleRunCollector,
 ) -> Vec<PreparedRule> {
+    let present: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
     rules
         .iter()
         .filter(|rule| rule.capability() != RuleCapability::Text)
-        .map(|rule| prepare(rule, support, matcher, collector))
+        .map(|rule| held(prepare(rule, support, matcher, collector), &present))
         .collect()
+}
+
+/// `prepared` without its compiled rule when no unit can run it.
+fn held(mut prepared: PreparedRule, present: &BTreeSet<AnalysisLanguage>) -> PreparedRule {
+    if !prepared.runnable.iter().any(|language| present.contains(language)) {
+        prepared.rule = prepared.rule.filter(|rule| rule.is_project());
+    }
+    prepared
 }
 
 fn provides(support: Option<&FrontendSupport>, capability: RuleCapability) -> bool {

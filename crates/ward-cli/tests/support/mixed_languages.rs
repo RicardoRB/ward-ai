@@ -86,8 +86,7 @@ fn java_and_kotlin_read_the_declarations_of_each_other_warm_and_cold() {
         ("it asks again", vec![Edit::Write(REPO_JAVA, CHECKED)], both),
         ("the Java file is removed", vec![Edit::Remove(REPO_JAVA)], used),
         ("the Java file is added", vec![Edit::Write(REPO_JAVA, CHECKED)], both),
-        // The rule reads no annotation of a method that Kotlin declares, also in a Kotlin project.
-        ("the class moves to Kotlin", vec![Edit::Remove(REPO_JAVA), Edit::Write(REPO_KT, REPO_IN_KOTLIN)], used),
+        ("the class moves to Kotlin", vec![Edit::Remove(REPO_JAVA), Edit::Write(REPO_KT, REPO_IN_KOTLIN)], both),
         ("the class moves back to Java", vec![Edit::Remove(REPO_KT), Edit::Write(REPO_JAVA, CHECKED)], both),
     ]);
 }

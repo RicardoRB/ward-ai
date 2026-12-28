@@ -63,6 +63,10 @@ CKSyncEngineDelegate | handleEvent(_:syncEngine:)
 CKSyncEngineDelegate | nextRecordZoneChangeBatch(_:syncEngine:)
 CKSyncEngineDelegate | nextFetchChangesOptions(_:syncEngine:)
 
+# Swift Package Manager: the requirements of the PackagePlugin protocols
+CommandPlugin | performCommand(context:arguments:)
+BuildToolPlugin | createBuildCommands(context:target:)
+
 # Swift standard library
 AsyncIteratorProtocol | next()
 AsyncIteratorProtocol | next(isolation:)

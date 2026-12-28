@@ -4,7 +4,7 @@
 use super::syntax::is_name;
 use crate::domain::syntax::{first_of, parts, text};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{FlowName, FlowSite, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::Builtin;
 use super::{BINARY_PARTS, INDEXED_PARTS, NEW_PARTS, PARENTHESIZED_PARTS};
 
@@ -16,8 +16,8 @@ static QUOTED: LazyLock<Builtin> =
 /// A flow site of `kind` with no receiver type and no annotations.
 pub(super) fn plain_site(
     kind: FlowSiteKind,
-    name: impl Into<String>,
-    qualifier: impl Into<String>,
+    name: impl Into<FlowName>,
+    qualifier: impl Into<FlowName>,
     arguments: Vec<Span>,
     span: Span,
 ) -> FlowSite {
@@ -26,8 +26,8 @@ pub(super) fn plain_site(
         name: name.into(),
         qualifier: qualifier.into(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments,
+        annotations: Default::default(),
+        arguments: arguments.into(),
         span,
     }
 }

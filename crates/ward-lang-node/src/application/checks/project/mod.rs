@@ -17,6 +17,7 @@ use crate::domain::checks::project::unlisted::UnlistedImportCheck;
 use crate::domain::checks::project::unresolved::UnresolvedImportCheck;
 use crate::domain::checks::project::unused_exports::UnusedExportCheck;
 use crate::domain::checks::project::unused_files::UnusedFileCheck;
+use crate::domain::project::version_range::lowest;
 use std::collections::BTreeMap;
 use crate::domain::checks::project::framework::FrameworkNodeCheck;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody, forbidden_node};
@@ -28,6 +29,8 @@ const FRAMEWORK: &str = "framework";
 const TAG: &str = "tag";
 const SKIP_ROOT_LAYOUT: &str = "skip-root-layout";
 const SOURCES: &str = "sources";
+/// The lowest version of the framework under which the advice holds.
+const FRAMEWORK_VERSION: &str = "framework-version";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -49,10 +52,11 @@ fn framework_forbidden_node() -> CheckFactory {
             .take_string(FRAMEWORK)
             .ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK} is required")))?;
         let skip_root_layout = rest.take_flag(SKIP_ROOT_LAYOUT);
+        let version = rest.take_string(FRAMEWORK_VERSION).map(|text| lowest(&text).ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK_VERSION} is not a version: {text}")))).transpose()?;
         let inner = forbidden_node(&rest, table.clone())?;
         // `sources` selects the files by their path, which the summary of a file does not know
         let reads_path = rest.take_string(SOURCES).is_some_and(|sources| !sources.eq_ignore_ascii_case("all"));
-        let check = FrameworkNodeCheck::new(framework, Box::new(inner), skip_root_layout);
+        let check = FrameworkNodeCheck::new(framework, Box::new(inner), skip_root_layout).needing(version);
         Ok(BuiltCheck::Project(Box::new(check.reading_paths(reads_path))))
     })
 }

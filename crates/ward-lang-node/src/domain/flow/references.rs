@@ -66,7 +66,7 @@ impl Accesses {
                 && captured.insert(declaration)
             {
                 found.push(VariableAccess {
-                    name: written,
+                    name: written.into(),
                     kind: AccessKind::Capture,
                     span: node.span,
                     declaration,

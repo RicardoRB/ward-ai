@@ -6,7 +6,6 @@ use crate::application::analysis::{LanguageTypeFacts, TypeFactsAdapters};
 use crate::infrastructure::project::dotnet_project_settings;
 use std::path::Path;
 use std::sync::Arc;
-use ward_analysis_api::application::CachedTypeFacts;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, DeclarationEntries};
 
@@ -36,9 +35,8 @@ impl TypeFactsAdapters for CSharpTypeFactsAdapters {
 
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         let settings = dotnet_project_settings(root);
-        let key = format!("{settings:?}");
         let facts = CSharpTypeFacts::with_settings(settings).with_declaration_entries(Arc::clone(&self.entries));
-        vec![(AnalysisLanguage::CSharp, Arc::new(CachedTypeFacts::new(Arc::new(facts), key)))]
+        vec![(AnalysisLanguage::CSharp, Arc::new(facts))]
     }
 }
 

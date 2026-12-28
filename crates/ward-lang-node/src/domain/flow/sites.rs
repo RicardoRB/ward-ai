@@ -211,11 +211,11 @@ impl<'a> SiteWalk<'a> {
         let qualifier = text(inner[1]);
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: "<init>".to_owned(),
-            receiver_type: self.types.receiver_type(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments: spans(&argument_values(inner[2])),
+            name: "<init>".into(),
+            receiver_type: self.types.receiver_type(&qualifier).map(Into::into),
+            qualifier: qualifier.into(),
+            annotations: Default::default(),
+            arguments: spans(&argument_values(inner[2])).into(),
             span: node.span,
         }
     }
@@ -254,11 +254,11 @@ impl<'a> SiteWalk<'a> {
             let written = text(callee);
             self.found.push(FlowSite {
                 kind: FlowSiteKind::Call,
-                name: self.types.callee_name(&written),
-                qualifier: String::new(),
-                receiver_type: self.types.callee_receiver(&written),
-                annotations: Vec::new(),
-                arguments: spans(values),
+                name: self.types.callee_name(&written).into(),
+                qualifier: Default::default(),
+                receiver_type: self.types.callee_receiver(&written).map(Into::into),
+                annotations: Default::default(),
+                arguments: spans(values).into(),
                 span: callee.span,
             });
         }
@@ -290,11 +290,11 @@ impl<'a> SiteWalk<'a> {
         let qualifier = text(inner[0]);
         FlowSite {
             kind,
-            name: text(inner[inner.len() - 1]),
-            receiver_type: self.types.receiver_type(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments: spans(values),
+            name: text(inner[inner.len() - 1]).into(),
+            receiver_type: self.types.receiver_type(&qualifier).map(Into::into),
+            qualifier: qualifier.into(),
+            annotations: Default::default(),
+            arguments: spans(values).into(),
             span: node.span,
         }
     }
@@ -326,11 +326,11 @@ impl<'a> SiteWalk<'a> {
         };
         Some(FlowSite {
             kind: FlowSiteKind::MemberWrite,
-            name,
-            receiver_type: self.types.receiver_type(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
-            arguments,
+            name: name.into(),
+            receiver_type: self.types.receiver_type(&qualifier).map(Into::into),
+            qualifier: qualifier.into(),
+            annotations: Default::default(),
+            arguments: arguments.into(),
             span: node.span,
         })
     }

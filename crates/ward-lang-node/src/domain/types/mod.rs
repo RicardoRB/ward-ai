@@ -19,6 +19,7 @@ mod refs;
 mod tree;
 mod typer;
 mod unit;
+mod uses;
 
 pub use program::{Program, ProjectResolver};
 pub(crate) use literals::starts_number;
@@ -77,15 +78,22 @@ impl NativeNodeTypeFacts {
 }
 
 impl TypeFacts for NativeNodeTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let node = matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript);
         if !node || spans.is_empty() || kinds.is_empty() {
-            return Arc::new(UnitTypeFacts::default());
+            return Arc::default();
         }
-        let tree = self.frontend.parse(unit).tree;
-        let scopes = self.scopes.analyze(unit, &tree);
-        let module = self.program.unit_module(unit.path(), read::read(&tree, unit.text()));
-        let model = UnitModel::new(&tree, &scopes, module);
+        let parsed;
+        let tree = match tree {
+            Some(tree) => tree,
+            None => {
+                parsed = self.frontend.parse(unit).tree;
+                &parsed
+            }
+        };
+        let scopes = self.scopes.analyze(unit, tree);
+        let module = self.program.unit_module(unit.path(), read::read(tree, unit.text()));
+        let model = UnitModel::new(tree, &scopes, module);
         let members = Members::new(Arc::clone(&self.program));
         let typer = Typer::new(&model, &members, (self.may_be_undefined)(unit.path()));
         let builder = FactBuilder::new(&typer, unit.path());

@@ -26,7 +26,7 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
         .find(|site| site.arguments.iter().any(|arg| contains(*arg, span)))
         .map(|site| {
             let name = if site.qualifier.is_empty() {
-                site.name.clone()
+                site.name.to_string()
             } else {
                 format!("{}.{}", site.qualifier, site.name)
             };
@@ -204,7 +204,7 @@ impl<'a> Unfollowed<'a> {
             return site.clone();
         }
         let mut annotations = site.annotations.clone();
-        annotations.push(MARK.to_owned());
+        annotations.push(MARK.into());
         FlowSite {
             annotations,
             ..site.clone()
@@ -222,7 +222,7 @@ impl<'a> Unfollowed<'a> {
             && ![Some(&self.followed), self.reached]
                 .into_iter()
                 .flatten()
-                .any(|followed| followed.get(&key).is_some_and(|qualifiers| qualifiers.contains(&site.qualifier)))
+                .any(|followed| followed.get(&key).is_some_and(|qualifiers| qualifiers.contains(site.qualifier.as_str())))
     }
 
     fn matched(&self, site: &FlowSite) -> bool {
@@ -255,7 +255,7 @@ mod tests {
     use super::*;
 
     fn typed(name: &str, receiver_type: Option<&str>) -> FlowSite {
-        FlowSite { receiver_type: receiver_type.map(str::to_owned), ..call(name) }
+        FlowSite { receiver_type: receiver_type.map(Into::into), ..call(name) }
     }
 
     fn set(names: &[&str]) -> BTreeSet<String> {
@@ -294,7 +294,7 @@ mod tests {
         assert!(marked(&declared, typed("help", Some("Helper"))));
         assert!(!marked(&declared, typed("help", Some("lib.Other"))), "a library type");
         assert!(!marked(&declared, typed("unknown", None)), "a method nobody declares");
-        let on = |declared: &str| FlowSite { annotations: vec![format!("{ON_VALUE}{declared}")], ..typed("help", None) };
+        let on = |declared: &str| FlowSite { annotations: vec![format!("{ON_VALUE}{declared}")].into(), ..typed("help", None) };
         assert!(!marked(&declared, on("")), "a value that nothing says the type of");
         assert!(!marked(&declared, on("lib.Other")), "a value declared of a library type");
         assert!(marked(&declared, on("Helper")), "a value declared of a type of the project");

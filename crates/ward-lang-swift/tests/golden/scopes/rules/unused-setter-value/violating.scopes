@@ -1,6 +1,9 @@
 module
   variable aValue @1:5
   variable bValue @9:5
+  class Named @17:10
+  class Tag @22:8
+  class Loose @40:8
   block @2:9
   function @5:5
     parameter newValue @5:5
@@ -9,6 +12,34 @@ module
   function @13:5
     parameter value @13:9
     block @13:16
+  class @17:1 open
+  class @22:1 open
+    variable tag @23:9
+    variable other @27:9
+    variable name @31:9
+    variable count @35:9
+    block @24:13
+    function @25:9
+      parameter newValue @25:9
+      block @25:13
+    block @28:13
+    function @29:9
+      parameter newValue @29:9
+      block @29:13
+    block @32:13
+    function @33:9
+      parameter newValue @33:9
+      block @33:13
+    block @36:13
+    function @37:9
+      parameter newValue @37:9
+      block @37:13
+  class @40:1
+    variable name @41:9
+    block @42:13
+    function @43:9
+      parameter newValue @43:9
+      block @43:13
 references
   3:16 Persister read -> unresolved
   6:9 Persister read -> unresolved
@@ -16,3 +47,4 @@ references
   11:16 Persister read -> unresolved
   14:9 Persister read -> unresolved
   14:35 aValue read -> module variable aValue @1:5
+  33:15 print read -> unresolved open

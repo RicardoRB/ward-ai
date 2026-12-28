@@ -194,18 +194,18 @@ mod tests {
     fn site(kind: FlowSiteKind, name: &str, qualifier: &str, notes: &[&str]) -> FlowSite {
         FlowSite {
             kind,
-            name: name.to_owned(),
-            qualifier: qualifier.to_owned(),
+            name: name.into(),
+            qualifier: qualifier.into(),
             receiver_type: None,
-            annotations: notes.iter().map(|note| (*note).to_owned()).collect(),
-            arguments: Vec::new(),
+            annotations: notes.iter().map(|note| (*note).into()).collect(),
+            arguments: Default::default(),
             span: span(0, 1),
         }
     }
 
     fn method(body: &str, sites: Vec<FlowSite>) -> LocalMethod {
         let parameter = VariableAccess {
-            name: "u".to_owned(),
+            name: "u".into(),
             kind: AccessKind::Parameter,
             span: span(2, 3),
             declaration: span(2, 3),
@@ -286,10 +286,10 @@ mod tests {
     fn a_return_of_validator_calls_needs_a_validator_that_the_last_round_found() {
         let (whole, argument) = (span(4, 8), span(5, 6));
         let mut mark = site(FlowSiteKind::Call, RETURN, "u", &["host", "calls"]);
-        mark.arguments = vec![whole, argument];
+        mark.arguments = vec![whole, argument].into();
         let mut inner_call = site(FlowSiteKind::Call, "inner", "", &[]);
         inner_call.span = whole;
-        inner_call.arguments = vec![argument];
+        inner_call.arguments = vec![argument].into();
         let outer = method("m#outer(1)", vec![mark, inner_call]);
         let inner = method("m#inner(1)", Vec::new());
         let methods = BTreeMap::from([(outer.key(), outer.clone()), (inner.key(), inner.clone())]);

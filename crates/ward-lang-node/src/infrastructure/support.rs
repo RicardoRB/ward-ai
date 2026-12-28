@@ -20,8 +20,10 @@ pub const NAMING_FILES: [&str; 2] = ["README.md", "index.html"];
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
 /// config files of the implicit-use table, and the README files whose code blocks name the files a
 /// project runs.
-const MANIFESTS: [&str; 29] = [
+const MANIFESTS: [&str; 30] = [
     "package.json",
+    // what other configs extend; the reader of the scopes matches no `tsconfig.*.json` pattern
+    "tsconfig.base.json",
     "README.md",
     "deno.json",
     "deno.jsonc",

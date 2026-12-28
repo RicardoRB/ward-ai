@@ -40,9 +40,12 @@ impl ProjectFlags {
 pub struct ProjectSettings {
     /// The folder of the project relative to the analysed root, with `/`; empty for the root.
     pub directory: String,
-    /// The `TargetFramework` or `TargetFrameworks` monikers.
+    /// The `TargetFramework` or `TargetFrameworks` monikers; none when the project writes none or
+    /// they are not known: MSBuild computes them or a condition decides them. Where a condition only
+    /// adds targets, they are all those it may give.
     pub target_frameworks: Vec<String>,
-    /// The `LangVersion`, as written.
+    /// The `LangVersion`, as written. One that is not known holds `$(`: the computed text, or
+    /// `$(unknown)` where a condition decides it. None when the project writes none.
     pub lang_version: Option<String>,
     /// The `Nullable` context, as written.
     pub nullable: Option<String>,

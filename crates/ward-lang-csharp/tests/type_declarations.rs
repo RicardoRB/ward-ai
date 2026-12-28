@@ -62,6 +62,9 @@ fn once(paths: &[&str]) -> Vec<String> {
     sorted
 }
 
+/// A file that compares a `Price` with `null`.
+const GUARD: &str = "public class Guard { bool Missing(Price price) => price == null; }\n";
+
 /// What the facts know of one file.
 type FileFacts = (Arc<UnitTypeFacts>, Option<ProjectProperties>);
 
@@ -367,4 +370,24 @@ fn the_stored_declarations_of_the_corpora_give_the_fresh_digest_and_facts() {
         assert_eq!(units.len() - cache.entries().len(), parses.len(), "only the files that are never stored are parsed again");
         eprintln!("{}: {} files compared, {} parsed again", root.display(), units.len(), parses.len());
     }
+}
+
+#[test]
+fn an_equality_operator_of_another_file_is_read_from_the_stored_entries() {
+    let calls = |known: &Known| {
+        let (facts, _) = &known.files["Guard.cs"];
+        let mut all = Vec::new();
+        spans(&CSharpFrontend.parse(&unit("Guard.cs", GUARD)).tree, &mut all);
+        all.iter().filter_map(|span| facts.call_target(span)).filter(|call| call.name == "op_Equality").count()
+    };
+    let mut project = Project::new(&[("Guard.cs", GUARD), ("Price.cs", "public class Price : Amount { }\n"), ("Amount.cs", "public class Amount { }\n")]);
+    assert_eq!(calls(&project.run().0), 0);
+    project.write("Amount.cs", "public class Amount { public static bool operator ==(Amount a, Amount b) => true; }\n");
+    let (known, parses) = project.run();
+    assert!(calls(&known) > 0);
+    assert_eq!(parses, once(&["Amount.cs"]));
+    let (again, parses) = project.run();
+    assert!(calls(&again) > 0 && parses.is_empty(), "read from the store");
+    project.write("Amount.cs", "public class Amount { }\n");
+    assert_eq!(calls(&project.run().0), 0);
 }
