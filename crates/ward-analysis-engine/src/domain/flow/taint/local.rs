@@ -7,7 +7,6 @@ use ward_analysis_api::domain::ir::{
 };
 
 const THIS: &str = "this";
-const RECEIVER: &str = "self";
 const PACKAGE_END: char = ':';
 /// The annotation of the parameter site that a summary run adds.
 pub(super) const MARK: &str = "ward:tainted-parameter";
@@ -175,17 +174,9 @@ impl LocalMethod {
 
 // Parameters and receiver.
 impl LocalMethod {
-    /// The parameter names, in order: those that a call passes an argument to.
+    /// The parameter names, in order. A lowering gives no parameter access to a receiver that the
+    /// arity does not count, as Rust's `self`: no name says that a parameter is a receiver.
     pub(super) fn parameters(&self) -> Vec<String> {
-        let mut names = self.declared_parameters();
-        // a receiver that the arity does not count takes no argument
-        if names.len() == self.arity + 1 && names.first().is_some_and(|name| name == RECEIVER) {
-            names.remove(0);
-        }
-        names
-    }
-
-    fn declared_parameters(&self) -> Vec<String> {
         self.graph
             .blocks()
             .iter()

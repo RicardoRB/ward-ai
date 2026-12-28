@@ -132,7 +132,8 @@ fn bindings(node: &SyntaxNode, found: &mut BTreeSet<String>) {
 #[derive(Clone, Default)]
 pub(super) struct Callable {
     names: Arc<FunctionNames>,
-    bound: HashSet<String>,
+    /// Shared by the nodes of one function and copied only where a function binds more names.
+    bound: Arc<HashSet<String>>,
     in_type: bool,
     project: bool,
 }
@@ -157,7 +158,9 @@ impl Callable {
         let mut found = BTreeSet::new();
         node.children.iter().filter(|c| c.kind != NAME).for_each(|c| bindings(c, &mut found));
         let mut inner = self.clone();
-        inner.bound.extend(found);
+        if !found.is_empty() {
+            Arc::make_mut(&mut inner.bound).extend(found);
+        }
         inner
     }
 

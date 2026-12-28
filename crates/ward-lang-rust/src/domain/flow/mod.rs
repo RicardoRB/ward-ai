@@ -132,16 +132,17 @@ impl Collector<'_> {
         if node.kind == "item" {
             self.routed = is_routed(node);
         }
+        // the scope inside a function is also what the calls of its body mean
+        let inner = inside(node, place);
         if node.kind == "function_" {
-            self.function(node, place);
+            self.function(node, place, &inner.scope);
         } else if DEFERRED.contains(&node.kind.as_str()) {
             self.deferred(node, place);
         }
-        let inner = inside(node, place);
         node.children.iter().for_each(|c| self.visit(c, &inner));
     }
 
-    fn function(&mut self, node: &SyntaxNode, place: &Place) {
+    fn function(&mut self, node: &SyntaxNode, place: &Place, scope: &Rc<Scope>) {
         let (Some(body), Some(identifier)) = (child(node, "blockExpression"), child(node, "identifier"))
         else {
             return;
@@ -153,7 +154,7 @@ impl Collector<'_> {
         let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
         let returned = child(node, "functionReturnType").map(|_| body);
-        let calls = body_scope(place, params, body);
+        let calls = Rc::clone(scope);
         self.lower(&graph, params, body, node.span, Parts { marks: parameter_sites(params, handler), returned, calls });
     }
 
@@ -168,7 +169,7 @@ impl Collector<'_> {
         };
         let graph = format!("{}closure@{}(0)", prefix(&place.owner), node.span.start_offset());
         let params = child(node, "closureParameters");
-        let calls = body_scope(place, params, body);
+        let calls = Rc::new(place.scope.body(params, body));
         self.lower(&graph, params, body, node.span, Parts { marks: Vec::new(), returned: None, calls });
     }
 
@@ -225,10 +226,6 @@ struct Parts<'a> {
     marks: Vec<FlowSite>,
     returned: Option<&'a SyntaxNode>,
     calls: Rc<Scope>,
-}
-
-fn body_scope(place: &Place, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Rc<Scope> {
-    Rc::new(place.scope.body(parameters, body))
 }
 
 /// The place of the children of `node`.

@@ -189,3 +189,25 @@ fn a_type_of_the_start_of_a_chain_in_another_file_changes_the_finding_of_a_warm_
     warm.write("Sources/Core/Other.swift", &other);
     assert!(check(&warm, &[]).findings.is_empty());
 }
+
+#[test]
+fn a_kotlin_parameter_named_self_takes_the_argument_that_a_call_passes_it() {
+    // the parameter of the default lambda is a third parameter access of a method of two parameters
+    let web = |argument: &str| {
+        format!("import java.sql.Statement\nimport javax.servlet.http.HttpServletRequest\n\nclass Search(private val db: Statement) {{\n    fun handle(request: HttpServletRequest) {{\n        lookup({argument})\n    }}\n\n    fun lookup(self: String, query: String, shape: (String) -> String = {{ x -> x }}) {{\n        db.executeQuery(query)\n    }}\n}}\n")
+    };
+    let select = "preset = \"none\"\ninclude = [\"kotlin.sql-injection\"]";
+    let files = [("Search.kt", web("request.getParameter(\"id\"), \"select 1\""))];
+    assert_eq!(found(select, "**/*.kt", &files), 0);
+    let plain = web("request.getParameter(\"id\"), \"select 1\"").replace(", shape: (String) -> String = { x -> x }", "").replace("executeQuery(query)", "executeQuery(self)");
+    assert_eq!(found(select, "**/*.kt", &[("Search.kt", plain)]), 1);
+}
+
+#[test]
+fn a_rust_method_that_takes_self_passes_each_argument_to_its_own_parameter() {
+    let db = "pub struct Db;\n\nimpl Db {\n    pub fn new() -> Db {\n        Db\n    }\n\n    pub fn query(&mut self, label: String, sql: String) {\n        conn.query(sql);\n    }\n}\n";
+    for (findings, arguments) in [(1, format!("\"q\".to_owned(), {INPUT}")), (0, format!("{INPUT}, \"select 1\".to_owned()"))] {
+        let body = format!("let mut db = Db::new();\n    db.query({arguments});");
+        assert_eq!(sql(db, "", "use crate::own::Db;", &body), findings, "{arguments}");
+    }
+}

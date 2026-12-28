@@ -23,7 +23,8 @@ const FUNCTION: &str = "function_";
 /// The items whose own items are not items of the module around them.
 const OWN_ITEMS: [&str; 5] = [MODULE, FUNCTION, "trait_", "inherentImpl", "traitImpl"];
 
-/// What the names of one module or body mean.
+/// What the names of one module or body mean. The sets are shared by the scopes of a file and copied
+/// only where a module or a body adds to them.
 #[derive(Clone)]
 pub(super) struct Scope {
     /// What the paths of the module name.
@@ -31,7 +32,7 @@ pub(super) struct Scope {
     /// Which types the file can mean by a name are the project's.
     types: FileTypes,
     /// The names that the bodies around bind, which hide an imported function.
-    bound: HashSet<String>,
+    bound: Rc<HashSet<String>>,
     /// The free functions of the file, which the analysis follows by their names.
     functions: Rc<HashSet<String>>,
     /// Whether the file is a module of a crate, so that its free functions are named by it.
@@ -54,7 +55,7 @@ impl Scope {
         let mut imports = Imports::new(module, crates.cloned().unwrap_or_default());
         imports.read_items(tree);
         let types = FileTypes::of(tree, &imports);
-        Self { imports, types, bound: HashSet::new(), functions: Rc::new(functions), linked, project }
+        Self { imports, types, bound: Rc::default(), functions: Rc::new(functions), linked, project }
     }
 
     pub(super) const fn linked(&self) -> bool {
@@ -67,13 +68,17 @@ impl Scope {
 
     /// The scope inside the inline module `node`.
     pub(super) fn inline(&self, node: &SyntaxNode) -> Self {
-        Self { imports: self.imports.inline(node), bound: HashSet::new(), ..self.clone() }
+        Self { imports: self.imports.inline(node), bound: Rc::default(), ..self.clone() }
     }
 
     /// The scope inside a function or closure with these parameters and body.
     pub(super) fn body(&self, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Self {
         let mut scope = self.clone();
-        parameters.into_iter().chain([body]).for_each(|node| bindings(node, &mut scope.bound));
+        let mut bound = HashSet::new();
+        parameters.into_iter().chain([body]).for_each(|node| bindings(node, &mut bound));
+        if !bound.is_empty() {
+            Rc::make_mut(&mut scope.bound).extend(bound);
+        }
         uses(body, &[FUNCTION, MODULE]).into_iter().for_each(|tree| scope.imports.import(tree, &[]));
         scope
     }
@@ -149,21 +154,21 @@ struct Imports {
     /// The roots of the crates of the project, by the name that a path writes.
     crates: Rc<BTreeMap<String, String>>,
     /// The names that `use` brings in: a path like `module`, or none for a path out of the project.
-    names: HashMap<String, Option<Vec<String>>>,
+    names: Rc<HashMap<String, Option<Vec<String>>>>,
     /// The modules declared in this module.
-    modules: HashSet<String>,
+    modules: Rc<HashSet<String>>,
     /// Whether a `use` brings every name of a path out of the project.
     outside_glob: bool,
 }
 
 impl Imports {
     fn new(module: Vec<String>, crates: BTreeMap<String, String>) -> Self {
-        Self { module, crates: Rc::new(crates), names: HashMap::new(), modules: HashSet::new(), outside_glob: false }
+        Self { module, crates: Rc::new(crates), names: Rc::default(), modules: Rc::default(), outside_glob: false }
     }
 
     /// What the paths of the inline module `node` mean.
     fn inline(&self, node: &SyntaxNode) -> Self {
-        let mut inner = Self { names: HashMap::new(), modules: HashSet::new(), outside_glob: false, ..self.clone() };
+        let mut inner = Self { names: Rc::default(), modules: Rc::default(), outside_glob: false, ..self.clone() };
         inner.module.extend(child(node, "identifier").map(name));
         node.children.iter().for_each(|item| inner.read_items(item));
         inner
@@ -215,7 +220,9 @@ impl Imports {
     fn read_items(&mut self, node: &SyntaxNode) {
         let mut declared = Vec::new();
         modules(node, &mut declared);
-        self.modules.extend(declared);
+        if !declared.is_empty() {
+            Rc::make_mut(&mut self.modules).extend(declared);
+        }
         uses(node, &OWN_ITEMS).into_iter().for_each(|tree| self.import(tree, &[]));
     }
 
@@ -240,7 +247,7 @@ impl Imports {
         let alias = child(tree, "identifier").map(name).or_else(|| segments.last().cloned());
         if let Some(alias) = alias {
             let path = self.resolve(&segments);
-            self.names.insert(alias, path);
+            Rc::make_mut(&mut self.names).insert(alias, path);
         }
     }
 }
@@ -251,12 +258,12 @@ struct FileTypes {
     /// The types that the file declares.
     declared: Rc<HashSet<String>>,
     /// The type names that the file writes after a path out of the project.
-    outside: HashSet<String>,
+    outside: Rc<HashSet<String>>,
 }
 
 impl FileTypes {
     fn of(tree: &SyntaxNode, imports: &Imports) -> Self {
-        let mut types = Self { declared: Rc::new(declared_types(tree)), outside: HashSet::new() };
+        let mut types = Self { declared: Rc::new(declared_types(tree)), outside: Rc::default() };
         types.read_paths(tree, imports);
         types
     }
@@ -285,7 +292,7 @@ impl FileTypes {
             for (at, segment) in segments.iter().enumerate().skip(1) {
                 let from_module = segments[0].starts_with(char::is_lowercase);
                 if from_module && segment.starts_with(char::is_uppercase) && imports.resolve(&segments[..at]).is_none() {
-                    self.outside.insert(segment.split('<').next().unwrap_or(segment).to_owned());
+                    Rc::make_mut(&mut self.outside).insert(segment.split('<').next().unwrap_or(segment).to_owned());
                 }
             }
         }
