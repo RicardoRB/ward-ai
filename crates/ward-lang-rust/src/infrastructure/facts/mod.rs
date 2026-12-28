@@ -233,7 +233,9 @@ impl TypeFacts for CompilerFacts {
         log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={}", missed.len(), lacking.len());
         let any = !lacking.is_empty();
         // A load that a question starts later has only the crates that the question reaches to work out.
-        let _ = project.wanted.set(lacking);
+        if project.wanted.set(lacking).is_err() {
+            log::debug!("event=rust_facts_prefetch_already_decided missed={}", missed.len());
+        }
         if any {
             self.prefetch();
         }

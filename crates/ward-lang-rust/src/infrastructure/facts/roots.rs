@@ -110,7 +110,7 @@ fn folders_of<'a>(files: &BTreeSet<&'a str>) -> BTreeMap<&'a str, Vec<&'a str>> 
 /// What the strings of `text` that end in `.rs` hold.
 fn named_files(text: &str) -> impl Iterator<Item = &str> {
     text.match_indices(".rs\"").filter_map(|(found, _)| {
-        let before = &text[..found + 3];
+        let before = &text[..found + ".rs".len()];
         before.rfind('"').map(|open| &before[open + 1..])
     })
 }
