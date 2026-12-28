@@ -69,7 +69,7 @@ ward:typescript/knip-enum-members
 ward:typescript/no-extend-native
 # below the minimum (#1375): @ts-expect-error, satisfies, expect and assert members, node:assert names and asserting functions of the file count; 233 findings on the corpora, 20 read: 11 check a type by a helper type, a method such as assertEqual or compiling alone, 9 only run code that throws when it is wrong
 ward:typescript/use-expect
-# corrected (#1375): reported only where package.json declares tailwindcss 3.4 or later, and not w-screen h-screen; 2 findings on the corpora, both right, too few to show a precision
+# corrected (#1375): reported only where package.json declares tailwindcss 3.4 or later, and not w-screen h-screen; 3 findings on the corpora, all right, too few to show a precision
 ward:typescript/use-tailwind-shorthand-classes
 # below the minimum (#1375): silent in a CommonJS file under verbatimModuleSyntax and for a require that the file declares; 22 of 25 findings on the corpora right: the others are a require that must stay one, because the module overwrites a property of the package, and two calls on a local variable named exports
 ward:typescript/no-common-js
