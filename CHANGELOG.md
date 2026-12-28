@@ -74,6 +74,22 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `knip-enum-members` treats an enum that a package publishes as public, also through `export { a } from`, and reads
+  the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
+  that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
+  tsconfig, for every rule that reads entry files (#1375).
+- The unused dependency rules count the commands of the `lint-staged` key, and a command that a source file starts
+  with `child_process`, `execa` or `cross-spawn` as they count a command of a script (#1375).
+- `ward:typescript/no-extend-native` and `ward:javascript/no-extend-native` no longer report a write of a saved
+  original back to its native prototype (#1375).
+- `ward:typescript/use-expect` and `ward:javascript/use-expect` count `expect` and `assert` members such as `t.assert`,
+  names imported from `node:assert` and calls of a function of the file that asserts; in TypeScript also
+  `@ts-expect-error` and `satisfies` (#1375).
+- `ward:typescript/use-tailwind-shorthand-classes` and `ward:javascript/use-tailwind-shorthand-classes` report only
+  where `package.json` declares Tailwind 3.4 or later, and never `w-screen h-screen`. Like other rules that read
+  `package.json`, they now run in the full check, not in the check after an edit (#1375).
+- `ward:typescript/no-common-js` is silent in a file that TypeScript takes as CommonJS under `verbatimModuleSyntax`,
+  and for a `require` that the file declares, as with `createRequire` (#1375).
 - `ward:csharp/null-guard-throw-helper` reports only when every target framework is `net6.0` or later, and now with
   high certainty. A project whose target is not read gets no findings, and neither does a guard
   on a value whose project type, or base class, declares `operator ==` (#1375).

@@ -1,7 +1,11 @@
 //! The scoped checks of TypeScript and JavaScript rules: the checks that read the bindings and
 //! references of a unit.
 pub mod block_var;
+pub mod common_js;
 pub mod distance;
+mod expression;
+pub mod extend_native;
+pub mod use_expect;
 pub mod hidden_field;
 pub mod imports_shadows;
 pub mod jsx_key;

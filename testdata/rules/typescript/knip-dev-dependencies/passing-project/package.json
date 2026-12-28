@@ -5,7 +5,12 @@
     "lint": "runner --fix",
     "bench": "runner -r 2 \"serve-it -c 1\" --reporter=@acme/line-reporter"
   },
+  "lint-staged": { "*.ts": ["lint-things --fix"] },
   "devDependencies": {
+    "lint-things": "^1.0.0",
+    "seed-db": "^1.0.0",
+    "@acme/migrate-db": "^1.0.0",
+    "@acme/start-kit": "^1.0.0",
     "@acme/postcss-plugin": "^1.0.0",
     "@acme/runner": "^1.0.0",
     "@typescript/native-preview": "^7.0.0",
