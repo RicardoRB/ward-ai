@@ -227,25 +227,11 @@ pub(super) fn simple_name(type_: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_graphs::{call, graph};
     use super::*;
-    use ward_analysis_api::domain::ir::Span;
 
-    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
-        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
-        blocks[0].sites = sites;
-        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
-    }
-
-    fn call(name: &str, receiver_type: Option<&str>) -> FlowSite {
-        FlowSite {
-            kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: String::new(),
-            receiver_type: receiver_type.map(str::to_owned),
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
-            span: Span::NOWHERE,
-        }
+    fn typed(name: &str, receiver_type: Option<&str>) -> FlowSite {
+        FlowSite { receiver_type: receiver_type.map(str::to_owned), ..call(name) }
     }
 
     fn set(names: &[&str]) -> BTreeSet<String> {
@@ -278,15 +264,15 @@ mod tests {
     #[test]
     fn a_call_of_a_declared_method_is_marked_unless_its_receiver_is_not_a_project_type() {
         let declared = declared();
-        assert!(marked(&declared, call("help", None)));
-        assert!(marked(&declared, call("help", Some("com.acme.Helper"))), "by the full name");
-        assert!(marked(&declared, call("help", Some("other.pkg.Helper"))), "by the simple name");
-        assert!(marked(&declared, call("help", Some("Helper"))));
-        assert!(!marked(&declared, call("help", Some("lib.Other"))), "a library type");
-        assert!(!marked(&declared, call("unknown", None)), "a method nobody declares");
-        let from = |start: &str| FlowSite { annotations: vec![format!("{STARTS_AT}{start}")], ..call("help", None) };
+        assert!(marked(&declared, typed("help", None)));
+        assert!(marked(&declared, typed("help", Some("com.acme.Helper"))), "by the full name");
+        assert!(marked(&declared, typed("help", Some("other.pkg.Helper"))), "by the simple name");
+        assert!(marked(&declared, typed("help", Some("Helper"))));
+        assert!(!marked(&declared, typed("help", Some("lib.Other"))), "a library type");
+        assert!(!marked(&declared, typed("unknown", None)), "a method nobody declares");
+        let from = |start: &str| FlowSite { annotations: vec![format!("{STARTS_AT}{start}")], ..typed("help", None) };
         assert!(!marked(&declared, from("Bundle")), "a chain from a type of a library");
         assert!(marked(&declared, from("Helper")), "a chain from a type of the project");
-        assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..call("help", None) }), "only a call is marked");
+        assert!(!marked(&declared, FlowSite { kind: FlowSiteKind::Parameter, ..typed("help", None) }), "only a call is marked");
     }
 }

@@ -59,25 +59,12 @@ fn is_declared(site: &FlowSite, caller: &str, declared: &Declared) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::entry::TaintEntry;
+    use super::super::test_graphs::{call, graph};
     use super::*;
-    use ward_analysis_api::domain::ir::Span;
 
-    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
-        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
-        blocks[0].sites = sites;
-        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
-    }
-
-    fn call(name: &str, named: &str) -> FlowSite {
-        FlowSite {
-            kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: String::new(),
-            receiver_type: None,
-            annotations: vec![format!("{DECLARED_IN}{named}")],
-            arguments: vec![Span::NOWHERE],
-            span: Span::NOWHERE,
-        }
+    /// A call of `name` that the source places in `named`.
+    fn placed(name: &str, named: &str) -> FlowSite {
+        FlowSite { annotations: vec![format!("{DECLARED_IN}{named}")], ..call(name) }
     }
 
     fn declared() -> Declared {
@@ -91,22 +78,22 @@ mod tests {
 
     #[test]
     fn a_call_is_the_projects_own_only_where_the_project_declares_it() {
-        assert!(marked("run(0)", call("query", "Db")), "a named type");
-        assert!(!marked("run(0)", call("query", "Other")), "another type");
-        assert!(!marked("run(0)", call("open", "Db")), "a method the type does not declare");
-        assert!(marked("Page#show(0)", call("open", DECLARED_IN_SELF)), "the enclosing type");
-        assert!(marked("Page#show(0)", call("free", DECLARED_IN_SELF)), "a function that nothing owns");
-        assert!(marked("run(0)", call("Page(at:)", DECLARED_IN_SELF)), "an initializer");
-        assert!(!marked("Page#show(0)", call("query", DECLARED_IN_SELF)), "another type's method");
-        assert!(!marked("run(0)", FlowSite { annotations: Vec::new(), ..call("free", "") }), "a site that names nothing");
+        assert!(marked("run(0)", placed("query", "Db")), "a named type");
+        assert!(!marked("run(0)", placed("query", "Other")), "another type");
+        assert!(!marked("run(0)", placed("open", "Db")), "a method the type does not declare");
+        assert!(marked("Page#show(0)", placed("open", DECLARED_IN_SELF)), "the enclosing type");
+        assert!(marked("Page#show(0)", placed("free", DECLARED_IN_SELF)), "a function that nothing owns");
+        assert!(marked("run(0)", placed("Page(at:)", DECLARED_IN_SELF)), "an initializer");
+        assert!(!marked("Page#show(0)", placed("query", DECLARED_IN_SELF)), "another type's method");
+        assert!(!marked("run(0)", FlowSite { annotations: Vec::new(), ..placed("free", "") }), "a site that names nothing");
     }
 
     #[test]
     fn an_entry_by_name_alone_does_not_match_the_projects_own_method() {
         let by_name = TaintEntry::new(FlowSiteKind::Call, "query", None, None, vec![0]);
         let qualified = TaintEntry::new(FlowSiteKind::Call, "query", None, Some(String::new()), vec![0]);
-        let site = apply(&graph("run(0)", vec![call("query", "Db")]), &declared()).blocks()[0].sites[0].clone();
-        assert!(by_name.matches(&call("query", "Db")) && !by_name.matches(&site));
+        let site = apply(&graph("run(0)", vec![placed("query", "Db")]), &declared()).blocks()[0].sites[0].clone();
+        assert!(by_name.matches(&placed("query", "Db")) && !by_name.matches(&site));
         assert!(qualified.matches(&site), "an entry that says where the method is");
     }
 }

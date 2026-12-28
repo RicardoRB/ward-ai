@@ -72,7 +72,6 @@ impl ControlFlowLowering for RustControlFlow {
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
             build_script: build_scripts::is_build_script(unit.path()),
-            project: self.project,
             web_file: uses_web_framework(tree),
             routed: false,
             result: ControlFlowResult {
@@ -80,7 +79,8 @@ impl ControlFlowLowering for RustControlFlow {
                 failures: Vec::new(),
             },
         };
-        let scope = Rc::new(Scope::of_file(unit.path(), tree, &self.crates));
+        let crates = self.project.then_some(&*self.crates);
+        let scope = Rc::new(Scope::of_file(unit.path(), tree, crates));
         collector.visit(tree, &Place { owner: String::new(), scope, item: true });
         collector.result
     }
@@ -115,7 +115,6 @@ struct Collector<'a> {
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,
     build_script: bool,
-    project: bool,
     web_file: bool,
     routed: bool,
     result: ControlFlowResult,
@@ -194,7 +193,6 @@ impl Collector<'_> {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
             build_script: self.build_script,
-            project: self.project,
             stored: outcomes::stored_halves(body),
             variables: Rc::clone(&variables),
             calls: parts.calls,

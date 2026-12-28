@@ -26,108 +26,76 @@ const OWN_ITEMS: [&str; 5] = [MODULE, FUNCTION, "trait_", "inherentImpl", "trait
 /// What the names of one module or body mean.
 #[derive(Clone)]
 pub(super) struct Scope {
-    /// The directory that holds the crate root, which tells the modules of two crates apart, then the
-    /// module below it.
-    module: Vec<String>,
-    /// The roots of the crates of the project, by the name that a path writes.
-    crates: Rc<BTreeMap<String, String>>,
-    /// The names that `use` brings in: a path like `module`, or none for a path out of the project.
-    imports: HashMap<String, Option<Vec<String>>>,
-    /// The modules declared in this module.
-    modules: HashSet<String>,
+    /// What the paths of the module name.
+    imports: Imports,
+    /// Which types the file can mean by a name are the project's.
+    types: FileTypes,
     /// The names that the bodies around bind, which hide an imported function.
     bound: HashSet<String>,
     /// The free functions of the file, which the analysis follows by their names.
     functions: Rc<HashSet<String>>,
-    /// The types that the file declares.
-    types: Rc<HashSet<String>>,
-    /// The type names that the file writes after a path out of the project.
-    outside: HashSet<String>,
-    /// Whether a `use` brings every name of a path out of the project.
-    outside_glob: bool,
     /// Whether the file is a module of a crate, so that its free functions are named by it.
     linked: bool,
+    /// Whether the project is known, so a call says where it may declare what it calls.
+    project: bool,
 }
 
 impl Scope {
     /// The scope of the file at `path`. A file that is no module of a crate under `src` is not
-    /// linked: it names its types, and no free function by a module.
-    pub(super) fn of_file(path: &str, tree: &SyntaxNode, crates: &BTreeMap<String, String>) -> Self {
+    /// linked: it names its types, and no free function by a module. The `crates` of the project
+    /// are given only where it is known.
+    pub(super) fn of_file(path: &str, tree: &SyntaxNode, crates: Option<&BTreeMap<String, String>>) -> Self {
         let found = module_of(path);
         let linked = found.is_some();
         let module = found.unwrap_or_else(|| vec![String::new()]);
         let mut functions = HashSet::new();
         free_functions(tree, &mut functions);
-        let mut scope = Self { module, crates: Rc::new(crates.clone()), imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), functions: Rc::new(functions), types: Rc::new(declared_types(tree)), outside: HashSet::new(), outside_glob: false, linked };
-        scope.read_items(tree);
-        scope.read_paths(tree);
-        scope
+        let project = crates.is_some();
+        let mut imports = Imports::new(module, crates.cloned().unwrap_or_default());
+        imports.read_items(tree);
+        let types = FileTypes::of(tree, &imports);
+        Self { imports, types, bound: HashSet::new(), functions: Rc::new(functions), linked, project }
     }
 
     pub(super) const fn linked(&self) -> bool {
         self.linked
     }
 
+    pub(super) const fn knows_project(&self) -> bool {
+        self.project
+    }
+
     /// The scope inside the inline module `node`.
     pub(super) fn inline(&self, node: &SyntaxNode) -> Self {
-        let mut scope = Self { imports: HashMap::new(), modules: HashSet::new(), bound: HashSet::new(), outside_glob: false, ..self.clone() };
-        scope.module.extend(child(node, "identifier").map(name));
-        node.children.iter().for_each(|item| scope.read_items(item));
-        scope
+        Self { imports: self.imports.inline(node), bound: HashSet::new(), ..self.clone() }
     }
 
     /// The scope inside a function or closure with these parameters and body.
     pub(super) fn body(&self, parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Self {
         let mut scope = self.clone();
         parameters.into_iter().chain([body]).for_each(|node| bindings(node, &mut scope.bound));
-        uses(body, &[FUNCTION, MODULE]).into_iter().for_each(|tree| scope.import(tree, &[]));
+        uses(body, &[FUNCTION, MODULE]).into_iter().for_each(|tree| scope.imports.import(tree, &[]));
         scope
     }
 
     /// The owner of the free functions of this module.
     pub(super) fn owner(&self) -> String {
-        self.module.join("/")
+        self.imports.owner()
     }
 
     /// The name under which the project may declare the type that a path writes as `name` after
     /// `prefix`; none for a type out of the project.
     pub(super) fn type_of_path(&self, prefix: &[&str], name: &str) -> Option<String> {
         if prefix.is_empty() {
-            return self.own_type(name);
+            return self.types.own_type(name, &self.imports);
         }
         let prefix: Vec<String> = prefix.iter().map(|segment| (*segment).to_owned()).collect();
-        self.resolve(&prefix).map(|_| name.to_owned())
+        self.imports.resolve(&prefix).map(|_| name.to_owned())
     }
 
-    /// The same for the type of a receiver, of which only the name is known: none as well when the
-    /// file writes a type of that name after a path out of the project.
+    /// The same for the type of a receiver, of which only the name is known.
     pub(super) fn type_of_value(&self, name: &str) -> Option<String> {
-        if self.outside.contains(name) { None } else { self.own_type(name) }
-    }
-
-    /// A `use` says where a name is from; else it is a type of the file, or one that no glob out of
-    /// the project can have brought in.
-    fn own_type(&self, name: &str) -> Option<String> {
-        match self.imports.get(name) {
-            Some(path) => path.as_ref()?.last().cloned(),
-            None => (self.types.contains(name) || !self.outside_glob).then(|| name.to_owned()),
-        }
-    }
-
-    /// The type names that the paths at or below `node` write after a crate that is not of the
-    /// project.
-    fn read_paths(&mut self, node: &SyntaxNode) {
-        if PATHS.contains(&node.kind.as_str()) {
-            let written = text(node);
-            let segments: Vec<String> = written.split("::").map(str::to_owned).collect();
-            for (at, segment) in segments.iter().enumerate().skip(1) {
-                let from_module = segments[0].starts_with(char::is_lowercase);
-                if from_module && segment.starts_with(char::is_uppercase) && self.resolve(&segments[..at]).is_none() {
-                    self.outside.insert(segment.split('<').next().unwrap_or(segment).to_owned());
-                }
-            }
-        }
-        node.children.iter().for_each(|c| self.read_paths(c));
+        self.types.of_value(name, &self.imports)
     }
 
     /// The first name of `path` when it is a path out of the project: one through a crate that is
@@ -136,8 +104,8 @@ impl Scope {
         let segments: Vec<String> = path.split("::").map(str::to_owned).collect();
         let first = segments.first().filter(|first| first.starts_with(char::is_lowercase))?;
         let outside = match segments.len() {
-            1 => !self.bound.contains(first) && matches!(self.imports.get(first), Some(None)),
-            length => self.resolve(&segments[..length - 1]).is_none(),
+            1 => !self.bound.contains(first) && self.imports.is_from_outside(first),
+            length => self.imports.resolve(&segments[..length - 1]).is_none(),
         };
         outside.then(|| first.clone())
     }
@@ -157,7 +125,7 @@ impl Scope {
             segments.pop();
         }
         let last = segments.pop()?;
-        let path = if segments.is_empty() { self.imported(&last)? } else { self.in_module(&segments, last)? };
+        let path = if segments.is_empty() { self.imported(&last)? } else { self.imports.function(&segments, last)? };
         let (function, module) = path.split_last()?;
         // A capitalized name is a tuple struct or a variant.
         (!function.starts_with(char::is_uppercase)).then(|| (module.join("/"), function.clone()))
@@ -168,11 +136,55 @@ impl Scope {
         if self.bound.contains(called) || self.functions.contains(called) {
             return None;
         }
-        self.imports.get(called)?.clone()
+        self.imports.path_of(called)
+    }
+}
+
+/// What the paths of one module mean: where it is, and what its modules and `use`s name.
+#[derive(Clone)]
+struct Imports {
+    /// The directory that holds the crate root, which tells the modules of two crates apart, then the
+    /// module below it.
+    module: Vec<String>,
+    /// The roots of the crates of the project, by the name that a path writes.
+    crates: Rc<BTreeMap<String, String>>,
+    /// The names that `use` brings in: a path like `module`, or none for a path out of the project.
+    names: HashMap<String, Option<Vec<String>>>,
+    /// The modules declared in this module.
+    modules: HashSet<String>,
+    /// Whether a `use` brings every name of a path out of the project.
+    outside_glob: bool,
+}
+
+impl Imports {
+    fn new(module: Vec<String>, crates: BTreeMap<String, String>) -> Self {
+        Self { module, crates: Rc::new(crates), names: HashMap::new(), modules: HashSet::new(), outside_glob: false }
+    }
+
+    /// What the paths of the inline module `node` mean.
+    fn inline(&self, node: &SyntaxNode) -> Self {
+        let mut inner = Self { names: HashMap::new(), modules: HashSet::new(), outside_glob: false, ..self.clone() };
+        inner.module.extend(child(node, "identifier").map(name));
+        node.children.iter().for_each(|item| inner.read_items(item));
+        inner
+    }
+
+    fn owner(&self) -> String {
+        self.module.join("/")
+    }
+
+    /// The path that a `use` gives `name`, when it is one of the project.
+    fn path_of(&self, name: &str) -> Option<Vec<String>> {
+        self.names.get(name)?.clone()
+    }
+
+    /// Whether a `use` brought `name` from out of the project.
+    fn is_from_outside(&self, name: &str) -> bool {
+        matches!(self.names.get(name), Some(None))
     }
 
     /// The path of the function `last` in the module that `segments` names; none for a type.
-    fn in_module(&self, segments: &[String], last: String) -> Option<Vec<String>> {
+    fn function(&self, segments: &[String], last: String) -> Option<Vec<String>> {
         if segments.last().is_some_and(|segment| segment.starts_with(char::is_uppercase)) {
             return None;
         }
@@ -190,7 +202,7 @@ impl Scope {
             "self" => (self.module.clone(), 1),
             "super" => (self.module[..self.module.len().checked_sub(supers).filter(|left| *left > 0)?].to_vec(), supers),
             _ if self.modules.contains(first) => (self.module.clone(), 0),
-            _ => match self.imports.get(first) {
+            _ => match self.names.get(first) {
                 Some(imported) => (imported.clone()?, 1),
                 None => (vec![self.crates.get(first)?.clone()], 1),
             },
@@ -228,8 +240,56 @@ impl Scope {
         let alias = child(tree, "identifier").map(name).or_else(|| segments.last().cloned());
         if let Some(alias) = alias {
             let path = self.resolve(&segments);
-            self.imports.insert(alias, path);
+            self.names.insert(alias, path);
         }
+    }
+}
+
+/// The types that a file declares and those it writes as from out of the project.
+#[derive(Clone)]
+struct FileTypes {
+    /// The types that the file declares.
+    declared: Rc<HashSet<String>>,
+    /// The type names that the file writes after a path out of the project.
+    outside: HashSet<String>,
+}
+
+impl FileTypes {
+    fn of(tree: &SyntaxNode, imports: &Imports) -> Self {
+        let mut types = Self { declared: Rc::new(declared_types(tree)), outside: HashSet::new() };
+        types.read_paths(tree, imports);
+        types
+    }
+
+    /// The type of the project that a value of the type called `name` can be: none when the file
+    /// writes a type of that name after a path out of the project.
+    fn of_value(&self, name: &str, imports: &Imports) -> Option<String> {
+        if self.outside.contains(name) { None } else { self.own_type(name, imports) }
+    }
+
+    /// A `use` says where a name is from; else it is a type of the file, or one that no glob out of
+    /// the project can have brought in.
+    fn own_type(&self, name: &str, imports: &Imports) -> Option<String> {
+        match imports.names.get(name) {
+            Some(path) => path.as_ref()?.last().cloned(),
+            None => (self.declared.contains(name) || !imports.outside_glob).then(|| name.to_owned()),
+        }
+    }
+
+    /// The type names that the paths at or below `node` write after a crate that is not of the
+    /// project.
+    fn read_paths(&mut self, node: &SyntaxNode, imports: &Imports) {
+        if PATHS.contains(&node.kind.as_str()) {
+            let written = text(node);
+            let segments: Vec<String> = written.split("::").map(str::to_owned).collect();
+            for (at, segment) in segments.iter().enumerate().skip(1) {
+                let from_module = segments[0].starts_with(char::is_lowercase);
+                if from_module && segment.starts_with(char::is_uppercase) && imports.resolve(&segments[..at]).is_none() {
+                    self.outside.insert(segment.split('<').next().unwrap_or(segment).to_owned());
+                }
+            }
+        }
+        node.children.iter().for_each(|c| self.read_paths(c, imports));
     }
 }
 

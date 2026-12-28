@@ -29,8 +29,6 @@ pub(super) struct RustFlowSites {
     pub(super) lowered: Lowered,
     /// Whether the body is in a build script, where the variables Cargo sets are not input.
     pub(super) build_script: bool,
-    /// Whether the project is known, so a call says where it may declare what it calls.
-    pub(super) project: bool,
     /// The calls kept in a variable of whose result one half is all that is taken.
     pub(super) stored: Vec<(Span, &'static str)>,
     /// The variables of the body.
@@ -122,7 +120,7 @@ impl RustFlowSites {
     /// project it names, the module of a function of the file called bare, or for a `self.` method
     /// the enclosing type.
     fn declared_in(&self, mut site: FlowSite, named: Option<String>) -> FlowSite {
-        if !self.project {
+        if !self.calls.knows_project() {
             return site;
         }
         let named = match named {
@@ -143,7 +141,7 @@ impl RustFlowSites {
         while let Some(inner) = start.children.first().filter(|inner| inner.kind == "expression") {
             start = inner;
         }
-        let path = start.children.first().filter(|path| path.kind == "pathExpression" && self.project)?;
+        let path = start.children.first().filter(|path| path.kind == "pathExpression" && self.calls.knows_project())?;
         self.calls.outside_start(&without_generics(&text(path)))
     }
 

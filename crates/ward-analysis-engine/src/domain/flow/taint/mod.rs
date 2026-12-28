@@ -32,6 +32,8 @@ mod spec;
 mod stores;
 mod summary;
 mod surface;
+#[cfg(test)]
+mod test_graphs;
 mod typed_calls;
 mod unfollowed;
 pub mod uses;
