@@ -9,7 +9,8 @@ use super::facts::{collections, fixed_tables, module_maps, object_caches};
 use super::imports::NodeImports;
 use super::lowering::{Failure, FileFacts, Lowering};
 use super::names::{function_name, member_name, module_of, variable_name};
-use super::never::{NeverCalls, project_never};
+use super::never::NeverCalls;
+use super::project::{FactEntries, never_returning};
 use super::syntax::{body, is_function, statements};
 use crate::domain::syntax::{first_of, parts, text};
 use std::collections::BTreeSet;
@@ -57,6 +58,10 @@ const DECLARATION_ONLY: [&str; 10] = [
 /// The control-flow lowering of TypeScript and JavaScript.
 #[derive(Debug, Clone, Default)]
 pub struct NodeControlFlow {
+    /// How the facts of the files are kept between runs.
+    entries: Option<Arc<dyn FactEntries>>,
+    /// Whether no file of the project is read.
+    without_project: bool,
     project_never: BTreeSet<String>,
 }
 
@@ -65,6 +70,24 @@ impl NodeControlFlow {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The lowering of JavaScript, which reads no file of the project. The JavaScript tree has no
+    /// return type, so no file that its parser reads declares a function that never returns.
+    #[must_use]
+    pub fn without_project() -> Self {
+        Self {
+            without_project: true,
+            ..Self::default()
+        }
+    }
+
+    /// The same lowering, keeping the facts of the files in the cache of a run as `entries` says.
+    /// Without it nothing is read from or written to the cache.
+    #[must_use]
+    pub fn with_fact_entries(mut self, entries: Arc<dyn FactEntries>) -> Self {
+        self.entries = Some(entries);
+        self
     }
 }
 
@@ -82,8 +105,13 @@ impl ControlFlowLowering for NodeControlFlow {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
+        if self.without_project {
+            return None;
+        }
         Some(Arc::new(Self {
-            project_never: project_never(project),
+            entries: self.entries.clone(),
+            without_project: false,
+            project_never: never_returning(project, self.entries.as_deref()),
         }))
     }
 

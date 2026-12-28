@@ -49,8 +49,16 @@ still change behavior. Breaking changes are called out under **Changed**.
   parses each file once in place of twice (#1406).
 - A run of a C# project reads from the cache what each unchanged file declares (types, their members, global
   usings), and an edit parses only the edited file for it (#1406, #1362).
+- A run of a TypeScript project reads from the cache which functions of each unchanged file never return. An edit parses
+  only the edited file for it, a first run parses on all its threads, and no file is parsed a second time with the
+  JavaScript parser for it (#1406).
 - Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
   `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
+  less processor time (#1406).
+- To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
+  name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
+  languages reads each file once for the two, and a run takes less memory (#1406).
 
 ### Fixed
 

@@ -8,14 +8,15 @@ pub(crate) mod names;
 mod nullness;
 mod typer;
 
-use super::classes::{Classes, JvmLibrary};
+use super::classes::JvmLibrary;
 use super::facts::FactTable;
+use super::index::{Dialect, Indexed, JvmIndex, ProjectIndex};
 use super::model::JvmClass;
 use super::typed_unit::{LastUnit, TypedUnit};
 use super::typer::Typer;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 
@@ -23,15 +24,16 @@ use crate::domain::kotlin_scopes::KotlinScopes;
 
 /// The Kotlin type facts: none until [`TypeFacts::for_project`] gives the project.
 pub struct KotlinTypeFacts {
-    library: Arc<dyn JvmLibrary>,
+    index: Arc<JvmIndex>,
     java: Arc<dyn LanguageFrontend>,
     project: Option<Project>,
-    typed: LastUnit<TypedUnit>,
+    typed: LastUnit<Option<TypedUnit>>,
 }
 
 struct Project {
-    classes: Classes,
-    trees: BTreeMap<String, SyntaxNode>,
+    index: Arc<ProjectIndex>,
+    /// Parses a file whose tree the index did not keep; none when the files were given as trees.
+    frontend: Option<Arc<dyn LanguageFrontend>>,
 }
 
 impl KotlinTypeFacts {
@@ -39,24 +41,34 @@ impl KotlinTypeFacts {
     /// file yet.
     #[must_use]
     pub fn new(library: Arc<dyn JvmLibrary>, java: Arc<dyn LanguageFrontend>) -> Self {
-        Self { library, java, project: None, typed: LastUnit::default() }
+        Self::sharing(Arc::new(JvmIndex::new(library, env!("CARGO_PKG_VERSION"))), java)
+    }
+
+    /// [`KotlinTypeFacts::new`] over the library of `index`, which the Java facts of the run share.
+    #[must_use]
+    pub fn sharing(index: Arc<JvmIndex>, java: Arc<dyn LanguageFrontend>) -> Self {
+        Self { index, java, project: None, typed: LastUnit::default() }
     }
 
     /// The facts of the Kotlin files `trees` by path, which also see the classes of the Java
     /// files `java_trees`, over the library.
     #[must_use]
     pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>) -> Self {
-        let classes = super::project_classes(&self.library, java_trees, &trees, &super::package_scopes(java_trees));
-        Self { library: Arc::clone(&self.library), java: Arc::clone(&self.java), project: Some(Project { classes, trees }), typed: LastUnit::default() }
+        let index = ProjectIndex::of_trees(self.index.library(), Dialect::Kotlin, trees, java_trees);
+        self.over(Project { index: Arc::new(index), frontend: None })
     }
 
-    fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<TypedUnit> {
-        self.typed.of(unit, || TypedUnit::new(typed_kotlin(project, unit, tree)))
+    fn over(&self, project: Project) -> Self {
+        Self { index: Arc::clone(&self.index), java: Arc::clone(&self.java), project: Some(project), typed: LastUnit::default() }
+    }
+
+    fn typed(&self, project: &Project, unit: &SourceUnit, file: &Indexed<'_>) -> Arc<Option<TypedUnit>> {
+        self.typed.of(unit, || file.with_tree(unit, project.frontend.as_ref(), |tree| TypedUnit::new(typed_kotlin(&project.index, unit, tree))))
     }
 }
 
 /// Types the Kotlin unit `tree` over the classes of `project`.
-fn typed_kotlin(project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Typer {
+fn typed_kotlin(project: &ProjectIndex, unit: &SourceUnit, tree: &SyntaxNode) -> Typer {
     let own: HashSet<String> = model::declared_names(tree).into_iter().collect();
     let exists = |name: &str| own.contains(name) || project.classes.exists(name);
     let unit_model = model::read_unit(tree, &exists);
@@ -80,10 +92,12 @@ pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool)
 impl TypeFacts for KotlinTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let Some(tree) = super::asked_tree(&project.trees, unit, spans, kinds) else { return Arc::new(UnitTypeFacts::default()) };
-        let typed = self.typed(project, unit, tree);
+        let file = project.index.file(unit.path(), Dialect::Kotlin).filter(|_| super::asks(spans, kinds));
+        let Some(file) = file else { return Arc::new(UnitTypeFacts::default()) };
+        let typed = self.typed(project, unit, &file);
+        let Some(typed) = typed.as_ref() else { return Arc::new(UnitTypeFacts::default()) };
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { unit: &typed, class_declaration_types: false }.answer(spans, kinds))
+        Arc::new(FactTable { unit: typed, class_declaration_types: false }.answer(spans, kinds))
     }
 
     fn answers_spans_alone(&self) -> bool {
@@ -91,12 +105,11 @@ impl TypeFacts for KotlinTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| super::parsed_trees(project, language, frontend);
-        let java_trees = parsed(AnalysisLanguage::Java, &self.java);
-        Some(Arc::new(self.of(parsed(AnalysisLanguage::Kotlin, &project.frontend), &java_trees)))
+        let index = self.index.of_project(project, &self.java, &project.frontend);
+        Some(Arc::new(self.over(Project { index, frontend: Some(Arc::clone(&project.frontend)) })))
     }
 
     fn project_digest(&self) -> String {
-        self.project.as_ref().map(|project| project.classes.project_digest()).unwrap_or_default()
+        self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
     }
 }
