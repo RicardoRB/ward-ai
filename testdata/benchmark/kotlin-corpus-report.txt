@@ -13,7 +13,7 @@ spring-petclinic-kotlin | files 38 | not analysed 0
 ktor-samples | files 151 | not analysed 0
 kotlinx-serialization | files 554 | not analysed 0
 moshi | files 45 | not analysed 0
-rules 348 | not run (need type facts) 0 | findings 23461
+rules 348 | not run (need type facts) 0 | findings 23466
 ward:kotlin/abbreviation-as-word-in-name | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/abstract-class-name | findings 61 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/also-could-be-apply | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -121,7 +121,7 @@ ward:kotlin/google-non-constant-field-name | findings 151 | labelled 20 | tp 20 
 security | ward:kotlin/hard-coded-credential | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/hard-coded-password | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/hard-coded-secret | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/has-platform-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/has-platform-type | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/header-splitting | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/hex-literal-case | findings 511 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/hidden-field | findings 164 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -133,7 +133,7 @@ ward:kotlin/illegal-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | prec
 ward:kotlin/illegal-throws | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/illegal-token-text | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/implicit-default-locale | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/implicit-unit-return-type | findings 23 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/implicit-unit-return-type | findings 27 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inappropriate-javadoc-block-tags-on-field | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inappropriate-javadoc-block-tags-on-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/inject-dispatcher | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

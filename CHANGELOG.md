@@ -60,6 +60,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
+  line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
   type facts resolve to a constructor, so an imported function with a capitalized name is not counted, and it reports
   no `low` findings (#1375).
