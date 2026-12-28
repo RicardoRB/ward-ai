@@ -9,7 +9,6 @@ mod nullness;
 mod typer;
 
 use super::classes::JvmLibrary;
-use super::facts::FactTable;
 use super::index::{Dialect, Indexed, JvmIndex, ProjectIndex};
 use super::model::JvmClass;
 use super::typed_unit::{LastUnit, TypedUnit};
@@ -95,13 +94,14 @@ impl TypeFacts for KotlinTypeFacts {
     }
 
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let file = project.index.file(unit.path(), Dialect::Kotlin).filter(|_| super::asks(spans, kinds));
-        let Some(file) = file else { return Arc::new(UnitTypeFacts::default()) };
-        let typed = self.typed(project, unit, &file, tree);
-        let Some(typed) = typed.as_ref() else { return Arc::new(UnitTypeFacts::default()) };
-        log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { unit: typed, class_declaration_types: false }.answer(spans, kinds))
+        let Some(project) = &self.project else { return Arc::default() };
+        super::facts_of_indexed(&project.index, unit, Dialect::Kotlin, spans, kinds, false, |file| {
+            let typed = self.typed(project, unit, file, tree);
+            if typed.is_some() {
+                log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
+            }
+            typed
+        })
     }
 
     fn answers_spans_alone(&self) -> bool {

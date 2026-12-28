@@ -105,9 +105,23 @@ fn typed_java(project: &ProjectIndex, unit: &SourceUnit, tree: &SyntaxNode) -> T
     typer
 }
 
-/// Whether facts are asked for some spans and kinds.
-fn asks(spans: &[Span], kinds: &BTreeSet<FactKind>) -> bool {
-    !spans.is_empty() && !kinds.is_empty()
+/// The facts of `kinds` for `spans` of the file of `dialect` that `project` indexed at the path of
+/// `unit`, which `typed` types; none when nothing is asked, or the file is unknown or not typed.
+/// `class_declaration_types` is that of [`FactTable`].
+fn facts_of_indexed(
+    project: &ProjectIndex,
+    unit: &SourceUnit,
+    dialect: Dialect,
+    spans: &[Span],
+    kinds: &BTreeSet<FactKind>,
+    class_declaration_types: bool,
+    typed: impl FnOnce(&Indexed<'_>) -> Arc<Option<TypedUnit>>,
+) -> Arc<UnitTypeFacts> {
+    let asked = !spans.is_empty() && !kinds.is_empty();
+    let Some(file) = project.file(unit.path(), dialect).filter(|_| asked) else { return Arc::default() };
+    let typed = typed(&file);
+    let Some(typed) = typed.as_ref() else { return Arc::default() };
+    Arc::new(FactTable { unit: typed, class_declaration_types }.answer(spans, kinds))
 }
 
 impl TypeFacts for JavaTypeFacts {
@@ -116,12 +130,8 @@ impl TypeFacts for JavaTypeFacts {
     }
 
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let file = project.index.file(unit.path(), Dialect::Java).filter(|_| asks(spans, kinds));
-        let Some(file) = file else { return Arc::new(UnitTypeFacts::default()) };
-        let typed = self.typed(project, unit, &file, tree);
-        let Some(typed) = typed.as_ref() else { return Arc::new(UnitTypeFacts::default()) };
-        Arc::new(FactTable { unit: typed, class_declaration_types: true }.answer(spans, kinds))
+        let Some(project) = &self.project else { return Arc::default() };
+        facts_of_indexed(&project.index, unit, Dialect::Java, spans, kinds, true, |file| self.typed(project, unit, file, tree))
     }
 
     fn answers_spans_alone(&self) -> bool {
