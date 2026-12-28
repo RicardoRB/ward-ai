@@ -11,11 +11,11 @@ mod methods;
 mod owned;
 pub(super) mod msrv;
 
+use super::lines::Lines;
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 pub(super) const CHUNKS_EXACT: &str = "gate:chunks-exact";
@@ -25,26 +25,26 @@ pub(super) const GENERIC_BORROW: &str = "gate:needless-borrow-for-generic-arg";
 pub(super) const GENERIC_TO_OWNED: &str = "gate:unnecessary-to-owned-for-generic-arg";
 pub(super) const AUTO_DEREF_RECEIVER: &str = "gate:explicit-auto-deref-receiver";
 
-/// What each reader needs: the semantic model, the text to place notes in, and the notes so far.
+/// What each reader needs: the semantic model, the lines to place notes by, and the notes so far.
 pub(super) struct Notes<'a> {
     pub(super) sema: &'a Semantics<'a, RootDatabase>,
     pub(super) db: &'a RootDatabase,
-    text: &'a str,
+    lines: &'a Lines<'a>,
     notes: BTreeMap<String, Vec<String>>,
 }
 
 impl Notes<'_> {
     pub(super) fn note(&mut self, range: TextRange, note: &str) {
         let bytes = usize::from(range.start())..usize::from(range.end());
-        if let Ok(span) = Span::from_byte_range(self.text, bytes) {
+        if let Ok(span) = self.lines.span(bytes) {
             self.notes.entry(UnitTypeFacts::key(&span)).or_default().push(note.to_owned());
         }
     }
 }
 
-/// The notes of the unit whose text is `text`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, text: &'a str, root: &SyntaxNode, minimum: msrv::Minimum) -> BTreeMap<String, Vec<String>> {
-    let mut notes = Notes { sema, db, text, notes: BTreeMap::new() };
+/// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, minimum: msrv::Minimum) -> BTreeMap<String, Vec<String>> {
+    let mut notes = Notes { sema, db, lines, notes: BTreeMap::new() };
     for node in root.descendants() {
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             methods::chunks_exact(&mut notes, &call, minimum);

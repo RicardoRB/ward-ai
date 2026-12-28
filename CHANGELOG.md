@@ -81,6 +81,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   what the edit changes (#1406).
 - A check after editing a Rust file takes less CPU and time: the rules that ask for the compiler's facts of one file
   at the same moment now work them out once (#1406).
+- A check after editing a long Rust file takes less CPU for the compiler's facts: each fact is placed by a line index
+  of the file in place of counting from its start (#1406).
 
 ### Fixed
 

@@ -6,13 +6,13 @@
 //! anywhere the walk does not read (a macro call, a closure that moves it, a path of another shape)
 //! leaves the place without a note, so the rules stay silent there.
 use super::constants;
+use super::lines::Lines;
 use super::writers;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::ast::{HasArgList, HasAttrs, HasName, HasVisibility};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, TextRange, ast};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// How many levels of macro expansion are followed when the traits a body calls are collected.
@@ -31,9 +31,9 @@ pub(super) const READONLY_WRITE_LOCK: &str = "usage:readonly-write-lock";
 pub(super) const REDUNDANT_ITER_CLONED: &str = "usage:redundant-iter-cloned";
 pub(super) const UNUSED_TRAIT_NAME: &str = "usage:unused-trait-name";
 
-/// The notes of the unit whose text is `text`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, text: &'a str, root: &SyntaxNode, iterator: Option<hir::Trait>, elsewhere: &'a dyn Fn(&str) -> bool) -> BTreeMap<String, Vec<String>> {
-    let mut usage = Usage { sema, db, text, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere };
+/// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, elsewhere: &'a dyn Fn(&str) -> bool) -> BTreeMap<String, Vec<String>> {
+    let mut usage = Usage { sema, db, lines, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere };
     for node in root.descendants() {
         if let Some(function) = ast::Fn::cast(node.clone()) {
             usage.in_function(&function);
@@ -53,7 +53,7 @@ pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDataba
 struct Usage<'a> {
     sema: &'a Semantics<'a, RootDatabase>,
     db: &'a RootDatabase,
-    text: &'a str,
+    lines: &'a Lines<'a>,
     iterator: Option<hir::Trait>,
     notes: BTreeMap<String, Vec<String>>,
     file: SyntaxNode,
@@ -220,7 +220,7 @@ fn exclusive(first: &SyntaxNode, second: &SyntaxNode) -> bool {
 impl Usage<'_> {
     fn note(&mut self, range: TextRange, note: &str) {
         let bytes = usize::from(range.start())..usize::from(range.end());
-        if let Ok(span) = Span::from_byte_range(self.text, bytes) {
+        if let Ok(span) = self.lines.span(bytes) {
             self.notes.entry(UnitTypeFacts::key(&span)).or_default().push(note.to_owned());
         }
     }

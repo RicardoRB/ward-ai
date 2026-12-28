@@ -9,7 +9,6 @@ use crate::infrastructure::facts::{expression_types, usage, usage::captured_name
 use ra_ap_hir::{self as hir, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList as _, ast::HasName as _};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 pub(super) const IMPLICIT_CLONE_AGGREGATE: &str = "implicit-clone:aggregate";
@@ -106,7 +105,7 @@ impl Reader<'_> {
     /// Adds `note` to the place the range `range` of the item `owner` is spelled at in the file.
     fn note_range(&mut self, owner: &SyntaxNode, range: TextRange, note: &str) {
         let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
-        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        let Ok(span) = self.lines.span(usize::from(range.start())..usize::from(range.end())) else { return };
         if in_file {
             self.facts.entry(UnitTypeFacts::key(&span)).or_default().annotations.push(note.to_owned());
         }

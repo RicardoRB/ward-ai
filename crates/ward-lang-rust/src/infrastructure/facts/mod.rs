@@ -20,6 +20,7 @@ mod exports;
 mod gate;
 mod imports;
 mod layout;
+mod lines;
 mod liveness;
 mod queries;
 mod session;

@@ -2,6 +2,7 @@
 //! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
 //! span that Ward's own syntax tree gives the same place.
 use super::attribute_names;
+use super::lines::Lines;
 use super::surface::Surfaces;
 use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
@@ -13,7 +14,6 @@ use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast:
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
 /// Works out the name tables of every crate of the database (the standard library's among them),
@@ -45,9 +45,10 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
         let mut facts = BTreeMap::new();
+        let lines = Lines::new(text);
         let mut mark = |range: TextRange, fact: Resolved| {
             let bytes = usize::from(range.start())..usize::from(range.end());
-            if let Ok(span) = Span::from_byte_range(text, bytes) {
+            if let Ok(span) = lines.span(bytes) {
                 facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).resolved.push(fact);
             }
         };
