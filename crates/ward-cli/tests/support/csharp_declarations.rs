@@ -1,0 +1,90 @@
+//! #1406: what each C# file declares is kept between runs (the types, their parts and members, the
+//! global usings). A warm run that reads it reports what a cold run reports after every edit of a
+//! sequence, and parses only the edited file for it.
+
+use crate::edited_project::{Edit, Project};
+
+const RULES: &str = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.non-serializable-field\", \"csharp.hidden-explicit-cast-in-source\", \"csharp.internal-type-not-sealed\"]\n";
+const CONFIGURATION: &str = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"**/*.cs\"]\n";
+const PLAIN_PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
+const USING_PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Using Include=\"Lib\" />\n  </ItemGroup>\n</Project>\n";
+
+/// `Item` is not serializable, so the field that holds it is reported.
+const ORDER: &str = "using System;\n\nnamespace Shop;\n\n[Serializable]\npublic partial class Order\n{\n    private Item first;\n}\n";
+/// `Widget` is known only where a using brings its namespace into scope.
+const BASKET: &str = "namespace Shop;\n\n[System.Serializable]\npublic class Basket\n{\n    private Widget widget;\n}\n";
+const WIDGET: &str = "namespace Lib;\n\npublic class Widget\n{\n}\n";
+const ITEM: &str = "namespace Shop;\n\npublic class Item\n{\n}\n";
+const MARKED_ITEM: &str = "namespace Shop;\n\n[System.Serializable]\npublic class Item\n{\n}\n";
+const PART: &str = "namespace Shop;\n\npublic partial class Order\n{\n}\n";
+const PART_WITH_FIELD: &str = "namespace Shop;\n\npublic partial class Order\n{\n    private Item second;\n}\n";
+const TYPES: &str = "namespace Shop;\n\npublic class Base\n{\n}\n\npublic class Derived : Base\n{\n}\n\npublic class Castable\n{\n    public static explicit operator Base(Castable value) => new Base();\n}\n";
+const USE: &str = "namespace Shop;\n\npublic class Use\n{\n    public Derived Run(Castable item) => (Derived)item;\n}\n";
+/// Sealed or not as the base list of another file says.
+const LONELY: &str = "namespace Shop;\n\ninternal class Lonely\n{\n}\n";
+const HEIR: &str = "namespace Shop;\n\ninternal sealed class Heir : Lonely\n{\n}\n";
+
+fn project() -> Project {
+    Project::new(&[
+        ("ward.toml", CONFIGURATION),
+        ("ward-rules.toml", RULES),
+        ("Shop.csproj", PLAIN_PROJECT),
+        ("Order.cs", ORDER),
+        ("Order.Part.cs", PART),
+        ("Basket.cs", BASKET),
+        ("Item.cs", ITEM),
+        ("Widget.cs", WIDGET),
+        ("Globals.cs", ""),
+        ("Types.cs", TYPES),
+        ("Use.cs", USE),
+        ("Lonely.cs", LONELY),
+    ])
+}
+
+/// The files the type index parsed in the run that logged `log`.
+fn parsed(log: &str) -> usize {
+    let events = log.lines().filter(|line| line.contains("event=csharp-declarations "));
+    events.filter_map(|line| line.split(" parsed=").nth(1)?.split_whitespace().next()?.parse::<usize>().ok()).sum()
+}
+
+/// Applies `edits`, checks warm and cold, and gives how many findings there are and what the warm
+/// run logged.
+fn step(project: &Project, edits: &[Edit], what: &str) -> (usize, String) {
+    edits.iter().for_each(|edit| project.apply(edit));
+    let (found, _, log) = project.run();
+    let (cold, _) = project.cold().check();
+    assert_eq!(found, cold, "{what}: warm and cold differ");
+    (found.len(), log)
+}
+
+#[test]
+fn csharp_declarations_give_a_warm_run_what_a_cold_run_finds() {
+    let project = project();
+    let (base, _) = step(&project, &[], "base");
+    assert!(base >= 3, "the field, the cast and the lone class: {base}");
+
+    let (found, log) = step(&project, &[Edit::Prepend("Item.cs", "// a note\n")], "comment");
+    assert_eq!((found, parsed(&log)), (base, 1), "only the edited file is parsed: {log}");
+
+    let changes = [
+        ("a mark in another file", "Item.cs", MARKED_ITEM, ITEM),
+        ("a field in another part", "Order.Part.cs", PART_WITH_FIELD, PART),
+        ("a conversion operator removed", "Types.cs", "namespace Shop;\n\npublic class Base\n{\n}\n\npublic class Derived : Base\n{\n}\n\npublic class Castable\n{\n}\n", TYPES),
+        ("a base class in another file", "Heir.cs", HEIR, ""),
+        ("a global using", "Globals.cs", "global using Lib;\n", ""),
+    ];
+    for (what, path, changed, restored) in changes {
+        let (found, _) = step(&project, &[Edit::Write(path, changed)], what);
+        assert_ne!(found, base, "{what}: the findings change");
+        let (found, _) = step(&project, &[Edit::Write(path, restored)], what);
+        assert_eq!(found, base, "{what}: restored");
+    }
+
+    let (found, _) = step(&project, &[Edit::Write("Shop.csproj", USING_PROJECT)], "a using of the project file");
+    assert_ne!(found, base, "a using of the project file: the findings change");
+    step(&project, &[Edit::Write("Shop.csproj", PLAIN_PROJECT)], "no using of the project file");
+
+    step(&project, &[Edit::Write("Item.cs", "namespace Shop;\n\npublic class Item {{{ )\n")], "a file that stops parsing");
+    let (found, _) = step(&project, &[Edit::Write("Item.cs", ITEM)], "the file repaired");
+    assert_eq!(found, base, "the file repaired");
+}

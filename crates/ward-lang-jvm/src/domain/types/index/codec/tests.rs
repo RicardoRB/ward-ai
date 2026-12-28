@@ -37,7 +37,6 @@ fn field(name: &str, constant: Option<ConstantValue>) -> JvmField {
 
 fn method(equals: Option<RawEquals>, holds: Option<Summary>) -> JvmMethod {
     JvmMethod {
-        hands_out_own: true,
         name: "m".to_owned(),
         access: 0x2001,
         type_params: vec![TypeParam { name: "T".to_owned(), bounds: types() }],

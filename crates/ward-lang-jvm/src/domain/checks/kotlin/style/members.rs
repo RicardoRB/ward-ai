@@ -1,9 +1,8 @@
 //! The class-body checks: grouped constructors, overload order and hidden fields.
-use super::super::support::{children_of, descendants, first_name, text_of};
+use super::super::support::{children_of, descendants, first_name, overload_name, text_of};
 use super::{visits_of, with_value};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::text;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const CLASS_BODY: &str = "classBody";
@@ -63,23 +62,6 @@ pub fn overload_order(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> V
         }
     }
     matches
-}
-
-/// The name with the receiver type, so that an extension is not an overload of a member.
-fn overload_name(function: &SyntaxNode) -> String {
-    let mut receiver = String::new();
-    for pair in function.children.windows(2) {
-        let is_receiver =
-            pair[0].kind == "receiverType" || (pair[0].kind == "type" && text(&pair[1]) == ".");
-        if is_receiver {
-            receiver = text(&pair[0]);
-        }
-    }
-    let plain = children_of(function, "identifier")
-        .first()
-        .and_then(|name| first_name(name))
-        .map_or("", text_of);
-    format!("{receiver}.{plain}")
 }
 
 /// Each parameter and local property of a function that has the name of a property of its class,

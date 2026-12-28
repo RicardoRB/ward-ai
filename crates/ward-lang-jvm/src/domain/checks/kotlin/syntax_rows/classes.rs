@@ -1,6 +1,7 @@
 //! The finders that read the shape of one class: the order of its members, the size of an
 //! interface, overloads of one name, and a class that only holds data.
 use super::{Options, child, function_name, has_modifier, has_token};
+use crate::domain::checks::kotlin::support::overload_name;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
@@ -64,7 +65,8 @@ pub fn complex_interface(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch>
         .collect()
 }
 
-/// The function that makes the number of overloads of one name in a class or a file pass `max`.
+/// The function that makes the number of overloads of one name on one receiver type, in a class or a
+/// file, pass `max`.
 #[must_use]
 pub fn method_overloading(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let mut found = Vec::new();
@@ -79,11 +81,10 @@ pub fn method_overloading(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch
         let mut seen: BTreeMap<String, usize> = BTreeMap::new();
         // An override keeps the name its supertype fixes, so it is no choice of this class.
         for function in scope.into_iter().filter(|m| m.kind == "functionDeclaration" && !has_modifier(m, "override")) {
-            let name = function_name(function);
-            let count = seen.entry(name.clone()).or_insert(0);
+            let count = seen.entry(overload_name(function)).or_insert(0);
             *count += 1;
             if *count == options.max + 1 {
-                found.push(RuleMatch::at(function.span, options.say(&name)));
+                found.push(RuleMatch::at(function.span, options.say(&function_name(function))));
             }
         }
     }

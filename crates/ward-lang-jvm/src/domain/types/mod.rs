@@ -19,7 +19,6 @@ pub(crate) mod kotlin;
 mod literals;
 pub(crate) mod members;
 mod model;
-mod own_data;
 mod modifiers;
 mod overload;
 mod refs;

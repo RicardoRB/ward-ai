@@ -1,102 +1,122 @@
 package sample;
 
+import java.util.List;
+
 class Sample {
-  void run(Other other) {
-    use(other.get());
-    this.get().use();
-  }
-  void more(Other other, java.util.List<String> names, Point point) {
-    other.getName().trim();
-    other.with().use();
-    names.stream().count();
-    point.scale().use();
-    other.find().isPresent();
-  }
-}
+  private Order order;
+  private List<Order> orders;
+  private Sample next;
 
-class Other {
-  Result get() { return null; }
-  String getName() { return ""; }
-  Other with() { return this; }
-  void use() {}
-  java.util.Optional<String> find() { return null; }
-}
-class Result {
-  void use() {}
-}
-record Point(int x) {
-  Result scale() { return null; }
-}
-class Remote {
-  Result pull(final com.example.unknown.Session session) { return null; }
-}
-class Reader {
-  void read(Remote remote) {
-    remote.pull(null).use();
+  void near(Order given) {
+    order.getCustomer().getName();
+    order.getCustomer().change();
+    given.getCustomer().change();
+    order.getCustomer().getAddress();
+    given.customer.change();
+    this.order.getCustomer().change();
+    own().getCustomer().change();
+    new Order().getCustomer().change();
+    Order.parse("a").getCustomer().change();
+    order.clone().getCustomer().change();
+    Kind.FIRST.getOwner().change();
   }
-}
 
-class Basket extends java.util.ArrayList<Result> {
-  void mark() {}
-}
-class Shelf {
-  private Result kept;
-  private Basket basket;
-  Result kept() { return kept; }
-  Result fresh() { return new Result(); }
-  Basket basket() { return basket; }
-  Basket pick() { return null; }
-}
-class Makers {
-  static Result create() { return new Result(); }
-}
-class Builder {
-  Result build() { return null; }
-}
-class Owners {
-  private java.util.List<Item> items;
+  Order own() { return order; }
+  Order getOrder() { return order; }
 
-  void reach(Shelf shelf, Builder builder, Makers makers) {
-    shelf.kept().use();
-    shelf.fresh().use();
-    shelf.pick().mark();
-    makers.create().use();
-    builder.build().use();
-    for (Item item : items) {
-      item.part().use();
+  Address returned(Order given) {
+    return given.getCustomer().getAddress();
+  }
+
+  void passedOnly(Order given) {
+    use(given.getCustomer().getAddress());
+    Address address = given.getCustomer().getAddress();
+    use(address);
+    boolean same = address == null;
+    System.out.println(given.getCustomer().getAddress());
+    String text = "" + given.getCustomer().getAddress();
+    Address[] kept = {address};
+  }
+
+  void use(Object value) {}
+
+  void libraryTypes(Order given, com.example.unknown.Session session) {
+    given.getCustomer().getName().trim();
+    given.getCustomer().getNames().size();
+    given.getCustomer().getNames().get(0).length();
+    session.getUser().getAddress().print();
+    session.getUser().getAddress().getStreet().getName().trim();
+    Thread.currentThread().getContextClassLoader().getParent().getClass();
+    given.getCustomer().getClass().getSimpleName().trim();
+    orders.stream().map(Order::getCustomer).count();
+  }
+
+  void builders() {
+    new Builder().named("a").sized(1).build().print();
+    Builder.of().named("a").sized(1).build().print();
+  }
+
+  void ownClass(Sample other) {
+    other.next.next.near(order);
+    next.next.order.toString();
+    other.getOrder().getCustomer();
+    Sample second = next.next;
+    second.order.toString();
+  }
+
+  void values(Pair pair, Kind kind) {
+    pair.left().right().change();
+    kind.getOwner().change();
+  }
+
+  void walk(Node first) {
+    for (Node node = first; node != null; node = node.getNext()) {
+      node.print();
     }
-    items.forEach(each -> each.part().use());
-    Item first = items.get(0);
-    first.part().use();
+  }
+
+  void notReaching(Order given, Address near) {
+    Address address = given.getCustomer().getAddress();
+    address = near;
+    address.print();
   }
 }
-class Item {
-  private Item next;
-  Result part() { return next.part(); }
-  void use() {}
+
+enum Kind {
+  FIRST;
+
+  Customer getOwner() { return null; }
 }
-class Page {
-  private Page next;
-  Result part() { return next.part(); }
-  Tag tag() { return Tag.of(this); }
-  static Page parse(String text) { return new Page(); }
+
+record Pair(Pair left, Customer right) {}
+
+class Builder {
+  static Builder of() { return new Builder(); }
+  Builder named(String name) { return this; }
+  Builder sized(int size) { return this; }
+  Address build() { return null; }
 }
-class Tag {
-  static Tag of(Page page) { return new Tag(); }
-  void use() {}
+
+class Order {
+  Customer customer;
+  Customer getCustomer() { return customer; }
+  static Order parse(String text) { return new Order(); }
+  public Order clone() { return new Order(); }
 }
-class PageBuilder {
-  Page build() { return null; }
+
+class Customer {
+  Address address;
+  Address getAddress() { return address; }
+  String getName() { return ""; }
+  List<String> getNames() { return null; }
+  void change() {}
 }
-class Reading {
-  void made(PageBuilder builder, Page given) {
-    Page created = new Page();
-    created.part().use();
-    Page parsed = Page.parse("a");
-    parsed.part().use();
-    parsed = new Page();
-    Page built = builder.build();
-    built.part().use();
-    given.tag().use();
-  }
+
+class Address {
+  void print() {}
+}
+
+class Node {
+  Node getNext() { return this; }
+  void print() {}
 }
