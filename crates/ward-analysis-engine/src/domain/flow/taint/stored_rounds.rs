@@ -20,7 +20,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::port::AnalysisCache;
 
 /// The number of the format of the entries, raised when what they hold or how changes.
-const FORMAT: &str = "1";
+const FORMAT: &str = "2";
 
 /// Where the rounds of one rule are kept, and whether this run writes them or reads them.
 pub struct RoundStore<'a> {

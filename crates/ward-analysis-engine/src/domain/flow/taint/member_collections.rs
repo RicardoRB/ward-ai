@@ -39,8 +39,8 @@ const DECLARATIONS: [&str; 3] = ["const", "let", "var"];
 
 /// `graphs` with only what a reader of the graphs of another file reads of their syntax nodes
 /// (#1395): the span of each node, the mark and the value of a return statement (see `returns`), the
-/// statements that `initialized` matches, and in the statements that read a local of one of those,
-/// the read and the tokens that `following` reads after it. A new reader of a node adds what it
+/// text of the statements that `initialized` matches, and in the statements that read a local of one
+/// of those, the read and the tokens that `following` reads after it. A new reader of a node adds what it
 /// reads here; verify mode compares the findings of both forms.
 ///
 /// The graphs of one call share one text for equal names, so a caller gives the graphs of one file.
@@ -102,7 +102,7 @@ fn first_token(node: &SyntaxNode) -> &str {
 
 fn slim_node(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode {
     if initialized_local(node).is_some() {
-        return node.clone();
+        return slim_initializer(node, reads);
     }
     let tokens = read_tokens(node, reads);
     if returns::is_return_statement(node) {
@@ -112,10 +112,39 @@ fn slim_node(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode 
     }
 }
 
+/// The statement `node` that `INITIALIZER` matches, with what is read of it: its text, and where it
+/// reads such a local, its tokens. Without a read it is one leaf that holds the whole text, not the
+/// subtree of the statement.
+fn slim_initializer(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> SyntaxNode {
+    let mut slim = SyntaxNode::leaf("", node.span);
+    if holds_a_read(node, reads) {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        slim.children = leaves.into_iter().map(token_of).collect();
+    } else {
+        slim.fields.insert(TEXT, text(node));
+    }
+    slim
+}
+
+/// The token `leaf` with its text only.
+fn token_of(leaf: &SyntaxNode) -> SyntaxNode {
+    let mut token = SyntaxNode::leaf("", leaf.span);
+    if let Some(value) = leaf.fields.get(TEXT) {
+        token.fields.insert(TEXT, value.clone());
+    }
+    token
+}
+
+/// Whether one of `reads` lies in `node`.
+fn holds_a_read(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> bool {
+    let (start, end) = (node.span.start_offset(), node.span.end_offset());
+    reads.range((start, start)..=(end, end)).next().is_some()
+}
+
 /// The leaves of `node` that `following` reads: each of `reads` and the tokens after it.
 fn read_tokens(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> Vec<SyntaxNode> {
-    let (start, end) = (node.span.start_offset(), node.span.end_offset());
-    if reads.range((start, start)..=(end, end)).next().is_none() {
+    if !holds_a_read(node, reads) {
         return Vec::new();
     }
     let mut leaves = Vec::new();
@@ -131,7 +160,7 @@ fn read_tokens(node: &SyntaxNode, reads: &BTreeSet<(usize, usize)>) -> Vec<Synta
             left = left.saturating_sub(1);
             kept
         })
-        .cloned()
+        .map(token_of)
         .collect()
 }
 
@@ -424,13 +453,29 @@ mod tests {
     }
 
     #[test]
-    fn the_statement_that_initializes_a_local_with_a_call_stays_whole() {
+    fn the_statement_that_initializes_a_local_with_a_call_keeps_its_text_only() {
         for keyword in DECLARATIONS {
-            let full = node("statement", tokens(&[keyword, "x", "=", "await", "keys", "(", ")", ";"], 0));
-            assert_eq!(slimmed(&full), full);
+            let call = node("call", tokens(&["keys", "(", ")"], 4));
+            let full = node("statement", [tokens(&[keyword, "x", "=", "await"], 0), vec![call, token(";", 7)]].concat());
+            let slim = slimmed(&full);
+            assert_eq!((slim.span, slim.children.len()), (full.span, 0), "one leaf, no subtree");
+            assert_eq!((initialized_local(&slim), text(&slim)), (Some("x".to_owned()), text(&full)));
         }
         let other = node("statement", tokens(&["const", "x", "=", "keys", "(", "a", ")"], 0));
         assert_eq!(slimmed(&other), SyntaxNode::leaf("", other.span), "a call with an argument");
+    }
+
+    #[test]
+    fn an_initializing_statement_that_reads_such_a_local_keeps_its_tokens_without_the_tree() {
+        let first = node("statement", tokens(&["const", "x", "=", "f", "(", ")"], 0));
+        let member = node("member", tokens(&["x", ".", "keys"], 13));
+        let second = node("statement", [tokens(&["const", "y", "="], 10), vec![member, token("(", 16), token(")", 17)]].concat());
+        let full = graph(vec![first, second], "x", &[13]);
+        let slim = &slim(std::slice::from_ref(&full))[0];
+        let kept = &slim.blocks()[0].nodes[1];
+        assert!(kept.children.iter().all(|token| token.children.is_empty()), "{kept:?}");
+        assert_eq!(text(kept), "consty=x.keys()");
+        assert_eq!(following(slim, &full.blocks()[0].accesses[0]), [".", "keys", "("]);
     }
 
     #[test]
