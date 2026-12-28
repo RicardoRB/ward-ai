@@ -77,6 +77,16 @@ still change behavior. Breaking changes are called out under **Changed**.
   tsconfig, for every rule that reads entry files (#1375).
 - The unused dependency rules count the commands of the `lint-staged` key and the installed package of a command that
   a source file starts with `child_process`, `execa` or `cross-spawn` (#1375).
+- `ward:typescript/no-extend-native` and `ward:javascript/no-extend-native` no longer report a write of a saved
+  original back to its native prototype (#1375).
+- `ward:typescript/use-expect` and `ward:javascript/use-expect` count `expect` and `assert` members such as `t.assert`,
+  names imported from `node:assert` and calls of a function of the file that asserts; in TypeScript also
+  `@ts-expect-error` and a type assertion (#1375).
+- `ward:typescript/use-tailwind-shorthand-classes` and `ward:javascript/use-tailwind-shorthand-classes` report only
+  where `package.json` declares Tailwind 3.4 or later, and never `w-screen h-screen`. Like other rules that read
+  `package.json`, they now run in the full check, not in the check after an edit (#1375).
+- `ward:typescript/no-common-js` is silent in a file that TypeScript takes as CommonJS under `verbatimModuleSyntax`
+  (#1375).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
   line end hid the star and the import resolved nothing (#1375).
 - `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the

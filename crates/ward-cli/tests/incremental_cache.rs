@@ -40,6 +40,8 @@ mod python_facts;
 mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
 mod typescript_inputs;
+#[path = "support/typescript_manifest_rules.rs"]
+mod typescript_manifest_rules;
 #[path = "support/typescript_never.rs"]
 mod typescript_never;
 #[path = "support/typescript_project_summaries.rs"]

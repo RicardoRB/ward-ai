@@ -16,6 +16,7 @@ pub mod jsdoc;
 pub mod jsonc;
 pub mod manifest;
 pub mod manifests;
+pub mod version_range;
 pub mod members;
 pub mod modules;
 pub mod occurrences;
