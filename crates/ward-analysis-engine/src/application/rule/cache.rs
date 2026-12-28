@@ -98,6 +98,14 @@ pub(super) fn encode_run(keys: &BTreeMap<&str, String>) -> String {
     Value::Object(keys.iter().map(|(path, key)| ((*path).to_owned(), Value::String(key.clone()))).collect()).to_string()
 }
 
+/// The name, which no file has, that a run entry keeps the record of its outside reads under.
+pub(super) const OUTSIDE: &str = "";
+
+/// The record of outside reads of a run entry, when it has one.
+pub(super) fn outside_record(text: &str) -> Option<String> {
+    serde_json::from_str::<Value>(text).ok()?.get(OUTSIDE)?.as_str().map(str::to_owned)
+}
+
 /// The key of each of `units`, in order, from a run entry; none when the entry does not parse or
 /// misses a unit.
 pub(super) fn decode_run(text: &str, units: &[SourceUnit]) -> Option<Vec<String>> {

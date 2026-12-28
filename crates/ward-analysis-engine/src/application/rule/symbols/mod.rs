@@ -16,7 +16,7 @@ use crate::domain::rule::{RuleDefinition, RuleExecutionError};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
 
 /// Whether `rule` reads the summaries of the project: its check is `unused-definition` or
 /// `cyclic-import`.
@@ -149,6 +149,35 @@ pub(in crate::application::rule) fn flow_edges(
     edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
 }
 
+/// [`DependencyResolver::outside_reads`] of every resolver, over the summaries of its languages.
+pub(in crate::application::rule) fn outside_reads(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+) -> OutsideReads {
+    let mut found = OutsideReads::default();
+    for (resolver, languages) in resolver_groups(dependencies) {
+        let read = resolver.outside_reads(&summaries_of(units, &languages, summaries));
+        found.files.extend(read.files);
+        found.record.push_str(&read.record);
+    }
+    found
+}
+
+/// Whether what every resolver recorded in `record` still holds.
+pub(in crate::application::rule) fn outside_unchanged(dependencies: &[DependencySupport], record: &str) -> bool {
+    resolver_groups(dependencies).into_iter().all(|(resolver, _)| resolver.outside_unchanged(record))
+}
+
+/// The summaries of the units of `languages`.
+fn summaries_of(units: &[SourceUnit], languages: &[AnalysisLanguage], summaries: &BTreeMap<String, FileSummary>) -> Vec<FileSummary> {
+    units
+        .iter()
+        .filter(|unit| languages.contains(&unit.language()))
+        .filter_map(|unit| summaries.get(unit.path()).cloned())
+        .collect()
+}
+
 fn edges_of(
     units: &[SourceUnit],
     dependencies: &[DependencySupport],
@@ -157,14 +186,7 @@ fn edges_of(
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
     resolver_groups(dependencies)
         .into_iter()
-        .flat_map(|(resolver, languages)| {
-            let of_languages: Vec<FileSummary> = units
-                .iter()
-                .filter(|unit| languages.contains(&unit.language()))
-                .filter_map(|unit| summaries.get(unit.path()).cloned())
-                .collect();
-            link(resolver.as_ref(), &of_languages)
-        })
+        .flat_map(|(resolver, languages)| link(resolver.as_ref(), &summaries_of(units, &languages, summaries)))
         .collect()
 }
 

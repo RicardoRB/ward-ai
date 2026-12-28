@@ -190,6 +190,15 @@ pub trait FileSummarizer: Send + Sync {
     fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
 }
 
+/// What the type facts read of files that are not analysed.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct OutsideReads {
+    /// A digest of what they read for each file that reads any, part of the key of its outcome.
+    pub files: BTreeMap<String, String>,
+    /// What a later run checks before it takes the outcomes of the whole run from the cache.
+    pub record: String,
+}
+
 /// Links the summaries of a project into dependency edges.
 pub trait DependencyResolver: Send + Sync {
     /// The edges between `summaries`.
@@ -198,6 +207,17 @@ pub trait DependencyResolver: Send + Sync {
     /// The edges along which a taint rule reads other files, `resolve`'s by default.
     fn flow_edges(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
         self.resolve(summaries)
+    }
+
+    /// What the type facts read for the files of `summaries` through files that have no summary
+    /// here, such as those the run leaves out; nothing by default.
+    fn outside_reads(&self, _summaries: &[FileSummary]) -> OutsideReads {
+        OutsideReads::default()
+    }
+
+    /// Whether what [`Self::outside_reads`] wrote in `record` still holds.
+    fn outside_unchanged(&self, _record: &str) -> bool {
+        true
     }
 
     /// The files that start the program, none by default.

@@ -226,6 +226,9 @@ pub struct UnitViews {
 }
 
 #[cfg(test)]
+mod related_tree_access;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};

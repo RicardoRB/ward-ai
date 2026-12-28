@@ -552,7 +552,7 @@ impl Program {
     }
 }
 
-fn is_javascript(path: &str) -> bool {
+pub(crate) fn is_javascript(path: &str) -> bool {
     let Some((_, extension)) = path.rsplit_once('.') else {
         return false;
     };

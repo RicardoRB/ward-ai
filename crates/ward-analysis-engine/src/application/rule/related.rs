@@ -12,13 +12,13 @@ use super::reach::reach_of;
 use super::read_keys::imports_of;
 pub(super) use super::read_keys::ReadKeys;
 use super::subtypes;
-use super::symbols::flow_edges;
+use super::symbols::{flow_edges, outside_reads};
 use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
+use ward_analysis_api::domain::port::{DependencySupport, OutsideReads, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
 use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, ProjectShared, SitePostings, may_vouch, slim};
@@ -49,6 +49,8 @@ pub(super) struct Related {
     /// What the type facts read of each TypeScript or JavaScript file: the digest of its
     /// declarations, else of its text.
     pub(super) facts: Vec<Option<String>>,
+    /// What the type facts read through files that are not units (#1399).
+    pub(super) outside: OutsideReads,
     /// The digest of the tree of each file whose tree other units may read.
     pub(super) tree_digests: Vec<Option<String>>,
     /// The dependency component of each file that shares one with another file: the files whose
@@ -117,6 +119,7 @@ impl Related {
     fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed) -> Self {
         let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
+        let outside = outside_reads(units, dependencies, &summaries);
         let Links { names, ids, next, previous } = Links::of(units, &found);
         let declared = declared_of(&names, &ids, subtypes::index(units, &subtype_names), &summaries);
         let both: Vec<Vec<u32>> = next.into_iter().zip(declared).map(|(mut files, more)| {
@@ -147,6 +150,7 @@ impl Related {
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {
             facts,
+            outside,
             tree_digests: names.iter().map(|name| tree_digests.remove(name)).collect(),
             catalog,
             sites,
