@@ -106,3 +106,27 @@ fn a_parameter_annotation_of_a_java_method_in_another_file_is_part_of_the_cache_
     // Without its `@Nullable` the parameter takes no null.
     follow(vec![annotated("java", files, JAVA_LIB, [LIB_PLAIN, LIB_STRICT], &["java/pass-nullable Caller.java:7"])]);
 }
+
+const BOX: &str = "package lib;\n\nimport org.jspecify.annotations.NullMarked;\n\n@NullMarked\npublic class Box {\n    public static void put(Missing channel, String name) {}\n    public static void put(Box base, String name) {}\n}\n";
+const BOX_CALL: &str = "package shop;\n\nimport lib.Box;\n\nclass Caller {\n    void run(@javax.annotation.Nullable Box box) {\n        Box.put(box, \"x\");\n    }\n}\n";
+const MISSING: &str = "src/main/java/lib/Missing.java";
+
+/// While the type of one overload is unknown, a call of the name is told nothing of its
+/// parameters; the class that the type names is added, removed and added again.
+#[test]
+fn a_java_type_that_appears_and_goes_away_changes_what_an_overload_beside_it_reports() {
+    let files: &'static [(&str, &str)] = &[("src/main/java/shop/Caller.java", BOX_CALL), ("src/main/java/lib/Box.java", BOX)];
+    let missing = || Edit::Write(MISSING, "package lib;\n\npublic class Missing {}\n");
+    let step = |name, edit, parsed, found| Step { name, edits: vec![edit], parsed, broken: 0, found };
+    let reported: &'static [&str] = &["java/pass-nullable Caller.java:7"];
+    follow(vec![Sequence {
+        project: "unknown-type",
+        files,
+        found: &[],
+        steps: vec![
+            step("class added", missing(), 2, reported),
+            step("class removed", Edit::Remove(MISSING), 1, &[]),
+            step("class restored", missing(), 1, reported),
+        ],
+    }]);
+}

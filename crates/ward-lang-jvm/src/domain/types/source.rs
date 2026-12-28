@@ -1,7 +1,7 @@
 //! Reads the classes a Java source declares: their members, supertypes and annotations, and the
 //! scope inside each, so the typer can walk the bodies.
 use super::jtype::JType;
-use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_level};
+use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_level, unresolved_of};
 use super::model::{FINAL, JvmClass, Kind};
 use super::modifiers;
 use super::scope::{Exists, Imports, TypeScope, qualified};
@@ -110,7 +110,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         type_params: params,
         fields: members.iter().flat_map(|member| member.fields.clone()).collect(),
         methods: reader.methods(&members, kind == Kind::Class),
-        unresolved_methods: members.iter().filter(|member| member.method.is_none() && DECLARED_METHODS.contains(&member.node.kind.as_str())).count(),
+        unresolved: members.iter().filter(|member| member.method.is_none() && DECLARED_METHODS.contains(&member.node.kind.as_str())).map(unresolved_of).collect(),
         annotations,
         annotation_values: modifiers::annotation_values(&entry.modifiers, &scope, exists),
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),

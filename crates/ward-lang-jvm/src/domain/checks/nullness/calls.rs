@@ -82,6 +82,9 @@ pub(super) fn pass_nullable(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 fn passes(callee: &Callee<'_>, target: Option<&CallTarget>, args: &[&SyntaxNode], known: &Known, hits: &mut Vec<Hit>) {
+    if target.is_some_and(may_reach_another) {
+        return;
+    }
     let notes = &callee.method.notes;
     let marked = !notes.has("NullUnmarked") && (callee.owner.marked || notes.has("NullMarked"));
     for (index, arg) in args.iter().enumerate() {
@@ -91,6 +94,13 @@ fn passes(callee: &Callee<'_>, target: Option<&CallTarget>, args: &[&SyntaxNode]
             hits.push(hit(arg, written(arg)));
         }
     }
+}
+
+/// Whether the call may reach a method other than the one typed, such as an inherited overload
+/// with a type of an absent library: the typer then gives a target that says nothing of its
+/// parameters, so a method of the same file must not be read in its place either.
+fn may_reach_another(target: &CallTarget) -> bool {
+    target.parameter_annotations.is_empty() && !target.parameters.is_empty()
 }
 
 /// Reports a null passed for a parameter of a callee declared in another file, when that callee's

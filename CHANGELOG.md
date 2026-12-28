@@ -71,6 +71,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:java/np-nonnull-param-violation`, `ward:java/null-argument-for-non-null-parameter` and
+  `ward:java/pass-nullable` no longer read the parameters of the wrong overload: when a method of the same name has a
+  parameter or result type that does not resolve, such as a class of a library that is not on the classpath, or an
+  argument of unknown type fits overloads that are annotated differently, nothing is reported for the parameters
+  (#1375).
 - `ward:swift/async-without-await` no longer reports a function that the project uses as a value, such as one passed by
   name to another function, a requirement of a Swift Package Manager plugin, or a function of an enum that a protocol
   requires (#1375).

@@ -4,7 +4,7 @@ use super::equality;
 use super::holds::{self, Declared};
 use super::jtype::{JType, STRING};
 use super::literals;
-use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS};
+use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS, Arity, Unresolved};
 use super::modifiers;
 use super::scope::{Exists, TypeScope};
 use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
@@ -111,6 +111,17 @@ pub(super) struct Member<'a> {
     pub fields: Vec<JvmField>,
     pub params: Vec<Variable>,
     pub body: Option<&'a SyntaxNode>,
+}
+
+/// What is known of a method or constructor whose signature did not resolve: what it is called and
+/// how many arguments it takes.
+pub(super) fn unresolved_of(member: &Member<'_>) -> Unresolved {
+    let core = member.node;
+    let name = if core.kind == "constructorDeclaration" { CONSTRUCTOR.to_owned() } else { name_of(core) };
+    let formals = formal_parameters(core);
+    let varargs = formals.last().is_some_and(|formal| has_token(formal, "..."));
+    let least = formals.len() - usize::from(varargs);
+    Unresolved { name, arity: Arity { least, most: (!varargs).then_some(formals.len()) } }
 }
 
 /// Reads the members of one type.

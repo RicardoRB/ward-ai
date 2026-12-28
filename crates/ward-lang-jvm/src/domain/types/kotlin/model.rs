@@ -3,7 +3,7 @@
 //! types. A member without a declared type is left out, so it is unknown.
 use super::names::{imports, written};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::model::{ABSTRACT, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, SUSPEND, TypeParam};
+use crate::domain::types::model::{ABSTRACT, Arity, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, SUSPEND, TypeParam, Unresolved};
 use crate::domain::types::scope::{Exists, TypeScope, qualified};
 use crate::domain::types::syntax::{child, children, find, has_token, text};
 use std::collections::HashMap;
@@ -90,12 +90,17 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
     let interface = has_token(node, "interface");
     let mut fields = Vec::new();
     let mut methods = Vec::new();
-    constructor(node, &inner, exists, interface, &mut fields, &mut methods);
+    let mut unresolved = Vec::new();
+    unresolved.extend(constructor(node, &inner, exists, interface, &mut fields, &mut methods));
     let members = members(node);
     for member in &members {
         match member.kind.as_str() {
             "propertyDeclaration" => property_member(member, &inner, exists, &mut fields, &mut methods),
-            "functionDeclaration" => methods.extend(function(member, &inner, exists)),
+            "functionDeclaration" => match function(member, &inner, exists) {
+                Some(Ok(found)) => methods.push(found),
+                Some(Err(left_out)) => unresolved.push(left_out),
+                None => {}
+            },
             _ => {}
         }
     }
@@ -110,7 +115,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         type_params: params,
         fields,
         methods,
-        unresolved_methods: 0,
+        unresolved,
         annotations: annotations(node, scope, exists),
         annotation_values: Default::default(),
         member_classes: Vec::new(),
@@ -120,7 +125,9 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
     Declared { class, node, scope: inner, members }
 }
 
-fn constructor(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, interface: bool, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) {
+/// Reads the primary constructor and its properties; gives the constructor back when a parameter
+/// type does not resolve.
+fn constructor(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, interface: bool, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) -> Option<Unresolved> {
     let mut types = Vec::new();
     let mut resolved = true;
     for parameter in constructor_parameters(node) {
@@ -132,9 +139,28 @@ fn constructor(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, interfa
             property(&text(child(parameter, SIMPLE).unwrap_or(parameter)), ty, has_token(parameter, "var"), fields, methods);
         }
     }
-    if resolved && !interface {
-        methods.push(method(CONSTRUCTOR, types, JType::primitive("void")));
+    if interface {
+        return None;
     }
+    if resolved {
+        methods.push(method(CONSTRUCTOR, types, JType::primitive("void")));
+        return None;
+    }
+    Some(Unresolved { name: CONSTRUCTOR.to_owned(), arity: arity(&constructor_parameters(node)) })
+}
+
+/// The numbers of arguments that parameters take: one with a default may be left out, and a
+/// `vararg` takes any number.
+fn arity(parameters: &[&SyntaxNode]) -> Arity {
+    let varargs = parameters.iter().any(|parameter| is_vararg(parameter));
+    let least = parameters.iter().filter(|parameter| !has_token(parameter, "=") && !is_vararg(parameter)).count();
+    Arity { least, most: (!varargs).then_some(parameters.len()) }
+}
+
+fn is_vararg(parameter: &SyntaxNode) -> bool {
+    children(parameter, "modifierList")
+        .iter()
+        .any(|list| text(list).split_whitespace().any(|word| word == "vararg"))
 }
 
 fn constructor_parameters(node: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -201,12 +227,23 @@ fn property_member(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, f
     property(&text(child(variable, SIMPLE).unwrap_or(variable)), ty, has_token(member, "var"), fields, methods);
 }
 
-/// A member function whose parameters all have a resolved type, and whose return type is written
-/// or is `void` for a block body.
-fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<JvmMethod> {
+/// A member function that a source can call: read, or left out under its name.
+fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<Result<JvmMethod, Unresolved>> {
     if is_hidden(member) {
         return None;
     }
+    Some(signature(member, inner, exists).ok_or_else(|| {
+        let parameters: Vec<&SyntaxNode> = children(member, "functionValueParameters")
+            .into_iter()
+            .flat_map(|list| children(list, "functionValueParameter"))
+            .collect();
+        Unresolved { name: text(child(member, "identifier").unwrap_or(member)), arity: arity(&parameters) }
+    }))
+}
+
+/// A member function whose parameters all have a resolved type, and whose return type is written
+/// or is `void` for a block body.
+fn signature(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<JvmMethod> {
     let name = text(child(member, "identifier").unwrap_or(member));
     let mut params = Vec::new();
     for list in children(member, "functionValueParameters") {

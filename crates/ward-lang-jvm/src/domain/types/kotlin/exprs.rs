@@ -4,6 +4,7 @@
 use crate::domain::tree_shapes::BINARY_PARTS;
 use super::names;
 use super::typer::{KotlinTyper, is_value};
+use crate::domain::types::classes::Classes;
 use crate::domain::types::hierarchy::Found;
 use crate::domain::types::jtype::{JType, NULL, STRING, promote};
 use crate::domain::types::model::{CONSTRUCTOR, JvmMethod};
@@ -142,15 +143,19 @@ impl KotlinTyper {
 
     fn unqualified(&mut self, name: &str, suffix: &SyntaxNode) -> Typed {
         let Some(arguments) = self.arguments(suffix) else { return Typed::default() };
+        let mut unread = Vec::new();
         for owner in self.typer.scope.enclosing().to_vec() {
-            let candidates = self.typer.classes.methods(&self.typer.classes.self_type(&owner), name);
+            let mut candidates = self.typer.classes.lookup(&self.typer.classes.self_type(&owner), name, &mut unread);
             if !candidates.is_empty() {
+                Classes::pass_on(&mut candidates, &unread);
                 return self.finish(&candidates, &arguments);
             }
         }
         let Some(binary) = self.typer.binary_name(&[name]) else { return Typed::default() };
         let site = JType::class(&binary);
-        let constructors = self.typer.classes.methods(&site, CONSTRUCTOR);
+        let mut constructors = self.typer.classes.methods(&site, CONSTRUCTOR);
+        // An unresolved function of an enclosing class may be what the name calls.
+        Classes::pass_on(&mut constructors, &unread);
         let call = self.finish(&constructors, &arguments).call;
         let typed = Typed::of(site);
         match call {

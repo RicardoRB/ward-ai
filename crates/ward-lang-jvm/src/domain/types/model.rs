@@ -124,6 +124,27 @@ impl JvmMethod {
     }
 }
 
+/// A method the source declares that the class model leaves out of its methods.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Unresolved {
+    pub name: String,
+    pub arity: Arity,
+}
+
+/// The numbers of arguments a method can take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Arity {
+    pub least: usize,
+    /// None for a variable arity method.
+    pub most: Option<usize>,
+}
+
+impl Arity {
+    pub(super) fn takes(self, arguments: usize) -> bool {
+        arguments >= self.least && self.most.is_none_or(|most| arguments <= most)
+    }
+}
+
 /// A class, interface, enum, record or annotation type.
 #[derive(Debug, Clone)]
 pub(super) struct JvmClass {
@@ -135,8 +156,9 @@ pub(super) struct JvmClass {
     pub type_params: Vec<TypeParam>,
     pub fields: Vec<JvmField>,
     pub methods: Vec<JvmMethod>,
-    /// The methods declared in source whose parameter or return type did not resolve.
-    pub unresolved_methods: usize,
+    /// The methods declared in source whose parameter or return type did not resolve. They are no
+    /// candidates of a lookup, but a call of their name may reach them.
+    pub unresolved: Vec<Unresolved>,
     pub annotations: Vec<String>,
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
