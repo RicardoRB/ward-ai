@@ -188,10 +188,20 @@ The injection rules are taint rules: a value read from a URL query (`URLComponen
 and `query`, `URL.query`, `NSUserActivity.webpageURL`, `UIPasteboard.string`) or from a server request
 (`req.query`, `req.parameters`, `req.content`, `req.body`, `req.headers`, `req.cookies` and the same
 on `request`) reaches a sensitive call in the same function, or through the functions of the same
-file or of another. A call into another file is followed when it names a method of a type, such as
-`Shell.start(x)`, `Shell().launch(x)` or a method on a local of a stated or created type, both for a value
-the method returns and for a sink it holds. The other file must belong to a module of a `Package.swift`
-or Xcode project: the same module as the caller, or one the caller imports. A receiver is typed when its source says so: a type name, a shared instance such as
+file or of another. A call into another file is followed for a value the function returns and for a sink it
+holds, when it calls a function declared at file level (`run(x)`) or a method named through its type:
+`Shell.start(x)`, `Shell().launch(x)`, or a method on a local or parameter of a stated or created type.
+The other file must belong to a module of a `Package.swift` or Xcode project: the same module as the
+caller, or one the caller imports.
+
+Not followed into another file: a method on a property (`shell.launch(x)`, `self.shell.launch(x)`); a
+function that two files declare with one name and number of parameters; a call that passes fewer arguments
+than the function declares, as with a default value; a bare call of a name that the body binds or, inside a
+type, that a type of the project has as a method or property; and a `private` or `fileprivate` function. A
+file is linked to another of its module by the names of types and of plain functions and properties, so a
+`public` or attributed function that only a call names is not reached from the same module.
+
+A receiver is typed when its source says so: a type name, a shared instance such as
 `FileManager.default`, a creation such as `Process()`, and a local or parameter with a type
 annotation or a creation. A number conversion (`Int(x)`, `Double(x)`, `UUID(uuidString:)`) cleans a
 value, and for paths so does `lastPathComponent`.
@@ -278,9 +288,19 @@ handler parameter that is an extractor (`Query`, `Path`, `Json`, `Form`, `Header
 `RawQuery`, `RawForm`, `Multipart`), a text or byte body, a route parameter, and the query string, route
 values, headers and address read from an `HttpRequest`.
 
-The rules follow data into other files of the project: a value that a function of another file returns, and
-a sink that it holds, when the call names it through its type (`Shell::start(x)`) and the files are linked by
-`use` or `mod`.
+The rules follow data into other files of the project, both a value that a function of another file
+returns and a sink that it holds. A call is followed when it names a method through its type
+(`Shell::start(x)`), or a free function by a path (`crate::`, `self::`, `super::`, a child module, a module or
+function brought in by `use`, with `as` and groups) or through another package of the workspace
+(`use other_crate::shell;`). The files must be linked by `use` or `mod`: a path written with no `use` of it
+links nothing.
+
+Not followed into another file: a method on a value (`shell.launch(x)`, `self.shell.launch(x)`; its return
+value can be), a sink behind a `&self` method, a glob import (`use shell::*`), a name that the module only
+re-exports, two functions of one name in one module (such as two `cfg` variants), a call inside a macro, an
+`as` name when it or the name it stands for is the name of a library sink or source (`execute`, `eval`), another
+package under a `[lib] name` or a renamed dependency, and
+a file outside the `src` directory of its package (such as an integration test).
 
 Some rules, such as `command-injection` and `sql-injection`, also read the command line and the environment
 (`std::env::args`, `args_os`, `var`, `var_os`). For `path-injection` those are only a `possible` flow, shown with
