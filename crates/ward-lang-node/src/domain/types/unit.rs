@@ -3,6 +3,7 @@
 
 use super::program::Module;
 use super::tree::{child, find, text, variable_name};
+use super::uses::{BindingUses, Uses};
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -38,6 +39,7 @@ pub struct UnitModel<'t> {
     pub module: Arc<Module>,
     scopes: &'t UnitScopes,
     references: HashMap<String, usize>,
+    uses: BindingUses<'t>,
     sites: HashMap<String, Site<'t>>,
     nodes: HashMap<String, Vec<&'t SyntaxNode>>,
     parents: HashMap<usize, &'t SyntaxNode>,
@@ -46,7 +48,7 @@ pub struct UnitModel<'t> {
 impl<'t> UnitModel<'t> {
     pub fn new(tree: &'t SyntaxNode, scopes: &'t UnitScopes, module: Arc<Module>) -> Self {
         let references = scopes.references().iter().enumerate().map(|(index, reference)| (UnitTypeFacts::key(&reference.span), index)).collect();
-        let mut model = Self { module, scopes, references, sites: HashMap::new(), nodes: HashMap::new(), parents: HashMap::new() };
+        let mut model = Self { module, scopes, references, uses: BindingUses::new(scopes), sites: HashMap::new(), nodes: HashMap::new(), parents: HashMap::new() };
         model.index(tree, None);
         model
     }
@@ -56,8 +58,8 @@ impl<'t> UnitModel<'t> {
     }
 
     /// The references that resolve to `binding`.
-    pub fn references_to<'b>(&'b self, binding: &'b Binding) -> impl Iterator<Item = &'t NameReference> + 'b {
-        self.scopes.references().iter().filter(move |reference| reference.resolved.as_ref() == Some(binding))
+    pub fn uses_of(&self, binding: &Binding) -> &Uses<'t> {
+        self.uses.of(binding)
     }
 
     pub fn site(&self, span: &Span) -> Option<Site<'t>> {
