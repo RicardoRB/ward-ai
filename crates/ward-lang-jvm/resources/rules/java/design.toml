@@ -240,7 +240,7 @@ message = "null check before instanceof is redundant; instanceof already returns
 [[rules]]
 id = "ward:java/useless-overriding-method"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "complexity"
 presets = ["standard", "strict"]

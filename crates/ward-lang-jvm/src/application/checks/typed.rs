@@ -22,6 +22,7 @@ use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
+use crate::domain::checks::{nested_static_import, optional_map, useless_override};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -87,6 +88,21 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
                         classes_more::invalid_regex_need,
                         classes_more::invalid_regex_literal,
                     ),
+                ),
+                (
+                    "delegating-override".to_owned(),
+                    simple(useless_override::need, useless_override::delegating_override),
+                ),
+                (
+                    "nested-type-static-import".to_owned(),
+                    simple(
+                        nested_static_import::need,
+                        nested_static_import::nested_type_static_import,
+                    ),
+                ),
+                (
+                    "mapped-to-optional".to_owned(),
+                    simple(optional_map::need, optional_map::mapped_to_optional),
                 ),
                 (
                     "synchronized-on-type".to_owned(),

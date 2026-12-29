@@ -65,17 +65,12 @@ message = "the calling identity is restored outside a finally block, so an excep
 [[rules]]
 id = "ward:java/optional-map-to-optional"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-certainty = "low"
-shape = [
-  "(expression _ '.' (methodCall #map|transform (arguments '(' (expressionList (lambdaExpression .. '->' (lambdaBody (expression #Optional '.' (methodCall #of|ofNullable|empty (arguments ..)))))) ')')))",
-]
+check = "mapped-to-optional"
 message = "the mapping function returns an Optional, so the result is an Optional of an Optional; use flatMap"
 '''
 
