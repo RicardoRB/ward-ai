@@ -5,7 +5,6 @@ mod bound_getters;
 mod callers;
 mod carried;
 mod catalog;
-mod chunks;
 mod dispatched;
 mod member_lookup;
 mod entry;

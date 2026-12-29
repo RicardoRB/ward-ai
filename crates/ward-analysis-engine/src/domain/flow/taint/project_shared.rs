@@ -6,7 +6,6 @@
 //! touch (see `project_rule`).
 
 use super::catalog::GraphCatalog;
-use super::chunks::both;
 use super::fields::Writers;
 use super::file::{Reading, by_key, call_keys, marked, reach_through};
 use super::local::LocalMethod;
@@ -22,7 +21,6 @@ use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowName, FlowSiteKind};
-use ward_analysis_api::domain::port::WorkLimit;
 
 /// The parts of the project-wide pass over one set of graphs.
 #[derive(Debug)]
@@ -65,37 +63,10 @@ pub(super) struct MarkedMethods {
 }
 
 impl MarkedMethods {
-    /// Whether both hold the same graphs, places, users and facts.
-    #[cfg(any(test, feature = "verify-shared"))]
-    pub(super) fn same(&self, other: &Self) -> bool {
-        self.methods.keys().eq(other.methods.keys())
-            && self.methods.values().map(|method| &method.graph).eq(&other.graphs)
-            && self.graphs == other.graphs
-            && self.positions == other.positions
-            && self.facts == other.facts
-            && self.places == other.places
-            && self.users == other.users
-    }
-
     /// The facts of every method, for the rounds to read their names from.
     pub(super) fn reused(&self) -> Reused<'_> {
         Reused { facts: &self.facts, at: (0..self.positions.len()).map(Some).collect(), cleaning: true }
     }
-}
-
-/// The facts of the reached methods `before` their marks, with the names and sites of their marked
-/// `graphs`, and the methods that name each name.
-fn facts_of_marked(before: &ReachFacts, methods: &BTreeMap<String, LocalMethod>, graphs: &[ControlFlowGraph]) -> (ReachFacts, Users) {
-    let mut facts = ReachFacts { named: before.named.clone(), sites: before.sites.clone(), ..ReachFacts::default() };
-    for (at, graph) in graphs.iter().enumerate() {
-        if facts.sites[at] != site_count(graph) {
-            facts.sites[at] = site_count(graph);
-            facts.named[at] = Arc::new(named(graph).into_iter().map(str::to_owned).collect());
-        }
-    }
-    let reused = Reused { facts: &facts, at: (0..graphs.len()).map(Some).collect(), cleaning: true };
-    let users = Users::of(&Rounds::picking(methods, Some(&reused), |_| true));
-    (facts, users)
 }
 
 /// The graphs that are no reached method's, for the rules that follow flows. Their forms marked for
@@ -110,7 +81,7 @@ pub(super) struct EveryGraph {
 }
 
 /// Where a site is: its graph among those of its `Places`, its block and its place in the block.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy)]
 pub(super) struct Place {
     pub(super) unit: usize,
     pub(super) block: usize,
@@ -121,7 +92,7 @@ pub(super) struct Place {
 }
 
 /// The sites of marked graphs by what an entry matches them by.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub(super) struct Places {
     /// By kind and name.
     pub(super) named: BTreeMap<FlowSiteKind, BTreeMap<String, Vec<Place>>>,
@@ -243,31 +214,26 @@ impl ProjectShared {
         &self.parts
     }
 
-    /// Builds what every rule reads first, on the threads of `limit`, before the rules share them.
-    pub fn prepare(&self, limit: &WorkLimit) {
-        self.methods.get_or_init(|| {
-            let built = self.marked_methods(limit);
-            #[cfg(any(test, feature = "verify-shared"))]
-            assert!(built.same(&self.marked_methods(&WorkLimit::serial())), "the methods marked on several threads differ from those marked on one");
-            built
-        });
-    }
-
     /// The reached methods marked for no rule.
     pub(super) fn methods(&self) -> &MarkedMethods {
-        self.methods.get_or_init(|| self.marked_methods(&WorkLimit::serial()))
-    }
-
-    fn marked_methods(&self, limit: &WorkLimit) -> MarkedMethods {
-        let parts = &self.parts;
-        let (_, methods) = marked(&[], &parts.related(), parts.declared(), parts.reach().clone(), &baseline(false), true, &Reading::Project(limit));
-        let graphs: Vec<ControlFlowGraph> = methods.values().map(|method| method.graph.clone()).collect();
-        let positions: Vec<usize> = methods.keys().filter_map(|key| parts.index().unique(key, &(0..0))).collect();
-        let before = parts.facts();
-        let places = || Places::of(graphs.iter().zip(positions.iter().map(|at| &parts.graphs[*at])));
-        let (places, (facts, users)) = both(limit, places, || facts_of_marked(before, &methods, &graphs));
-        log::debug!("event=taint-project-shared graphs={} methods={}", parts.graphs.len(), methods.len());
-        MarkedMethods { methods, graphs, positions, facts, places, users }
+        self.methods.get_or_init(|| {
+            let parts = &self.parts;
+            let (_, methods) = marked(&[], &parts.related(), parts.declared(), parts.reach().clone(), &baseline(false), true, &Reading::Project);
+            let graphs: Vec<ControlFlowGraph> = methods.values().map(|method| method.graph.clone()).collect();
+            let positions: Vec<usize> = methods.keys().filter_map(|key| parts.index().unique(key, &(0..0))).collect();
+            let mut facts = ReachFacts { named: parts.facts().named.clone(), sites: parts.facts().sites.clone(), ..ReachFacts::default() };
+            for (at, graph) in graphs.iter().enumerate() {
+                if facts.sites[at] != site_count(graph) {
+                    facts.sites[at] = site_count(graph);
+                    facts.named[at] = Arc::new(named(graph).into_iter().map(str::to_owned).collect());
+                }
+            }
+            let places = Places::of(graphs.iter().zip(positions.iter().map(|at| &parts.graphs[*at])));
+            let reused = Reused { facts: &facts, at: (0..positions.len()).map(Some).collect(), cleaning: true };
+            let users = Users::of(&Rounds::picking(&methods, Some(&reused), |_| true));
+            log::debug!("event=taint-project-shared graphs={} methods={}", parts.graphs.len(), methods.len());
+            MarkedMethods { methods, graphs, positions, facts, places, users }
+        })
     }
 
     /// The graphs that are no reached method's, with the places of their sites.

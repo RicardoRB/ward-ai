@@ -361,8 +361,6 @@ impl RuleEngine {
                     Some((*rule, compiled, Arc::clone(parts)))
                 })
                 .collect();
-            let graphs: Vec<&Arc<ProjectShared>> = shared.values().collect();
-            self.limit.map(&graphs, |parts| parts.prepare(&self.limit));
             self.limit.map(&rules, |(rule, compiled, parts)| {
                 let store = rounds.map(|rounds| rounds.of(compiled.definition(), &rule.runnable));
                 compiled.prepare_project(parts, store.as_ref());

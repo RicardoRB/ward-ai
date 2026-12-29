@@ -18,7 +18,7 @@ use super::member_collections;
 use super::spec::TaintSpec;
 use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, VariableAccess, FlowName};
 
@@ -40,9 +40,9 @@ pub(super) struct Lookups<'a> {
     own: &'a [ControlFlowGraph],
     related: &'a RelatedGraphs,
     /// Every graph of the file and of the files around it, copied once a membership must be proved.
-    universe: OnceLock<Vec<ControlFlowGraph>>,
+    universe: OnceCell<Vec<ControlFlowGraph>>,
     spec: &'a TaintSpec,
-    proved: Mutex<BTreeMap<String, bool>>,
+    proved: RefCell<BTreeMap<String, bool>>,
     active: bool,
 }
 
@@ -55,7 +55,7 @@ impl<'a> Lookups<'a> {
         spec: &'a TaintSpec,
     ) -> Self {
         let active = own.iter().any(marked) || methods.values().any(|method| marked(&method.graph));
-        Self { methods, own, related, universe: OnceLock::new(), spec, proved: Mutex::new(BTreeMap::new()), active }
+        Self { methods, own, related, universe: OnceCell::new(), spec, proved: RefCell::new(BTreeMap::new()), active }
     }
 
     /// The graph with a clean write at the start of each block for each check a method vouches for.
@@ -92,12 +92,12 @@ impl<'a> Lookups<'a> {
 
     fn proves(&self, method: &LocalMethod) -> bool {
         let key = method.key();
-        if let Some(&known) = self.proved.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
+        if let Some(&known) = self.proved.borrow().get(&key) {
             return known;
         }
         let universe = self.universe.get_or_init(|| self.own.iter().chain(self.related.iter()).cloned().collect());
         let holds = member_collections::holds(method, self.methods, universe, self.spec);
-        self.proved.lock().unwrap_or_else(PoisonError::into_inner).insert(key, holds);
+        self.proved.borrow_mut().insert(key, holds);
         holds
     }
 }

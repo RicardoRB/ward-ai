@@ -351,7 +351,7 @@ pub(super) fn computed(
 pub(super) type History = Vec<BTreeMap<String, MethodSummary>>;
 
 /// The methods of the rounds that name each name in a site, by their place among them.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub(super) struct Users(HashMap<String, Vec<usize>>);
 
 impl Users {
