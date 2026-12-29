@@ -26,16 +26,22 @@ impl AnalysisGate {
         let faulted = self.toolkit.faults.run(self.toolkit.caches.open(root, &self.settings.cache));
         let cache = faulted.cache();
         let mut index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules)), &cache));
-        index.frontends = keyed_on_faults(index.frontends, &faulted);
-        let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
-        let version = project_version(&self.toolkit.version, &index.frontends);
-        let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
-        let (run, findings, counts, waiting) = if let Focus::Analyse(paths) = &self.focus {
-            self.edited_run(paths, &engine, &inputs, rules, architecture)
-        } else {
-            let (run, findings, counts) = self.full_run(&engine, root, &inputs, &index, rules, (project, architecture));
-            (run, findings, counts, 0)
-        };
+        let edited = if let Focus::Analyse(paths) = &self.focus { paths.as_slice() } else { &[] };
+        // Decided before the digests read what the files declare, so that the load goes beside them.
+        let loads = self.toolkit.engine.early_loads((&index.frontends, rules), units, edited);
+        let (engine, run, findings, counts, waiting) = loads.beside(|| {
+            index.frontends = keyed_on_faults(std::mem::take(&mut index.frontends), &faulted);
+            let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
+            let version = project_version(&self.toolkit.version, &index.frontends);
+            let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
+            let (run, findings, counts, waiting) = if let Focus::Analyse(paths) = &self.focus {
+                self.edited_run(paths, &engine, &inputs, rules, architecture)
+            } else {
+                let (run, findings, counts) = self.full_run(&engine, root, &inputs, &index, rules, (project, architecture));
+                (run, findings, counts, 0)
+            };
+            (engine, run, findings, counts, waiting)
+        });
         engine.phase("cache write", || cache.finish());
         let mut findings = RuleEngine::without_declared(findings, units, &index.frontends);
         findings.sort_by(finding_order);

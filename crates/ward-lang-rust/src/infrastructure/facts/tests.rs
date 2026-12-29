@@ -330,3 +330,193 @@ fn the_facts_are_the_same_whenever_the_analyzer_releases_what_it_keeps() {
         assert!(all_facts_releasing_every(every) == never, "release after every {every}");
     }
 }
+
+/// Runs the early load the facts give for `units`, and says whether they gave one.
+fn loaded_early(facts: &dyn TypeFacts, units: &[&SourceUnit]) -> bool {
+    let load = facts.load_early(units);
+    let given = load.is_some();
+    if let Some(load) = load {
+        load();
+    }
+    given
+}
+
+fn loads_of(work: &Recorded) -> usize {
+    work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count()
+}
+
+/// Facts over `cache` and their recorder, for one run.
+fn run_over(cache: &Arc<Kept>, lib: &SourceUnit) -> (Arc<dyn TypeFacts>, Arc<Recorded>) {
+    let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+    (kept_project(lib, cache, &work), work)
+}
+
+/// What a run does with its one file, in the order it does it, after the decision to load early.
+fn finishes(facts: &dyn TypeFacts, lib: &SourceUnit) {
+    facts.project_digest();
+    facts.load_ahead(&[lib]);
+    facts.prefetch_missed(&[lib]);
+    facts.work_ahead(lib, &BTreeSet::from([FactKind::Resolution, FactKind::Type]));
+    resolved(facts, lib);
+}
+
+#[test]
+fn a_new_text_starts_one_load_early_and_nothing_starts_another() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let (facts, work) = run_over(&Arc::new(Kept::default()), &lib);
+    assert!(loaded_early(facts.as_ref(), &[&lib]));
+    finishes(facts.as_ref(), &lib);
+    assert_eq!(loads_of(&work), 1);
+}
+
+#[test]
+fn an_early_load_starts_only_where_the_decision_after_the_declarations_loads_too() {
+    let cache = Arc::new(Kept::default());
+    let first = unit("src/lib.rs", "pub fn run() {}\n");
+    let second = unit("src/lib.rs", "pub fn run() { }\n");
+    for lib in [&first, &second] {
+        let (facts, work) = run_over(&cache, lib);
+        assert!(loaded_early(facts.as_ref(), &[lib]), "a new text");
+        finishes(facts.as_ref(), lib);
+        assert_eq!(loads_of(&work), 1);
+    }
+    for (lib, what) in [(&second, "the same text again"), (&first, "an undo to an older text")] {
+        let (facts, work) = run_over(&cache, lib);
+        assert!(!loaded_early(facts.as_ref(), &[lib]), "{what}");
+        facts.load_ahead(&[lib]);
+        assert_eq!(loads_of(&work), 0, "{what}: today's decision loads nothing either");
+    }
+    let elsewhere = unit("src/other.rs", "pub fn run() {}\n");
+    let (facts, _) = run_over(&cache, &elsewhere);
+    assert!(!loaded_early(facts.as_ref(), &[&elsewhere]), "a text seen at another path is left to the later decision");
+}
+
+#[test]
+fn a_run_killed_after_the_declarations_leaves_the_load_to_the_later_decision() {
+    let cache = Arc::new(Kept::default());
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    run_over(&cache, &lib).0.project_digest();
+    let (facts, work) = run_over(&cache, &lib);
+    assert!(!loaded_early(facts.as_ref(), &[&lib]));
+    facts.load_ahead(&[&lib]);
+    assert_eq!(loads_of(&work), 1, "no run has missed it");
+}
+
+/// A cache that notes the keys in the order they are written.
+#[derive(Default)]
+struct Ordered(Kept, Mutex<Vec<String>>);
+
+impl AnalysisCache for Ordered {
+    fn read(&self, key: &str) -> Option<String> {
+        self.0.read(key)
+    }
+
+    fn write(&self, key: &str, value: &str) {
+        self.1.lock().unwrap_or_else(PoisonError::into_inner).push(key.to_owned());
+        self.0.write(key, value);
+    }
+}
+
+/// The proof the early load rests on: nothing about a text is written before the reads of the
+/// declarations, whatever a run asks first.
+#[test]
+fn the_declarations_of_every_file_are_written_before_any_other_entry_of_a_run() {
+    let units = [unit("src/lib.rs", "mod a;\nuse std::rc::Rc;\n"), unit("src/a.rs", "pub fn size() {}\n")];
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+    let asks: [fn(&dyn TypeFacts, &SourceUnit); 4] = [
+        |facts, lib| facts.load_ahead(&[lib]),
+        |facts, lib| facts.prefetch_missed(&[lib]),
+        |facts, lib| {
+            resolved(facts, lib);
+        },
+        |facts, lib| facts.work_ahead(lib, &BTreeSet::from([FactKind::Type])),
+    ];
+    for (at, ask) in asks.iter().enumerate() {
+        let cache = Arc::new(Ordered::default());
+        let context = ProjectContext::new(units.to_vec(), manifests.clone(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
+        let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+        ask(facts.as_ref(), &units[0]);
+        facts.project_digest();
+        let surfaces: BTreeSet<String> = units.iter().map(sha256_of_surface).collect();
+        let written = cache.1.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let first: BTreeSet<String> = written.iter().take(units.len()).cloned().collect();
+        assert_eq!(first, surfaces, "ask {at}: {written:?}");
+    }
+}
+
+fn sha256_of_surface(unit: &SourceUnit) -> String {
+    ward_analysis_api::application::sha256(&format!("rust-surface;{};{}", code::version(), unit.text()))
+}
+
+#[test]
+fn a_cache_that_takes_nothing_leaves_every_run_to_load_as_a_first_one() {
+    struct Refuses;
+    impl AnalysisCache for Refuses {
+        fn read(&self, _: &str) -> Option<String> {
+            None
+        }
+
+        fn write(&self, _: &str, _: &str) {}
+    }
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    for _ in 0..2 {
+        let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+        let limit = Arc::new(WorkLimit::new(2).expect("limit"));
+        let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), limit).with_work(work.clone()).with_cache(Arc::new(Refuses));
+        let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+        assert!(loaded_early(facts.as_ref(), &[&lib]));
+        finishes(facts.as_ref(), &lib);
+        assert_eq!(loads_of(&work), 1);
+    }
+}
+
+#[test]
+fn no_early_load_without_a_cache_or_for_a_file_that_is_not_of_the_project() {
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let without_cache = project_with(|| None, std::slice::from_ref(&lib));
+    assert!(!loaded_early(without_cache.as_ref(), &[&lib]), "no cache");
+    let (facts, _) = run_over(&Arc::new(Kept::default()), &lib);
+    let other = unit("src/gone.rs", "pub fn gone() {}\n");
+    assert!(!loaded_early(facts.as_ref(), &[&other]), "not a file of the project");
+    assert!(!loaded_early(&CompilerFacts::new(), &[&lib]), "no project");
+}
+
+/// A cache that panics on every read while `failing`, so that working out an answer panics.
+#[derive(Default)]
+struct Failing {
+    kept: Kept,
+    failing: std::sync::atomic::AtomicBool,
+}
+
+impl AnalysisCache for Failing {
+    fn read(&self, key: &str) -> Option<String> {
+        assert!(!self.failing.load(std::sync::atomic::Ordering::SeqCst), "the answer stops");
+        self.kept.read(key)
+    }
+
+    fn write(&self, key: &str, value: &str) {
+        self.kept.write(key, value);
+    }
+}
+
+#[test]
+fn an_ask_after_an_answer_that_panicked_ahead_works_it_out_again_and_keeps_nothing() {
+    let cache = Arc::new(Failing::default());
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let limit = Arc::new(WorkLimit::new(2).expect("limit"));
+    let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), limit).with_cache(cache.clone());
+    let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+    assert!(loaded_early(facts.as_ref(), &[&lib]));
+    facts.project_digest();
+    let kept = || cache.kept.0.lock().unwrap_or_else(PoisonError::into_inner).len();
+    let before = kept();
+    cache.failing.store(true, std::sync::atomic::Ordering::SeqCst);
+    let kinds = BTreeSet::from([FactKind::Resolution]);
+    let ahead = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| facts.work_ahead(&lib, &kinds)));
+    assert!(ahead.is_err(), "the answer ahead panics");
+    for _ in 0..2 {
+        let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| resolved(facts.as_ref(), &lib)));
+        assert!(asked.is_err(), "an ask works it out again and never gives no facts");
+    }
+    assert_eq!(kept(), before, "nothing is kept of a failed answer");
+}
