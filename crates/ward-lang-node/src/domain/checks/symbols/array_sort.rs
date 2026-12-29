@@ -1,29 +1,23 @@
-//! Reports `sort()` and `toSorted()` without a compare function, like typescript-eslint
-//! `require-array-sort-compare`. A typed array sorts by number, so one is not reported: written
-//! inline, held in a variable, parameter or field that declares it, made from one by a method that
-//! keeps its class, or known to be one by the type facts (a call, a type alias).
+//! Reports `sort()` and `toSorted()` without a compare function on an array whose elements are
+//! known not to be strings: the default order compares them as strings. Strings sort as intended,
+//! and a receiver that is no array (a typed array, which sorts by number, or a class with its own
+//! `sort()`) or whose element type is unknown is not reported. The receiver type is the one the
+//! type facts give, or else the one the file writes.
 
-use super::tree::dotted_name;
 use crate::domain::checks::scoped::support::sort_by_start;
-use crate::domain::checks::type_text::split_outer;
-use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, first_leaf, leaf_text, leaves, visits};
+use crate::domain::checks::type_text::{is_function_type, split_outer};
+use crate::domain::checks::written::Written;
+use crate::domain::checks::written::syntax::{child, joined, unwrap};
+use crate::domain::checks::written::types::{element_of, members, text_of, ungrouped};
+use std::cell::OnceCell;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, visits};
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 const EXPRESSION: &str = "singleExpression";
-const TYPED_ARRAYS: [&str; 12] = [
-    "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array",
-    "Uint32Array", "Float16Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array",
-];
-/// The nodes that declare a name that may carry a type or an initial value.
-const DECLARATIONS: [&str; 5] =
-    ["variableDeclaration", "formalParameterArg", "parameter", "propertyMemberDeclaration", "fieldDefinition"];
-const CLASSES: [&str; 2] = ["classDeclaration", "classExpression"];
-/// The methods of a typed array that give one of the same class. `subarray` is theirs alone.
-const KEEPS_CLASS: [&str; 9] =
-    ["copyWithin", "fill", "filter", "map", "reverse", "slice", "toReversed", "toSorted", "with"];
+/// The element types that are never strings, besides literals, objects, functions and arrays.
+const NON_STRINGS: [&str; 8] = ["number", "bigint", "boolean", "true", "false", "null", "object", "Date"];
 
 /// The check with the message of each finding.
 #[derive(Debug, Clone)]
@@ -54,144 +48,119 @@ impl RuleCheck for ArraySortCompareCheck {
     }
 }
 
-/// What the check knows the typed arrays of a unit by.
-struct Known<'u> {
-    view: &'u ScopeView,
+/// What the check reads a unit with. What the file writes is read only when a sort needs it.
+struct Reader<'u> {
+    root: &'u SyntaxNode,
+    view: Option<&'u ScopeView>,
     types: &'u UnitTypeFacts,
-    /// Where the names that declare a typed array start.
-    declared: BTreeSet<usize>,
+    written: OnceCell<Written<'u>>,
 }
 
 impl ArraySortCompareCheck {
     fn unsorted(&self, root: &SyntaxNode, views: &UnitViews, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let Some(view) = views.scopes.as_ref() else { return Vec::new() };
-        let declared = visits(root, &|kind| DECLARATIONS.contains(&kind))
+        let reader = Reader { root, view: views.scopes.as_ref(), types, written: OnceCell::new() };
+        let mut found: Vec<RuleMatch> = visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
-            .filter(|visit| declares_typed_array(visit.node))
-            .filter_map(|visit| declared_name(visit.node).map(|name| name.span.start_offset()))
+            .filter(|visit| {
+                sorted_receiver(visit.node).is_some_and(|receiver| reader.sorts_non_strings(receiver, &visit.ancestors))
+            })
+            .map(|visit| RuleMatch::at(visit.node.span, self.0.clone()))
             .collect();
-        let known = Known { view, types, declared };
-        let mut found = Vec::new();
-        for visit in visits(root, &|kind| kind == EXPRESSION) {
-            let Some(receiver) = sorted_receiver(visit.node) else { continue };
-            if known.is_typed_array(receiver, &visit.ancestors) {
-                continue;
-            }
-            let certainty = if starts_with_number(receiver) { Certainty::High } else { Certainty::Low };
-            found.push(RuleMatch::at(visit.node.span, self.0.clone()).with_certainty(certainty));
-        }
         sort_by_start(&mut found);
         found
     }
 }
 
-impl Known<'_> {
-    fn is_typed_array(&self, value: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-        is_typed_value(value)
-            || self.types.type_of(&value.span).is_some_and(is_typed_type)
-            || holds_typed(value, ancestors, self.view, &self.declared)
-            || self.made_from_typed(value, ancestors)
+impl<'u> Reader<'u> {
+    fn written(&self) -> &Written<'u> {
+        self.written.get_or_init(|| Written::new(self.root, self.view))
     }
 
-    /// `bytes.subarray(1)`, or `bytes.slice(1)` on a typed array `bytes`.
-    fn made_from_typed(&self, value: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-        let Some((receiver, member)) = method_call(value) else { return false };
-        member == "subarray" || (KEEPS_CLASS.contains(&member.as_str()) && self.is_typed_array(receiver, ancestors))
+    /// Whether the receiver is an array known to hold something other than strings.
+    fn sorts_non_strings(&self, receiver: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        if self.literal_holds_non_string(receiver, ancestors) {
+            return true;
+        }
+        self.type_text(receiver, ancestors).is_some_and(|ty| self.holds_non_strings(&ty))
+    }
+
+    /// The type of a value: the fact, unless it says nothing, or else what the file writes.
+    fn type_text(&self, value: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<String> {
+        match self.types.type_of(&value.span).filter(|ty| !matches!(ty.name.as_str(), "any" | "unknown")) {
+            Some(ty) => Some(text_of(ty)),
+            None => self.written().type_of(value, ancestors),
+        }
+    }
+
+    /// `[10, x]`: one element that is no string is enough, whatever the others are.
+    fn literal_holds_non_string(&self, receiver: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        let value = unwrap(receiver);
+        let Some(list) = (value.kind == "arrayLiteral").then(|| child(value, "elementList")).flatten() else {
+            return false;
+        };
+        list.children
+            .iter()
+            .filter(|element| element.kind == "arrayElement" && child(element, "'...'").is_none())
+            .filter_map(|element| child(element, EXPRESSION))
+            .any(|element| {
+                matches!(unwrap(element).kind.as_str(), "objectLiteral" | "anonymousFunction")
+                    || self.type_text(element, ancestors).is_some_and(|ty| self.any_member_is_no_string(&ty))
+            })
+    }
+
+    /// Whether every member of the type, `null` and `undefined` aside, is an array or a tuple with
+    /// an element that is no string.
+    fn holds_non_strings(&self, ty: &str) -> bool {
+        let mut arrays = members(ty).into_iter().filter(|member| !matches!(*member, "null" | "undefined")).peekable();
+        arrays.peek().is_some()
+            && arrays.all(|array| elements(array).iter().any(|element| self.any_member_is_no_string(element)))
+    }
+
+    fn any_member_is_no_string(&self, element: &str) -> bool {
+        members(ungrouped(element)).into_iter().any(|member| self.is_no_string(member))
+    }
+
+    /// Whether a type is known to hold no string. A named type that the file does not declare as a
+    /// class or interface may be a string enum or a type parameter, so it is not one.
+    fn is_no_string(&self, member: &str) -> bool {
+        let number = member.strip_prefix('-').unwrap_or(member).starts_with(|c: char| c.is_ascii_digit());
+        let structural = member.starts_with(['{', '[']) || member.starts_with("readonly ") || is_function_type(member);
+        number
+            || structural
+            || NON_STRINGS.contains(&member)
+            || !elements(member).is_empty()
+            || self.written().is_declared_type(member.split('<').next().unwrap_or(member))
     }
 }
 
-/// Whether every member of a type is a typed array, such as `Uint8Array<ArrayBufferLike>`.
-fn is_typed_type(ty: &TypeRef) -> bool {
-    ty.array_depth == 0
-        && split_outer(&ty.name, '|').iter().all(|member| TYPED_ARRAYS.contains(&member.split('<').next().unwrap_or(member)))
+/// The element types of an array or tuple type, none for any other type.
+fn elements(ty: &str) -> Vec<String> {
+    if let Some(element) = element_of(ty) {
+        return vec![element];
+    }
+    let tuple = ty.strip_prefix("readonly ").unwrap_or(ty);
+    let Some(inner) = tuple.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) else { return Vec::new() };
+    split_outer(inner, ',').into_iter().filter(|part| !part.is_empty()).map(tuple_element).collect()
 }
 
-/// The receiver and the member of `receiver.member(...)`.
-fn method_call(call: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
-    let [callee, arguments] = call.children.as_slice() else { return None };
-    let [receiver, dot, member] = callee.children.as_slice() else { return None };
-    (arguments.kind == "arguments" && joined(dot) == ".").then(|| (receiver, joined(member)))
+/// The type of one place of a tuple, without its label, `?` or `...`.
+fn tuple_element(part: &str) -> String {
+    let typed = split_outer(part, ':').pop().unwrap_or(part).trim_end_matches('?');
+    match typed.strip_prefix("...") {
+        Some(rest) => element_of(rest).unwrap_or_default(),
+        None => typed.to_owned(),
+    }
 }
 
-/// The receiver of `receiver.sort()` or `receiver.toSorted()`.
+/// The receiver of `receiver.sort()` or `receiver.toSorted()`, also behind `?.` or `!.`.
 fn sorted_receiver(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let (receiver, member) = method_call(call)?;
-    let without_compare = call.children.get(1).is_some_and(|arguments| joined(arguments) == "()");
-    (without_compare && matches!(member.as_str(), "sort" | "toSorted")).then_some(receiver)
-}
-
-fn joined(node: &SyntaxNode) -> String {
-    leaves(node).iter().map(|leaf| leaf_text(leaf)).collect()
-}
-
-/// `new T(...)`, `T.from(...)` or `T.of(...)` for a typed array `T`.
-fn is_typed_value(value: &SyntaxNode) -> bool {
-    match value.children.as_slice() {
-        [new, name, ..] if leaf_text(new) == "new" => TYPED_ARRAYS.contains(&joined(name).as_str()),
-        [callee, arguments] if arguments.kind == "arguments" => dotted_name(callee).is_some_and(|name| {
-            name.split_once('.').is_some_and(|(owner, member)| TYPED_ARRAYS.contains(&owner) && matches!(member, "from" | "of"))
-        }),
-        _ => false,
-    }
-}
-
-fn declared_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    leaves(declaration).into_iter().find(|leaf| leaf.kind == "Identifier")
-}
-
-/// Whether the declaration writes a typed array as the whole type (`Uint8Array<ArrayBuffer>`, not
-/// `Uint8Array[]`) or as the initial value.
-fn declares_typed_array(declaration: &SyntaxNode) -> bool {
-    // a class field and a parameter property keep their type and value one level down
-    let parts = declaration.children.iter().flat_map(|child| {
-        let nested = if child.kind == "typeAnnotation" { &[][..] } else { &child.children[..] };
-        std::iter::once(child).chain(nested)
-    });
-    parts.into_iter().any(|part| match part.kind.as_str() {
-        "typeAnnotation" => annotates_typed_array(part),
-        EXPRESSION => is_typed_value(part),
-        _ => false,
-    })
-}
-
-/// The last child of each node on the way down from `node`, while there is only one.
-fn only_descendants(node: Option<&SyntaxNode>) -> impl Iterator<Item = &SyntaxNode> {
-    std::iter::successors(node, |node| match node.children.as_slice() {
-        [only] => Some(only),
-        _ => None,
-    })
-}
-
-fn annotates_typed_array(annotation: &SyntaxNode) -> bool {
-    only_descendants(annotation.children.last())
-        .find(|node| node.kind == "typeReference")
-        .and_then(|reference| reference.children.first())
-        .is_some_and(|name| TYPED_ARRAYS.contains(&joined(name).as_str()))
-}
-
-/// Whether the receiver is a name, or a `this.name` field, declared as a typed array.
-fn holds_typed(receiver: &SyntaxNode, ancestors: &[&SyntaxNode], view: &ScopeView, typed: &BTreeSet<usize>) -> bool {
-    let Some(name) = dotted_name(receiver) else { return false };
-    if let Some(field) = name.strip_prefix("this.") {
-        return ancestors.iter().rev().find(|node| CLASSES.contains(&node.kind.as_str())).is_some_and(|class| {
-            visits(class, &|kind| DECLARATIONS.contains(&kind) && kind != "variableDeclaration")
-                .into_iter()
-                .filter_map(|visit| declared_name(visit.node))
-                .any(|declared| leaf_text(declared) == field && typed.contains(&declared.span.start_offset()))
-        });
-    }
-    let Some(leaf) = first_leaf(receiver) else { return false };
-    view.scopes()
-        .references()
-        .iter()
-        .find(|reference| reference.span == leaf.span)
-        .and_then(|reference| reference.resolved.as_ref())
-        .is_some_and(|binding| typed.contains(&binding.declaration.start_offset()))
-}
-
-/// Whether the receiver is an array literal whose first element is a number.
-fn starts_with_number(receiver: &SyntaxNode) -> bool {
-    let literal = receiver.children.iter().find(|child| child.kind == "arrayLiteral");
-    let element = literal.and_then(|literal| visits(literal, &|kind| kind == "arrayElement").into_iter().next());
-    only_descendants(element.and_then(|visit| visit.node.children.first())).any(|node| node.kind == "DecimalLiteral")
+    let [callee, arguments] = call.children.as_slice() else { return None };
+    let (receiver, dot, member) = match callee.children.as_slice() {
+        [receiver, dot, member] => (receiver, dot, member),
+        [receiver, bang, dot, member] if bang.kind == "'!'" => (receiver, dot, member),
+        _ => return None,
+    };
+    let without_compare = arguments.kind == "arguments" && joined(arguments) == "()";
+    let sorts = matches!(joined(dot).as_str(), "." | "?.") && matches!(joined(member).as_str(), "sort" | "toSorted");
+    (without_compare && sorts).then_some(receiver)
 }

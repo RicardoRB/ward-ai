@@ -73,6 +73,7 @@ pub fn target(owner: &str, name: &str, sig: &Sig, is_static: bool) -> CallTarget
         return_type: type_ref(&sig.returns),
         is_static,
         is_varargs: sig.is_varargs(),
+        type_parameters: sig.type_params.clone(),
         ..CallTarget::default()
     }
 }

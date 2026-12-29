@@ -106,7 +106,10 @@ impl<'t> Typer<'t> {
         let args = self.argument_types(&arguments, &[]);
         let instance = TsType::Named(type_name.clone(), self.type_arguments(&parts(target)), Some(reference));
         let declared = pick(&constructors(&sym), &args).map_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: instance.clone(), guard: None }, |(sig, _)| sig);
-        let chosen = Sig { type_params: declared.type_params, params: declared.params, returns: instance.clone(), guard: None };
+        // the parameters of a constructor may name a type parameter of its class
+        let mut type_params = declared.type_params;
+        type_params.extend(sym.of(DeclKind::Class).into_iter().flat_map(|located| located.decl.header.type_params.iter().cloned()));
+        let chosen = Sig { type_params, params: declared.params, returns: instance.clone(), guard: None };
         Some(Call { owner: type_name, name: "<init>".to_owned(), sig: chosen, returns: instance, is_static: false })
     }
 

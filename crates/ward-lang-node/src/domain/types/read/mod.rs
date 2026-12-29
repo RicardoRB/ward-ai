@@ -223,11 +223,37 @@ fn variables(node: &SyntaxNode, flags: u32) -> Vec<Decl> {
 fn variable(declaration: &SyntaxNode, name: String, flags: u32) -> Decl {
     let annotation = child(declaration, "typeAnnotation");
     let ty = if annotation.is_none() && has_token(declaration, "=") {
-        sigs::simple_init(children(declaration, SINGLE).last().copied(), flags & Decl::CONST != 0)
+        initial_type(declaration, flags & Decl::CONST != 0)
     } else {
         sigs::annotated(annotation)
     };
     Decl { kind: DeclKind::Variable, name, header: Header::default(), members: Vec::new(), ty, body: Vec::new(), flags }
+}
+
+/// The type that the initial value of an unannotated variable writes.
+fn initial_type(declaration: &SyntaxNode, is_const: bool) -> TsType {
+    let value = children(declaration, SINGLE).last().copied();
+    let signature = value.filter(|_| is_const).and_then(|value| written_signature(declaration, value));
+    signature.unwrap_or_else(|| sigs::simple_init(value, is_const))
+}
+
+/// The call signature of an arrow or function value that writes its return type, so that another
+/// file knows what calling the constant gives. Nothing is inferred from the body.
+fn written_signature(declaration: &SyntaxNode, value: &SyntaxNode) -> Option<TsType> {
+    let wrapper = child(value, "anonymousFunction")?;
+    let function = match parts(wrapper).as_slice() {
+        [only] => *only,
+        _ => wrapper,
+    };
+    let mut sig = sigs::of(child(function, "callSignature").unwrap_or(function));
+    if !sig.returns.is_known() {
+        return None;
+    }
+    // the type parameters of a generic arrow stand beside the value, not inside it
+    if sig.type_params.is_empty() {
+        sig.type_params = sigs::type_params(child(declaration, "typeParameters"));
+    }
+    Some(TsType::Fn(Box::new(sig)))
 }
 
 /// The function that `node` declares.
