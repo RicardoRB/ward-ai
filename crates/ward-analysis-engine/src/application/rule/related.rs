@@ -13,6 +13,7 @@ use super::read_keys::imports_of;
 pub(super) use super::read_keys::ReadKeys;
 use super::subtypes;
 use super::symbols::{flow_edges, outside_reads};
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -117,7 +118,7 @@ impl Related {
         }
         let entries = Entries::new(frontends, dependencies, store);
         let held = wanted.filter(|files| files.len() <= KEPT_TREES);
-        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))));
+        let read = Parsed::of(units, frontends, wanted_first(units, wanted, limit, |unit| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))));
         let related = Self::joined(units, dependencies, read, wanted);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
@@ -506,12 +507,43 @@ pub(super) fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
 }
 
+/// What `read` gives for each of `units`, in their order. The units of `wanted`, which are parsed
+/// here while the others are mostly read from the cache, are taken first and the longest of them
+/// first, so that the other threads do not end up waiting for one of them.
+fn wanted_first<R: Send>(units: &[SourceUnit], wanted: Option<&BTreeSet<String>>, limit: &WorkLimit, read: impl Fn(&SourceUnit) -> R + Sync) -> Vec<R> {
+    let rank = |unit: &SourceUnit| wanted.filter(|files| files.contains(unit.path())).map_or((true, Reverse(0)), |_| (false, Reverse(unit.text().len())));
+    let mut order: Vec<usize> = (0..units.len()).collect();
+    order.sort_by_key(|&at| rank(&units[at]));
+    let mut results: Vec<(usize, R)> = order.iter().copied().zip(limit.map(&order, |&at| read(&units[at]))).collect();
+    results.sort_unstable_by_key(|(at, _)| *at);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
 #[cfg(test)]
 pub(super) mod tests {
     use crate::application::rule::read_keys::Surface;
     use super::*;
+    use std::sync::Mutex;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, Reference, Span, SyntaxNode, Symbol};
     use ward_analysis_api::domain::port::{AnalysisCache, DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
+
+    #[test]
+    fn the_wanted_files_are_read_first_the_longest_first_and_the_results_keep_the_order_of_the_files() {
+        let units: Vec<SourceUnit> = [("a", "1"), ("b", "22"), ("c", "4444"), ("d", "333")].map(|(path, text)| SourceUnit::new(path, AnalysisLanguage::Python, text).expect("unit")).into();
+        let wanted = BTreeSet::from(["b".to_owned(), "d".to_owned()]);
+        let asked = |wanted: Option<&BTreeSet<String>>, threads| {
+            let order = Mutex::new(Vec::new());
+            let results = wanted_first(&units, wanted, &WorkLimit::new(threads).expect("limit"), |unit| {
+                order.lock().expect("order").push(unit.path().to_owned());
+                unit.path().to_owned()
+            });
+            (results, order.into_inner().expect("order"))
+        };
+        let names = ["a", "b", "c", "d"].map(str::to_owned).to_vec();
+        assert_eq!(asked(Some(&wanted), 1), (names.clone(), ["d", "b", "a", "c"].map(str::to_owned).to_vec()));
+        assert_eq!(asked(None, 1), (names.clone(), names.clone()));
+        assert_eq!(asked(Some(&wanted), 4).0, names);
+    }
 
     /// Parses every file into one leaf, which is all the lowering of a test needs.
     pub(in crate::application::rule) struct OneLeaf;

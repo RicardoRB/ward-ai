@@ -93,6 +93,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   preparation of the files in place of after it, so it is faster, with the same findings (#1406).
 - After an edit of a Rust file, the two kinds of compiler facts of the file are worked out at the same time, with the
   same findings (#1406).
+- A run after an edit prepares the edited files first, so it waits less for them, with the same findings (#1406).
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).
