@@ -90,6 +90,12 @@ impl<'r> UnitFacts<'r> {
         Self { source, answers, asked: OnceLock::new() }
     }
 
+    /// The source of the facts with every kind that the rules read, when they read any.
+    pub(super) fn to_ask(&self) -> Option<(&'r dyn TypeFacts, BTreeSet<FactKind>)> {
+        let kinds: BTreeSet<FactKind> = self.answers.keys().flat_map(|(kinds, _)| kinds.iter().copied()).collect();
+        self.source.filter(|_| !kinds.is_empty()).map(|source| (source, kinds))
+    }
+
     /// The facts that a rule with `need` asked for, and no fact that only another rule asked for.
     /// A rule that reads types still runs when the frontend has none: every fact is unknown.
     pub(super) fn of(&self, unit: &SourceUnit, root: &SyntaxNode, need: &'r FactNeed) -> UnitTypeFacts {
