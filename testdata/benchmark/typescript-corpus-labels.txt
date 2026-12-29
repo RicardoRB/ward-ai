@@ -2,13 +2,13 @@
 # Format: rule | file:line | tp, fp or un | reason.
 # tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided
 # from the code alone, or it depends on a convention the project is free to choose.
-ward:typescript/abbreviation-as-word-in-name | hono/adapters/cloudflare-workers/src/utils.ts:2 | fp | declare const binding named __STATIC_CONTENT, an upper-snake constant whose leading underscores only defeat the rule's own all-caps exemption; it is also the fixed Workers Sites binding name, so it cannot be renamed
 ward:typescript/abbreviation-as-word-in-name | hono/src/helper/websocket/index.test.ts:105 | tp | urlURLWS has a run of five capitals (URLWS) in a test file; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/http-exception.ts:46 | tp | HTTPException has a run of five capitals (HTTPE) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:219 | tp | AudioHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:221 | tp | AreaHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:233 | tp | BaseHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:245 | tp | ButtonHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
+ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:289 | tp | DialogHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:488 | tp | KeygenHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:505 | tp | LinkHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds
 ward:typescript/abbreviation-as-word-in-name | hono/src/jsx/intrinsic-elements.ts:667 | tp | SlotHTMLAttributes has a run of five capitals (HTMLA) in a library source; it can be written as a word (Html, Json) so the rule's claim holds

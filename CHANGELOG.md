@@ -232,6 +232,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   analyses every file again in each check.
 - `ward:csharp/reserved-exception-type` no longer reports a general exception built as the inner exception of another
   exception, such as `new OrderException("m", new Exception("x"))` (#1409).
+- `ward:typescript/abbreviation-as-word-in-name` and `ward:javascript/abbreviation-as-word-in-name` accept an
+  upper-case constant name with leading underscores or `$`, such as `__BUILD_LABEL` (#1409).
 
 ## [0.14.0] - 2026-12-26
 
