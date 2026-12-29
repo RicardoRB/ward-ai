@@ -27,6 +27,7 @@ mod roots;
 mod session;
 mod stored;
 mod surface;
+mod together;
 mod typed;
 mod uninhabited;
 mod unsafe_ops;
@@ -193,19 +194,21 @@ fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSe
 impl TypeFacts for CompilerFacts {
     fn facts_in(&self, unit: &SourceUnit, _: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let mut parts = Vec::new();
-        for part in parts_asked(kinds) {
-            let Some(answers) = project.answers(unit.path(), part) else {
-                log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
-                return Arc::new(UnitTypeFacts::default());
-            };
-            parts.push((part, answers));
-        }
+        let Some(parts) = project.answers_of(unit.path(), &parts_asked(kinds)) else {
+            log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
+            return Arc::new(UnitTypeFacts::default());
+        };
         Arc::new(UnitTypeFacts::new(merged_facts(&parts, spans, kinds)))
     }
 
     fn answers_spans_alone(&self) -> bool {
         true
+    }
+
+    fn work_ahead(&self, unit: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        if let Some(project) = &self.project {
+            project.work_ahead(unit.path(), &parts_asked(kinds));
+        }
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
