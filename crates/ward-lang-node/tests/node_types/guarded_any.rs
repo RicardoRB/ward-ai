@@ -1,7 +1,7 @@
 //! A value declared `any` that a type guard narrows is not `any` where the guard holds, and is
 //! again from the next assignment and in the other branch.
 
-use super::unsafe_any::{argument_reports, argument_silent};
+use super::unsafe_any::{argument_reports, argument_silent, returns_any_for};
 
 const GUARDS: &str = "declare function isText(v: unknown): v is string; declare function take(n: number): void; declare const other: any; ";
 
@@ -62,4 +62,14 @@ fn an_any_initial_value_takes_the_generic_reduce() {
         "fold((all: string, key) => all, store);",
         "fold((all, key) => all, store); take(store);",
     ]);
+}
+
+#[test]
+fn a_decorated_class_of_another_file_is_read_as_exported() {
+    for head in ["@Sealed\nexport class", "@Sealed()\nexport class", "@Sealed({ a: 1 }) @Sealed\nexport class", "export @Sealed() class"] {
+        let file = format!("declare const Sealed: any;\n{head} Recipe {{ @Sealed() title = ''; constructor(@Sealed('x') id?: number) {{}} }}\n");
+        assert!(returns_any_for(&file, "import { Recipe } from './recipe';"), "{head}");
+    }
+    let by_default = "declare const Sealed: any;\n@Sealed()\nexport default class Recipe {}\n";
+    assert!(returns_any_for(by_default, "import Recipe from './recipe';"));
 }

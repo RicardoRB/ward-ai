@@ -108,6 +108,13 @@ fn statement_of(statement: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     }
 }
 
+/// What an `export` that stands behind the decorators of a class says: the tree holds it inside the
+/// class declaration.
+fn export_flags(class: &SyntaxNode) -> u32 {
+    let flag = |token, flag| if has_token(class, token) { flag } else { 0 };
+    flag("export", Decl::EXPORTED) | flag("default", Decl::DEFAULT)
+}
+
 fn declaration(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     match node.kind.as_str() {
         "variableStatement" => {
@@ -116,7 +123,7 @@ fn declaration(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
             }
         }
         "functionDeclaration" => sink.add(function(node, flags)),
-        "classDeclaration" => sink.add(class(node, flags)),
+        "classDeclaration" => sink.add(class(node, flags | export_flags(node))),
         "interfaceDeclaration" => sink.add(interface(node, flags)),
         "typeAliasDeclaration" => sink.add(alias(node, flags)),
         "enumDeclaration" => sink.add(enumeration(node, flags)),

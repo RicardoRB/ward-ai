@@ -538,3 +538,10 @@ fn the_overloads_of_an_imported_function_are_all_judged() {
         assert_eq!(found, expected, "{name}");
     }
 }
+
+/// Whether `return {} as any` under a declared `Promise<Recipe>` is reported, with `Recipe`
+/// imported by `import` from a file of `text`.
+pub(super) fn returns_any_for(text: &str, import: &str) -> bool {
+    let code = format!("{import}\nexport async function make(): Promise<Recipe> {{ return {{}} as any; }}\n");
+    reports_with(&unsafe_any(UnsafeSite::Return), &code, ("src/recipe.ts", text))
+}
