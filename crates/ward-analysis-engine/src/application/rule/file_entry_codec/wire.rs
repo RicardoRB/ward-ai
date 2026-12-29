@@ -6,11 +6,11 @@ const MORE: u8 = 0x40;
 
 /// The text read is not an entry.
 #[derive(Debug)]
-pub(super) struct NotAnEntry;
+pub(in crate::application::rule) struct NotAnEntry;
 
-pub(super) type Decoded<T> = Result<T, NotAnEntry>;
+pub(in crate::application::rule) type Decoded<T> = Result<T, NotAnEntry>;
 
-pub(super) fn number_to(out: &mut String, mut value: u64) {
+pub(in crate::application::rule) fn number_to(out: &mut String, mut value: u64) {
     while value > DATA {
         out.push(char::from((value & DATA) as u8 | MORE));
         value >>= DATA_BITS;
@@ -18,18 +18,31 @@ pub(super) fn number_to(out: &mut String, mut value: u64) {
     out.push(char::from(value as u8));
 }
 
+/// The difference of `value` from `before`, with its sign in the lowest bit.
+pub(in crate::application::rule) fn difference(value: usize, before: usize) -> u64 {
+    let difference = value as i64 - before as i64;
+    ((difference << 1) ^ (difference >> 63)) as u64
+}
+
+/// `before` moved by a difference that [`difference`] coded.
+pub(in crate::application::rule) fn apply(coded: u64, before: usize) -> Decoded<usize> {
+    let difference = (coded >> 1) as i64 ^ -((coded & 1) as i64);
+    let before = i64::try_from(before).map_err(|_| NotAnEntry)?;
+    usize::try_from(before.checked_add(difference).ok_or(NotAnEntry)?).map_err(|_| NotAnEntry)
+}
+
 /// Reads the values of a body from its start.
-pub(super) struct Cursor<'a> {
+pub(in crate::application::rule) struct Cursor<'a> {
     body: &'a [u8],
     at: usize,
 }
 
 impl<'a> Cursor<'a> {
-    pub(super) fn new(body: &'a [u8]) -> Self {
+    pub(in crate::application::rule) fn new(body: &'a [u8]) -> Self {
         Self { body, at: 0 }
     }
 
-    pub(super) fn at_end(&self) -> bool {
+    pub(in crate::application::rule) fn at_end(&self) -> bool {
         self.at == self.body.len()
     }
 
@@ -50,20 +63,17 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    pub(super) fn number(&mut self) -> Decoded<usize> {
+    pub(in crate::application::rule) fn number(&mut self) -> Decoded<usize> {
         usize::try_from(self.wide()?).map_err(|_| NotAnEntry)
     }
 
     /// `before` moved by the next difference.
-    pub(super) fn moved(&mut self, before: usize) -> Decoded<usize> {
-        let coded = self.wide()?;
-        let difference = (coded >> 1) as i64 ^ -((coded & 1) as i64);
-        let before = i64::try_from(before).map_err(|_| NotAnEntry)?;
-        usize::try_from(before.checked_add(difference).ok_or(NotAnEntry)?).map_err(|_| NotAnEntry)
+    pub(in crate::application::rule) fn moved(&mut self, before: usize) -> Decoded<usize> {
+        apply(self.wide()?, before)
     }
 
     /// A string with its length before it.
-    pub(super) fn text(&mut self) -> Decoded<&'a str> {
+    pub(in crate::application::rule) fn text(&mut self) -> Decoded<&'a str> {
         let length = self.number()?;
         let end = self.at.checked_add(length).ok_or(NotAnEntry)?;
         let bytes = self.body.get(self.at..end).ok_or(NotAnEntry)?;
@@ -72,7 +82,7 @@ impl<'a> Cursor<'a> {
         Ok(text)
     }
 
-    pub(super) fn flag(&mut self) -> Decoded<bool> {
+    pub(in crate::application::rule) fn flag(&mut self) -> Decoded<bool> {
         match self.number()? {
             0 => Ok(false),
             1 => Ok(true),
@@ -81,7 +91,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// The item of `kinds` at the next place.
-    pub(super) fn one_of<T: Copy>(&mut self, kinds: &[T]) -> Decoded<T> {
+    pub(in crate::application::rule) fn one_of<T: Copy>(&mut self, kinds: &[T]) -> Decoded<T> {
         let place = self.number()?;
         kinds.get(place).copied().ok_or(NotAnEntry)
     }

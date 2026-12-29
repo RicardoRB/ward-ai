@@ -23,6 +23,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A warm run of a Swift project reads what each unchanged file declares from the cache, and an edit analyses only the
   edited file and the files that use a type whose declaration changed (#1361).
 - `ward check --verbose` names the files that a warm run analysed again (`event=files-analysed-again`) (#1361).
+- The full check of a Swift project after an edit parses only the edited file for the Swift project rules and holds no
+  syntax tree of the others, so it is faster and takes less memory, and so does a first run (#1361).
+- In every language, the duplicate code check reads what it needs of each unchanged file from the cache and parses only
+  the edited files. The cache takes more disk space for it (#1361).
 - A run after an edit parses only the edited C# files for `ward:csharp/flag-parameter-only-selects-branch`, so it is
   faster, and a first run of a C# project takes less memory, because it no longer keeps the type facts of every file
   (#1362).

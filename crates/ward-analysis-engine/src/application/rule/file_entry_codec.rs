@@ -5,12 +5,12 @@
 //! written as the difference from the span written before it. Anything that does not decode exactly
 //! is no entry.
 
-mod wire;
+pub(super) mod wire;
 
 use super::cache::{decode_summary, encode_summary};
 use super::file_entry::FileEntry;
 use std::collections::{BTreeSet, HashMap};
-use wire::{number_to, Cursor, Decoded, NotAnEntry};
+use wire::{difference, number_to, Cursor, Decoded, NotAnEntry};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FileSummary, FlowEdge, FlowEdgeKind, FlowName, FlowNames, FlowSite, FlowSiteKind, KindNames, Reference, Span, Symbol,
     SyntaxNode, VariableAccess,
@@ -94,10 +94,8 @@ impl<'a> Writer<'a> {
         number_to(&mut self.data, value as u64);
     }
 
-    /// The difference of `value` from `before`, with its sign in the lowest bit.
     fn difference(&mut self, value: usize, before: usize) {
-        let difference = value as i64 - before as i64;
-        number_to(&mut self.data, ((difference << 1) ^ (difference >> 63)) as u64);
+        number_to(&mut self.data, difference(value, before));
     }
 
     fn string(&mut self, text: &'a str) {

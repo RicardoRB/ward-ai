@@ -1,6 +1,7 @@
 //! `swift-flag-parameter-only-selects-branch`: a visible function whose `Bool` parameter only picks
 //! a branch and that a call gives a literal `true` or `false`. A call in the same file is matched by
 //! name; a call in another file only when its receiver is known (see `flag_callers`).
+use super::flag_facts::{Argument, Literal, Slot};
 use super::trees::{child, children, compact, descendants, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -169,20 +170,26 @@ fn only_selects_branch(function: &Function<'_>, local: &SyntaxNode) -> bool {
     counts.0 > 0 && counts.1 == 0
 }
 
-/// The argument expressions of a call and their labels.
-pub(super) fn arguments_of(clause: &SyntaxNode) -> Vec<(Option<&str>, &SyntaxNode)> {
+/// The arguments of a call: their labels and how they read as a literal.
+pub(super) fn arguments_of(clause: &SyntaxNode) -> Vec<Argument> {
     let Some(list) = child(clause, "function_call_argument_list") else { return Vec::new() };
     children(list, "function_call_argument")
         .filter_map(|argument| {
             let label = child(argument, "label_identifier").and_then(declared_name);
-            child(argument, "expression").map(|value| (label, value))
+            child(argument, "expression").map(|value| Argument(label.map(str::to_owned), literal_of(value)))
         })
         .collect()
 }
 
-fn is_bool_literal(value: &SyntaxNode) -> bool {
+fn literal_of(value: &SyntaxNode) -> Literal {
     let words = compact(value);
-    (words == "true" || words == "false") && !descendants(value, "boolean_literal").is_empty()
+    if words != "true" && words != "false" {
+        Literal::Other
+    } else if descendants(value, "boolean_literal").is_empty() {
+        Literal::Text
+    } else {
+        Literal::Boolean
+    }
 }
 
 /// The name a call goes by: `name(...)`, `receiver.name(...)`.
@@ -196,20 +203,27 @@ fn callee_name(call: &SyntaxNode) -> Option<&str> {
     declared_name(target)
 }
 
-/// Whether the call passes a literal `true` or `false` for parameter `at` of `function`.
-pub(super) fn passes_literal(arguments: &[(Option<&str>, &SyntaxNode)], function: &Function<'_>, at: usize) -> bool {
-    let parameter = &function.parameters[at];
-    if parameter.external != "_" {
-        return arguments.iter().any(|(label, value)| *label == Some(parameter.external) && is_bool_literal(value));
+impl Function<'_> {
+    /// What a call has to match to pass a literal for the parameter at `at`.
+    pub(super) fn slot(&self, at: usize) -> Slot {
+        let leading_plain = self.parameters[..at].iter().all(|before| !before.has_default);
+        Slot { at, external: self.parameters[at].external.to_owned(), leading_plain }
     }
-    let leading_plain = function.parameters[..at].iter().all(|before| !before.has_default);
-    leading_plain && arguments.get(at).is_some_and(|(label, value)| label.is_none() && is_bool_literal(value))
+}
+
+/// Whether the call passes a literal `true` or `false` for the parameter of `slot`.
+pub(super) fn passes_literal(arguments: &[Argument], slot: &Slot) -> bool {
+    let is_literal = |value: Literal| value == Literal::Boolean;
+    if slot.external != "_" {
+        return arguments.iter().any(|Argument(label, value)| label.as_deref() == Some(slot.external.as_str()) && is_literal(*value));
+    }
+    slot.leading_plain && arguments.get(slot.at).is_some_and(|Argument(label, value)| label.is_none() && is_literal(*value))
 }
 
 fn is_called_with_literal(root: &SyntaxNode, function: &Function<'_>, at: usize) -> bool {
     descendants(root, "postfix_expression").into_iter().any(|call| {
         let clause = call.children.get(1).filter(|part| part.kind == "function_call_argument_clause");
-        clause.is_some_and(|clause| callee_name(call) == Some(function.name) && passes_literal(&arguments_of(clause), function, at))
+        clause.is_some_and(|clause| callee_name(call) == Some(function.name) && passes_literal(&arguments_of(clause), &function.slot(at)))
     })
 }
 

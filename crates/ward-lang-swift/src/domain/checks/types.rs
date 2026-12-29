@@ -1,10 +1,11 @@
 //! Checks of returns, `NSObject` equality and test case classes, and the inheritance names they
 //! read.
+use super::over_facts::{FactsCheck, Place};
 use super::trees::{child, compact, descendants, has_token, leaves, token};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::ProjectMatch;
 
@@ -171,29 +172,36 @@ pub struct FinalTestCase {
     pub message: String,
 }
 
-impl ProjectCheck for FinalTestCase {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let inherited_anywhere: BTreeSet<String> = trees
-            .values()
-            .flat_map(|tree| descendants(tree, "class_declaration"))
-            .flat_map(inherited)
+/// What one file says about its test case classes.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TestCaseFacts {
+    /// The names that the classes of the file inherit.
+    inherited: BTreeSet<String>,
+    /// The non-final `XCTestCase` subclasses of the file, in document order.
+    subclasses: Vec<(String, Place)>,
+}
+
+impl FactsCheck for FinalTestCase {
+    type Facts = TestCaseFacts;
+
+    fn read(&self, root: &SyntaxNode) -> TestCaseFacts {
+        let classes = descendants(root, "class_declaration");
+        let inherited_names = classes.iter().flat_map(|class| inherited(class)).collect();
+        let subclasses = classes
+            .iter()
+            .filter(|class| !class.children.iter().any(|c| token(c) == Some("final")) && inherited(class).iter().any(|name| name == "XCTestCase"))
+            .filter_map(|class| Some((declared_name(class)?, Place(class.span))))
             .collect();
-        let mut found = Vec::new();
-        for (path, tree) in trees {
-            for class in descendants(tree, "class_declaration") {
-                let is_final = class.children.iter().any(|c| token(c) == Some("final"));
-                let reportable = !is_final
-                    && inherited(class).iter().any(|name| name == "XCTestCase")
-                    && declared_name(class).is_some_and(|name| !inherited_anywhere.contains(&name));
-                if reportable {
-                    found.push(ProjectMatch {
-                        path: path.clone(),
-                        span: Some(class.span),
-                        message: self.message.clone(),
-                    });
-                }
-            }
-        }
-        found
+        TestCaseFacts { inherited: inherited_names, subclasses }
+    }
+
+    fn report(&self, files: BTreeMap<&str, TestCaseFacts>) -> Vec<ProjectMatch> {
+        let inherited_anywhere: BTreeSet<&String> = files.values().flat_map(|file| &file.inherited).collect();
+        files
+            .iter()
+            .flat_map(|(path, file)| file.subclasses.iter().map(move |subclass| (path, subclass)))
+            .filter(|(_, (name, _))| !inherited_anywhere.contains(name))
+            .map(|(path, (_, place))| ProjectMatch { path: (*path).to_owned(), span: Some(place.0), message: self.message.clone() })
+            .collect()
     }
 }

@@ -4,6 +4,7 @@ pub mod taint;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
 use crate::domain::checks::flag_callers::FlagParameterCheck;
+use crate::domain::checks::over_facts::OverFacts;
 use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
@@ -211,13 +212,13 @@ impl CheckProvider for SwiftCheckProvider {
 fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
     checks.insert(
         "swift-flag-parameter".to_owned(),
-        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))),
+        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(OverFacts(FlagParameterCheck::new(body.required("message")?)))))),
     );
     checks.insert(
         "swift-final-test-case".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(FinalTestCase { message }))))
         }),
     );
     checks.insert(
@@ -238,21 +239,21 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         "swift-unused-setter-value".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(UnusedSetterValue { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(UnusedSetterValue { message }))))
         }),
     );
     checks.insert(
         "swift-async-without-await".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(AsyncWithoutAwait { message }))))
         }),
     );
     checks.insert(
         "swift-trailing-closure".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(TrailingClosure { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(TrailingClosure { message }))))
         }),
     );
     checks.insert(

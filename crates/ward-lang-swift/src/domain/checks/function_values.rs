@@ -4,7 +4,8 @@
 //! whose function it names, so that a function of the same name in another type is not covered.
 use super::inheritance::{Supertypes, lineage, members, type_declarations, type_name};
 use super::trees::{child, children, compact, descendants, token};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The nodes that open a scope for local names.
@@ -19,16 +20,53 @@ const SCOPES: [&str; 8] = [
     "for_in_statement",
 ];
 
-/// What the declarations of the project say about names.
-struct Declared<'a> {
-    supertypes: &'a Supertypes,
-    types: HashSet<String>,
-    /// The property names of each type, without the inherited ones.
-    properties: HashMap<String, HashSet<String>>,
+/// A bare name read in a file.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+struct BareUse {
+    /// `name`, or `name(label:)` when the reference gives the labels.
+    written: String,
+    /// The type it is read in.
+    type_: Option<String>,
+    /// Whether it is no use of a function when it reads a name of an earlier file or a property of
+    /// its type, which only the project shows.
+    may_be_variable: bool,
 }
 
-/// The references to a name, by what they can say about the function. A name is written `name`,
-/// or `name(label:)` when the reference gives the labels.
+/// A `receiver.name` read in a file.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+struct MemberUse {
+    written: String,
+    /// The type the receiver names, or the enclosing one for `self`.
+    owner: Option<String>,
+    /// Whether `owner` is the enclosing type; else it counts only when the project declares it.
+    of_self: bool,
+}
+
+/// What one file says about the names of functions read as values.
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileUses {
+    /// The property names of each type that the file declares, without the inherited ones.
+    types: BTreeMap<String, BTreeSet<String>>,
+    /// The names that the file declares outside every scope, which hide the bare names of the
+    /// files after it.
+    outer: BTreeSet<String>,
+    bare: BTreeSet<BareUse>,
+    members: BTreeSet<MemberUse>,
+}
+
+impl FileUses {
+    /// Reads the tree of one file.
+    #[must_use]
+    pub fn read(root: &SyntaxNode) -> Self {
+        let mut walk = Walk { uses: Self { types: declared_types(root), ..Self::default() }, type_: None, locals: vec![HashSet::new()] };
+        walk.visit(root, false);
+        let mut uses = walk.uses;
+        uses.outer = walk.locals.into_iter().flatten().collect();
+        uses
+    }
+}
+
+/// The references to a name, by what they can say about the function.
 #[derive(Default)]
 pub struct ValueUses {
     /// `self.name`, `Type.name` and a bare name in a type: the function of a type or of one it inherits.
@@ -41,14 +79,39 @@ pub struct ValueUses {
     properties: HashSet<String>,
 }
 
+/// What the declarations of the project say about names.
+struct Declared<'a> {
+    supertypes: &'a Supertypes,
+    /// The property names of each type, without the inherited ones.
+    properties: HashMap<&'a str, HashSet<&'a str>>,
+}
+
+impl Declared<'_> {
+    /// Whether a property of `type_` or of a type it inherits is called `name`.
+    fn has_property(&self, type_: &str, name: &str) -> bool {
+        lineage(type_, self.supertypes).iter().any(|owner| self.properties.get(owner.as_str()).is_some_and(|names| names.contains(name)))
+    }
+}
+
 impl ValueUses {
-    /// Reads every tree once.
-    #[must_use]
-    pub fn collect(trees: &BTreeMap<String, SyntaxNode>, supertypes: &Supertypes) -> Self {
-        let declared = declared(trees, supertypes);
-        let mut uses = Self { properties: declared.properties.values().flatten().cloned().collect(), ..Self::default() };
-        let mut walk = Walk { declared: &declared, uses: &mut uses, type_: None, locals: vec![HashSet::new()] };
-        trees.values().for_each(|tree| walk.visit(tree, false));
+    /// Joins the uses of the files, given in path order, keeping those of the `wanted` names.
+    pub fn join<'a>(files: impl Iterator<Item = &'a FileUses> + Clone, supertypes: &'a Supertypes, wanted: &HashSet<&str>) -> Self {
+        let mut declared = Declared { supertypes, properties: HashMap::new() };
+        for (name, properties) in files.clone().flat_map(|file| &file.types) {
+            declared.properties.entry(name).or_default().extend(properties.iter().map(String::as_str));
+        }
+        let properties = declared.properties.values().flatten().map(|name| (*name).to_owned()).collect();
+        let mut uses = Self { properties, ..Self::default() };
+        let mut earlier: HashSet<&str> = HashSet::new();
+        for file in files {
+            for bare in file.bare.iter().filter(|bare| wanted.contains(bare.written.as_str())) {
+                uses.add_bare(bare, &earlier, &declared);
+            }
+            for member in file.members.iter().filter(|member| wanted.contains(member.written.as_str())) {
+                uses.add_member(member, &declared);
+            }
+            earlier.extend(file.outer.iter().map(String::as_str));
+        }
         uses
     }
 
@@ -63,20 +126,48 @@ impl ValueUses {
             None => self.bare.contains(written),
         })
     }
+
+    fn add_bare(&mut self, bare: &BareUse, earlier: &HashSet<&str>, declared: &Declared<'_>) {
+        let written = bare.written.as_str();
+        let is_variable = earlier.contains(written) || bare.type_.as_deref().is_some_and(|type_| declared.has_property(type_, written));
+        if bare.may_be_variable && is_variable {
+            return;
+        }
+        self.bare.insert(written.to_owned());
+        if let Some(type_) = &bare.type_ {
+            self.typed(type_, written, declared);
+        }
+    }
+
+    fn add_member(&mut self, member: &MemberUse, declared: &Declared<'_>) {
+        let owner = member.owner.as_deref().filter(|owner| member.of_self || declared.properties.contains_key(owner));
+        match owner {
+            Some(owner) => self.typed(owner, &member.written, declared),
+            None => {
+                self.member.insert(member.written.clone());
+            }
+        }
+    }
+
+    fn typed(&mut self, type_: &str, written: &str, declared: &Declared<'_>) {
+        for owner in lineage(type_, declared.supertypes) {
+            self.typed.insert((owner, written.to_owned()));
+        }
+    }
 }
 
-fn declared<'a>(trees: &BTreeMap<String, SyntaxNode>, supertypes: &'a Supertypes) -> Declared<'a> {
-    let mut declared = Declared { supertypes, types: HashSet::new(), properties: HashMap::new() };
-    for declaration in trees.values().flat_map(type_declarations) {
+/// The types that the file declares or extends, each with its property names.
+fn declared_types(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
+    let mut types: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for declaration in type_declarations(root) {
         let Some(name) = type_name(declaration) else {
             continue;
         };
         let kinds = ["variable_declaration", "constant_declaration", "protocol_property_declaration"];
         let properties = members(declaration, &kinds).into_iter().flat_map(property_names);
-        declared.properties.entry(name.clone()).or_default().extend(properties);
-        declared.types.insert(name);
+        types.entry(name).or_default().extend(properties);
     }
-    declared
+    types
 }
 
 fn property_names(declaration: &SyntaxNode) -> Vec<String> {
@@ -93,7 +184,7 @@ fn property_names(declaration: &SyntaxNode) -> Vec<String> {
 
 /// The arguments of an attribute, such as `completion: .custom(name)` of a property wrapper, which
 /// the grammar keeps as a list of tokens.
-fn token_uses(walk: &mut Walk<'_>, list: &SyntaxNode) {
+fn token_uses(walk: &mut Walk, list: &SyntaxNode) {
     let parts: Vec<&SyntaxNode> = list.children.iter().filter_map(|c| c.children.first()).collect();
     for (at, part) in parts.iter().enumerate() {
         if part.kind != "label_identifier" || is_label_or_callee(list.children.get(at + 1)) {
@@ -103,7 +194,7 @@ fn token_uses(walk: &mut Walk<'_>, list: &SyntaxNode) {
         match (at.checked_sub(1).map(|i| compact(parts[i])), at.checked_sub(2).map(|i| parts[i])) {
             (Some(dot), Some(receiver)) if dot == "." && receiver.kind == "label_identifier" => walk.member(receiver, &name),
             (Some(dot), _) if dot == "." => {}
-            _ if !walk.is_variable(&name) => walk.bare(&name),
+            _ if !walk.is_local(&name) => walk.bare(&name, true),
             _ => {}
         }
     }
@@ -115,14 +206,13 @@ fn is_label_or_callee(next: Option<&SyntaxNode>) -> bool {
     next.is_some_and(|next| matches!(compact(next).chars().next(), Some(':' | '(')))
 }
 
-struct Walk<'a> {
-    declared: &'a Declared<'a>,
-    uses: &'a mut ValueUses,
+struct Walk {
+    uses: FileUses,
     type_: Option<String>,
     locals: Vec<HashSet<String>>,
 }
 
-impl Walk<'_> {
+impl Walk {
     /// Visits `node`; `callee` says that it names what a call calls, which is no use as a value.
     fn visit(&mut self, node: &SyntaxNode, callee: bool) {
         if let Some(name) = type_name(node) {
@@ -197,7 +287,7 @@ impl Walk<'_> {
                 self.member(base, &format!("{}({labels})", compact(name)));
                 self.visit(base, false);
             }
-            _ => self.bare(&format!("{}({labels})", compact(reference))),
+            _ => self.bare(&format!("{}({labels})", compact(reference)), false),
         }
     }
 
@@ -205,53 +295,31 @@ impl Walk<'_> {
         match child(node, "declaration_identifier") {
             Some(name) if !callee => {
                 let name = compact(name);
-                if !self.is_variable(&name) {
-                    self.bare(&name);
+                if !self.is_local(&name) {
+                    self.bare(&name, true);
                 }
             }
             _ => node.children.iter().for_each(|child| self.visit(child, false)),
         }
     }
 
-    /// Whether a bare `name` reads a local, a parameter or a property of the enclosing type.
-    fn is_variable(&self, name: &str) -> bool {
+    /// Whether a bare `name` reads a local or a parameter that the file has declared so far.
+    fn is_local(&self, name: &str) -> bool {
         self.locals.iter().any(|frame| frame.contains(name))
-            || self.type_.as_deref().is_some_and(|type_| {
-                lineage(type_, self.declared.supertypes)
-                    .iter()
-                    .any(|owner| self.declared.properties.get(owner).is_some_and(|names| names.contains(name)))
-            })
     }
 
-    fn bare(&mut self, written: &str) {
-        self.uses.bare.insert(written.to_owned());
-        if let Some(type_) = self.type_.clone() {
-            self.typed(&type_, written);
-        }
+    fn bare(&mut self, written: &str, may_be_variable: bool) {
+        self.uses.bare.insert(BareUse { written: written.to_owned(), type_: self.type_.clone(), may_be_variable });
     }
 
     fn member(&mut self, receiver: &SyntaxNode, written: &str) {
         let receiver = compact(receiver);
-        let owner = match receiver.as_str() {
-            "self" | "Self" => self.type_.clone(),
-            _ => receiver
-                .split('<')
-                .next()
-                .and_then(|path| path.rsplit('.').next())
-                .filter(|name| self.declared.types.contains(*name))
-                .map(str::to_owned),
+        let of_self = matches!(receiver.as_str(), "self" | "Self");
+        let owner = if of_self {
+            self.type_.clone()
+        } else {
+            receiver.split('<').next().and_then(|path| path.rsplit('.').next()).map(str::to_owned)
         };
-        match owner {
-            Some(owner) => self.typed(&owner, written),
-            None => {
-                self.uses.member.insert(written.to_owned());
-            }
-        }
-    }
-
-    fn typed(&mut self, type_: &str, written: &str) {
-        for owner in lineage(type_, self.declared.supertypes) {
-            self.uses.typed.insert((owner, written.to_owned()));
-        }
+        self.uses.members.insert(MemberUse { written: written.to_owned(), owner, of_self });
     }
 }

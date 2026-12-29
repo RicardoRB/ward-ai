@@ -229,3 +229,89 @@ fn a_java_src_directory_does_not_hide_the_python_findings() {
         }
     }
 }
+
+/// A method of enough tokens to be a copy, named `name`, in Swift and in Java.
+fn swift_method(name: &str) -> String {
+    format!("func {name}(values: [Int]) -> Int {{\n    var total = 0\n    for value in values {{\n        if value > 10 {{ total += value * 2 }} else {{ total -= value }}\n    }}\n    return total\n}}\n")
+}
+
+fn java_class(name: &str) -> String {
+    format!("public class {name} {{\n    int sum(int[] values) {{\n        int total = 0;\n        for (int value : values) {{\n            if (value > 10) {{ total += value * 2; }} else {{ total -= value; }}\n        }}\n        return total;\n    }}\n}}\n")
+}
+
+/// The options of the duplicate-code rules of both languages, with `extra` lines for Java's.
+fn duplicate_rules(extra: &str) -> String {
+    format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"swift.duplicate-code\", \"java.duplicate-code\"]\n\n[rules.swift.duplicate-code]\nmin-tokens = 20\n\n[rules.java.duplicate-code]\nmin-tokens = 20\n{extra}")
+}
+
+impl Project {
+    /// The findings of `ward check`, and for each language of the project whose duplicate-code
+    /// stage ran, `<language> parsed=<n> cached=<n>`.
+    fn duplicates(&self) -> (Vec<String>, Vec<String>) {
+        let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
+        let report = parse_report(&stdout, &stderr);
+        let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
+        let work = stderr
+            .lines()
+            .filter_map(|line| line.split("event=duplicate-code rule=ward:").nth(1))
+            .filter(|line| !line.contains(" files=0 "))
+            .map(|line| {
+                let language = line.split('/').next().expect("language");
+                let counts = line.split_once(" parsed=").expect("counts").1;
+                format!("{language} parsed={counts}")
+            })
+            .collect();
+        (findings, work)
+    }
+
+    /// [`Self::duplicates`] after writing `text`, checked against a run without a cache.
+    fn duplicates_after(&self, path: &str, text: &str) -> (Vec<String>, Vec<String>) {
+        self.write(path, text);
+        let (warm, work) = self.duplicates();
+        let cold = self.cold();
+        let _ = fs::remove_dir_all(cold.0.join(".ward"));
+        assert_eq!(cold.duplicates().0, warm, "the run that reads stored tokens equals a cold run after {path}");
+        (warm, work)
+    }
+}
+
+/// #1361: the tokens of each file are kept, so an edit parses only the edited file for the
+/// duplicate-code rules, and the findings are those of a cold run.
+#[test]
+fn an_edit_parses_only_the_edited_file_for_duplicate_code_and_every_run_equals_a_cold_run() {
+    let project = Project::new();
+    project.write("swift/One.swift", &swift_method("one"));
+    project.write("swift/Two.swift", &swift_method("two"));
+    project.write("swift/Three.swift", "let three = 3\n");
+    project.write("src/app/dup/First.java", &java_class("First"));
+    project.write("src/app/dup/Second.java", &java_class("Second"));
+    project.write("ward-rules.toml", &duplicate_rules(""));
+    let (first, work) = project.duplicates();
+    let copies = |findings: &[String], language: &str| findings.iter().filter(|finding| finding.contains(&format!("ward:{language}/duplicate-code"))).count();
+    assert_eq!((copies(&first, "swift"), copies(&first, "java")), (1, 1), "{first:?}");
+    assert_eq!(work, ["java parsed=5 cached=0", "swift parsed=3 cached=0"]);
+
+    let (commented, work) = project.duplicates_after("swift/Three.swift", "let three = 3\n// a comment\n");
+    assert_eq!(work, ["swift parsed=1 cached=2"]);
+    assert_eq!(commented, first);
+
+    let (changed, work) = project.duplicates_after("swift/Two.swift", &swift_method("two").replace("value > 10", "value < 10").replace("total -= value", "total = 0"));
+    assert_eq!(work, ["swift parsed=1 cached=2"]);
+    assert_ne!(changed, first, "the changed copy is shorter");
+
+    let (added, work) = project.duplicates_after("swift/Three.swift", &swift_method("three"));
+    assert_eq!(work, ["swift parsed=1 cached=2"]);
+    assert_eq!(copies(&added, "swift"), 1, "{added:?}");
+
+    let (_, work) = project.duplicates_after("src/app/dup/Second.java", &java_class("Renamed"));
+    assert_eq!(work, ["java parsed=1 cached=4"]);
+
+    project.write("swift/Two.swift", &swift_method("two"));
+    project.write("swift/Three.swift", "let three = 3\n");
+    let (undone, _) = project.duplicates_after("src/app/dup/Second.java", &java_class("Second"));
+    assert_eq!(undone, first);
+
+    let (ignored, work) = project.duplicates_after("ward-rules.toml", &duplicate_rules("ignore-identifiers = true\n"));
+    assert_eq!(work, ["java parsed=5 cached=0"], "an ignore option changes the tokens");
+    assert_eq!(copies(&ignored, "swift"), 1, "{ignored:?}");
+}
