@@ -175,7 +175,7 @@ fn toolchain_two() -> Option<(PathBuf, PathBuf)> {
 
 fn project_of(library: Library, unit: &SourceUnit) -> Project {
     let context = ProjectContext::new(vec![unit.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
-    Project::new(vec![unit.clone()], &context, library)
+    Project::new(vec![unit.clone()], &context, library, eviction::ANSWERS_PER_RELEASE)
 }
 
 fn stored_key_of(library: Library, unit: &SourceUnit, part: Part) -> String {
@@ -298,4 +298,35 @@ fn only_a_file_that_no_run_has_missed_loads_the_facts_ahead() {
     assert_eq!(loads(&lib, &|facts| facts.load_ahead(&[&lib])), 0, "a run missed it, and it asked for no fact");
     let edited = unit("src/lib.rs", "pub fn run() { }\n");
     assert_eq!(loads(&edited, &|facts| facts.load_ahead(&[&edited])), 1, "an edit is new");
+}
+
+/// The facts of every part of every file of a small project, with a release after every `every`
+/// answers.
+fn all_facts_releasing_every(every: usize) -> Vec<(String, Part, BTreeMap<String, SpanFacts>)> {
+    let units = [
+        unit("src/lib.rs", "mod a;\nmod b;\nuse std::rc::Rc;\n\nmacro_rules! twice {\n    ($e:expr) => {\n        ($e, $e)\n    };\n}\n\npub fn run(v: Vec<u8>) -> (usize, usize) {\n    twice!(v.len())\n}\n"),
+        unit("src/a.rs", "use std::collections::HashMap;\n\nfn unused() {}\n\npub fn size(map: &HashMap<u8, String>) -> usize {\n    let one = 1u8.clone();\n    map.get(&one).map_or(0, String::len)\n}\n"),
+        unit("src/b.rs", "pub fn name(text: &str) -> String {\n    format!(\"{}\", text.to_owned())\n}\n"),
+        unit("tests/t.rs", "#[test]\nfn runs() {\n    assert_eq!(x::run(vec![1]), (1, 1));\n}\n"),
+    ];
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+    let context = ProjectContext::new(units.to_vec(), manifests, Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+    let project = Project::new(units.to_vec(), &context, workspace::library_directory, every);
+    units
+        .iter()
+        .flat_map(|unit| [Part::Resolution, Part::Typed].map(|part| (unit.path().to_owned(), part)))
+        .map(|(path, part)| {
+            let answer = project.answers(&path, part).map(|answer| (*answer).clone()).unwrap_or_default();
+            (path, part, answer)
+        })
+        .collect()
+}
+
+#[test]
+fn the_facts_are_the_same_whenever_the_analyzer_releases_what_it_keeps() {
+    let never = all_facts_releasing_every(0);
+    assert_eq!(never.iter().any(|(_, _, answer)| !answer.is_empty()), workspace::library_directory().is_some());
+    for every in [1, eviction::ANSWERS_PER_RELEASE] {
+        assert!(all_facts_releasing_every(every) == never, "release after every {every}");
+    }
 }

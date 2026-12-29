@@ -1,18 +1,17 @@
 //! The loaded analyzer database (#1248) and the work of asking it for the facts of one part of a
 //! file; the cache around that work is in `cache.rs`.
+use super::eviction::Handles;
 use super::{Part, Project, queries, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Mutex, PoisonError};
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_analysis_api::domain::port::phase;
 use ward_analysis_api::domain::types::SpanFacts;
 
-/// The loaded database. Each thread asks its questions of a handle of its own, taken under the
-/// lock, so the files of the project are answered at the same time.
+/// The loaded database and what the files and libraries of the project are in it.
 pub(super) struct Session {
-    pub(super) db: Mutex<RootDatabase>,
+    pub(super) db: Handles,
     pub(super) files: BTreeMap<String, FileId>,
     /// The root files of the libraries.
     libs: BTreeSet<FileId>,
@@ -39,7 +38,7 @@ impl Project {
                 let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
                 queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
-                Some(Session { db: Mutex::new(loaded.db), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart })
+                Some(Session { db: Handles::new(loaded.db, self.release_every), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart })
             }
             Err(reason) => {
                 log::info!("event=rust_facts_unavailable reason={reason} files={}", units.len());
@@ -58,11 +57,12 @@ impl Project {
         let path = unit.path();
         let session = self.session()?;
         let started = std::time::Instant::now();
-        let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let answer = match part {
-            Part::Resolution => self.resolution(&db, session, unit),
-            Part::Typed => self.typed(&db, session, unit),
-        };
+        // Read before the question: it takes permits of the work limit, which no question may wait for.
+        self.surfaces();
+        let answer = session.db.ask(&self.limit, |db| match part {
+            Part::Resolution => self.resolution(db, session, unit),
+            Part::Typed => self.typed(db, session, unit),
+        });
         log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", part.name(), started.elapsed().as_millis());
         // A file outside every crate of the loaded project has no facts, and that is kept too.
         Some(answer.unwrap_or_default())
