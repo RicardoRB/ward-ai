@@ -145,14 +145,23 @@ impl Reader<'_> {
 
     /// Whether `result`, the `Result` of a conversion from `source`, converts without failing
     /// because its target type has `From<source>`; a conversion of a type into itself is left to
-    /// the lint of useless conversions.
+    /// the lint of useless conversions. The error type must be `Infallible`, as `From` gives it: an
+    /// implementation of `TryFrom` of the target's own has its own error, while the analyzer may
+    /// take a `From` of a type it does not know for one of this source.
     fn infallible(&self, at: &SyntaxNode, source: &hir::Type<'_>, result: &hir::Type<'_>) -> bool {
-        let Some(target) = result.type_arguments().next() else { return false };
-        if !self.is_library_adt(result, "Result") || target == *source || target.contains_unknown() || source.contains_unknown() {
+        let mut arguments = result.type_arguments();
+        let (Some(target), Some(error)) = (arguments.next(), arguments.next()) else { return false };
+        let fails = !self.is_library_adt(result, "Result") || !self.never_fails(&error);
+        if fails || target == *source || target.contains_unknown() || source.contains_unknown() {
             return false;
         }
         let Some(krate) = self.sema.scope(at).map(|scope| scope.module().krate(self.db)) else { return false };
         FamousDefs(self.sema, krate).core_convert_From().is_some_and(|from| target.impls_trait(self.db, from, std::slice::from_ref(source)))
+    }
+
+    /// Whether `error` has no value: `Infallible`, an alias of `!` in newer standard libraries.
+    fn never_fails(&self, error: &hir::Type<'_>) -> bool {
+        error.is_never() || self.is_library_adt(error, "Infallible")
     }
 
     fn is_library_adt(&self, ty: &hir::Type<'_>, wanted: &str) -> bool {

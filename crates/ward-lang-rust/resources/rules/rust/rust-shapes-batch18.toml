@@ -364,15 +364,8 @@ body = '''
 check = "rust-unused-peekable"
 kinds = ["letStatement"]
 shape = [
-  "(& (letStatement 'let' (identifierPattern $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
-  "(& (letStatement 'let' (identifierPattern 'mut' $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
-]
-not-scope-shape = [
-  "(^ (expression $p '.' #peek|peek_mut|next_if|next_if_eq ..))",
-  "(^ (callParams .. $p ..))",
-  "(^ (structExprField $p))",
-  "(^ (expression 'return' $p))",
-  "(^ (statements .. $p))",
+  "(& (letStatement 'let' (identifierPattern @chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' @chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
 ]
 message = "the iterator is made peekable, but the code never peeks at it; drop the call to peekable"
 '''

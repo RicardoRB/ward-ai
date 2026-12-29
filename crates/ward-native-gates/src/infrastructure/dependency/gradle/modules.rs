@@ -47,7 +47,7 @@ mod tests {
     #[test]
     fn modules_are_the_folders_with_a_build_script_except_hidden_and_build_output() {
         let root = std::env::temp_dir().join(format!("ward-gradle-modules-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for file in ["build.gradle", "app/build.gradle.kts", "lib/build.gradle", "lib/nested/build.gradle", "build/gen/build.gradle", ".hidden/build.gradle", "buildSrc/build.gradle", "docs/readme"] {
             fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
             fs::write(root.join(file), "").unwrap();
@@ -56,7 +56,7 @@ mod tests {
         assert_eq!(build_script(&root.join("app")), Some("build.gradle.kts"));
         assert_eq!(build_script(&root.join("docs")), None);
         assert_eq!(dir(&root, ""), root);
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(found, ["", "app", "lib", "lib/nested"]);
         assert_eq!((join("", "a"), join("m", "a")), ("a".to_owned(), "m/a".to_owned()));
     }

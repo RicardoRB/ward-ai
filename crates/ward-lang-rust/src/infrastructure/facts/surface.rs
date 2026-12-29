@@ -10,8 +10,8 @@
 //!    as it was.
 //! 2. the uses: whether and how another file writes a name that this file declares or imports.
 //!    That is, for each such name, the files that spell it ([`Surfaces::of`]), each with the ways
-//!    its left-out bodies write it ([`written`](super::written)): the paths, the calls, the
-//!    bindings and local `use`s that decide what it means there. The file itself is among them,
+//!    its left-out bodies write it ([`written`](super::written)): the paths, the calls and whether
+//!    they are awaited, the bindings and local `use`s that decide what it means there. The file itself is among them,
 //!    which changes nothing, since an edit of its own text changes its key anyway. A spelling is any
 //!    identifier token, in a body or in a macro, or a capture of a format string, so it includes
 //!    every use the analyzer could find.
@@ -248,6 +248,23 @@ pub(super) fn is_called(token: &SyntaxToken) -> bool {
         next = candidate.next_token();
     }
     next.is_some_and(|candidate| candidate.kind() == SyntaxKind::L_PAREN)
+}
+
+/// Whether `token` names the function or method of a call whose value is awaited right there.
+pub(super) fn is_awaited(token: &SyntaxToken) -> bool {
+    let call = token.parent().and_then(ast::NameRef::cast).and_then(|name| name.syntax().parent()).and_then(called_by);
+    call.and_then(|call| call.parent()).is_some_and(|holder| holder.kind() == SyntaxKind::AWAIT_EXPR)
+}
+
+/// The call whose method or callee the name held by `holder` is.
+fn called_by(holder: SyntaxNode) -> Option<SyntaxNode> {
+    if holder.kind() == SyntaxKind::METHOD_CALL_EXPR {
+        return Some(holder);
+    }
+    let path = ast::PathSegment::cast(holder)?.syntax().parent()?;
+    let callee = path.parent().filter(|expression| expression.kind() == SyntaxKind::PATH_EXPR)?;
+    let call = ast::CallExpr::cast(callee.parent()?)?;
+    (call.expr()?.syntax() == &callee).then(|| call.syntax().clone())
 }
 
 /// Whitespace and every kind of comment; a doc comment says nothing the facts read.

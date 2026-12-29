@@ -71,7 +71,7 @@ fn benchmark(name: &str) -> String {
 /// An engine over the rule providers and the modifier table `file` of the JVM rules.
 pub fn engine_over(providers: Vec<Box<dyn CheckProvider>>, file: &str) -> RuleEngine {
     let path = repository().join("crates/ward-lang-jvm/resources/rules/modifiers").join(file);
-    let text = fs::read_to_string(&path).expect("the modifier table");
+    let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table(file, &text).expect("modifier table");
     let registry = CheckRegistry::new(providers).expect("registry");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(Modifiers(table)));

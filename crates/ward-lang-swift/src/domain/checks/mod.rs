@@ -34,6 +34,7 @@ mod nil_declarations;
 mod nil_lookup;
 mod nil_types;
 pub mod npath;
+pub mod optional_booleans;
 pub mod optional_collections;
 pub mod over_facts;
 pub mod quick;

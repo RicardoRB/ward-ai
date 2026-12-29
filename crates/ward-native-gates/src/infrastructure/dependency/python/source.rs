@@ -106,13 +106,13 @@ mod tests {
     fn read(tool: BuildTool, files: &[(&str, &str)]) -> Result<DependencyInventory, InventoryError> {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-py-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).unwrap();
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
         }
         let result = PythonDependencySource.read(&Project::new(root.clone(), tool, false));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         result
     }
 
@@ -155,12 +155,12 @@ mod tests {
     #[test]
     fn requirements_in_the_requirements_folder_are_read() {
         let dir = std::env::temp_dir().join(format!("ward-py-folder-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(dir.join("requirements")).unwrap();
         fs::write(dir.join("requirements/test.txt"), "t==1\n").unwrap();
         fs::write(dir.join("requirements/notes.md"), "x").unwrap();
         let inventory = PythonDependencySource.read(&Project::new(dir.clone(), BuildTool::Pip, false)).unwrap();
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         let entry = &inventory.modules[0].dependencies[0];
         assert_eq!((entry.id.name.as_str(), entry.scope.name(), entry.source.as_str()), ("t", "test", "requirements/test.txt"));
     }
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn a_lockfile_in_a_folder_above_the_project_is_read_up_to_the_repository_root() {
         let repo = std::env::temp_dir().join(format!("ward-pywalk-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         fs::create_dir_all(repo.join("app")).unwrap();
         fs::write(repo.join("app/pyproject.toml"), "[project]\nname = \"x\"\ndependencies = [\"requests\"]\n").unwrap();
         fs::write(repo.join("uv.lock"), "[").unwrap();
@@ -177,7 +177,7 @@ mod tests {
         assert!(PythonDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
         project.repository_root = repo.clone();
         let error = PythonDependencySource.read(&project).unwrap_err();
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../uv.lock", "it is not valid TOML"));
     }
 }

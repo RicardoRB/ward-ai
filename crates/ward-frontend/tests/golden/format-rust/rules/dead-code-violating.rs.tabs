@@ -30,3 +30,36 @@ fn not_named_in_any_attribute() {}
 extern "C" {
 	fn unused_foreign();
 }
+fn only_tested() {}
+const NAMED_BY_NO_MACRO: &str = "n";
+pub fn answers() -> Vec<u8> {
+	vec![json!(false)]
+}
+#[cfg(test)]
+mod tests {
+	#[test]
+	fn t() {
+		super::only_tested();
+	}
+}
+macro_rules! wrap {
+	($($t:tt)*) => {
+		somewhere::outside! { $($t)* }
+	};
+}
+fn not_wrapped() {}
+wrap! {
+	fn wraps() {}
+}
+const UNJOINED: &str = "/a";
+pub fn routes() {
+	somewhere::paste! { [<ROCKET_ a>]; }
+}
+const UNCAPTURED: &str = "failed";
+#[doc = "{UNCAPTURED}"]
+pub struct Failed;
+fn not_named_with_a_feature() {}
+#[cfg(feature = "full")]
+mod full {
+	pub fn go() {}
+}

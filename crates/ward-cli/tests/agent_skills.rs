@@ -158,7 +158,7 @@ impl Fixture {
     fn new(minimum: &str, body: &str, plugin_version: &str) -> Fixture {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-agent-skills-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         let fixture = Fixture(root);
         fixture.write("Cargo.toml", &format!("[workspace.package]\nversion = \"{VERSION}-SNAPSHOT\"\n"));
         fixture.write(".claude-plugin/plugin.json", &format!("{{\n  \"name\": \"ward\",\n  \"version\": \"{plugin_version}\"\n}}\n"));
@@ -190,7 +190,7 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 

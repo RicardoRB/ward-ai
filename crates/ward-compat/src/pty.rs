@@ -131,7 +131,7 @@ mod tests {
         let mut child = shell(&pty, "sleep 0.2; printf ready; sleep 5");
         pty.await_output(&mut child, "ready", Duration::from_secs(10)).expect("ready shows");
         child.kill().expect("kill");
-        let _ = child.wait();
+        child.wait().expect("the killed child ends");
 
         let pty = Pty::open().expect("pty");
         let mut child = shell(&pty, "printf other");
@@ -147,6 +147,6 @@ mod tests {
         assert!(pty.await_output(&mut child, "ready", Duration::from_millis(100)).is_err());
         assert!(pty.await_exit(&mut child, Duration::from_millis(100)).is_err());
         child.kill().expect("kill");
-        let _ = child.wait();
+        child.wait().expect("the killed child ends");
     }
 }

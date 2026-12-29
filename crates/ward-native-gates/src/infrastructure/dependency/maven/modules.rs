@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn reads_nested_modules_with_inherited_groups_and_pom_suffixes() {
         let dir = std::env::temp_dir().join(format!("ward-maven-modules-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(dir.join("a/b")).unwrap();
         fs::create_dir_all(dir.join("c")).unwrap();
         fs::write(dir.join("pom.xml"), pom("g", "root", &["a", "c/pom.xml", "missing"])).unwrap();
@@ -98,6 +98,6 @@ mod tests {
         fs::write(dir.join("c/pom.xml"), "<project>").unwrap();
         let error = MavenModules::read(&dir).unwrap_err();
         assert_eq!((error.subject.as_str(), error.reason.as_str()), ("c/pom.xml", "it is not a readable POM"));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 }

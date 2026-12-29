@@ -2298,6 +2298,7 @@ name = "ward-lang-rust"
 version = "0.14.1"
 dependencies = [
  "log",
+ "memchr",
  "ra_ap_hir",
  "ra_ap_hir_def",
  "ra_ap_hir_ty",
@@ -2309,6 +2310,7 @@ dependencies = [
  "regex",
  "serde_json",
  "toml",
+ "tracing",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",

@@ -56,7 +56,7 @@ impl ModifierTables for SwiftModifiers {
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let path = repository().join("crates/ward-lang-swift/resources/rules/modifiers/swift.toml");
-    let text = fs::read_to_string(&path).expect("the modifier table");
+    let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table("swift.toml", &text).expect("modifier table");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(SwiftModifiers(table)));
     let engine = RuleEngine::new(Arc::new(matcher));

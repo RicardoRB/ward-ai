@@ -23,3 +23,11 @@ fn first_word(text: String) -> usize {
 fn total(map: std::collections::HashMap<String, u32>) -> u32 {
     map.values().sum()
 }
+
+async fn measured(names: Vec<String>) -> usize {
+    names.len()
+}
+
+async fn measures() -> usize {
+    measured(Vec::new()).await
+}

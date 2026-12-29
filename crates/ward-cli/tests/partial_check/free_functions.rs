@@ -152,7 +152,7 @@ fn a_swift_call_that_gives_no_flow_is_not_reported() {
         (SWIFT_SINK.replace("system(line)", "system(String(Int(line) ?? 0))"), call.clone()),
         // two functions of one name, and one that other files cannot call
         (format!("{SWIFT_SINK}\nfunc runCommand(_ count: Int) {{}}\n"), call.clone()),
-        (SWIFT_SINK.replace("func runCommand", "private func runCommand"), call.clone()),
+        (SWIFT_SINK.replace("func runCommand", "private func runCommand"), call),
         // a parameter and a local of the same name
         (SWIFT_SINK.to_owned(), format!("func serve(_ url: URL, runCommand: (String) -> Void) {{\n    runCommand({QUERY})\n}}")),
         (SWIFT_SINK.to_owned(), format!("func serve(_ url: URL) {{\n    let runCommand = {{ (_: String) in }}\n    runCommand({QUERY})\n}}")),

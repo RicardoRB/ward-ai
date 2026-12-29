@@ -8,6 +8,7 @@ mod name_table;
 mod set_removal;
 mod timeout_alias;
 mod bare_raise;
+mod length_locals;
 mod local_bindings;
 mod loop_handlers;
 mod narrowed;

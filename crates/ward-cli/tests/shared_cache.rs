@@ -48,13 +48,13 @@ impl Checkout {
 
 impl Drop for Checkout {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 
 fn shared_folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("ward-shared-folder-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&folder);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&folder));
     folder
 }
 
@@ -68,7 +68,7 @@ fn a_second_checkout_reads_every_file_the_first_one_analysed() {
     assert_eq!((again, analysed), (found, 0), "the second checkout analyses nothing and reports the same findings");
     assert!(cached > 0);
     assert!(!second.0.join(".ward/cache/analysis").exists(), "the shared folder is used, not the checkout's");
-    let _ = fs::remove_dir_all(shared);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(shared));
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn a_file_that_differs_is_analysed_again_and_keeps_its_own_findings() {
     assert!(cached >= 1);
     assert_ne!(before, after);
     assert!(after.matches("path-injection").count() > before.matches("path-injection").count(), "{after}");
-    let _ = fs::remove_dir_all(shared);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(shared));
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn the_cache_table_of_ward_toml_names_the_folder_and_the_variable_wins() {
     let variable = shared_folder("variable");
     project.check(Some(&variable));
     assert!(variable.join("analysis").is_dir());
-    let _ = fs::remove_dir_all(variable);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(variable));
 }
 
 /// A project of several languages whose analysis reads layouts and manifests (source roots, packages,
@@ -140,7 +140,7 @@ fn checkouts_of_a_project_in_several_languages_share_every_entry() {
     let (again, analysed, cached) = second.check(Some(&shared));
     assert_eq!((again, analysed), (found, 0), "{cached} read from the cache");
     assert_eq!(entries(), written, "the second checkout adds no entry: every stage key is the same too");
-    let _ = fs::remove_dir_all(shared);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(shared));
 }
 
 #[test]

@@ -103,7 +103,7 @@ fn java_invalid_qualified_names_stay_syntax_errors() {
 fn java_syntax_errors_after_a_qualified_pattern_keep_their_place() {
     let place = |pattern: &str| {
         let text = java_method(&format!("if (o instanceof {pattern}(var n)) {{}}\n        int = 1;"));
-        let unit = SourceUnit::new(JAVA.path, JAVA.language, &text).unwrap();
+        let unit = SourceUnit::new(JAVA.path, JAVA.language, text).unwrap();
         let found = JAVA.frontend.parse(&unit).diagnostics;
         (found[0].line(), found[0].column())
     };

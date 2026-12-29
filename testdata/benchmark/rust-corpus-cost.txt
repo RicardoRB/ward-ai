@@ -26,3 +26,11 @@
 # Measured 2026-12-11 with cargo test --release in the test process (no cache, not the native binary), other sessions building at
 # the same time (1-minute load average above 20), so the time is an upper bound: 22 to 53 s for the whole test (analysis, label
 # check, report) over the four projects. Files without analysis: 0 of 961.
+
+# Round 3 (#1359): each project runs on its own with the compiler type facts of its Cargo packages, as ward check runs it.
+# Measured 2026-12-29 on a cloud machine with 4 virtual cores (Intel Xeon, 2.1 GHz), nothing else running, with the command of the
+# CI job. The run: 132 s (395 s of processor time, peak 1,450 MiB); ripgrep 17 s, tokio 79 s, fd 8 s, zoxide 6 s, the rest is the
+# other test, the labels and the report. The release build before it, from an empty target folder: 600 s. So 12 minutes 12 seconds
+# for both, of the 15 of the job; a run that finds the dependencies in the cache builds less.
+# Files with type facts: ripgrep 83 of 99, tokio 170 of 811, fd 24 of 25, zoxide 22 of 25. The facts enable no Cargo feature, so a
+# file that only a feature brings in has none. Packages without facts, named on stderr: the fuzz package of ripgrep and of tokio.

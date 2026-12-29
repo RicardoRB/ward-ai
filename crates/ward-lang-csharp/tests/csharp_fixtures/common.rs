@@ -42,7 +42,7 @@ impl ModifierTables for CSharpModifiers {
 pub fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
     let registry = CheckRegistry::new(csharp_providers()).expect("registry");
     let path = resources().join("rules/modifiers/csharp.toml");
-    let text = fs::read_to_string(&path).expect("the modifier table");
+    let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table("csharp.toml", &text).expect("modifier table");
     let matcher =
         DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(CSharpModifiers(table)));

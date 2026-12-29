@@ -26,7 +26,7 @@ fn sources(directory: &Path, prefix: &str, units: &mut Vec<SourceUnit>) {
             sources(&entry.path(), &format!("{name}/"), units);
         } else {
             let text = fs::read_to_string(entry.path()).expect("fixture source");
-            units.push(SourceUnit::new(&name, AnalysisLanguage::Kotlin, &text).expect("unit"));
+            units.push(SourceUnit::new(&name, AnalysisLanguage::Kotlin, text).expect("unit"));
         }
     }
 }
@@ -46,7 +46,7 @@ fn findings(name: &str) -> Vec<String> {
             None => support.clone(),
         })
         .collect();
-    let result = toolkit.engine.clone().run(&units, &frontends, &rules);
+    let result = toolkit.engine.run(&units, &frontends, &rules);
     result
         .findings()
         .iter()
