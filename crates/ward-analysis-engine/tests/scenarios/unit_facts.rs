@@ -20,6 +20,8 @@ type Calls = Vec<(Vec<Span>, BTreeSet<FactKind>)>;
 struct Recording {
     alone: bool,
     calls: Mutex<Calls>,
+    /// The kinds of each announcement, with the number of calls made before it.
+    announced: Mutex<Vec<(usize, BTreeSet<FactKind>)>>,
 }
 
 impl TypeFacts for Recording {
@@ -34,6 +36,11 @@ impl TypeFacts for Recording {
 
     fn answers_spans_alone(&self) -> bool {
         self.alone
+    }
+
+    fn will_ask(&self, _: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        let before = self.calls.lock().expect("calls").len();
+        self.announced.lock().expect("announced").push((before, kinds.clone()));
     }
 }
 
@@ -100,7 +107,7 @@ fn run(alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
 fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
     let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
     let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
-    let facts = Arc::new(Recording { alone, calls: Mutex::default() });
+    let facts = Arc::new(Recording { alone, calls: Mutex::default(), announced: Mutex::default() });
     let rules: Vec<RuleDefinition> = needs
         .iter()
         .enumerate()
@@ -120,6 +127,8 @@ fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Ve
         .map(|rule| result.findings().iter().filter(|f| f.rule_id() == rule.id()).map(|f| f.message().to_owned()).collect())
         .collect();
     let calls = facts.calls.lock().expect("calls").clone();
+    let union: BTreeSet<FactKind> = calls.iter().flat_map(|(_, kinds)| kinds.iter().copied()).collect();
+    assert_eq!(*facts.announced.lock().expect("announced"), [(0, union)], "every kind is announced once, before the first ask");
     (calls, seen)
 }
 
@@ -173,7 +182,7 @@ fn rules_whose_nodes_are_the_same_spans_share_one_answer_even_when_their_needs_d
 fn a_file_whose_rules_ask_for_several_answers_is_parsed_once() {
     let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
     let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
-    let facts = Arc::new(Parsing { frontend: Arc::clone(&frontend), recorded: Recording { alone: true, calls: Mutex::default() } });
+    let facts = Arc::new(Parsing { frontend: Arc::clone(&frontend), recorded: Recording { alone: true, calls: Mutex::default(), announced: Mutex::default() } });
     let rules: Vec<RuleDefinition> = ["type", "call"]
         .iter()
         .map(|fact| {

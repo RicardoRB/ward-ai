@@ -94,7 +94,10 @@ impl<'r> UnitFacts<'r> {
     /// A rule that reads types still runs when the frontend has none: every fact is unknown.
     pub(super) fn of(&self, unit: &SourceUnit, root: &SyntaxNode, need: &'r FactNeed) -> UnitTypeFacts {
         let Some(source) = self.source else { return UnitTypeFacts::default() };
-        let asked = self.asked.get_or_init(|| Asked::new(root, &self.answers));
+        let asked = self.asked.get_or_init(|| {
+            source.will_ask(unit, &self.answers.keys().flat_map(|(kinds, _)| kinds.iter().copied()).collect());
+            Asked::new(root, &self.answers)
+        });
         let key = sharing(source, need);
         let (Some(answer), Some(&at)) = (self.answers.get(&key), asked.slot_of.get(&key)) else { return UnitTypeFacts::default() };
         // A lock that a panic left poisoned holds no answer: the next reader asks again.

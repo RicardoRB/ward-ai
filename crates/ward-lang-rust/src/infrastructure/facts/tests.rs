@@ -1,8 +1,12 @@
 use super::*;
+use kept::Kept;
 use std::sync::PoisonError;
 use ward_analysis_api::domain::types::Resolved;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::port::LanguageFrontend;
+
+#[path = "../../../tests/support/kept.rs"]
+mod kept;
 
 struct NoFrontend;
 
@@ -118,19 +122,6 @@ fn prefetching_loads_the_facts_before_any_file_asks_for_them() {
     }
     assert_eq!(resolved(facts.as_ref(), &lib), 0);
     assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count(), 1);
-}
-
-#[derive(Default)]
-struct Kept(Mutex<BTreeMap<String, String>>);
-
-impl AnalysisCache for Kept {
-    fn read(&self, key: &str) -> Option<String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(key).cloned()
-    }
-
-    fn write(&self, key: &str, value: &str) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(key.to_owned(), value.to_owned());
-    }
 }
 
 #[test]

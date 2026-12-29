@@ -27,6 +27,7 @@ mod roots;
 mod session;
 mod stored;
 mod surface;
+mod together;
 mod typed;
 mod uninhabited;
 mod unsafe_ops;
@@ -72,6 +73,8 @@ struct Project {
     wanted: OnceLock<Vec<String>>,
     /// Set once a thread of the run loads the facts ahead of the files that ask, so no other is started.
     loading: AtomicBool,
+    /// The files whose two parts are both sure to be asked, and that have not been asked yet.
+    expected: Mutex<BTreeSet<String>>,
     answers: Mutex<cache::Recent>,
     flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
@@ -131,6 +134,7 @@ impl Project {
             session: OnceLock::new(),
             wanted: OnceLock::new(),
             loading: AtomicBool::new(false),
+            expected: Mutex::new(BTreeSet::new()),
             answers: Mutex::new(cache::Recent::default()),
             flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
@@ -193,19 +197,21 @@ fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSe
 impl TypeFacts for CompilerFacts {
     fn facts_in(&self, unit: &SourceUnit, _: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let mut parts = Vec::new();
-        for part in parts_asked(kinds) {
-            let Some(answers) = project.answers(unit.path(), part) else {
-                log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
-                return Arc::new(UnitTypeFacts::default());
-            };
-            parts.push((part, answers));
-        }
+        let Some(parts) = project.answers_of(unit.path(), &parts_asked(kinds)) else {
+            log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
+            return Arc::new(UnitTypeFacts::default());
+        };
         Arc::new(UnitTypeFacts::new(merged_facts(&parts, spans, kinds)))
     }
 
     fn answers_spans_alone(&self) -> bool {
         true
+    }
+
+    fn will_ask(&self, unit: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        if let Some(project) = self.project.as_ref().filter(|_| parts_asked(kinds).len() > 1) {
+            project.expect_both(unit.path());
+        }
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
