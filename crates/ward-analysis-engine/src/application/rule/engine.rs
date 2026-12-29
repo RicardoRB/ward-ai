@@ -134,6 +134,7 @@ impl RuleEngine {
             })
         });
         runs.into_iter().for_each(|run| collector.add_all(run));
+        collector.unread(&related.unparsed);
         let result = collector.result();
         let findings = Self::without_declared(result.findings().to_vec(), units, frontends);
         RuleRunResult::new(findings, result.execution_errors().to_vec(), result.not_run().to_vec())
@@ -188,6 +189,7 @@ impl RuleEngine {
         let rules_key = phase(self.file_work.as_ref(), "rules digest", || cache::rules_digest(rules));
         let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
         let run_key = phase(self.file_work.as_ref(), "run key", || cache::run_key(version, &rules_key, extra, units, &digests));
+        let mut unreported = Vec::new();
         let whole = phase(self.file_work.as_ref(), "whole run cache", || self.whole_run_from_cache(cache, &run_key, units));
         let outcomes = whole.unwrap_or_else(|| {
             let targets: Vec<&SourceUnit> = units.iter().collect();
@@ -196,7 +198,11 @@ impl RuleEngine {
             if !related.outside.record.is_empty() {
                 keys.insert(cache::OUTSIDE, related.outside.record);
             }
-            cache.write(&run_key, &cache::encode_run(&keys));
+            // What was made without a file whose frontend panicked is made again by the next run.
+            if related.unparsed.is_empty() {
+                cache.write(&run_key, &cache::encode_run(&keys));
+            }
+            unreported = related.unparsed;
             outcomes
         });
         let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
@@ -205,6 +211,7 @@ impl RuleEngine {
         outcomes
             .into_iter()
             .for_each(|(run, _)| collector.add_all(run));
+        collector.unread(&unreported);
         CachedRun {
             result: collector.result(),
             analyzed,
@@ -397,12 +404,24 @@ impl RuleEngine {
         extra: &str,
         work: impl FnOnce() -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>),
     ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>, bool) {
-        let (version, name) = stage;
-        let key = cache::stage_key(version, name, rule_sets, units, extra);
-        let (run, hit) = cache::through(cache, &key, || {
+        let collected = || {
             let (findings, errors) = work();
             RuleRunCollector { findings, errors, ..RuleRunCollector::default() }
-        });
+        };
+        self.kept_stage(cache, stage, (rule_sets, units, extra), collected)
+    }
+
+    /// [`Self::cached_stage`] for work that says whether what it gives may be kept.
+    pub(super) fn kept_stage(
+        &self,
+        cache: &dyn AnalysisCache,
+        stage: (&str, &str),
+        (rule_sets, units, extra): (&[&[RuleDefinition]], &[SourceUnit], &str),
+        work: impl FnOnce() -> RuleRunCollector,
+    ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>, bool) {
+        let (version, name) = stage;
+        let key = cache::stage_key(version, name, rule_sets, units, extra);
+        let (run, hit) = cache::through(cache, &key, work);
         log::debug!("event=project-stage-cache stage={name} outcome={}", if hit { "hit" } else { "miss" });
         (run.findings, run.errors, hit)
     }
