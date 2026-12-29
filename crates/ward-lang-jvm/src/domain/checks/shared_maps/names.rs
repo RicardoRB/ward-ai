@@ -10,7 +10,7 @@ pub(super) const MEMBER: &str = "classBodyDeclaration";
 /// The type declaration of the file that `path`, such as `Outer.Lookup`, names at a place with
 /// these ancestors: its first part is the nearest type around the place or declared in one, or else
 /// a top-level type.
-pub(super) fn type_named<'a>(ancestors: &[&'a SyntaxNode], path: &str) -> Option<&'a SyntaxNode> {
+pub(in crate::domain::checks) fn type_named<'a>(ancestors: &[&'a SyntaxNode], path: &str) -> Option<&'a SyntaxNode> {
     let mut parts = path.split('.');
     let first = parts.next()?;
     let around = ancestors.iter().rev().copied().filter(|a| TYPE_KINDS.contains(&a.kind.as_str())).find_map(|declaration| {

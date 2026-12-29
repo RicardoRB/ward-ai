@@ -1,5 +1,8 @@
 //! `cancel(true)` on a future. `CompletableFuture` documents that the flag has no effect on it, so a
-//! receiver the file shows to be one interrupts no thread.
+//! receiver the file shows to be one interrupts no thread. A `cancel` of a type that the file
+//! declares and that is no future is not the one of a future at all.
+mod own_types;
+
 use super::bindings::{Binding, plain_name, reassigned, resolve, unwrapped};
 use super::jnodes::{holder_modifiers, imported, kid, kids, name, resolves};
 use super::style_nodes::{TYPE_KINDS, call_arguments, call_name, call_on};
@@ -52,8 +55,8 @@ fn cancels_interrupting(call: &SyntaxNode) -> bool {
 }
 
 fn has_no_thread(names: &Names, call: &Visit<'_>) -> bool {
-    let Some((receiver, _)) = call.parent().and_then(call_on) else { return false };
-    completable(names, call, receiver, DEPTH)
+    let receiver = call.parent().and_then(call_on).map(|(receiver, _)| receiver);
+    receiver.is_some_and(|receiver| completable(names, call, receiver, DEPTH)) || own_types::no_future(call)
 }
 
 fn is_completable_name(names: &Names, written: &str) -> bool {
@@ -112,14 +115,18 @@ fn named_value(names: &Names, at: &Visit<'_>, written: &str, depth: usize) -> bo
     }
 }
 
-/// Whether the local `written` of `scope`, declared last before `at`, has the type written.
-fn declared_completable(names: &Names, scope: &SyntaxNode, written: &str, at: &Visit<'_>) -> bool {
+/// The declaration of the local `written` of `scope` that stands last before `at`.
+fn local_declaration<'a>(scope: &'a SyntaxNode, written: &str, at: &Visit<'_>) -> Option<&'a SyntaxNode> {
     all_descendants(scope)
         .into_iter()
         .filter(|n| matches!(n.kind.as_str(), "localVariableDeclaration" | "resource"))
         .filter(|n| n.span.start_offset() < at.node.span.start_offset() && declares(n, written))
         .last()
-        .is_some_and(|declaration| typed(names, declaration))
+}
+
+/// Whether the local `written` of `scope`, declared last before `at`, has the type written.
+fn declared_completable(names: &Names, scope: &SyntaxNode, written: &str, at: &Visit<'_>) -> bool {
+    local_declaration(scope, written, at).is_some_and(|declaration| typed(names, declaration))
 }
 
 fn declares(declaration: &SyntaxNode, written: &str) -> bool {
@@ -131,37 +138,52 @@ fn typed(names: &Names, declaration: &SyntaxNode) -> bool {
     ty.is_some_and(|ty| is_completable_name(names, &text(ty)))
 }
 
+/// The nearest parameter `written`, with where the node that declares it stands among the ancestors.
+fn parameter_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'a SyntaxNode)> {
+    at.ancestors.iter().enumerate().rev().find_map(|(index, a)| {
+        ["formalParameters", "lambdaParameters"]
+            .iter()
+            .filter_map(|kind| kid(a, kind))
+            .flat_map(|list| descendants(list, "formalParameter"))
+            .find(|parameter| declares(parameter, written))
+            .map(|parameter| (index, parameter))
+    })
+}
+
 /// Whether the nearest parameter `written` is declared a `CompletableFuture`.
 fn parameter_completable(names: &Names, at: &Visit<'_>, written: &str) -> bool {
-    at.ancestors
-        .iter()
-        .rev()
-        .flat_map(|a| ["formalParameters", "lambdaParameters"].iter().filter_map(|kind| kid(a, kind)))
-        .flat_map(|list| descendants(list, "formalParameter"))
-        .find(|parameter| declares(parameter, written))
-        .is_some_and(|parameter| typed(names, parameter))
+    parameter_declaration(at, written).is_some_and(|(_, parameter)| typed(names, parameter))
+}
+
+/// The nearest field `written`: where its class body stands among the ancestors, the member that
+/// declares it and the declaration.
+fn field_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'a SyntaxNode, &'a SyntaxNode)> {
+    let bodies = at.ancestors.iter().enumerate().rev().filter(|(_, a)| a.kind == "classBody" || a.kind == "enumBodyDeclarations");
+    bodies.into_iter().find_map(|(index, body)| {
+        kids(body, MEMBER).into_iter().find_map(|member| {
+            let field = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
+            declares(field, written).then_some((index, member, field))
+        })
+    })
 }
 
 /// Whether the nearest field `written` is declared a `CompletableFuture`, or is final and starts
 /// from one.
 fn field_value(names: &Names, at: &Visit<'_>, written: &str, depth: usize) -> bool {
-    let found = at.ancestors.iter().rev().filter(|a| a.kind == "classBody" || a.kind == "enumBodyDeclarations").find_map(|body| {
-        kids(body, MEMBER).into_iter().find_map(|member| {
-            let field = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
-            declares(field, written).then_some((member, field))
-        })
-    });
-    let Some((member, field)) = found else { return false };
-    let is_final = holder_modifiers(member).iter().any(|m| m == "final");
-    typed(names, field) || (is_final && starts_completable(names, at, field, written, depth))
+    let Some((_, member, field)) = field_declaration(at, written) else { return false };
+    typed(names, field) || (is_final(member) && initial_values(field, written).any(|value| completable(names, at, value, depth)))
 }
 
-fn starts_completable(names: &Names, at: &Visit<'_>, field: &SyntaxNode, written: &str, depth: usize) -> bool {
+fn is_final(member: &SyntaxNode) -> bool {
+    holder_modifiers(member).iter().any(|m| m == "final")
+}
+
+/// The values the declarators of `written` in a field declaration start from.
+fn initial_values<'a, 'b>(field: &'a SyntaxNode, written: &'b str) -> impl Iterator<Item = &'a SyntaxNode> + use<'a, 'b> {
     descendants(field, "variableDeclarator")
         .into_iter()
-        .filter(|declarator| declares(declarator, written))
+        .filter(move |declarator| declares(declarator, written))
         .filter_map(|declarator| kid(declarator, "variableInitializer").and_then(|v| kid(v, "expression")))
-        .any(|value| completable(names, at, value, depth))
 }
 
 /// Whether every method `called` of the classes around `at` returns a `CompletableFuture`: by its

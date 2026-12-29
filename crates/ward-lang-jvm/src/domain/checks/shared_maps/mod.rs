@@ -11,6 +11,7 @@ use super::bindings::{Binding, plain_name, reassigned, resolve};
 use super::jnodes::{holder_modifiers, kid, kids, name};
 use super::style_nodes::{call_arguments, call_name, type_name};
 use super::support::{FindBoxed, Hit, descendants};
+pub(super) use names::type_named;
 use names::{BODIES, MEMBER, called_method, declaring_body, methods_named, names_holder};
 use places::{Place, place, safe_methods};
 use ward_analysis_api::domain::ir::SyntaxNode;
