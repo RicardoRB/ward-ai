@@ -9,6 +9,7 @@ mod escaped;
 mod outcomes;
 mod params;
 mod paths;
+mod raw_debug;
 mod results;
 mod sites;
 mod values;
@@ -76,6 +77,7 @@ impl ControlFlowLowering for RustControlFlow {
             never: never_functions(tree),
             build_script: build_scripts::is_build_script(unit.path()),
             fields: Rc::new(if self.project { field_types(tree) } else { HashMap::new() }),
+            escaped: Rc::new(escaped::marks(tree)),
             web_file: uses_web_framework(tree),
             routed: false,
             own_crates: self.project.then(|| Arc::clone(&self.own_crates)),
@@ -126,6 +128,7 @@ struct Collector<'a> {
     build_script: bool,
     /// The types that the fields and statics of the file are declared of, by name.
     fields: Rc<HashMap<String, Vec<String>>>,
+    escaped: Rc<escaped::Marks>,
     web_file: bool,
     routed: bool,
     own_crates: Option<Arc<BTreeSet<String>>>,
@@ -213,6 +216,7 @@ impl Collector<'_> {
             variables: Rc::clone(&variables),
             calls: parts.calls,
             fields: Rc::clone(&self.fields),
+            escaped: Rc::clone(&self.escaped),
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),

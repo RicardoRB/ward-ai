@@ -65,3 +65,33 @@ fn in_text_only() {
   let user = std::env::args().nth(1).unwrap();
   info!("write info!(\"{{}}\", user) to log {:?}", user);
 }
+
+#[derive(Debug)]
+struct Login {
+  who: String,
+}
+
+fn values_whose_debug_escapes(who: &Login, names: Vec<String>) {
+  let user = std::env::args().nth(1).unwrap();
+  let login = Login { who: user.clone() };
+  log::info!("{login:?}");
+  let listed = vec![user.clone()];
+  log::info!("{listed:?}");
+  let greeting = format!("hello {user}");
+  log::info!("{greeting:?}");
+  if let Ok(name) = std::env::var("NAME") {
+    log::info!("{name:?}");
+  }
+  if let Some(first) = std::env::args().next() {
+    log::info!("{first:?}");
+  }
+  let kept = lookup(&user).or_insert_with(|fresh| log::info!("{fresh:?}"));
+  let mapped = lookup(&user).map(|value| log::info!("{value:?}"));
+  log::info!("{:?}", Login { who: user });
+}
+
+// a name bound by Err(..) in another function says nothing here
+fn another_function() {
+  let e = std::env::args().nth(1).unwrap();
+  log::info!("{e:?}");
+}

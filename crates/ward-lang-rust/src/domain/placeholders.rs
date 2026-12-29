@@ -25,6 +25,9 @@ pub(crate) struct Placeholder {
 const ALIGNMENTS: [char; 3] = ['<', '^', '>'];
 /// The first character that an escape can give without it being part of the syntax of placeholders.
 const BEYOND_ASCII: u32 = 0x80;
+/// What comes before the digits of a `\u{..}` escape.
+const UNICODE_OPENING: &str = "\\u{";
+const HEX_RADIX: u32 = 16;
 
 /// The placeholders of `content`, the characters between the quotes of a literal (`raw` for a raw
 /// string); `None` when one cannot be read, or an escape may stand for a character of the syntax.
@@ -54,8 +57,8 @@ fn escape_end(content: &[char], at: usize) -> Option<usize> {
         'x' => None,
         'u' => {
             let close = at + content[at..].iter().position(|c| *c == '}')?;
-            let digits: String = content.get(at + 3..close)?.iter().filter(|c| **c != '_').collect();
-            (u32::from_str_radix(&digits, 16).ok()? >= BEYOND_ASCII).then_some(close + 1)
+            let digits: String = content.get(at + UNICODE_OPENING.len()..close)?.iter().filter(|c| **c != '_').collect();
+            (u32::from_str_radix(&digits, HEX_RADIX).ok()? >= BEYOND_ASCII).then_some(close + 1)
         }
         _ => Some(at + 2),
     }
