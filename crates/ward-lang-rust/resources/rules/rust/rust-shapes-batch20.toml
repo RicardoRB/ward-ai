@@ -170,17 +170,12 @@ message = "the type has a public iter method but cannot be used in a for loop th
 [[rules]]
 id = "ward:rust/iter-with-drain"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["iteratorLoopExpression"]
-shape = [
-  "(iteratorLoopExpression 'for' _ 'in' (expression _ '.' #drain '(' (callParams '..') ')') ..)",
-]
-certainty = "low"
+check = "rust-iter-with-drain"
 message = "the loop drains the whole collection only to visit its items; iterate by value with into_iter when the collection is not used afterwards"
 '''
 
@@ -221,22 +216,12 @@ message = "the chain tests each item and then unwraps the kept ones; call filter
 [[rules]]
 id = "ward:rust/missing-asserts-for-indexing"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["function_"]
-shape = [
-  "(& (function_ ..) (^ (expression $v@chain '[' INTEGER_LITERAL/^0$/ ']')) (^ (expression $v '[' INTEGER_LITERAL/^1$/ ']')) (^ (expression $v '[' INTEGER_LITERAL/^2$/ ']')))",
-]
-not-descendant-shape = [
-  "(macroInvocation #assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|matches ..)",
-  "(macroInvocationSemi #assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|matches ..)",
-  "(expression _ '.' #len|is_empty|get|first|split_at|split_first|chunks|windows '(' ..)",
-]
-certainty = "low"
+check = "rust-missing-asserts-for-indexing"
 message = "the function indexes the same slice at positions 0, 1 and 2 without checking its length, so each index can panic separately; assert the length once before the first index"
 '''
 
@@ -336,7 +321,8 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["strict"]
+preset-since = "0.14.1"
 body = '''
 check = "rust-branches-sharing-code"
 message = "both branches of the if start or end with the same statement; move it before or after the if so it is written once"

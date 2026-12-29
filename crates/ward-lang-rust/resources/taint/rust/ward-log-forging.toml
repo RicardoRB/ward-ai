@@ -2,7 +2,8 @@
 # std::str documentation: the logging macros write their message as one line, so text from the command line or the
 # environment with a line break in it writes lines the sender made up. A macro is matched by its name whatever path
 # it is written with, because it is almost always imported with use. escape_debug and escape_default write a line
-# break as a backslash sequence, and a number parsed from text holds none.
+# break as a backslash sequence, and a number parsed from text holds none. So does Debug ({:?}, the ?value of
+# tracing, the key:? of log): the lowering marks the values that a macro writes only that way as <debug-written>.
 
 [[sinks]]
 kind = "call"
@@ -40,3 +41,7 @@ name = "escape_default"
 [[sanitizers]]
 kind = "member"
 name = "parse"
+
+[[sanitizers]]
+kind = "query-part"
+name = "<debug-written>"

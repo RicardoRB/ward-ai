@@ -20,6 +20,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
+- `ward:rust/branches-sharing-code` is in the `strict` preset. It judges a whole `if` / `else if` chain at once, and no
+  longer reports a statement that names what an `if let` binds, or one that runs while a branch holds a guard (#1375).
 - A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
   with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
   unresolved one at a time (#1406).
@@ -128,6 +130,16 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:rust/log-forging` no longer reports a value that a log macro writes only with `{:?}` or with tracing's `?`,
+  which escape its line breaks, nor the headers of a request, which cannot hold one. An error, a report and a type
+  with a hand-written `Debug` are still reported (#1375).
+- `ward:rust/literal-string-with-formatting-args` reports a string only when every name in its braces is a local or
+  parameter in scope, so a route or a template that the code fills itself is no longer reported (#1375).
+- `ward:rust/iter-with-drain`, `ward:rust/missing-asserts-for-indexing` and `ward:rust/uninlined-format-args` read the
+  types of the compiler, are certain and stay silent where a type is unknown. The first reports only an owned local
+  `Vec`, `VecDeque` or `BinaryHeap` that nothing uses after the loop; the second only a slice, a `Vec` or a boxed slice
+  whose length the function never looks at; the third only a macro of the standard library, in a package whose
+  `rust-version` and edition have inline arguments (#1375).
 - `ward:rust/dead-code` and `ward:rust/unused-imports` tell tests from the code that ships: an item or import of a
   library or binary that only tests use is reported, and an item of a test is alive when any test uses it. A name counts
   as used in code that a `cfg` leaves out, such as a Cargo feature or another platform, and where a macro that Ward does

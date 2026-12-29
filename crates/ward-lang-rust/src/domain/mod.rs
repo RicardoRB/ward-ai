@@ -6,6 +6,7 @@ pub mod fact_lints;
 pub mod flag_parameter;
 pub mod flow;
 pub mod lints;
+mod placeholders;
 pub mod scopes;
 pub mod suppression;
 pub mod test_code;
