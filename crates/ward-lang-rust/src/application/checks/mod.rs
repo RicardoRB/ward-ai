@@ -209,6 +209,7 @@ fn style_checks() -> Vec<(String, CheckFactory)> {
         ("rust-chunks-exact-to-as-chunks".to_owned(), message_only(facts::chunks_exact_to_as_chunks)),
         ("rust-inherent-to-string-shadow-display".to_owned(), message_only(facts::inherent_to_string_shadow_display)),
         ("rust-iter-with-drain".to_owned(), message_only(facts::iter_with_drain)),
+        ("rust-uninlined-format-args".to_owned(), message_only(facts::uninlined_format_args)),
         ("rust-boxed-local".to_owned(), message_only(facts::boxed_local)),
         ("rust-needless-borrows-for-generic-args".to_owned(), message_only(facts::needless_borrows_for_generic_args)),
         ("rust-by-ref-peekable-peek".to_owned(), message_only(facts::by_ref_peekable_peek)),

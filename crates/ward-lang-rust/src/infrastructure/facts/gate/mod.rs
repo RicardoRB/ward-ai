@@ -8,10 +8,12 @@ mod borrows;
 mod boxed;
 mod deref;
 mod drain;
+mod format;
 mod methods;
 mod owned;
 pub(super) mod msrv;
 
+pub(super) use format::{INLINE_CAPTURES, capturing_macro};
 use super::lines::Lines;
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;

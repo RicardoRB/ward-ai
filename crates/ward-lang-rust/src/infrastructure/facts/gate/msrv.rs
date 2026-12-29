@@ -40,27 +40,75 @@ pub(in crate::infrastructure::facts) fn parse(manifests: &BTreeMap<String, Strin
         .collect()
 }
 
-/// The minimum version of the package whose directory is the deepest one above `path`.
-pub(in crate::infrastructure::facts) fn of_file(parsed: &Parsed, path: &str) -> Minimum {
-    let above = |directory: &str| directory.is_empty() || path.starts_with(&format!("{directory}/"));
-    let Some((directory, package)) = parsed.iter().filter(|(directory, table)| above(directory) && table.contains_key("package")).max_by_key(|(directory, _)| directory.len()) else {
-        return Minimum::Current;
-    };
-    match package.get("package").and_then(|package| package.get("rust-version")) {
-        None => Minimum::Current,
-        Some(toml::Value::String(version)) => read(version),
-        Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => workspace(parsed, directory),
-        Some(_) => Minimum::Unknown,
+/// Which format macros of a file may capture their arguments inline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::infrastructure::facts) enum Captures {
+    /// The package supports a Rust older than inline captures, or the manifests cannot be read.
+    None,
+    /// Every format macro but `panic!`, which before the 2021 edition prints one argument as it is.
+    Formatting,
+    /// Every format macro.
+    All,
+}
+
+impl Captures {
+    /// Whether the macro called `name` may capture.
+    pub(in crate::infrastructure::facts) fn in_macro(self, name: &str) -> bool {
+        match self {
+            Self::None => false,
+            Self::Formatting => name != "panic",
+            Self::All => true,
+        }
     }
 }
 
-/// The `[workspace.package]` version of the deepest workspace root at or above `member`.
-fn workspace(parsed: &[(String, toml::Table)], member: &str) -> Minimum {
+/// What the manifests allow the file at `path` to capture: inline captures came with Rust 1.58, and
+/// `panic!` formats a lone string literal from the 2021 edition on.
+pub(in crate::infrastructure::facts) fn captures(parsed: &Parsed, path: &str) -> Captures {
+    if !of_file(parsed, path).allows(1, 58) {
+        Captures::None
+    } else if formatting_panic(parsed, path) {
+        Captures::All
+    } else {
+        Captures::Formatting
+    }
+}
+
+/// Whether the package of the file is of the 2021 edition or a later one; loose files with no
+/// manifest are read as the current one. A package that names no edition is of 2015.
+fn formatting_panic(parsed: &Parsed, path: &str) -> bool {
+    let Some((directory, package)) = package_of(parsed, path) else { return true };
+    let written = match package.get("package").and_then(|package| package.get("edition")) {
+        Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => inherited_key(parsed, directory, "edition"),
+        written => written,
+    };
+    written.and_then(toml::Value::as_str).and_then(|edition| edition.parse::<u32>().ok()).is_some_and(|edition| edition >= 2021)
+}
+
+/// The deepest package above `path`, with its directory.
+fn package_of<'a>(parsed: &'a [(String, toml::Table)], path: &str) -> Option<&'a (String, toml::Table)> {
+    let above = |directory: &str| directory.is_empty() || path.starts_with(&format!("{directory}/"));
+    parsed.iter().filter(|(directory, table)| above(directory) && table.contains_key("package")).max_by_key(|(directory, _)| directory.len())
+}
+
+/// The `[workspace.package]` value `key` of the deepest workspace root at or above `member`.
+fn inherited_key<'a>(parsed: &'a [(String, toml::Table)], member: &str, key: &str) -> Option<&'a toml::Value> {
     let above = |directory: &str| directory.is_empty() || member == directory || member.starts_with(&format!("{directory}/"));
     let root = parsed.iter().filter(|(directory, table)| above(directory) && table.contains_key("workspace")).max_by_key(|(directory, _)| directory.len());
-    match root.and_then(|(_, table)| table.get("workspace")?.get("package")?.get("rust-version")) {
+    root.and_then(|(_, table)| table.get("workspace")?.get("package")?.get(key))
+}
+
+/// The minimum version of the package whose directory is the deepest one above `path`.
+pub(in crate::infrastructure::facts) fn of_file(parsed: &Parsed, path: &str) -> Minimum {
+    let Some((directory, package)) = package_of(parsed, path) else { return Minimum::Current };
+    match package.get("package").and_then(|package| package.get("rust-version")) {
+        None => Minimum::Current,
         Some(toml::Value::String(version)) => read(version),
-        _ => Minimum::Unknown,
+        Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => match inherited_key(parsed, directory, "rust-version") {
+            Some(toml::Value::String(version)) => read(version),
+            _ => Minimum::Unknown,
+        },
+        Some(_) => Minimum::Unknown,
     }
 }
 
@@ -119,5 +167,23 @@ mod tests {
         assert!(!Minimum::Unknown.allows(1, 0));
         let lost = manifests(&[("Cargo.toml", "[package]\nname = \"a\"\nrust-version.workspace = true\n")]);
         assert_eq!(of_file(&parse(&lost), "src/lib.rs"), Minimum::Unknown);
+    }
+
+    #[test]
+    fn inline_captures_follow_the_version_and_the_edition_of_the_package() {
+        let of = |package: &str| captures(&parse(&manifests(&[("Cargo.toml", &format!("[package]\nname = \"a\"\n{package}"))])), "src/lib.rs");
+        assert_eq!(of("edition = \"2021\"\n"), Captures::All);
+        assert_eq!(of("edition = \"2018\"\n"), Captures::Formatting);
+        assert_eq!(of(""), Captures::Formatting, "no edition is 2015");
+        assert_eq!(of("edition = \"2021\"\nrust-version = \"1.57\"\n"), Captures::None);
+        assert_eq!(of("edition = \"2021\"\nrust-version = \"1.58\"\n"), Captures::All);
+        assert_eq!(captures(&parse(&BTreeMap::new()), "src/lib.rs"), Captures::All);
+        let workspace = manifests(&[
+            ("Cargo.toml", "[workspace]\nmembers = [\"m\"]\n[workspace.package]\nedition = \"2018\"\nrust-version = \"1.57\"\n"),
+            ("m/Cargo.toml", "[package]\nname = \"m\"\nedition.workspace = true\n"),
+            ("n/Cargo.toml", "[package]\nname = \"n\"\nedition = \"2021\"\nrust-version.workspace = true\n"),
+        ]);
+        assert_eq!(captures(&parse(&workspace), "m/src/lib.rs"), Captures::Formatting);
+        assert_eq!(captures(&parse(&workspace), "n/src/lib.rs"), Captures::None);
     }
 }

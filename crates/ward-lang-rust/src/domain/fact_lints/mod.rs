@@ -6,6 +6,7 @@ mod clamp;
 mod expression_types;
 mod expressions;
 mod gate;
+mod format;
 mod indexing;
 mod peekable;
 mod receivers;
@@ -37,6 +38,7 @@ pub use resolution::{
     unused_async_trait_impl,
 };
 pub use blocks_and_numbers::{index_refutable_slice, multiple_unsafe_ops_per_block, non_zero_suggestions, pointers_in_nomem_asm_block};
+pub use format::uninlined_format_args;
 pub use gate::{boxed_local, chunks_exact_to_as_chunks, inherent_to_string_shadow_display, iter_with_drain, needless_borrows_for_generic_args};
 pub use clamp::known_clamp;
 pub use slicing::redundant_slicing;
