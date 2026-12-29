@@ -24,6 +24,12 @@ pub trait AnalysisCache: Send + Sync {
 
     /// Called once when a run is done with the cache; a cache that grows keeps itself within its limit here.
     fn finish(&self) {}
+
+    /// Called in place of [`Self::finish`] by a run that analysed only edited files, which is on
+    /// the path of every edit: a cache may put off work whose cost grows with what it holds.
+    fn finish_after_edit(&self) {
+        self.finish();
+    }
 }
 
 /// The builtin names of a language for each environment.

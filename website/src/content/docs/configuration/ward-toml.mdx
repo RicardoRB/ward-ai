@@ -199,7 +199,7 @@ max-size-mib = 2048            # default: 2048; 0 keeps every entry
 | Key | Meaning |
 |---|---|
 | `directory` | The cache folder, absolute or relative to the folder of the `ward.toml` that holds the table. The environment variable `WARD_CACHE_DIR` overrides it. The members of a Turborepo use the table of the repository's root `ward.toml`, so they share one folder. The entries are under `analysis/` in it. |
-| `max-size-mib` | At the end of a run Ward removes the least recently used entries (by modification time, which a cache hit refreshes) until the entries fit this size. `0` turns pruning off. |
+| `max-size-mib` | At the end of a run Ward removes the least recently used entries (by modification time, which a cache hit refreshes) until the entries fit this size. A [check after an edit](#partial-checks) does not list the entries each time, only when the last listing is ten minutes old or when it wrote more than 16 MiB itself (less for a limit under 256 MiB). Until then the entries may pass this size by what those checks wrote: in a Rust project of about 2,000 files a check after an edit of its longest file writes 3.4 MiB and of a short one 0.1 MiB, so the worst case, the longest file checked without a pause for ten minutes, is about 400 MiB. `0` turns pruning off. |
 
 Besides the results, the cache keeps one entry for each file, with what the
 [check after an edit](#partial-checks) reads of a file it does not analyse. These entries count toward the size limit.
