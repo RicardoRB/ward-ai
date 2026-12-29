@@ -352,6 +352,23 @@ struct GlobalIndex {
     ambient: HashMap<String, Vec<Arc<Decl>>>,
 }
 
+impl GlobalIndex {
+    /// The declarations of the ambient module `specifier`. `x` and `node:x` are one module when both
+    /// are declared or `x` alone is: the declarations of Node write it under one name and export it
+    /// again under the other, and an ambient module keeps no export clause, so both are read.
+    /// `x` is not `node:x` when nothing declares `x`: a package may have that name.
+    fn built_in_or_declared(&self, specifier: &str) -> Option<Vec<Arc<Decl>>> {
+        let plain = bare(specifier);
+        let prefixed = format!("node:{plain}");
+        let written = self.ambient.get(specifier);
+        if written.is_none() && plain == specifier {
+            return None;
+        }
+        let found: Vec<Arc<Decl>> = [plain, prefixed.as_str()].iter().filter_map(|name| self.ambient.get(*name)).flatten().cloned().collect();
+        (written.is_some() || !found.is_empty()).then_some(found)
+    }
+}
+
 /// The global declarations: the TypeScript library, the project's own `.d.ts` files outside
 /// `node_modules`, the `@types` packages and the files they reference.
 pub struct Globals {
@@ -367,7 +384,7 @@ impl Globals {
     }
 
     fn ambient_module(&self, specifier: &str) -> Option<Arc<Module>> {
-        let decls = self.index().ambient.get(specifier)?.clone();
+        let decls = self.index().built_in_or_declared(specifier)?;
         let mut modules = locked(&self.ambient_modules);
         Some(Arc::clone(modules.entry(specifier.to_owned()).or_insert_with(|| Module::new(self.program.clone(), format!("module:{specifier}"), Arc::new(FileDecls::default()), decls, ModuleKind::Ambient))))
     }
@@ -529,7 +546,7 @@ impl Program {
         match self.locate(from, specifier) {
             Some(path) => Some(self.file_module(&path)),
             None if specifier.starts_with('.') => None,
-            None => self.globals.ambient_module(bare(specifier)),
+            None => self.globals.ambient_module(specifier),
         }
     }
 
