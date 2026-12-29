@@ -60,7 +60,7 @@ impl RuleEngine {
         let everything: Languages = inputs.units.iter().map(SourceUnit::language).collect();
         self.group(inputs, "symbols", &everything, &own, || {
             // A miss summarizes only the files whose content changed; the join below is the rest.
-            let (summaries, _) = summary_cache::summaries(Store { cache: inputs.cache, release: inputs.release }, inputs.units, inputs.frontends, dependencies);
+            let (summaries, _) = summary_cache::summaries(Store { cache: inputs.cache, release: inputs.release }, inputs.units, inputs.frontends, dependencies, self.limit());
             symbols::run_over(inputs.units, dependencies, &own, files, &summaries)
         })
     }
@@ -73,7 +73,10 @@ impl RuleEngine {
         for rule in rules.iter().filter(|rule| super::duplicates::is_duplicate_rule(rule)) {
             groups.entry(rule.languages().iter().take(1).copied().collect()).or_default().push(rule.clone());
         }
-        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "duplicates", &languages, &own, || (self.run_duplicates(&of(inputs.units, &languages), inputs.frontends, &own), Vec::new())).0).collect()
+        // A miss parses only the files that have no stored tokens.
+        let store = Store { cache: inputs.cache, release: inputs.release };
+        let found = |languages: &Languages, own: &[RuleDefinition]| super::duplicates::run(own, &of(inputs.units, languages), inputs.frontends, self.limit(), Some(store));
+        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "duplicates", &languages, &own, || (found(&languages, &own), Vec::new())).0).collect()
     }
 
     fn group(&self, inputs: &StageInputs, stage: &str, languages: &Languages, rules: &[RuleDefinition], work: impl FnOnce() -> Outcome) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {

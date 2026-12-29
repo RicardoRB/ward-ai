@@ -471,7 +471,7 @@ impl RuleEngine {
         frontends: &[FrontendSupport],
         rules: &[RuleDefinition],
     ) -> Vec<AnalysisFinding> {
-        super::duplicates::run(rules, units, frontends, &self.limit)
+        super::duplicates::run(rules, units, frontends, &self.limit, None)
     }
 }
 

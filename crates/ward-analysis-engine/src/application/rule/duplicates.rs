@@ -1,6 +1,10 @@
 //! The duplicate-code rules, run once over the whole project: a duplicate is a fact about several
-//! files. Each language is compared with its own tokens only.
+//! files. Each language is compared with its own tokens only. With a cache, the tokens of each file
+//! are kept, so a run parses only the files that changed (see [`entry`]).
 
+mod entry;
+
+use super::file_entry::Store;
 use crate::domain::duplicates::{
     Clone as TokenClone, DuplicateCodeOptions, DuplicatedShare, FileTokens, Interner, detect_files,
     tokens_of,
@@ -8,10 +12,8 @@ use crate::domain::duplicates::{
 use crate::domain::rule::RuleDefinition;
 use super::frontend::FrontendSupport;
 use std::collections::BTreeMap;
-use std::sync::{Mutex, PoisonError};
-use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisLanguage, FindingDetail, FlowStep, SourceUnit,
-};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, FlowStep, SourceUnit};
 use ward_analysis_api::domain::port::WorkLimit;
 
 const SUFFIX: &str = "/duplicate-code";
@@ -28,11 +30,12 @@ pub(super) fn run(
     units: &[SourceUnit],
     frontends: &[FrontendSupport],
     limit: &WorkLimit,
+    store: Option<Store>,
 ) -> Vec<AnalysisFinding> {
     rules
         .iter()
         .filter(|rule| is_duplicate_rule(rule))
-        .flat_map(|rule| rule_findings(rule, units, frontends, limit))
+        .flat_map(|rule| rule_findings(rule, units, frontends, limit, store))
         .collect()
 }
 
@@ -41,6 +44,7 @@ fn rule_findings(
     units: &[SourceUnit],
     frontends: &[FrontendSupport],
     limit: &WorkLimit,
+    store: Option<Store>,
 ) -> Vec<AnalysisFinding> {
     let Some(language) = rule.languages().iter().next().copied() else {
         return Vec::new();
@@ -52,8 +56,9 @@ fn rule_findings(
         log::warn!("event=duplicate-code-options rule={}", rule.id());
         return Vec::new();
     };
-    let files = tokens_by_file(units, frontend, &options, limit);
-    log::debug!("event=duplicate-code rule={} files={}", rule.id(), files.len());
+    let reader = Reader { frontend, options, store, interner: Mutex::default() };
+    let (files, parsed) = reader.tokens_by_file(units, limit);
+    log::debug!("event=duplicate-code rule={} files={} parsed={parsed} cached={}", rule.id(), files.len(), files.len() - parsed);
     let clones = detect_files(&files, options.min_tokens);
     let mut findings: Vec<AnalysisFinding> =
         clones.iter().filter_map(|clone| finding(rule, clone)).collect();
@@ -68,27 +73,47 @@ fn rule_findings(
     findings
 }
 
-fn tokens_by_file(
-    units: &[SourceUnit],
-    frontend: &FrontendSupport,
-    options: &DuplicateCodeOptions,
-    limit: &WorkLimit,
-) -> BTreeMap<String, FileTokens> {
-    let language: AnalysisLanguage = frontend.language();
-    let own: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == language).collect();
-    // Each file's tokens become ids as soon as the file is read, so the strings of the whole project
-    // are never held at once.
-    let interner = Mutex::new(Interner::default());
-    let tokens = limit.map(&own, |unit| {
-        let tokens = frontend
-            .parse(unit)
-            .map_or_else(Vec::new, |parsed| tokens_of(&parsed.tree, language, options));
-        interner.lock().unwrap_or_else(PoisonError::into_inner).file(&tokens)
-    });
-    own.iter()
-        .map(|unit| unit.path().to_owned())
-        .zip(tokens)
-        .collect()
+/// What reads the tokens of the files of one language for one rule.
+struct Reader<'a> {
+    frontend: &'a FrontendSupport,
+    options: DuplicateCodeOptions,
+    store: Option<Store<'a>>,
+    /// Each file's tokens become ids as soon as the file is read, so the strings of the whole
+    /// project are never held at once.
+    interner: Mutex<Interner>,
+}
+
+impl Reader<'_> {
+    /// The tokens of each unit of the language by path, and how many files were parsed for them.
+    fn tokens_by_file(&self, units: &[SourceUnit], limit: &WorkLimit) -> (BTreeMap<String, FileTokens>, usize) {
+        let language = self.frontend.language();
+        let own: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == language).collect();
+        let read = limit.map(&own, |unit| self.tokens(unit));
+        let parsed = read.iter().filter(|(_, parsed)| *parsed).count();
+        let files = own.iter().map(|unit| unit.path().to_owned()).zip(read.into_iter().map(|(tokens, _)| tokens)).collect();
+        (files, parsed)
+    }
+
+    /// The tokens of `unit` and whether it was parsed for them: those of its entry, else those of
+    /// its tree, which are stored. A file that the frontend gives no result for has no token and no
+    /// entry, so every run parses it again.
+    fn tokens(&self, unit: &SourceUnit) -> (FileTokens, bool) {
+        let entry = self.store.map(|store| (store.cache, entry::key(store.release, unit, &self.options)));
+        let stored = entry.as_ref().and_then(|(cache, key)| cache.read(key));
+        if let Some(found) = stored.as_deref().and_then(entry::decode).and_then(|found| self.interner().table(&found.values, &found.tokens)) {
+            return (found, false);
+        }
+        let Some(parsed) = self.frontend.parse(unit) else { return (FileTokens::default(), true) };
+        let tokens = tokens_of(&parsed.tree, self.frontend.language(), &self.options);
+        if let Some((cache, key)) = &entry {
+            cache.write(key, &entry::encode(&tokens));
+        }
+        (self.interner().file(&tokens), true)
+    }
+
+    fn interner(&self) -> MutexGuard<'_, Interner> {
+        self.interner.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 /// The project-level finding, placed at the start of the file of the first clone.
