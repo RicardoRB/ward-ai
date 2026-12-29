@@ -16,7 +16,8 @@ const SELF_ATTRIBUTE_PARTS: usize = 3;
 
 /// Marks the bases of a class in the `detail` of its symbol; the names follow, separated by commas.
 pub const BASES_PREFIX: &str = "bases:";
-/// Marks an attribute of an object that an absolute import supplies; the top-level module follows.
+/// Marks an attribute of an object held by `self` that an absolute import supplies; the top-level
+/// module follows.
 pub const IMPORTED_PREFIX: &str = "imported:";
 
 /// The absolute imports of a module, and the names it binds to a call of an imported callable.
@@ -180,7 +181,7 @@ fn annotated_import(annotation: &SyntaxNode, imports: &Aliases) -> Option<String
 }
 
 /// The words of an annotation token: a string annotation is read as the code it spells.
-fn annotation_words(token: &str) -> Vec<&str> {
+pub(super) fn annotation_words(token: &str) -> Vec<&str> {
     let quotes = ['"', '\''];
     let Some(mut rest) = token.strip_prefix(quotes).and_then(|inside| inside.strip_suffix(quotes)) else {
         return vec![token];

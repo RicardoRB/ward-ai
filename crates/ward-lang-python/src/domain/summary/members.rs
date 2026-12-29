@@ -6,6 +6,7 @@
 //! Upgrade by reading each decorator's target and every target element.
 
 use super::origins::{IMPORTED_PREFIX, Origins};
+use super::owners::Owners;
 use crate::domain::exports::top_level_statements;
 use crate::domain::flow::top_level_class_bases;
 use crate::domain::syntax::{children, dotted_name, is_identifier, text, tokens};
@@ -16,9 +17,8 @@ const METHOD: &str = "method";
 const PROPERTY: &str = "property";
 const PLAIN_DECORATORS: [&str; 2] = ["staticmethod", "classmethod"];
 const PROPERTY_DECORATORS: [&str; 3] = ["property", "cached_property", "functools.cached_property"];
-/// The `detail` of an attribute stored on an object that is not `self` or `cls`.
-const FOREIGN: &str = "foreign";
-const OWN_ROOTS: [&str; 2] = ["self", "cls"];
+/// The roots whose object is the class of the code itself.
+const OWN_ROOTS: [&str; 4] = ["self", "cls", "super", "type"];
 // The names that a base class of a library declares and the library reads or calls by name: the
 // login protocol that a user class gets from the library's mixin.
 const LOGIN_PROTOCOL: [&str; 4] = ["is_active", "is_authenticated", "is_anonymous", "get_id"];
@@ -153,38 +153,32 @@ fn decorator_text(decorator: &SyntaxNode) -> String {
 /// The attribute definitions of the module `tree`, one per store, in source order.
 fn attributes(tree: &SyntaxNode, origins: &Origins) -> Vec<Symbol> {
     let mut found = Vec::new();
-    collect_attributes(tree, origins, &mut found);
+    collect_attributes(tree, origins, &mut Owners::of(tree, origins), &mut found);
     found
 }
 
-fn collect_attributes(node: &SyntaxNode, origins: &Origins, found: &mut Vec<Symbol>) {
+fn collect_attributes(node: &SyntaxNode, origins: &Origins, owners: &mut Owners<'_>, found: &mut Vec<Symbol>) {
     if let Some(name) = stored_attribute(node) {
         let mut attribute = symbol(text(name).to_owned(), &node.children[0], "attribute");
-        if let Some(root) = foreign_root(&node.children[0]) {
-            attribute.detail = origins
-                .module_of(&root)
-                .map_or_else(|| FOREIGN.to_owned(), |module| format!("{IMPORTED_PREFIX}{module}"));
-        } else if let Some(module) = held_module(&node.children[0], origins) {
-            attribute.detail = format!("{IMPORTED_PREFIX}{module}");
-        }
+        attribute.detail = attribute_detail(&node.children[0], origins, owners);
         found.push(attribute);
     }
-    node.children
-        .iter()
-        .for_each(|child| collect_attributes(child, origins, found));
+    let scope = owners.enter(node);
+    for child in &node.children {
+        let narrowed = owners.narrow(node, child);
+        collect_attributes(child, origins, owners, found);
+        owners.leave(narrowed);
+    }
+    owners.leave(scope);
 }
 
-/// Whether `target` is a dotted path of plain names whose root is a name other than `self` or
-/// `cls`, such as `conn.row_factory` or `g.db.row_factory`: the object may belong to a library
-/// that reads the attribute itself, and without types the root's class is unknown. The result is
-/// the root name.
-fn foreign_root(target: &SyntaxNode) -> Option<String> {
-    let words = tokens(target);
-    let dotted = words.len() >= MIN_TARGET_TOKENS
-        && words.iter().enumerate().all(|(at, word)| {
-            if at % 2 == 1 { text(word) == "." } else { is_identifier(text(word)) }
-        });
-    (dotted && !OWN_ROOTS.contains(&text(words[0]))).then(|| text(words[0]).to_owned())
+/// Who owns the object the attribute is stored on; empty for the code's own objects.
+fn attribute_detail(target: &SyntaxNode, origins: &Origins, owners: &Owners<'_>) -> String {
+    let root = tokens(target).first().map_or("", |first| text(first));
+    if !OWN_ROOTS.contains(&root) {
+        return owners.detail(target);
+    }
+    held_module(target, origins).map_or_else(String::new, |module| format!("{IMPORTED_PREFIX}{module}"))
 }
 
 /// The module that supplies the object `self.holder` when `target` is `self.holder.name`: an
