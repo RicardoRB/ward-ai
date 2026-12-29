@@ -7,7 +7,7 @@ use ward_lang_jvm::domain::checks::shift_of_sum::shift_of_sum;
 
 fn values(expression: &str) -> Vec<String> {
     let source = format!("class A {{ Object f(int x, int y, char c) {{ return {expression}; }} }}");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     shift_of_sum()(&tree, &unit)
         .into_iter()

@@ -10,7 +10,7 @@ newtonsoft-json | files 941 | not analysed 0
 eshop | files 532 | not analysed 0
 clean-architecture | files 362 | not analysed 0
 fluentvalidation | files 218 | not analysed 0
-rules 487 | not run (need type facts) 0 | findings 54083
+rules 487 | not run (need type facts) 0 | findings 54068
 ward:csharp/abstract-class-public-constructor | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/access-modifier-declared | findings 129 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/accessible-field-name-pascal-case | findings 138 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -358,7 +358,7 @@ ward:csharp/regex-is-match-before-match | findings 0 | labelled 0 | tp 0 | fp 0 
 ward:csharp/regex-single-use-allocation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/region-directive | findings 847 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/request-validation-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:csharp/reserved-exception-type | findings 61 | labelled 23 | tp 22 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/reserved-exception-type | findings 57 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/rethrow-caught-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/return-documentation-required | findings 252 | labelled 28 | tp 28 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/return-documentation-text-required | findings 182 | labelled 33 | tp 33 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

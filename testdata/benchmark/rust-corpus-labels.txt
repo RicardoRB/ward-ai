@@ -1443,3 +1443,118 @@ ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1586 | fp | St
 ward:rust/wrong-self-convention | tokio/tokio/src/sync/watch.rs:478 | fp | StateSnapshot is Copy, so is_closed(self) is accepted
 ward:rust/zombie-processes | tokio/tokio/tests/process_issue_2174.rs:22 | fp | tokio Child::kill is awaited and waits for the child, so the process is reaped
 ward:rust/zombie-processes | tokio/tokio/tests/process_change_of_runtime.rs:30 | fp | the test expects spawn to panic outside a runtime, so no child is left behind
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1431 | tp | assert_eq!(false, args.crlf); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1451 | tp | assert_eq!(false, args.null_data); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2330 | tp | assert_eq!(true, args.fixed_strings); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2394 | tp | assert_eq!(true, args.follow); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2646 | tp | assert_eq!(true, args.glob_case_insensitive); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:3428 | tp | assert_eq!(true, args.invert_match); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4200 | tp | assert_eq!(false, args.multiline); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4374 | tp | assert_eq!(false, args.no_ignore_vcs); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4484 | tp | assert_eq!(false, args.no_ignore_exclude); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4578 | tp | assert_eq!(false, args.no_ignore_global); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4881 | tp | assert_eq!(false, args.no_require_git); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5006 | tp | assert_eq!(true, args.null); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5059 | tp | assert_eq!(false, args.null_data); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5127 | tp | assert_eq!(false, args.one_file_system); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6567 | tp | assert_eq!(false, args.stats); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6625 | tp | assert_eq!(false, args.multiline); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6851 | tp | assert_eq!(false, args.trim); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6857 | tp | assert_eq!(false, args.trim); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7285 | tp | assert_eq!(true, args.hidden); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7401 | tp | assert_eq!(true, args.vimgrep); the field is a plain bool of LowArgs
+ward:rust/cast-lossless | fd/src/exit_codes.rs:18 | tp | bool cast to Self = i32; i32::from(bool) exists
+ward:rust/cast-lossless | ripgrep/crates/printer/src/hyperlink/mod.rs:921 | tp | byte is u8, the shifted or masked u8 cast to usize; From exists, not a const context
+ward:rust/cast-lossless | ripgrep/crates/printer/src/hyperlink/mod.rs:922 | tp | byte is u8, the shifted or masked u8 cast to usize; From exists, not a const context
+ward:rust/cast-lossless | ripgrep/crates/printer/src/util.rs:385 | tp | subsec_nanos is u32; f64::from(u32) exists
+ward:rust/cast-lossless | ripgrep/crates/regex/src/non_matching.rs:108 | tp | b is u8 (from &[u8]); u8 to usize has From
+ward:rust/cast-lossless | ripgrep/crates/regex/src/non_matching.rs:113 | tp | b is u8 (mapped from the range); u8 to usize has From
+ward:rust/cast-lossless | tokio/benches/sync_broadcast.rs:27 | tp | c is u8 from as_bytes; u32::from(c) is the same
+ward:rust/cast-lossless | tokio/benches/sync_watch.rs:25 | tp | c is u8 from as_bytes; u32::from(c) is the same
+ward:rust/cast-lossless | tokio/tokio-stream/src/stream_map.rs:790 | tp | fastrand returns u32 and n is u32; u64::from applies to the cast on this line
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:552 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:623 | tp | self.path_terminator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:634 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:661 | tp | self.path_terminator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:663 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/cloned-instead-of-copied | tokio/tokio-util/tests/sync_cancellation_token.rs:239 | tp | items of a [bool; 2] iterator; copied() is older than the MSRV 1.85
+ward:rust/explicit-auto-deref | ripgrep/crates/searcher/src/searcher/mod.rs:990 | tp | buf is a RefMut<Vec<u8>>; &mut buf coerces to the &mut Vec<u8> of read_to_end
+ward:rust/ignored-unit-patterns | ripgrep/crates/cli/src/process.rs:263 | tp | close returns io::Result<()>, so the closure parameter _ is the unit value
+ward:rust/implicit-clone | ripgrep/crates/cli/src/decompress.rs:475 | tp | abs_prog is a PathBuf, so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/cli/src/decompress.rs:481 | tp | abs_prog is a PathBuf, so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/ignore/src/walk.rs:602 | tp | p is &PathBuf (self.paths is Vec<PathBuf>), so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/ignore/src/walk.rs:627 | tp | p is &PathBuf (self.paths is Vec<PathBuf>), so to_path_buf() is a clone
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:47 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:48 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:53 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/walk.rs:260 | tp | the inherent flush returns Result<(), ExitCode>, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/cli/src/decompress.rs:107 | tp | try_associate returns a Result, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/core/main.rs:148 | tp | print_stats returns std::io::Result<()>, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/core/main.rs:225 | tp | print_stats returns std::io::Result<()>, dropped
+ward:rust/let-underscore-must-use | ripgrep/tests/util.rs:203 | tp | fs::remove_file returns a Result, dropped
+ward:rust/let-underscore-must-use | tokio/benches/net_accept.rs:204 | tp | JoinHandle::join returns a thread Result, dropped
+ward:rust/let-underscore-must-use | tokio/benches/net_accept.rs:280 | tp | write on a std TcpStream returns io::Result, dropped
+ward:rust/let-underscore-must-use | tokio/tokio-test/tests/task.rs:103 | tp | poll_until_idle returns Poll, which is must_use
+ward:rust/let-underscore-must-use | tokio/tokio-util/tests/spawn_pinned.rs:40 | tp | std mpsc Sender::send returns a Result, dropped
+ward:rust/let-underscore-must-use | tokio/tokio/src/task/coop/mod.rs:151 | tp | context::budget returns Result<R, AccessError>, dropped
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/cli/src/process.rs:36 | tp | CommandErrorKind has Io and Stderr only; the wildcard is only Io
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/pcre2/src/matcher.rs:497 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Candidate
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/regex/src/matcher.rs:644 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Candidate
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/regex/src/matcher.rs:650 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Confirmed
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/searcher/src/searcher/core.rs:226 | tp | line_buffer::BinaryDetection has None, Quit, Convert; the wildcard is only None
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:26 | tp | long is &'static str, so &long is &&str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:67 | tp | negated is &'static str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:69 | tp | long is &'static str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:1022 | tp | self.glob is already &str, the parameter type
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:581 | tp | self.glob is already &'a str, the type of Parser.glob
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:687 | tp | self is &Tokens already and coerces to &[Token] without another &
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:382 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:383 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:398 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:412 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:428 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:111 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:156 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:165 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:537 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:567 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:598 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:628 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:657 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/sink.rs:566 | tp | in the UTF8 sink matched is the &str of from_utf8, so &matched is &&str where the FnMut takes &str
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:1463 | tp | cwd is not used again, PathBuf: AsRef<Path>, and the result borrows td only
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:1525 | tp | cwd is not used again, PathBuf: AsRef<Path>, and the result borrows td only
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:668 | tp | path is the &Path parameter here (the PathBuf shadow ended), Copy and AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:673 | tp | path is the &Path parameter here (the PathBuf shadow ended), Copy and AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2244 | tp | custom_ignore is a Copy &str that satisfies AsRef<OsStr>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2264 | tp | custom_ignore is a Copy &str that satisfies AsRef<OsStr>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2533 | tp | dir_path is a Copy &Path that satisfies AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2538 | tp | dir_path is a Copy &Path that satisfies AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/examples/search-stdin.rs:26 | tp | matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:1513 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:674 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:695 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/tests/util.rs:81 | tp | the temporary String of format! satisfies AsRef<Path> by value
+ward:rust/needless-pass-by-value | ripgrep/crates/globset/src/lib.rs:287 | tp | pats is only borrowed by build_many; &[String] would do
+ward:rust/needless-pass-by-value | ripgrep/crates/ignore/src/walk.rs:1813 | tp | fs_dent is only borrowed once, by from_entry
+ward:rust/needless-pass-by-value | ripgrep/crates/printer/src/hyperlink/mod.rs:677 | un | only status.active is read, but the status is a non-Clone token of begin and taking it may be there to stop a second finish
+ward:rust/needless-pass-by-value | ripgrep/crates/printer/src/util.rs:56 | tp | Range<usize> is not Copy; only range.end and range.clone() are used
+ward:rust/redundant-clone | ripgrep/crates/ignore/src/walk.rs:640 | tp | second and last clone of the local ig_root; it can be moved
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:571 | tp | last use of expected_reader on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:572 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:573 | tp | last use of builder on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:574 | tp | last use of matcher on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:609 | tp | last use of expected_reader on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:610 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:611 | tp | last use of builder on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:612 | tp | last use of matcher on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:638 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:646 | tp | the outer builder is not used after this last block
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:670 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:672 | tp | last use of matcher on every path after this line
+ward:rust/ref-binding-to-reference | ripgrep/crates/core/flags/hiargs.rs:786 | tp | sort_by passes &Haystack to both ref h1 and ref h2, making &&Haystack (two findings, one line)
+ward:rust/ref-binding-to-reference | ripgrep/crates/globset/src/glob.rs:872 | tp | branches.last() is Option<&Tokens>, so ref pat is &&Tokens
+ward:rust/stable-sort-primitive | ripgrep/crates/globset/src/lib.rs:454 | tp | into is &mut Vec<usize>, then deduped
+ward:rust/stable-sort-primitive | ripgrep/crates/searcher/src/testutil.rs:476 | tp | Vec<usize> sorted with sort()
+ward:rust/stable-sort-primitive | ripgrep/tests/util.rs:41 | tp | Vec<&str>, compared by content and joined, so equal elements cannot be told apart
+ward:rust/useless-asref | ripgrep/crates/printer/src/path.rs:151 | tp | path is &Path and PrinterPath::new takes &Path, so as_ref() changes nothing

@@ -160,9 +160,9 @@ fn a_blank_outside_ascii_does_not_break_a_repair() {
         for blank in ["\u{a0}", "\u{feff}\u{3000}", " \u{a0}", "\u{a0} "] {
             // Whether a form is valid in both languages does not matter: none may stop the parser.
             let text = form.replace('_', blank);
-            let _ = JavaScriptFrontend::shape_text(&text);
-            let _ = JavaScriptFrontend::shape_text(&format!("let\nif (a) {{}}\n{text}"));
-            let _ = TypeScriptFrontend::shape_text(&text, false);
+            std::hint::black_box(JavaScriptFrontend::shape_text(&text).is_ok());
+            std::hint::black_box(JavaScriptFrontend::shape_text(&format!("let\nif (a) {{}}\n{text}")).is_ok());
+            std::hint::black_box(TypeScriptFrontend::shape_text(&text, false).is_ok());
         }
     }
 }

@@ -122,3 +122,69 @@ macro_rules! send {
 pub fn dispatch() {
 	let _ = send!(1);
 }
+// Used by the build without tests alone.
+fn started() {}
+#[cfg(not(test))]
+pub fn start() {
+	started();
+}
+// Named by a macro of another crate inside one that expands.
+const NO: &str = "no";
+const LAST: &str = "last";
+pub fn reply(_: Vec<u8>) {}
+pub fn answers() {
+	reply(vec![json!(false), json!(NO)]);
+	assert_eq!(1, json!([false, LAST]));
+}
+#[some_macro(section)]
+const PLACED: &str = "placed";
+#[cfg(test)]
+mod tests {
+	fn prepared() {}
+	#[test]
+	fn t() {
+		prepared();
+	}
+}
+// Given to a macro of this crate whose expansion calls one of another.
+macro_rules! wrap {
+	($($t:tt)*) => {
+		somewhere::outside! { $($t)* }
+	};
+}
+fn wrapped() {}
+wrap! {
+	fn wraps() {
+		wrapped()
+	}
+}
+// Read by a name that a macro of another crate joins.
+const ROCKET_A: &str = "/a";
+pub fn routes() {
+	somewhere::paste! { [<ROCKET_ a>]; }
+}
+// Captured by the format string of a derive of another crate.
+const MSG: &str = "failed";
+#[derive(Error)]
+#[error("{MSG}")]
+pub struct Failed;
+// Used only by code that the configuration leaves out, and by its tests.
+pub(crate) fn only_with_a_feature() {}
+#[cfg(feature = "full")]
+mod full {
+	pub fn go() {
+		crate::only_with_a_feature();
+	}
+}
+#[cfg(test)]
+mod feature_tests {
+	#[test]
+	fn calls() {
+		super::only_with_a_feature();
+	}
+}
+fn only_on_windows() {}
+#[cfg(windows)]
+pub fn windows_entry() {
+	only_on_windows();
+}

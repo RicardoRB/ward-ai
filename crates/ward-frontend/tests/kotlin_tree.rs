@@ -103,7 +103,7 @@ fn every_kotlin_file_of_a_dump_folder_gives_its_tree() {
     for file in &files {
         let relative = file.strip_prefix(&input).unwrap().display().to_string();
         let golden_path = goldens.join(format!("{relative}.tree"));
-        let golden = fs::read_to_string(&golden_path).unwrap();
+        let golden = fs::read_to_string(golden_path).unwrap();
         let text = fs::read_to_string(file).unwrap();
         match tree_of(&text) {
             Ok(actual) if actual == golden => {}

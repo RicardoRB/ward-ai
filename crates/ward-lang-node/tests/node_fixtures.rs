@@ -89,7 +89,7 @@ fn modifier_table(name: &str) -> ModifierTable {
     let path = repository()
         .join("crates/ward-lang-node/resources/rules/modifiers")
         .join(name);
-    let text = fs::read_to_string(&path).expect("the modifier table");
+    let text = fs::read_to_string(path).expect("the modifier table");
     parse_modifier_table(name, &text).expect("modifier table")
 }
 
@@ -234,7 +234,7 @@ impl UnknownTypes for Node {
         let (file, suffix) = unknown_type_case(directory, self.cases(directory), |stem| self.fixture(directory, stem));
         let text = fs::read_to_string(&file).expect("fixture");
         let language = *rule.languages().iter().next().expect("a language");
-        let unit = SourceUnit::new(unit_name(&file), language, &text).expect("unit");
+        let unit = SourceUnit::new(unit_name(&file), language, text).expect("unit");
         reported_on(&self.engine.0, &self.engine.1, unit, rule, directory, &suffix)
     }
 }
@@ -313,7 +313,7 @@ fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
             let relative = path.strip_prefix(&project).expect("inside the project");
             let name = relative.to_string_lossy().replace('\\', "/");
             let text = fs::read_to_string(path).expect("project source");
-            SourceUnit::new(&name, own, &text).expect("unit")
+            SourceUnit::new(name, own, text).expect("unit")
         })
         .collect()
 }

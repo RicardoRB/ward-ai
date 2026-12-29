@@ -17,6 +17,7 @@ mod certainty;
 mod common;
 mod fixtures;
 mod corpus;
+mod corpus_project;
 mod dependency;
 mod security;
 mod sharing;

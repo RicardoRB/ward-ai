@@ -109,7 +109,7 @@ mod tests {
     fn project(files: &[(&str, &str)]) -> Project {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-gradle-src-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for (name, content) in files {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
@@ -130,7 +130,7 @@ mod tests {
     fn convention_plugins_can_lock_every_configuration() {
         let locked = project(&[("build.gradle", "plugins {}"), ("buildSrc/src/main/kotlin/c.gradle.kts", "dependencyLocking { lockAllConfigurations () }"), ("buildSrc/notes.txt", "x"), ("gradle.lockfile", "g:a:1.0-SNAPSHOT=runtimeClasspath\n")]);
         let inventory = read(&locked).unwrap().expect("locked");
-        let _ = fs::remove_dir_all(&locked.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&locked.root));
         assert_eq!(inventory.entry_count(), 1);
     }
 
@@ -138,7 +138,7 @@ mod tests {
     fn a_broken_lockfile_is_an_error() {
         let broken = project(&[("build.gradle", "lockAllConfigurations()"), ("gradle.lockfile", "nonsense\n")]);
         let error = read(&broken).unwrap_err();
-        let _ = fs::remove_dir_all(&broken.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&broken.root));
         assert_eq!(error.subject, "gradle.lockfile");
     }
 }

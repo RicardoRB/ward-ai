@@ -31,7 +31,7 @@ fn the_shards_merge_and_a_diff_run_keeps_only_the_equivalent_entries_it_can_matc
         return;
     }
     let root = std::env::temp_dir().join(format!("ward-merge-mutants-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     shard(&root, 0, &[("a", "a.rs:1:1: x", "CaughtMutant"), ("a", "a.rs:2:1: y", "MissedMutant")]);
     shard(&root, 1, &[("b", "b.rs:1:1: z", "Timeout")]);
     let list = "a.rs:2:1: y -- no test can see it\nelsewhere.rs:9:9: q -- not in this run\nb.rs:1:1: z\n";
@@ -46,5 +46,5 @@ fn the_shards_merge_and_a_diff_run_keeps_only_the_equivalent_entries_it_can_matc
     fs::write(root.join("mutants-equivalent.txt"), list).expect("list");
     merge(&root, "true");
     assert_eq!(fs::read_to_string(root.join("mutants-equivalent.txt")).expect("full"), list, "a full run keeps every entry");
-    let _ = fs::remove_dir_all(root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
 }

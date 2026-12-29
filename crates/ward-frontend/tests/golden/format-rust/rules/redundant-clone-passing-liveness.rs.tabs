@@ -85,3 +85,56 @@ fn defaults(name: &String) -> Config {
 pub fn struct_update(name: String) -> Config {
 	Config { name: name.clone(), ..defaults(&name) }
 }
+#[derive(Clone)]
+pub struct Settings {
+	pub name: String,
+	pub label: String,
+}
+pub fn closure_in_a_lazy_adapter(base: Settings, names: Vec<String>) -> Vec<Settings> {
+	let rest = names.into_iter().map(|n| Settings { name: n, ..base.clone() });
+	std::iter::once(base.clone()).chain(rest).collect()
+}
+pub fn closure_with_a_field_in_a_lazy_adapter(base: Settings, names: Vec<String>) -> Vec<String> {
+	let rest = names.into_iter().map(|n| n + &base.label);
+	std::iter::once(base.label.clone()).chain(rest).collect()
+}
+pub fn adapter_consumed_after(base: String, sizes: Vec<usize>) -> usize {
+	let rest = sizes.into_iter().map(|n| n + base.len());
+	let first = consume(base.clone());
+	first + rest.sum::<usize>()
+}
+struct Lazy<F> {
+	run: F,
+}
+pub fn closure_in_a_struct(base: String) -> usize {
+	let lazy = Lazy { run: || base.len() };
+	let first = consume(base.clone());
+	first + (lazy.run)()
+}
+pub struct View<'a> {
+	text: &'a str,
+}
+fn view(text: &String) -> View<'_> {
+	View { text }
+}
+pub fn view_from_a_call(base: String) -> usize {
+	let v = view(&base);
+	let first = consume(base.clone());
+	first + v.text.len()
+}
+pub fn pair_of(text: String, v: View<'_>) -> usize {
+	consume(text) + v.text.len()
+}
+pub fn view_in_the_same_call(base: String) -> usize {
+	let v = view(&base);
+	pair_of(base.clone(), v)
+}
+pub fn bound_closure_called_later(base: String) -> usize {
+	let copy = || base.clone();
+	let first = consume(base.clone());
+	first + consume(copy())
+}
+pub fn closure_in_the_same_statement(base: String, names: Vec<String>) -> Vec<String> {
+	let rest = names.into_iter().map(|_| base.clone());
+	std::iter::once(base.clone()).chain(rest).collect()
+}

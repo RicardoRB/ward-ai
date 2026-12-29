@@ -51,8 +51,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["object_creation_expression"]
 shape = [
-  "(object_creation_expression 'new' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException '(' ..)",
-  "(object_creation_expression 'new' (namespace_or_type_name #System '.' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException) '(' ..)",
+  "(& $x:object_creation_expression (object_creation_expression 'new' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException '(' ..))",
+  "(& $x:object_creation_expression (object_creation_expression 'new' (namespace_or_type_name #System '.' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException) '(' ..))",
+]
+# a general exception that only becomes the inner exception of another one is not thrown itself (#1409)
+every-ancestor-kinds = ["object_creation_expression", "constructor_declaration"]
+every-ancestor-not-shape = [
+  "(object_creation_expression 'new' (namespace_or_type_name .. (identifier Simple_Identifier/Exception$/) type_argument_list*) '(' (argument_list .. (argument .. (argument_value (| $x (parenthesized_expression '(' $x ')') (operator_expression $x '??' _) (operator_expression _ '??' $x) (conditional_expression _ '?' $x ':' _) (conditional_expression _ '?' _ ':' $x) (array_creation_expression .. (array_initializer '{' (variable_initializer_list .. (variable_initializer $x) ..) ..)) (collection_expression .. (collection_element $x) ..) (object_creation_expression .. (object_or_collection_initializer (collection_initializer .. (element_initializer $x) ..)))))) ..) ')' ..)",
+  "(& (constructor_declaration .. (identifier Simple_Identifier/Exception$/) .. (constructor_initializer ':' 'base'|'this' '(' (argument_list .. (argument .. (argument_value (| $x (parenthesized_expression '(' $x ')') (operator_expression $x '??' _) (operator_expression _ '??' $x) (conditional_expression _ '?' $x ':' _) (conditional_expression _ '?' _ ':' $x) (array_creation_expression .. (array_initializer '{' (variable_initializer_list .. (variable_initializer $x) ..) ..)) (collection_expression .. (collection_element $x) ..) (object_creation_expression .. (object_or_collection_initializer (collection_initializer .. (element_initializer $x) ..)))))) ..) ')') ..) (! (^ (method_body (^ $x)))))",
 ]
 message = "do not throw a reserved or too general exception type: {value}"
 '''

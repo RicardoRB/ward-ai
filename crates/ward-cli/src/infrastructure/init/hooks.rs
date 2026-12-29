@@ -261,7 +261,7 @@ mod tests {
             HookSnapshot { path: created.clone(), content: None, executable: false },
             HookSnapshot { path: restored.clone(), content: Some("old".to_owned()), executable: true },
         ];
-        hooks.rollback(&change(snapshots.clone(), Some((root.clone(), Some("shared".to_owned())))));
+        hooks.rollback(&change(snapshots, Some((root.clone(), Some("shared".to_owned())))));
         hooks.rollback(&change(Vec::new(), Some((root.clone(), None))));
         assert!(!created.exists());
         assert_eq!(fs::read_to_string(&restored).expect("restored"), "old");

@@ -72,7 +72,7 @@ fn ignored_result_call_match_skips_void_methods() {
 
 fn always_null_lines(body: &str) -> Vec<usize> {
     let text = format!("class A {{\n{body}\n}}\n");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     NullDataflowCheck::new(Pattern::AlwaysNull, "null".to_owned())
         .matches_typed(&tree, &unit, &UnitTypeFacts::default())

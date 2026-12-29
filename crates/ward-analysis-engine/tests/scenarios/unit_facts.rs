@@ -112,7 +112,7 @@ fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Ve
         .enumerate()
         .map(|(index, (kinds, fact))| {
             let body = format!("check = \"seen\"\nkinds = \"{kinds}\"\nfact = \"{fact}\"\n");
-            RuleDefinition::new(&format!("ward:python/seen-{index}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, &body).expect("rule")
+            RuleDefinition::new(&format!("ward:python/seen-{index}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, body).expect("rule")
         })
         .collect();
     let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");
@@ -187,7 +187,7 @@ fn a_file_whose_rules_ask_for_several_answers_is_parsed_once() {
         .iter()
         .map(|fact| {
             let body = format!("check = \"seen\"\nkinds = \"NAME\"\nfact = \"{fact}\"\n");
-            RuleDefinition::new(&format!("ward:python/{fact}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, &body).expect("rule")
+            RuleDefinition::new(&format!("ward:python/{fact}"), [Python], RuleCapability::Types, AnalysisSeverity::Error, body).expect("rule")
         })
         .collect();
     let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");

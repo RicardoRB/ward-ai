@@ -57,6 +57,14 @@ fn known_clamp() -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape of a peekable iterator bound to a name, kept where the code only iterates it.
+fn unused_peekable() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(facts::only_iterated(facts::refined(Box::new(inner), facts::PEEKABLE_BINDING, true))))
+    })
+}
+
 /// The checks of the rules that suggest a method of the standard library.
 fn receiver_checks() -> Vec<(String, CheckFactory)> {
     vec![
@@ -64,7 +72,7 @@ fn receiver_checks() -> Vec<(String, CheckFactory)> {
         ("rust-bool-assert-comparison".to_owned(), refining(facts::BOOL_ASSERT, true)),
         ("rust-manual-instant-elapsed".to_owned(), refining(facts::INSTANT_ELAPSED, true)),
         ("rust-unused-io-amount".to_owned(), refining(facts::IO_AMOUNT, true)),
-        ("rust-unused-peekable".to_owned(), refining(facts::PEEKABLE_BINDING, true)),
+        ("rust-unused-peekable".to_owned(), unused_peekable()),
         ("rust-manual-clamp".to_owned(), known_clamp()),
     ]
 }
