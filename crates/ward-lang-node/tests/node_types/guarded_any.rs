@@ -49,3 +49,17 @@ fn the_prototype_of_a_class_is_the_class() {
     argument_silent(classes, &["take(Plain.prototype);", "take(Box.prototype);", "function f() { take(Plain.prototype); }"]);
     argument_reports(classes, &["declare const other: { prototype: any }; take(other.prototype);"]);
 }
+
+#[test]
+fn an_any_initial_value_takes_the_generic_reduce() {
+    let steps = "declare function fold(step: (all: string, key: string) => string): string; declare function fold(step: (all: string, key: string) => string, start: string): string; declare function fold<U>(step: (all: U, key: string) => U, start: U): U; declare const store: any; declare function take(n: number): void; declare function next(n: number): number; ";
+    argument_silent(steps, &[
+        "fold((all, key) => all, store);",
+        "fold((all, key) => { all[key] = 1; return all; }, store);",
+    ]);
+    argument_reports(steps, &[
+        "fold((all: number, key) => next(all), store);",
+        "fold((all: string, key) => all, store);",
+        "fold((all, key) => all, store); take(store);",
+    ]);
+}

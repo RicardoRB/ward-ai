@@ -266,7 +266,29 @@ pub fn pick(sigs: &[Sig], args: &[TsType]) -> Option<(Sig, TsType)> {
 }
 
 fn fitting<'s>(sigs: &'s [Sig], args: &[TsType]) -> Option<&'s Sig> {
-    sigs.iter().find(|sig| sig.accepts(args.len()) && compatible(sig, args))
+    let applies = |sig: &&Sig| sig.accepts(args.len()) && compatible(sig, args);
+    // as the compiler does, first the overloads that take each `any` as it is: a later generic one
+    // goes before an earlier one that asks an `any` argument for a type
+    let strict = || sigs.iter().filter(applies).find(|sig| keeps_any(sig, args));
+    let any = args.iter().any(|arg| arg.name() == Some("any"));
+    any.then(strict).flatten().or_else(|| sigs.iter().find(applies))
+}
+
+/// Whether every `any` argument meets a parameter typed `any`, `unknown` or a type parameter of
+/// `sig` that no callback writes another type for: the written type is then the inferred one.
+fn keeps_any(sig: &Sig, args: &[TsType]) -> bool {
+    let takes = |param: &Param| element_type(param).name().is_some_and(|name| matches!(name, "any" | "unknown") || (sig.type_params.iter().any(|own| own == name) && !written_by_a_callback(sig, args, name)));
+    args.iter().enumerate().filter(|(_, arg)| arg.name() == Some("any")).all(|(index, _)| parameter(sig, index).is_none_or(takes))
+}
+
+/// Whether a function among `args` has a parameter of a known type other than `any` where `sig`
+/// asks for one of type `name`.
+fn written_by_a_callback(sig: &Sig, args: &[TsType], name: &str) -> bool {
+    let written = |declared: &Param, given: &Param| declared.ty.name() == Some(name) && given.ty.is_known() && given.ty.name() != Some("any");
+    args.iter().enumerate().any(|(index, arg)| match (parameter(sig, index).map(element_type), arg) {
+        (Some(TsType::Fn(declared)), TsType::Fn(given)) => declared.params.iter().zip(&given.params).any(|(declared, given)| written(declared, given)),
+        _ => false,
+    })
 }
 
 /// Whether the argument at `index` leaves no doubt that the call picks `sig`: the other overloads
