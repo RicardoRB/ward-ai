@@ -80,6 +80,18 @@ impl Flights {
     }
 }
 
+/// The digest of `parts`, each framed by its length.
+fn framed_digest(parts: &[&str]) -> String {
+    let mut framed = String::new();
+    for part in parts {
+        framed.push_str(&part.chars().count().to_string());
+        framed.push(':');
+        framed.push_str(part);
+        framed.push(';');
+    }
+    sha256(&framed)
+}
+
 impl Project {
     /// The facts of one part of the file at `path`: those of this run, else those the cache keeps
     /// for the same inputs, else worked out (which loads the analyzer) and kept for the next run.
@@ -124,15 +136,19 @@ impl Project {
     pub(super) fn stored_key(&self, unit: &SourceUnit, part: Part) -> String {
         let code = self.code.get_or_init(code::version);
         let surfaces = self.surfaces();
-        let parts = ["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()];
-        let mut framed = String::new();
-        for part in parts {
-            framed.push_str(&part.chars().count().to_string());
-            framed.push(':');
-            framed.push_str(part);
-            framed.push(';');
-        }
-        sha256(&framed)
+        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()])
+    }
+
+    /// The key that says a run has missed `unit` as it is, with what its facts read of the other
+    /// files: a file without it is one that no run has analysed like this.
+    pub(super) fn missed_key(&self, unit: &SourceUnit) -> String {
+        let surfaces = self.surfaces();
+        framed_digest(&["rust-missed", unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global()])
+    }
+
+    /// Whether `cache` keeps no facts of either part of `unit`.
+    pub(super) fn lacks_facts(&self, cache: &dyn AnalysisCache, unit: &SourceUnit) -> bool {
+        ![Part::Resolution, Part::Typed].iter().any(|part| cache.contains(&self.stored_key(unit, *part)))
     }
 
     /// What the facts of the standard library depend on: the sysroot, the size and time of the
