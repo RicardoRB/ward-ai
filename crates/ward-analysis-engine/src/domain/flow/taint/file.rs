@@ -1,5 +1,8 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
+use std::sync::LazyLock;
+use ward_analysis_api::domain::port::WorkLimit;
+use super::chunks::in_chunks;
 use super::own_calls;
 use super::callers::{self, Callers};
 use super::fields::Fields;
@@ -417,7 +420,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
     let methods = by_key(reach_through(&index, |at| &graphs[at], &(0..0), call_keys(graphs), &[], None));
     let related = RelatedGraphs::new(graphs.to_vec());
     let every: &[ControlFlowGraph] = if flows { graphs } else { &[] };
-    let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
+    let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project(&SERIAL));
     let rounds = Rounds::picking(&methods, None, |_| true);
     let mut history = History::new();
     let mut summaries = computed_project(spec, &rounds, None, Some(&mut history));
@@ -460,10 +463,9 @@ pub(super) fn marked(
     let marker = Marker::new(unfollowed, &methods, reused, members.then(|| Lookups::over(&methods, graphs, related, spec)));
     // Every rewrite reads the methods as they were, so the marked graphs are made first and
     // swapped in afterwards, without a copy of the methods.
-    let marked: Vec<Option<ControlFlowGraph>> = methods
-        .iter()
-        .map(|(key, method)| reading.analysed(key, method).then(|| marker.mark(&method.graph)))
-        .collect();
+    let entries: Vec<(&String, &LocalMethod)> = methods.iter().collect();
+    let marked: Vec<Option<ControlFlowGraph>> = in_chunks(reading.limit(), &entries, |(key, method)| reading.analysed(key, method).then(|| marker.mark(&method.graph)));
+    drop(entries);
     let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| marker.mark(graph)).collect();
     drop(marker);
     let methods: BTreeMap<String, LocalMethod> = methods
@@ -508,25 +510,36 @@ impl<'a> Marker<'a> {
 /// reused; for a file, the reached methods' facts come from `reused`, and a method whose summary
 /// the project gives is read, never analysed, so not marked.
 pub(super) enum Reading<'r> {
-    Project,
+    /// The methods are marked on the threads of the limit; a file marks them on its own thread.
+    Project(&'r WorkLimit),
     File { reused: &'r Reused<'r>, project: Option<&'r ProjectSummaries> },
 }
 
 impl Reading<'_> {
     fn reused(&self) -> Option<&Reused<'_>> {
         match self {
-            Self::Project => None,
+            Self::Project(_) => None,
             Self::File { reused, .. } => Some(reused),
+        }
+    }
+
+    fn limit(&self) -> &WorkLimit {
+        match self {
+            Self::Project(limit) => limit,
+            Self::File { .. } => &SERIAL,
         }
     }
 
     fn analysed(&self, key: &str, method: &LocalMethod) -> bool {
         match self {
-            Self::Project | Self::File { project: None, .. } => true,
+            Self::Project(_) | Self::File { project: None, .. } => true,
             Self::File { project: Some(project), .. } => !project.knows(key, method),
         }
     }
 }
+
+/// The limit of the analyses of one file, which runs on one of the threads of the run already.
+static SERIAL: LazyLock<WorkLimit> = LazyLock::new(WorkLimit::serial);
 
 /// The methods of the related files that the file calls, directly or through each other, keyed
 /// `owner#name/arity`: the graphs that `index` places, read through `graph_at`, except those at

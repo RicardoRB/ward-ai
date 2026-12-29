@@ -9,6 +9,7 @@ use super::super::spec::TaintSpec;
 use super::super::summary::{MethodSummary, ProjectSummaries};
 use super::matched;
 use std::collections::BTreeSet;
+use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, Span, SyntaxNode, VariableAccess,
 };
@@ -522,5 +523,23 @@ fn random_projects_and_edits_give_what_each_rule_gives_alone() {
             }
             edit(&mut random, &mut methods, count);
         }
+    }
+}
+
+#[test]
+fn the_shared_methods_marked_on_several_threads_are_those_marked_on_one() {
+    let mut graphs = membership();
+    for at in 0..200 {
+        let next = format!("lib.m{}", at + 1);
+        graphs.push(Body::new(&format!("lib#m{at}(1)")).parameter("p").assign("v", &next, &["p"]).mark("<allow-listed>", "v", &[]).returns("v").graph());
+    }
+    graphs.push(Body::new("lib#start(0)").call("lib.m0", &["x"]).call("lib.main", &[]).graph());
+    let serial = ProjectShared::of(graphs.clone());
+    let expected = serial.methods();
+    assert!(expected.graphs.len() > 200, "every method is reached");
+    for threads in [1, 2, 8] {
+        let shared = ProjectShared::of(graphs.clone());
+        shared.prepare(&WorkLimit::new(threads).expect("limit"));
+        assert!(shared.methods().same(expected), "{threads} threads");
     }
 }
