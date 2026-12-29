@@ -3,6 +3,7 @@
 mod bindings;
 mod definitions;
 mod entries;
+mod holders;
 mod imports;
 mod members;
 mod names;

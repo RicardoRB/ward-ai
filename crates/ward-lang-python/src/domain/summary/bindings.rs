@@ -10,6 +10,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const ASSIGNED: usize = 2;
 const EXCEPT_PARTS: usize = 4;
 const WITH_ITEM_PARTS: usize = 3;
+/// The parts of `name := value`.
+const WALRUS_PARTS: usize = 3;
 
 /// Reads bindings, resolving the types they name through the imports of the module.
 pub(super) struct Bindings<'n, 'o> {
@@ -62,6 +64,9 @@ impl Bindings<'_, '_> {
                 if let [name] = name.as_slice() {
                     bind(found, text(name).to_owned(), self.names.call_of(&node.children[0]));
                 }
+            }
+            "namedexpr_test" if node.children.len() == WALRUS_PARTS && text(&node.children[1]) == ":=" => {
+                bind(found, identifier(&node.children[0]), None);
             }
             "for_stmt" => {
                 let names = node.children.get(1).map(tokens).unwrap_or_default();

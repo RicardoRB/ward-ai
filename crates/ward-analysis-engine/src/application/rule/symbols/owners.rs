@@ -13,9 +13,6 @@ const UNKNOWN_OWNER: &str = "foreign";
 pub(super) const OWNER: &str = "owner:";
 pub(super) const REFERENCE: &str = "ref:";
 pub(super) const IMPORT: &str = "import:";
-/// An attribute of `self` holding an object that an absolute import supplies, with the module
-/// after the prefix.
-pub(super) const IMPORTED_ATTRIBUTE: &str = "imported:";
 // A class of a file with its bases, and a top-level name with the type of what it holds: entries
 // among the used names of a Python summary.
 const CLASS_ENTRY: &str = "class:";
@@ -89,9 +86,6 @@ impl<'a> Owners<'a> {
     /// Whether the object an attribute is stored on is the code's own, or a class or module of the
     /// project. An owner that nobody can name, or one of a library, may read the attribute itself.
     pub(super) fn owns(&self, detail: &str) -> bool {
-        if let Some(module) = detail.strip_prefix(IMPORTED_ATTRIBUTE) {
-            return self.packages.contains(module);
-        }
         if let Some(owner) = detail.strip_prefix(OWNER) {
             return self.is_own_type(owner);
         }

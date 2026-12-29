@@ -1,6 +1,7 @@
 //! The names that a string literal gives to a loader, which resolves a function or an attribute
 //! by name at run time: the whole literal is a name or a path (`make_worker`, `pkg.mod:make`),
-//! with or without the parentheses of a call.
+//! with or without the parentheses of a call. And the attributes that a literal spells as
+//! `self.<name>`, such as a query text that is evaluated against the object.
 
 use crate::domain::fstring::is_f_string;
 use crate::domain::syntax::{children, dotted_name, is_identifier, text};
@@ -10,11 +11,17 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 /// Marks, among the used names, a name that only a string literal spells. Only the unused
 /// function and attribute rules read it.
 const STRING_PREFIX: &str = "string:";
+/// Marks, among the used names, an attribute that a string literal spells as `self.<name>`. Only
+/// the unused attribute rule reads it.
+const SELF_PREFIX: &str = "self-string:";
+const SELF_DOT: &str = "self.";
+/// The letters that follow a backslash in an escape that ends a word, as `\nself.name`.
+const BLANK_ESCAPES: [char; 3] = ['n', 'r', 't'];
 /// The node kinds whose sole child being a string makes the string a statement, such as a
 /// docstring, which names nothing.
 const STATEMENTS: [&str; 3] = ["simple_stmts", "simple_stmt", "stmt"];
 
-/// The `string:` entries of the module `tree`.
+/// The `string:` and `self-string:` entries of the module `tree`.
 pub(super) fn loader_names(tree: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     collect(tree, &mut Vec::new(), &mut names);
@@ -28,6 +35,7 @@ fn collect(node: &SyntaxNode, inside: &mut Vec<String>, names: &mut BTreeSet<Str
         if let Some(name) = loaded_name(text(node)).filter(|name| !inside.iter().any(|own| own == name)) {
             names.insert(format!("{STRING_PREFIX}{name}"));
         }
+        names.extend(self_names(text(node)).map(|name| format!("{SELF_PREFIX}{name}")));
         return;
     }
     if is_string_statement(node) {
@@ -71,6 +79,28 @@ fn loaded_name(literal: &str) -> Option<&str> {
     named.then(|| parts.last().copied()).flatten()
 }
 
+/// Every `<name>` that the string literal `literal` spells as a whole `self.<name>`; a token that
+/// is no string gives none.
+fn self_names(literal: &str) -> impl Iterator<Item = &str> {
+    let quoted = literal.trim_start_matches(|c: char| c.is_ascii_alphabetic()).starts_with(['"', '\'']);
+    let content = if quoted { literal } else { "" };
+    content.match_indices(SELF_DOT).filter(|(at, _)| starts_a_word(&content[..*at])).filter_map(|(at, _)| {
+        let rest = &content[at + SELF_DOT.len()..];
+        let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(rest.len());
+        is_identifier(&rest[..end]).then(|| &rest[..end])
+    })
+}
+
+/// Whether a word that follows `before` is neither the end of a longer one nor a member.
+fn starts_a_word(before: &str) -> bool {
+    let mut last = before.chars().rev();
+    match (last.next(), last.next()) {
+        (Some(letter), Some('\\')) if BLANK_ESCAPES.contains(&letter) => true,
+        (Some(previous), _) => !(previous.is_alphanumeric() || matches!(previous, '_' | '.')),
+        (None, _) => true,
+    }
+}
+
 /// Whether `text` is one pair of parentheses with anything between them, as `("a", "b")`.
 fn is_call(text: &str) -> bool {
     let mut depth = 0_usize;
@@ -88,7 +118,16 @@ fn is_call(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::loaded_name;
+    use super::{loaded_name, self_names};
+
+    #[test]
+    fn a_literal_gives_every_whole_self_attribute_it_spells() {
+        let found: Vec<&str> = self_names(r#""a > self.start and a < self.stop.x\nself.next (self.last)""#).collect();
+        assert_eq!(found, ["start", "stop", "next", "last"]);
+        for literal in ["\"myself.a\"", "\"x.self.a\"", "\"_self.a\"", "\"self. a\"", "\"self.1\"", "# self.a", "name"] {
+            assert_eq!(self_names(literal).count(), 0, "{literal}");
+        }
+    }
 
     #[test]
     fn a_literal_that_is_a_name_a_path_or_a_call_of_one_gives_the_name() {

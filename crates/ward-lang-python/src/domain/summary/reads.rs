@@ -83,7 +83,7 @@ impl Reads<'_, '_> {
     }
 
     fn call(&mut self, callee: &[&str], given: &[&[&str]], rest: &[SyntaxNode], usage: Usage) {
-        match (self.owners.resolve(&callee.concat()).as_str(), given) {
+        match (self.owners.names().resolve(&callee.concat()).as_str(), given) {
             ("vars", [spelled]) => self.namespace(object(self.owners, spelled), rest, usage),
             ("globals", []) => self.namespace(Some(GLOBALS.to_owned()), rest, usage),
             ("getattr" | "hasattr", [object, name, ..]) => self.by_name(object, name),

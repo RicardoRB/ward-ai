@@ -216,6 +216,39 @@ fn a_third_file_that_reads_the_attributes_of_an_imported_instance_uses_them() {
     );
 }
 
+#[test]
+fn the_class_of_a_holder_in_another_file_decides_the_attribute_stored_below_it() {
+    const OWN: &str = "class Own:\n    pass\n";
+    const OF_LIBRARY: &str = "from pydantic_settings import BaseSettings\n\n\nclass Own(BaseSettings):\n    pass\n";
+    const NEVER: &[&str] = &["app/use.py unused-attribute never"];
+    const JOB: &str = "from app.own import Own\n\n\nclass Job:\n    def __init__(self):\n        self.own = Own()\n\n    def run(self):\n        self.own.never = 1\n";
+    let files = [("app/__init__.py", ""), ("app/own.py", OWN), ("app/use.py", JOB)];
+    sequence(
+        &files,
+        NEVER,
+        vec![
+            ("the class is gone", Edit::Write("app/own.py", "READY = False\n"), &[]),
+            ("the class is back", Edit::Write("app/own.py", OWN), NEVER),
+            ("the class gains a library base", Edit::Write("app/own.py", OF_LIBRARY), &[]),
+            ("the class loses it", Edit::Write("app/own.py", OWN), NEVER),
+        ],
+    );
+}
+
+#[test]
+fn a_string_in_a_third_file_that_spells_the_attribute_on_self_uses_it() {
+    const QUIET: &str = "QUERY = None\n";
+    let files = [("app/__init__.py", ""), ("app/settings.py", SETTINGS), ("app/use.py", TUNE), ("app/query.py", QUIET)];
+    sequence(
+        &files,
+        TUNED,
+        vec![
+            ("a query spells the attribute", Edit::Write("app/query.py", "QUERY = \"level > self.verbose\"\n"), &[]),
+            ("the query is removed", Edit::Write("app/query.py", QUIET), TUNED),
+        ],
+    );
+}
+
 /// A comment moves every place in its file and changes none of what other files read.
 #[test]
 fn a_comment_in_another_file_changes_no_unused_finding() {

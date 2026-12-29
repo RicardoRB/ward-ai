@@ -36,7 +36,9 @@ impl<'o> Names<'o> {
 
     /// The one type an annotation names: `Type`, `Type | None`, `Optional[Type]`, also as a string.
     pub(super) fn annotated(&self, annotation: &SyntaxNode) -> Typed {
-        let mut words: Vec<&str> = tokens(annotation).into_iter().flat_map(|token| annotation_words(text(token))).collect();
+        let words = tokens(annotation).into_iter().flat_map(|token| annotation_words(text(token)));
+        // A string annotation may quote a type inside it, as `'Optional["Type"]'`.
+        let mut words: Vec<&str> = words.filter(|word| !matches!(*word, "\"" | "'")).collect();
         let optional = words.iter().position(|word| *word == "[").filter(|at| words[..*at].last() == Some(&"Optional"));
         if let Some(open) = optional
             && words.last() == Some(&"]")

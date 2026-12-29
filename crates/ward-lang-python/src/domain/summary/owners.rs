@@ -5,11 +5,13 @@
 //! The details it writes: `owner:<type>` (an instance of the type, or what a call of it returns),
 //! `ref:<name>` (a name the file does not import, such as a class of the file), `import:<dotted>`
 //! (an imported name itself) and `foreign` (nobody can name the owner). A leading dot in a dotted
-//! name marks a relative import. The objects of the code's own classes are named in
-//! [`super::objects`].
+//! name marks a relative import. An object held by `self.<holder>` or `cls.<holder>` has the type
+//! that the class gives the holder ([`super::holders`]), else nobody can name it. The objects of the
+//! code's own classes are named in [`super::objects`].
 
 use super::bindings::Bindings;
 use super::entries;
+use super::holders::{self, Holders};
 use super::names::{Names, Typed, called, is_dotted};
 use super::origins::Origins;
 use super::reads;
@@ -31,8 +33,8 @@ pub(super) struct Owners<'o> {
     dotted: BTreeMap<String, Typed>,
     /// The names bound in the scopes and narrowings around the statement, the innermost last.
     scopes: Vec<(String, Typed)>,
-    /// The classes around the statement, the innermost last.
-    classes: Vec<String>,
+    /// The classes around the statement with what their holders hold, the innermost last.
+    classes: Vec<(String, Holders)>,
 }
 
 /// What was in force before a node was entered.
@@ -63,9 +65,12 @@ impl<'o> Owners<'o> {
                 self.scopes.extend(locals);
             }
             "classdef" => {
-                self.classes.extend(children(node, "name").into_iter().next().map(identifier));
                 let locals = Bindings { names: &self.names }.of_scope(node);
                 self.scopes.extend(locals);
+                if let Some(name) = children(node, "name").into_iter().next() {
+                    let holders = holders::of(node, self);
+                    self.classes.push((identifier(name), holders));
+                }
             }
             _ => {}
         }
@@ -101,18 +106,21 @@ impl<'o> Owners<'o> {
 
     /// The innermost class around the statement.
     pub(super) fn class(&self) -> Option<&str> {
-        self.classes.last().map(String::as_str)
+        self.classes.last().map(|(name, _)| name.as_str())
     }
 
-    /// The dotted name `written` stands for through the imports of the module.
-    pub(super) fn resolve(&self, written: &str) -> String {
-        self.names.resolve(written)
+    /// What the names of the module stand for.
+    pub(super) fn names(&self) -> &Names<'o> {
+        &self.names
     }
 
     /// The detail of the object that `holder` spells.
     pub(super) fn holder(&self, holder: &[&str]) -> String {
         if let Some(callee) = called(holder) {
             return format!("{OWNER}{}", self.names.resolve(&callee));
+        }
+        if let ["self" | "cls", ".", rest @ ..] = holder {
+            return held(self.classes.last().map(|(_, holders)| holders), rest);
         }
         if !is_dotted(holder) {
             return UNKNOWN.to_owned();
@@ -129,7 +137,8 @@ impl<'o> Owners<'o> {
         if self.names.is_imported(root) { format!("{IMPORT}{}", self.names.resolve(&written)) } else { format!("{REFERENCE}{written}") }
     }
 
-    fn lookup(&self, name: &str) -> Option<&Typed> {
+    /// The one type that the scopes around the statement give `name`.
+    pub(super) fn lookup(&self, name: &str) -> Option<&Typed> {
         self.scopes.iter().rev().find(|(bound, _)| bound == name).map(|(_, typed)| typed)
     }
 
@@ -139,6 +148,14 @@ impl<'o> Owners<'o> {
         entries::add(tree, &self.names, &self.scopes, found);
         reads::add(tree, self, found);
     }
+}
+
+/// The detail of the object that `self.<holder>` holds, by the `holders` of the class around the
+/// statement.
+fn held(holders: Option<&Holders>, holder: &[&str]) -> String {
+    let [name] = holder else { return UNKNOWN.to_owned() };
+    let typed = holders.and_then(|holders| holders.get(*name)).and_then(Option::as_ref);
+    typed.map_or_else(|| UNKNOWN.to_owned(), |found| format!("{OWNER}{found}"))
 }
 
 /// The `a.b` holders of the module that are bound to a call or annotated, each with the one type

@@ -6,7 +6,7 @@
 //! `pyproject.toml` entry points. A function or attribute that a whole string literal names counts
 //! as loaded by it.
 
-use super::owners::{IMPORTED_ATTRIBUTE, Owners, PYTHON_SUFFIX};
+use super::owners::{Owners, PYTHON_SUFFIX};
 use crate::domain::rule::RuleDefinition;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
@@ -20,6 +20,8 @@ const ENTRY_FUNCTION: &str = "main";
 const CLASS_BASES: &str = "bases:";
 // A name that a string literal gives to a loader, an entry among the used names of a Python summary.
 const STRING_NAME: &str = "string:";
+// An attribute that a string literal spells as `self.<name>`, an entry among the same names.
+const SELF_STRING_NAME: &str = "self-string:";
 // The classes that a test runner finds by deriving from them.
 const TEST_CASE_ROOTS: [&str; 4] = [
     "unittest.TestCase",
@@ -184,13 +186,22 @@ fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
     match symbol.kind.as_str() {
         "class" => names.test_cases.contains(&symbol.name),
         "function" => loaded_by_string(&symbol.name, names),
-        "attribute" => loaded_by_string(&symbol.name, names) || !names.owners.owns(&symbol.detail) || names.owners.reads_by_name(&symbol.detail),
+        "attribute" => {
+            loaded_by_string(&symbol.name, names)
+                || spelled_on_self(&symbol.name, names)
+                || !names.owners.owns(&symbol.detail)
+                || names.owners.reads_by_name(&symbol.detail)
+        }
         _ => false,
     }
 }
 
 fn loaded_by_string(name: &str, names: &Names) -> bool {
     names.used.contains(format!("{STRING_NAME}{name}").as_str())
+}
+
+fn spelled_on_self(name: &str, names: &Names) -> bool {
+    names.used.contains(format!("{SELF_STRING_NAME}{name}").as_str())
 }
 
 /// The names of the classes that derive from a test case class of the standard library, directly
@@ -265,9 +276,7 @@ fn finding(
     };
     let position = (symbol.span.start_line(), symbol.span.start_column());
     let found = AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()?;
-    // A library object held by `self` whose import is a module of the project stays a guess.
-    let unknown_class = symbol.detail.starts_with(IMPORTED_ATTRIBUTE);
-    Some(if uncertain || unknown_class { found.with_certainty(Certainty::Low) } else { found })
+    Some(if uncertain { found.with_certainty(Certainty::Low) } else { found })
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of
@@ -361,18 +370,11 @@ mod tests {
     }
 
     #[test]
-    fn an_attribute_of_an_object_a_library_supplied_is_read_by_that_library() {
-        let declared = [
-            ("lib_owned", "attribute", "imported:requests"),
-            ("project_owned", "attribute", "imported:foo"),
-            ("unknown_owner", "attribute", "foreign"),
-            ("plain", "attribute", ""),
-        ];
-        let files = vec![file("foo.py", &[], &[]), file("x.py", &declared, &[])];
-        assert_eq!(
-            reported("ward:python/unused-attribute", files),
-            ["x.py:project_owned:Low", "x.py:plain:High"]
-        );
+    fn a_self_attribute_that_a_string_spells_is_read_but_a_function_of_that_name_is_not() {
+        let declared = [("start", "attribute", "self:Span"), ("stop", "attribute", "self:Span"), ("start", "function", "")];
+        let files = vec![file("a.py", &declared, &[]), file("b.py", &[], &["self-string:start"])];
+        assert_eq!(reported("ward:python/unused-attribute", files.clone()), ["a.py:stop:High"]);
+        assert_eq!(reported("ward:python/unused-function", files), ["a.py:start:High"]);
     }
 
     #[test]
