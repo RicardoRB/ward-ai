@@ -17,21 +17,3 @@ final class Worker extends Thread {
     super.interrupt();
   }
 }
-
-final class Words extends ArrayList<String> {
-  @Override
-  public boolean add(String word) {
-    return super.add(word);
-  }
-}
-
-class Sink<T> {
-  public void accept(T value) {}
-}
-
-final class TextSink extends Sink<String> {
-  @Override
-  public void accept(String value) {
-    super.accept(value);
-  }
-}

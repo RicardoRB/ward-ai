@@ -250,6 +250,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
         body: BodyFacts {
             declared_by_project: flag(call.get("declaredByProject")),
+            same_signature: flag(call.get("sameSignature")),
             ..BodyFacts::default()
         },
     })

@@ -135,7 +135,8 @@ pub enum ResultHolds {
     Owner,
 }
 
-/// What the body of a method shows, when it was read.
+/// What the body of a method shows, when it was read, and how its declaration stands to the ones
+/// around it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BodyFacts {
     /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
@@ -146,6 +147,9 @@ pub struct BodyFacts {
     /// A stored class of another file does not say everything its source does, such as which
     /// parameter of a Kotlin method is a `vararg`.
     pub declared_by_project: bool,
+    /// For a method that a declaration overrides: whether the declaration has the same signature,
+    /// also after erasure; false when it differs or is not known.
+    pub same_signature: bool,
 }
 
 /// The method a call resolves to.

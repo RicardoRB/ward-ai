@@ -24,6 +24,7 @@ mod overload;
 mod refs;
 mod scope;
 mod signature;
+mod signature_match;
 mod source;
 pub(crate) mod syntax;
 mod typed_unit;

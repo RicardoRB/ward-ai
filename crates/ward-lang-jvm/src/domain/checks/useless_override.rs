@@ -4,7 +4,8 @@
 //! the methods the override overrides.
 use super::file_types::{body_holders, local_type, member_type, top_type};
 use super::imports;
-use super::jnodes::{kid, kids, name, parameter_types, simple_name};
+use super::jnodes::{kid, kids, name};
+use super::override_signature::{Scope, Signature, Substitution, Ty};
 use super::support::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{Accessibility, CallTarget, FactKind, UnitTypeFacts};
@@ -32,9 +33,9 @@ pub fn need() -> FactNeed {
 }
 
 /// A method whose body only calls `super.<same name>` with its own parameters, in order, and whose
-/// signature changes nothing: an annotated parameter, another annotation, `final`, `synchronized`
-/// or a wider access make the override do something. A `throws` clause cannot drop what `super`
-/// throws, so it does not count.
+/// signature is the inherited one: an annotation, `final`, `synchronized`, a wider access, or
+/// another type parameter, parameter or return type makes the override do something. A `throws`
+/// clause cannot drop what `super` throws, so it does not count.
 pub fn delegating_override() -> TypedFind {
     Box::new(|root, types| {
         visits(root, &|k| k == "classBodyDeclaration")
@@ -47,6 +48,7 @@ pub fn delegating_override() -> TypedFind {
 
 /// An override that only delegates.
 struct Delegating<'a> {
+    holder: &'a SyntaxNode,
     method: &'a SyntaxNode,
     name: String,
     /// The `super.<name>(...)` expression.
@@ -61,10 +63,8 @@ fn useless(root: &SyntaxNode, types: &UnitTypeFacts, visit: &Visit<'_>) -> bool 
     if !changes_nothing(holder, found.method) {
         return false;
     }
-    let Some(access) = written_access(holder) else {
-        // Java forbids narrowing, so the overridden method is package-private in the same package.
-        return true;
-    };
+    // Java forbids narrowing, so a method that writes no access overrides a package-private one.
+    let access = written_access(holder).unwrap_or(Accessibility::Internal);
     match base_in_file(root, &visit.ancestors, &found) {
         Some(inherited) => inherited == access,
         None => inherits_same(root, types, &found, access),
@@ -92,7 +92,7 @@ fn delegating_method(holder: &SyntaxNode) -> Option<Delegating<'_>> {
         .collect();
     let name = text(name_node);
     let (call, arguments) = delegated_call(body, &name)?;
-    (arguments == names).then_some(Delegating { method, name, call })
+    (arguments == names).then_some(Delegating { holder, method, name, call })
 }
 
 /// The expression and the arguments of the one `super.<name>(...)` statement that makes up `body`.
@@ -133,8 +133,8 @@ fn modifier_texts(holder: &SyntaxNode) -> Vec<String> {
 /// Whether the declaration adds no annotation and no modifier that changes what the method does.
 fn changes_nothing(holder: &SyntaxNode, method: &SyntaxNode) -> bool {
     let adds = modifier_texts(holder).iter().any(|modifier| {
-        if modifier.starts_with('@') {
-            let written = modifier[1..].split('(').next().unwrap_or_default();
+        if let Some(annotation) = modifier.strip_prefix('@') {
+            let written = annotation.split('(').next().unwrap_or_default();
             !PLAIN_ANNOTATIONS.contains(&written)
         } else {
             modifier == "final" || modifier == "synchronized"
@@ -142,7 +142,11 @@ fn changes_nothing(holder: &SyntaxNode, method: &SyntaxNode) -> bool {
     });
     let annotated_return = kid(method, "typeTypeOrVoid")
         .is_some_and(|returned| all_descendants(returned).iter().any(|n| n.kind == "annotation"));
-    !adds && !annotated_return
+    let annotated_type_parameter = kid(holder, "memberDeclaration")
+        .and_then(|member| kid(member, "genericMethodDeclaration"))
+        .and_then(|generic| kid(generic, "typeParameters"))
+        .is_some_and(|list| all_descendants(list).iter().any(|n| n.kind == "annotation"));
+    !adds && !annotated_return && !annotated_type_parameter
 }
 
 /// The access an override writes; none for package-private.
@@ -157,11 +161,18 @@ fn written_access(holder: &SyntaxNode) -> Option<Accessibility> {
 
 /// What the file shows of the method that `super.x()` calls.
 enum Base {
-    /// A superclass of the file declares it.
+    /// A superclass of the file declares it with the signature of the override.
     Declared(Accessibility),
-    /// A superclass of the file declares the name with other parameter types, so the file alone
-    /// does not tell which method is overridden.
+    /// A superclass of the file declares the name, but the file does not show that the signature
+    /// is the same.
     Unsettled,
+}
+
+/// The override whose inherited method is looked for.
+struct Wanted<'a> {
+    name: &'a str,
+    parameters: usize,
+    signature: Signature,
 }
 
 /// The access of the overridden method as the superclasses the file declares show it, followed
@@ -169,39 +180,59 @@ enum Base {
 fn base_in_file<'a>(
     root: &'a SyntaxNode,
     ancestors: &[&'a SyntaxNode],
-    found: &Delegating<'_>,
+    found: &Delegating<'a>,
 ) -> Option<Accessibility> {
+    let wanted = Wanted {
+        name: &found.name,
+        parameters: parameter_count(found.method),
+        signature: Signature::read(Scope::at(ancestors), found.holder, found.method)?,
+    };
     let mut next = superclass_of(root, ancestors);
+    let mut substitution = Substitution::default();
     for _ in 0..MAX_DEPTH {
-        let (class, outer) = next?;
-        match declared_in(class, found) {
+        let link = next?;
+        substitution = substitution.of(link.class, link.arguments)?;
+        let mut inside = link.outer.clone();
+        inside.push(link.class);
+        match declared_in(link.class, &inside, &wanted, &substitution) {
             Some(Base::Declared(access)) => return Some(access),
             Some(Base::Unsettled) => return None,
-            None => next = extended(class).and_then(|written| resolve(root, &outer, &written)),
+            None => next = extends_link(root, &link.outer, link.class),
         }
     }
     None
 }
 
 /// What `class` itself declares of the method, when it declares an inheritable one of that name.
-fn declared_in(class: &SyntaxNode, found: &Delegating<'_>) -> Option<Base> {
-    let wanted = parameter_shapes(found.method);
+/// `inside` are the ancestors of its members.
+fn declared_in<'a>(
+    class: &'a SyntaxNode,
+    inside: &[&'a SyntaxNode],
+    wanted: &Wanted<'_>,
+    substitution: &Substitution,
+) -> Option<Base> {
     let mut same_arity = false;
     for holder in body_holders(class) {
-        let Some(method) = member_method(holder).filter(|m| name(m) == found.name) else {
+        let Some(method) = member_method(holder).filter(|m| name(m) == wanted.name) else {
             continue;
         };
         let access = written_access(holder);
-        let shapes = parameter_shapes(method);
-        if access == Some(Accessibility::Private) || shapes.len() != wanted.len() {
+        if access == Some(Accessibility::Private) || parameter_count(method) != wanted.parameters {
             continue;
         }
-        if shapes == wanted {
+        let same = Signature::read(Scope::at(inside), holder, method)
+            .is_some_and(|theirs| wanted.signature.matches(&theirs, substitution));
+        if same {
             return Some(Base::Declared(access.unwrap_or(Accessibility::Internal)));
         }
         same_arity = true;
     }
     same_arity.then_some(Base::Unsettled)
+}
+
+fn parameter_count(method: &SyntaxNode) -> usize {
+    kid(method, "formalParameters")
+        .map_or(0, |list| visits(list, &|k| k == "formalParameter").len())
 }
 
 /// The method a member declares, when it declares one.
@@ -210,32 +241,6 @@ fn member_method(holder: &SyntaxNode) -> Option<&SyntaxNode> {
     kid(member, "methodDeclaration").or_else(|| {
         kid(member, "genericMethodDeclaration").and_then(|g| kid(g, "methodDeclaration"))
     })
-}
-
-/// The written parameter types without packages and type arguments, `[]` for each array level.
-fn parameter_shapes(method: &SyntaxNode) -> Vec<String> {
-    let dims = kid(method, "formalParameters").map_or_else(Vec::new, |list| {
-        visits(list, &|k| k == "variableDeclaratorId")
-            .iter()
-            .map(|id| id.node.children.iter().filter(|c| c.kind == "'['").count())
-            .collect::<Vec<_>>()
-    });
-    parameter_types(method)
-        .iter()
-        .zip(dims.into_iter().chain(std::iter::repeat(0)))
-        .map(|(written, extra)| shape_of(written, extra))
-        .collect()
-}
-
-/// The simple name of a written type with one `[]` for each array level, the variadic one and the
-/// `extra` ones written after the name included.
-fn shape_of(written: &str, extra: usize) -> String {
-    let variadic = written.ends_with("...");
-    let written = written.trim_end_matches("...");
-    let outside = written.rsplit_once('>').map_or(written, |(_, after)| after);
-    let levels = outside.matches("[]").count() + usize::from(variadic) + extra;
-    let base = written.split(['<', '[']).next().unwrap_or_default();
-    format!("{}{}", simple_name(base), "[]".repeat(levels))
 }
 
 /// The name segments of the class that `extends` names, without type arguments.
@@ -261,9 +266,43 @@ fn segments(written: &SyntaxNode) -> Vec<String> {
 /// A declaration of the file with the nodes around it.
 type Placed<'a> = (&'a SyntaxNode, Vec<&'a SyntaxNode>);
 
+/// A superclass that a class of the file names.
+struct Link<'a> {
+    class: &'a SyntaxNode,
+    /// The nodes around `class`.
+    outer: Vec<&'a SyntaxNode>,
+    /// The type arguments written for it; none when they cannot be read.
+    arguments: Option<Vec<Ty>>,
+}
+
+/// The link to `placed`, whose type arguments `written` holds, read among `at`.
+fn link<'a>(placed: Placed<'a>, written: Option<&SyntaxNode>, at: &[&'a SyntaxNode]) -> Link<'a> {
+    let arguments = written.map_or_else(|| Some(Vec::new()), |list| Scope::at(at).arguments(list));
+    Link { class: placed.0, outer: placed.1, arguments }
+}
+
+/// The class that `class`, declared among `around`, extends, when the file declares it.
+fn extends_link<'a>(
+    root: &'a SyntaxNode,
+    around: &[&'a SyntaxNode],
+    class: &'a SyntaxNode,
+) -> Option<Link<'a>> {
+    let placed = resolve(root, around, &extended(class)?)?;
+    let after = class.children.iter().position(|c| c.kind == "'extends'")?;
+    let class_type = class
+        .children
+        .get(after + 1)
+        .and_then(|ty| kid(ty, "classOrInterfaceType"))
+        .and_then(|ty| kid(ty, "classType"))?;
+    let written = class_type.children.last().filter(|c| c.kind == "typeArguments");
+    let mut at = around.to_vec();
+    at.push(class);
+    Some(link(placed, written, &at))
+}
+
 /// The superclass of the class, anonymous class or enum constant body around a method, when the
 /// file declares it.
-fn superclass_of<'a>(root: &'a SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<Placed<'a>> {
+fn superclass_of<'a>(root: &'a SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<Link<'a>> {
     let at = ancestors.iter().rposition(|node| {
         matches!(
             node.kind.as_str(),
@@ -276,14 +315,19 @@ fn superclass_of<'a>(root: &'a SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Opti
     })?;
     let around = &ancestors[..at];
     match ancestors[at].kind.as_str() {
-        "classDeclaration" => resolve(root, around, &extended(ancestors[at])?),
+        "classDeclaration" => extends_link(root, around, ancestors[at]),
         "classCreatorRest" => {
             let creator = around.last().filter(|c| c.kind == "creator")?;
-            resolve(root, around, &segments(kid(creator, "createdName")?))
+            let created = kid(creator, "createdName")?;
+            let placed = resolve(root, around, &segments(created))?;
+            // A diamond has no `typeArguments`: its own node gives no type, so it stays unread.
+            let written = kid(created, "typeArgumentsOrDiamond")
+                .map(|diamond| kid(diamond, "typeArguments").unwrap_or(diamond));
+            Some(link(placed, written, around))
         }
         "enumConstant" => {
             let owner = around.iter().rposition(|n| n.kind == "enumDeclaration")?;
-            Some((around[owner], around[..owner].to_vec()))
+            Some(link((around[owner], around[..owner].to_vec()), None, around))
         }
         _ => None,
     }
@@ -337,20 +381,26 @@ fn inherits_same(
     else {
         return false;
     };
+    let facts = types.at(&found.method.span);
+    let mut overridden = facts
+        .more
+        .overrides
+        .iter()
+        .filter(|overridden| same_method(overridden, target))
+        .peekable();
     target.accessibility == Some(access)
         && (access != Accessibility::Protected || in_package_of(root, target))
-        && types
-            .at(&found.method.span)
-            .more
-            .overrides
-            .iter()
-            .any(|overridden| same_method(overridden, target))
+        && overridden.peek().is_some()
+        && overridden.all(|each| each.body.same_signature)
 }
 
+/// Whether two targets are one method; a bridge method of a class file differs only in what it
+/// returns.
 fn same_method(one: &CallTarget, other: &CallTarget) -> bool {
     one.name == other.name
         && one.declaring_type == other.declaring_type
         && one.parameters == other.parameters
+        && one.return_type == other.return_type
 }
 
 /// Whether the declaring class is a top-level class of the package of the file, so a `protected`

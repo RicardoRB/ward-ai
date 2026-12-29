@@ -5,6 +5,7 @@ use super::hierarchy::Found;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
+use super::signature_match::Declared;
 use super::typed_unit::TypedUnit;
 use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -267,7 +268,17 @@ impl FactTable<'_> {
             }
             let bound = self.classes().bindings(&parent, args);
             let matching = parent.methods.iter().filter(|candidate| overrides(method, candidate, &bound) && reachable(candidate, &parent, &packages));
-            let added: Vec<CallTarget> = matching.filter_map(|candidate| target(&parent, candidate)).collect();
+            let mine = Declared { class: owner, method };
+            let unread = [owner.name.as_str(), parent.name.as_str()].iter().any(|class| self.unit.typer.has_unread_bound(class));
+            let added: Vec<CallTarget> = matching
+                .filter_map(|candidate| {
+                    let same = !unread && self.classes().same_signature(mine, Declared { class: &parent, method: candidate }, &bound);
+                    target(&parent, candidate).map(|found| {
+                        let body = BodyFacts { same_signature: same, ..found.body };
+                        CallTarget { body, ..found }
+                    })
+                })
+                .collect();
             if !added.is_empty() {
                 packages.insert(parent.package().to_owned());
                 found.extend(added);

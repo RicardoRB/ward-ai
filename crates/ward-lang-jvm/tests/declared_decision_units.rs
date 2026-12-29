@@ -47,6 +47,22 @@ fn in_project(find: &TypedFind, need: &FactNeed, text: &str, others: &[(&str, &s
     lines(find, &tree, &project.facts_of(&unit, &spans, &kinds))
 }
 
+/// The lines found with the facts of `text` in a project that also holds the Kotlin file `kotlin`.
+fn in_mixed_project(find: &TypedFind, need: &FactNeed, text: &str, kotlin: &str) -> Vec<usize> {
+    let (tree, unit) = parse("src/app/App.java", text);
+    let other = SourceUnit::new("src/app/Mailer.kt", AnalysisLanguage::Kotlin, kotlin).expect("unit");
+    let others = BTreeMap::from([(other.path().to_owned(), KotlinFrontend.parse(&other).tree)]);
+    let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+    let trees = BTreeMap::from([(unit.path().to_owned(), tree.clone())]);
+    let project = JavaTypeFacts::new(library, Arc::new(KotlinFrontend)).of(trees, &others);
+    let kinds: BTreeSet<_> = need.facts.iter().copied().collect();
+    let spans: Vec<Span> = visits(&tree, &|k| need.node_kinds.contains(k))
+        .iter()
+        .map(|visit| visit.node.span)
+        .collect();
+    lines(find, &tree, &project.facts_of(&unit, &spans, &kinds))
+}
+
 #[test]
 fn the_superclass_in_the_file_decides_the_access_of_an_override() {
     let find = useless_override::delegating_override();
@@ -152,4 +168,127 @@ fn the_called_method_decides_a_transform() {
     assert_eq!(found("com.google.common.base.Optional"), [4]);
     assert!(found("org.example.Matcher").is_empty());
     assert!(found("java.util.Optional").is_empty());
+}
+
+/// What an override of a method is worth: the inherited class, the class that overrides, and
+/// whether its one method, on the second line of the latter, is reported.
+struct Override {
+    base: &'static str,
+    child: &'static str,
+    useless: bool,
+}
+
+const fn case(base: &'static str, child: &'static str, useless: bool) -> Override {
+    Override { base, child, useless }
+}
+
+const SAME_SIGNATURE: [Override; 7] = [
+    case("class Base {\n  public void a(String s) {}\n}\n", "class Child extends Base {\n  public void a(String s) { super.a(s); }\n}\n", true),
+    case("class Base<T extends Number> {\n  public T a(T t) { return t; }\n}\n", "class Child<T extends Number> extends Base<T> {\n  public T a(T t) { return super.a(t); }\n}\n", true),
+    case("class Base {\n  public synchronized void a() {}\n}\n", "class Child extends Base {\n  public void a() { super.a(); }\n}\n", true),
+    case("class Base {\n  public <A> A a(A first) { return first; }\n}\n", "class Child extends Base {\n  public <B> B a(B first) { return super.a(first); }\n}\n", true),
+    case("class Base {\n  public void a(String... s) {}\n}\n", "class Child extends Base {\n  public void a(String... s) { super.a(s); }\n}\n", true),
+    case("class Base<T> {\n  public java.util.List<T> a() { return null; }\n}\n", "class Child extends Base<String> {\n  public java.util.List<String> a() { return super.a(); }\n}\n", true),
+    case("class Base<T extends Number> {\n  public <U extends T> U a(U u) { return u; }\n}\n", "class Child<T extends Number> extends Base<T> {\n  public <U extends T> U a(U u) { return super.a(u); }\n}\n", true),
+];
+
+const OTHER_SIGNATURE: [Override; 10] = [
+    case("class Base<T> {\n  public <X> X[] a(X[] x) { return x; }\n}\n", "class Child<T extends Number> extends Base<T> {\n  public T[] a(T[] x) { return super.a(x); }\n}\n", false),
+    case("class Base<T> {\n  public <U extends T> U a(Class<U> t) { return null; }\n}\n", "class Child<T extends Number> extends Base<T> {\n  public <U extends T> U a(Class<U> t) { return super.a(t); }\n}\n", false),
+    case("class Base<T> {\n  public T a(T t) { return t; }\n}\n", "class Child<T extends Number> extends Base<T> {\n  public T a(T t) { return super.a(t); }\n}\n", false),
+    case("class Base<T> {\n  public T a(T t) { return t; }\n}\n", "class Child extends Base<String> {\n  public String a(String t) { return super.a(t); }\n}\n", false),
+    case("class Base {\n  public void a(String[] s) {}\n}\n", "class Child extends Base {\n  public void a(String... s) { super.a(s); }\n}\n", false),
+    case("class Base {\n  public void a(String... s) {}\n}\n", "class Child extends Base {\n  public void a(String[] s) { super.a(s); }\n}\n", false),
+    case("class Base {\n  public java.util.List a() { return null; }\n}\n", "class Child extends Base {\n  public java.util.List<String> a() { return super.a(); }\n}\n", false),
+    case("class Base {\n  public void a(java.util.List<String> l) {}\n}\n", "class Child extends Base {\n  public void a(java.util.List l) { super.a(l); }\n}\n", false),
+    case("class Base {\n  public <A> A a(A x) { return x; }\n}\n", "class Child extends Base {\n  public <A extends Number> A a(A x) { return super.a(x); }\n}\n", false),
+    case("class Base {\n  public void a() {}\n}\n", "class Child extends Base {\n  public <@Deprecated A> void a() { super.a(); }\n}\n", false),
+];
+
+/// The lines found when the inherited class is in the file of the override and no fact is known.
+fn in_one_file(find: &TypedFind, each: &Override) -> Vec<usize> {
+    alone(find, &format!("{}{}", each.child, each.base))
+}
+
+/// The lines found when the inherited class is in another file of the project.
+fn across_files(find: &TypedFind, need: &FactNeed, each: &Override) -> Vec<usize> {
+    let child = format!("package app;\n{}", each.child);
+    let base = format!("package app;\n{}", each.base);
+    in_project(find, need, &child, &[("src/app/Base.java", &base)])
+}
+
+#[test]
+fn an_override_is_useless_only_with_the_signature_it_inherits() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    for each in SAME_SIGNATURE.iter().chain(&OTHER_SIGNATURE) {
+        let line = |first: usize| if each.useless { vec![first] } else { Vec::new() };
+        assert_eq!(in_one_file(&find, each), line(2), "{}", each.child);
+        assert_eq!(across_files(&find, &need, each), line(3), "across files: {}", each.child);
+    }
+}
+
+#[test]
+fn a_raw_library_method_overridden_with_an_unread_argument_is_not_reported() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let child = |argument: &str| {
+        format!("package app;\nclass Child extends java.beans.beancontext.BeanContextSupport {{\n  public boolean containsAll(java.util.Collection{argument} c) {{ return super.containsAll(c); }}\n}}\n")
+    };
+    assert!(in_project(&find, &need, &child("<Missing>"), &[]).is_empty());
+}
+
+#[test]
+fn an_override_of_a_kotlin_method_with_parameters_is_not_reported() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let found = |kotlin: &str, method: &str| {
+        let text = format!("package app;\nclass Child extends Mailer {{\n  {method}\n}}\n");
+        let base = format!("package app\nopen class Mailer {{\n  {kotlin}\n}}\n");
+        in_mixed_project(&find, &need, &text, &base)
+    };
+    for written in ["String", "String[]", "String..."] {
+        let method = format!("public void send({written} recipients) {{ super.send(recipients); }}");
+        assert!(found("open fun send(vararg s: String) {}", &method).is_empty(), "{written}");
+    }
+    // The class entry does not say whether a Kotlin parameter is a `vararg`, so even one that
+    // is not stays unknown.
+    let array = "public void send(String[] recipients) { super.send(recipients); }";
+    assert!(found("open fun send(recipients: Array<String>) {}", array).is_empty());
+    assert_eq!(found("open fun flush() {}", "public void flush() { super.flush(); }"), [3]);
+}
+
+#[test]
+fn a_method_type_parameter_hides_the_class_one_of_the_same_name() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let hidden = case("class Base<T> {\n  public <T extends Number> T a(T t) { return t; }\n}\n", "class Child extends Base<String> {\n  public <T extends Number> T a(T t) { return super.a(t); }\n}\n", true);
+    assert_eq!(in_one_file(&find, &hidden), [2]);
+    // The overridden method is not listed across files: its class argument replaces the method's `T`.
+    assert!(across_files(&find, &need, &hidden).is_empty());
+}
+
+#[test]
+fn an_override_of_what_cannot_be_told_is_not_reported() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let bound = case("class Base<T extends Missing> {\n  public T a(T t) { return t; }\n}\n", "class Child<T extends Missing> extends Base<T> {\n  public T a(T t) { return super.a(t); }\n}\n", false);
+    assert!(across_files(&find, &need, &bound).is_empty());
+    let arguments = case("class Base {\n  public void a(java.util.List<Missing> l) {}\n}\n", "class Child extends Base {\n  public void a(java.util.List l) { super.a(l); }\n}\n", false);
+    assert!(across_files(&find, &need, &arguments).is_empty());
+    for access in ["", "public "] {
+        let unknown = format!("class Child extends Missing {{\n  {access}void a() {{ super.a(); }}\n}}\n");
+        assert!(alone(&find, &unknown).is_empty());
+        assert!(in_project(&find, &need, &format!("package app;\n{unknown}"), &[]).is_empty());
+    }
+}
+
+#[test]
+fn a_generic_method_of_the_jdk_is_overridden_only_with_its_type_parameter() {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let own = "package app;\nclass Child<E> extends java.util.ArrayList<E> {\n  public <X> X[] toArray(X[] a) { return super.toArray(a); }\n}\n";
+    assert_eq!(in_project(&find, &need, own, &[]), [3]);
+    let fixed = "package app;\nclass Child<E extends Number> extends java.util.ArrayList<E> {\n  public E[] toArray(E[] a) { return super.toArray(a); }\n}\n";
+    assert!(in_project(&find, &need, fixed, &[]).is_empty());
 }
