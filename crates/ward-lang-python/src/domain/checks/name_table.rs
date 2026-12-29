@@ -3,7 +3,7 @@
 //! of the functions around it and of the module, and never those of a class around it.
 use super::bodies::own_scope;
 use super::helpers::{binding_targets, binding_value, unwrap_any};
-use crate::domain::flow::{Aliases, import_aliases};
+use crate::domain::flow::{import_aliases, resolve_import};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -44,7 +44,6 @@ struct Scope<'t> {
 pub(super) struct NameTable<'t> {
     scopes: Vec<Scope<'t>>,
     by_start: HashMap<usize, usize>,
-    imports: Aliases,
     /// The file has a `from module import *`, so a name it never binds may not be the built-in one.
     star: bool,
 }
@@ -60,7 +59,6 @@ impl<'t> NameTable<'t> {
         let mut table = Self {
             scopes: vec![Scope::default()],
             by_start: HashMap::new(),
-            imports: import_aliases(root, None),
             star: false,
         };
         table.walk(root, Context { scope: MODULE, branched: false });
@@ -108,13 +106,22 @@ impl<'t> NameTable<'t> {
         !self.star && self.lookup(scope, name).is_none()
     }
 
-    /// The dotted name the imports of the file give a dotted name read in `scope`; `None` when its
-    /// head is not only an import there.
-    pub(super) fn imported(&self, scope: usize, dotted: &str) -> Option<String> {
+    /// The dotted names that the imports binding the head of a dotted name, where `scope` reads it,
+    /// give it, one for each of them; `None` when a binding is not an import or names no target.
+    pub(super) fn imported(&self, scope: usize, dotted: &str) -> Option<Vec<String>> {
         let head = dotted.split('.').next().unwrap_or(dotted);
-        let binds = self.lookup(scope, head)?;
-        binds.iter().all(|bind| matches!(bind, Bind::Import(_))).then_some(())?;
-        crate::domain::flow::resolve_import(dotted, &self.imports)
+        self.lookup(scope, head)?
+            .iter()
+            .map(|bind| match bind {
+                Bind::Import(statement) => resolve_import(dotted, &import_aliases(statement, None)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Whether only imports bind a dotted name read in `scope`, each as one of `targets`.
+    pub(super) fn imported_as_one_of(&self, scope: usize, dotted: &str, targets: &[&str]) -> bool {
+        self.imported(scope, dotted).is_some_and(|found| found.iter().all(|full| targets.contains(&full.as_str())))
     }
 
     fn class_around(&self, scope: usize) -> Option<usize> {

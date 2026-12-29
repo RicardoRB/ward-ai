@@ -61,3 +61,17 @@ class Buffer:
             self.rows.append(item)
         for item in source:
             self.shared.append(item)
+
+
+from other import thing as Rows
+
+
+def extend(rows: Rows, source):
+    for row in source:
+        rows.append(row)
+
+
+def unrelated_import():
+    from typing import List as Rows
+
+    return Rows

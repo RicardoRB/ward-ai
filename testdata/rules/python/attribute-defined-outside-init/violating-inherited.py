@@ -40,3 +40,17 @@ class Row:
 class Meta(metaclass=abc.ABCMeta):
     def run(self):
         self.mark = 1
+
+
+from abc import ABC as Root
+
+
+class Rooted(Root):
+    def run(self):
+        self.mark = 1
+
+
+def unrelated():
+    from project.base import Root
+
+    return Root

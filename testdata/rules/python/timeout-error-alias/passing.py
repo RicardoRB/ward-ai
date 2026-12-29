@@ -59,3 +59,16 @@ def own_class(connection):
         connection.recv(10)
     except socket.timeout:
         raise TimeoutError
+
+
+from project.errors import timeout as Slow
+
+
+def slow():
+    raise Slow
+
+
+def unrelated_import():
+    from socket import timeout as Slow
+
+    return Slow

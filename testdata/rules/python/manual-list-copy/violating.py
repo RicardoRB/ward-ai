@@ -26,3 +26,28 @@ class Buffer:
     def fill(self, source):
         for row in source:
             self.rows.append(row)
+
+
+from typing import List as Items
+
+
+def extend(items: Items, source):
+    for row in source:
+        items.append(row)
+
+
+try:
+    from typing import List as Lines
+except ImportError:
+    from typing_extensions import List as Lines
+
+
+def write(lines: Lines, source):
+    for row in source:
+        lines.append(row)
+
+
+def unrelated():
+    from other import List as Items
+
+    return Items

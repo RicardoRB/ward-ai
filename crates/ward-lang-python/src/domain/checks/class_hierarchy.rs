@@ -66,7 +66,7 @@ impl<'a, 't> Hierarchy<'a, 't> {
             match argument.children.as_slice() {
                 [keyword, equals, value] if text(equals) == "=" => {
                     let metaclass = text(keyword) == "metaclass"
-                        && self.table.imported(scope, &text(value)).as_deref() == Some("abc.ABCMeta");
+                        && self.table.imported_as_one_of(scope, &text(value), &["abc.ABCMeta"]);
                     metaclass.then_some(())?;
                 }
                 [base] => self.add_base(scope, base, pending, lineage)?,
@@ -94,10 +94,7 @@ impl<'a, 't> Hierarchy<'a, 't> {
                     (name == "object").then_some(())?;
                 }
             }
-            _ => {
-                let imported = self.table.imported(scope, &name)?;
-                PLAIN_BASES.contains(&imported.as_str()).then_some(())?;
-            }
+            _ => self.table.imported_as_one_of(scope, &name, &PLAIN_BASES).then_some(())?,
         }
         Some(())
     }
@@ -109,7 +106,7 @@ impl<'a, 't> Hierarchy<'a, 't> {
         let scope = self.table.scope_at(&class.ancestors);
         super::helpers::decorator_names(decorated)
             .iter()
-            .all(|name| self.table.imported(scope, name).is_some_and(|full| DECORATORS.contains(&full.as_str())))
+            .all(|name| self.table.imported_as_one_of(scope, name, &DECORATORS))
     }
 }
 

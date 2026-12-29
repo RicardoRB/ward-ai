@@ -115,3 +115,17 @@ class Updated:
 
     def run(self):
         self.mark = 1
+
+
+from project.base import Base as Origin
+
+
+class Derived(Origin):
+    def run(self):
+        self.mark = 1
+
+
+def unrelated_import():
+    from abc import ABC as Origin
+
+    return Origin

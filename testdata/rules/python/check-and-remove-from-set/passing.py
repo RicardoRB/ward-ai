@@ -103,3 +103,17 @@ class Registry:
             self.order.remove(name)
         if name in self.inherited:
             self.inherited.remove(name)
+
+
+from other import thing as Bag
+
+
+def forget_from_bag(bag: Bag, item):
+    if item in bag:
+        bag.remove(item)
+
+
+def unrelated_import():
+    from typing import Set as Bag
+
+    return Bag

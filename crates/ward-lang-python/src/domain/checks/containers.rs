@@ -9,6 +9,8 @@ use ward_analysis_engine::domain::check::text;
 
 /// The number of names a value is followed through.
 const DEPTH: usize = 4;
+/// The typing names whose subscript lists the types a value may have.
+const UNIONS: [&str; 3] = ["typing.Optional", "typing.Union", "typing_extensions.Optional"];
 
 /// What a receiver certainly holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,12 +126,10 @@ fn of_annotation(table: &NameTable<'_>, scope: usize, annotation: &SyntaxNode) -
     };
     let subscripted = last.children.first().is_some_and(|c| text(c) == "[");
     let name: String = if subscripted { head } else { &node.children[..] }.iter().map(|part| text(part)).collect();
-    match table.imported(scope, &name).as_deref() {
-        Some("typing.Optional" | "typing.Union" | "typing_extensions.Optional") if subscripted => {
-            last.children.get(1).map_or(Held::Unknown, |inside| of_union(table, scope, subscripts(inside)))
-        }
-        _ => of_type_name(table, scope, &name),
+    if subscripted && table.imported_as_one_of(scope, &name, &UNIONS) {
+        return last.children.get(1).map_or(Held::Unknown, |inside| of_union(table, scope, subscripts(inside)));
     }
+    of_type_name(table, scope, &name)
 }
 
 /// The items between the brackets of a subscript.
@@ -154,9 +154,19 @@ fn of_type_name(table: &NameTable<'_>, scope: usize, name: &str) -> Held {
     if matches!(name, "list" | "set") && table.is_builtin(scope, name) {
         return if name == "list" { Held::List } else { Held::Set };
     }
-    match table.imported(scope, name).as_deref() {
-        Some("typing.List" | "typing_extensions.List" | "builtins.list") => Held::List,
-        Some("typing.Set" | "typing.MutableSet" | "collections.abc.MutableSet" | "typing_extensions.Set" | "builtins.set") => Held::Set,
+    let Some(targets) = table.imported(scope, name) else {
+        return Held::Unknown;
+    };
+    let mut held = targets.iter().map(|target| of_imported(target));
+    let first = held.next().unwrap_or(Held::Unknown);
+    if held.all(|other| other == first) { first } else { Held::Unknown }
+}
+
+/// What the type that an import names holds.
+fn of_imported(target: &str) -> Held {
+    match target {
+        "typing.List" | "typing_extensions.List" | "builtins.list" => Held::List,
+        "typing.Set" | "typing.MutableSet" | "collections.abc.MutableSet" | "typing_extensions.Set" | "builtins.set" => Held::Set,
         _ => Held::Unknown,
     }
 }
@@ -213,6 +223,26 @@ mod tests {
     fn annotations_are_read_through_their_imports() {
         let source = "import typing as t\nfrom collections.abc import Set\ndef f(a: t.Optional[t.List[int]], b: set | None, c: Set, d: t.Union[set, list]):\n    a.probe()\n    b.probe()\n    c.probe()\n    d.probe()\n";
         assert_eq!(probed(source), [Held::List, Held::Set, Held::Unknown, Held::Unknown]);
+    }
+
+    #[test]
+    fn an_import_inside_a_function_does_not_replace_the_module_one() {
+        let source = "from typing import List\ndef f(a: List):\n    a.probe()\ndef g():\n    from other import List\n";
+        assert_eq!(probed(source), [Held::List]);
+    }
+
+    #[test]
+    fn an_import_inside_a_function_does_not_stand_for_the_module_one() {
+        let source = "from other import List\ndef f(a: List):\n    a.probe()\ndef g():\n    from typing import List\n";
+        assert_eq!(probed(source), [Held::Unknown]);
+    }
+
+    #[test]
+    fn imports_that_replace_each_other_must_agree() {
+        let same = "try:\n    from typing import List\nexcept ImportError:\n    from typing_extensions import List\ndef f(a: List):\n    a.probe()\n";
+        assert_eq!(probed(same), [Held::List]);
+        let differing = "try:\n    from other import List\nexcept ImportError:\n    from typing import List\ndef f(a: List):\n    a.probe()\n";
+        assert_eq!(probed(differing), [Held::Unknown]);
     }
 
     #[test]

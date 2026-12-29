@@ -52,3 +52,28 @@ class Registry:
             self.names.remove(name)
         if name in self.open_names:
             self.open_names.remove(name)
+
+
+from typing import Set as Members
+
+
+def forget_member(members: Members, item):
+    if item in members:
+        members.remove(item)
+
+
+try:
+    from typing import Set as Group
+except ImportError:
+    from typing_extensions import Set as Group
+
+
+def forget_grouped(group: Group, item):
+    if item in group:
+        group.remove(item)
+
+
+def unrelated():
+    from other import Set as Members
+
+    return Members

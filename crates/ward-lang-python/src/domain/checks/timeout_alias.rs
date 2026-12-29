@@ -2,10 +2,9 @@
 //! is the same class. It is so only from a Python version on, so each finding carries the version
 //! and is reported for a project whose oldest supported Python has it.
 use super::helpers::{of_kinds, unwrap_any};
-use super::name_table::{Bind, NameTable};
+use super::name_table::NameTable;
 use super::statement_readers::{call_arguments, imports};
 use super::support::Hit;
-use crate::domain::flow::import_aliases;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text};
 
@@ -75,13 +74,8 @@ fn dotted(expression: &SyntaxNode, callable: bool) -> Option<String> {
 /// The alias that a dotted name stands for where `scope` reads it: every binding of its head must
 /// be an import, and each must lead to the same alias.
 fn alias_of(table: &NameTable<'_>, scope: usize, name: &str) -> Option<Alias> {
-    let (head, rest) = name.find('.').map_or((name, ""), |at| name.split_at(at));
     let mut found: Option<Alias> = None;
-    for bind in table.lookup(scope, head)? {
-        let Bind::Import(statement) = bind else {
-            return None;
-        };
-        let target = format!("{}{rest}", import_aliases(statement, None).get(head)?);
+    for target in table.imported(scope, name)? {
         let alias = *ALIASES.iter().find(|alias| alias.0 == target)?;
         if found.is_some_and(|earlier| earlier.1 != alias.1) {
             return None;

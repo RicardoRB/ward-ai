@@ -61,3 +61,16 @@ def dropped_import(task):
         pass
 # The fixture run does not apply the version filter: a project whose oldest Python is below 3.10
 # gets none of these, and below 3.11 only those of the socket module.
+
+
+from socket import timeout as Expired
+
+
+def expire():
+    raise Expired
+
+
+def unrelated():
+    from project.errors import timeout as Expired
+
+    return Expired
