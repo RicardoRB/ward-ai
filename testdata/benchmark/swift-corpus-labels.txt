@@ -1253,6 +1253,7 @@ ward:swift/discouraged-none-name | swift-argument-parser/Tests/ArgumentParserUni
 ward:swift/discouraged-optional-boolean | nuke/Demo/Lab/ScrollStressDemo.swift:16 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | nuke/Sources/NukeUI/AnimatedImages/AnimatedImage.swift:148 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageView.swift:396 | tp | one Bool? encodes three layout results (covers, fits, draws unscaled) per its own doc; a small enum would name the third state instead of nil
+ward:swift/discouraged-optional-boolean | nuke/Tests/NukeUITests/ImageLoaderTests.swift:765 | tp | a test-owned Ref<Bool?> encodes three states (not stopped, finished, cancelled); the author can name them
 ward:swift/discouraged-optional-boolean | swift-argument-parser/Examples/default-as-flag/DefaultAsFlag.swift:31 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:106 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | swift-argument-parser/Tests/ArgumentParserUnitTests/UsageGenerationTests.swift:213 | tp | a Bool is declared optional (tri-state); claim holds
@@ -1665,6 +1666,7 @@ ward:swift/local-doc-comment | swift-argument-parser/Tests/ArgumentParserUnitTes
 ward:swift/local-final-variable-name | nuke/Tests/NukeThreadSafetyTests/ThreadSafetyTests.swift:259 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
 ward:swift/local-final-variable-name | swift-argument-parser/Sources/ArgumentParser/Usage/UsageGenerator.swift:303 | tp | kSimilarityFloor is a Hungarian k-prefixed constant name, not the Swift convention, a plain similarityFloor would do
 ward:swift/local-final-variable-name | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:25 | tp | leading underscore in the local constant _year, not lowerCamel
+ward:swift/local-final-variable-name | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:29 | tp | leading underscore in the local constant _month, not lowerCamel
 ward:swift/local-final-variable-name | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:33 | tp | leading underscore in the local constant _day, not lowerCamel
 ward:swift/method-count | nuke/Sources/Nuke/Caching/DataCache.swift:37 | tp | DataCache is a production class with about 36 methods mixing file naming, flushing, sweeping and the public API
 ward:swift/method-count | nuke/Sources/Nuke/Diagnostics/ImageTask+MetricsFormat.swift:79 | tp | formatting extension of ImageTask.Metrics with about 33 methods, a splittable formatter
