@@ -85,7 +85,6 @@ category = "performance"
 presets = ["strict"]
 body = '''
 check = "manual-list-comprehension"
-certainty = "low"
 message = "the loop builds a list one append at a time; write a list comprehension"
 '''
 
@@ -98,7 +97,6 @@ category = "performance"
 presets = ["strict"]
 body = '''
 check = "manual-dict-comprehension"
-certainty = "low"
 message = "the loop fills a dictionary one key at a time; write a dictionary comprehension"
 '''
 

@@ -3,6 +3,7 @@
 mod aliased_text;
 mod bare_raise;
 mod local_bindings;
+mod created_collections;
 mod loop_handlers;
 mod narrowed;
 mod private_access;

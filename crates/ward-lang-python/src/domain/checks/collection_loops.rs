@@ -1,5 +1,6 @@
 //! Loops that build a set, a list or a dictionary one item at a time.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, FOR_STMT_PARTS, IF_STMT_PARTS};
+use super::created_collections::{Collection, appended_to, created_here};
 use super::helpers::{bare_name, of_kinds, unwrap_any};
 use super::support::Hit;
 use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text};
@@ -9,6 +10,8 @@ use ward_analysis_engine::domain::check::{leaves, text};
 /// A `for` loop whose body is one statement, or one `if` without `else` around one statement.
 struct SimpleLoop<'t> {
     node: &'t SyntaxNode,
+    /// The nodes above the loop, root first.
+    ancestors: Vec<&'t SyntaxNode>,
     names: Vec<String>,
     statement: &'t SyntaxNode,
     conditional: bool,
@@ -29,7 +32,7 @@ fn simple_loops(root: &SyntaxNode) -> Vec<SimpleLoop<'_>> {
                 conditional = true;
             }
             let names = leaves(&node.children[1]).into_iter().filter(|l| l.kind == "NAME").map(text).collect();
-            Some(SimpleLoop { node, names, statement, conditional })
+            Some(SimpleLoop { node, ancestors: visit.ancestors, names, statement, conditional })
         })
         .collect()
 }
@@ -69,26 +72,26 @@ pub fn manual_list_copy(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     loops_calling(root, &["append"], false).into_iter().map(|(node, _)| Hit::at(node.span)).collect()
 }
 
-/// A loop that appends a changed or filtered item to a list.
+/// A loop that appends a changed or filtered item to a list the scope creates.
 #[must_use]
 pub fn manual_list_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     simple_loops(root)
         .into_iter()
         .filter_map(|l| {
             let call = method_call(l.statement)?;
-            // `groups[key].append(item)` fills one list of many; a comprehension cannot write it.
-            let into_item = call.receiver.iter().any(|part| text(part).starts_with('['));
+            // `groups[key].append(item)` or `self.items.append(item)` fills a list that someone else holds.
+            let filled = appended_to(l.statement)?;
             let [argument] = call.arguments.as_slice() else { return None };
             let keyword = argument.kind == "argument" && argument.children.len() == ASSIGNMENT_PARTS;
             let own = text(argument) == l.names.join(",");
             let wanted = if l.conditional { l.names.len() == 1 && own && receiver_text(&call) != l.names[0] } else { !keyword && !own };
-            (call.method == "append" && !into_item && wanted).then_some(l.node.span)
+            (call.method == "append" && wanted && created_here(&l.ancestors, l.node, &filled, Collection::List)).then_some(l.node.span)
         })
         .map(Hit::at)
         .collect()
 }
 
-/// A loop that stores each item under a key in a dictionary.
+/// A loop that stores each item under a key in a dictionary the scope creates.
 #[must_use]
 pub fn manual_dict_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     simple_loops(root)
@@ -103,8 +106,8 @@ pub fn manual_dict_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
             target.kind == "atom_expr"
                 && index.kind == "trailer"
                 && is_token(&index.children[0], "[")
-                && bare_name(receiver).is_some_and(|name| !l.names.contains(&name) && !walked(&name))
                 && keyed
+                && bare_name(receiver).is_some_and(|name| !l.names.contains(&name) && !walked(&name) && created_here(&l.ancestors, l.node, &name, Collection::Dict))
         })
         .map(|l| Hit::at(l.node.span))
         .collect()
