@@ -12,7 +12,7 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
-use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine, StageInputs};
+use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine, StageInputs, languages_read_with};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -24,7 +24,7 @@ impl AnalysisGate {
         let (units, project) = sources;
         let (architecture, all_typed) = extras;
         let cache = self.toolkit.caches.open(root, &self.settings.cache);
-        let index = self.toolkit.engine.phase("project index", || self.index(root, units, &typed_by_rules(all_typed, rules), &cache));
+        let index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules)), &cache));
         let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
         let version = project_version(&self.toolkit.version, &index.frontends);
         let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
@@ -45,8 +45,10 @@ impl AnalysisGate {
 
     /// The manifests the project checks read, the frontends that know the project and the
     /// dependency analyses of its languages.
-    fn index(&self, root: &Path, units: &[SourceUnit], typed: &[LanguageTypeFacts], cache: &Arc<dyn AnalysisCache>) -> Index {
+    fn index(&self, root: &Path, units: &[SourceUnit], (rules, typed): (&[RuleDefinition], &[LanguageTypeFacts]), cache: &Arc<dyn AnalysisCache>) -> Index {
         let toolkit = &self.toolkit;
+        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+        let read = self.languages_read(units, &dependencies, rules);
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
@@ -56,13 +58,20 @@ impl AnalysisGate {
             // the others itself (the Java facts the Kotlin files and the reverse, the TypeScript and
             // JavaScript lowering both). So a language without files is not indexed; its support keeps its
             // capabilities, and only the indexes built are timed and logged (#1336).
-            if !units.iter().any(|unit| unit.language() == support.language()) {
+            if !read.contains(&support.language()) {
                 return typed;
             }
             toolkit.engine.phase(&format!("project index: {:?}", support.language()), || typed.with_work(toolkit.engine.file_work()).with_cache(Arc::clone(cache)).for_units(units, &files, toolkit.engine.limit()))
         }).collect();
-        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
         Index { files, frontends, dependencies }
+    }
+
+    /// The languages whose files the check reads: every language that the project has files of, and
+    /// after an edit those read together with the languages of the edited files (#1406).
+    fn languages_read(&self, units: &[SourceUnit], dependencies: &[DependencySupport], rules: &[RuleDefinition]) -> BTreeSet<AnalysisLanguage> {
+        let Focus::Analyse(paths) = &self.focus else { return units.iter().map(SourceUnit::language).collect() };
+        let edited = units.iter().filter(|unit| paths.iter().any(|path| path == unit.path())).map(SourceUnit::language);
+        languages_read_with(dependencies, rules, edited)
     }
 
     /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the

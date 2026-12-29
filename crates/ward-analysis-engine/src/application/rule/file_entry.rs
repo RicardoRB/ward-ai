@@ -22,7 +22,11 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::{AnalysisCache, ControlFlowLowering, DependencySupport, FileSummarizer};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "2";
+const FORMAT: &str = "3";
+
+/// The values of the mark of a file that was read.
+const PARSES: &str = "parsed";
+const UNPARSED: &str = "unparsed";
 
 /// What the preparation reads of one file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,7 +95,9 @@ fn summary_key(release: &str, unit: &SourceUnit) -> String {
     digest(&["summary-entry", FORMAT, release, &language, unit.path(), &sha256(unit.text())])
 }
 
-/// The key that says a file parses, for a file that has no entry.
+/// The key of the mark of a file that was read: whether its frontend parses it, so no run has to
+/// parse it to know. A file that the frontend panics on has none. The parse reads nothing but the
+/// file, so what the project adds to the lowering is not in the key.
 fn parsed_key(release: &str, unit: &SourceUnit) -> String {
     let language = format!("{:?}", unit.language());
     digest(&["parsed-entry", FORMAT, release, &language, unit.path(), &sha256(unit.text())])
@@ -128,6 +134,7 @@ impl<'a> Entries<'a> {
         let readers = self.readers(unit.language())?;
         let key = self.store.map(|store| (store, self.flow_key(store, unit)));
         if let Some(entry) = key.as_ref().and_then(|(store, key)| Self::stored(*store, key, readers)) {
+            self.mark(unit, true);
             #[cfg(any(test, feature = "verify-shared"))]
             let full = verify(unit, readers, &entry);
             return Some(Loaded {
@@ -137,7 +144,15 @@ impl<'a> Entries<'a> {
                 ..Loaded::default()
             });
         }
+        if self.known_unparsed(unit) {
+            #[cfg(any(test, feature = "verify-shared"))]
+            verify_unparsed(unit, readers);
+            return Some(Loaded::default());
+        }
         let (mut loaded, clean) = build(unit, readers);
+        if !loaded.panicked {
+            self.mark(unit, loaded.entry.is_some());
+        }
         if !keep_tree {
             loaded.tree = None;
         }
@@ -158,15 +173,25 @@ impl<'a> Entries<'a> {
             if let Some(entry) = Self::stored(store, &self.flow_key(store, unit), readers) {
                 #[cfg(any(test, feature = "verify-shared"))]
                 verify(unit, readers, &entry);
+                self.mark(unit, true);
                 return Some((entry.summary, false));
             }
             if let Some(entry) = store.cache.read(&summary_key(store.release, unit)).and_then(|text| decode(&text)).filter(|entry| entry.summary.is_some()) {
                 #[cfg(any(test, feature = "verify-shared"))]
                 assert!(build(unit, readers_of_summary).0.entry.and_then(|fresh| fresh.summary) == entry.summary, "the stored summary of {} differs", unit.path());
+                self.mark(unit, true);
                 return Some((entry.summary, false));
             }
         }
+        if self.known_unparsed(unit) {
+            #[cfg(any(test, feature = "verify-shared"))]
+            verify_unparsed(unit, readers);
+            return Some((None, false));
+        }
         let (loaded, clean) = build(unit, readers_of_summary);
+        if !loaded.panicked {
+            self.mark(unit, loaded.entry.is_some());
+        }
         let entry = loaded.entry.filter(|_| clean);
         if let Some((entry, store)) = entry.as_ref().zip(self.store) {
             store.cache.write(&summary_key(store.release, unit), &encode(entry));
@@ -181,22 +206,33 @@ impl Entries<'_> {
         self.readers(language).is_some()
     }
 
-    /// Whether the frontend of `unit` panics on it. A stored entry of the file says that it parses;
-    /// a file without one is parsed, and only one that parses is remembered, so a file that fails
-    /// is tried again in every run.
+    /// Whether the frontend of `unit` panics on it. The mark of the file, which every preparation
+    /// that reads it writes, says that it does not; a file without one is parsed, so a file that
+    /// fails is tried again in every run.
     pub(super) fn panics(&self, unit: &SourceUnit) -> bool {
         let Some(support) = self.frontends.iter().find(|support| support.language() == unit.language()) else { return false };
         let Some(store) = self.store else { return support.parse(unit).is_none() };
-        let entry = |key: &str| store.cache.read(key).and_then(|text| decode(&text)).is_some();
-        let parsed = parsed_key(store.release, unit);
-        if store.cache.contains(&parsed) || entry(&self.flow_key(store, unit)) || entry(&summary_key(store.release, unit)) {
+        if store.cache.contains(&parsed_key(store.release, unit)) {
             return false;
         }
         let Some(result) = support.parse(unit) else { return true };
-        if result.diagnostics.is_empty() {
-            store.cache.write(&parsed, "parsed");
-        }
+        self.mark(unit, result.diagnostics.is_empty());
         false
+    }
+
+    /// Records whether `unit` parses, when no run has recorded it yet.
+    fn mark(&self, unit: &SourceUnit, parses: bool) {
+        let Some(store) = self.store else { return };
+        let key = parsed_key(store.release, unit);
+        if !store.cache.contains(&key) {
+            store.cache.write(&key, if parses { PARSES } else { UNPARSED });
+        }
+    }
+
+    /// Whether a run found that `unit` does not parse.
+    fn known_unparsed(&self, unit: &SourceUnit) -> bool {
+        let read = |store: Store| store.cache.read(&parsed_key(store.release, unit));
+        self.store.and_then(read).is_some_and(|mark| mark == UNPARSED)
     }
 }
 
@@ -242,6 +278,13 @@ fn verify(unit: &SourceUnit, readers: Readers, entry: &FileEntry) -> Option<Vec<
     assert!(*tree_digest == entry.tree_digest, "the stored tree digest of {path} differs");
     assert!(*subtype_names == entry.subtype_names, "the stored subtype names of {path} differ");
     fresh.full
+}
+
+/// Verify mode: panics when the file that a mark calls unparsed gives an entry or a panic now.
+#[cfg(any(test, feature = "verify-shared"))]
+fn verify_unparsed(unit: &SourceUnit, readers: Readers) {
+    let (fresh, _) = build(unit, readers);
+    assert!(fresh.entry.is_none() && !fresh.panicked, "{} is marked as unparsed and is not", unit.path());
 }
 
 #[cfg(test)]

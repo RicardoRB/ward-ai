@@ -5,6 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::project::Sources;
 use super::read_keys::Surface;
+use super::partition::Partition;
 use super::related::{ReadKeys, Related};
 use super::file_entry::Store;
 use super::symbols::outside_unchanged;
@@ -380,7 +381,7 @@ impl RuleEngine {
         });
         if crosses {
             phase(self.file_work.as_ref(), "taint preparation", || {
-                Related::build(units, frontends, &self.dependencies, &self.limit, store, wanted)
+                Related::build(units, frontends, (&self.dependencies, &Partition::of(&self.dependencies, rules)), &self.limit, store, wanted)
             })
         } else {
             Related::default()

@@ -8,6 +8,7 @@
 use super::bits::Bits;
 use super::file_entry::{Entries, Loaded, Store};
 use super::frontend::FrontendSupport;
+use super::partition::Partition;
 use super::reach::reach_of;
 use super::read_keys::imports_of;
 pub(super) use super::read_keys::ReadKeys;
@@ -60,6 +61,10 @@ pub(super) struct Related {
     /// shared parts, built by the first of its files that is analysed.
     pub(super) components: Vec<Members>,
     /// What each graph holds that no file changes, read by every file around it.
+    /// The group of the language of each file, by number (see `Partition`).
+    pub(super) group_of: Vec<usize>,
+    /// The languages whose files were read.
+    pub(super) read_languages: BTreeSet<AnalysisLanguage>,
     catalog: Arc<GraphCatalog>,
     /// The sites that each file names, read by every file that reaches it.
     sites: Arc<SitePostings>,
@@ -98,16 +103,23 @@ struct Component {
     vouches: bool,
 }
 
+/// The group of each language of the units, and the languages whose files are read.
+struct Groups {
+    of: BTreeMap<AnalysisLanguage, usize>,
+    read: BTreeSet<AnalysisLanguage>,
+}
+
 // Building the related graphs and their digests.
 impl Related {
-    /// Reads the dependencies of `units`; empty when `dependencies` is. The entry of each file is
+    /// Reads the dependencies of `units`; empty when `dependencies` is. With `wanted` files, only
+    /// the files of the languages that are read together with theirs are read. The entry of each file is
     /// read from `store`, and a file without one is parsed, on the workers of `limit`. What the
     /// units read outside the units is found for those of `wanted`, else for all; the trees of a few
     /// `wanted` files that are parsed here are held for their rules.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
-        dependencies: &[DependencySupport],
+        (dependencies, partition): (&[DependencySupport], &Partition),
         limit: &WorkLimit,
         store: Option<Store>,
         wanted: Option<&BTreeSet<String>>,
@@ -117,8 +129,12 @@ impl Related {
         }
         let entries = Entries::new(frontends, dependencies, store);
         let held = wanted.filter(|files| files.len() <= KEPT_TREES);
-        let read = Parsed::of(units, frontends, limit.map(units, |unit| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))));
-        let related = Self::joined(units, dependencies, read, wanted);
+        let languages: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
+        let read = wanted.map_or_else(|| languages.clone(), |files| partition.around(units.iter().filter(|unit| files.contains(unit.path())).map(SourceUnit::language)));
+        log::debug!("event=related-languages read={read:?}");
+        let loaded = limit.map(units, |unit| read.contains(&unit.language()).then(|| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))).flatten());
+        let groups = Groups { of: partition.numbers(&languages), read };
+        let related = Self::joined(units, dependencies, Parsed::of(units, frontends, loaded), wanted, &groups);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
         log::debug!("event=related-unparsed files={}", related.unparsed.len());
@@ -126,12 +142,15 @@ impl Related {
     }
 
     /// The closures, the digests and the postings over what each file gave.
-    fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed, wanted: Option<&BTreeSet<String>>) -> Self {
+    fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed, wanted: Option<&BTreeSet<String>>, groups: &Groups) -> Self {
         let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, parsed_trees, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
         let outside = outside_reads(units, dependencies, &summaries, wanted);
         let Links { names, ids, next, previous } = Links::of(units, &found);
-        let declared = declared_of(&names, &ids, subtypes::index(units, &subtype_names), &summaries);
+        let loaded = units.iter().filter(|unit| groups.read.contains(&unit.language()));
+        let group_of: BTreeMap<&str, usize> = units.iter().map(|unit| (unit.path(), groups.of[&unit.language()])).collect();
+        let group_of: Vec<usize> = names.iter().map(|name| group_of.get(name.as_str()).copied().unwrap_or_default()).collect();
+        let declared = declared_of(&names, &ids, &group_of, subtypes::index(loaded.clone(), &subtype_names), &summaries);
         let both: Vec<Vec<u32>> = next.into_iter().zip(declared).map(|(mut files, more)| {
             files.extend(more);
             files
@@ -151,7 +170,7 @@ impl Related {
             trees.len()
         );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
-        let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let mut texts: BTreeMap<&str, String> = loaded.map(|unit| (unit.path(), sha256(unit.text()))).collect();
         let mut imports = imports_of(&found, &language);
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         let facts = names.iter().map(|name| facts_of(language.get(name.as_str()).copied(), summaries.get(name), texts.get(name.as_str()))).collect();
@@ -171,6 +190,8 @@ impl Related {
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             imports: names.iter().map(|name| imports.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
+            group_of,
+            read_languages: groups.read.clone(),
             graphs,
             #[cfg(any(test, feature = "verify-shared"))]
             full: names.iter().map(|name| full.remove(name)).collect(),
@@ -219,9 +240,12 @@ impl Related {
         self.files_in(languages).iter().flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize])).cloned().collect()
     }
 
-    /// The calls of every graph, which decide the methods any unit can reach.
-    pub(super) fn calls(&self) -> ProjectCalls {
-        ProjectCalls::of(self.graphs.iter().flatten())
+    /// The calls of the graphs of each group of languages that are read together, by group number:
+    /// they decide the methods that a unit of the group can reach.
+    pub(super) fn calls(&self) -> BTreeMap<usize, ProjectCalls> {
+        let groups: BTreeSet<usize> = self.group_of.iter().copied().collect();
+        let graphs_of = |group| self.graphs.iter().zip(&self.group_of).filter(move |(_, own)| **own == group).flat_map(|(graphs, _)| graphs);
+        groups.into_iter().map(|group| (group, ProjectCalls::of(graphs_of(group)))).collect()
     }
 
     /// How many files there are.
@@ -423,17 +447,20 @@ impl Links {
 fn declared_of(
     names: &[String],
     ids: &BTreeMap<String, u32>,
+    group_of: &[usize],
     files: BTreeMap<String, BTreeSet<String>>,
     summaries: &BTreeMap<String, FileSummary>,
 ) -> Vec<Vec<u32>> {
     names
         .iter()
-        .map(|name| {
+        .zip(group_of)
+        .map(|(name, group)| {
             let declared = summaries.get(name).into_iter().flat_map(|summary| &summary.declared);
             let found: BTreeSet<u32> = declared
                 .filter_map(|symbol| files.get(subtypes::simple(&symbol.name)))
                 .flatten()
                 .filter_map(|file| ids.get(file).copied())
+                .filter(|file| group_of[*file as usize] == *group)
                 .collect();
             found.into_iter().collect()
         })
@@ -581,7 +608,7 @@ pub(super) mod tests {
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"), None, None)
+        Related::build(&units, &[leaf], (&dependencies, &Partition::default()), &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
@@ -815,7 +842,7 @@ pub(super) mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"), None, None)
+        Related::build(&units, &support, (&dependencies, &Partition::default()), &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.

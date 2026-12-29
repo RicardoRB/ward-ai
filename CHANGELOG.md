@@ -99,6 +99,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   same findings (#1406).
 - After an edit of a Rust file, its compiler facts are worked out from the moment the file is parsed, beside the rest
   of its preparation, with the same findings (#1406).
+- A check after an edit reads only the files of the languages that the edited files can read, so in a project of
+  several languages it is faster, with the same findings (#1406).
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).

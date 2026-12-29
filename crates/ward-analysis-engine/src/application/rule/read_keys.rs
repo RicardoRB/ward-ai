@@ -103,8 +103,9 @@ impl Related {
     /// What the file numbered `file` gives the units that read it, for each language of those
     /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
     /// language may read more of it, such as whole bodies its project summaries do not cover.
-    pub(super) fn surface_of(&self, file: usize, calls: &ProjectCalls, rules: &[PreparedRule]) -> Surface {
-        let surface = FileSurface::of(&self.graphs[file], calls, sha256_bytes);
+    pub(super) fn surface_of(&self, file: usize, calls: &BTreeMap<usize, ProjectCalls>, rules: &[PreparedRule]) -> Surface {
+        let none = ProjectCalls::default();
+        let surface = FileSurface::of(&self.graphs[file], calls.get(&self.group_of[file]).unwrap_or(&none), sha256_bytes);
         let mut hasher = DigestHasher::default();
         self.names[file].hash(&mut hasher);
         surface.write(&mut hasher);
