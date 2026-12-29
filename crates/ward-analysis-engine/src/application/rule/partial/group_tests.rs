@@ -60,12 +60,13 @@ fn an_edited_run_makes_the_keys_of_a_full_run_whether_the_languages_are_read_apa
 }
 
 #[test]
-fn a_file_of_a_language_that_is_not_read_and_cannot_be_parsed_fails_the_edited_run() {
+fn a_file_of_a_language_that_is_not_read_and_cannot_be_parsed_fails_the_edited_run_as_it_fails_a_full_one() {
     let files = [("A.java", "main run"), ("B.java", "run load"), ("b.py", "panic")];
+    let errors = |run: CachedRun| run.result.execution_errors().to_vec();
+    let failed = |project: &Project, edited: &[&str]| errors(project.run(&files, &rules(false), edited));
     let project = Project::new();
-    for round in ["cold", "warm"] {
-        let partial = project.run(&files, &rules(false), &["A.java"]);
-        let failed: Vec<&str> = partial.result.execution_errors().iter().filter_map(|error| error.path.as_deref()).collect();
-        assert_eq!(failed, ["b.py"], "{round}");
-    }
+    let full = failed(&project, &[]);
+    assert_eq!(full.iter().filter_map(|error| error.path.as_deref()).collect::<Vec<_>>(), ["b.py"]);
+    assert_eq!(failed(&project, &["A.java"]), full, "after a full run");
+    assert_eq!(failed(&Project::new(), &["A.java"]), full, "without a cache");
 }

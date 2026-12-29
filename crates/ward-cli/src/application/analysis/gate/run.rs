@@ -67,11 +67,13 @@ impl AnalysisGate {
     }
 
     /// The languages whose files the check reads: every language that the project has files of, and
-    /// after an edit those read together with the languages of the edited files (#1406).
+    /// after an edit those of them that are read together with the languages of the edited files
+    /// (#1406).
     fn languages_read(&self, units: &[SourceUnit], dependencies: &[DependencySupport], rules: &[RuleDefinition]) -> BTreeSet<AnalysisLanguage> {
-        let Focus::Analyse(paths) = &self.focus else { return units.iter().map(SourceUnit::language).collect() };
+        let present: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
+        let Focus::Analyse(paths) = &self.focus else { return present };
         let edited = units.iter().filter(|unit| paths.iter().any(|path| path == unit.path())).map(SourceUnit::language);
-        languages_read_with(dependencies, rules, edited)
+        languages_read_with(dependencies, rules, edited).intersection(&present).copied().collect()
     }
 
     /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the

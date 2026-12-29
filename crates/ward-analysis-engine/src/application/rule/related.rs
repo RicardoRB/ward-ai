@@ -60,11 +60,11 @@ pub(super) struct Related {
     /// The files of each component (the closure of any of its files with that file), and its
     /// shared parts, built by the first of its files that is analysed.
     pub(super) components: Vec<Members>,
-    /// What each graph holds that no file changes, read by every file around it.
     /// The group of the language of each file, by number (see `Partition`).
     pub(super) group_of: Vec<usize>,
     /// The languages whose files were read.
     pub(super) read_languages: BTreeSet<AnalysisLanguage>,
+    /// What each graph holds that no file changes, read by every file around it.
     catalog: Arc<GraphCatalog>,
     /// The sites that each file names, read by every file that reaches it.
     sites: Arc<SitePostings>,
@@ -130,7 +130,8 @@ impl Related {
         let entries = Entries::new(frontends, dependencies, store);
         let held = wanted.filter(|files| files.len() <= KEPT_TREES);
         let languages: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
-        let read = wanted.map_or_else(|| languages.clone(), |files| partition.around(units.iter().filter(|unit| files.contains(unit.path())).map(SourceUnit::language)));
+        let around = |files: &BTreeSet<String>| partition.around(units.iter().filter(|unit| files.contains(unit.path())).map(SourceUnit::language));
+        let read = wanted.map_or_else(|| languages.clone(), |files| around(files).intersection(&languages).copied().collect());
         log::debug!("event=related-languages read={read:?}");
         let loaded = limit.map(units, |unit| read.contains(&unit.language()).then(|| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))).flatten());
         let groups = Groups { of: partition.numbers(&languages), read };

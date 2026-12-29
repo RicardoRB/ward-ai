@@ -56,9 +56,12 @@ impl Partition {
     }
 }
 
-/// Whether `rule` reads the graphs, trees or type facts of files other than the one it checks.
-fn reads_other_files(rule: &RuleDefinition) -> bool {
-    matches!(rule.capability(), RuleCapability::Cfg | RuleCapability::Dataflow | RuleCapability::Taint | RuleCapability::Types)
+/// Whether `rule` makes the run read the files that a file depends on: a taint rule, or a
+/// TypeScript or JavaScript rule that reads types, whose facts come from the files a file imports.
+/// Other rules see those files only when one of these is in the run.
+pub(super) fn reads_other_files(rule: &RuleDefinition) -> bool {
+    let imported = [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+    rule.capability() == RuleCapability::Taint || (rule.capability() == RuleCapability::Types && imported.iter().any(|language| rule.languages().contains(language)))
 }
 
 /// The languages whose files a check of files of `edited` reads, with the analyses of
