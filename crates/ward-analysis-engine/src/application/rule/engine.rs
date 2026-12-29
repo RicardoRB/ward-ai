@@ -5,6 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::project::Sources;
 use super::read_keys::Surface;
+use super::partition::{Partition, reads_other_files};
 use super::related::{ReadKeys, Related};
 use super::file_entry::Store;
 use super::symbols::outside_unchanged;
@@ -373,14 +374,9 @@ impl RuleEngine {
         store: Option<Store>,
         wanted: Option<&BTreeSet<String>>,
     ) -> Related {
-        let imported = [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
-        let crosses = rules.iter().any(|rule| {
-            rule.capability() == RuleCapability::Taint
-                || (rule.capability() == RuleCapability::Types && imported.iter().any(|language| rule.languages().contains(language)))
-        });
-        if crosses {
+        if rules.iter().any(reads_other_files) {
             phase(self.file_work.as_ref(), "taint preparation", || {
-                Related::build(units, frontends, &self.dependencies, &self.limit, store, wanted)
+                Related::build(units, frontends, (&self.dependencies, &Partition::of(&self.dependencies, rules)), &self.limit, store, wanted)
             })
         } else {
             Related::default()

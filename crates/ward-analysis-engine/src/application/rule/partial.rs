@@ -74,7 +74,7 @@ impl RuleEngine {
         let ran: Vec<&SourceUnit> = others.iter().copied().filter(|unit| ran.contains(&unit.language())).collect();
         let entries = Entries::new(inputs.frontends, self.dependencies(), Some(store(inputs)));
         let panics = self.limit().map(&ran, |unit| {
-            if related.ids.contains_key(unit.path()) && entries.reads(unit.language()) {
+            if related.ids.contains_key(unit.path()) && related.read_languages.contains(&unit.language()) && entries.reads(unit.language()) {
                 related.unparsed.iter().any(|path| path == unit.path())
             } else {
                 entries.panics(unit)
@@ -120,5 +120,7 @@ fn rules_of(rules: &[RuleDefinition], units: &[&SourceUnit]) -> Vec<RuleDefiniti
     rules.iter().filter(|rule| languages.iter().any(|language| rule.languages().contains(language))).cloned().collect()
 }
 
+#[cfg(test)]
+mod group_tests;
 #[cfg(test)]
 mod tests;

@@ -85,9 +85,9 @@ pub(super) fn names_of(unit: &SourceUnit) -> BTreeSet<String> {
 
 /// Maps each simple supertype name to the paths of the Java files that extend or implement it.
 /// `stored` gives the names of the files that have them already, by path (see [`names_of`]).
-pub(super) fn index(units: &[SourceUnit], stored: &BTreeMap<String, BTreeSet<String>>) -> BTreeMap<String, BTreeSet<String>> {
+pub(super) fn index<'a>(units: impl Iterator<Item = &'a SourceUnit>, stored: &BTreeMap<String, BTreeSet<String>>) -> BTreeMap<String, BTreeSet<String>> {
     let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for unit in units.iter().filter(|unit| unit.path().ends_with(JAVA)) {
+    for unit in units.filter(|unit| unit.path().ends_with(JAVA)) {
         let names = stored.get(unit.path()).map_or_else(|| Cow::Owned(names_of(unit)), Cow::Borrowed);
         for name in names.iter() {
             found.entry(name.clone()).or_default().insert(unit.path().to_owned());

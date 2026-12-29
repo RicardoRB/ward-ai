@@ -1,4 +1,5 @@
 use super::*;
+use crate::application::rule::partition::Partition;
 use crate::application::rule::related::Related;
 use crate::application::rule::related::tests::{DeclaresItsFile, Edges, Kept};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -74,7 +75,7 @@ impl Run {
         let entries = Entries::new(&frontends, &dependencies, Some(Store { cache: &self.cache, release }));
         let loaded: Vec<Loaded> = units.iter().filter_map(|unit| entries.load(unit, false)).collect();
         let work = (loaded.iter().filter(|file| file.parsed).count(), loaded.iter().filter(|file| file.stored).count());
-        let related = Related::build(&units, &frontends, &dependencies, &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }), None);
+        let related = Related::build(&units, &frontends, (&dependencies, &Partition::default()), &WorkLimit::new(2).expect("limit"), Some(Store { cache: &self.cache, release }), None);
         (related, work.0, work.1)
     }
 }
@@ -118,16 +119,31 @@ fn another_release_language_path_text_or_project_digest_misses() {
 }
 
 #[test]
-fn a_file_that_fails_is_built_again_on_every_run_and_never_stored() {
-    for (text, graphs, panicked) in [("broken", 0, false), ("panic", 0, true), ("unlowered", 1, false)] {
+fn a_file_that_fails_gets_no_entry_and_is_built_again_unless_it_does_not_parse() {
+    // The text, its graphs, whether the frontend panics, and the marks and parses of the second run.
+    for (text, graphs, panicked, marks, again) in [("broken", 0, false, 1, 0), ("panic", 0, true, 0, 1), ("unlowered", 1, false, 1, 1)] {
         let run = Run::new();
-        for _ in 0..2 {
+        for (parses, round) in [(1, "first"), (again, "second")] {
             let (related, parsed, stored) = run.build(&[("A.java", text)], "1", "");
-            assert_eq!((parsed, stored, run.cache.len()), (1, 0, 0), "{text}");
+            assert_eq!((parsed, stored, run.cache.len()), (parses, 0, marks), "{text}: {round} run");
             assert_eq!(related.graphs[0].len(), graphs, "{text}: the graphs a run reads are as before");
             assert_eq!(related.unparsed, if panicked { vec!["A.java".to_owned()] } else { Vec::new() }, "{text}");
         }
     }
+}
+
+#[test]
+fn a_file_that_does_not_parse_is_parsed_once_and_again_after_an_edit() {
+    let run = Run::new();
+    let parses = || run.parser.0.load(Ordering::SeqCst);
+    for _ in 0..3 {
+        run.build(&[("A.java", "broken")], "1", "");
+    }
+    // The check of the stored entries parses a marked file again, in the builds of a test alone.
+    let checks = parses() - 1;
+    assert_eq!(run.build(&[("A.java", "broken")], "1", "").1, 0);
+    assert!(checks >= 2, "{checks}");
+    assert_eq!(run.build(&[("A.java", "class A {}")], "1", "").2, 1, "the fixed file is read and stored");
 }
 
 #[test]
@@ -156,6 +172,9 @@ fn a_summary_comes_from_the_flow_entry_or_from_an_entry_of_its_own() {
     let written = run.cache.len();
     assert_eq!(entries.summary(&b).map(|found| found.1), Some(false), "the flow entry is read");
     assert_eq!(run.cache.len(), written, "and no other entry is written");
-    assert_eq!(entries.summary(&unit("C.java", "broken")), Some((None, true)));
-    assert_eq!(run.cache.len(), written, "a failure is not stored");
+    let broken = unit("C.java", "broken");
+    assert_eq!(entries.summary(&broken), Some((None, true)));
+    assert_eq!(run.cache.len(), written + 1, "only the mark that it does not parse");
+    assert_eq!(entries.summary(&broken), Some((None, false)), "and it is not parsed for this again");
+    assert_eq!(run.cache.len(), written + 1);
 }
