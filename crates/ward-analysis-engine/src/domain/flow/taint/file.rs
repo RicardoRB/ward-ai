@@ -109,9 +109,10 @@ fn verify_slim(
     let Some((path, full)) = shared.full_related() else {
         return;
     };
-    let alone = |related, project| findings(graphs, related, &FileShared::default(), project, spec, true);
+    let slim = shared.alone(graphs, related);
+    let alone = |(related, shared): (&RelatedGraphs, &FileShared), project| findings(graphs, related, shared, project, spec, true);
     assert!(
-        found == alone(full, project) && alone(related, None) == alone(full, None),
+        found == alone(full.parts(), project) && alone(slim.parts(), None) == alone(full.parts(), None),
         "the slim related graphs of {path} give other findings than the full ones"
     );
 }
@@ -254,7 +255,7 @@ fn prepare_with(
 ) -> Prepared {
     let prepared = prepare_shared(graphs, related, shared, project, declared, members);
     #[cfg(any(test, feature = "verify-shared"))]
-    verify_preparation(graphs, related, project, declared, members, &prepared);
+    verify_preparation(graphs, related, shared, project, declared, members, &prepared);
     prepared
 }
 
@@ -347,33 +348,35 @@ fn followed<'r>(
 fn verify_preparation(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
+    shared: &FileShared,
     project: Option<&ProjectSummaries>,
     declared: &TaintSpec,
     members: bool,
     prepared: &Prepared,
 ) {
-    let alone = prepare_alone(graphs, related, project, declared, members);
+    let alone = prepare_alone(graphs, related, shared, project, declared, members);
     assert!(
         alone.own == prepared.own && alone.spec.dump() == prepared.spec.dump() && alone.fields == prepared.fields,
         "shared taint part `reached method facts` changed the preparation of a file for one rule"
     );
 }
 
-/// The preparation of `prepare_with` with every part built for the file alone and nothing read
-/// from the facts of its reached methods.
+/// The preparation of `prepare_with` with every part built for the file alone (see
+/// `FileShared::alone`, which keeps them for the rules of `shared`) and nothing read from the facts
+/// of its reached methods.
 #[cfg(any(test, feature = "verify-shared"))]
 fn prepare_alone(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
+    shared: &FileShared,
     project: Option<&ProjectSummaries>,
     declared: &TaintSpec,
     members: bool,
 ) -> Prepared {
-    let alone = RelatedGraphs::new(related.iter().cloned().collect());
-    let related = &alone;
-    let shared = FileShared::default();
+    let alone = shared.alone(graphs, related);
+    let (related, shared) = alone.parts();
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
-    let (graphs, methods) = called_methods(graphs, related, &shared, spec, shared.reach(graphs, related));
+    let (graphs, methods) = called_methods(graphs, related, shared, spec, shared.reach(graphs, related));
     let graphs = &graphs;
     let facts = super::shared::ReachFacts::default();
     let reused = Reused { facts: &facts, at: vec![None; methods.len()], cleaning: true };
@@ -672,7 +675,7 @@ pub(super) mod tests {
         assert!(facts.typed.iter().any(|typed| !typed.is_empty()), "a reached method types its parameter");
         for (index, spec) in specs().iter().enumerate() {
             let shared_prepared = prepare_shared(&own, &related, &shared, None, spec, true);
-            let alone_prepared = prepare_alone(&own, &related, None, spec, true);
+            let alone_prepared = prepare_alone(&own, &related, &FileShared::default(), None, spec, true);
             assert_eq!(shared_prepared.own, alone_prepared.own, "rule {index}: marked graphs");
             assert_eq!(shared_prepared.spec.dump(), alone_prepared.spec.dump(), "rule {index}: effective specification");
         }
@@ -704,7 +707,7 @@ pub(super) mod tests {
                 let related = RelatedGraphs::new(chain[at + 1..].to_vec());
                 let own = &chain[at..=at];
                 let prepared = if alone {
-                    prepare_alone(own, &related, Some(&project), &spec, true)
+                    prepare_alone(own, &related, &FileShared::default(), Some(&project), &spec, true)
                 } else {
                     prepare_shared(own, &related, &FileShared::default(), Some(&project), &spec, true)
                 };
