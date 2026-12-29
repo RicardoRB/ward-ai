@@ -4,7 +4,7 @@
 //! the methods the override overrides.
 use super::file_types::{body_holders, local_type, member_type, top_type};
 use super::imports;
-use super::jnodes::{kid, kids, name};
+use super::jnodes::{is_object, kid, kids, name, parameter_types};
 use super::override_signature::{Scope, Signature, Substitution, Ty};
 use super::support::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -35,7 +35,9 @@ pub fn need() -> FactNeed {
 /// A method whose body only calls `super.<same name>` with its own parameters, in order, and whose
 /// signature is the inherited one: an annotation, `final`, `synchronized`, a wider access, or
 /// another type parameter, parameter or return type makes the override do something. A `throws`
-/// clause cannot drop what `super` throws, so it does not count.
+/// clause cannot drop what `super` throws, so it does not count. A delegating `equals(Object)` or
+/// `hashCode()` stays when the class also declares the other one and that one is not reported:
+/// removing it would leave one of the pair.
 pub fn delegating_override() -> TypedFind {
     Box::new(|root, types| {
         visits(root, &|k| k == "classBodyDeclaration")
@@ -56,7 +58,46 @@ struct Delegating<'a> {
 }
 
 fn useless(root: &SyntaxNode, types: &UnitTypeFacts, visit: &Visit<'_>) -> bool {
-    let holder = visit.node;
+    removable(root, types, visit.node, &visit.ancestors) && !partner_stays(root, types, visit)
+}
+
+/// The two methods a class declares together or not at all.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Half {
+    Equals,
+    HashCode,
+}
+
+/// Which of the pair the member declares, matched as `equals-hash-code` matches them.
+fn half_of(holder: &SyntaxNode) -> Option<Half> {
+    let method = kid(kid(holder, "memberDeclaration")?, "methodDeclaration")?;
+    let parameters = parameter_types(method);
+    match name(method).as_str() {
+        "equals" if parameters.len() == 1 && is_object(&parameters[0]) => Some(Half::Equals),
+        "hashCode" if parameters.is_empty() => Some(Half::HashCode),
+        _ => None,
+    }
+}
+
+/// Whether the member is half of the pair and the class body declares the other half in a member
+/// that is not removable on its own.
+fn partner_stays(root: &SyntaxNode, types: &UnitTypeFacts, visit: &Visit<'_>) -> bool {
+    let (Some(half), Some(body)) = (half_of(visit.node), visit.ancestors.last()) else {
+        return false;
+    };
+    kids(body, "classBodyDeclaration").into_iter().any(|member| {
+        half_of(member).is_some_and(|other| other != half)
+            && !removable(root, types, member, &visit.ancestors)
+    })
+}
+
+/// Whether the member on its own only delegates to the method it overrides.
+fn removable<'a>(
+    root: &'a SyntaxNode,
+    types: &UnitTypeFacts,
+    holder: &'a SyntaxNode,
+    ancestors: &[&'a SyntaxNode],
+) -> bool {
     let Some(found) = delegating_method(holder) else {
         return false;
     };
@@ -65,7 +106,7 @@ fn useless(root: &SyntaxNode, types: &UnitTypeFacts, visit: &Visit<'_>) -> bool 
     }
     // Java forbids narrowing, so a method that writes no access overrides a package-private one.
     let access = written_access(holder).unwrap_or(Accessibility::Internal);
-    match base_in_file(root, &visit.ancestors, &found) {
+    match base_in_file(root, ancestors, &found) {
         Some(inherited) => inherited == access,
         None => inherits_same(root, types, &found, access),
     }

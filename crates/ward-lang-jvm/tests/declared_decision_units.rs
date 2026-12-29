@@ -11,7 +11,7 @@ use ward_analysis_engine::domain::rule::FactNeed;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::checks::support::TypedFind;
-use ward_lang_jvm::domain::checks::{nested_static_import, optional_map, useless_override};
+use ward_lang_jvm::domain::checks::{more2, nested_static_import, optional_map, useless_override};
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
@@ -291,4 +291,55 @@ fn a_generic_method_of_the_jdk_is_overridden_only_with_its_type_parameter() {
     assert_eq!(in_project(&find, &need, own, &[]), [3]);
     let fixed = "package app;\nclass Child<E extends Number> extends java.util.ArrayList<E> {\n  public E[] toArray(E[] a) { return super.toArray(a); }\n}\n";
     assert!(in_project(&find, &need, fixed, &[]).is_empty());
+}
+
+/// Whether `equals-hash-code` reports a class of `text`.
+fn breaks_the_pair(text: &str) -> bool {
+    let (tree, unit) = parse("App.java", text);
+    !more2::equals_hash_code(BTreeSet::new(), false)(&tree, &unit).is_empty()
+}
+
+const EQUALS: &str = "public boolean equals(Object o) { return super.equals(o); }";
+const HASH_CODE: &str = "public int hashCode() { return super.hashCode(); }";
+
+/// The lines found in the members of a class, the first on line 3, over a base class of the file
+/// that declares both methods and over `Object`.
+fn pair_lines(members: &[&str]) -> [Vec<usize>; 2] {
+    let find = useless_override::delegating_override();
+    let need = useless_override::need();
+    let members = members.join("\n  ");
+    let base = "class Base {\n  public boolean equals(Object o) { return o == this; }\n  public int hashCode() { return 1; }\n}\n";
+    let in_file = alone(&find, &format!("\nclass Child extends Base {{\n  {members}\n}}\n{base}"));
+    let object = in_project(&find, &need, &format!("package app;\nclass Child {{\n  {members}\n}}\n"), &[]);
+    [in_file, object]
+}
+
+#[test]
+fn a_delegating_half_of_the_pair_stays_beside_the_other_one() {
+    let real_equals = "public boolean equals(Object o) { return o instanceof Child; }";
+    let real_hash = "public int hashCode() { return 31; }";
+    let qualified = "public boolean equals(java.lang.Object o) { return this == o; }";
+    let kept = "public final boolean equals(Object o) { return super.equals(o); }";
+    let locked = "public synchronized int hashCode() { return super.hashCode(); }";
+    let annotated = "@Deprecated public boolean equals(Object o) { return super.equals(o); }";
+    for members in [[real_equals, HASH_CODE], [EQUALS, real_hash], [qualified, HASH_CODE], [kept, HASH_CODE], [EQUALS, locked], [annotated, HASH_CODE]] {
+        assert_eq!(pair_lines(&members), [vec![0_usize; 0], Vec::new()], "{members:?}");
+        assert!(!breaks_the_pair(&format!("class Child {{\n  {}\n}}\n", members.join("\n  "))), "{members:?}");
+    }
+    let abstract_equals = "public abstract boolean equals(Object o);";
+    assert_eq!(pair_lines(&[abstract_equals, HASH_CODE]), [vec![0_usize; 0], Vec::new()]);
+    assert!(!breaks_the_pair(&format!("abstract class Child {{\n  {abstract_equals}\n  {HASH_CODE}\n}}\n")));
+}
+
+#[test]
+fn a_delegating_method_with_no_half_that_stays_is_reported() {
+    assert_eq!(pair_lines(&[EQUALS, HASH_CODE]), [vec![3, 4], vec![3, 4]]);
+    assert_eq!(pair_lines(&[HASH_CODE]), [vec![3], vec![3]]);
+    let overload = "public boolean equals(Label other) { return true; }";
+    assert_eq!(pair_lines(&[HASH_CODE, overload]), [vec![3], vec![3]]);
+    let nested = "static class Inner { public boolean equals(Object o) { return true; } }";
+    assert_eq!(pair_lines(&[HASH_CODE, nested]), [vec![3], vec![3]]);
+    let find = useless_override::delegating_override();
+    let outer = "class Outer {\n  public boolean equals(Object o) { return true; }\n  static class Inner {\n    public int hashCode() { return super.hashCode(); }\n  }\n}\n";
+    assert_eq!(in_project(&find, &useless_override::need(), &format!("package app;\n{outer}"), &[]), [5]);
 }
