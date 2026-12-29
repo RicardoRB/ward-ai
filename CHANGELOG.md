@@ -109,9 +109,21 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Every run takes less memory: Ward no longer holds the compiled rules of languages that the project has no file of,
   and the flow of the unchanged files that a check follows data into takes less room, so the check after an edit of a
   large project gains too (#1395).
+- The compiler facts of a Rust project cover its tests, benches and examples too, so the typed Rust rules report there as
+  in the rest of the code. Before, only libraries and binaries were loaded and those files gave no such findings. An
+  edit below `src` still loads none of them (#1359).
+- The Rust compiler facts release what they keep between questions, so a first run of a large Rust project takes less
+  memory, for a few percent more processor time. A check after an edit does not release anything (#1359).
 
 ### Fixed
 
+- `ward:rust/dead-code` and `ward:rust/unused-imports` tell tests from the code that ships: an item or import of a
+  library or binary that only tests use is reported, and an item of a test is alive when any test uses it. A name counts
+  as used in code that a `cfg` leaves out, such as a Cargo feature or another platform, and where a macro that Ward does
+  not expand can read it (#1359).
+- `ward:rust/unused-peekable` reports an iterator that is given to a function or adapter that takes any iterator, and
+  stays silent for a trait or macro whose use of the iterator it cannot see (#1359).
+- `ward:rust/inefficient-to-string` no longer reports `to_string` on a `&&str` (#1359).
 - A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
 - An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
   hidden type, such as whether it is `Send`, as they were before the edit (#1406).
