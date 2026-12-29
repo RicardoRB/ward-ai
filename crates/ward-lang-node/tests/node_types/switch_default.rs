@@ -79,3 +79,28 @@ fn a_value_that_earlier_statements_narrow_is_not_reported_for_what_they_rule_out
                 run() { if (this.state === 'off') return 0; switch (this.state) { case 'on': return 1; } } }\n";
     assert_eq!(reported(unit), Vec::<usize>::new());
 }
+
+const KINDS: &str = "function kind(v: unknown) { if (v === null) { return 'none'; } if (v === 1) { return 'one'; } return 'other'; }\n\
+    const pick = (on: boolean) => on ? 'yes' : 'no';\n\
+    declare const v: unknown; declare const on: boolean;\n";
+
+#[test]
+fn a_switch_over_every_literal_a_function_returns_is_not_reported() {
+    let unit = format!(
+        "{KINDS}switch (kind(v)) {{ case 'none': break; case 'one': break; case 'other': break; }}\n\
+         switch (pick(on)) {{ case 'yes': break; case 'no': break; }}\n"
+    );
+    assert_eq!(reported(&unit), Vec::<usize>::new());
+}
+
+#[test]
+fn a_switch_that_leaves_out_a_returned_literal_or_is_over_an_open_result_is_reported() {
+    let unit = format!(
+        "{KINDS}switch (kind(v)) {{ case 'none': break; case 'one': break; }}\n\
+         switch (pick(on)) {{ case 'yes': break; }}\n\
+         function one() {{ return 'a'; }} switch (one()) {{ case 'a': break; }}\n\
+         function some(f: boolean) {{ if (f) {{ return 'a'; }} if (!f) {{ return 'b'; }} }} switch (some(on)) {{ case 'a': break; case 'b': break; }}\n\
+         function mixed(f: boolean) {{ if (f) {{ return 'a'; }} return f as unknown as string; }} switch (mixed(on)) {{ case 'a': break; }}\n"
+    );
+    assert_eq!(reported(&unit), vec![4, 5, 6, 7, 8]);
+}

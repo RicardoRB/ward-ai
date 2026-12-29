@@ -4,7 +4,7 @@
 use super::Typer;
 use super::completion::End;
 use crate::domain::types::exprs::SINGLE;
-use crate::domain::types::literals::widen;
+use crate::domain::types::literals::{inferred_result, widen};
 use crate::domain::types::model::{Guard, Param, Sig, TsType};
 use crate::domain::types::read::sigs;
 use crate::domain::types::tree::{child, has_token, parts};
@@ -57,7 +57,7 @@ impl<'t> Typer<'t> {
         }
         if let Some(body) = child(function, "arrowFunctionBody") {
             return match child(body, SINGLE) {
-                Some(expression) => widen(self.type_of(expression)),
+                Some(expression) => inferred_result(&[self.type_of(expression)]),
                 None => self.block_return(function, child(body, "functionBody")),
             };
         }
@@ -76,13 +76,11 @@ impl<'t> Typer<'t> {
         if types.iter().any(|ty| !ty.is_known()) {
             return TsType::Unknown;
         }
-        let mut distinct: Vec<TsType> = Vec::new();
-        for ty in types {
-            if !distinct.iter().any(|seen| seen.print() == ty.print()) {
-                distinct.push(ty);
-            }
-        }
-        if distinct.len() == 1 { distinct.remove(0) } else { TsType::Union(distinct) }
+        // where the end of the body is reached the result has `undefined` too, which is not added
+        // here, so such a result is widened and names no closed set of values
+        let kept = inferred_result(&types);
+        let widened = inferred_result(&types.into_iter().map(widen).collect::<Vec<_>>());
+        if kept == widened || self.body_end(body) != End::NotReached { widened } else { kept }
     }
 
     /// What a function with no `return` gives: `never` for a function expression whose end is
@@ -102,7 +100,7 @@ impl<'t> Typer<'t> {
                 continue;
             }
             if part.kind == "returnStatement" {
-                types.push(child(part, "expressionSequence").map_or(TsType::Unknown, |value| widen(self.type_of(value))));
+                types.push(child(part, "expressionSequence").map_or(TsType::Unknown, |value| self.type_of(value)));
             } else {
                 self.returns(part, types);
             }
