@@ -81,3 +81,8 @@ class Temple(private val gong: Gong) {
         second.strike({ })
     }
 }
+
+fun indexUnknown() {
+    load().associateBy({ it }, { it })
+    (first()..last()).associateBy({ it }, { it })
+}

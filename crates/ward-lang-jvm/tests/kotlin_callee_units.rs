@@ -25,7 +25,7 @@ fn output() -> TypedHitCheck {
 }
 
 fn braces() -> TypedHitCheck {
-    let standard = ["filter", "forEach", "let", "map", "run"].iter().map(|name| (*name).to_owned()).collect();
+    let standard = ["associateBy", "filter", "forEach", "let", "map", "run"].iter().map(|name| (*name).to_owned()).collect();
     unnecessary_braces_around_trailing_lambda(standard, "braces".to_owned())
 }
 
@@ -254,4 +254,16 @@ fn an_extension_on_a_library_class_without_the_name_prints_on_the_standard_outpu
     assert_eq!(beside(&output(), projects, orphan), Vec::<usize>::new());
     let library_parent = "package shop\nimport java.util.Date\nclass Job : Date() {\n    fun log() {\n        println(\"x\")\n    }\n}\n";
     assert_eq!(beside(&output(), library_parent, other), [5]);
+}
+
+#[test]
+fn a_range_from_an_integer_literal_is_built_by_the_standard_library() {
+    let ranges = "fun f(n: Unknown) {\n    (0 until n).associateBy({ it }, { it })\n    (0..n).associateBy({ it }, { it })\n}\n";
+    assert_eq!(alone(&braces(), ranges), [2, 3]);
+    let own = "infix fun Int.until(n: Int): Job = Job()\nfun f(n: Int) = (0 until n).associateBy({ it }, { it })\n";
+    assert_eq!(alone(&braces(), own), Vec::<usize>::new());
+    let imported = "import dsl.until\nfun f(n: Int) = (0 until n).associateBy({ it }, { it })\n";
+    assert_eq!(alone(&braces(), imported), Vec::<usize>::new());
+    let unknown = "fun f() = (start()..end()).associateBy({ it }, { it })\nfun g() = load().associateBy({ it }, { it })\n";
+    assert_eq!(alone(&braces(), unknown), Vec::<usize>::new());
 }

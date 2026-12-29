@@ -60,3 +60,8 @@ class Tower(private val bell: Bell) {
         second.ring(12, { })
     }
 }
+
+fun index(count: Int) {
+    (0 until count).associateBy({ it }, { it })
+    (0..count).associateBy({ it }, { it })
+}

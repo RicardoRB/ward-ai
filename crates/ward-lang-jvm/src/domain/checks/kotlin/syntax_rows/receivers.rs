@@ -62,6 +62,27 @@ fn is_literal(head: &SyntaxNode) -> bool {
     matches!(operand(head).kind.as_str(), "literalConstant" | "stringLiteral")
 }
 
+/// The expression that `head` puts in parentheses.
+fn parenthesized(head: &SyntaxNode) -> Option<&SyntaxNode> {
+    let group = operand(head);
+    if group.kind != "parenthesizedExpression" {
+        return None;
+    }
+    child(group, "expression").map(operand)
+}
+
+/// The operator or infix function that builds a range between the two operands of `node`.
+fn range_operator(node: &SyntaxNode) -> Option<String> {
+    let [left, operator, _] = node.children.as_slice() else { return None };
+    let integer = operand(left).kind == "literalConstant"
+        && text(left).chars().all(|c| c.is_ascii_digit() || c == '_');
+    match node.kind.as_str() {
+        "rangeExpression" if integer => Some("..".to_owned()),
+        "infixFunctionCall" if integer && text(operator) == "until" => Some("until".to_owned()),
+        _ => None,
+    }
+}
+
 /// The type written for the name that `head` is, when the declaration it names writes one.
 fn declared_of(head: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<String> {
     let value = operand(head);
@@ -94,7 +115,7 @@ impl<'a> File<'a> {
     }
 
     fn head_takes_last(&self, call: &MemberCall<'_>, head: &'a SyntaxNode, above: &[&'a SyntaxNode]) -> bool {
-        if is_literal(head) {
+        if is_literal(head) || self.is_integer_range(head) {
             return self.extends_standard(call);
         }
         if declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty)) {
@@ -102,6 +123,16 @@ impl<'a> File<'a> {
         }
         let members = self.types.members_of(&head.span);
         members.is_some_and(|members| !self.may_have(members, call.name)) && self.extends_standard(call)
+    }
+
+    /// Whether `head` is a range from an integer literal in parentheses, as `(0 until n)` or
+    /// `(0..n)`, which the standard library builds: `until` is its function unless the file
+    /// declares or imports another.
+    fn is_integer_range(&self, head: &SyntaxNode) -> bool {
+        let Some(inner) = parenthesized(head) else { return false };
+        range_operator(inner).is_some_and(|operator| {
+            operator != "until" || (!self.functions.contains("until") && !self.imports_from_elsewhere("until"))
+        })
     }
 
     /// Whether the name is a function of the standard library that takes its lambda last, and no
@@ -138,7 +169,7 @@ impl<'a> File<'a> {
     fn is_standard_value(&self, ancestors: &[&'a SyntaxNode]) -> bool {
         match written(ancestors) {
             Written::Head(head, above) => {
-                is_literal(head) || declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty))
+                is_literal(head) || self.is_integer_range(head) || declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty))
             }
             Written::Call(postfix, above) => self.yields_standard(postfix, above),
             Written::Other => false,
