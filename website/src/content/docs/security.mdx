@@ -29,8 +29,8 @@ running Maven or Gradle, which executes the build scripts and plugins of the pro
 
 Normal runs remain quiet. With `--verbose`, Ward writes invocation-scoped diagnostics to the
 provided stderr stream only. Logs exclude credentials, prompts, configuration and environment
-contents, raw process arguments, and captured process output. A line that starts with `event=`
-ends with `at_ms=`, the milliseconds since the run started. Redirect stderr separately when
+contents, raw process arguments, and captured process output. A `[FINE]` line that reports an
+`event=` ends with `at_ms=`, the milliseconds since the run started. Redirect stderr separately when
 collecting diagnostics:
 
 ```console

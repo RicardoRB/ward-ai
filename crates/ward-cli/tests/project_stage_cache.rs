@@ -53,7 +53,7 @@ impl Project {
         let (stdout, stderr) = run_check(&self.0, &["--verbose"]);
         let report = parse_report(&stdout, &stderr);
         let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
-        let stages = stderr.lines().filter_map(|line| line.split("event=project-stage-cache ").nth(1)).map(str::to_owned).collect();
+        let stages = stderr.lines().filter_map(|line| line.split("event=project-stage-cache ").nth(1)).map(without_time).collect();
         let count = |line: &str, key: &str| line.split(key).nth(1)?.split_whitespace().next()?.parse::<usize>().ok();
         let summaries = stderr.lines().find(|line| line.contains("event=symbols-summary-cache")).and_then(|line| Some((count(line, "summarized=")?, count(line, "cached=")?)));
         (findings, stages, summaries)
@@ -70,6 +70,11 @@ impl Drop for Project {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+/// An event line without the time it ends with.
+fn without_time(line: &str) -> String {
+    line.split(" at_ms=").next().unwrap_or_default().to_owned()
 }
 
 fn outcomes(stages: &[String]) -> Vec<&str> {
@@ -254,6 +259,7 @@ impl Project {
         let work = stderr
             .lines()
             .filter_map(|line| line.split("event=duplicate-code rule=ward:").nth(1))
+            .map(without_time)
             .filter(|line| !line.contains(" files=0 "))
             .map(|line| {
                 let language = line.split('/').next().expect("language");

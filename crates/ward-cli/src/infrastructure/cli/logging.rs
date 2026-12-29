@@ -18,7 +18,7 @@ impl log::Log for StderrLog {
     fn log(&self, record: &log::Record) {
         if self.enabled(record.metadata()) {
             // The log cannot report its own failure; a closed stderr has no reader.
-            let message = timed(record.args().to_string(), self.started.elapsed());
+            let message = timed(record.level(), record.args().to_string(), self.started.elapsed());
             std::io::stderr().write_all(line(record.level(), record.target(), &message).as_bytes()).unwrap_or_default();
         }
     }
@@ -47,10 +47,10 @@ fn shown(level: log::Level, target: &str) -> bool {
     level <= log::max_level() && (level <= log::Level::Info || target.starts_with("ward"))
 }
 
-/// An event line ends with the milliseconds since the run started, so that a `--verbose` run says
-/// when each thing happened.
-fn timed(message: String, since_start: Duration) -> String {
-    if message.starts_with("event=") { format!("{message} at_ms={}", since_start.as_millis()) } else { message }
+/// An event line that only `--verbose` shows ends with the milliseconds since the run started, so
+/// that it says when each thing happened; a warning reads as in every run.
+fn timed(level: log::Level, message: String, since_start: Duration) -> String {
+    if level == log::Level::Debug && message.starts_with("event=") { format!("{message} at_ms={}", since_start.as_millis()) } else { message }
 }
 
 /// One record as 0.12.x writes it, with the JUL level names and control characters escaped.
@@ -92,9 +92,11 @@ mod tests {
     }
 
     #[test]
-    fn an_event_line_says_when_it_happened_and_other_lines_stay_as_they_are() {
-        assert_eq!(timed("event=run units=2".to_owned(), Duration::from_millis(1250)), "event=run units=2 at_ms=1250");
-        assert_eq!(timed("2 files".to_owned(), Duration::from_millis(1250)), "2 files");
+    fn a_debug_event_line_says_when_it_happened_and_other_lines_stay_as_they_are() {
+        let later = Duration::from_millis(1250);
+        assert_eq!(timed(log::Level::Debug, "event=run units=2".to_owned(), later), "event=run units=2 at_ms=1250");
+        assert_eq!(timed(log::Level::Debug, "2 files".to_owned(), later), "2 files");
+        assert_eq!(timed(log::Level::Warn, "event=process-failure".to_owned(), later), "event=process-failure");
     }
 
     #[test]
