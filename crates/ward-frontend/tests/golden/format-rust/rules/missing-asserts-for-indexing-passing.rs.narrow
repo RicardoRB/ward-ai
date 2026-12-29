@@ -108,5 +108,26 @@ pub fn rebound(values: &[u32], longer: &[u32]) -> u32 {
   first + values[2]
 }
 
+pub fn counted(size: usize) -> Vec<bool> {
+  let mut marked = vec![false; size + 1];
+  marked[0] = true;
+  marked[1] = true;
+  marked[2] = true;
+  marked
+}
+
+pub fn cut_with_a_check(output: &mut [u8], at: usize) -> Option<()> {
+  let piece = output.get_mut(at..at + 3)?;
+  piece[0] = 1;
+  piece[1] = 2;
+  piece[2] = 3;
+  Some(())
+}
+
+pub fn split_with_a_check(output: &mut [u8]) -> Option<u8> {
+  let (head, _) = output.split_at_mut_checked(3)?;
+  Some(head[0] + head[1] + head[2])
+}
+
 // values[0] + values[1] + values[2] in a comment
 const NOTE: &str = "values[0] + values[1] + values[2]";

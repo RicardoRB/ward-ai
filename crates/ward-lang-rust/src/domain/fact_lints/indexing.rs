@@ -16,7 +16,11 @@ const POSITIONS: [u128; 3] = [0, 1, 2];
 const ASSERTIONS: [&str; 7] = ["assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne", "matches"];
 
 /// Methods that look at the length of a sequence, or cut it by length.
-const LENGTH_CHECKS: [&str; 8] = ["len", "is_empty", "get", "first", "split_at", "split_first", "chunks", "windows"];
+const LENGTH_CHECKS: [&str; 21] = [
+    "len", "is_empty", "get", "get_mut", "first", "first_mut", "last", "last_mut", "split_at", "split_at_mut",
+    "split_at_checked", "split_at_mut_checked", "split_first", "split_first_mut", "split_last", "split_last_mut",
+    "first_chunk", "first_chunk_mut", "chunks", "chunks_mut", "windows",
+];
 
 /// Methods whose items or pieces have a length that the call states.
 const FIXED_PIECES: [&str; 7] = ["chunks_exact", "chunks_exact_mut", "rchunks_exact", "array_chunks", "as_chunks", "windows", "array_windows"];
@@ -221,8 +225,8 @@ impl Body<'_> {
     }
 }
 
-/// The names and paths whose length the body states: pieces of a fixed size, a `vec!` with its elements written, and
-/// a value that a slice pattern takes apart.
+/// The names and paths whose length the body states: pieces of a fixed size, a local built by `vec!`, and a
+/// value that a slice pattern takes apart.
 fn known_lengths(body: &SyntaxNode) -> BTreeSet<String> {
     let mut known = BTreeSet::new();
     loop {
@@ -279,7 +283,7 @@ fn from_pieces(node: &SyntaxNode, known: &BTreeSet<String>) -> bool {
     cuts || path_of(node).is_some_and(|path| known.contains(&path)) || node.children.iter().any(|c| from_pieces(c, known))
 }
 
-/// Adds the locals built by a `vec!` that writes its length, and the values that a slice pattern takes apart.
+/// Adds the locals built by a `vec!`, and the values that a slice pattern takes apart.
 fn listed_and_matched(node: &SyntaxNode, known: &mut BTreeSet<String>) {
     let (value, patterns): (Option<&SyntaxNode>, Vec<&SyntaxNode>) = match node.kind.as_str() {
         "letStatement" => {
@@ -305,12 +309,8 @@ fn listed_and_matched(node: &SyntaxNode, known: &mut BTreeSet<String>) {
     node.children.iter().for_each(|c| listed_and_matched(c, known));
 }
 
-/// A `vec![a, b, c]`, or a `vec![value; 3]` with a literal count.
+/// A `vec![a, b, c]` or a `vec![value; count]`: the code beside it says how long it is.
 fn written_vec(value: &SyntaxNode) -> bool {
-    let Some(invocation) = value.children.first().filter(|c| c.kind.starts_with("macroInvocation")) else { return false };
-    let is_vec = child(invocation, "simplePath").is_some_and(|path| text(path) == "vec");
-    let Some(tokens) = child(invocation, "delimTokenTree").filter(|_| is_vec) else { return false };
-    let repeated = child(tokens, "';'").is_some();
-    let count = children(tokens, "expression").last();
-    !repeated || count.is_some_and(|count| integer_value(&text(count)).is_some())
+    let invocation = value.children.first().filter(|c| c.kind.starts_with("macroInvocation"));
+    invocation.and_then(|i| child(i, "simplePath")).is_some_and(|path| text(path) == "vec")
 }
