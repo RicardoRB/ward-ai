@@ -75,7 +75,7 @@ impl<'t> Typer<'t> {
         Some(Call { returns: inferred, is_static: true, ..call })
     }
 
-    fn declaration(&self, name: &SyntaxNode) -> Option<&'t SyntaxNode> {
+    pub(super) fn declaration(&self, name: &SyntaxNode) -> Option<&'t SyntaxNode> {
         let binding = self.model.reference(&name.span)?.resolved.as_ref()?;
         self.model.site(&binding.declaration).map(|site| site.node)
     }

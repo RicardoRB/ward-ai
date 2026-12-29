@@ -264,14 +264,14 @@ pub(super) fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
 }
 
 /// Whether `node` holds a jump of its own, outside the functions nested in it.
-fn jumps(node: &SyntaxNode) -> bool {
+pub(super) fn jumps(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement")
         || (!FUNCTION_KINDS.contains(&node.kind.as_str()) && node.children.iter().any(jumps))
 }
 
 /// Whether a loop is written to run for ever: `while (true)`, `do ... while (true)` or a `for`
 /// without a test.
-fn endless(statement: &SyntaxNode) -> bool {
+pub(super) fn endless(statement: &SyntaxNode) -> bool {
     let inner = parts(statement);
     let is_true = |at: usize| inner.get(at).is_some_and(|test| always_holds(test));
     match inner.first().map(|first| text(first)).as_deref() {

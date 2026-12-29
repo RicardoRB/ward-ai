@@ -110,6 +110,17 @@ pub(super) fn argument_reports(prelude: &str, cases: &[&str]) {
     assert!(wrong.is_empty(), "not reported: {wrong:#?}");
 }
 
+/// Each case, after `prelude`, has no confusing `void` expression, or has one.
+pub(super) fn void_silent(prelude: &str, cases: &[&str]) {
+    let wrong: Vec<&&str> = cases.iter().filter(|case| reports(&Typed::new(ConfusingVoidCheck::new("m".to_owned())), &format!("{prelude}{case}"))).collect();
+    assert!(wrong.is_empty(), "reported: {wrong:#?}");
+}
+
+pub(super) fn void_reports(prelude: &str, cases: &[&str]) {
+    let wrong: Vec<&&str> = cases.iter().filter(|case| !reports(&Typed::new(ConfusingVoidCheck::new("m".to_owned())), &format!("{prelude}{case}"))).collect();
+    assert!(wrong.is_empty(), "not reported: {wrong:#?}");
+}
+
 #[test]
 fn a_return_the_function_declares_any_or_unknown_for_is_not_reported() {
     returns_silent(&[

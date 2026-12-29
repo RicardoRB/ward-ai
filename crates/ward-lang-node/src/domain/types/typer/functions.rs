@@ -2,6 +2,7 @@
 //! return type, or the types of its `return` statements.
 
 use super::Typer;
+use super::completion::End;
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::literals::widen;
 use crate::domain::types::model::{Guard, Param, Sig, TsType};
@@ -57,20 +58,20 @@ impl<'t> Typer<'t> {
         if let Some(body) = child(function, "arrowFunctionBody") {
             return match child(body, SINGLE) {
                 Some(expression) => widen(self.type_of(expression)),
-                None => self.block_return(child(body, "functionBody")),
+                None => self.block_return(function, child(body, "functionBody")),
             };
         }
-        self.block_return(child(function, "functionBody"))
+        self.block_return(function, child(function, "functionBody"))
     }
 
-    fn block_return(&self, body: Option<&'t SyntaxNode>) -> TsType {
+    fn block_return(&self, function: &'t SyntaxNode, body: Option<&'t SyntaxNode>) -> TsType {
         let Some(body) = body else {
             return TsType::Unknown;
         };
         let mut types = Vec::new();
         self.returns(body, &mut types);
         if types.is_empty() {
-            return TsType::named("void");
+            return self.without_return(function, body);
         }
         if types.iter().any(|ty| !ty.is_known()) {
             return TsType::Unknown;
@@ -82,6 +83,17 @@ impl<'t> Typer<'t> {
             }
         }
         if distinct.len() == 1 { distinct.remove(0) } else { TsType::Union(distinct) }
+    }
+
+    /// What a function with no `return` gives: `never` for a function expression whose end is
+    /// not reached, and `void` for every declaration and method.
+    fn without_return(&self, function: &SyntaxNode, body: &'t SyntaxNode) -> TsType {
+        let expression = matches!(function.kind.as_str(), "arrowFunctionDeclaration" | "anonymousFunction");
+        match expression.then(|| self.body_end(body)) {
+            Some(End::NotReached) => TsType::named("never"),
+            Some(End::Unsure) => TsType::Unknown,
+            Some(End::Reached) | None => TsType::named("void"),
+        }
     }
 
     fn returns(&self, node: &'t SyntaxNode, types: &mut Vec<TsType>) {
