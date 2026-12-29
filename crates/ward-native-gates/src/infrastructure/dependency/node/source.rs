@@ -87,14 +87,14 @@ mod tests {
     fn yarn_reason(lock: &str) -> String {
         let (project, root) = project(&[MANIFEST, ("yarn.lock", lock)], BuildTool::Yarn);
         let error = NodeDependencySource.read(&project).unwrap_err();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         format!("{}|{}", error.subject, error.reason)
     }
 
     fn project(files: &[(&str, &str)], tool: BuildTool) -> (Project, std::path::PathBuf) {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-node-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).unwrap();
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
@@ -105,7 +105,7 @@ mod tests {
     fn reason(files: &[(&str, &str)]) -> String {
         let (project, root) = project(files, BuildTool::Npm);
         let error = NodeDependencySource.read(&project).unwrap_err();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         format!("{}|{}", error.subject, error.reason)
     }
 
@@ -121,7 +121,7 @@ mod tests {
         let (project, root) = project(&[("package.json", r#"{"peerDependencies":{"p":"1"}}"#)], BuildTool::Npm);
         let inventory = NodeDependencySource.read(&project).unwrap();
         assert_eq!((inventory.modules.len(), inventory.entry_count()), (1, 0));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
@@ -148,8 +148,8 @@ mod tests {
         let (bun, bun_root) = project(&[MANIFEST, ("bun.lockb", "binary")], BuildTool::Bun);
         let error = NodeDependencySource.read(&bun).unwrap_err();
         assert_eq!((error.reason.as_str(), error.fix.as_str()), ("the project declares dependencies and has no lockfile; bun.lockb is binary and cannot be read", "run `bun install --save-text-lockfile`"));
-        let _ = fs::remove_dir_all(&root);
-        let _ = fs::remove_dir_all(&bun_root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&bun_root));
     }
 
     #[test]
@@ -163,7 +163,7 @@ mod tests {
         for (tool, file, reason) in [(BuildTool::Pnpm, "pnpm-lock.yaml", "line 1 has a shape"), (BuildTool::Bun, "bun.lock", "it is not valid JSON")] {
             let (project, root) = project(&[MANIFEST, (file, "{")], tool);
             let error = NodeDependencySource.read(&project).unwrap_err();
-            let _ = fs::remove_dir_all(&root);
+            ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
             assert_eq!((error.subject.as_str(), error.reason.starts_with(reason)), (file, true), "{file}: {}", error.reason);
         }
     }
@@ -181,13 +181,13 @@ mod tests {
         let inventory = NodeDependencySource.read(&project).unwrap();
         let entries: Vec<String> = inventory.modules[0].dependencies.iter().map(|d| format!("{} {} {} {}", d.id.name, d.id.version, d.released, d.direct())).collect();
         assert_eq!(entries, vec!["@s/n 3.0.0 true true", "a 1.0.0 true true", "b 1.5.0 true true", "b 2.0.0 false false"]);
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 
     #[test]
     fn a_lockfile_in_a_workspace_root_above_the_project_is_read_up_to_the_repository_root() {
         let repo = std::env::temp_dir().join(format!("ward-nodewalk-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         fs::create_dir_all(repo.join("web")).unwrap();
         fs::write(repo.join("web/package.json"), MANIFEST.1).unwrap();
         fs::write(repo.join("package-lock.json"), "{").unwrap();
@@ -195,7 +195,7 @@ mod tests {
         assert!(NodeDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
         project.repository_root = repo.clone();
         let error = NodeDependencySource.read(&project).unwrap_err();
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../package-lock.json", "it is not valid JSON"));
     }
 }

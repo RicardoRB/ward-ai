@@ -90,20 +90,14 @@ fn project() -> Option<(Project, Vec<SourceUnit>)> {
     let manifests = manifests.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect();
     let context = ProjectContext::new(units.clone(), manifests, Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
     let facts = CompilerFacts::new();
-    Some((Project::new(units.clone(), &context, facts.library), units))
+    Some((Project::new(units.clone(), &context, facts.library, facts.release_every), units))
 }
 
 /// The session as `load` makes it, but without the registered attributes.
 fn unregistered(project: &Project) -> Session {
     let units: Vec<(&str, &str)> = project.units.iter().map(|unit| (unit.path(), unit.text())).collect();
     let loaded = workspace::load(&units, &project.manifests, project.toolchain()).expect("loaded");
-    Session { db: Mutex::new(loaded.db), files: loaded.files }
-}
-
-/// What `question` gives of a handle of the database.
-fn ask<R>(session: &Session, question: impl FnOnce(&RootDatabase) -> R) -> R {
-    let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();
-    question(&db)
+    Session { db: Handles::new(loaded.db, 0), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart }
 }
 
 fn answers(project: &Project, units: &[SourceUnit]) -> Vec<String> {
@@ -114,7 +108,7 @@ fn answers(project: &Project, units: &[SourceUnit]) -> Vec<String> {
 /// How many macro calls, attributes among them, the name tables of the project's crates left.
 fn left_unresolved(project: &Project) -> usize {
     let session = project.session().expect("session");
-    ask(session, |db| {
+    session.db.ask(&project.limit, |db| {
         let crates = all_crates(db);
         let local = crates.iter().filter(|krate| krate.data(db).origin.is_local());
         let diagnostics = hir::attach_db(db, || local.flat_map(|krate| crate_def_map(db, *krate).diagnostics()).filter(|found| matches!(found.kind, DefDiagnosticKind::UnresolvedMacroCall { .. })).count());
@@ -147,7 +141,7 @@ fn no_attribute_is_left_for_the_name_resolution_to_take_one_at_a_time() {
 fn the_names_are_registered_with_every_crate_of_the_project_only() {
     let Some((registered, _)) = project() else { return };
     let session = registered.session().expect("session");
-    let attributes = ask(session, |db| {
+    let attributes = session.db.ask(&registered.limit, |db| {
         let crates = all_crates(db);
         crates.iter().map(|krate| krate.data(db)).map(|data| (data.origin.is_local(), data.crate_attrs.iter().any(|attribute| attribute == &"#![register_tool(salsa)]".into()))).collect::<Vec<_>>()
     });

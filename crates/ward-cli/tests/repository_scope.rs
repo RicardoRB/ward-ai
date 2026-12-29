@@ -100,7 +100,7 @@ const RAW_SAMPLES: [(&str, &str); 7] = [
 #[test]
 fn every_language_is_checked_and_test_data_is_left_alone() {
     let project = std::env::temp_dir().join(format!("ward-repository-format-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&project);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project));
     let unformatted = RAW_SAMPLES.iter().copied().chain([
         ("testdata/fixture/Raw.java", "class Raw{int x;}\n"),
         ("crates/x/tests/fixtures/raw.py", "def f(x):\n      return x\n"),
@@ -114,7 +114,7 @@ fn every_language_is_checked_and_test_data_is_left_alone() {
 
     let output = Command::new(env!("CARGO_BIN_EXE_ward")).args(["format", "--check", "-C"]).arg(&project).output().expect("ward runs");
     let report = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    let _ = fs::remove_dir_all(&project);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project));
 
     assert_eq!(output.status.code(), Some(1), "{report}");
     for (path, _) in RAW_SAMPLES {

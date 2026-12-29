@@ -27,7 +27,8 @@ pub fn nullable_folders(corpus: &str) -> Vec<&'static str> {
 pub fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
     let base = ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), ..ProjectSettings::default() };
     let nullable = nullable_folders(corpus).into_iter().map(|folder| ProjectSettings { directory: [corpus, folder].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"), nullable: Some("enable".to_owned()), ..base.clone() });
-    std::iter::once(base.clone()).chain(nullable).collect()
+    let nullable: Vec<ProjectSettings> = nullable.collect();
+    std::iter::once(base).chain(nullable).collect()
 }
 
 /// The rules that report only where the project has the version with what they suggest. One .NET 8

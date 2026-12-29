@@ -21,7 +21,7 @@ fn fixtures() -> PathBuf {
 
 fn project(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("ward-node-types-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     root
 }
 

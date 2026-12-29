@@ -26,23 +26,17 @@ fn globs(pyproject: &Table, key: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ward_analysis_api::domain::best_effort::best_effort;
     use std::fs;
 
     fn workspace(files: &[(&str, &str)]) -> PathBuf {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-uvws-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
-        for (name, content) in files {
-            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
-            fs::write(root.join(name), content).unwrap();
-        }
-        root
+        crate::infrastructure::dependency::scratch_project::scratch("uvws", files)
     }
 
     fn found(files: &[(&str, &str)]) -> Vec<String> {
         let root = workspace(files);
         let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let _ = fs::remove_dir_all(&root);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         names
     }
 

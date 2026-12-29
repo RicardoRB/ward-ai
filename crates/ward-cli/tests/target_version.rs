@@ -17,7 +17,7 @@ impl Project {
     fn new(rules: &str) -> Project {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-target-version-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         let project = Project(root);
         project.write("ward.toml", "version = 2\n[checks.ward]\nuses = \"ward\"\n");
         project.write("ward-rules.toml", rules);
@@ -38,7 +38,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 

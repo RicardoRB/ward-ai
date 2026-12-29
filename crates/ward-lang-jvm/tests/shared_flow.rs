@@ -63,13 +63,13 @@ fn null_rules(graphs: bool) -> (usize, usize) {
         .iter()
         .map(|mode| {
             let body = format!("check = \"null-dataflow\"\nmode = \"{mode}\"\nmessage = \"null\"\n");
-            RuleDefinition::new(&format!("ward:java/{mode}"), [AnalysisLanguage::Java], RuleCapability::Types, AnalysisSeverity::Error, &body).expect("rule")
+            RuleDefinition::new(&format!("ward:java/{mode}"), [AnalysisLanguage::Java], RuleCapability::Types, AnalysisSeverity::Error, body).expect("rule")
         })
         .collect();
     let registry = CheckRegistry::new(vec![Box::new(JvmCheckProvider)]).expect("registry");
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let source = fixture("np-always-null", "violating.java").expect("fixture");
-    let result = engine.run(&[SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit")], &[support], &rules);
+    let result = engine.run(&[SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit")], &[support], &rules);
     assert!(result.execution_errors().is_empty() && result.not_run().is_empty());
     (flow.calls.load(Ordering::SeqCst), result.findings().len())
 }
@@ -105,7 +105,7 @@ fn found_without_graphs(rule: &str, first: &dyn RuleCheck, last: &dyn RuleCheck)
 /// Asserts that `check` without views, which lowers the file itself, reports the fixture of `rule`.
 fn assert_alone(rule: &str, check: &dyn RuleCheck) {
     let source = fixture(rule, "violating.java").expect("violating fixture");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
     assert_typed(rule, |tree, facts| check.matches_typed(tree, &unit, facts).iter().filter_map(|hit| hit.span).collect());
 }
 

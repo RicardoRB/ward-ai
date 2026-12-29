@@ -23,7 +23,7 @@ fn findings(name: &str) -> Vec<String> {
         .iter()
         .map(|path| {
             let text = fs::read_to_string(root.join(path)).expect("fixture source");
-            SourceUnit::new(*path, AnalysisLanguage::TypeScript, &text).expect("unit")
+            SourceUnit::new(*path, AnalysisLanguage::TypeScript, text).expect("unit")
         })
         .collect();
     let toolkit = bundled_toolkit();

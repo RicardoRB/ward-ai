@@ -176,7 +176,7 @@ fn benchmark(name: &str) -> String {
 /// The report of a corpus is compared line by line with the committed one, but for the `#` header.
 fn corpus_gives_the_committed_report(corpus: &Corpus) {
     let start = Instant::now();
-    let _ = fs::remove_file(repository().join(format!("target/{}-findings.txt", corpus.prefix)));
+    ward_analysis_api::domain::best_effort::best_effort("temporary-file-removal-failed", fs::remove_file(repository().join(format!("target/{}-findings.txt", corpus.prefix))));
     let rules = selected(corpus);
     let base = repository().join("target/corpus/out").join(corpus.group);
     let runs: Vec<(&str, Run)> = corpus.projects.iter().map(|(name, folder)| (*name, run(name, &base.join(folder), corpus, &rules))).collect();

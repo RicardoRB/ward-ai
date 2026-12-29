@@ -58,7 +58,7 @@ mod render {
     impl Release {
         fn new(name: &str) -> Self {
             let root = std::env::temp_dir().join(format!("ward-packaging-{name}-{}", std::process::id()));
-            let _ = fs::remove_dir_all(&root);
+            ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
             fs::create_dir_all(root.join("checksums")).expect("checksums");
             for entry in fs::read_dir(repository().join("testdata/packaging/checksums")).expect("testdata") {
                 let entry = entry.expect("entry");
@@ -91,7 +91,7 @@ mod render {
 
     impl Drop for Release {
         fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
         }
     }
 

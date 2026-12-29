@@ -274,7 +274,7 @@ fn another_release_reads_no_older_entry_and_without_a_cache_or_entries_nothing_i
     let (_, uncached) = analyse(&project.units, &[], None, "1");
     assert_eq!(uncached, once(&ALL));
     let cache = Arc::new(MemoryCache::default());
-    let context = ProjectContext::new(project.units.clone(), BTreeMap::new(), Arc::new(CSharpFrontend), Arc::new(WorkLimit::serial())).with_cache(Arc::clone(&cache) as Arc<dyn AnalysisCache>);
+    let context = ProjectContext::new(project.units, BTreeMap::new(), Arc::new(CSharpFrontend), Arc::new(WorkLimit::serial())).with_cache(Arc::clone(&cache) as Arc<dyn AnalysisCache>);
     assert!(CSharpTypeFacts::new().for_project(&context).is_some());
     assert!(cache.entries().is_empty(), "facts without entries keep nothing");
 }
@@ -354,7 +354,7 @@ fn the_stored_declarations_of_the_corpora_give_the_fresh_digest_and_facts() {
     }
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/corpus/out/csharp");
     let settings = [ProjectSettings { flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), ..web() }];
-    let mut folders: Vec<PathBuf> = std::fs::read_dir(&corpus).expect("corpus").flatten().map(|entry| entry.path()).collect();
+    let mut folders: Vec<PathBuf> = std::fs::read_dir(corpus).expect("corpus").flatten().map(|entry| entry.path()).collect();
     folders.sort();
     for root in folders {
         let mut units = Vec::new();

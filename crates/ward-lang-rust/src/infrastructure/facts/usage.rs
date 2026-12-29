@@ -63,6 +63,15 @@ struct Usage<'a> {
     elsewhere: &'a dyn Fn(&str) -> bool,
 }
 
+/// The outermost closure or `async` block without `move` around `mention` that `call` is not in: it
+/// borrows what it names.
+fn borrowing_past(mention: &SyntaxNode, call: &SyntaxNode) -> Option<SyntaxNode> {
+    mention.ancestors().take_while(|up| !up.text_range().contains_range(call.text_range())).filter(|up| {
+        ast::ClosureExpr::cast(up.clone()).is_some_and(|closure| closure.move_token().is_none())
+            || ast::BlockExpr::cast(up.clone()).is_some_and(|block| block.async_token().is_some() && block.move_token().is_none())
+    }).last()
+}
+
 /// The identifier tokens spelled `name` at or below `node`, in code and in macro calls alike.
 pub(super) fn spelled(node: &SyntaxNode, name: &str) -> Vec<SyntaxToken> {
     node.descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name).collect()
@@ -256,7 +265,8 @@ impl Usage<'_> {
 impl Usage<'_> {
     // --- redundant-clone
     /// The last `x.clone()` of a local `x` whose every other mention is another `x.clone()`: after
-    /// it nothing reads `x`, so it could be moved.
+    /// it nothing reads `x`, so it could be moved. An earlier clone in a closure or `async` block that
+    /// keeps a borrow of `x` leaves the call to the flow of the function, which knows how long it lives.
     fn redundant_clone(&mut self, function: &ast::Fn, body: &ast::BlockExpr, name: &str) {
         let found = bindings(function.syntax(), name);
         let [binding] = found.as_slice() else { return };
@@ -282,10 +292,19 @@ impl Usage<'_> {
         // The clones of one branch end a path when no later clone of another path follows them.
         for call in &calls {
             let followed = calls.iter().any(|other| other.syntax().text_range().start() > call.syntax().text_range().start() && !exclusive(call.syntax(), other.syntax()));
-            if !followed && !repeated_between(call.syntax(), &scope) && self.clones_owned_value(call) && (binding.mut_token().is_some() || !self.used_mutably(call)) {
+            let borrowed = calls.iter().any(|other| self.still_borrows(other.syntax(), call.syntax()));
+            if !followed && !borrowed && !repeated_between(call.syntax(), &scope) && self.clones_owned_value(call) && (binding.mut_token().is_some() || !self.used_mutably(call)) {
                 self.note(call.syntax().text_range(), REDUNDANT_CLONE);
             }
         }
+    }
+
+    /// Whether a closure around `mention` may still borrow the value at `call`: it does unless an
+    /// earlier `let` consumed it into a number, a `bool` or a `char`, which keeps no borrow.
+    fn still_borrows(&self, mention: &SyntaxNode, call: &SyntaxNode) -> bool {
+        let Some(borrower) = borrowing_past(mention, call) else { return false };
+        let consumed = borrower.ancestors().find_map(ast::LetStmt::cast).filter(|statement| !statement.syntax().text_range().contains_range(call.text_range()));
+        !consumed.and_then(|statement| self.sema.type_of_expr(&statement.initializer()?)).is_some_and(|info| info.original.as_builtin().is_some())
     }
 
     /// Whether `call` is `Clone::clone` of a value that is not a reference or `Copy`, giving a

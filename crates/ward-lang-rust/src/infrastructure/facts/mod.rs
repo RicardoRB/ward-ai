@@ -14,7 +14,9 @@ mod borrows;
 mod cache;
 mod code;
 mod constants;
+mod copies;
 mod drop_parts;
+mod eviction;
 mod expression_types;
 mod exports;
 mod gate;
@@ -27,6 +29,8 @@ mod roots;
 mod session;
 mod stored;
 mod surface;
+mod targets;
+mod tested;
 mod together;
 mod tools;
 mod typed;
@@ -58,6 +62,8 @@ type Library = fn() -> Option<(PathBuf, PathBuf)>;
 pub struct CompilerFacts {
     project: Option<Arc<Project>>,
     library: Library,
+    /// How many questions the analyzer answers between two releases of what it keeps.
+    release_every: usize,
 }
 
 struct Project {
@@ -68,6 +74,7 @@ struct Project {
     limit: Arc<WorkLimit>,
     work: Arc<dyn FileWork>,
     library: Library,
+    release_every: usize,
     toolchain: OnceLock<Option<(PathBuf, PathBuf)>>,
     session: OnceLock<Option<Session>>,
     /// The files whose crates the load works out at once; every crate when none are named.
@@ -76,7 +83,7 @@ struct Project {
     loading: AtomicBool,
     answers: Mutex<cache::Recent>,
     flights: cache::Flights,
-    hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
+    hidden: Mutex<BTreeMap<String, Arc<queries::Names>>>,
     surfaces: OnceLock<Surfaces>,
     cache: Option<Arc<dyn AnalysisCache>>,
     code: OnceLock<String>,
@@ -108,7 +115,7 @@ impl CompilerFacts {
     }
 
     fn with_library(library: Library) -> Self {
-        Self { project: None, library }
+        Self { project: None, library, release_every: eviction::ANSWERS_PER_RELEASE }
     }
 }
 
@@ -119,7 +126,7 @@ impl Default for CompilerFacts {
 }
 
 impl Project {
-    fn new(units: Vec<SourceUnit>, context: &ProjectContext, library: Library) -> Self {
+    fn new(units: Vec<SourceUnit>, context: &ProjectContext, library: Library, release_every: usize) -> Self {
         let manifests = context.files.iter().filter(|(path, _)| path.ends_with("Cargo.toml")).map(|(path, text)| (path.clone(), text.clone())).collect();
         Self {
             positions: units.iter().enumerate().map(|(position, unit)| (unit.path().to_owned(), position)).collect(),
@@ -129,6 +136,7 @@ impl Project {
             limit: Arc::clone(&context.limit),
             work: Arc::clone(&context.work),
             library,
+            release_every,
             toolchain: OnceLock::new(),
             session: OnceLock::new(),
             wanted: OnceLock::new(),
@@ -214,7 +222,8 @@ impl TypeFacts for CompilerFacts {
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         let units: Vec<SourceUnit> = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Rust).cloned().collect();
-        Some(Arc::new(Self { project: Some(Arc::new(Project::new(units, project, self.library))), library: self.library }))
+        let loaded = Project::new(units, project, self.library, self.release_every);
+        Some(Arc::new(Self { project: Some(Arc::new(loaded)), library: self.library, release_every: self.release_every }))
     }
 
     /// The analyzer's load is built on a thread of its own, beside the rest of the run, which finds

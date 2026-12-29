@@ -118,7 +118,7 @@ fn the_binary_gives_the_committed_spectral_parity_report() {
     let ruleset = install.join(RULESET);
     fs::write(&ruleset, "import { oas } from '@stoplight/spectral-rulesets';\nimport owasp from '@stoplight/spectral-owasp-ruleset';\nexport default { extends: [[oas, 'all'], owasp] };\n").expect("write the ruleset");
     let lines = spectral_report(&install);
-    let _ = fs::remove_file(&ruleset);
+    fs::remove_file(&ruleset).expect("clean up");
 
     let committed = directory("parity/spectral-report.txt");
     let text = fs::read_to_string(&committed).expect("the committed report");
