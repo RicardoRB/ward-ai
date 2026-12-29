@@ -48,6 +48,8 @@ pub use file::{TaintFinding, run, run_shared, run_viewed};
 pub use postings::{DeclarationPostings, FileSet, SitePostings, ClosureSites};
 pub use project_shared::ProjectShared;
 pub use shared::{ComponentShared, FileShared};
+#[cfg(any(test, feature = "verify-shared"))]
+pub use shared::Alone;
 pub use spec::TaintSpec;
 pub use stored_rounds::RoundStore;
 pub use summary::ProjectSummaries;
