@@ -2,6 +2,7 @@
 //! joins them in 0.12.x: the core checks once, then each language's own providers, in a registry
 //! that rejects a check name registered twice.
 
+use ward_analysis_engine::application::rule::ParseFaults;
 use super::node_target_versions::NodeTargetVersions;
 use crate::application::analysis::RuleToolkit;
 use std::sync::Arc;
@@ -167,9 +168,11 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
     let version = cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok()));
     let python_facts = Arc::new(StoredFacts::new(version.clone()));
     let node_facts = Arc::new(NodeFacts::new(version.clone()));
+    let faults = ParseFaults::default();
     RuleToolkit {
         naming_files: PYTHON_TEMPLATES.into_iter().chain(ward_lang_node::infrastructure::support::NAMING_FILES).collect(),
         engine: RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))))),
+        faults: faults.clone(),
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
                 .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins)).with_fact_entries(python_facts.clone())))
@@ -202,9 +205,9 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(CSharpDependencyAdapters),
             Box::new(JvmDependencyAdapters),
             Box::new(RustDependencyAdapters),
-            Box::new(NodeDependencyAdapters),
+            Box::new(NodeDependencyAdapters::new(faults.clone())),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters::new(version.clone())), Box::new(CSharpTypeFactsAdapters::new(Arc::new(StoredDeclarations::new(version.clone()))))],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters::new(faults.clone())), Box::new(JvmTypeFactsAdapters::new(version.clone(), faults.clone())), Box::new(CSharpTypeFactsAdapters::new(Arc::new(StoredDeclarations::new(version.clone()))))],
         caches: Box::new(FileAnalysisCaches::new(None)),
         targets: Box::new(NodeTargetVersions),
         version,

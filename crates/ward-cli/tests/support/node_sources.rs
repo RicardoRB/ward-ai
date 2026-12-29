@@ -60,7 +60,7 @@ pub fn units(root: &Path, wanted: &dyn Fn(AnalysisLanguage) -> bool) -> Vec<Sour
 
 /// `frontends` with the native type facts of the project at `root`; without them every typed rule is unknown.
 pub fn typed_frontends(frontends: &[FrontendSupport], root: &Path) -> Vec<FrontendSupport> {
-    let typed = NodeTypeFactsAdapters.for_project(root);
+    let typed = NodeTypeFactsAdapters::default().for_project(root);
     frontends
         .iter()
         .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
