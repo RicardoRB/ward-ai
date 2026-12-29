@@ -5,6 +5,7 @@ use super::attribute_names;
 use super::copies;
 use super::lines::Lines;
 use super::surface::Surfaces;
+use super::tested::{self, Tests};
 use ra_ap_hir::{self as hir, AsAssocItem, HasAttrs as _, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
     RootDatabase,
@@ -50,8 +51,10 @@ pub(super) struct Context<'a> {
     pub files: &'a BTreeMap<String, FileId>,
     /// The files whose source root holds only tests, benches and examples, with their root.
     pub apart: &'a BTreeMap<FileId, usize>,
+    /// The root files of the tests, benches and examples.
+    pub tests: &'a BTreeSet<FileId>,
     pub surfaces: &'a Surfaces,
-    pub hidden: &'a Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
+    pub hidden: &'a Mutex<BTreeMap<String, Arc<Names>>>,
 }
 
 /// The facts of the unit at `path`, whose text is `text`, by span key; none for a file that the
@@ -60,7 +63,8 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
     let file = context.files.get(path)?;
     hir::attach_db(context.db, || {
         let sema = Semantics::new(context.db);
-        let hidden = Hidden { sema: &sema, context, asking: context.apart.get(file).copied() };
+        let tests = Tests { sema: &sema, roots: context.tests };
+        let hidden = Hidden { tests, context, asking: context.apart.get(file).copied() };
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
         if left_out(&sema, context.db, tree.syntax()) {
@@ -76,7 +80,7 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
         };
         for node in tree.syntax().descendants() {
             if let Some(tree) = ast::UseTree::cast(node.clone()) {
-                if unused_import(&sema, context.db, &hidden, &tree) {
+                if unused_import(&sema, context.db, &hidden, *file, &tree) {
                     mark(tree.syntax().text_range(), Resolved::UnusedImport);
                 }
             } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
@@ -87,6 +91,7 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
                 mark(name, Resolved::UnusedItem);
             }
         }
+        tested::drop_left_out(&sema, tree.syntax(), &lines, &mut facts);
         Some(facts)
     })
 }
@@ -97,11 +102,18 @@ pub(super) fn left_out(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, tr
     sema.scope(tree).map(|scope| scope.module()).is_some_and(|module| module.attrs(db).cfgs(db).is_some_and(|cfg| module.krate(db).cfg(db).check(cfg) == Some(false)))
 }
 
+/// The names a file hides: those that the shipped build spells too, and those of test code alone.
+#[derive(Default)]
+pub(super) struct Names {
+    shipped: BTreeSet<String>,
+    tests: BTreeSet<String>,
+}
+
 /// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
 /// macro is never loaded), where a use of an item is hidden from the semantic model. Only the files
 /// that spell a name are read for it, and what a file hides is worked out once.
 struct Hidden<'a> {
-    sema: &'a Semantics<'a, RootDatabase>,
+    tests: Tests<'a>,
     context: &'a Context<'a>,
     /// The source root of the file asked about, when it holds only tests, benches and examples.
     asking: Option<usize>,
@@ -118,28 +130,50 @@ impl<'a> Hidden<'a> {
         })
     }
 
-    fn contains(&self, name: &str) -> bool {
-        self.spelling(name).any(|path| self.of_file(path).contains(name))
+    /// Whether a file hides a use of `name`; with `all`, one in test code counts.
+    fn contains(&self, name: &str, all: bool) -> bool {
+        self.spelling(name).any(|path| {
+            let names = self.of_file(path);
+            names.shipped.contains(name) || (all && names.tests.contains(name))
+        })
     }
 
-    fn of_file(&self, path: &str) -> Arc<BTreeSet<String>> {
+    fn of_file(&self, path: &str) -> Arc<Names> {
         if let Some(known) = self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
             return Arc::clone(known);
         }
-        let names = Arc::new(hidden_in(self.sema, self.context.files, path));
+        let names = Arc::new(hidden_in(&self.tests, self.context.files, path));
         self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&names));
         names
     }
 }
 
-fn is_own_import(sema: &Semantics<'_, RootDatabase>, reference_node: &ra_ap_syntax::SyntaxNode, module: hir::Module) -> bool {
-    let in_use = reference_node.ancestors().any(|a| ast::Use::can_cast(a.kind()));
-    in_use && sema.scope(reference_node).is_some_and(|scope| scope.module() == module)
+/// Whether `name`, a mention in a `use` of the item that `tree` imports into `module`, is no use
+/// of that import: it is in `tree`, it names the item by a path of its own (`use a::b::c;`), or it
+/// ends another plain import of the module. A `use` whose path goes through the imported name
+/// (`use b::c;`), re-exports it or renames it uses the import.
+fn is_own_import(sema: &Semantics<'_, RootDatabase>, name: &ra_ap_syntax::SyntaxNode, module: hir::Module, tree: &ast::UseTree) -> bool {
+    let Some(other) = name.ancestors().find_map(ast::UseTree::cast) else { return false };
+    if sema.scope(name).is_none_or(|scope| scope.module() != module) {
+        return false;
+    }
+    let last = other.use_tree_list().is_none() && other.path().and_then(|path| path.segment()?.name_ref()).is_some_and(|last| last.syntax() == name);
+    let plain = other.rename().is_none() && other.syntax().ancestors().find_map(ast::Use::cast).is_some_and(|item| item.visibility().is_none());
+    other.syntax() == tree.syntax() || !through_module(sema, name, module) || (last && plain)
+}
+
+/// Whether the path of a `use` that holds `name` reaches it as a name of `module`: `name` starts
+/// the path, or what is written before it names the module.
+fn through_module(sema: &Semantics<'_, RootDatabase>, name: &ra_ap_syntax::SyntaxNode, module: hir::Module) -> bool {
+    let qualifier = name.parent().and_then(ast::PathSegment::cast).and_then(|segment| segment.parent_path().qualifier());
+    // The path before the braces that hold the name, as in `use a::{b}`.
+    let prefix = || name.ancestors().filter_map(ast::UseTreeList::cast).find_map(|list| list.syntax().parent().and_then(ast::UseTree::cast)?.path());
+    qualifier.or_else(prefix).is_none_or(|before| sema.resolve_path(&before) == Some(PathResolution::Def(ModuleDef::Module(module))))
 }
 
 /// An import, other than a glob or a re-export, that nothing in its module or the modules below
 /// uses, by any of the names it brings in.
-fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: &Hidden<'_>, tree: &ast::UseTree) -> bool {
+fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: &Hidden<'_>, file: FileId, tree: &ast::UseTree) -> bool {
     if tree.use_tree_list().is_some() || tree.star_token().is_some() {
         return false;
     }
@@ -176,24 +210,28 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
         return false;
     }
     let rename = tree.rename();
+    let all = hidden.tests.only(file, item.syntax());
     let unused = !definitions.into_iter().any(|def| {
         let mut used = false;
-        def.usages(sema).in_scope(&scope).with_rename(rename.as_ref()).search(&mut |_, reference| {
+        def.usages(sema).in_scope(&scope).with_rename(rename.as_ref()).search(&mut |file, reference| {
             let node = match &reference.name {
                 ra_ap_ide_db::search::FileReferenceNode::Name(n) => Some(n.syntax().clone()),
                 ra_ap_ide_db::search::FileReferenceNode::NameRef(n) => Some(n.syntax().clone()),
                 _ => None,
             };
-            let own = node.as_ref().is_some_and(|n| is_own_import(sema, n, module));
-            if !own {
+            let own = node.as_ref().is_some_and(|n| is_own_import(sema, n, module, tree));
+            if !own && (all || !hidden.tests.reference(file, reference.range)) {
                 used = true;
             }
             used
         });
         used
     });
-    unused && !hidden.contains(&spelled)
+    unused && !hidden.contains(&spelled, all)
 }
+
+/// How deep a macro call may sit inside others before its names are no longer looked for.
+const NESTED_MACROS: usize = 8;
 
 /// The built-in attributes that leave an item as it is. Any other one can have the item used where
 /// the analyzer does not see it: the compiler, a test harness or the linker calls it, a lint is set
@@ -243,15 +281,18 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
         return None;
     }
     let definitions = copies::of(sema, definition, editioned.file_id(sema.db), node);
-    let used = definitions.iter().any(|definition| used_elsewhere(sema, definition, editioned, node.text_range()));
-    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definitions, spelled)).then(|| name.syntax().text_range())
+    let all = hidden.tests.only(editioned.file_id(sema.db), node);
+    let used = definitions.iter().any(|definition| used_elsewhere(sema, &hidden.tests, definition, editioned, node.text_range(), all));
+    (!used && !hidden.contains(spelled, all) && !shorthand_use(sema, hidden, &definitions, spelled, all)).then(|| name.syntax().text_range())
 }
 
-/// Whether the analyzer finds a use of the item outside its own text.
-fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, definition: &Definition<'db>, editioned: ra_ap_ide_db::base_db::EditionedFileId, own_range: TextRange) -> bool {
+/// Whether the analyzer finds a use of the item outside its own text; with `all`, one in test code
+/// counts.
+fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, tests: &Tests<'_>, definition: &Definition<'db>, editioned: ra_ap_ide_db::base_db::EditionedFileId, own_range: TextRange, all: bool) -> bool {
     let mut used = false;
     definition.usages(sema).search(&mut |file, reference| {
-        used = file != editioned || reference.range.start() < own_range.start() || reference.range.end() > own_range.end();
+        let outside = file != editioned || reference.range.start() < own_range.start() || reference.range.end() > own_range.end();
+        used = outside && (all || !tests.reference(file, reference.range));
         used
     });
     used
@@ -260,11 +301,11 @@ fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, definition: &Definit
 /// Whether a struct literal anywhere names the item as a field shorthand (`Hooks { open }`). The
 /// analyzer reads that name as the field only and reports no use of the function, constant or
 /// static that gives the field its value, so the files that spell the name are read for it.
-fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definitions: &[Definition<'_>], name: &str) -> bool {
+fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definitions: &[Definition<'_>], name: &str, all: bool) -> bool {
     hidden.spelling(name).any(|path| {
         let Some(editioned) = hidden.context.files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return false };
         let tree = sema.parse(editioned);
-        tree.syntax().descendants().filter_map(ast::RecordExprField::cast).filter(|field| field.colon_token().is_none()).any(|field| {
+        tree.syntax().descendants().filter_map(ast::RecordExprField::cast).filter(|field| field.colon_token().is_none() && (all || !hidden.tests.reference(editioned, field.syntax().text_range()))).any(|field| {
             let Some(ast::Expr::PathExpr(expr)) = field.expr() else { return false };
             let Some(path) = expr.path().filter(|path| path.qualifier().is_none() && path.segment().and_then(|s| s.name_ref()).is_some_and(|n| n.text() == name)) else { return false };
             matches!(sema.resolve_path(&path), Some(PathResolution::Def(def)) if definitions.contains(&Definition::from(def)))
@@ -310,45 +351,96 @@ fn is_active(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
     })
 }
 
-/// What a file hides: the names inside an attribute or a macro call that cannot be expanded, and
-/// every name of a file that an `include!` it holds names (the analyzer reads the included file as a
-/// file of its own, so the uses in it are never found as uses of the including module).
-fn hidden_in(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    hide_file(sema, files, path, &mut names, &mut BTreeSet::new());
+/// What a file hides: the names inside an attribute or a macro call that cannot be expanded, every
+/// name of a file that an `include!` it holds names (the analyzer reads the included file as a file
+/// of its own, so the uses in it are never found as uses of the including module), and the names of
+/// the code that only the build without `test` reads.
+fn hidden_in(tests: &Tests<'_>, files: &BTreeMap<String, FileId>, path: &str) -> Names {
+    let mut names = Names::default();
+    hide_file(tests, files, path, &mut names, &mut BTreeSet::new());
     names
 }
 
-/// The syntax tree of the file at `path`, unless it is not a file of the project or `visited`
-/// holds it already.
+/// The syntax tree of the file at `path`, unless it is not a file of a crate or `visited` holds it
+/// already.
 fn parse_once(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, visited: &mut BTreeSet<String>) -> Option<ast::SourceFile> {
     let editioned = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file))?;
     visited.insert(path.to_owned()).then(|| sema.parse(editioned))
 }
 
-fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
+/// Every name of the file at `path` when no crate holds it and the build without `test` does.
+fn hide_shipped_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut Names) {
+    let Some(file) = files.get(path).filter(|file| sema.file_to_module_defs(**file).next().is_none()) else { return };
+    if tested::declared_without_test(sema, files, path) {
+        names.shipped.extend(idents(tested::plain_tree(sema.db, *file).syntax()));
+    }
+}
+
+fn hide_file(tests: &Tests<'_>, files: &BTreeMap<String, FileId>, path: &str, names: &mut Names, visited: &mut BTreeSet<String>) {
+    let sema = tests.sema;
+    hide_shipped_file(sema, files, path, names);
     let Some(tree) = parse_once(sema, files, path, visited) else { return };
+    let Some(&file) = files.get(path) else { return };
+    let cfg = sema.scope(tree.syntax()).map(|scope| scope.module().krate(sema.db).cfg(sema.db));
     for node in tree.syntax().descendants() {
-        let call = ast::MacroCall::cast(node.clone());
-        let hides = if ast::Attr::can_cast(node.kind()) {
-            true
-        } else if let Some(call) = &call {
-            sema.expand_macro_call(call).is_none()
-        } else {
-            false
-        };
-        if hides {
-            names.extend(idents(&node));
-            names.extend(attribute_names::of(&node));
-        } else if ast::MacroRules::can_cast(node.kind()) || ast::MacroDef::can_cast(node.kind()) {
-            // A definition's body is expanded where the macro is called, which the analyzer may
-            // not follow into a function pointer or a path: the names it spells are used.
-            names.extend(idents(&node));
+        if cfg.is_some_and(|cfg| tested::only_without(&node, cfg)) {
+            names.shipped.extend(idents(&node));
         }
-        if let Some(included) = call.as_ref().and_then(|call| included_path(call, path)) {
-            hide_whole_file(sema, files, &included, names, visited);
+        let found = hidden_by(sema, &node);
+        let included = ast::MacroCall::cast(node.clone()).and_then(|call| included_path(&call, path));
+        if found.is_empty() && included.is_none() {
+            continue;
+        }
+        let into = if tests.only(file, &node) { &mut names.tests } else { &mut names.shipped };
+        into.extend(found);
+        if let Some(included) = included {
+            hide_whole_file(sema, files, &included, into, visited);
         }
     }
+}
+
+/// The names that `node` hides: those of an attribute, of a macro call that cannot be expanded or
+/// that holds one that cannot, and of a macro definition, whose body is expanded where the macro is
+/// called, which the analyzer may not follow into a function pointer or a path.
+fn hidden_by(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode) -> Vec<String> {
+    if ast::Attr::can_cast(node.kind()) {
+        return idents(node).chain(attribute_names::of(node)).collect();
+    }
+    if ast::MacroRules::can_cast(node.kind()) || ast::MacroDef::can_cast(node.kind()) {
+        return idents(node).collect();
+    }
+    let mut found = Vec::new();
+    if let Some(call) = ast::MacroCall::cast(node.clone()) {
+        match sema.expand_macro_call(&call) {
+            None => found.extend(idents(node).chain(attribute_names::of(node))),
+            Some(expanded) if holds_call(&call) => hide_unexpanded(sema, &expanded.value, 1, &mut found),
+            Some(_) => {}
+        }
+    }
+    found
+}
+
+/// The names of the macro calls of an expansion that cannot be expanded in turn: in the source they
+/// are only tokens of the call around them.
+fn hide_unexpanded(sema: &Semantics<'_, RootDatabase>, expansion: &ra_ap_syntax::SyntaxNode, depth: usize, found: &mut Vec<String>) {
+    for call in expansion.descendants().filter_map(ast::MacroCall::cast) {
+        match sema.expand_macro_call(&call) {
+            None => found.extend(idents(call.syntax())),
+            Some(expanded) if depth < NESTED_MACROS && holds_call(&call) => hide_unexpanded(sema, &expanded.value, depth + 1, found),
+            Some(_) => {}
+        }
+    }
+}
+
+/// Whether the tokens of `call` write another macro call, `name!(..)`.
+fn holds_call(call: &ast::MacroCall) -> bool {
+    let Some(tokens) = call.token_tree() else { return false };
+    let bangs = tokens.syntax().descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| token.kind() == ra_ap_syntax::SyntaxKind::BANG);
+    let after_name = |bang: &ra_ap_syntax::SyntaxToken| bang.prev_token().is_some_and(|name| name.kind() == ra_ap_syntax::SyntaxKind::IDENT);
+    let before_tree = |bang: &ra_ap_syntax::SyntaxToken| {
+        std::iter::successors(bang.next_sibling_or_token(), |next| next.next_sibling_or_token()).find(|next| !next.kind().is_trivia()).is_some_and(|next| next.as_node().is_some())
+    };
+    bangs.into_iter().any(|bang| after_name(&bang) && before_tree(&bang))
 }
 
 /// Every name of the file at `path` and of the files it includes in turn.

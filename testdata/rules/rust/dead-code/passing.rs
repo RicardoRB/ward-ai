@@ -162,3 +162,35 @@ macro_rules! send {
 pub fn dispatch() {
     let _ = send!(1);
 }
+
+// Used by the build without tests alone.
+fn started() {}
+
+#[cfg(not(test))]
+pub fn start() {
+    started();
+}
+
+// Named by a macro of another crate inside one that expands.
+const NO: &str = "no";
+const LAST: &str = "last";
+
+pub fn reply(_: Vec<u8>) {}
+
+pub fn answers() {
+    reply(vec![json!(false), json!(NO)]);
+    assert_eq!(1, json!([false, LAST]));
+}
+
+#[some_macro(section)]
+const PLACED: &str = "placed";
+
+#[cfg(test)]
+mod tests {
+    fn prepared() {}
+
+    #[test]
+    fn t() {
+        prepared();
+    }
+}

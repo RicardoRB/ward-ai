@@ -29,6 +29,7 @@ mod session;
 mod stored;
 mod surface;
 mod targets;
+mod tested;
 mod together;
 mod typed;
 mod uninhabited;
@@ -77,7 +78,7 @@ struct Project {
     loading: AtomicBool,
     answers: Mutex<cache::Recent>,
     flights: cache::Flights,
-    hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
+    hidden: Mutex<BTreeMap<String, Arc<queries::Names>>>,
     surfaces: OnceLock<Surfaces>,
     cache: Option<Arc<dyn AnalysisCache>>,
     code: OnceLock<String>,

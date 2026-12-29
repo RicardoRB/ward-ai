@@ -28,6 +28,8 @@ pub(super) struct Loaded {
     pub files: BTreeMap<String, FileId>,
     /// The root files of the libraries, whose items another crate can name.
     pub libs: BTreeSet<FileId>,
+    /// The root files of the tests, benches and examples.
+    pub tests: BTreeSet<FileId>,
     /// The files of the source roots that hold only tests, benches and examples, with their root.
     pub apart: BTreeMap<FileId, usize>,
 }
@@ -232,6 +234,7 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>,
     }
     let groups = Roots::of(units, &all, &targets);
     let libs = targets.iter().filter(|target| target.kind == Kind::Lib).filter_map(|target| files.get(&target.file).copied()).collect();
+    let tests = targets.iter().filter(|target| matches!(target.kind, Kind::Test | Kind::Bench | Kind::Example)).filter_map(|target| files.get(&target.file).copied()).collect();
     let apart = files.iter().filter_map(|(path, file)| Some((*file, groups.apart(path)?))).collect();
     change.set_roots(source_roots(&vfs, &files, &groups, &VfsPath::from(library_abs)));
     change.set_crate_graph(graph);
@@ -239,7 +242,7 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>,
     let mut db = RootDatabase::new(None);
     db.enable_proc_attr_macros();
     db.apply_change(change);
-    Ok(Loaded { db, files, libs, apart })
+    Ok(Loaded { db, files, libs, tests, apart })
 }
 
 #[cfg(test)]

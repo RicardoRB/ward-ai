@@ -119,7 +119,7 @@ impl Manifest<'_> {
         let names: BTreeSet<&str> = declared.iter().filter_map(|entry| entry.get("name")?.as_str()).collect();
         let mut targets: Vec<Target> = declared.iter().filter_map(|entry| self.declared(kind, entry)).collect();
         // In the 2015 edition, declaring a target of a kind turns finding that kind off.
-        let auto = self.flag(kind.auto_key()).unwrap_or_else(|| declared.is_empty() || !self.package.edition_2015);
+        let auto = self.flag(kind.auto_key()).unwrap_or(declared.is_empty() || !self.package.edition_2015);
         if auto {
             targets.extend(self.found(kind).into_iter().filter(|(name, _)| !names.contains(name.as_str())).filter_map(|(name, file)| self.target(kind, &name, file)));
         }

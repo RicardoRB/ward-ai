@@ -116,6 +116,25 @@ fn a_function_that_another_crate_holding_its_file_takes_as_a_value_is_not_only_c
     assert!(!passes("mod common;\nfn b() { let f = common::read; }\n"));
 }
 
+#[test]
+fn an_associated_function_that_another_crate_holding_its_file_takes_as_a_value_is_not_only_called() {
+    let shared = "pub(crate) struct Owned { pub a: u32 }\npub(crate) struct Reader;\nimpl Reader {\n    pub(crate) fn read(o: Owned) -> u32 { o.a }\n}\n";
+    let passes = |second: &str| {
+        let files = [("tests/a.rs", "mod common;\nfn a() { common::Reader::read(common::Owned { a: 1 }); }\n"), ("tests/b.rs", second), ("tests/common/mod.rs", shared)];
+        !Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, "tests/common/mod.rs").notes_with("o:Owned", "needless-pass:").is_empty()
+    };
+    assert!(passes("mod common;\n"));
+    assert!(!passes("mod common;\nfn b() { let f = common::Reader::read; }\n"));
+}
+
+#[test]
+fn a_test_folder_beside_the_root_of_the_library_keeps_its_modules() {
+    let manifest = format!("{PACKAGE}[lib]\npath = \"lib.rs\"\n");
+    let files = [("lib.rs", "#[cfg(test)]\nmod tests;\n"), ("tests/mod.rs", SIZED), ("tests/t.rs", "")];
+    let probe = Probe::in_packages(&[("Cargo.toml", &manifest)], &files, "tests/mod.rs");
+    assert!(probe.facts("v.len()").iter().any(|found| found.call.is_some()));
+}
+
 /// A file with an import and a function nothing uses, and a `.clone()` of a `Copy` value.
 const IDLE: &str = "use std::rc::Rc;\nfn idle() { 1u8.clone(); }\n";
 
@@ -170,4 +189,156 @@ fn a_test_file_does_not_change_what_is_said_of_a_source_file() {
         assert!(!probe.notes_with("o:Owned", "needless-pass:").is_empty(), "{test}");
         assert!(resolved(&probe, "idle", &Resolved::UnusedItem), "{test}");
     }
+}
+
+/// Whether the facts of `source`, the library of a package, call the item or import at `wanted`
+/// unused.
+fn unused(source: &str, wanted: &str) -> bool {
+    let probe = Probe::new(source);
+    resolved(&probe, wanted, &Resolved::UnusedItem) || resolved(&probe, wanted, &Resolved::UnusedImport)
+}
+
+#[test]
+fn a_use_in_test_code_is_no_use_of_code_that_is_shipped() {
+    let items = "fn helper() {}\nconst LIMIT: u8 = 1;\nstruct Held;\n";
+    let user = "fn t() { super::helper(); let _ = super::LIMIT; let _ = super::Held; assert_eq!(super::LIMIT, 1); }\n";
+    let shapes = [
+        format!("{items}#[cfg(test)]\nmod tests {{\n    #[test]\n    {user}}}\n"),
+        format!("{items}#[cfg(all(test, not(windows)))]\nmod tests {{\n    {user}}}\n"),
+        format!("{items}#[cfg_attr(test, cfg(test))]\nmod tests {{\n    {user}}}\n"),
+        format!("{items}mod tests {{\n    #![cfg(test)]\n    {user}}}\n"),
+        format!("{items}mod tests {{\n    #[test]\n    {user}}}\n"),
+        format!("{items}mod tests {{\n    #[cfg(test)]\n    {user}}}\n"),
+    ];
+    for source in &shapes {
+        for name in ["helper", "LIMIT", "Held"] {
+            assert!(unused(source, name), "{name} {source}");
+        }
+    }
+    let shipped = format!("{items}mod other {{\n    pub(super) {user}}}\n");
+    for name in ["helper", "LIMIT", "Held"] {
+        assert!(!unused(&shipped, name), "{name}");
+    }
+}
+
+#[test]
+fn a_test_module_in_a_file_of_its_own_is_test_code() {
+    let files = [("src/lib.rs", "fn helper() {}\n#[cfg(test)]\nmod tests;\n"), ("src/tests.rs", "fn t() { super::helper(); }\nfn idle() {}\nfn used() {}\nfn u() { used() }\n")];
+    let of = |at: &str, wanted: &str| resolved(&Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, at), wanted, &Resolved::UnusedItem);
+    assert!(of("src/lib.rs", "helper"));
+    assert!(of("src/tests.rs", "idle"));
+    assert!(!of("src/tests.rs", "used"));
+}
+
+#[test]
+fn an_import_that_only_test_code_needs_is_unused() {
+    let tests = "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn t() { let _: Held = Held; let _: Other = Other; }\n}\n";
+    let inner = "mod a {\n    pub(crate) struct Held;\n    pub(crate) struct Other;\n}\n";
+    for (import, one, two) in [("use a::Held;\nuse a::Other;\n", "a::Held", "a::Other"), ("use a::{Held, Other};\n", "Held", "Other")] {
+        let source = format!("{import}{inner}{tests}");
+        assert!(unused(&source, one) && unused(&source, two), "{import}");
+    }
+    let test_import = "mod a { pub(crate) struct Held; }\n#[cfg(test)]\nmod tests {\n    use super::a::Held;\n    fn t() { let _ = Held; }\n}\n";
+    assert!(!unused(test_import, "super::a::Held"));
+}
+
+#[test]
+fn an_item_of_test_code_counts_the_uses_of_tests() {
+    let source = "#[cfg(test)]\nmod tests {\n    fn helper() {}\n    fn idle() {}\n    #[test]\n    fn t() { helper(); }\n}\n";
+    assert!(!unused(source, "helper"));
+    assert!(unused(source, "idle"));
+    let target = "fn helper() {}\nfn idle() {}\n#[test]\nfn t() { helper(); }\n";
+    let probe = Probe::in_packages(&[("Cargo.toml", PACKAGE)], &[("tests/t.rs", target)], "tests/t.rs");
+    assert!(!resolved(&probe, "helper", &Resolved::UnusedItem));
+    assert!(resolved(&probe, "idle", &Resolved::UnusedItem));
+}
+
+#[test]
+fn a_use_in_code_that_only_tests_leave_out_is_a_use() {
+    let inline = "use a::Held;\nmod a { pub(crate) struct Held; }\nfn run() {}\nfn idle() {}\n#[cfg(not(test))]\nfn main() { run(); let _ = Held; }\n";
+    assert!(!unused(inline, "run"));
+    assert!(!unused(inline, "a::Held"));
+    assert!(unused(inline, "idle"));
+    for declaration in ["#[cfg(not(test))]\nmod real;\n", "#[cfg(not(test))]\nmod outer { mod real; }\n#[cfg(not(test))]\nmod real;\n"] {
+        let library = format!("pub(crate) fn run() {{}}\nfn idle() {{}}\n{declaration}");
+        let files = [("src/lib.rs", library.as_str()), ("src/real.rs", "pub fn go() { crate::run(); }\n")];
+        let probe = Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, "src/lib.rs");
+        assert!(!resolved(&probe, "run", &Resolved::UnusedItem), "{declaration}");
+        assert!(resolved(&probe, "idle", &Resolved::UnusedItem), "{declaration}");
+    }
+}
+
+#[test]
+fn a_function_that_a_test_takes_as_a_value_is_not_only_called() {
+    let shared = "struct Owned { a: u32 }\nfn read(o: Owned) -> u32 { o.a }\nfn call() { read(Owned { a: 1 }); }\n#[cfg(test)]\nmod tests {\n    fn t() { let f = super::read; }\n}\n";
+    assert!(Probe::new(shared).notes_with("o:Owned", "needless-pass:").is_empty());
+}
+
+#[test]
+fn a_name_in_a_macro_of_another_crate_inside_one_that_expands_is_a_use() {
+    let items = "const NO: &str = \"x\";\nconst IDLE: &str = \"y\";\npub fn reply(_: Vec<u8>) {}\n";
+    let calls = ["reply(vec![json!(false), json!(NO)])", "assert_eq!(1, json!([false, NO]))", "let _ = format!(\"{}\", json!(NO))", "let _ = vec![vec![outside::json!(NO)]]"];
+    for call in calls {
+        let source = format!("{items}pub fn f() {{ {call}; }}\n");
+        assert!(!unused(&source, "NO"), "{call}");
+        assert!(unused(&source, "IDLE"), "{call}");
+        let tested = format!("{items}#[cfg(test)]\nmod tests {{\n    use super::*;\n    #[test]\n    fn t() {{ {call}; }}\n}}\n");
+        assert!(unused(&tested, "NO"), "{call}");
+    }
+}
+
+/// Code that another platform builds, under each of the ways to say so.
+const ELSEWHERE: &str = "target_os = \"none\"";
+
+#[test]
+fn code_that_the_configuration_leaves_out_has_no_facts() {
+    let body = "{\n    use std::fs::File;\n    fn open(p: &str) { let _ = File::open(p); let v: u8 = 1; let _ = v.clone(); }\n    fn idle() {}\n}\n";
+    let active = "mod platform {\n    use std::rc::Rc;\n    pub fn go() {}\n}\n";
+    let offs = [format!("#[cfg({ELSEWHERE})]\n"), "#[cfg(not(test))]\n".to_owned(), format!("#[cfg_attr(test, cfg({ELSEWHERE}))]\n")];
+    for off in offs {
+        for source in [format!("{off}mod platform {body}#[cfg(not({ELSEWHERE}))]\n{active}"), format!("{off}mod other {body}{active}")] {
+            let probe = Probe::new(&source);
+            for wanted in ["std::fs::File", "idle", "v.clone()"] {
+                assert!(probe.facts(wanted).iter().all(|found| found.more.resolved.is_empty()), "{wanted} {source}");
+            }
+            assert!(probe.facts("File::open(p)").iter().all(|found| found.call.is_none()), "{source}");
+            assert!(resolved(&probe, "std::rc::Rc", &Resolved::UnusedImport), "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_module_file_that_the_configuration_leaves_out_has_no_facts() {
+    let body = "use std::rc::Rc;\nfn idle() { let v = vec![1u8]; v.len(); }\n";
+    let inner = format!("#![cfg({ELSEWHERE})]\n{body}");
+    let library = format!("#[cfg({ELSEWHERE})]\nmod platform;\n#[cfg(not({ELSEWHERE}))]\n#[path = \"other.rs\"]\nmod platform;\n#[cfg(all())]\nmod inner;\n");
+    let files = [("src/lib.rs", library.as_str()), ("src/platform.rs", body), ("src/other.rs", body), ("src/inner.rs", inner.as_str())];
+    let of = |at: &str| {
+        let probe = Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, at);
+        let called = probe.facts("v.len()").iter().any(|found| found.call.is_some());
+        (resolved(&probe, "std::rc::Rc", &Resolved::UnusedImport), resolved(&probe, "idle", &Resolved::UnusedItem), called)
+    };
+    assert_eq!(of("src/platform.rs"), (false, false, false));
+    assert_eq!(of("src/inner.rs"), (false, false, false));
+    assert_eq!(of("src/other.rs"), (true, true, true));
+}
+
+#[test]
+fn an_import_that_starts_another_use_is_used() {
+    let base = "mod base { pub mod emoji { pub mod typing { pub fn active() {} pub fn closing() {} } } }\n";
+    let uses = [
+        ("use base::emoji::typing;\npub use typing::{active, closing};\n", "base::emoji::typing"),
+        ("use base::emoji::typing;\nuse typing::active;\npub fn f() { active(); }\n", "base::emoji::typing"),
+        ("use base::emoji::typing as t;\nuse t::active;\npub fn f() { active(); }\n", "base::emoji::typing as t"),
+        ("use base::emoji::{typing};\npub use self::typing::active;\n", "typing"),
+        ("use base::emoji::typing;\npub use {typing::{self as t2}};\n", "base::emoji::typing"),
+    ];
+    for (source, import) in uses {
+        assert!(!unused(&format!("{base}{source}"), import), "{source}");
+    }
+    let chain = format!("{base}use base::emoji::typing;\nuse typing::active;\n");
+    assert!(!unused(&chain, "base::emoji::typing"));
+    assert!(unused(&chain, "typing::active"));
+    let idle = format!("{base}use base::emoji::typing;\nuse base::emoji::typing::active;\n");
+    assert!(unused(&idle, "base::emoji::typing"));
 }

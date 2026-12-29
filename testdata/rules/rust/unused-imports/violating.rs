@@ -27,3 +27,27 @@ macro_rules! shared {
 pub fn absolute_in_an_unknown_macro() {
     unknown!(::std::sync::Mutex::new(0));
 }
+
+use std::time::Duration;
+
+#[cfg(target_os = "none")]
+mod platform {
+    pub fn go() {}
+}
+
+#[cfg(not(target_os = "none"))]
+mod platform {
+    use std::rc::Weak;
+
+    pub fn go() {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn t() {
+        let _ = Duration::ZERO;
+    }
+}

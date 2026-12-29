@@ -125,21 +125,26 @@ fn holds(directory: &str, path: &str) -> bool {
 }
 
 /// The folder that gets a source root of its own for `target`, a test, bench or example. None when
-/// the folder is a package's own, holds or lies in a `src` folder, or holds the root of a library or
-/// binary of the package: the files there belong with that code.
+/// the folder is a package's own or holds a `src` folder, and when it lies below the folder of the
+/// root file of a library or binary of the package, or holds that file: a module of that code can
+/// be in it, as `mod tests;` beside a `lib.rs` is in `tests/`.
 fn folder_apart(target: &Target, packages: &[Package], targets: &[Target]) -> Option<String> {
     if matches!(target.kind, Kind::Lib | Kind::Bin) {
         return None;
     }
     let package = &packages[target.package].directory;
     let usual = folded(package, target.kind.folder())?;
-    let folder = if holds(&usual, &target.file) { usual } else { target.file.rsplit_once('/').map_or("", |(folder, _)| folder).to_owned() };
-    let source = |directory: &str| folded(directory, "src").unwrap_or_default();
-    let in_a_source = packages.iter().any(|other| folder == source(&other.directory) || holds(&source(&other.directory), &folder));
-    let holds_the_source = holds(&folder, &source(package));
-    let holds_code = targets.iter().any(|other| other.package == target.package && matches!(other.kind, Kind::Lib | Kind::Bin) && holds(&folder, &other.file));
+    let folder = if holds(&usual, &target.file) { usual } else { folder_of(&target.file).to_owned() };
+    let holds_the_source = holds(&folder, &folded(package, "src").unwrap_or_default());
+    let code = targets.iter().filter(|other| other.package == target.package && matches!(other.kind, Kind::Lib | Kind::Bin));
+    let beside_code = code.into_iter().any(|code| holds(&folder, &code.file) || holds(folder_of(&code.file), &folder));
     let own = packages.iter().any(|other| other.directory == folder);
-    (!folder.is_empty() && !own && !in_a_source && !holds_the_source && !holds_code).then_some(folder)
+    (!own && !holds_the_source && !beside_code).then_some(folder)
+}
+
+/// The folder of the file at `path`; the root of the project is the empty folder.
+fn folder_of(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
 /// Every folder of `files` with the files below it; the root of the project is the empty folder.
@@ -175,7 +180,7 @@ fn named_paths(text: &str) -> impl Iterator<Item = &str> {
 /// the folder of its package, as `CARGO_MANIFEST_DIR` does.
 fn resolved(file: &str, package: &str, named: &str) -> Vec<String> {
     let named = named.replace('\\', "/");
-    let folder = file.rsplit_once('/').map_or("", |(folder, _)| folder);
+    let folder = folder_of(file);
     let modules = named.split('/').filter(|part| *part == "..").count();
     let bases = (0..=modules).map(|depth| format!("{folder}{}", "/?".repeat(depth))).chain([package.to_owned()]);
     bases.filter_map(|base| folded(&base, &named)).collect()
@@ -263,6 +268,16 @@ mod tests {
             let targets = [(Kind::Test, "crates/a/demo/t.rs"), (code, "crates/a/demo/code.rs")];
             assert_eq!(apart(&targets, &["crates/a/demo/t.rs"]), [false]);
         }
+    }
+
+    #[test]
+    fn a_folder_below_the_root_file_of_a_library_or_binary_stays_with_its_package() {
+        for code in [(Kind::Lib, "crates/a/lib.rs"), (Kind::Bin, "crates/a/tools.rs")] {
+            let targets = [code, (Kind::Test, "crates/a/tests/t.rs")];
+            assert_eq!(apart(&targets, &["crates/a/tests/t.rs"]), [false], "{}", code.1);
+        }
+        let below = [(Kind::Bin, "crates/a/tools/x.rs"), (Kind::Example, "crates/a/tools/demo/e.rs"), (Kind::Test, "crates/a/tests/t.rs")];
+        assert_eq!(apart(&below, &["crates/a/tools/demo/e.rs", "crates/a/tests/t.rs"]), [false, true]);
     }
 
     #[test]

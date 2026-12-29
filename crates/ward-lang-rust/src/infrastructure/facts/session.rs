@@ -16,6 +16,8 @@ pub(super) struct Session {
     pub(super) files: BTreeMap<String, FileId>,
     /// The root files of the libraries.
     libs: BTreeSet<FileId>,
+    /// The root files of the tests, benches and examples.
+    tests: BTreeSet<FileId>,
     /// The files whose source root holds only tests, benches and examples, with their root.
     apart: BTreeMap<FileId, usize>,
 }
@@ -37,7 +39,7 @@ impl Project {
                 let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
                 queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
-                Some(Session { db: Mutex::new(loaded.db), files: loaded.files, libs: loaded.libs, apart: loaded.apart })
+                Some(Session { db: Mutex::new(loaded.db), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart })
             }
             Err(reason) => {
                 log::info!("event=rust_facts_unavailable reason={reason} files={}", units.len());
@@ -67,7 +69,7 @@ impl Project {
     }
 
     fn resolution(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
-        let context = queries::Context { db, files: &session.files, apart: &session.apart, surfaces: self.surfaces(), hidden: &self.hidden };
+        let context = queries::Context { db, files: &session.files, apart: &session.apart, tests: &session.tests, surfaces: self.surfaces(), hidden: &self.hidden };
         queries::answer(&context, unit.path(), unit.text())
     }
 

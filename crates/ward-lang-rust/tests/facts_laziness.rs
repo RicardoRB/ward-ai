@@ -10,17 +10,15 @@ use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::infrastructure::facts::CompilerFacts;
 
-#[derive(Default)]
-struct Kept(Mutex<BTreeMap<String, String>>);
+/// A cache that holds nothing, so every file lacks its facts and is loaded for.
+struct Forgetful;
 
-impl AnalysisCache for Kept {
-    fn read(&self, key: &str) -> Option<String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(key).cloned()
+impl AnalysisCache for Forgetful {
+    fn read(&self, _: &str) -> Option<String> {
+        None
     }
 
-    fn write(&self, key: &str, value: &str) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(key.to_owned(), value.to_owned());
-    }
+    fn write(&self, _: &str, _: &str) {}
 }
 
 /// The names of the crates whose name tables the analyzer worked out while this listened.
@@ -77,7 +75,7 @@ fn every_fact(facts: &dyn TypeFacts, unit: &SourceUnit) -> Arc<UnitTypeFacts> {
 fn worked_out(asked: &[&str]) -> (BTreeSet<String>, Vec<Arc<UnitTypeFacts>>) {
     let units = targeted();
     let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"app\"\nedition = \"2021\"\n".to_owned())]);
-    let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial())).with_cache(Arc::new(Kept::default()));
+    let context = ProjectContext::new(units.clone(), manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial())).with_cache(Arc::new(Forgetful));
     let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
     let targets: Vec<&SourceUnit> = asked.iter().filter_map(|path| units.iter().find(|unit| unit.path() == *path)).collect();
     let crates = DefMaps::default();

@@ -70,6 +70,7 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         reader.drop_fallback_units();
         reader.drop_tainted();
         reader.drop_dependent();
+        super::tested::drop_left_out(&sema, tree.syntax(), &lines, &mut reader.facts);
         Some(reader.facts)
     })
 }

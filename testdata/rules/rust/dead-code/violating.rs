@@ -42,3 +42,19 @@ fn not_named_in_any_attribute() {}
 extern "C" {
     fn unused_foreign();
 }
+
+fn only_tested() {}
+
+const NAMED_BY_NO_MACRO: &str = "n";
+
+pub fn answers() -> Vec<u8> {
+    vec![json!(false)]
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn t() {
+        super::only_tested();
+    }
+}

@@ -54,3 +54,36 @@ macro_rules! counter {
 pub fn bare_in_an_unknown_macro() {
     unknown!(VecDeque::new(), ::std::mem::drop);
 }
+
+mod base {
+    pub mod emoji {
+        pub mod typing {
+            pub fn active() {}
+            pub fn closing() {}
+        }
+    }
+}
+
+// Each starts another `use`.
+use base::emoji::typing;
+pub use typing::{active, closing};
+
+#[cfg(target_os = "none")]
+mod platform {
+    use std::fs::{File, OpenOptions};
+
+    pub fn open(path: &str) {
+        let _ = (File::open(path), OpenOptions::new());
+    }
+}
+
+#[cfg(not(target_os = "none"))]
+mod platform {
+    pub fn open(_: &str) {}
+}
+
+// Used by the build without tests alone.
+use std::time::Duration;
+
+#[cfg(not(test))]
+pub fn wait(_: Duration) {}
