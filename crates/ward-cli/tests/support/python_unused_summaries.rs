@@ -1,0 +1,183 @@
+//! The unused function and attribute rules of Python after an edit: whether a definition is used
+//! depends on what the summaries of other files say (the names that literals give to loaders, the
+//! bases of classes, the instances a module binds, the modules that exist).
+use crate::edited_project::{Edit, Project};
+
+/// A step: its name, one edit of a file that holds no finding, and the findings after it, each
+/// as `file rule name`.
+type Step = (&'static str, Edit, &'static [&'static str]);
+
+const CONFIGURATION: [(&str, &str); 2] = [
+    ("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"**/*.py\"]\n"),
+    ("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.unused-attribute\"]\n"),
+];
+
+const SETTINGS: &str = "class Settings:\n    pass\n";
+const TUNE: &str = "from app.settings import Settings\n\n\ndef main(config: Settings):\n    config.verbose = True\n";
+const TUNED: &[&str] = &["app/use.py unused-attribute verbose"];
+
+fn started(files: &[(&str, &str)]) -> Project {
+    let project = Project::new(files);
+    for (path, text) in CONFIGURATION {
+        project.write(path, text);
+    }
+    project
+}
+
+/// The findings of a warm run, which must be those of a cold run, as sorted `file rule name`.
+fn checked(project: &Project, step: &str) -> Vec<String> {
+    let (warm, _) = project.check();
+    assert_eq!(warm, project.cold().check().0, "{step}: warm and cold differ");
+    let mut found: Vec<String> = warm.iter().map(|finding| short(finding)).collect();
+    found.sort();
+    found
+}
+
+fn short(finding: &str) -> String {
+    let finding: serde_json::Value = serde_json::from_str(finding).expect("finding");
+    let text = |key: &str| finding[key].as_str().unwrap_or_else(|| panic!("{key}: {finding}")).to_owned();
+    let rule = text("rule").replace("ward:python/", "");
+    let name = text("message").split('\'').nth(1).unwrap_or_default().to_owned();
+    format!("{} {rule} {name}", text("file"))
+}
+
+fn edited(edit: &Edit) -> &'static str {
+    match edit {
+        Edit::Write(path, _) | Edit::Prepend(path, _) | Edit::Remove(path) | Edit::Rename(path, _) => path,
+    }
+}
+
+/// Runs the steps from a project whose findings are `base`.
+fn sequence(files: &[(&str, &str)], base: &[&str], steps: Vec<Step>) {
+    let project = started(files);
+    let mut before = base;
+    assert_eq!(checked(&project, "base"), base, "base");
+    for (name, edit, expected) in steps {
+        let path = edited(&edit);
+        assert!(before.iter().chain(expected).all(|finding| !finding.starts_with(&format!("{path} "))), "{name}: the edit is in a file with a finding");
+        project.apply(&edit);
+        assert_eq!(checked(&project, name), expected, "{name}");
+        before = expected;
+    }
+}
+
+#[test]
+fn a_literal_in_another_file_that_names_a_function_or_an_attribute_uses_it() {
+    const JOB: &str = "app/jobs.py unused-function nightly";
+    const QUEUE: &str = "app/worker.py unused-attribute queue_name";
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/jobs.py", "def nightly():\n    return 0\n"),
+        ("app/worker.py", "class Worker:\n    def __init__(self):\n        self.queue_name = None\n"),
+        ("app/schedule.py", "SCHEDULE = []\n"),
+        ("app/required.py", "REQUIRED = []\n"),
+    ];
+    sequence(
+        &files,
+        &[JOB, QUEUE],
+        vec![
+            ("a loader path names the function", Edit::Write("app/schedule.py", "SCHEDULE = [\"app.jobs.nightly\"]\n"), &[QUEUE]),
+            ("the loader path is removed", Edit::Write("app/schedule.py", "SCHEDULE = []\n"), &[JOB, QUEUE]),
+            ("a literal names the attribute", Edit::Write("app/required.py", "REQUIRED = [\"queue_name\"]\n"), &[JOB]),
+            ("the literal is removed", Edit::Write("app/required.py", "REQUIRED = []\n"), &[JOB, QUEUE]),
+            ("getattr reads the attribute", Edit::Write("app/required.py", "def main(worker):\n    return getattr(worker, \"queue_name\")\n"), &[JOB]),
+            ("getattr is removed", Edit::Write("app/required.py", "REQUIRED = []\n"), &[JOB, QUEUE]),
+        ],
+    );
+}
+
+#[test]
+fn a_library_base_given_to_the_owner_in_another_file_hides_its_attribute() {
+    const FROM_LIBRARY: &str = "from pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    pass\n";
+    let files = [("app/__init__.py", ""), ("app/settings.py", SETTINGS), ("app/use.py", TUNE)];
+    sequence(
+        &files,
+        TUNED,
+        vec![
+            ("the class gains a library base", Edit::Write("app/settings.py", FROM_LIBRARY), &[]),
+            ("the class loses it", Edit::Write("app/settings.py", SETTINGS), TUNED),
+        ],
+    );
+}
+
+#[test]
+fn a_library_base_of_a_middle_class_in_a_third_file_hides_the_attribute() {
+    const COMMON: &str = "class Common:\n    pass\n";
+    const FROM_LIBRARY: &str = "from pydantic_settings import BaseSettings\n\n\nclass Common(BaseSettings):\n    pass\n";
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/common.py", COMMON),
+        ("app/settings.py", "from app.common import Common\n\n\nclass Settings(Common):\n    pass\n"),
+        ("app/use.py", TUNE),
+    ];
+    sequence(
+        &files,
+        TUNED,
+        vec![
+            ("the middle class gains a library base", Edit::Write("app/common.py", FROM_LIBRARY), &[]),
+            ("the middle class loses it", Edit::Write("app/common.py", COMMON), TUNED),
+        ],
+    );
+}
+
+#[test]
+fn an_imported_instance_of_a_library_class_owns_the_attributes_set_on_it() {
+    const OF_PROJECT: &str = "from configparser import ConfigParser\n\nfrom app.settings import Settings\n\ncurrent = Settings()\n";
+    const OF_LIBRARY: &str = "from configparser import ConfigParser\n\nfrom app.settings import Settings\n\ncurrent = ConfigParser()\n";
+    const SESSION: &[&str] = &["app/use.py unused-attribute session"];
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/settings.py", SETTINGS),
+        ("app/state.py", OF_PROJECT),
+        ("app/use.py", "from app.state import current\n\n\ndef main():\n    current.session = 1\n"),
+    ];
+    sequence(
+        &files,
+        SESSION,
+        vec![
+            ("the instance becomes a library one", Edit::Write("app/state.py", OF_LIBRARY), &[]),
+            ("the instance is the project's again", Edit::Write("app/state.py", OF_PROJECT), SESSION),
+        ],
+    );
+}
+
+#[test]
+fn an_attribute_of_an_imported_name_is_reported_while_the_project_has_that_module_or_instance() {
+    const FLAG: &[&str] = &["app/use.py unused-attribute flag"];
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/settings.py", SETTINGS),
+        ("app/use.py", "from app import state\n\n\ndef main():\n    state.flag = 1\n"),
+    ];
+    sequence(
+        &files,
+        &[],
+        vec![
+            ("the module is added", Edit::Write("app/state.py", "ready = False\n"), FLAG),
+            ("the module is removed", Edit::Remove("app/state.py"), &[]),
+            ("the package binds an instance of that name", Edit::Write("app/__init__.py", "from app.settings import Settings\n\nstate = Settings()\n"), FLAG),
+            ("the instance is removed", Edit::Write("app/__init__.py", ""), &[]),
+        ],
+    );
+}
+
+/// A comment moves every place in its file and changes none of what other files read.
+#[test]
+fn a_comment_in_another_file_changes_no_unused_finding() {
+    const FOUND: &[&str] = &["app/use.py unused-attribute verbose", "app/worker.py unused-function orphan"];
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/settings.py", SETTINGS),
+        ("app/use.py", TUNE),
+        ("app/worker.py", "def orphan():\n    return 0\n"),
+        ("app/schedule.py", "SCHEDULE = []\n"),
+    ];
+    sequence(
+        &files,
+        FOUND,
+        vec![
+            ("a comment above the class", Edit::Prepend("app/settings.py", "# Settings of the service.\n"), FOUND),
+            ("a comment that spells the unused names", Edit::Prepend("app/schedule.py", "# \"app.worker.orphan\" sets \"verbose\"\n"), FOUND),
+        ],
+    );
+}

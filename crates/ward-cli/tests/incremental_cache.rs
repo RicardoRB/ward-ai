@@ -41,6 +41,8 @@ mod mixed_languages;
 mod swift_project_checks;
 #[path = "support/python_facts.rs"]
 mod python_facts;
+#[path = "support/python_unused_summaries.rs"]
+mod python_unused_summaries;
 #[path = "support/typescript_excluded.rs"]
 mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
