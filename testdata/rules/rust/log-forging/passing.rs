@@ -95,3 +95,14 @@ fn another_function() {
     let e = std::env::args().nth(1).unwrap();
     log::info!("{e:?}");
 }
+
+async fn headers_hold_no_line_break(headers: HeaderMap) {
+    for (name, value) in headers {
+        let name = name.unwrap();
+        debug!("skipped the header {}", &name);
+    }
+}
+
+async fn typed_header(TypedHeader(agent): TypedHeader<UserAgent>) {
+    info!("asked by {agent}");
+}

@@ -125,7 +125,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 ### Fixed
 
 - `ward:rust/log-forging` no longer reports a value that a log macro writes only with `{:?}` or with tracing's `?`,
-  which escape its line breaks. An error, a report and a type with a hand-written `Debug` are still reported (#1375).
+  which escape its line breaks, nor the headers of a request, which cannot hold one. An error, a report and a type
+  with a hand-written `Debug` are still reported (#1375).
 - `ward:rust/literal-string-with-formatting-args` reports a string only when every name in its braces is a local or
   parameter in scope, so a route or a template that the code fills itself is no longer reported (#1375).
 - `ward:rust/iter-with-drain`, `ward:rust/missing-asserts-for-indexing` and `ward:rust/uninlined-format-args` read the
