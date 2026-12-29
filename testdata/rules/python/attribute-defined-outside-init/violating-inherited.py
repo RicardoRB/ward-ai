@@ -1,3 +1,8 @@
+import abc
+import typing as t
+from dataclasses import dataclass
+
+
 class Base:
     def __init__(self):
         self.phase = 0
@@ -9,6 +14,29 @@ class Middle(Base):
         self.stage = 2
 
 
-class Alone(Missing):
+class Explicit(object):
+    def run(self):
+        self.mark = 1
+
+
+class Shaped(abc.ABC, t.Generic[int]):
+    def run(self):
+        self.mark = 1
+
+
+class Failure(ValueError):
+    def explain(self):
+        self.detail = "no"
+
+
+@dataclass(frozen=False)
+class Row:
+    name: str = ""
+
+    def rename(self):
+        self.title = self.name
+
+
+class Meta(metaclass=abc.ABCMeta):
     def run(self):
         self.mark = 1

@@ -1,6 +1,11 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
 mod aliased_text;
+mod attribute_definitions;
+mod class_hierarchy;
+mod containers;
+mod name_table;
+mod set_removal;
 mod bare_raise;
 mod local_bindings;
 mod loop_handlers;
@@ -143,7 +148,9 @@ pub use pytest_checks::*;
 pub use batch16::*;
 pub use batch17::*;
 pub use return_shapes::*;
+pub use attribute_definitions::attribute_outside_init;
 pub use collection_loops::*;
+pub use set_removal::*;
 pub use logging_calls::*;
 pub use f_string_conversions::*;
 pub use private_imports::*;
