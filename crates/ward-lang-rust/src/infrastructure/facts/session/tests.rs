@@ -111,8 +111,7 @@ fn left_unresolved(project: &Project) -> usize {
     session.db.ask(&project.limit, |db| {
         let crates = all_crates(db);
         let local = crates.iter().filter(|krate| krate.data(db).origin.is_local());
-        let diagnostics = hir::attach_db(db, || local.flat_map(|krate| crate_def_map(db, *krate).diagnostics()).filter(|found| matches!(found.kind, DefDiagnosticKind::UnresolvedMacroCall { .. })).count());
-        diagnostics
+        hir::attach_db(db, || local.flat_map(|krate| crate_def_map(db, *krate).diagnostics()).filter(|found| matches!(found.kind, DefDiagnosticKind::UnresolvedMacroCall { .. })).count())
     })
 }
 
