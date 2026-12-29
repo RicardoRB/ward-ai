@@ -156,6 +156,7 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-ineffective-bit-mask".to_owned(), message_only(lints::ineffective_bit_mask)),
         ("rust-redundant-comparisons".to_owned(), message_only(lints::redundant_comparisons)),
         ("rust-branches-sharing-code".to_owned(), message_only(lints::branches_sharing_code)),
+        ("rust-literal-string-with-formatting-args".to_owned(), message_only(lints::literal_string_with_formatting_args)),
         ("rust-match-overlapping-arm".to_owned(), message_only(lints::match_overlapping_arm)),
         ("rust-possible-missing-else".to_owned(), message_only(lints::possible_missing_else)),
         ("rust-suspicious-else-formatting".to_owned(), message_only(lints::suspicious_else_formatting)),

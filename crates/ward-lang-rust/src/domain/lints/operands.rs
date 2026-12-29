@@ -1,5 +1,5 @@
 //! Reads of binary and parenthesised expressions that several checks share.
-use crate::domain::trees::text;
+use crate::domain::trees::{leaves, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The children of `node` that are not comments.
@@ -33,4 +33,13 @@ pub(super) fn unparen(node: &SyntaxNode) -> &SyntaxNode {
 /// The spelling of an operator.
 pub(super) fn symbol(operator: &SyntaxNode) -> String {
     text(operator)
+}
+
+/// The last name of what a call calls: the method, or the last segment of the path.
+pub(super) fn called(node: &SyntaxNode) -> Option<String> {
+    let open = node.children.iter().position(|c| c.kind == "'('")?;
+    let callee = node.children.get(open.checked_sub(1)?)?;
+    let mut all = Vec::new();
+    leaves(callee, &mut all);
+    all.iter().rev().find(|l| l.kind == "NON_KEYWORD_IDENTIFIER").map(|l| text(l))
 }

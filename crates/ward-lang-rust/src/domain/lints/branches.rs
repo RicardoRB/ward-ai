@@ -1,6 +1,6 @@
 //! The branches of an `if`, or of a whole `if` / `else if` chain, that all open or all end with the same statement.
 use super::Found;
-use super::operands::code;
+use super::operands::{called, code};
 use crate::domain::trees::{child, children, leaves, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -135,15 +135,6 @@ fn keeps_for_scope(statement: &SyntaxNode) -> bool {
 /// Whether something below `node` calls one of [`GUARD_CALLS`].
 fn calls_guard(node: &SyntaxNode) -> bool {
     called(node).is_some_and(|name| GUARD_CALLS.contains(&name.as_str())) || node.children.iter().any(calls_guard)
-}
-
-/// The last name of what a call calls: the method, or the last segment of the path.
-fn called(node: &SyntaxNode) -> Option<String> {
-    let open = node.children.iter().position(|c| c.kind == "'('")?;
-    let callee = node.children.get(open.checked_sub(1)?)?;
-    let mut all = Vec::new();
-    leaves(callee, &mut all);
-    all.iter().rev().find(|l| l.kind == "NON_KEYWORD_IDENTIFIER").map(|l| text(l))
 }
 
 /// The statements of a block, comments left out.
