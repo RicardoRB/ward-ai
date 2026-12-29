@@ -3,10 +3,11 @@
 /// The stack of the thread that frees: that of the run's workers, since it frees what they built.
 const STACK_BYTES: usize = 8 * 1024 * 1024;
 
-/// Drops `value` on a thread of its own, which nothing waits for. Freeing the graphs, trees, rules,
-/// indexes and compiler database of a large project takes a good part of a second, which the report
-/// and the end of the process would wait for; a process that ends meanwhile gives the memory back
-/// at once. Without the thread, `value` is dropped here.
+/// Drops `value` on a thread of its own, which nothing waits for.
+///
+/// Freeing the graphs, trees, rules, indexes and compiler database of a large project takes a good
+/// part of a second, which the report and the end of the process would wait for; a process that
+/// ends meanwhile gives the memory back at once. Without the thread, `value` is dropped here.
 ///
 /// Only for values whose drop frees memory and nothing else: not one that writes or deletes a file,
 /// ends a process or a thread, releases a lock or waits, since the process may end before it runs
