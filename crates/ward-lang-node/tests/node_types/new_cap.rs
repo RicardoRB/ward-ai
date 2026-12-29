@@ -99,3 +99,25 @@ fn a_function_of_the_project_that_returns_a_jsx_node_is_a_component() {
     let other = helpers.replace("JSXNode", "Result");
     assert_eq!(reported_lines(app, &other), vec![2]);
 }
+
+const DECORATORS: &str = "type Guarded<K> = MethodDecorator & ClassDecorator & { key: K };\n\
+    export declare function Guard(...guards: unknown[]): MethodDecorator & ClassDecorator;\n\
+    export declare const Meta: <K>(key: K) => Guarded<K>;\n\
+    export declare function Raw(): (target: Function) => void;\n\
+    export declare function Member(): (target: object, key: string | symbol) => void;\n\
+    export declare function Make(value: number): (entry: object) => boolean;\n";
+
+#[test]
+fn a_call_that_gives_a_decorator_is_a_decorator_factory_without_an_at() {
+    let app = "import { Guard, Meta, Raw, Member } from './helpers';\n\
+               export const a = () => Guard(1);\nexport const b = () => Meta('k');\nRaw();\nMember();\n";
+    assert_eq!(reported_lines(app, DECORATORS), Vec::<usize>::new());
+    let local = "import { Meta } from './helpers';\nconst Wrapped = () => Meta('k');\nWrapped();\n";
+    assert_eq!(reported_lines(local, DECORATORS), Vec::<usize>::new());
+}
+
+#[test]
+fn a_function_that_gives_another_function_is_no_decorator_factory() {
+    let app = "import { Make } from './helpers';\nconst made = Make(1);\n";
+    assert_eq!(reported_lines(app, DECORATORS), vec![2]);
+}

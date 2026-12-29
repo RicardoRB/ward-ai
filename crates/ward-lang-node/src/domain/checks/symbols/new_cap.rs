@@ -1,7 +1,8 @@
 //! Reports `new` on a name that does not start with a capital letter and a call without `new` of
 //! one that does. The spelling is wrong only where the file or the project chose the name, and a
-//! UI component is capitalised on purpose, so the check asks who chose the name and what the name
-//! holds. A name that another package, the platform or a value of another object chose is left
+//! UI component or a decorator factory is capitalised on purpose, so the check asks who chose the
+//! name and what the name holds. A call that gives a decorator is one of a decorator factory,
+//! whether or not it stands behind an `@`. A name that another package, the platform or a value of another object chose is left
 //! alone, and so is a callee that nothing known says anything about.
 
 use super::new_cap_component::{LocalTypes, Signature, is_component_function, is_element_factory};
@@ -160,7 +161,9 @@ impl<'u> Known<'u> {
     /// Whether a capitalised callee is known to be something that is not a component or a
     /// decorator factory, and was named by this file or the project.
     fn is_no_component(&self, binding: &Binding, callee: &SyntaxNode, candidate: &Candidate<'_>) -> bool {
-        let used = self.used_as_component.contains(leaf_text(candidate.name));
+        // a call that gives a decorator is a decorator factory, which is capitalised on purpose
+        let decorator = binding.kind != BindingKind::Class && self.types.function_result(&candidate.node.span).is_some();
+        let used = decorator || self.used_as_component.contains(leaf_text(candidate.name));
         if binding.kind == BindingKind::Class {
             return true;
         }

@@ -80,6 +80,10 @@ impl<'t> FactBuilder<'t> {
     /// Whether what a function or a variable declares takes `any`, as its function result: `any`
     /// when it does, `never` when it does not and `unknown` when that cannot be told.
     fn declared_result(&self, node: &'t SyntaxNode) -> Option<TypeRef> {
+        // for a call, which declares nothing, the result says that it gives a decorator
+        if node.kind == SINGLE && self.typer.gives_decorator(node) {
+            return TypeRef::of("ClassDecorator").ok();
+        }
         let name = match self.typer.declared_takes(node)? {
             Takes::Yes => "any",
             Takes::Unknown => "unknown",

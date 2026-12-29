@@ -5,6 +5,7 @@ mod any;
 mod calls;
 mod compare;
 mod completion;
+mod decorators;
 mod declared;
 mod filter;
 mod functions;
