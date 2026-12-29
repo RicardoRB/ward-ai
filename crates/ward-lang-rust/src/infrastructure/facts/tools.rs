@@ -49,38 +49,83 @@ fn library_texts<'db>(db: &'db RootDatabase, crates: &[Crate]) -> Vec<&'db str> 
 /// analyzer, so the attributes it declares resolve.
 fn unresolvable<'a>(texts: &[&'a str], library: &[&str], proc_macros: bool) -> BTreeSet<&'a str> {
     let paths: Vec<(&str, &str)> = texts.iter().flat_map(|text| attribute_paths(text)).collect();
-    let written = |name: &str| paths.iter().any(|(first, _)| *first == name);
-    let mut declared: BTreeSet<&str> = texts.iter().chain(library).flat_map(|text| declared_macros(text)).collect();
+    let segments: BTreeSet<&str> = paths.iter().flat_map(|(first, last)| [*first, *last]).collect();
+    let mut declared = declared_in(&segments, texts, library);
     // A built-in attribute that a `use` renames answers to its new name.
-    declared.extend(texts.iter().flat_map(|text| renamed(text)));
-    if proc_macros || written("crate_type") {
-        declared.extend(texts.iter().flat_map(|text| proc_macro_attributes(text)));
+    declared.extend(texts.iter().flat_map(|text| use_declarations(text)).flat_map(renames).filter_map(|name| segments.get(name).copied()));
+    if proc_macros || texts.iter().any(|text| found(text, "#![crate_type").next().is_some()) {
+        declared.extend(texts.iter().flat_map(|text| proc_macro_attributes(text)).filter_map(|name| segments.get(name).copied()));
     }
     let resolving: BTreeSet<&str> = paths.iter().filter(|(_, last)| declared.contains(last)).map(|(first, _)| *first).collect();
     let firsts = paths.iter().map(|(first, _)| *first);
     firsts.filter(|name| !declared.contains(name) && !resolving.contains(name) && SyntaxKind::from_keyword(name, Edition::CURRENT).is_none()).collect()
 }
 
+/// The `segments` that a macro of `texts` or of `library` is named by. The library is read on a
+/// thread of its own, beside the project: the load waits for both.
+fn declared_in<'a>(segments: &BTreeSet<&'a str>, texts: &[&str], library: &[&str]) -> BTreeSet<&'a str> {
+    let among = |texts: &[&str]| -> Vec<&'a str> { texts.iter().flat_map(|text| declared_macros(text)).filter_map(|name| segments.get(name).copied()).collect() };
+    std::thread::scope(|scope| {
+        let beside = scope.spawn(|| among(library));
+        let own = among(texts);
+        let library = beside.join().unwrap_or_else(|payload| std::panic::resume_unwind(payload));
+        own.into_iter().chain(library).collect()
+    })
+}
+
+/// Where `needle`, which is ASCII, stands in `text`.
+fn found<'a>(text: &'a str, needle: &'a str) -> impl Iterator<Item = usize> + 'a {
+    memchr::memmem::find_iter(text.as_bytes(), needle)
+}
+
 /// The names of the macros that `text` declares.
 fn declared_macros(text: &str) -> impl Iterator<Item = &str> {
-    text.match_indices("macro").filter(|(at, _)| starts_a_word(text, *at) && !commented(text, *at)).filter_map(|(at, keyword)| {
-        let rest = &text[at + keyword.len()..];
+    found(text, "macro").filter(|&at| starts_a_word(text, at) && !commented(text, at)).filter_map(|at| {
+        let rest = &text[at + "macro".len()..];
         let (name, rest) = named(rest.strip_prefix("_rules").unwrap_or(rest))?;
         (rest.is_empty() || rest.starts_with(['{', '(', '['])).then_some(name)
     })
 }
 
-/// The names that the `use` declarations of `text` rename to.
-fn renamed(text: &str) -> impl Iterator<Item = &str> {
-    let renames = text.match_indices(" as ").filter(|(at, _)| !commented(text, *at) && in_use_declaration(&text[..*at]));
-    renames.filter_map(|(at, keyword)| named(&text[at + keyword.len() - 1..]).map(|(name, _)| name))
+/// The `use` declarations of `text`, each from its `use` to the end of the line of its `;`. A `use`
+/// inside the one before is not taken again, so no byte of `text` is given twice.
+fn use_declarations(text: &str) -> impl Iterator<Item = &str> {
+    let mut read = 0;
+    found(text, "use").filter_map(move |at| {
+        if at < read || !opens_a_use(text, at) {
+            return None;
+        }
+        let length: usize = statement(&text[at..]).map(|(line, _)| line.len()).sum();
+        read = at + length;
+        Some(&text[at..read])
+    })
 }
 
-/// Whether the statement that `before` ends in, comments aside, holds the word `use`.
-fn in_use_declaration(before: &str) -> bool {
-    let lines = before.rsplit('\n').map(|line| line.split("//").next().unwrap_or_default());
-    let statement = lines.enumerate().take_while(|(back, line)| *back == 0 || !line.contains(';'));
-    statement.into_iter().any(|(_, line)| line.match_indices("use").any(|(at, word)| starts_a_word(line, at) && !line[at + word.len()..].starts_with(in_identifier)))
+/// Whether the word at `at`, which begins with `use`, is the keyword that opens a statement: it is
+/// the first of its line or follows the end of what stands before, after an optional `pub`.
+fn opens_a_use(text: &str, at: usize) -> bool {
+    let line = text[..at].rfind('\n').map_or(0, |end| end + 1);
+    let before = text[line..at].trim();
+    let before = before.strip_suffix(')').and_then(|rest| rest.rsplit_once('(')).map_or(before, |(head, _)| head);
+    let before = before.strip_suffix("pub").unwrap_or(before).trim_end();
+    starts_a_word(text, at) && !text[at + "use".len()..].starts_with(in_identifier) && (before.is_empty() || before.ends_with([';', '{', '}', ']'])) && !commented(text, at)
+}
+
+/// The names that a `use` declaration renames to.
+fn renames(declaration: &str) -> impl Iterator<Item = &str> {
+    statement(declaration).flat_map(|(_, code)| found(code, " as ").filter_map(|at| named(&code[at + " as".len()..]).map(|(name, _)| name)))
+}
+
+/// Each line of the statement that `text` begins with, as written and without its comment.
+fn statement(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    text.split_inclusive('\n').scan(false, |ended, line| {
+        if *ended {
+            return None;
+        }
+        let code = line.split("//").next().unwrap_or_default();
+        *ended = code.contains(';');
+        Some((line, code))
+    })
 }
 
 /// The identifier that `rest` begins with, past the `!` of `macro_rules!`, and what is written
@@ -106,7 +151,7 @@ fn commented(text: &str, at: usize) -> bool {
 
 /// The names of the functions that `text` marks as attribute macros.
 fn proc_macro_attributes(text: &str) -> impl Iterator<Item = &str> {
-    text.match_indices("proc_macro_attribute").filter_map(|(at, _)| named(text[at..].split_once("fn")?.1).map(|(name, _)| name))
+    found(text, "proc_macro_attribute").filter_map(|at| named(text[at..].split_once("fn")?.1).map(|(name, _)| name))
 }
 
 /// The first and the last segment of the path of each attribute written in `text`.
@@ -159,6 +204,22 @@ mod tests {
     fn prose_about_a_macro_or_a_rename_leaves_no_name_out() {
         let text = "/// Use it as tracked, the macro returns (a value).\n#[tracked] #[returns] #[value]\nfn a() {\n    let s = \"case 400 as value\"; // the macro value(..)\n    let used = user as value;\n}\n";
         assert_eq!(names(&[text], &[], false), ["returns", "tracked", "value"]);
+    }
+
+    #[test]
+    fn a_rename_is_read_only_from_a_declaration_that_opens_with_use() {
+        let text = "#[a] #[b] #[c] #[d]\nfn f() { use x::y as a; }\n    pub(crate) use x::{\n        y as b,\n    };\nlet used = 1 as c;\nreuse as d;\n";
+        assert_eq!(names(&[text], &[], false), ["c", "d"]);
+    }
+
+    /// A walk that starts anew at each line of a long statement would read it once for each.
+    #[test]
+    fn no_line_of_a_long_table_is_read_twice() {
+        let casts = "    1 as u8,\n".repeat(10_000);
+        assert_eq!(use_declarations(&casts).count(), 0);
+        let unended = "use a as b,\n".repeat(10_000);
+        let read: Vec<&str> = use_declarations(&unended).collect();
+        assert_eq!((read.len(), read.iter().map(|part| part.len()).sum::<usize>()), (1, unended.len()));
     }
 
     #[test]
