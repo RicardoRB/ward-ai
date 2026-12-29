@@ -124,6 +124,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:rust/unused-peekable` reports an iterator that is given to a function or adapter that takes any iterator, and
   stays silent for a trait or macro whose use of the iterator it cannot see (#1359).
 - `ward:rust/inefficient-to-string` no longer reports `to_string` on a `&&str` (#1359).
+- `ward:rust/explicit-auto-deref` no longer reports `&*value` given to a method whose trait decides its parameter by a
+  type argument or `Self`, as `From::from` and `PartialEq::eq` do: without the `*` the call would not compile or would
+  reach another implementation. `ward:rust/unnecessary-fallible-conversions` no longer reports `try_from` or `try_into`
+  when the conversion has an error of its own (#1359).
 - `ward:rust/redundant-clone` no longer reports a clone of a value that a closure, such as the one of a lazy iterator,
   still borrows (#1359).
 - A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
