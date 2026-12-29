@@ -1,7 +1,8 @@
 //! A plain map held in a field, followed through its writes in the file. A map that is filled while
 //! its holder is built and only read afterwards needs no concurrent one, and neither does a map
-//! whose every other use holds one and the same lock. Writes of other files are not seen, so a map
-//! with no write here is left alone.
+//! whose every other use holds one and the same lock: a monitor or a `java.util.concurrent.locks`
+//! lock. Writes of other files are not seen, so a map with no write here is left alone.
+mod held;
 mod locks;
 mod names;
 mod places;

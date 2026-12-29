@@ -2,6 +2,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 class Sample {
   private ConcurrentMap<String, Integer> counts = new java.util.concurrent.ConcurrentHashMap<>();
@@ -254,5 +259,211 @@ class Filled {
 
   private static int lookup(Map<String, Integer> source, String key) {
     return source.get(key);
+  }
+}
+
+class LockedByField {
+  private final Lock lock = new ReentrantLock();
+  private final ReentrantLock other = new ReentrantLock();
+  private final java.util.concurrent.locks.Lock written = new ReentrantLock();
+  private final Map<String, Integer> plain = new HashMap<>();
+  private final Map<String, Integer> byThis = new HashMap<>();
+  private final Map<String, Integer> qualified = new HashMap<>();
+
+  void put(String key) {
+    lock.lock();
+    try {
+      plain.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int get(String key) throws InterruptedException {
+    lock.lockInterruptibly();
+    int before = plain.size();
+    try {
+      return plain.get(key) + before;
+    } catch (RuntimeException e) {
+      plain.remove(key);
+      throw e;
+    } finally {
+      plain.remove("last");
+      lock.unlock();
+    }
+  }
+
+  void first(String key) {
+    this.other.lock();
+    try {
+      for (int i = 0; i < 2; i++) {
+        byThis.put(key, i);
+      }
+    } finally {
+      this.other.unlock();
+    }
+  }
+
+  int second(List<String> keys) {
+    other.lock();
+    try {
+      keys.forEach(key -> byThis.put(key, 1));
+      return byThis.size();
+    } finally {
+      other.unlock();
+    }
+  }
+
+  void third(String key) {
+    written.lock();
+    try {
+      qualified.put(key, 1);
+    } finally {
+      written.unlock();
+    }
+  }
+
+  Runnable fourth(String key) {
+    return () -> {
+      written.lock();
+      try {
+        qualified.remove(key);
+      } finally {
+        written.unlock();
+      }
+    };
+  }
+}
+
+class LockedInsideTry {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> inside = new HashMap<>();
+  private final Map<String, Integer> attempted = new HashMap<>();
+
+  void add(String key) {
+    try {
+      lock.lock();
+      inside.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() throws InterruptedException {
+    try {
+      lock.lockInterruptibly();
+      return inside.size();
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  void offer(String key) {
+    if (lock.tryLock()) {
+      try {
+        attempted.put(key, 1);
+      } finally {
+        lock.unlock();
+      }
+    }
+  }
+
+  int poll(String key) throws InterruptedException {
+    if (this.lock.tryLock(1, TimeUnit.SECONDS)) {
+      try {
+        return attempted.get(key);
+      } finally {
+        this.lock.unlock();
+      }
+    } else {
+      return 0;
+    }
+  }
+}
+
+class LockedOutside {
+  private static final Lock LOCK = new ReentrantLock();
+  private static final Map<String, Integer> REGISTRY = new HashMap<>();
+  private final Lock mine = new ReentrantLock();
+  private final Map<String, Integer> byOuter = new HashMap<>();
+
+  static void register(String key) {
+    LOCK.lock();
+    try {
+      REGISTRY.put(key, 1);
+    } finally {
+      LockedOutside.LOCK.unlock();
+    }
+  }
+
+  class Entry {
+    void add(String key) {
+      LockedOutside.LOCK.lock();
+      try {
+        REGISTRY.put(key, 2);
+      } finally {
+        LOCK.unlock();
+      }
+      LockedOutside.this.mine.lock();
+      try {
+        byOuter.put(key, 1);
+      } finally {
+        mine.unlock();
+      }
+    }
+  }
+}
+
+class LockedByReadWrite {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final ReentrantReadWriteLock split = new ReentrantReadWriteLock();
+  private final Lock read = split.readLock();
+  private final ReentrantReadWriteLock.WriteLock write = this.split.writeLock();
+  private final Map<String, Integer> sides = new HashMap<>();
+  private final Map<String, Integer> aliased = new HashMap<>();
+
+  void put(String key) {
+    rw.writeLock().lock();
+    try {
+      sides.put(key, 1);
+    } finally {
+      rw.writeLock().unlock();
+    }
+  }
+
+  int get(String key) {
+    this.rw.readLock().lock();
+    try {
+      return sides.get(key);
+    } finally {
+      rw.readLock().unlock();
+    }
+  }
+
+  void add(String key) {
+    write.lock();
+    try {
+      aliased.put(key, 1);
+    } finally {
+      write.unlock();
+    }
+  }
+
+  int count() {
+    read.lock();
+    try {
+      return aliased.size();
+    } finally {
+      read.unlock();
+    }
+  }
+
+  int direct() {
+    split.readLock().lock();
+    try {
+      return aliased.size();
+    } finally {
+      split.readLock().unlock();
+    }
   }
 }

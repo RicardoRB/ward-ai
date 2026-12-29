@@ -28,3 +28,15 @@ fn no_map_of_the_passing_fixture_is_reported() {
     let source = include_str!("../../../testdata/rules/java/use-concurrent-hash-map/passing.java");
     assert_eq!(Vec::<usize>::new(), lines(source));
 }
+
+#[test]
+fn a_lock_type_of_the_file_is_no_lock_of_the_jdk() {
+    let source = include_str!("../../../testdata/rules/java/use-concurrent-hash-map/violating-own-lock.java");
+    assert_eq!(1, lines(source).len());
+}
+
+#[test]
+fn a_lock_type_imported_by_wildcard_is_one_of_the_jdk() {
+    let source = include_str!("../../../testdata/rules/java/use-concurrent-hash-map/passing-wildcard.java");
+    assert_eq!(Vec::<usize>::new(), lines(source));
+}

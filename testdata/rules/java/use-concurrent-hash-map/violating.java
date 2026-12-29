@@ -1,5 +1,10 @@
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.StampedLock;
 
 class Written {
   private Map<String, Integer> counts = new HashMap<>();
@@ -269,6 +274,579 @@ class LazyNested {
   static final class Loader {
     static {
       ALIASES.put("a", "b");
+    }
+  }
+}
+
+class UnlockedRead {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    return entries.size();
+  }
+}
+
+class AfterTheTry {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+    entries.remove("old");
+  }
+}
+
+class AfterTheUnlockInFinally {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+      entries.remove("old");
+    }
+  }
+}
+
+class UnlockedEarly {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int drop(boolean done) {
+    lock.lock();
+    try {
+      if (done) {
+        lock.unlock();
+      }
+      return entries.size();
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class UnlockedBeforeTheTry {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    lock.lock();
+    lock.unlock();
+    try {
+      return entries.size();
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class NoFinallyUnlock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    lock.lock();
+    int size = entries.size();
+    lock.unlock();
+    return size;
+  }
+}
+
+class AnotherUnlocked {
+  private final Lock lock = new ReentrantLock();
+  private final Lock other = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    lock.lock();
+    try {
+      return entries.size();
+    } finally {
+      other.unlock();
+    }
+  }
+}
+
+class TryInAnInnerBlock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size(boolean open) {
+    lock.lock();
+    if (open) {
+      try {
+        return entries.size();
+      } finally {
+        lock.unlock();
+      }
+    }
+    return 0;
+  }
+}
+
+class LockedAfterTheAccess {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    try {
+      int size = entries.size();
+      lock.lock();
+      return size;
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class CaughtOutsideTheLock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  void reset() {
+    try {
+      lock.lock();
+    } catch (RuntimeException e) {
+      entries.clear();
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class OnlyWriteLocked {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int get(String key) {
+    return entries.get(key);
+  }
+}
+
+class TwoFieldLocks {
+  private final Lock lock = new ReentrantLock();
+  private final Lock other = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    other.lock();
+    try {
+      return entries.size();
+    } finally {
+      other.unlock();
+    }
+  }
+}
+
+class LocalLock {
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    Lock local = new ReentrantLock();
+    local.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      local.unlock();
+    }
+  }
+}
+
+class LocalAliasOfTheLock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    Lock local = lock;
+    local.lock();
+    try {
+      return entries.size();
+    } finally {
+      local.unlock();
+    }
+  }
+}
+
+class ParameterLock {
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key, Lock given) {
+    given.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      given.unlock();
+    }
+  }
+}
+
+class LockFromACall {
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    guard().lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      guard().unlock();
+    }
+  }
+}
+
+class KeptForLater {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key, java.util.concurrent.Executor executor) {
+    lock.lock();
+    try {
+      executor.execute(() -> entries.put(key, 1));
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class InstanceLockOfAStaticMap {
+  private final Lock lock = new ReentrantLock();
+  private static final Map<String, Integer> ENTRIES = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      ENTRIES.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+}
+
+class MonitorAndLock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    lock.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  int size() {
+    synchronized (lock) {
+      return entries.size();
+    }
+  }
+}
+
+class NegatedTryLock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    if (!lock.tryLock()) {
+      try {
+        entries.put(key, 1);
+      } finally {
+        lock.unlock();
+      }
+    }
+  }
+}
+
+class CombinedTryLock {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key, boolean force) {
+    if (lock.tryLock() || force) {
+      try {
+        entries.put(key, 1);
+      } finally {
+        lock.unlock();
+      }
+    }
+  }
+}
+
+class TryLockElse {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    if (lock.tryLock()) {
+      lock.unlock();
+    } else {
+      try {
+        entries.put(key, 1);
+      } finally {
+        lock.unlock();
+      }
+    }
+  }
+}
+
+class TryLockWithoutFinally {
+  private final Lock lock = new ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    if (lock.tryLock()) {
+      entries.put(key, 1);
+      lock.unlock();
+    }
+  }
+}
+
+class WriteUnderTheReadLock {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    rw.readLock().lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      rw.readLock().unlock();
+    }
+  }
+}
+
+class WriteUnderAnAliasedReadLock {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final Lock read = rw.readLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    read.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      read.unlock();
+    }
+  }
+}
+
+class OtherSideUnlocked {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    rw.writeLock().lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      rw.readLock().unlock();
+    }
+  }
+}
+
+class TwoReadWriteLocks {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final ReadWriteLock second = new ReentrantReadWriteLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    rw.writeLock().lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      rw.writeLock().unlock();
+    }
+  }
+
+  int size() {
+    second.readLock().lock();
+    try {
+      return entries.size();
+    } finally {
+      second.readLock().unlock();
+    }
+  }
+}
+
+class AliasThatIsNotFinal {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private Lock write = rw.writeLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    write.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      write.unlock();
+    }
+  }
+}
+
+class Stamped {
+  private final StampedLock stamped = new StampedLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    stamped.asWriteLock().lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      stamped.asWriteLock().unlock();
+    }
+  }
+}
+
+class LockOfAnotherPackage {
+  private final jobs.Lock guard = new jobs.Lock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    guard.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      guard.unlock();
+    }
+  }
+}
+
+class OwnLockType {
+  private final Own.ReentrantLock guard = new Own.ReentrantLock();
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  void add(String key) {
+    guard.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      guard.unlock();
+    }
+  }
+}
+
+class ReadSideGivenInTheConstructor {
+  private final ReadWriteLock rw = new ReentrantReadWriteLock();
+  private final Lock read;
+  private final Map<String, Integer> entries = new HashMap<>();
+
+  ReadSideGivenInTheConstructor() {
+    this.read = rw.readLock();
+  }
+
+  void add(String key) {
+    read.lock();
+    try {
+      entries.put(key, 1);
+    } finally {
+      read.unlock();
     }
   }
 }
