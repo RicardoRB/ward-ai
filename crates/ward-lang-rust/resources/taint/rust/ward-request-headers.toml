@@ -1,0 +1,16 @@
+# The headers of a request in Rust programs, written for Ward from the axum, actix-web and http documentation on
+# docs.rs. They are apart from sources.toml because the http crate takes no name or value of a header with a line
+# break in it, so a header cannot start a line of a log.
+
+[[sources]]
+kind = "parameter"
+name = "HeaderMap"
+
+[[sources]]
+kind = "parameter"
+name = "TypedHeader"
+
+[[sources]]
+kind = "call"
+name = "headers"
+receiver = "HttpRequest"

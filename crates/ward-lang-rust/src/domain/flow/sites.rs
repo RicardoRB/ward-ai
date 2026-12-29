@@ -3,7 +3,9 @@
 //! (`warn!` in `log::warn!`), whose arguments are its parsed expressions (the macros of std) or the
 //! groups of tokens between its top-level commas.
 use super::accesses::{Lowered, contains};
+use super::body::offsets;
 use super::build_scripts::reads_cargo_variable;
+use super::escaped::Marks;
 use super::outcomes;
 use super::paths::Scope;
 use super::results::Variables;
@@ -37,6 +39,8 @@ pub(super) struct RustFlowSites {
     pub(super) calls: Rc<Scope>,
     /// The types that the fields and statics of the file are declared of, by name.
     pub(super) fields: Rc<HashMap<String, Vec<String>>>,
+    /// The values that each macro call of the file writes escaped.
+    pub(super) escaped: Rc<Marks>,
 }
 
 impl FlowSites for RustFlowSites {
@@ -71,6 +75,7 @@ impl RustFlowSites {
             found.extend(self.marks(node));
         } else if matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
             found.extend(macro_call(node));
+            found.extend(self.escaped.get(&offsets(node)).cloned());
         }
     }
 
@@ -204,7 +209,7 @@ fn macro_arguments(inside: &SyntaxNode) -> Vec<Span> {
     groups
 }
 
-fn joined(from: Span, to: Span) -> Span {
+pub(super) fn joined(from: Span, to: Span) -> Span {
     Span::new(
         from.start_line(),
         from.start_column(),

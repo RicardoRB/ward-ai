@@ -22,7 +22,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::{AnalysisCache, ControlFlowLowering, DependencySupport, FileSummarizer};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "3";
+const FORMAT: &str = "4";
 
 /// The values of the mark of a file that was read.
 const PARSES: &str = "parsed";

@@ -99,3 +99,18 @@ fn an_edit_of_a_build_configuration_file_runs_the_check_after_it_in_full() {
     let after = check_of(&project, Some("edit"), &["pyproject.toml"], &[]);
     assert!(after.waiting == 0 && after.rules().contains("ward:python/cyclic-import"), "{after:?}");
 }
+
+/// An entry that no run wrote is beyond the limit, which only a listing of the entries can see.
+#[test]
+fn the_check_after_an_edit_leaves_the_cache_unlisted_and_a_full_check_prunes_it() {
+    let project = started("");
+    let unlisted = ".ward/cache/analysis/unlisted.json";
+    let text = std::fs::read_to_string(project.0.join("ward.toml")).expect("ward.toml");
+    project.write("ward.toml", &format!("{text}\n[cache]\nmax-size-mib = 1\n"));
+    check_of(&project, None, &[], &[]);
+    project.write(unlisted, &"x".repeat(2 * 1024 * 1024));
+    check_of(&project, Some("edit"), &["web.py"], &[]);
+    assert!(project.0.join(unlisted).exists(), "the check after an edit does not list the entries");
+    check_of(&project, None, &[], &[]);
+    assert!(!project.0.join(unlisted).exists(), "the full check removes what is beyond the limit");
+}

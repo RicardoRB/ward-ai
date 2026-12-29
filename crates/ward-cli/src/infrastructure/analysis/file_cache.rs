@@ -4,7 +4,9 @@
 //! checkouts of one project can share it: a key holds the version, the rules, the root-relative path
 //! and the text of a unit, never where the checkout is. An entry is written to a temporary file and
 //! renamed, so a reader never sees a partial one. A read sets the entry's modification time, and the
-//! end of a run removes the least recently used entries beyond `[cache] max-size-mib`.
+//! end of a run removes the least recently used entries beyond `[cache] max-size-mib`. A check after
+//! an edit lists them only when the last listing, which a marker file beside the folder dates, is
+//! ten minutes old, or when the run wrote much itself.
 
 use crate::infrastructure::best_effort::best_effort;
 use crate::application::analysis::AnalysisCaches;
@@ -12,9 +14,9 @@ use crate::domain::config::CacheSettings;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 use ward_analysis_api::domain::port::AnalysisCache;
 
 const DEFAULT_FOLDER: &str = ".ward/cache";
@@ -22,6 +24,18 @@ const DIRECTORY: &str = "analysis";
 const SUFFIX: &str = ".json";
 const TEMPORARY: &str = ".tmp";
 const MIB: u64 = 1024 * 1024;
+/// A check after an edit that itself wrote more than this lists the entries. An edit of one file
+/// writes a few MiB at most; a run that fills the cache, as the first one of a new build does,
+/// writes tens, and must not leave them beyond the limit until the next listing.
+const MUCH_WRITTEN: u64 = 16 * MIB;
+/// The same for a small limit: one part in this many of it.
+const MUCH_OF_LIMIT: u64 = 16;
+/// Beside the folder of the entries; its modification time is that of the last listing.
+const MARKER: &str = "analysis-scanned";
+/// How long after a listing a check after an edit does not list again. Listing costs time on every
+/// edit and grows with the cache. What checks write meanwhile is beyond the limit until the next
+/// listing, at worst about 400 MiB: one large file of a large project checked without a pause.
+const LISTED_LATELY: Duration = Duration::from_secs(10 * 60);
 
 /// Opens the file cache of a project; `directory` is `$WARD_CACHE_DIR`, read by the caller.
 #[derive(Default)]
@@ -34,17 +48,21 @@ impl FileAnalysisCaches {
     pub const fn new(directory: Option<String>) -> Self {
         Self { directory }
     }
-}
 
-impl AnalysisCaches for FileAnalysisCaches {
-    fn open(&self, root: &Path, settings: &CacheSettings) -> Arc<dyn AnalysisCache> {
+    fn cache(&self, root: &Path, settings: &CacheSettings) -> FileAnalysisCache {
         let chosen = self.directory.clone().filter(|text| !text.trim().is_empty()).or_else(|| settings.directory.clone());
         // The folder of the ward.toml the run read, so the members of a repository share one cache.
         let base = if settings.base.as_os_str().is_empty() { root } else { settings.base.as_path() };
         let folder = chosen.as_deref().map_or_else(|| root.join(DEFAULT_FOLDER), |text| base.join(text));
         let directory = folder.join(DIRECTORY);
         log::debug!("event=analysis-cache-open shared={} max_size_mib={}", chosen.is_some(), settings.max_size_mib);
-        Arc::new(FileAnalysisCache { directory, limit: settings.max_size_mib.saturating_mul(MIB), written: AtomicUsize::new(0) })
+        FileAnalysisCache { directory, limit: settings.max_size_mib.saturating_mul(MIB), written: AtomicUsize::new(0), bytes: AtomicU64::new(0) }
+    }
+}
+
+impl AnalysisCaches for FileAnalysisCaches {
+    fn open(&self, root: &Path, settings: &CacheSettings) -> Arc<dyn AnalysisCache> {
+        Arc::new(self.cache(root, settings))
     }
 }
 
@@ -54,6 +72,8 @@ struct FileAnalysisCache {
     limit: u64,
     /// Numbers the temporary files, so two writers of one key in a process never share one.
     written: AtomicUsize,
+    /// The bytes of the entries written here.
+    bytes: AtomicU64,
 }
 
 impl FileAnalysisCache {
@@ -61,9 +81,42 @@ impl FileAnalysisCache {
         self.directory.join(format!("{key}{SUFFIX}"))
     }
 
-    /// Removes the least recently modified entries until the rest fits the limit.
-    fn prune(&self) {
-        let Ok(listing) = fs::read_dir(&self.directory) else { return };
+    /// Lists the entries, removes what is beyond the limit and dates the marker.
+    fn list(&self) {
+        let listed = SystemTime::now();
+        if self.prune().is_some() {
+            // Without a marker the next check after an edit lists again.
+            best_effort("cache-marker-failed", fs::File::create(self.marker()).and_then(|marker| marker.set_modified(listed)));
+        }
+    }
+
+    fn marker(&self) -> PathBuf {
+        self.directory.with_file_name(MARKER)
+    }
+
+    /// Whether the marker dates a listing less than [`LISTED_LATELY`] before now.
+    fn listed_lately(&self) -> bool {
+        let marker = fs::metadata(self.marker()).ok().filter(fs::Metadata::is_file);
+        let age = marker.and_then(|marker| marker.modified().ok()).and_then(|listed| SystemTime::now().duration_since(listed).ok());
+        age.is_some_and(|age| age < LISTED_LATELY)
+    }
+
+    /// The end of a check after an edit; true when it listed the entries. Between two listings the
+    /// entries can pass the limit by what such checks write.
+    fn finish_edit(&self) -> bool {
+        let much = MUCH_WRITTEN.min(self.limit / MUCH_OF_LIMIT);
+        let lists = self.limit > 0 && (self.bytes.load(Ordering::Relaxed) > much || !self.listed_lately());
+        log::debug!("event=analysis-cache-after-edit listed={lists}");
+        if lists {
+            self.list();
+        }
+        lists
+    }
+
+    /// Removes the least recently modified entries until the rest fits the limit; gives the bytes
+    /// left, none when the entries cannot be listed.
+    fn prune(&self) -> Option<u64> {
+        let listing = fs::read_dir(&self.directory).ok()?;
         let mut entries: Vec<(SystemTime, u64, PathBuf)> = listing
             .filter_map(Result::ok)
             .filter(|entry| entry.file_name().to_string_lossy().ends_with(SUFFIX))
@@ -74,7 +127,7 @@ impl FileAnalysisCache {
             .collect();
         let mut total: u64 = entries.iter().map(|(_, size, _)| size).sum();
         if total <= self.limit {
-            return;
+            return Some(total);
         }
         entries.sort();
         let mut removed: usize = 0;
@@ -88,6 +141,7 @@ impl FileAnalysisCache {
             }
         }
         log::debug!("event=analysis-cache-pruned removed={removed} bytes={total}");
+        Some(total)
     }
 }
 
@@ -116,15 +170,22 @@ impl AnalysisCache for FileAnalysisCache {
                 best_effort("cache-temporary-removal-failed", fs::remove_file(&temporary));
             })
         });
-        if stored.is_err() {
-            log::trace!("event=cache-write-failed");
+        match stored {
+            Ok(()) => {
+                self.bytes.fetch_add(value.len() as u64, Ordering::Relaxed);
+            }
+            Err(_) => log::trace!("event=cache-write-failed"),
         }
     }
 
     fn finish(&self) {
         if self.limit > 0 {
-            self.prune();
+            self.list();
         }
+    }
+
+    fn finish_after_edit(&self) {
+        self.finish_edit();
     }
 }
 
@@ -218,5 +279,115 @@ mod tests {
         assert!(cache.contains("old"), "the entry read last stays");
         assert!(!cache.contains("middle") && !cache.contains("new"), "the least recently used entries go until the rest fits");
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
+    }
+
+    const KIB: usize = 1024;
+
+    fn small() -> CacheSettings {
+        CacheSettings { max_size_mib: 1, ..CacheSettings::default() }
+    }
+
+    fn held(root: &Path) -> u64 {
+        fs::read_dir(root.join(".ward/cache/analysis")).expect("list").filter_map(Result::ok).map(|entry| entry.metadata().expect("metadata").len()).sum()
+    }
+
+    /// An entry larger than the limit that no cache of the test wrote: it is gone once the entries
+    /// were listed.
+    fn beyond_the_limit(root: &Path) -> std::path::PathBuf {
+        let path = root.join(".ward/cache/analysis/large.json");
+        fs::write(&path, "u".repeat(2 * KIB * KIB)).expect("write");
+        path
+    }
+
+    fn date(marker: &Path, time: SystemTime) {
+        fs::File::options().write(true).open(marker).expect("open").set_modified(time).expect("date");
+    }
+
+    /// A cache of a folder that a run has listed just now.
+    fn listed(root: &Path) -> FileAnalysisCache {
+        let caches = FileAnalysisCaches::default();
+        let first = caches.cache(root, &small());
+        first.write("first", "a");
+        first.finish();
+        caches.cache(root, &small())
+    }
+
+    fn remove(root: &Path) {
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
+    }
+
+    #[test]
+    fn a_check_after_an_edit_does_not_list_the_entries_soon_after_a_listing() {
+        let root = scratch("lately");
+        let cache = listed(&root);
+        let large = beyond_the_limit(&root);
+        cache.write("small", "b");
+        assert!(!cache.finish_edit() && large.exists());
+        remove(&root);
+    }
+
+    #[test]
+    fn a_check_after_an_edit_lists_when_the_marker_is_old_from_the_future_or_missing() {
+        let root = scratch("marker");
+        let cache = listed(&root);
+        let marker = root.join(".ward/cache/analysis-scanned");
+        for time in [SystemTime::now() - LISTED_LATELY, SystemTime::now() + LISTED_LATELY] {
+            date(&marker, time);
+            let large = beyond_the_limit(&root);
+            assert!(cache.finish_edit() && !large.exists());
+            assert!(!cache.finish_edit(), "the listing dates the marker anew");
+        }
+        fs::remove_file(&marker).expect("remove");
+        let large = beyond_the_limit(&root);
+        assert!(cache.finish_edit() && !large.exists() && marker.exists());
+        remove(&root);
+    }
+
+    #[test]
+    fn a_marker_that_cannot_be_written_makes_every_check_after_an_edit_list() {
+        let root = scratch("unwritable");
+        let cache = listed(&root);
+        let marker = root.join(".ward/cache/analysis-scanned");
+        fs::remove_file(&marker).expect("remove");
+        fs::create_dir(&marker).expect("a folder in its place");
+        assert!(cache.finish_edit() && cache.finish_edit());
+        remove(&root);
+    }
+
+    #[test]
+    fn a_check_after_an_edit_that_wrote_much_lists_and_brings_the_entries_under_the_limit() {
+        let root = scratch("much");
+        let caches = FileAnalysisCaches::default();
+        let first = caches.cache(&root, &small());
+        first.write("first", &"a".repeat(1000 * KIB));
+        first.finish();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let cache = caches.cache(&root, &small());
+        cache.write("second", &"b".repeat(100 * KIB));
+        assert!(cache.finish_edit());
+        assert!(!cache.contains("first") && cache.contains("second"));
+        assert!(held(&root) <= MIB);
+        remove(&root);
+    }
+
+    #[test]
+    fn a_full_run_always_lists() {
+        let root = scratch("full-lists");
+        let cache = listed(&root);
+        let large = beyond_the_limit(&root);
+        cache.finish();
+        assert!(!large.exists());
+        remove(&root);
+    }
+
+    #[test]
+    fn a_limit_of_zero_keeps_every_entry_and_writes_no_marker() {
+        let root = scratch("no-limit");
+        let cache = FileAnalysisCaches::default().cache(&root, &CacheSettings { max_size_mib: 0, ..CacheSettings::default() });
+        cache.write("first", "a");
+        assert!(!cache.finish_edit());
+        cache.finish();
+        assert!(cache.contains("first") && !root.join(".ward/cache/analysis-scanned").exists());
+        remove(&root);
     }
 }

@@ -42,7 +42,7 @@ impl AnalysisGate {
             };
             (engine, run, findings, counts, waiting)
         });
-        engine.phase("cache write", || cache.finish());
+        engine.phase("cache write", || if edited.is_empty() { cache.finish() } else { cache.finish_after_edit() });
         let mut findings = RuleEngine::without_declared(findings, units, &index.frontends);
         findings.sort_by(finding_order);
         findings.dedup();

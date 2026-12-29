@@ -253,6 +253,59 @@ fn the_minimum_rust_version_of_the_package_decides_whether_chunks_exact_may_use_
     assert!(note("rust-version = \"latest\"\n").is_empty(), "a version that cannot be read decides nothing");
 }
 
+/// How many format macros of `src/lib.rs` may capture inline, and the key of what the file reads,
+/// in a project whose manifests are `manifests`.
+fn captures_with_manifests(manifests: &[(&str, &str)], source: &str) -> (usize, String) {
+    let unit = SourceUnit::new("src/lib.rs", AnalysisLanguage::Rust, source).expect("unit");
+    let manifests = manifests.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect();
+    let context = ProjectContext::new(vec![unit.clone()], manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
+    let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+    let mut all = Vec::new();
+    let tree = RustFrontend.parse(&unit).tree;
+    paths(&tree, &mut all);
+    let spans: Vec<Span> = all.iter().map(|node| node.span).collect();
+    let known = facts.facts_of(&unit, &spans, &BTreeSet::from([FactKind::Type]));
+    let noted = spans.iter().filter(|span| known.at(span).annotations.iter().any(|note| note == "gate:inline-captures")).count();
+    (noted, facts.unit_digest(&unit))
+}
+
+fn paths<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "simplePath" {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| paths(child, found));
+}
+
+const PRINTS_AND_PANICS: &str = "pub fn show(n: u8, unknown: Mystery) { println!(\"{}\", n); panic!(\"{}\", n); }";
+
+#[test]
+fn the_version_and_edition_of_the_package_decide_which_format_macros_may_capture_inline() {
+    let of = |package: &str| {
+        let manifest = format!("[package]\nname = \"app\"\n{package}");
+        captures_with_manifests(&[("Cargo.toml", &manifest)], PRINTS_AND_PANICS)
+    };
+    let old = of("edition = \"2021\"\nrust-version = \"1.57\"\n");
+    let new = of("edition = \"2021\"\nrust-version = \"1.58\"\n");
+    let edition_2018 = of("edition = \"2018\"\n");
+    assert_eq!(old.0, 0, "inline captures are newer than the package supports");
+    assert_eq!(new.0, 2);
+    assert_eq!(of("edition = \"2021\"\n").0, 2, "no version: the current toolchain");
+    assert_eq!(edition_2018.0, 1, "panic! prints a lone literal as it is before 2021");
+    assert_ne!(old.1, new.1, "the version is part of the key of the file");
+    assert_ne!(edition_2018.1, of("edition = \"2021\"\n").1, "the edition is part of the key of the file");
+}
+
+#[test]
+fn an_inherited_version_decides_which_format_macros_may_capture_inline() {
+    let of = |version: &str| {
+        let root = format!("[workspace]\n[workspace.package]\nrust-version = \"{version}\"\n[package]\nname = \"app\"\nedition = \"2021\"\nrust-version.workspace = true\n");
+        captures_with_manifests(&[("Cargo.toml", &root)], PRINTS_AND_PANICS)
+    };
+    assert_eq!(of("1.57").0, 0);
+    assert_eq!(of("1.58").0, 2);
+    assert_ne!(of("1.57").1, of("1.58").1);
+}
+
 fn parameters<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     if node.kind == "functionParam" {
         found.push(node);

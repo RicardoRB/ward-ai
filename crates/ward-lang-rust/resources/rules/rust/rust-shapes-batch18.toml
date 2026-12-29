@@ -337,19 +337,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["literalExpression"]
-shape = [
-  "(literalExpression STRING_LITERAL/\\{[a-z_][a-z_0-9]*(:[^}]*)?\\}/)",
-]
-every-ancestor-kinds = ["macroInvocation", "macroInvocationSemi", "outerAttribute", "innerAttribute"]
-every-ancestor-not-shape = [
-  "(macroInvocation ..)",
-  "(macroInvocationSemi ..)",
-  "(outerAttribute ..)",
-  "(innerAttribute ..)",
-]
-certainty = "low"
+check = "rust-literal-string-with-formatting-args"
 message = "the text names a format argument in braces, but it is not the format string of a macro, so the braces stay as they are; pass it to format! or remove the braces"
 '''
 
