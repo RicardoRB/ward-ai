@@ -617,7 +617,7 @@ mod tests {
         let shared = FileShared::default();
         for rule in 0..40 {
             let sink = if rule % 2 == 0 { "exec" } else { "query" };
-            let _ = run_shared(&own, &related, &shared, None, &spec("read", sink));
+            assert_eq!(run_shared(&own, &related, &shared, None, &spec("read", sink)).len(), 1, "{rule}");
         }
         assert_eq!(shared.builds(), 5, "the sites, the known methods, the declared methods, the reached methods and their facts");
     }

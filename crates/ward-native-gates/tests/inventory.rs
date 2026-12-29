@@ -140,11 +140,11 @@ fn gradle_fixtures_equal_expected() {
     let source = GradleDependencySource::new(Rc::new(Recorded(String::new())), false);
     assert_eq!(render(&source.read(&locked).expect("inventory")), expected("gradle-locked"));
     let copy = std::env::temp_dir().join(format!("ward-gradle-multi-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&copy);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&copy));
     copy_tree(&fixtures().join("gradle-multi"), &copy);
     let multi = Project::new(copy.clone(), BuildTool::Gradle, false);
     let source = GradleDependencySource::new(Rc::new(WritesListing(fixtures().join("gradle-multi").join("tsv"))), false);
     let rendered = render(&source.read(&multi).expect("inventory"));
-    let _ = std::fs::remove_dir_all(&copy);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(&copy));
     assert_eq!(rendered, expected("gradle-multi"));
 }

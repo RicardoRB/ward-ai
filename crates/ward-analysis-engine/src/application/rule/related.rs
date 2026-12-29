@@ -695,7 +695,7 @@ pub(super) mod tests {
             let own = own(&related, name);
             let (around, shared) = related.of(name, &own);
             assert!(!shared.in_component(), "{name} is in a chain, not in a component");
-            let _ = run_viewed(&own, &around, &shared, None, &spec);
+            assert!(run_viewed(&own, &around, &shared, None, &spec).is_empty(), "{name}");
             // The check of the shared parts builds the bound types, the reached methods and their facts; the sites,
             // the known and the declared methods of the closure come from the postings, not from its graphs.
             assert_eq!(shared.builds(), 3, "{name}");

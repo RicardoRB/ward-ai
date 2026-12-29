@@ -66,3 +66,23 @@ fn a_check_after_an_edit_of_a_test_or_a_test_module_reports_what_a_full_check_do
         assert_eq!(files(&full.findings), expected, "{what}");
     }
 }
+
+#[test]
+fn a_use_that_moves_into_test_code_of_another_file_is_no_longer_one() {
+    let lib = "mod user;\npub(crate) fn helper() {}\npub use user::run;\n";
+    let used = "pub fn run() {\n    crate::helper();\n}\n#[test]\nfn t() {}\n";
+    let warm = project("**/*.rs", "preset = \"none\"\ninclude = [\"rust.dead-code\"]", "", &[("Cargo.toml", MANIFEST), ("src/lib.rs", lib), ("src/user.rs", used)]);
+    assert!(check(&warm, &[]).findings.is_empty());
+    let sequence: [(&str, &str, &[&str]); 4] = [
+        ("moved into a test", "pub fn run() {}\n#[test]\nfn t() {\n    crate::helper();\n}\n", &["src/lib.rs"]),
+        ("moved back", used, &[]),
+        ("left to tests", "pub fn run() {\n    #[cfg(test)]\n    crate::helper();\n}\n#[test]\nfn t() {}\n", &["src/lib.rs"]),
+        ("shipped again", used, &[]),
+    ];
+    for (what, text, expected) in sequence {
+        step(&warm, &[Edit::Write("src/user.rs", text)], &["src/user.rs"], what);
+        let (found, cold) = (check(&warm, &[]), check(&warm.cold(), &[]));
+        assert_eq!(found.findings, cold.findings, "{what}: warm and cold differ");
+        assert_eq!(files(&found.findings), expected, "{what}");
+    }
+}

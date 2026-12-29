@@ -310,7 +310,7 @@ mod tests {
         let valid = "void N(object o, A a) { int and = 1; if (o is int and > 1 or < 0) { } var c = a with { X = and }; }\n\
             async Task K() => await F(async x => x);\n";
         let text = format!("partial class A {{\n{repaired_method}{valid}}}\n");
-        let repaired = parse(text.clone()).expect("parses");
+        let repaired = parse(text).expect("parses");
         assert_eq!(repaired.failure, None);
         assert!(repaired.text.contains("var With = 1; Partial = 2; var b = Async;"), "{}", repaired.text);
         assert!(repaired.text.contains(valid), "{}", repaired.text);

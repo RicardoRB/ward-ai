@@ -669,7 +669,7 @@ fn a_class_file_gives_the_values_of_its_annotations_and_the_compatible_with_of_i
     assert_eq!(one("lib.Tag#state"), ["BLOCKED"]);
     assert_eq!(one("lib.Tag#n"), ["3"]);
     assert_eq!(call.declaring_annotation_values.get("lib.Tag#name"), Some(&vec!["box".to_owned()]));
-    let _ = std::fs::remove_dir_all(classes.parent().expect("root"));
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", std::fs::remove_dir_all(classes.parent().expect("root")));
 }
 
 // Whether a call needs the array it passes as its variadic argument, as the resolver finds it among

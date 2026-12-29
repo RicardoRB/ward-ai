@@ -90,6 +90,7 @@ fn scope_of(name: &str) -> DependencyScope {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ward_analysis_api::domain::best_effort::best_effort;
 
     #[test]
     fn its_patterns_compile() {
@@ -98,14 +99,7 @@ mod tests {
     use std::fs;
 
     fn project(files: &[(&str, &str)]) -> PathBuf {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-gradle-lock-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
-        for (name, content) in files {
-            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
-            fs::write(root.join(name), content).unwrap();
-        }
-        root
+        crate::infrastructure::dependency::scratch_project::scratch("gradle-lock", files)
     }
 
     #[test]
@@ -115,7 +109,7 @@ mod tests {
         let (a, b, missing) = (line(&root, "g:a:1.0"), line(&root, "g:b:2"), line(&root, "g:zzz:1"));
         assert!(exists(&root));
         assert_eq!(source(&root, "m"), "m/gradle.lockfile");
-        let _ = fs::remove_dir_all(&root);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(locked["g:a:1.0"].len(), 2);
         assert_eq!((a, b, missing), (2, 4, 0));
     }
@@ -125,7 +119,7 @@ mod tests {
         let root = project(&[("gradle/dependency-locks/compileClasspath.lockfile", "g:a:1\n"), ("gradle/dependency-locks/notes.txt", "x")]);
         let locked = read("p", &root).unwrap();
         assert_eq!((exists(&root), line(&root, "g:a:1"), source(&root, "").as_str()), (true, 0, "gradle/dependency-locks"));
-        let _ = fs::remove_dir_all(&root);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(locked["g:a:1"].iter().collect::<Vec<_>>(), ["compileClasspath"]);
         assert!(!exists(Path::new("/nonexistent-ward")));
     }
@@ -134,7 +128,7 @@ mod tests {
     fn a_line_that_is_not_a_coordinate_is_an_error() {
         let root = project(&[(LOCKFILE, "not a coordinate\n")]);
         let error = read("p", &root).unwrap_err();
-        let _ = fs::remove_dir_all(&root);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!((error.subject.as_str(), error.reason.as_str()), (LOCKFILE, "a line is not group:name:version=configurations"));
     }
 

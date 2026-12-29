@@ -49,7 +49,7 @@ mod tests {
     #[test]
     fn the_root_and_the_solution_members_have_their_project_files() {
         let root = std::env::temp_dir().join(format!("ward-dotnet-projects-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(root.join("src/Lib")).unwrap();
         fs::create_dir_all(root.join("src/Other")).unwrap();
         fs::write(root.join("App.csproj"), "").unwrap();
@@ -57,7 +57,7 @@ mod tests {
         fs::write(root.join("src/Other/Other.csproj"), "").unwrap();
         fs::write(root.join("All.sln"), "Project(\"{X}\") = \"Lib\", \"src\\Lib\\Lib.CSPROJ\", \"{Y}\"\nProject = 'src/Gone/Gone.csproj'").unwrap();
         let found: Vec<String> = project_files(&root).iter().map(|file| file.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(found, ["App.csproj", "src/Lib/Lib.csproj"]);
     }
 }

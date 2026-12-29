@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn installs_refreshes_and_removes_nested_files() {
         let root = std::env::temp_dir().join(format!("ward-opencode-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).unwrap();
         let request = IntegrationRequest::install().for_project("svc");
         assert_eq!(OpenCode.integrate(&root, &request).unwrap().status, IntegrationStatus::Changed);
@@ -193,6 +193,6 @@ mod tests {
         fs::write(root.join(".opencode/commands/ward-check.md"), "mine").unwrap();
         assert_eq!(OpenCode.integrate(&root, &IntegrationRequest::install()).unwrap().status, IntegrationStatus::Conflict);
         assert_eq!(OpenCode.plan(&root, &IntegrationRequest::install()).unwrap().len(), 1);
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

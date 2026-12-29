@@ -58,3 +58,26 @@ mod tests {
         super::only_tested();
     }
 }
+
+macro_rules! wrap {
+    ($($t:tt)*) => {
+        somewhere::outside! { $($t)* }
+    };
+}
+
+fn not_wrapped() {}
+
+wrap! {
+    fn wraps() {}
+}
+
+const UNJOINED: &str = "/a";
+
+pub fn routes() {
+    somewhere::paste! { [<ROCKET_ a>]; }
+}
+
+const UNCAPTURED: &str = "failed";
+
+#[doc = "{UNCAPTURED}"]
+pub struct Failed;

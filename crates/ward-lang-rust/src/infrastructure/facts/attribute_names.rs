@@ -1,6 +1,7 @@
 //! The functions and modules a `serde` attribute names in a string, which the semantic model does
 //! not read as uses: `#[serde(default = "default_port")]` calls `default_port`, and
 //! `#[serde(with = "wire")]` calls `wire::serialize` and `wire::deserialize`.
+use super::usage::captured_names;
 use ra_ap_syntax::{NodeOrToken, SyntaxKind, SyntaxNode};
 
 /// The tokens of one `key = "literal"` pair of a serde attribute.
@@ -20,19 +21,23 @@ const KEYS: [&str; 10] = [
     "remote",
 ];
 
-/// The names the strings of `attribute` give to the functions and modules it calls, one for each
-/// segment of a path (`crate::util::default_port` gives `crate`, `util` and `default_port`); none
-/// when the attribute does not hold `serde`.
+/// The names the strings of `attribute` use: those that a format string captures (`"{MSG}"`), as
+/// the derive of an error reads it, in every attribute but `doc`; and, when the attribute holds
+/// `serde`, those of the functions and modules it calls, one for each segment of a path
+/// (`crate::util::default_port` gives `crate`, `util` and `default_port`).
 pub(super) fn of(attribute: &SyntaxNode) -> Vec<String> {
     let tokens: Vec<_> = attribute
         .descendants_with_tokens()
         .filter_map(NodeOrToken::into_token)
         .filter(|token| !token.kind().is_trivia())
         .collect();
-    if !tokens.iter().any(|token| token.kind() == SyntaxKind::IDENT && token.text() == "serde") {
-        return Vec::new();
-    }
     let mut names = Vec::new();
+    if tokens.iter().find(|token| token.kind() == SyntaxKind::IDENT).is_none_or(|name| name.text() != "doc") {
+        names.extend(tokens.iter().filter(|token| token.kind() == SyntaxKind::STRING).flat_map(|token| captured_names(token.text())));
+    }
+    if !tokens.iter().any(|token| token.kind() == SyntaxKind::IDENT && token.text() == "serde") {
+        return names;
+    }
     for window in tokens.windows(KEY_EQUALS_LITERAL) {
         let [key, equals, literal] = window else { continue };
         if key.kind() == SyntaxKind::IDENT && KEYS.contains(&key.text()) && equals.kind() == SyntaxKind::EQ && literal.kind() == SyntaxKind::STRING {

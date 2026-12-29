@@ -6,6 +6,9 @@ use ra_ap_ide_db::{RootDatabase, defs::Definition};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasName};
 use ra_ap_vfs::FileId;
 
+/// The list of associated items and the `impl` or trait that has it.
+const HOLDERS_OF_ASSOCIATED: usize = 2;
+
 /// `definition`, declared by `node` of `file`, and the same item of each other module that the file
 /// is. The items of a module and of its `impl`s and traits are matched: one in a function body
 /// stands alone.
@@ -14,8 +17,8 @@ pub(super) fn of<'db>(sema: &Semantics<'db, RootDatabase>, definition: Definitio
     let mut found = vec![definition];
     let modules: Vec<_> = sema.file_to_module_defs(file).collect();
     let associated = node.parent().is_some_and(|parent| ast::AssocItemList::can_cast(parent.kind()));
-    // What holds an associated item: its list, and the `impl` or trait.
-    let holders = if associated { 3 } else { 1 };
+    // The item itself and, around an associated one, its list and the `impl` or trait.
+    let holders = 1 + usize::from(associated) * HOLDERS_OF_ASSOCIATED;
     let module_item = node.ancestors().skip(holders).all(|up| ast::Module::can_cast(up.kind()) || ast::ItemList::can_cast(up.kind()) || ast::SourceFile::can_cast(up.kind()));
     if modules.len() < 2 || !module_item {
         return found;

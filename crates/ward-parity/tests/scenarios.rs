@@ -10,7 +10,9 @@ use std::process::{Command, Output};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ward-parity-test-{}-{name}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).expect("remove the old folder");
+    }
     fs::create_dir_all(&dir).unwrap();
     dir
 }

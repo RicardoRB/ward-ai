@@ -194,3 +194,32 @@ mod tests {
         prepared();
     }
 }
+
+// Given to a macro of this crate whose expansion calls one of another.
+macro_rules! wrap {
+    ($($t:tt)*) => {
+        somewhere::outside! { $($t)* }
+    };
+}
+
+fn wrapped() {}
+
+wrap! {
+    fn wraps() {
+        wrapped()
+    }
+}
+
+// Read by a name that a macro of another crate joins.
+const ROCKET_A: &str = "/a";
+
+pub fn routes() {
+    somewhere::paste! { [<ROCKET_ a>]; }
+}
+
+// Captured by the format string of a derive of another crate.
+const MSG: &str = "failed";
+
+#[derive(Error)]
+#[error("{MSG}")]
+pub struct Failed;

@@ -342,3 +342,61 @@ fn an_import_that_starts_another_use_is_used() {
     let idle = format!("{base}use base::emoji::typing;\nuse base::emoji::typing::active;\n");
     assert!(unused(&idle, "base::emoji::typing"));
 }
+
+#[test]
+fn a_use_in_a_module_that_several_crates_hold_is_a_use_in_each_of_them() {
+    let common = "use super::helper;\nuse super::Held;\npub fn go() { helper(); let _ = Held; }\n";
+    let own = "mod common;\nfn helper() {}\nstruct Held;\n#[test]\nfn t() { common::go(); }\n";
+    let alone = "fn helper() {}\n";
+    let files = [("src/lib.rs", ""), ("tests/a.rs", own), ("tests/b.rs", own), ("tests/c.rs", alone), ("tests/common/mod.rs", common)];
+    let of = |at: &str, wanted: &str| resolved(&Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, at), wanted, &Resolved::UnusedItem);
+    for at in ["tests/a.rs", "tests/b.rs"] {
+        assert!(!of(at, "helper") && !of(at, "Held"), "{at}");
+    }
+    assert!(of("tests/c.rs", "helper"));
+}
+
+#[test]
+fn a_name_given_to_a_macro_of_the_project_that_calls_one_of_another_crate_is_a_use() {
+    let wrap = "macro_rules! wrap { ($($t:tt)*) => { somewhere::outside! { $($t)* } } }\nmacro_rules! forward { ($f:ident) => { somewhere::outside! { fn c() { $f() } } } }\n\
+        macro_rules! own { ($($i:item)*) => { $($i)* } }\nfn helper() {}\nfn idle() {}\n";
+    let calls = [
+        "wrap! { fn a() { helper() } }",
+        "wrap! { fn b() { assert!(true); helper() } }",
+        "forward!(helper);",
+        "#[cfg(all())]\nwrap! { fn d() { helper() } }",
+        "own! { wrap! { fn e() { helper() } } }",
+        "somewhere::item! { fn f() { helper() } }",
+        "fn g() { somewhere::expression!(helper()); }",
+    ];
+    for call in calls {
+        let source = format!("{wrap}{call}\n");
+        assert!(!unused(&source, "helper"), "{call}");
+        assert!(unused(&source, "idle"), "{call}");
+    }
+}
+
+#[test]
+fn a_part_of_a_name_that_a_macro_joins_keeps_the_items_it_can_name() {
+    let items = "const ROCKET_A: u8 = 0;\nconst A_TAIL: u8 = 0;\nconst MY_MID_ONE: u8 = 0;\nconst IDLE: u8 = 0;\n";
+    let uses = [
+        "macro_rules! routes { ($($route:ident),*) => { somewhere::paste! { fn f() { $( [<ROCKET_ $route>] )* } } } }\nfn g() { somewhere::paste! { [<a _TAIL>]; [<x _MID_ y>]; } }\n",
+        "fn g() { somewhere::paste! { [<ROCKET_ a>]; [<$x:upper _TAIL>]; [<$x _MID_ $y>]; } }\n",
+    ];
+    for used in uses {
+        let source = format!("{items}{used}");
+        for name in ["ROCKET_A", "A_TAIL", "MY_MID_ONE"] {
+            assert!(!unused(&source, name), "{name} {used}");
+        }
+        assert!(unused(&source, "IDLE"), "{used}");
+    }
+}
+
+#[test]
+fn a_name_that_a_format_string_of_an_attribute_captures_is_a_use() {
+    let items = "const MSG: &str = \"m\";\nconst CODE: u8 = 9;\nconst IDLE: u8 = 0;\n";
+    let source = format!("{items}#[derive(Error)]\n#[error(\"{{MSG}}: {{id:?}} (code {{CODE:?}})\")]\npub struct Failed {{ id: u8 }}\n#[doc = \"{{IDLE}}\"]\npub struct Documented;\n");
+    assert!(!unused(&source, "MSG"));
+    assert!(!unused(&source, "CODE"));
+    assert!(unused(&source, "IDLE"));
+}

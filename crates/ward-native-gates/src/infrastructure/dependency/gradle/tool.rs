@@ -149,7 +149,7 @@ mod tests {
 
     fn project(name: &str, files: &[(&str, &str)]) -> Project {
         let root = std::env::temp_dir().join(format!("ward-gradle-tool-{}-{name}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for (file, content) in files {
             fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
             fs::write(root.join(file), content).unwrap();
@@ -169,7 +169,7 @@ mod tests {
         let inventory = source.read(&project).unwrap();
         let arguments = fake.seen.borrow()[0].clone();
         let left = project.root.join(".ward/cache/dependencies/gradle-run").exists();
-        let _ = fs::remove_dir_all(&project.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
         assert_eq!(inventory.entry_count(), 1);
         assert!(!left);
         assert_eq!(&arguments[..2], ["gradle", "-I"]);
@@ -182,7 +182,7 @@ mod tests {
         let (source, fake) = source(vec![("root.tsv", "# path=\n")], 0, false);
         source.read(&project).unwrap();
         let arguments = fake.seen.borrow()[0].clone();
-        let _ = fs::remove_dir_all(&project.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
         assert!(!arguments.contains(&"--offline".to_owned()));
     }
 
@@ -193,7 +193,7 @@ mod tests {
         let error = broken.read(&failing).unwrap_err();
         let (empty, _) = source(Vec::new(), 0, false);
         let nothing = empty.read(&failing).unwrap_err();
-        let _ = fs::remove_dir_all(&failing.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&failing.root));
         assert_eq!(error.reason, "it exited with status 1: failed");
         assert_eq!(nothing.reason, "Gradle wrote no result");
     }
@@ -206,7 +206,7 @@ mod tests {
         let missing = Project::new(file.join("project"), BuildTool::Gradle, false);
         let (source, _) = source(Vec::new(), 0, false);
         let reason = source.read(&missing).unwrap_err().reason;
-        let _ = fs::remove_file(&file);
+        ward_analysis_api::domain::best_effort::best_effort("temporary-file-removal-failed", fs::remove_file(&file));
         assert_eq!(reason, "the Gradle listing cannot be written or read");
     }
 
@@ -214,7 +214,7 @@ mod tests {
     fn the_declaring_file_is_the_build_script_or_the_settings() {
         let project = project("files", &[("app/build.gradle.kts", ""), ("settings.gradle", "")]);
         let (app, root) = (build_file(&project.root, "app"), build_file(&project.root, ""));
-        let _ = fs::remove_dir_all(&project.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
         assert_eq!((app.as_str(), root.as_str()), ("app/build.gradle.kts", "settings.gradle"));
     }
 
@@ -234,7 +234,7 @@ mod tests {
         let inventory = tsv::read("p", &[text.to_owned()], &|module| build_file(&project.root, module)).unwrap();
         let dependency = &inventory.modules[0].dependencies[0];
         let exists = project.root.join(&dependency.source).is_file() && project.root.join(&dependency.declared_in).is_file();
-        let _ = fs::remove_dir_all(&project.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
         assert!(exists, "{} / {}", dependency.source, dependency.declared_in);
     }
 
@@ -245,7 +245,7 @@ mod tests {
         let found = build_files(&project).unwrap();
         let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&project.root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         relative.sort();
-        let _ = fs::remove_dir_all(&project.root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
         assert_eq!(relative, ["app/build.gradle.kts", "build.gradle", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties", "settings.gradle.kts"]);
     }
 }

@@ -29,7 +29,7 @@ fn function(at: usize, e: char, a: char) -> String {
 /// The file has other letters than ASCII ones, so that its places take work to find.
 fn parsed(functions: usize, e: char, a: char) -> (SourceUnit, SyntaxNode) {
     let source = (0..functions).map(|at| function(at, e, a)).collect::<String>() + "# é\n";
-    let unit = SourceUnit::new("m.py", AnalysisLanguage::Python, &source).expect("unit");
+    let unit = SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit");
     let tree = PythonFrontend.parse(&unit).tree;
     (unit, tree)
 }

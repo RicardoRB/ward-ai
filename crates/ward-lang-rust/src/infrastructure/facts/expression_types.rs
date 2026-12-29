@@ -228,14 +228,16 @@ fn expected_reference<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDat
 
 /// `&*value` or `&mut *value` given where a function takes a reference of exactly that type, or to
 /// a `let` that writes it, and `value` is a smart pointer or a collection, not a reference:
-/// `&value` would be converted to it.
+/// `&value` would be converted to it. A trait object is not such a type: `&value` of a `Box<dyn T>`
+/// given where `&dyn T` is expected asks for the box itself to implement `T`.
 fn auto_deref_argument<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, borrow: &ast::RefExpr) -> bool {
     let Some(ast::Expr::PrefixExpr(deref)) = borrow.expr() else { return false };
     let (Some(ast::UnaryOp::Deref), Some(inner)) = (deref.op_kind(), deref.expr()) else { return false };
     let Some(param) = expected_reference(sema, db, borrow) else { return false };
     let (Some(written), Some(held)) = (sema.type_of_expr(&ast::Expr::RefExpr(borrow.clone())), sema.type_of_expr(&inner)) else { return false };
     let held = held.original;
-    let concrete = param.as_reference().is_some() && !param.contains_unknown() && !names_parameter(db, &param);
+    let names_no_trait_object = param.as_reference().is_some_and(|(referent, _)| referent.as_dyn_trait().is_none());
+    let concrete = names_no_trait_object && !param.contains_unknown() && !names_parameter(db, &param);
     concrete && written.original == param && held.as_adt().is_some() && !held.contains_unknown()
 }
 

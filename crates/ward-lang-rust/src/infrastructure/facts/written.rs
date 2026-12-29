@@ -31,7 +31,7 @@ pub(super) struct Written {
 
 impl Written {
     pub(super) fn enter(&mut self, node: &SyntaxNode) {
-        if !opens_scope(node.kind()) {
+        if !opens_scope(node) {
             return;
         }
         let around = self.scopes.last().map_or(0, |scope| scope.chain);
@@ -54,7 +54,7 @@ impl Written {
     /// A binding is in scope from the end of what declares it, so the value of a `let` still reads
     /// the name from outside.
     pub(super) fn leave(&mut self, node: &SyntaxNode) {
-        if opens_scope(node.kind()) {
+        if opens_scope(node) {
             self.scopes.pop();
         }
         let pattern = match node.kind() {
@@ -182,9 +182,19 @@ fn feed_tokens(hash: &mut Fnv, node: &SyntaxNode) {
     node.descendants_with_tokens().filter_map(|part| part.into_token()).filter(|token| !is_comment(token.kind())).for_each(|token| hash.feed(token.text()));
 }
 
-fn opens_scope(kind: SyntaxKind) -> bool {
+fn opens_scope(node: &SyntaxNode) -> bool {
     use SyntaxKind::{BLOCK_EXPR, CLOSURE_EXPR, FOR_EXPR, IF_EXPR, MATCH_ARM, WHILE_EXPR};
-    is_item(kind) || matches!(kind, BLOCK_EXPR | CLOSURE_EXPR | FOR_EXPR | IF_EXPR | MATCH_ARM | WHILE_EXPR)
+    is_item(node.kind()) || matches!(node.kind(), BLOCK_EXPR | CLOSURE_EXPR | FOR_EXPR | IF_EXPR | MATCH_ARM | WHILE_EXPR) || conditions(node).next().is_some()
+}
+
+/// The attributes of `node` that say which builds hold it: whether a mention is in test code is
+/// part of how it writes its name (#1359).
+fn conditions(node: &SyntaxNode) -> impl Iterator<Item = ast::Attr> {
+    let said = |attribute: &ast::Attr| {
+        let names_tests = || attribute.path().and_then(|path| path.segment()?.name_ref()).is_some_and(|name| name.text() == "test" || name.text() == "bench");
+        matches!(attribute.meta(), Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))) || names_tests()
+    };
+    node.children().filter_map(ast::Attr::cast).filter(said)
 }
 
 fn is_item(kind: SyntaxKind) -> bool {
@@ -212,6 +222,7 @@ fn marker(node: &SyntaxNode) -> Option<u64> {
     if is_else_branch(node) {
         hash.feed("else");
     }
+    conditions(node).for_each(|attribute| feed_tokens(&mut hash, attribute.syntax()));
     match node.kind() {
         SyntaxKind::BLOCK_EXPR => ast::BlockExpr::cast(node.clone()).and_then(|block| block.stmt_list()).into_iter().for_each(|list| list.syntax().children().for_each(|child| statement(&mut hash, &child))),
         SyntaxKind::FN => ast::Fn::cast(node.clone()).into_iter().for_each(|function| generics(&mut hash, &function)),

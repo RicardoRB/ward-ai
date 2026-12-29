@@ -75,7 +75,7 @@ mod tests {
     #[test]
     fn coordinates_maps_and_catalog_aliases_are_declared() {
         let root = std::env::temp_dir().join(format!("ward-gradle-decl-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(root.join("gradle")).unwrap();
         let catalog = "[libraries]\nguava = \"com.google.guava:guava:33\"\nslf4j-api = { module = \"org.slf4j:slf4j-api\", version = \"2\" }\nmapped = { group = \"g\", name = \"n\" }\nbad = \"onlyone\"\nbroken = 3\n";
         fs::write(root.join("gradle/libs.versions.toml"), catalog).unwrap();
@@ -84,7 +84,7 @@ mod tests {
         let declarations = GradleDeclarations::new(&root);
         let found: Vec<String> = declarations.declared(&script).into_iter().collect();
         let missing = declarations.declared(&root.join("none.gradle"));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(found, ["a.b:c", "com.google.guava:guava", "d:e", "g:n", "org.slf4j:slf4j-api", "x:y"]);
         assert!(missing.is_empty());
     }
@@ -92,13 +92,13 @@ mod tests {
     #[test]
     fn a_missing_or_broken_catalog_has_no_aliases() {
         let root = std::env::temp_dir().join(format!("ward-gradle-nocat-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(root.join("gradle")).unwrap();
         assert!(GradleDeclarations::new(&root).catalog.is_empty());
         fs::write(root.join("gradle/libs.versions.toml"), "[").unwrap();
         assert!(GradleDeclarations::new(&root).catalog.is_empty());
         fs::write(root.join("gradle/libs.versions.toml"), "[versions]\na = \"1\"\n").unwrap();
         assert!(GradleDeclarations::new(&root).catalog.is_empty());
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     }
 }

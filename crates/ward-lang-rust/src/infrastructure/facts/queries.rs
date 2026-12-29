@@ -134,7 +134,27 @@ impl<'a> Hidden<'a> {
     fn contains(&self, name: &str, all: bool) -> bool {
         self.spelling(name).any(|path| {
             let names = self.of_file(path);
-            names.shipped.contains(name) || (all && names.tests.contains(name))
+            names_one(&names.shipped, name) || (all && names_one(&names.tests, name))
+        })
+    }
+
+    /// Whether another file that several crates hold, `krate` among them, mentions `name`. The
+    /// analyzer resolves what such a module says in one of its crates only, so by name a use there
+    /// is one of the item that each of them has.
+    fn shared(&self, name: &str, asked: FileId, krate: hir::Crate, all: bool) -> bool {
+        let sema = self.tests.sema;
+        self.spelling(name).filter_map(|path| self.context.files.get(path)).any(|&file| {
+            if file == asked {
+                return false;
+            }
+            let crates: Vec<hir::Crate> = sema.file_to_module_defs(file).map(|module| module.krate(sema.db)).collect();
+            if crates.len() < 2 || !crates.contains(&krate) {
+                return false;
+            }
+            let Some(editioned) = sema.attach_first_edition_opt(file) else { return false };
+            let tree = sema.parse(editioned);
+            let mut mentions = tree.syntax().descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| mentions(token, name));
+            mentions.any(|token| all || token.parent().is_some_and(|holder| !self.tests.only(file, &holder)))
         })
     }
 
@@ -152,6 +172,23 @@ impl<'a> Hidden<'a> {
 /// of that import: it is in `tree`, it names the item by a path of its own (`use a::b::c;`), or it
 /// ends another plain import of the module. A `use` whose path goes through the imported name
 /// (`use b::c;`), re-exports it or renames it uses the import.
+/// Whether `token` is a mention of `name`, not the place that declares it.
+fn mentions(token: &ra_ap_syntax::SyntaxToken, name: &str) -> bool {
+    token.text() == name && token.parent().is_some_and(|holder| ast::NameRef::can_cast(holder.kind()) || holder.kind() == ra_ap_syntax::SyntaxKind::TOKEN_TREE)
+}
+
+/// Whether `names` holds `name` itself or a part that a macro joins into it: `start*`, `*end` or
+/// `*middle*`.
+fn names_one(names: &BTreeSet<String>, name: &str) -> bool {
+    let joins = |part: &String| match (part.strip_prefix('*'), part.strip_suffix('*')) {
+        (Some(rest), Some(_)) => name.contains(rest.trim_end_matches('*')),
+        (Some(end), None) => name.ends_with(end),
+        (None, Some(start)) => name.starts_with(start),
+        (None, None) => false,
+    };
+    names.contains(name) || names.iter().any(joins)
+}
+
 fn is_own_import(sema: &Semantics<'_, RootDatabase>, name: &ra_ap_syntax::SyntaxNode, module: hir::Module, tree: &ast::UseTree) -> bool {
     let Some(other) = name.ancestors().find_map(ast::UseTree::cast) else { return false };
     if sema.scope(name).is_none_or(|scope| scope.module() != module) {
@@ -227,7 +264,7 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
         });
         used
     });
-    unused && !hidden.contains(&spelled, all)
+    unused && !hidden.contains(&spelled, all) && !hidden.shared(&spelled, file, module.krate(db), all)
 }
 
 /// How deep a macro call may sit inside others before its names are no longer looked for.
@@ -283,7 +320,9 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
     let definitions = copies::of(sema, definition, editioned.file_id(sema.db), node);
     let all = hidden.tests.only(editioned.file_id(sema.db), node);
     let used = definitions.iter().any(|definition| used_elsewhere(sema, &hidden.tests, definition, editioned, node.text_range(), all));
-    (!used && !hidden.contains(spelled, all) && !shorthand_use(sema, hidden, &definitions, spelled, all)).then(|| name.syntax().text_range())
+    let krate = sema.scope(node)?.module().krate(sema.db);
+    let found = used || hidden.contains(spelled, all) || hidden.shared(spelled, editioned.file_id(sema.db), krate, all) || shorthand_use(sema, hidden, &definitions, spelled, all);
+    (!found).then(|| name.syntax().text_range())
 }
 
 /// Whether the analyzer finds a use of the item outside its own text; with `all`, one in test code
@@ -407,13 +446,13 @@ fn hidden_by(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
         return idents(node).chain(attribute_names::of(node)).collect();
     }
     if ast::MacroRules::can_cast(node.kind()) || ast::MacroDef::can_cast(node.kind()) {
-        return idents(node).collect();
+        return idents(node).chain(joined(node)).collect();
     }
     let mut found = Vec::new();
     if let Some(call) = ast::MacroCall::cast(node.clone()) {
         match sema.expand_macro_call(&call) {
-            None => found.extend(idents(node).chain(attribute_names::of(node))),
-            Some(expanded) if holds_call(&call) => hide_unexpanded(sema, &expanded.value, 1, &mut found),
+            None => found.extend(idents(node).chain(attribute_names::of(node)).chain(joined(node))),
+            Some(expanded) if searched(sema, &call) => hide_unexpanded(sema, &expanded.value, 1, &mut found),
             Some(_) => {}
         }
     }
@@ -425,11 +464,60 @@ fn hidden_by(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
 fn hide_unexpanded(sema: &Semantics<'_, RootDatabase>, expansion: &ra_ap_syntax::SyntaxNode, depth: usize, found: &mut Vec<String>) {
     for call in expansion.descendants().filter_map(ast::MacroCall::cast) {
         match sema.expand_macro_call(&call) {
-            None => found.extend(idents(call.syntax())),
-            Some(expanded) if depth < NESTED_MACROS && holds_call(&call) => hide_unexpanded(sema, &expanded.value, depth + 1, found),
+            None => found.extend(idents(call.syntax()).chain(joined(call.syntax()))),
+            Some(expanded) if depth < NESTED_MACROS && searched(sema, &call) => hide_unexpanded(sema, &expanded.value, depth + 1, found),
             Some(_) => {}
         }
     }
+}
+
+/// Whether the expansion of `call` can hold a call that cannot be expanded: the macro is the
+/// project's own, which can write one, or the tokens of the call write one.
+fn searched(sema: &Semantics<'_, RootDatabase>, call: &ast::MacroCall) -> bool {
+    let own = |found: hir::Macro| found.module(sema.db).krate(sema.db).display_name(sema.db).is_none_or(|name| !matches!(name.to_string().as_str(), "core" | "alloc" | "std"));
+    holds_call(call) || sema.resolve_macro_call(call).is_some_and(own)
+}
+
+/// The parts of names that a macro joins, as `[<ROCKET_ $route>]` writes them: `ROCKET_*` for the
+/// first part of a name, `*_ID` for the last and `*_MID_*` for one between.
+fn joined(node: &ra_ap_syntax::SyntaxNode) -> Vec<String> {
+    let tokens: Vec<String> = node.descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| !token.kind().is_trivia()).map(|token| token.text().to_owned()).collect();
+    let opens = (0..tokens.len()).filter(|&at| tokens[at] == "[" && tokens.get(at + 1).is_some_and(|next| next == "<"));
+    opens.flat_map(|at| patterns(&name_parts(&tokens[at + 2..]))).collect()
+}
+
+/// The parts of the name that `tokens` write up to the closing `>`: the text of each, or none for
+/// a variable. A modifier (`:snake`) belongs to the part before it.
+fn name_parts(tokens: &[String]) -> Vec<Option<&str>> {
+    let mut parts = Vec::new();
+    let mut tokens = tokens.iter().map(String::as_str).take_while(|token| *token != ">");
+    while let Some(token) = tokens.next() {
+        match token {
+            "$" => {
+                tokens.next();
+                parts.push(None);
+            }
+            ":" => {
+                tokens.next();
+            }
+            written => parts.push(Some(written.trim_matches('"'))),
+        }
+    }
+    parts
+}
+
+fn patterns(parts: &[Option<&str>]) -> Vec<String> {
+    let last = parts.len().saturating_sub(1);
+    let pattern = |(at, part): (usize, Option<&str>)| {
+        let part = part.filter(|part| !part.is_empty() && part.chars().all(|c| c.is_alphanumeric() || c == '_'))?;
+        match (at == 0, at == last) {
+            (true, true) => Some(part.to_owned()),
+            (true, false) => Some(format!("{part}*")),
+            (false, true) => Some(format!("*{part}")),
+            (false, false) => Some(format!("*{part}*")),
+        }
+    };
+    parts.iter().copied().enumerate().filter_map(pattern).collect()
 }
 
 /// Whether the tokens of `call` write another macro call, `name!(..)`.

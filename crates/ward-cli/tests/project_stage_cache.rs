@@ -68,7 +68,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 
@@ -269,7 +269,7 @@ impl Project {
         self.write(path, text);
         let (warm, work) = self.duplicates();
         let cold = self.cold();
-        let _ = fs::remove_dir_all(cold.0.join(".ward"));
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(cold.0.join(".ward")));
         assert_eq!(cold.duplicates().0, warm, "the run that reads stored tokens equals a cold run after {path}");
         (warm, work)
     }

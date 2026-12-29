@@ -106,7 +106,7 @@ mod tests {
     fn an_empty_list_holds_no_allocation_and_a_full_one_reads_like_a_vec() {
         let empty: ThinList<u32> = Vec::new().into();
         assert!(empty.0.is_none() && empty.is_empty() && empty == ThinList::default());
-        let mut list = empty.clone();
+        let mut list = empty;
         list.push(2);
         list.push(3);
         assert_eq!((&*list, format!("{list:?}")), (&[2, 3][..], format!("{:?}", vec![2, 3])));

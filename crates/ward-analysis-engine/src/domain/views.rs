@@ -264,7 +264,7 @@ mod tests {
         assert!(!files.read_a_tree(), "naming the files reads no tree");
         assert_eq!(files.units().count(), 1);
         assert!(!files.read_a_tree());
-        let _ = copy.tree(0);
+        assert_eq!(*copy.tree(0), SyntaxNode::leaf("program", Span::NOWHERE));
         assert!(files.read_a_tree());
     }
 
