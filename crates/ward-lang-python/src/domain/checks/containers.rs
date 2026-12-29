@@ -52,7 +52,7 @@ fn agreed(table: &NameTable<'_>, binds: &[Bind<'_>], depth: usize) -> Held {
             // Annotations name types that the module imports, so they are read at module level.
             Bind::Annotation(annotation) => of_annotation(table, table.scope_at(&[]), annotation),
             Bind::Kept => continue,
-            Bind::Class { .. } | Bind::Import | Bind::Other => Held::Unknown,
+            Bind::Class { .. } | Bind::Import(_) | Bind::Other => Held::Unknown,
         };
         if found.is_some_and(|earlier| earlier != held) {
             return Held::Unknown;

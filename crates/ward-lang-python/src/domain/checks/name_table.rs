@@ -21,8 +21,8 @@ pub(super) enum Bind<'t> {
     Annotation(&'t SyntaxNode),
     /// A `class` statement, `direct` when it is a statement of its scope in no branch or loop.
     Class { node: &'t SyntaxNode, direct: bool },
-    /// An import.
-    Import,
+    /// An import, by its statement.
+    Import(&'t SyntaxNode),
     /// An augmented assignment or a `del`: it cannot turn one built-in collection into another.
     Kept,
     /// Any other way, such as a loop target or an unpacking.
@@ -113,7 +113,7 @@ impl<'t> NameTable<'t> {
     pub(super) fn imported(&self, scope: usize, dotted: &str) -> Option<String> {
         let head = dotted.split('.').next().unwrap_or(dotted);
         let binds = self.lookup(scope, head)?;
-        binds.iter().all(|bind| matches!(bind, Bind::Import)).then_some(())?;
+        binds.iter().all(|bind| matches!(bind, Bind::Import(_))).then_some(())?;
         crate::domain::flow::resolve_import(dotted, &self.imports)
     }
 
@@ -294,7 +294,7 @@ impl<'t> NameTable<'t> {
             let renamed = parts.iter().rev().find(|c| c.kind == "name");
             let module = parts.iter().find(|c| c.kind == "dotted_name").and_then(|d| d.children.first());
             if let Some(name) = renamed.or(module) {
-                self.bind(scope, &text(name), Bind::Import);
+                self.bind(scope, &text(name), Bind::Import(statement));
             }
         }
     }
