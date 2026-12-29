@@ -1,7 +1,7 @@
 //! `swift-redundant-nil-coalescing`: `x ?? nil`. The operator flattens a double optional, so the
 //! rule reports it only where a declaration in the file shows that `x` is a single optional, and is
 //! silent where `x` may be a double optional or nothing shows what it is.
-use super::nil_declarations::{Declarations, Optionality};
+use super::nil_declarations::{Declarations, Optionality, Read};
 use super::nil_types::Member;
 use super::trees::{child, compact, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -25,7 +25,7 @@ impl RuleCheck for RedundantNilCoalescing {
                     continue;
                 }
                 let lhs = left_operand(expression, &operations.children, index);
-                if lhs.is_some_and(|lhs| optionality(&declarations, scope, lhs) == Optionality::Single) {
+                if lhs.is_some_and(|lhs| optionality(&declarations, Read { scope, offset: lhs.span.start_offset() }, lhs) == Optionality::Single) {
                     found.push(RuleMatch::at(operation.span, self.message.clone()));
                 }
             }
@@ -59,7 +59,7 @@ fn left_operand<'a>(expression: &'a SyntaxNode, operations: &'a [SyntaxNode], in
 
 /// What `lhs` is when it is a declared name or `self.name`, a subscript or an optional member of
 /// one, or a call of a function the file declares.
-fn optionality(declarations: &Declarations<'_>, scope: usize, lhs: &SyntaxNode) -> Optionality {
+fn optionality(declarations: &Declarations<'_>, read: Read, lhs: &SyntaxNode) -> Optionality {
     let postfix = match lhs.children.as_slice() {
         [only] => only,
         [keyword, rest] if token(keyword) == Some("await") => rest,
@@ -70,31 +70,31 @@ fn optionality(declarations: &Declarations<'_>, scope: usize, lhs: &SyntaxNode) 
     }
     match postfix.children.as_slice() {
         [primary] if parenthesized(primary).is_some() => {
-            parenthesized(primary).map_or(Optionality::Unknown, |inner| optionality(declarations, scope, inner))
+            parenthesized(primary).map_or(Optionality::Unknown, |inner| optionality(declarations, read, inner))
         }
-        [callee, arguments] if arguments.kind == "function_call_argument_clause" => call(declarations, scope, callee, arguments),
+        [callee, arguments] if arguments.kind == "function_call_argument_clause" => call(declarations, read, callee, arguments),
         // `items.first { … }` is `first(where:)`
         [callee, closure] if closure.kind == "trailing_closure" => match member(callee) {
-            Some((receiver, "first")) => declarations.member(receiver, Member::FirstWhere, scope),
-            Some((receiver, "last")) => declarations.member(receiver, Member::LastWhere, scope),
+            Some((receiver, "first")) => declarations.member(receiver, Member::FirstWhere, read),
+            Some((receiver, "last")) => declarations.member(receiver, Member::LastWhere, read),
             _ => Optionality::Unknown,
         },
         [receiver, open, _, close] if token(open) == Some("[") && token(close) == Some("]") => {
-            named(receiver).map_or(Optionality::Unknown, |name| declarations.element(name, scope))
+            named(receiver).map_or(Optionality::Unknown, |name| declarations.element(name, read))
         }
         _ => match (named(postfix), member(postfix)) {
-            (Some(name), _) => declarations.value(name, scope),
-            (None, Some((receiver, "first"))) => declarations.member(receiver, Member::First, scope),
-            (None, Some((receiver, "last"))) => declarations.member(receiver, Member::Last, scope),
+            (Some(name), _) => declarations.value(name, read),
+            (None, Some((receiver, "first"))) => declarations.member(receiver, Member::First, read),
+            (None, Some((receiver, "last"))) => declarations.member(receiver, Member::Last, read),
             _ => Optionality::Unknown,
         },
     }
 }
 
 /// What a call returns: of a function the file declares, or of a member that picks an element.
-fn call(declarations: &Declarations<'_>, scope: usize, callee: &SyntaxNode, arguments: &SyntaxNode) -> Optionality {
+fn call(declarations: &Declarations<'_>, read: Read, callee: &SyntaxNode, arguments: &SyntaxNode) -> Optionality {
     if let Some(name) = named(callee) {
-        return declarations.result(name, scope);
+        return declarations.result(name, read);
     }
     let Some((receiver, name)) = member(callee) else { return Optionality::Unknown };
     let labels = child(arguments, "function_call_argument_list").map(|list| (list.children.len(), compact(list)));
@@ -107,7 +107,7 @@ fn call(declarations: &Declarations<'_>, scope: usize, callee: &SyntaxNode, argu
         ("last", Some((1, text))) if text.starts_with("where:") => Member::LastWhere,
         _ => return Optionality::Unknown,
     };
-    declarations.member(receiver, picked, scope)
+    declarations.member(receiver, picked, read)
 }
 
 /// The receiver and the member name of `name.member` or `self.name.member`.

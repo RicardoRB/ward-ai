@@ -31,6 +31,7 @@ pub mod magic;
 pub mod members;
 pub mod nil_coalescing;
 mod nil_declarations;
+mod nil_lookup;
 mod nil_types;
 pub mod npath;
 pub mod optional_collections;

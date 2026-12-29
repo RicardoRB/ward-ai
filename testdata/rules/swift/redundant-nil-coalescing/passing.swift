@@ -73,6 +73,7 @@ struct Variadic {
 }
 // a call whose result the file does not settle
 func twin() -> Int? { nil }
+func twin(of: Int) -> Int?? { nil }
 struct Other {
     func twin() -> Int?? { nil }
 }
@@ -103,3 +104,50 @@ extension Sequence {
     func min() -> Int?? { nil }
 }
 func overridden(scores: [Int]) { _ = scores.min() ?? nil }
+// the nearest declaration decides
+struct Shadowed {
+    var mark: Int?
+    func read(mark: Int??) { _ = mark ?? nil }
+}
+func unwritten(count: Int?, source: Source) {
+    if source.ready { let count = source.count; _ = count ?? nil }
+}
+func closureShadow(total: Int?, source: Source) {
+    source.each { total in _ = total ?? nil }
+}
+func branches() {
+    #if DEBUG
+    let flagged: Int? = nil
+    #else
+    let flagged: Int?? = nil
+    #endif
+    _ = flagged ?? nil
+}
+func produce() -> Int? { nil }
+func replaced(source: Source) {
+    let produce = { source.value }
+    _ = produce() ?? nil
+}
+// `catch` binds `error` by itself
+final class Failing {
+    var error: Int?
+    func run() {
+        do { try work() } catch { _ = error ?? nil }
+    }
+}
+// a member of the superclass would win over the value of the file
+let shared: Int? = nil
+final class Derived: Base {
+    func read() { _ = shared ?? nil }
+}
+// the names these statements bind have no written type
+func bodies(amount: Int?, source: Source) {
+    if let amount = source.amount { _ = amount ?? nil }
+    for amount in source.amounts { _ = amount ?? nil }
+}
+// `peek` may run after the local is declared
+let early: Int? = nil
+func ordering() {
+    func peek() { _ = early ?? nil }
+    let early: Int?? = nil
+}

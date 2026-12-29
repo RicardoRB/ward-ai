@@ -1,0 +1,124 @@
+//! Which declaration a name of `swift-redundant-nil-coalescing` reads, nearest scope first as
+//! Swift resolves it, and what that declaration says.
+use super::nil_coalescing::Name;
+use super::nil_declarations::{Binding, Declarations, Optionality, Read};
+use super::nil_types::Member;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// The types whose members an array or a set has.
+const COLLECTIONS: [&str; 8] = [
+    "Array",
+    "Set",
+    "Sequence",
+    "Collection",
+    "MutableCollection",
+    "BidirectionalCollection",
+    "RandomAccessCollection",
+    "RangeReplaceableCollection",
+];
+
+/// The declarations of a name at the nearest level that has one.
+struct Found<'d, 'a> {
+    values: Vec<&'d Binding<'a>>,
+    functions: Vec<&'d Binding<'a>>,
+}
+
+impl<'a> Declarations<'a> {
+    /// What the value `name` is at `read`.
+    pub(super) fn value(&self, name: Name<'_>, read: Read) -> Optionality {
+        self.agreed(name, read, |type_| self.types.depth(type_))
+    }
+
+    /// What a subscript of the value `name` is.
+    pub(super) fn element(&self, name: Name<'_>, read: Read) -> Optionality {
+        self.agreed(name, read, |type_| self.types.element(type_))
+    }
+
+    /// What `member` of the value `name` is. Unknown when the file gives the collection types a
+    /// member of that name itself.
+    pub(super) fn member(&self, name: Name<'_>, member: Member, read: Read) -> Optionality {
+        if self.extends_collections(member.name()) {
+            return Optionality::Unknown;
+        }
+        self.agreed(name, read, |type_| self.types.member(type_, member))
+    }
+
+    fn extends_collections(&self, member: &str) -> bool {
+        let declared = [&self.values, &self.functions].into_iter().filter_map(|names| names.get(member));
+        declared.flatten().any(|binding| {
+            let owner = self.scopes[binding.scope].type_.as_ref().map(|type_| type_.name.as_str());
+            owner.is_some_and(|owner| COLLECTIONS.contains(&owner.trim_start_matches("Swift.")))
+        })
+    }
+
+    /// The answer every value of the nearest level gives. Unknown when they differ, when one has no
+    /// written type, or when the level only has a function of the name.
+    fn agreed(&self, name: Name<'_>, read: Read, answer: impl Fn(&SyntaxNode) -> Optionality) -> Optionality {
+        let Some(found) = self.nearest(name, read) else { return Optionality::Unknown };
+        let mut answers = found.values.iter().map(|binding| binding.type_.map_or(Optionality::Unknown, &answer));
+        let first = answers.next().unwrap_or(Optionality::Unknown);
+        if answers.all(|other| other == first) { first } else { Optionality::Unknown }
+    }
+
+    /// What a call of `name` returns: known only when the nearest level that has the name holds one
+    /// function of it and no value, and no type of the file takes the name.
+    pub(super) fn result(&self, name: Name<'_>, read: Read) -> Optionality {
+        if self.types.declares(name.text) {
+            return Optionality::Unknown;
+        }
+        let Some(found) = self.nearest(name, read) else { return Optionality::Unknown };
+        match (found.values.as_slice(), found.functions.as_slice()) {
+            ([], [function]) => function.type_.map_or(Optionality::Unknown, |type_| self.types.depth(type_)),
+            _ => Optionality::Unknown,
+        }
+    }
+
+    /// The declarations of the nearest level that has the name, walking outward from the read;
+    /// `self.name` reads the nearest type only. None when nothing has it, or when a declaration the
+    /// file does not show, or a later local, may be the one read.
+    fn nearest(&self, name: Name<'_>, read: Read) -> Option<Found<'_, 'a>> {
+        let mut unseen = false;
+        let mut in_function = false;
+        for scope in std::iter::successors(Some(read.scope), |&inner| self.scopes[inner].parent) {
+            let level = &self.scopes[scope];
+            if name.on_self && level.type_.is_none() {
+                continue;
+            }
+            let found = self.at_level(name.text, scope, read);
+            if !found.values.is_empty() || !found.functions.is_empty() {
+                return (!unseen).then_some(found);
+            }
+            // a local function may run after a later local of the block around it is declared
+            if name.on_self || in_function && self.declared_later(name.text, scope, read) {
+                return None;
+            }
+            unseen |= level.type_.as_ref().is_some_and(|type_| self.open_types.contains(&type_.path));
+            in_function |= level.function;
+        }
+        None
+    }
+
+    /// What the level of `scope` has of the name and `read` can see.
+    fn at_level(&self, name: &str, scope: usize, read: Read) -> Found<'_, 'a> {
+        let mut values = self.of_level(&self.values, name, scope);
+        values.retain(|binding| binding.reach.is_none_or(|reach| reach.from <= read.offset && read.offset <= reach.to));
+        Found { values, functions: self.of_level(&self.functions, name, scope) }
+    }
+
+    /// Whether a local of that block, declared after the read, takes the name.
+    fn declared_later(&self, name: &str, scope: usize, read: Read) -> bool {
+        let values = self.of_level(&self.values, name, scope);
+        values.iter().any(|binding| binding.reach.is_some_and(|reach| reach.to == usize::MAX && read.offset < reach.from))
+    }
+
+    /// The declarations of the name in `scope`, and in every other scope of its type.
+    fn of_level<'d>(&'d self, names: &'d BTreeMap<String, Vec<Binding<'a>>>, name: &str, scope: usize) -> Vec<&'d Binding<'a>> {
+        let type_path = |of: usize| self.scopes[of].type_.as_ref().map(|type_| type_.path.as_str());
+        let path = type_path(scope);
+        let same_level = |binding: &&Binding<'a>| {
+            binding.scope == scope || path.is_some() && type_path(binding.scope) == path
+        };
+        names.get(name).into_iter().flatten().filter(same_level).collect()
+    }
+}

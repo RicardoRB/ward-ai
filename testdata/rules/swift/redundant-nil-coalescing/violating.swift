@@ -44,3 +44,45 @@ final class Queue {
         let m = flag ?? nil
     }
 }
+// the nearest declaration is the one read, whatever others of the name say
+func single(_ value: Int?) -> Int? { return value ?? nil }
+func double(_ value: Int??) -> Int? { return value ?? nil }
+func doubleFirst(_ number: Int??) -> Int? { return number ?? nil }
+func singleAfter(_ number: Int?) -> Int? { return number ?? nil }
+func typed(_ item: Int?) { _ = item ?? nil }
+func untyped(_ item: Outer) { _ = item ?? nil }
+func untypedFirst(_ entry: Outer) { _ = entry ?? nil }
+func typedAfter(_ entry: Int?) { _ = entry ?? nil }
+struct Hiding {
+    var held: Int??
+    func read(held: Int?) { _ = held ?? nil }
+}
+struct Owner {
+    var own: Int?
+    func read(own: Int??) { _ = self.own ?? nil }
+}
+struct Account { var balance: Int? }
+struct Ledger { var balance: Int?? }
+extension Account {
+    func shown() -> Int? { balance ?? nil }
+}
+struct North { struct Code { var digit: Int?; func read() { _ = digit ?? nil } } }
+struct South { struct Code { var digit: Int?? } }
+func relabel(label: Int?) { let label = label ?? nil }
+func after(caption: Int?, source: Source) {
+    if let caption = source.caption { _ = caption }
+    _ = caption ?? nil
+}
+struct Report {
+    var error: Error?
+    func show(error: Error?) {
+        _ = self.error ?? nil
+        _ = error ?? nil
+    }
+}
+func twin() -> Int? { nil }
+struct Elsewhere { func twin() -> Int?? { nil } }
+func taking(twin: Int??) {}
+func calls() {
+    _ = twin() ?? nil
+}
